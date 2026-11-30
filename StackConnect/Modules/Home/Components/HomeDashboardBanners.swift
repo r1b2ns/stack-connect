@@ -492,6 +492,28 @@ struct HomeWidgetsEmptyState: View {
     }
 }
 
+// MARK: - Add Account Empty State
+
+/// The Home with no account yet (compact Home and iPad dashboard): a clear
+/// call to action that opens the account wizard. Public copy: says what the
+/// app connects to, never how it signs in.
+struct HomeAddAccountEmptyState: View {
+
+    let onAddAccount: () -> Void
+
+    var body: some View {
+        StackEmptyStateView(
+            systemImage: "person.crop.circle.badge.plus",
+            title: String(localized: "Connect your first account",
+                          comment: "Home empty state (no accounts yet): title."),
+            message: String(localized: "Add an App Store Connect or Firebase account to see your apps, releases and reviews.",
+                            comment: "Home empty state (no accounts yet): explanation under the title."),
+            actionTitle: String(localized: "Add Account"),
+            action: onAddAccount
+        )
+    }
+}
+
 // MARK: - Presentations
 
 extension View {
@@ -499,6 +521,29 @@ extension View {
     /// expiration alerts of the Home.
     func homePresentations<ViewModel: HomeViewModelProtocol>(viewModel: ViewModel) -> some View {
         modifier(HomePresentationsModifier(viewModel: viewModel))
+    }
+}
+
+extension View {
+    /// The account wizard opened by the Home's no-accounts empty state
+    /// (`HomeCoordinator.presentAddAccount()`), full screen like on the
+    /// accounts list.
+    func homeAddAccountPresentation(coordinator: HomeCoordinator) -> some View {
+        modifier(HomeAddAccountPresentationModifier(coordinator: coordinator))
+    }
+}
+
+private struct HomeAddAccountPresentationModifier: ViewModifier {
+
+    @ObservedObject var coordinator: HomeCoordinator
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: $coordinator.addAccountEntry) { entry in
+                AccountWizardViewFactory.build(entry: entry) {
+                    coordinator.dismissAddAccount()
+                }
+            }
     }
 }
 

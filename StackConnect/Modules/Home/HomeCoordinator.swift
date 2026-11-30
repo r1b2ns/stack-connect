@@ -85,6 +85,11 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     /// pushing inside the narrow list (`RootSplitCoordinator`).
     var routeHandler: ((HomeRoute) -> Void)?
 
+    /// The account wizard presented over the Home (full screen), if any: the
+    /// no-accounts empty state's "Add Account". Same wizard and entry as the
+    /// accounts list's "+" (`AccountsListCoordinator.presentWizard(.chooseKind)`).
+    @Published var addAccountEntry: AccountWizardEntry?
+
     /// When set, `popToRoot()` calls this closure instead of emptying `path`.
     /// The split view uses it to go back to its dashboard after an account is
     /// deleted, since there is no single stack to unwind there.
@@ -112,6 +117,15 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         } else {
             path.removeLast(path.count)
         }
+    }
+
+    /// Opens the account wizard at its Type step (choose the store first).
+    func presentAddAccount() {
+        addAccountEntry = .chooseKind
+    }
+
+    func dismissAddAccount() {
+        addAccountEntry = nil
     }
 
     func navigateToSettingsAccounts() {

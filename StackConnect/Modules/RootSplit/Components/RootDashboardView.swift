@@ -26,6 +26,7 @@ struct RootDashboardView<ViewModel: HomeViewModelProtocol, SidebarViewModel: Roo
                 HomeTipCard(viewModel: viewModel) {
                     coordinator.navigateToTipJar()
                 }
+                buildAddAccountEmptyState()
                 buildKPIStrip()
                 buildWidgets()
             }
@@ -44,6 +45,22 @@ struct RootDashboardView<ViewModel: HomeViewModelProtocol, SidebarViewModel: Roo
                 .stackFormSheet()
         }
         .homePresentations(viewModel: viewModel)
+        .homeAddAccountPresentation(coordinator: coordinator)
+    }
+
+    // MARK: - Empty State
+
+    /// No account yet: the "Connect your first account" call to action, above
+    /// the (empty) queues and widgets.
+    @ViewBuilder
+    private func buildAddAccountEmptyState() -> some View {
+        if viewModel.uiState.showsAddAccountEmptyState {
+            HomeAddAccountEmptyState {
+                viewModel.addFirstAccount()
+                coordinator.presentAddAccount()
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 
     // MARK: - Toolbar
@@ -87,11 +104,11 @@ struct RootDashboardView<ViewModel: HomeViewModelProtocol, SidebarViewModel: Roo
 
     @ViewBuilder
     private func buildWidgets() -> some View {
-        if viewModel.uiState.widgets.isEmpty {
+        if viewModel.uiState.showsWidgetsEmptyState {
             HomeWidgetsEmptyState {
                 isCustomizingWidgets = true
             }
-        } else {
+        } else if !viewModel.uiState.widgets.isEmpty {
             LazyVGrid(columns: widgetColumns, alignment: .leading, spacing: 16) {
                 ForEach(viewModel.uiState.widgets, id: \.id) { widget in
                     HomeWidgetContainerView(widget: widget)

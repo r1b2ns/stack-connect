@@ -47,6 +47,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case openTipCard = "open_tip_card"
     /// The Home "support the project" card was closed.
     case dismissTipCard = "dismiss_tip_card"
+    /// The Home empty state (no accounts yet): "Add Account", which opens
+    /// the account wizard at its Type step.
+    case homeEmptyAddAccount = "home_empty_add_account"
     /// The Home "sign in again" banner, with several expired sign-ins: open
     /// the list to choose one. (With one, its button tracks `signInAgain`.)
     case chooseSignInAgain = "choose_sign_in_again"

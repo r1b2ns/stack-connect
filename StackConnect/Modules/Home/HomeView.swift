@@ -46,6 +46,7 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
             .sheet(isPresented: $isCustomizingWidgets) {
                 CustomizeWidgetsView(viewModel: viewModel)
             }
+            .homeAddAccountPresentation(coordinator: coordinator)
         }
     }
 
@@ -67,7 +68,7 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildWidgetsSection() -> some View {
-        if viewModel.uiState.widgets.isEmpty {
+        if viewModel.uiState.showsWidgetsEmptyState {
             Section {
                 HomeWidgetsEmptyState {
                     isCustomizingWidgets = true
@@ -76,7 +77,7 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
                     .listRowSeparator(.hidden)
             }
             .listRowBackground(Color.clear)
-        } else {
+        } else if !viewModel.uiState.widgets.isEmpty {
             Section {
                 ForEach(viewModel.uiState.widgets, id: \.id) { widget in
                     HomeWidgetContainerView(widget: widget)
@@ -91,15 +92,31 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
     // MARK: - Accounts Section
 
     /// The Accounts card (Summary style): opens the unified accounts list,
-    /// every store grouped and searchable.
+    /// every store grouped and searchable. With no account yet, the
+    /// "Connect your first account" empty state takes its place.
+    @ViewBuilder
     private func buildAccountsSection() -> some View {
-        Section {
-            StackTrackedButton(.accounts, on: .home) {
-                coordinator.navigateToAccountsList()
-            } label: {
-                StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
+        if viewModel.uiState.showsAddAccountEmptyState {
+            Section {
+                buildAddAccountEmptyState()
+                    .listRowBackground(Color.clear)
             }
-            .foregroundStyle(.primary)
+        } else {
+            Section {
+                StackTrackedButton(.accounts, on: .home) {
+                    coordinator.navigateToAccountsList()
+                } label: {
+                    StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
+                }
+                .foregroundStyle(.primary)
+            }
+        }
+    }
+
+    private func buildAddAccountEmptyState() -> some View {
+        HomeAddAccountEmptyState {
+            viewModel.addFirstAccount()
+            coordinator.presentAddAccount()
         }
     }
 }

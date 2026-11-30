@@ -14910,6 +14910,89 @@
         }
       }
     },
+    "Add an App Store Connect or Firebase account to see your apps, releases and reviews." : {
+      "comment" : "Home empty state (no accounts yet): explanation under the title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge einen App Store Connect- oder Firebase-Account hinzu, um deine Apps, Releases und Bewertungen zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un compte App Store Connect ou Firebase pour voir vos apps, versions et avis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un account App Store Connect o Firebase per vedere le tue app, le release e le recensioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect または Firebase のアカウントを追加すると、アプリ、リリース、レビューを確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 또는 Firebase 계정을 추가하면 앱, 릴리스, 리뷰를 볼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een App Store Connect- of Firebase-account toe om je apps, releases en beoordelingen te zien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver seus apps, versões e avaliações."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver as suas apps, versões e avaliações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте аккаунт App Store Connect или Firebase, чтобы видеть свои приложения, релизы и отзывы."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägg till ett App Store Connect- eller Firebase-konto för att se dina appar, versioner och recensioner."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 App Store Connect 或 Firebase 帳號，即可查看你的 App、版本與評論。"
+          }
+        }
+      }
+    },
     "Add an App Store Connect API key: its .p8 file, Key ID and Issuer ID. Works with every feature, including Analytics Reports." : {
       "comment" : "Add Account method chooser and connection guide: what the API key method needs.",
       "localizations" : {
@@ -42537,6 +42620,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用連接線將 iPhone 或 iPad 連接到 Mac 並解鎖"
+          }
+        }
+      }
+    },
+    "Connect your first account" : {
+      "comment" : "Home empty state (no accounts yet): title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde deinen ersten Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu primera cuenta"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tu primera cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez votre premier compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega il tuo primo account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のアカウントを接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 계정 연결하기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel je eerste account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte sua primeira conta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue a sua primeira conta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите первый аккаунт"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut ditt första konto"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接你的第一個帳號"
           }
         }
       }

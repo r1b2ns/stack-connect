@@ -26,6 +26,9 @@ protocol HomeViewModelProtocol: ObservableObject {
     /// The user closed the "support the project" card: tracks it and retires the
     /// card for good.
     func dismissTipCard()
+    /// The "Add Account" button of the no-accounts empty state: tracks it.
+    /// Presenting the account wizard is the View's job (via `HomeCoordinator`).
+    func addFirstAccount()
     /// The "sign in again" banner's button: with one expired sign-in, starts
     /// it right away (`signInAgain(_:)`); with several, opens the list.
     func startSignInAgain() async
@@ -52,6 +55,9 @@ struct HomeUiState {
     var providers: [ProviderType] = FeatureFlags.shared.availableProviders
     /// The Accounts card (Summary style), which opens the unified accounts list.
     var accountsSummary: AccountsSummary = .empty
+    /// The accounts were read from storage at least once (keeps the
+    /// no-accounts empty state from flashing before the first load).
+    var hasLoadedAccounts = false
     var widgets: [any HomeWidget] = []
     var isLoading = false
     var syncState = SyncState()
@@ -94,6 +100,16 @@ struct HomeUiState {
     var reconnectingAppleIds: [String] = []
     /// "Apple account reconnected", once an automatic sign-in succeeded.
     var toastMessage: ToastMessage?
+
+    /// No account yet: the Home shows the "Connect your first account" empty
+    /// state instead of the Accounts card.
+    var showsAddAccountEmptyState: Bool { hasLoadedAccounts && accountsSummary.total == 0 }
+
+    /// The "No widgets yet / Add Widgets" card: shown when no widget is
+    /// configured, except while the no-accounts empty state is up (widgets
+    /// show nothing without an account, and the card would compete with the
+    /// Add Account call to action). Configured widgets are never hidden.
+    var showsWidgetsEmptyState: Bool { widgets.isEmpty && !showsAddAccountEmptyState }
 
     /// The total number of accounts that need a new sign-in.
     var expiredAccountCount: Int { expiredSignIns.reduce(0) { $0 + $1.accounts.count } }
@@ -321,6 +337,7 @@ final class HomeViewModel: HomeViewModelProtocol {
             statuses: statusResolver.statuses(for: accounts),
             providers: featureFlags.availableProviders
         )
+        uiState.hasLoadedAccounts = true
     }
 
     // MARK: - Sign In Again
@@ -572,6 +589,13 @@ final class HomeViewModel: HomeViewModelProtocol {
     func dismissTipCard() {
         analytics.track(.buttonTap(.dismissTipCard, on: .home))
         retireTipCard()
+    }
+
+    // MARK: - Empty State
+
+    func addFirstAccount() {
+        Log.print.info("[Home] Add Account tapped from the no-accounts empty state")
+        analytics.track(.buttonTap(.homeEmptyAddAccount, on: .home))
     }
 
     private func retireTipCard() {
