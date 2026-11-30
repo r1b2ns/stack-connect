@@ -1,4 +1,4 @@
-StackConnectは、App Store ConnectとFirebaseのための無料のオープンソースコンパニオンです。App Store ConnectアカウントとFirebaseを接続すれば、デベロッパーアカウントをネイティブのiPhone/iPadアプリひとつで管理できます。
+StackConnectは、App Store ConnectとFirebaseのための無料のオープンソースコンパニオンです。Appleが提供するアプリではなく、独立したデベロッパーによるアプリです。App Store ConnectアカウントとFirebaseを接続すれば、デベロッパーアカウントをネイティブのiPhone/iPadアプリひとつで管理できます。
 
 ホーム
 • 必要な情報をひと目で確認：審査中のアプリ、リリース待ちのアプリ、最新のレビュー
@@ -34,3 +34,5 @@ FIREBASE
 
 無料・オープンソース
 StackConnectはMITライセンスで無料です。広告もサブスクリプションもありません。お役に立てたなら、任意のチップで開発を応援していただけます。
+
+StackConnectは独立したアプリであり、Apple Inc.およびGoogle LLCとは提携しておらず、承認や後援も受けていません。App Store ConnectおよびTestFlightはApple Inc.の商標です。FirebaseはGoogle LLCの商標です。

@@ -1,4 +1,4 @@
-StackConnect is a free, open-source companion for App Store Connect and Firebase. Connect your App Store Connect account and Firebase, and manage your developer accounts from one native iPhone and iPad app.
+StackConnect is a free, open-source companion for App Store Connect and Firebase. It is an independent app, not made by Apple. Connect your App Store Connect account and Firebase, and manage your developer accounts from one native iPhone and iPad app.
 
 HOME
 • Everything at a glance: apps in review, awaiting release and recent reviews
@@ -34,3 +34,5 @@ Credentials are stored in the iOS Keychain, and the app talks directly to the of
 
 FREE AND OPEN SOURCE
 StackConnect is MIT-licensed and free, with no ads and no subscriptions. If it saves you time, an optional tip helps keep it going.
+
+StackConnect is an independent app and is not affiliated with, endorsed or sponsored by Apple Inc. or Google LLC. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC.

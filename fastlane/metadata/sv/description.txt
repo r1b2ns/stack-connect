@@ -1,4 +1,4 @@
-StackConnect är en gratis följeslagare med öppen källkod för App Store Connect och Firebase. Anslut ditt App Store Connect-konto och Firebase och hantera dina utvecklarkonton i en och samma inbyggda app för iPhone och iPad.
+StackConnect är en gratis följeslagare med öppen källkod för App Store Connect och Firebase. Det är en fristående app som inte är gjord av Apple. Anslut ditt App Store Connect-konto och Firebase och hantera dina utvecklarkonton i en och samma inbyggda app för iPhone och iPad.
 
 HEM
 • Allt på en blick: appar under granskning, appar som väntar på release och senaste recensioner
@@ -34,3 +34,5 @@ Inloggningsuppgifter lagras i iOS-nyckelringen, och appen kommunicerar direkt me
 
 GRATIS OCH ÖPPEN KÄLLKOD
 StackConnect har MIT-licens och är gratis, utan reklam och utan prenumerationer. Om appen sparar tid för dig hjälper en frivillig dricks oss att hålla den igång.
+
+StackConnect är en fristående app och är inte ansluten till, godkänd eller sponsrad av Apple Inc. eller Google LLC. App Store Connect och TestFlight är varumärken som tillhör Apple Inc. Firebase är ett varumärke som tillhör Google LLC.

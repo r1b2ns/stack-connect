@@ -1,4 +1,4 @@
-StackConnect 是專為 App Store Connect 與 Firebase 打造的免費開源助手。連結您的 App Store Connect 帳號與 Firebase，透過一款原生 iPhone 與 iPad App，即可管理您的開發者帳號。
+StackConnect 是專為 App Store Connect 與 Firebase 打造的免費開源助手。這是一款獨立 App，並非由 Apple 開發。連結您的 App Store Connect 帳號與 Firebase，透過一款原生 iPhone 與 iPad App，即可管理您的開發者帳號。
 
 首頁
 • 一眼掌握重點資訊：審查中的 App、等待發佈的 App 與最新評論
@@ -34,3 +34,5 @@ FIREBASE
 
 免費且開源
 StackConnect 採用 MIT 授權，完全免費，沒有廣告，也沒有訂閱。如果它幫您節省了時間，歡迎透過自願性的小費支持我們持續開發。
+
+StackConnect 是一款獨立 App，與 Apple Inc. 或 Google LLC 無任何關聯，亦未獲其認可或贊助。App Store Connect 與 TestFlight 是 Apple Inc. 的商標。Firebase 是 Google LLC 的商標。
