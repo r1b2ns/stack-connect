@@ -81,6 +81,9 @@ struct StackConnectApp: App {
         // unit-test host, which must not read the simulator's real store.
         if !Self.isUnitTestHost {
             AnalyticsUserPropertiesUpdater.shared.start()
+            // `install_channel` (debug / sandbox / app_store), once per
+            // launch, so internal and App Review devices can be filtered out.
+            InstallChannelReporter.shared.start()
             // Signs in again on its own, with the saved password, to an Apple
             // ID whose session expired (foreground only, once per expiry).
             AppleSessionAutoReauthenticator.shared.start()

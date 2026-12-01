@@ -311,7 +311,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             // Trailing, not `.cancellationAction`: on iOS 26 that placement sits
             // on the leading side and shares Back's glass capsule.
             ToolbarItem(placement: .topBarTrailing) {
-                StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: state.step.analyticsScreen) {
+                // Tracked by the ViewModel: the tap carries `has_input`
+                // and `attempts`.
+                Button(String(localized: "Cancel")) {
+                    viewModel.cancel()
                     coordinator.close()
                 }
             }

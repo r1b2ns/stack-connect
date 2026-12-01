@@ -26,6 +26,11 @@ enum AnalyticsUserProperty: String, CaseIterable, Sendable {
     /// Set by `AppRootView` from the horizontal size class, and again whenever
     /// it changes (rotation, multitasking, resizing a Mac window).
     case uiLayout = "ui_layout"
+    /// Where this install came from, an `AnalyticsInstallChannel` raw value:
+    /// `"debug"` (DEBUG build), `"sandbox"` (TestFlight and App Review) or
+    /// `"app_store"`. Set once per launch by `InstallChannelReporter`, so
+    /// internal and review devices can be filtered out of the funnel.
+    case installChannel = "install_channel"
 
     /// The properties `AnalyticsUserPropertiesUpdater` derives from accounts.
     static let accountDerived: [AnalyticsUserProperty] = [.accountCount, .hasApple, .hasFirebase, .hasGooglePlay]
@@ -112,7 +117,7 @@ final class AnalyticsUserPropertiesUpdater {
     /// `"0"`, `"1"`, `"2"` or `"3+"`: enough to tell single-account users from
     /// power users, coarse enough to stay a handful of GA4 values.
     static func accountCountBucket(_ count: Int) -> String {
-        count >= 3 ? "3+" : String(max(count, 0))
+        AnalyticsSmallCountBucket.value(for: count)
     }
 
     // MARK: - Private

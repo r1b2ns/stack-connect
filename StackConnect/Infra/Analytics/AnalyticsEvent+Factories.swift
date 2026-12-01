@@ -95,8 +95,14 @@ enum AnalyticsParameterKey {
     /// `account_wizard_done`).
     static let lastStep = "last_step"
     /// `account_wizard_finished`: how many create / sign-in / import attempts
-    /// the wizard session made (successful or not).
+    /// the wizard session made (successful or not), as an int. On the
+    /// account wizard's Cancel `button_tap`: the same count bucketed
+    /// (`AnalyticsSmallCountBucket`: `"0"`, `"1"`, `"2"`, `"3+"`).
     static let attempts = "attempts"
+    /// The account wizard's Cancel `button_tap`: whether anything was
+    /// entered before leaving (`"true"` / `"false"`) — a credential or key
+    /// field, a `.p8` / `.scexport` file, a Google sign-in. Never what.
+    static let hasInput = "has_input"
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
@@ -130,12 +136,23 @@ extension AnalyticsEvent {
 
     /// The user tapped `button` on `screen`.
     static func buttonTap(_ button: AnalyticsButton, on screen: AnalyticsScreen) -> AnalyticsEvent {
-        AnalyticsEvent(
+        buttonTap(button, on: screen, parameters: [:])
+    }
+
+    /// The user tapped `button` on `screen`, with typed, PII-free extra
+    /// `parameters` (flags, buckets) — `button_name` / `screen_name` always win.
+    static func buttonTap(
+        _ button: AnalyticsButton,
+        on screen: AnalyticsScreen,
+        parameters: [String: AnalyticsValue]
+    ) -> AnalyticsEvent {
+        let reserved: [String: AnalyticsValue] = [
+            AnalyticsParameterKey.buttonName: .string(button.rawValue),
+            AnalyticsParameterKey.screenName: .string(screen.rawValue)
+        ]
+        return AnalyticsEvent(
             name: AnalyticsEventName.buttonTap,
-            parameters: [
-                AnalyticsParameterKey.buttonName: .string(button.rawValue),
-                AnalyticsParameterKey.screenName: .string(screen.rawValue)
-            ]
+            parameters: parameters.merging(reserved) { _, reserved in reserved }
         )
     }
 

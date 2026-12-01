@@ -92,6 +92,18 @@ struct AddAccountUiState {
         }
     }
 
+    /// Anything was entered in a credential field — Issuer ID, Key ID, the
+    /// `.p8` key (typed or picked from a file), a service account JSON — or
+    /// a Google sign-in got past its start. The account name and the
+    /// optional Play developer ID do not count. Only reported as a flag
+    /// (`has_input`), never what.
+    var hasCredentialInput: Bool {
+        func filled(_ text: String) -> Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        return filled(issuerID) || filled(privateKeyID) || filled(privateKey)
+            || filled(firebaseJSON) || filled(googlePlayJSON)
+            || google.step != .idle || google.login != nil
+    }
+
     /// Whether Save can run: a name for the key-file form; something picked
     /// (and, for Play, a name) after signing in with Google.
     var canSave: Bool {

@@ -767,6 +767,91 @@ final class AccountWizardViewModelTests: XCTestCase {
         ])
     }
 
+    // MARK: - Cancel (has_input, attempts)
+
+    private func cancelTap(on screen: AnalyticsScreen, hasInput: Bool, attempts: String) -> AnalyticsEvent {
+        .buttonTap(.cancel, on: screen, parameters: [
+            AnalyticsParameterKey.hasInput: .bool(hasInput),
+            AnalyticsParameterKey.attempts: .string(attempts)
+        ])
+    }
+
+    func testCancellingOnTheTypeStepHadNoInputAndNoAttempts() {
+        let sut = makeSUT()
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardType, hasInput: false, attempts: "0")])
+    }
+
+    func testCancellingAnEmptyKeyFormHadNoInput() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        sut.connection?.uiState.accountName = "Only a name"
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: false, attempts: "0")],
+                       "The account name is not a credential")
+    }
+
+    func testCancellingAfterPickingAP8WithoutTryingHadInput() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.individualApiKey)
+        sut.connection?.uiState.privateKey = "-----BEGIN PRIVATE KEY-----"
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "0")])
+    }
+
+    func testCancellingAfterFailedSavesReportsTheAttemptsBucketed() async {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.individualApiKey)
+        sut.connection?.uiState.privateKeyID = "ABC1234567"
+        sut.connection?.uiState.privateKey = "pk"
+        for _ in 0..<3 { await sut.primaryAction() } // malformed key: three failed attempts
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "3+")])
+    }
+
+    func testInputKeptAfterGoingBackStillCounts() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        sut.connection?.uiState.issuerID = "69a6de70-03db-47e3-e053-5b8c7c11a4d1"
+        sut.goBack()
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardMethod, hasInput: true, attempts: "0")])
+    }
+
+    func testCancellingAnAppleIdSignInWithATypedAppleIdHadInput() {
+        let sut = makeSUT(.kind(.provider(.apple)))
+        sut.chooseMethod(.appleIdSignIn)
+        sut.appleSignIn?.uiState.email = "dev@example.com"
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel).first?.parameters[AnalyticsParameterKey.hasInput], .bool(true))
+    }
+
+    func testCancellingAnImportWithAPickedFileHadInput() throws {
+        let url = try makeImportFile()
+        let sut = makeSUT(.kind(.importFile))
+        sut.selectImportFile(url)
+
+        sut.cancel()
+
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "0")])
+    }
+
     func testAReconnectSendsNoSummary() async {
         let account = AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn)
         let sut = makeSUT(.reconnect(account), signIn: false)

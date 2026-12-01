@@ -69,6 +69,16 @@ struct AccountWizardSession: Equatable {
         }
     }
 
+    /// The extra parameters of the Cancel `button_tap`: whether anything was
+    /// entered, and the attempts bucketed (`"0"`, `"1"`, `"2"`, `"3+"`), to
+    /// tell "had no key" from "gave up after an error".
+    func cancelParameters(hasInput: Bool) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.hasInput: .bool(hasInput),
+            AnalyticsParameterKey.attempts: .string(AnalyticsSmallCountBucket.value(for: attempts))
+        ]
+    }
+
     /// `account_wizard_finished`, without a screen (the wizard is closing).
     var event: AnalyticsEvent {
         var parameters: [String: AnalyticsValue] = [

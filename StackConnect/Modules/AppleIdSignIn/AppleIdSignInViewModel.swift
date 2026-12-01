@@ -150,6 +150,15 @@ struct AppleIdSignInUiState: Equatable {
         }
     }
 
+    /// Anything was entered: an Apple ID typed (not the fixed one of a sign
+    /// in again), a password, or the sign-in went past its first screen.
+    /// Only reported as a flag (`has_input`), never what.
+    var hasCredentialInput: Bool {
+        if step != .credentials { return true }
+        let typedEmail = isEmailEditable && !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return typedEmail || !password.isEmpty
+    }
+
     /// The Apple ID is fixed when signing in again: the session must stay the
     /// one of the accounts that use it.
     var isEmailEditable: Bool {

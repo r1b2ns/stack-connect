@@ -269,6 +269,29 @@ final class AnalyticsServiceTests: XCTestCase {
         ])
     }
 
+    func testButtonTapFactoryWithParametersAndReservedKeysWin() {
+        let event = AnalyticsEvent.buttonTap(.cancel, on: .accountWizardCredentials, parameters: [
+            "has_input": .bool(true),
+            "attempts": .string("3+"),
+            "button_name": .string("spoofed"),
+            "screen_name": .string("spoofed")
+        ])
+
+        XCTAssertEqual(event.name, "button_tap")
+        XCTAssertEqual(event.parameters, [
+            "button_name": .string("cancel"),
+            "screen_name": .string("account_wizard_credentials"),
+            "has_input": .bool(true),
+            "attempts": .string("3+")
+        ])
+        XCTAssertEqual(FirebaseAnalyticsPayload.make(from: event)?.parameters["has_input"], "true" as NSString,
+                       "Sent to GA4 as the text \"true\"")
+    }
+
+    func testSmallCountBuckets() {
+        XCTAssertEqual([-1, 0, 1, 2, 3, 4, 50].map(AnalyticsSmallCountBucket.value(for:)), ["0", "0", "1", "2", "3+", "3+", "3+"])
+    }
+
     func testActionFactoryWithResultAndReservedKeysWin() {
         let event = AnalyticsEvent.action(
             .deleteAllAccounts,

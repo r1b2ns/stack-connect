@@ -46,6 +46,9 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// Import: the file picker failed.
     func importFilePickerFailed()
 
+    /// Cancel: reports the `button_tap` with `has_input` and `attempts`.
+    /// The caller then closes the wizard.
+    func cancel()
     /// Done screen: "Add Another Account", back to the Type step.
     func addAnotherAccount()
     /// The wizard is going away: an unfinished sign-in is dropped.
@@ -78,6 +81,8 @@ struct AccountWizardImportState: Equatable {
     var accountName = ""
 
     var canDecrypt: Bool { fileURL != nil && !password.isEmpty }
+    /// A file was picked or a password typed (`has_input`).
+    var hasInput: Bool { fileURL != nil || !password.isEmpty }
     var isDecrypted: Bool { fileAccountName != nil }
 }
 
@@ -815,6 +820,20 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         var state = AccountWizardUiState(config: config)
         state.isConnectionGuideEnabled = uiState.isConnectionGuideEnabled
         uiState = state
+    }
+
+    func cancel() {
+        analytics.track(.buttonTap(.cancel, on: uiState.step.analyticsScreen,
+                                   parameters: session.cancelParameters(hasInput: hasInput)))
+    }
+
+    /// Anything was entered in this wizard session: in any connection
+    /// engine (Back keeps them, so a store left behind still counts), the
+    /// Apple ID sign-in or the import.
+    var hasInput: Bool {
+        connections.values.contains { $0.uiState.hasCredentialInput }
+            || appleSignIn?.uiState.hasCredentialInput == true
+            || uiState.importFile.hasInput
     }
 
     func discard() async {

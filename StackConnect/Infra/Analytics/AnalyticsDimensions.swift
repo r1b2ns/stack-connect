@@ -62,6 +62,15 @@ enum AnalyticsCountBucket: String, CaseIterable, Sendable {
     }
 }
 
+/// Small counts as `"0"`, `"1"`, `"2"` or `"3+"`: the `account_count` user
+/// property and the `attempts` of the account wizard's Cancel tap. A handful
+/// of GA4 values, enough to tell "never" from "once" from "kept trying".
+enum AnalyticsSmallCountBucket {
+    static func value(for count: Int) -> String {
+        count >= 3 ? "3+" : String(max(count, 0))
+    }
+}
+
 // MARK: - Sync
 
 /// What started a `SyncService` run (`trigger` of the `sync` action).
