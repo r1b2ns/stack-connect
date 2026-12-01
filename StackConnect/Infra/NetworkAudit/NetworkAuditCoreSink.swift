@@ -361,7 +361,7 @@ actor NetworkAuditAccountDirectory: NetworkAuditAccountResolving {
         case .apple:
             guard let credentials: AppleCredentials = keychain.object(forKey: key) else { return [] }
             if let session = credentials.webSession { return [session.appleId] }
-            return [credentials.issuerID]
+            return [credentials.apiKeyCoreAccountId]
         case .googlePlay:
             guard let credentials: GooglePlayCredentials = keychain.object(forKey: key) else { return [] }
             if let login = credentials.googleLoginId { return [login] }

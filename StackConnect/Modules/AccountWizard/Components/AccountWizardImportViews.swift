@@ -39,6 +39,7 @@ struct AccountWizardImportCredentialsView: View {
                          : String(localized: "Change", comment: "Account wizard import: picks another .scexport file."))
                 }
                 .buttonStyle(.bordered)
+                .accessibilityIdentifier("accountWizard.import.chooseFile")
             }
 
             SecureField(String(localized: "File Password", comment: "Account wizard import: the password the .scexport file was encrypted with."),

@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 import StackCoreRust
 import StackProtocols
 @testable import StackConnect
@@ -71,16 +72,41 @@ final class AddAccountViewModelTests: XCTestCase {
 
     // MARK: - Apple Duplicate Relaxation (issue #66)
     //
-    // NOTE on the network seam: `AddAccountViewModel.save()` instantiates
-    // `AppleAccountConnection` directly and there is no injection point to stub
-    // `validateCredentials()`, which performs a live ASC request. The duplicate
-    // check, however, runs BEFORE that network call and returns early, so we
-    // assert the relaxed logic at that seam:
+    // The live check goes through `appleCredentialsValidator`, stubbed here:
     //   - Same key + same name  → blocked with the specific duplicate message
     //     (returns before any network call).
-    //   - Same key + diff name  → NOT blocked; `save()` proceeds to network
-    //     validation (which fails offline), so we only assert that the failure
-    //     is NOT the duplicate message.
+    //   - Same key + diff name  → NOT blocked; `save()` proceeds to the
+    //     (stubbed, failing) validation, so the failure is NOT the duplicate.
+
+    private let issuerUUID = "69a6de7f-1234-47e3-e053-5b8c7c11a4d1"
+    private let validKeyID = "ABC1234567"
+
+    /// A throwaway P-256 key, as the `.p8` App Store Connect downloads.
+    private func makeP8() -> String {
+        P256.Signing.PrivateKey().pemRepresentation
+    }
+
+    private final class AppleValidatorSpy {
+        var calls: [AppleCredentials] = []
+        var error: Error?
+    }
+
+    private func makeAppleSUT(
+        validator: AppleValidatorSpy = AppleValidatorSpy(),
+        analytics: AnalyticsTracking = MockAnalyticsTracker()
+    ) -> AddAccountViewModel {
+        AddAccountViewModel(
+            providerType: .apple,
+            storage: mockStorage,
+            keychain: mockKeychain,
+            appleCredentialsValidator: { credentials in
+                validator.calls.append(credentials)
+                if let error = validator.error { throw error }
+            },
+            analytics: analytics,
+            featureFlags: .googleSignInOff
+        )
+    }
 
     /// Interpolated like production so the lookup hits the localized "%@" key
     /// (a literal name would be a different, untranslated key).
@@ -94,25 +120,21 @@ final class AddAccountViewModelTests: XCTestCase {
         let existing = AccountModel(name: "Existing", providerType: .apple)
         try await mockStorage.save(existing, id: existing.id)
         mockKeychain.setObject(
-            AppleCredentials(issuerID: "issuer-1", privateKeyID: "kid-1", privateKey: privateKey),
+            AppleCredentials(issuerID: issuerUUID, privateKeyID: validKeyID,
+                             privateKey: AppStoreConnectKeyFormat.normalizedPrivateKeyBody(privateKey)),
             forKey: "credentials.\(existing.id)"
         )
     }
 
     func testSaveAppleSameKeySameNameIsBlocked() async throws {
-        let key = "PRIVATE-KEY-ABC"
+        let key = makeP8()
         try await seedExistingAppleAccount(privateKey: key)
 
-        sut = AddAccountViewModel(
-            providerType: .apple,
-            storage: mockStorage,
-            keychain: mockKeychain,
-            // The JSON form: Google sign-in is the default when its flag is ON.
-            featureFlags: .googleSignInOff
-        )
+        let validator = AppleValidatorSpy()
+        sut = makeAppleSUT(validator: validator)
         sut.uiState.accountName = "Existing"        // same name
-        sut.uiState.issuerID = "issuer-1"
-        sut.uiState.privateKeyID = "kid-1"
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
         sut.uiState.privateKey = key                // same key
 
         await sut.save()
@@ -120,34 +142,378 @@ final class AddAccountViewModelTests: XCTestCase {
         // Blocked at the duplicate check, before any network validation.
         XCTAssertEqual(sut.uiState.validationError, duplicateError)
         XCTAssertFalse(sut.uiState.isSaved)
+        XCTAssertTrue(validator.calls.isEmpty)
 
         let accounts: [AccountModel] = try await mockStorage.fetchAll(AccountModel.self)
         XCTAssertEqual(accounts.count, 1) // nothing new persisted
     }
 
     func testSaveAppleSameKeyDifferentNameIsNotBlockedByDuplicateCheck() async throws {
-        let key = "PRIVATE-KEY-ABC"
+        let key = makeP8()
         try await seedExistingAppleAccount(privateKey: key)
 
-        sut = AddAccountViewModel(
-            providerType: .apple,
-            storage: mockStorage,
-            keychain: mockKeychain,
-            // The JSON form: Google sign-in is the default when its flag is ON.
-            featureFlags: .googleSignInOff
-        )
+        let validator = AppleValidatorSpy()
+        validator.error = OfflineError.noConnection
+        sut = makeAppleSUT(validator: validator)
         sut.uiState.accountName = "Different Role" // different name
-        sut.uiState.issuerID = "issuer-1"
-        sut.uiState.privateKeyID = "kid-1"
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
         sut.uiState.privateKey = key               // same key
 
         await sut.save()
 
-        // The duplicate check must NOT block this. save() then proceeds to live
-        // network validation, which fails offline — so we only assert the error
-        // is not the duplicate message (and the account was not saved as a dup).
+        // The duplicate check must NOT block this: save() goes on to the
+        // (failing) validation.
         XCTAssertNotEqual(sut.uiState.validationError, duplicateError)
-        XCTAssertFalse(sut.uiState.isSaved) // didn't save (network validation failed), but NOT for duplication
+        XCTAssertEqual(validator.calls.count, 1)
+        XCTAssertFalse(sut.uiState.isSaved)
+    }
+
+    // MARK: - App Store Connect API key
+
+    private func createAccountParameters(_ analytics: MockAnalyticsTracker) -> [String: AnalyticsValue]? {
+        analytics.actions(of: .createAccount).last?.parameters
+    }
+
+    func testSaveIndividualKeyWithoutIssuerIDStoresAnEmptyIssuer() async throws {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.appleKeyType = .individual
+        let pem = makeP8()
+        sut.uiState.accountName = "Me"
+        sut.uiState.issuerID = "  \n"
+        sut.uiState.privateKeyID = "\u{200B}\(validKeyID) \n"
+        sut.uiState.privateKey = pem.replacingOccurrences(of: "\n", with: "\r\n")
+        XCTAssertTrue(sut.uiState.hasKeyFileCredentials, "An individual key has no Issuer ID")
+
+        await sut.save()
+
+        XCTAssertNil(sut.uiState.validationError)
+        XCTAssertTrue(sut.uiState.isSaved)
+        let sent = try XCTUnwrap(validator.calls.first)
+        XCTAssertEqual(sent.issuerID, "")
+        XCTAssertEqual(sent.privateKeyID, validKeyID)
+        XCTAssertEqual(sent.privateKey, AppStoreConnectKeyFormat.normalizedPrivateKeyBody(pem))
+        XCTAssertFalse(sent.privateKey.contains("-----"))
+
+        let accounts = try await storedAccounts()
+        let account = try XCTUnwrap(accounts.first)
+        let stored: AppleCredentials? = mockKeychain.object(forKey: "credentials.\(account.id)")
+        XCTAssertEqual(stored?.issuerID, "")
+        XCTAssertEqual(stored?.privateKeyID, validKeyID)
+        XCTAssertEqual(stored?.privateKey, sent.privateKey)
+
+        XCTAssertEqual(analytics.actions(of: .createAccount), [
+            .action(.createAccount, on: .addAccount, result: .success, parameters: [
+                AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue),
+                AnalyticsParameterKey.keyType: .string("individual")
+            ])
+        ])
+    }
+
+    func testSaveIndividualKeyWithTwelveCharacterKeyID_bugIndividualKeyIDRejected() async throws {
+        let validator = AppleValidatorSpy()
+        sut = makeAppleSUT(validator: validator)
+        sut.uiState.appleKeyType = .individual
+        sut.uiState.accountName = "Me"
+        sut.uiState.privateKeyID = "QWER12TYUI34"
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertNil(sut.uiState.validationError)
+        XCTAssertNil(sut.uiState.keyIssue)
+        XCTAssertTrue(sut.uiState.isSaved)
+        XCTAssertEqual(validator.calls.first?.privateKeyID, "QWER12TYUI34")
+        XCTAssertEqual(validator.calls.first?.issuerID, "")
+    }
+
+    func testTeamKeyNeedsTheIssuerIDToContinue() {
+        sut = makeAppleSUT()
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+        XCTAssertFalse(sut.uiState.hasKeyFileCredentials, "A team key needs its Issuer ID")
+
+        sut.uiState.appleKeyType = .individual
+        XCTAssertTrue(sut.uiState.hasKeyFileCredentials)
+    }
+
+    func testIndividualKeyNeverSendsATypedIssuerID() async throws {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.appleKeyType = .individual
+        sut.uiState.accountName = "Me"
+        sut.uiState.issuerID = issuerUUID // left over from the team form
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertTrue(sut.uiState.isSaved)
+        XCTAssertEqual(validator.calls.first?.issuerID, "")
+        XCTAssertEqual(createAccountParameters(analytics)?[AnalyticsParameterKey.keyType], .string("individual"))
+    }
+
+    func testTeamKeyWithoutIssuerIDIsRejectedLocally() async {
+        await assertFormatFailure(issuerID: "", keyID: validKeyID, privateKey: makeP8(),
+                                  field: .issuerID, message: AppStoreConnectKeyFormat.Copy.missingIssuerID)
+    }
+
+    func testSaveTeamKeyTracksTheTeamKeyType() async throws {
+        let analytics = MockAnalyticsTracker()
+        sut = makeAppleSUT(analytics: analytics)
+        sut.uiState.accountName = "Team"
+        sut.uiState.issuerID = issuerUUID.uppercased()
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertTrue(sut.uiState.isSaved)
+        XCTAssertEqual(createAccountParameters(analytics)?[AnalyticsParameterKey.keyType], .string("team"))
+        XCTAssertNil(createAccountParameters(analytics)?[AnalyticsParameterKey.errorField])
+    }
+
+    /// Each local format failure: its message, the field it names, no network
+    /// call and `validation` + `error_field` in analytics.
+    private func assertFormatFailure(
+        issuerID: String,
+        keyID: String,
+        privateKey: String,
+        field: AppStoreConnectKeyField,
+        message: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.accountName = "Acme"
+        sut.uiState.issuerID = issuerID
+        sut.uiState.privateKeyID = keyID
+        sut.uiState.privateKey = privateKey
+
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.validationError, message, file: file, line: line)
+        XCTAssertEqual(sut.uiState.keyIssue?.field, field, file: file, line: line)
+        XCTAssertFalse(sut.uiState.isSaved, file: file, line: line)
+        XCTAssertFalse(sut.uiState.isValidating, file: file, line: line)
+        XCTAssertTrue(validator.calls.isEmpty, "No network call", file: file, line: line)
+        XCTAssertTrue(mockKeychain.storedKeys.isEmpty, file: file, line: line)
+        let parameters = createAccountParameters(analytics)
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.result], .string("failure"), file: file, line: line)
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorCategory], .string("validation"), file: file, line: line)
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorField], .string(field.rawValue), file: file, line: line)
+        // Never any key material or ID.
+        for value in parameters?.values.map(\.stringValue) ?? [] {
+            XCTAssertFalse([issuerID, keyID, privateKey].contains { !$0.isEmpty && value.contains($0) }, file: file, line: line)
+        }
+    }
+
+    func testInvalidIssuerIDIsRejectedLocally() async {
+        await assertFormatFailure(issuerID: "my-team-id", keyID: validKeyID, privateKey: makeP8(),
+                                  field: .issuerID, message: AppStoreConnectKeyFormat.Copy.invalidIssuerID)
+    }
+
+    func testInvalidKeyIDIsRejectedLocally() async {
+        await assertFormatFailure(issuerID: issuerUUID, keyID: "abc1234567", privateKey: makeP8(),
+                                  field: .keyID, message: AppStoreConnectKeyFormat.Copy.invalidKeyID)
+    }
+
+    func testSwappedIDsAreRejectedLocally() async {
+        await assertFormatFailure(issuerID: validKeyID, keyID: issuerUUID, privateKey: makeP8(),
+                                  field: .swappedIDs, message: AppStoreConnectKeyFormat.Copy.swappedIDs)
+    }
+
+    func testUnreadablePrivateKeyIsRejectedLocally() async {
+        await assertFormatFailure(issuerID: issuerUUID, keyID: validKeyID, privateKey: "not a key",
+                                  field: .privateKey, message: AppStoreConnectKeyFormat.Copy.invalidPrivateKey)
+    }
+
+    func testEditingAFieldClearsTheKeyIssue() async {
+        await assertFormatFailure(issuerID: issuerUUID, keyID: "abc1234567", privateKey: makeP8(),
+                                  field: .keyID, message: AppStoreConnectKeyFormat.Copy.invalidKeyID)
+
+        sut.uiState.privateKeyID = validKeyID
+
+        XCTAssertNil(sut.uiState.keyIssue)
+    }
+
+    func testAppleRefusalShowsWhatToCheckAndStaysInvalidCredentials() async throws {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        validator.error = StackError.Auth(message: "401 NOT_AUTHORIZED secret detail")
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.appleKeyType = .individual
+        sut.uiState.accountName = "Acme"
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.validationError, AddAccountViewModel.appleKeyRefusedMessage(for: .individual))
+        XCTAssertEqual(validator.calls.count, 1)
+        XCTAssertFalse(sut.uiState.isSaved)
+        XCTAssertTrue(mockKeychain.storedKeys.isEmpty)
+        let parameters = try XCTUnwrap(createAccountParameters(analytics))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCategory], .string("invalid_credentials"))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.keyType], .string("individual"))
+        XCTAssertNil(parameters[AnalyticsParameterKey.errorField])
+        XCTAssertFalse(parameters.values.contains { $0.stringValue.contains("secret detail") })
+    }
+
+    func testAppleRefusalSendsTheStatusAndServerCodeOnly() async throws {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        let body = #"{"errors":[{"status":"401","code":"NOT_AUTHORIZED","title":"Authentication credentials are missing or invalid.","detail":"secret detail"}]}"#
+        validator.error = StackError.Auth(message: "validation failed (401): \(body)")
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.accountName = "Acme"
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        let parameters = try XCTUnwrap(createAccountParameters(analytics))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCategory], .string("invalid_credentials"))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.httpStatus], .int(401))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCode], .string("NOT_AUTHORIZED"))
+        XCTAssertNil(parameters[AnalyticsParameterKey.errorType])
+        XCTAssertFalse(parameters.values.contains { $0.stringValue.contains("secret") || $0.stringValue.contains("Authentication") })
+    }
+
+    func testUnclassifiedFailureSendsItsErrorType() async throws {
+        let analytics = MockAnalyticsTracker()
+        let validator = AppleValidatorSpy()
+        validator.error = URLError(.notConnectedToInternet)
+        sut = makeAppleSUT(validator: validator, analytics: analytics)
+        sut.uiState.appleKeyType = .individual
+        sut.uiState.accountName = "Acme"
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        let parameters = try XCTUnwrap(createAccountParameters(analytics))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCategory], .string("network"))
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorType], .string("URLError.-1009"))
+        XCTAssertNil(parameters[AnalyticsParameterKey.httpStatus])
+    }
+
+    func testEveryAttemptIsReportedToTheWizard() async {
+        let validator = AppleValidatorSpy()
+        validator.error = StackError.Http(status: 403, message: "x")
+        sut = makeAppleSUT(validator: validator)
+        sut.uiState.appleKeyType = .individual
+        var attempts: [AnalyticsFailure?] = []
+        sut.onAttempt = { attempts.append($0) }
+        sut.uiState.accountName = "Acme"
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+        validator.error = nil
+        await sut.save()
+
+        XCTAssertEqual(attempts, [AnalyticsFailure(category: .forbidden, httpStatus: 403), nil])
+    }
+
+    func testAppleHTTP401AlsoShowsWhatToCheck() async {
+        let validator = AppleValidatorSpy()
+        validator.error = StackError.Http(status: 401, message: "x")
+        sut = makeAppleSUT(validator: validator)
+        sut.uiState.accountName = "Acme"
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.validationError, AddAccountViewModel.appleKeyRefusedMessage(for: .team))
+    }
+
+    func testOtherAppleErrorsKeepTheirCopy() async {
+        let validator = AppleValidatorSpy()
+        validator.error = StackError.Http(status: 403, message: "x")
+        sut = makeAppleSUT(validator: validator)
+        sut.uiState.accountName = "Acme"
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
+        sut.uiState.privateKey = makeP8()
+
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.validationError, StackError.Http(status: 403, message: "x").userFacingMessage)
+        XCTAssertNotEqual(sut.uiState.validationError, AddAccountViewModel.appleKeyRefusedMessage(for: .team))
+    }
+
+    func testCheckKeyFileFormatNamesTheFieldAndTracksIt() {
+        let analytics = MockAnalyticsTracker()
+        sut = makeAppleSUT(analytics: analytics)
+        sut.uiState.issuerID = validKeyID
+        sut.uiState.privateKeyID = issuerUUID
+        sut.uiState.privateKey = makeP8()
+
+        XCTAssertFalse(sut.checkKeyFileFormat())
+
+        XCTAssertEqual(sut.uiState.keyIssue?.field, .swappedIDs)
+        XCTAssertEqual(analytics.actions(of: .createAccount), [
+            .action(.createAccount, on: .addAccount, result: .failure, parameters: [
+                AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue),
+                AnalyticsParameterKey.keyType: .string("team"),
+                AnalyticsParameterKey.errorCategory: .string("validation"),
+                AnalyticsParameterKey.errorField: .string("swapped_ids")
+            ])
+        ])
+
+        sut.uiState.issuerID = issuerUUID
+        sut.uiState.privateKeyID = validKeyID
+        XCTAssertTrue(sut.checkKeyFileFormat())
+        XCTAssertNil(sut.uiState.keyIssue)
+        XCTAssertEqual(analytics.actions(of: .createAccount).count, 1, "A passing check sends nothing")
+    }
+
+    func testCheckKeyFileFormatPassesForOtherProviders() {
+        sut = makeGooglePlaySUT(connection: MockGooglePlayAccountConnection())
+        XCTAssertTrue(sut.checkKeyFileFormat())
+    }
+
+    func testImportedFileNameFillsAnEmptyKeyID() {
+        sut = makeAppleSUT()
+
+        sut.privateKeyFileImported(fileName: "AuthKey_ABC1234567.p8")
+
+        XCTAssertEqual(sut.uiState.privateKeyID, "ABC1234567")
+        XCTAssertNil(sut.uiState.keyIDFileNameHint)
+    }
+
+    func testImportedFileNameHintsAtAnotherKeyID() {
+        sut = makeAppleSUT()
+        sut.uiState.privateKeyID = "ZZZ9999999"
+
+        sut.privateKeyFileImported(fileName: "AuthKey_ABC1234567.p8")
+
+        XCTAssertEqual(sut.uiState.privateKeyID, "ZZZ9999999", "A typed Key ID is never replaced")
+        let suggested = "ABC1234567"
+        XCTAssertEqual(sut.uiState.keyIDFileNameHint,
+                       String(localized: "The file name suggests the Key ID \(suggested). Check that it matches the Key ID above.",
+                              comment: "Add App Store Connect account: the imported AuthKey_<Key ID>.p8 file names another Key ID than the one typed. The argument is the Key ID from the file name."))
+
+        sut.uiState.privateKeyID = "ABC1234567 "
+        XCTAssertNil(sut.uiState.keyIDFileNameHint, "Gone once they match")
+    }
+
+    func testAnUnrelatedFileNameLeavesTheKeyIDAlone() {
+        sut = makeAppleSUT()
+
+        sut.privateKeyFileImported(fileName: "my-key.p8")
+
+        XCTAssertEqual(sut.uiState.privateKeyID, "")
+        XCTAssertNil(sut.uiState.keyIDFromFileName)
     }
 
     // MARK: - Google Play

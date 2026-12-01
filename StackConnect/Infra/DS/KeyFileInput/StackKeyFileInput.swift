@@ -39,6 +39,9 @@ struct StackKeyFileInput: View {
     var editorFont: Font = .system(.caption, design: .monospaced)
     var minEditorHeight: CGFloat = 200
     var trackingScreen: AnalyticsScreen?
+    /// Called with the imported file's name (`lastPathComponent`) once its
+    /// content is in `text`, e.g. to read the Key ID of `AuthKey_<KEYID>.p8`.
+    var onFileImported: ((String) -> Void)?
 
     @State private var isImporterPresented = false
     @Environment(\.analytics) private var analytics
@@ -71,6 +74,7 @@ struct StackKeyFileInput: View {
                     .font(.subheadline)
             }
             .buttonStyle(.borderless)
+            .accessibilityIdentifier("stackKeyFileInput.import")
             .fileImporter(
                 isPresented: $isImporterPresented,
                 allowedContentTypes: allowedContentTypes
@@ -93,6 +97,7 @@ struct StackKeyFileInput: View {
         }
         do {
             text = try String(contentsOf: url, encoding: .utf8)
+            onFileImported?(url.lastPathComponent)
             // Network audit: the event of a file read in, never its content.
             NetworkAuditRecorder.shared?.recordFileImport(
                 fileName: url.lastPathComponent,

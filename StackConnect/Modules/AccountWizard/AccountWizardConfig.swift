@@ -52,12 +52,16 @@ enum AccountWizardEntry: Hashable, Identifiable {
 
 // MARK: - Method
 
-/// A way to connect in the wizard: the four `AccountConnectionMethod`s of
-/// Add Account, plus the `.scexport` file of an import. Kept apart from
-/// `AccountConnectionMethod` so the connection guide (which describes only
-/// the ways to connect a store) never lists the import.
+/// A way to connect in the wizard: the `AccountConnectionMethod`s of Add
+/// Account (the App Store Connect API key split into its team and individual
+/// kinds, each with its own form), plus the `.scexport` file of an import.
+/// Kept apart from `AccountConnectionMethod` so the connection guide (which
+/// describes only the ways to connect a store) never lists the import.
 enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
-    case apiKey
+    /// App Store Connect team API key (Admins): Issuer ID, Key ID, `.p8`.
+    case teamApiKey
+    /// App Store Connect individual API key (any user): Key ID, `.p8`.
+    case individualApiKey
     case appleIdSignIn
     case googleSignIn
     case serviceAccount
@@ -67,7 +71,7 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
 
     init(_ method: AccountConnectionMethod) {
         switch method {
-        case .apiKey:         self = .apiKey
+        case .apiKey:         self = .teamApiKey
         case .appleIdSignIn:  self = .appleIdSignIn
         case .googleSignIn:   self = .googleSignIn
         case .serviceAccount: self = .serviceAccount
@@ -77,7 +81,7 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
     /// The store connection method, `nil` for the import.
     var connectionMethod: AccountConnectionMethod? {
         switch self {
-        case .apiKey:         return .apiKey
+        case .teamApiKey, .individualApiKey: return .apiKey
         case .appleIdSignIn:  return .appleIdSignIn
         case .googleSignIn:   return .googleSignIn
         case .serviceAccount: return .serviceAccount
@@ -89,8 +93,10 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
     /// style has one Credentials component.
     var authStyle: AuthStyle {
         switch self {
-        case .apiKey:
+        case .teamApiKey:
             return .configFile(fields: [.issuerID, .keyID], fileTypes: AuthStyle.p8FileTypes)
+        case .individualApiKey:
+            return .configFile(fields: [.keyID], fileTypes: AuthStyle.p8FileTypes)
         case .serviceAccount:
             return .configFile(fields: [], fileTypes: [.json])
         case .scexportFile:
@@ -99,6 +105,15 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
             return .credentials(twoFactor: true)
         case .googleSignIn:
             return .webSignIn
+        }
+    }
+
+    /// The App Store Connect API key kind of the method, `nil` for the others.
+    var appleKeyType: AppleAPIKeyType? {
+        switch self {
+        case .teamApiKey:       return .team
+        case .individualApiKey: return .individual
+        default:                return nil
         }
     }
 
@@ -274,7 +289,11 @@ extension AccountWizardConfig {
         case .apple:
             return AccountWizardKindConfig(
                 kind: .provider(.apple),
-                methods: appleIdSignIn ? [.apiKey, .appleIdSignIn] : [.apiKey],
+                // The key kind is chosen before any form: Team / Individual
+                // API key, plus email and password while `appleIdSignIn` is ON.
+                methods: appleIdSignIn
+                    ? [.teamApiKey, .individualApiKey, .appleIdSignIn]
+                    : [.teamApiKey, .individualApiKey],
                 selection: SelectionStep(kind: .team, onlyFor: .appleIdSignIn, allowsMultiple: true),
                 supportsRole: true
             )

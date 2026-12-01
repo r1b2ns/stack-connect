@@ -91,17 +91,17 @@ final class AppleSessionGatingTests: XCTestCase {
         let (config, clean) = makeConfig(flag: true)
         defer { clean() }
 
-        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.apiKey, .appleIdSignIn])
+        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
         XCTAssertFalse(config.kindConfig(for: .provider(.googlePlay))?.methods.contains(.appleIdSignIn) ?? true)
         XCTAssertFalse(config.kindConfig(for: .provider(.firebase))?.methods.contains(.appleIdSignIn) ?? true)
     }
 
-    func testFlagOffKeepsOnlyTheApiKeyForm() {
+    func testFlagOffKeepsOnlyTheApiKeyForms() {
         let (config, clean) = makeConfig(flag: false)
         defer { clean() }
 
-        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.apiKey])
-        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.showsMethodStep, false)
+        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.showsMethodStep, true, "The key kind is chosen on the Method step")
     }
 
     func testFlagDefaultsOnInDebugBuilds() {

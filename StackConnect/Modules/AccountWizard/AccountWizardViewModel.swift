@@ -41,6 +41,10 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
 
     /// Import: the `.scexport` file picked.
     func selectImportFile(_ url: URL)
+    /// Import: the file picker closed without a file.
+    func importFilePickerCancelled()
+    /// Import: the file picker failed.
+    func importFilePickerFailed()
 
     /// Done screen: "Add Another Account", back to the Type step.
     func addAnotherAccount()
@@ -179,7 +183,9 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     /// Decrypts a `.scexport` file. - Returns: the account name it holds.
     typealias ImportPreviewer = (URL, String) throws -> String
 
-    @Published var uiState: AccountWizardUiState
+    @Published var uiState: AccountWizardUiState {
+        didSet { session.note(uiState) }
+    }
     @Published private(set) var connection: AddAccountViewModel?
     @Published private(set) var appleSignIn: AppleIdSignInViewModel?
 
@@ -198,6 +204,10 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private var connections: [AccountWizardMethod: AddAccountViewModel] = [:]
     private var connectionCancellables = Set<AnyCancellable>()
     private var appleCancellables = Set<AnyCancellable>()
+    /// What `account_wizard_finished` reports when the wizard closes.
+    private var session = AccountWizardSession()
+    /// The entry the wizard opened with ("Add Another Account" resets it).
+    private let openingEntry: AccountWizardEntry
 
     init(
         entry: AccountWizardEntry,
@@ -222,6 +232,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         var state = AccountWizardUiState(config: config)
         state.isConnectionGuideEnabled = featureFlags.isEnabled(.accountConnectionGuide)
         self.uiState = state
+        self.openingEntry = entry
         self.storage = storage
         self.keychain = keychain
         self.analytics = analytics
@@ -254,6 +265,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         self.requestSync = requestSync ?? { _ = SyncService.shared.syncAll(trigger: .foreground, screen: nil) }
 
         Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public)")
+        session.note(uiState)
         if uiState.step == .credentials { prepareCredentials() }
     }
 
@@ -315,7 +327,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     private var canContinueFromCredentials: Bool {
         switch uiState.method {
-        case .apiKey?, .serviceAccount?:
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?:
             guard let connection else { return false }
             return !connection.uiState.isBusy && connection.uiState.hasKeyFileCredentials
         case .googleSignIn?:
@@ -345,7 +357,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     private var canConnect: Bool {
         switch uiState.method {
-        case .apiKey?, .serviceAccount?, .googleSignIn?:
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?, .googleSignIn?:
             guard let connection else { return false }
             return connection.uiState.canSave && !connection.uiState.isBusy
         case .appleIdSignIn?:
@@ -383,8 +395,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     func chooseMethod(_ method: AccountWizardMethod) {
         guard uiState.step == .method, uiState.kind?.methods.contains(method) == true else { return }
-        if let connectionMethod = method.connectionMethod {
-            analytics.track(.buttonTap(.connectionMethodButton(for: connectionMethod), on: .accountWizardMethod))
+        if let button = AnalyticsButton.wizardMethodButton(for: method) {
+            analytics.track(.buttonTap(button, on: .accountWizardMethod))
         }
         uiState.method = method
         uiState.errorMessage = nil
@@ -457,18 +469,27 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private func prepareCredentials() {
         guard let method = uiState.method else { return }
         switch method {
-        case .apiKey, .serviceAccount, .googleSignIn:
+        case .teamApiKey, .individualApiKey, .serviceAccount, .googleSignIn:
             guard !uiState.entry.isReconnect, let provider = uiState.kind?.kind.provider else {
                 connection = nil
                 return
             }
-            if let existing = connections[method] {
-                connection = existing
+            // Team and individual keys share one form: going back to switch
+            // the key kind keeps the Key ID and `.p8` already entered.
+            let slot: AccountWizardMethod = method.appleKeyType != nil ? .teamApiKey : method
+            let engine: AddAccountViewModel
+            if let existing = connections[slot] {
+                engine = existing
             } else {
-                let engine = makeConnection(provider, method == .googleSignIn ? .googleSignIn : .keyFile)
-                connections[method] = engine
-                connection = engine
+                engine = makeConnection(provider, method == .googleSignIn ? .googleSignIn : .keyFile)
+                engine.onAttempt = { [weak self] failure in self?.session.record(failure) }
+                connections[slot] = engine
             }
+            if let keyType = method.appleKeyType, engine.uiState.appleKeyType != keyType {
+                engine.uiState.appleKeyType = keyType
+                engine.uiState.keyIssue = nil
+            }
+            connection = engine
             observe(connection)
         case .appleIdSignIn:
             if appleSignIn == nil { replaceAppleSignIn() }
@@ -493,6 +514,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             mode = .addAccounts
         }
         let signIn = makeAppleSignIn(mode)
+        signIn.onAttempt = { [weak self] failure in self?.session.record(failure) }
         appleSignIn = signIn
         appleCancellables.removeAll()
         signIn.objectWillChange
@@ -561,12 +583,20 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     /// The methods the guide describes: the chosen kind's store methods.
     var guideMethods: [AccountConnectionMethod] {
-        uiState.kind?.methods.compactMap(\.connectionMethod) ?? []
+        // Team and individual API keys are one method for the guide.
+        var methods: [AccountConnectionMethod] = []
+        for method in uiState.kind?.methods.compactMap(\.connectionMethod) ?? [] where !methods.contains(method) {
+            methods.append(method)
+        }
+        return methods
     }
 
     private func continueFromCredentials() async {
         switch uiState.method {
-        case .apiKey?, .serviceAccount?:
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?:
+            // The App Store Connect key's format is checked before leaving
+            // the step: a wrong field is named under it, no network call.
+            guard connection?.checkKeyFileFormat() ?? true else { return }
             advance()
         case .googleSignIn?:
             if let account = uiState.reconnectAccount {
@@ -590,10 +620,42 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     func selectImportFile(_ url: URL) {
         guard uiState.method == .scexportFile else { return }
         analytics.track(.buttonTap(.importFile, on: .accountWizardCredentials))
+        guard Self.isSupportedImportFile(url) else {
+            // Often an App Store Connect `.p8` key or a service account JSON:
+            // the import only takes a StackConnect export file.
+            Log.print.notice("[AccountWizard] Unsupported import file picked")
+            analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .failure,
+                                    parameters: AnalyticsErrorCategory.invalidFile.parameters))
+            uiState.importFile.fileURL = nil
+            uiState.importFile.fileName = nil
+            uiState.importFile.fileAccountName = nil
+            uiState.errorMessage = String(localized: "This isn't a StackConnect export file (.scexport). To add an account with an App Store Connect API key (.p8) or a service account JSON, close this and choose the store instead.",
+                                          comment: "Account wizard import: the picked file is not a .scexport file.")
+            return
+        }
+        analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .success))
         uiState.importFile.fileURL = url
         uiState.importFile.fileName = url.lastPathComponent
         uiState.importFile.fileAccountName = nil
         uiState.errorMessage = nil
+    }
+
+    func importFilePickerCancelled() {
+        guard uiState.method == .scexportFile else { return }
+        analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .cancelled))
+    }
+
+    func importFilePickerFailed() {
+        guard uiState.method == .scexportFile else { return }
+        analytics.track(.action(.pickImportFile, on: .accountWizardCredentials, result: .failure,
+                                parameters: AnalyticsErrorCategory.unknown.parameters))
+    }
+
+    /// A `.scexport` file, or a file without an extension (a renamed copy).
+    /// Anything else (`.p8`, `.json`, …) is not an export.
+    static func isSupportedImportFile(_ url: URL) -> Bool {
+        let fileExtension = url.pathExtension.lowercased()
+        return fileExtension.isEmpty || fileExtension == "scexport"
     }
 
     private func decryptImportFile() async {
@@ -608,6 +670,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         } catch {
             uiState.errorMessage = error.userFacingMessage
             Log.print.notice("[AccountWizard] The import file couldn't be decrypted")
+            let reason = AccountImporter.reason(forDecryptionError: error)
+            session.record(AnalyticsFailure(error: error, category: AnalyticsErrorCategory(importReason: reason)))
             return
         }
         if let account = uiState.reconnectAccount {
@@ -636,13 +700,16 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         let action: AnalyticsAction = account == nil ? .importAccount : .reimportAccount
         switch outcome {
         case .success(let imported):
+            session.record(nil)
             analytics.track(.action(action, on: uiState.step.analyticsScreen, result: .success))
             Log.print.info("[AccountWizard] \(account == nil ? "Imported" : "Re-imported", privacy: .public) a \(imported.providerType.rawValue, privacy: .public) account")
             uiState.importFile.password = ""
             uiState.result = AccountWizardResult(provider: imported.providerType, names: [imported.name], isReconnect: account != nil)
         case .failure(let error):
+            let failure = AnalyticsFailure(category: AnalyticsErrorCategory(importReason: error.reason))
             analytics.track(.action(action, on: uiState.step.analyticsScreen, result: .failure,
-                                    parameters: AnalyticsErrorCategory(importReason: error.reason).parameters))
+                                    parameters: failure.parameters))
+            session.record(failure)
             uiState.errorMessage = error.message
         }
     }
@@ -696,7 +763,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     private func connect() async {
         switch uiState.method {
-        case .apiKey?, .serviceAccount?, .googleSignIn?:
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?, .googleSignIn?:
             guard let connection else { return }
             let names = pendingConnectionNames(connection.uiState)
             await connection.save()
@@ -751,6 +818,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     }
 
     func discard() async {
+        reportFinished()
         for engine in connections.values {
             await engine.discardUnsavedGoogleLogin()
         }
@@ -775,6 +843,16 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     }
 
     // MARK: - Analytics
+
+    /// `account_wizard_finished`, once per wizard: the one event that says
+    /// whether a person who opened Add Account ended up with an account, and
+    /// if not, how far they got and why their last attempt failed. Not sent
+    /// for a reconnect (no account is created).
+    private func reportFinished() {
+        guard !session.isReported, !openingEntry.isReconnect else { return }
+        session.isReported = true
+        analytics.track(session.event)
+    }
 
     private static func kindButton(for kind: AccountWizardKind) -> AnalyticsButton {
         switch kind {

@@ -4672,12 +4672,6 @@
         "ru" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld условие"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -4688,6 +4682,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld условий"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld условие"
                 }
               },
               "other" : {
@@ -10236,6 +10236,89 @@
         }
       }
     },
+    "A StackConnect export file (.scexport) from another device. Not an API key." : {
+      "comment" : "Account wizard: subtitle of the import kind of the Type step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine StackConnect-Exportdatei (.scexport) von einem anderen Gerät. Kein API-Schlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un archivo de exportación de StackConnect (.scexport) de otro dispositivo. No es una clave de API."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un archivo de exportación de StackConnect (.scexport) de otro dispositivo. No es una clave de API."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier d'export StackConnect (.scexport) d'un autre appareil. Pas une clé d'API."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un file di esportazione di StackConnect (.scexport) da un altro dispositivo. Non una chiave API."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスの StackConnect エクスポートファイル (.scexport)。API キーではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기의 StackConnect 내보내기 파일(.scexport). API 키가 아닙니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een StackConnect-exportbestand (.scexport) van een ander apparaat. Geen API-sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um arquivo de exportação do StackConnect (.scexport) de outro dispositivo. Não é uma chave de API."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um ficheiro de exportação do StackConnect (.scexport) de outro dispositivo. Não é uma chave de API."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл экспорта StackConnect (.scexport) с другого устройства. Не ключ API."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En exportfil från StackConnect (.scexport) från en annan enhet. Ingen API-nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自其他裝置的 StackConnect 匯出檔案（.scexport），不是 API 金鑰。"
+          }
+        }
+      }
+    },
     "A URL that links to your privacy policy." : {
       "localizations" : {
         "de" : {
@@ -14910,89 +14993,6 @@
         }
       }
     },
-    "Add an App Store Connect or Firebase account to see your apps, releases and reviews." : {
-      "comment" : "Home empty state (no accounts yet): explanation under the title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge einen App Store Connect- oder Firebase-Account hinzu, um deine Apps, Releases und Bewertungen zu sehen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrega una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez un compte App Store Connect ou Firebase pour voir vos apps, versions et avis."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi un account App Store Connect o Firebase per vedere le tue app, le release e le recensioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect または Firebase のアカウントを追加すると、アプリ、リリース、レビューを確認できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect 또는 Firebase 계정을 추가하면 앱, 릴리스, 리뷰를 볼 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voeg een App Store Connect- of Firebase-account toe om je apps, releases en beoordelingen te zien."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver seus apps, versões e avaliações."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver as suas apps, versões e avaliações."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте аккаунт App Store Connect или Firebase, чтобы видеть свои приложения, релизы и отзывы."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lägg till ett App Store Connect- eller Firebase-konto för att se dina appar, versioner och recensioner."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入 App Store Connect 或 Firebase 帳號，即可查看你的 App、版本與評論。"
-          }
-        }
-      }
-    },
     "Add an App Store Connect API key: its .p8 file, Key ID and Issuer ID. Works with every feature, including Analytics Reports." : {
       "comment" : "Add Account method chooser and connection guide: what the API key method needs.",
       "localizations" : {
@@ -15078,6 +15078,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入 App Store Connect API 金鑰：其 .p8 檔案、Key ID 與 Issuer ID。適用於所有功能，包括分析報告。"
+          }
+        }
+      }
+    },
+    "Add an App Store Connect or Firebase account to see your apps, releases and reviews." : {
+      "comment" : "Home empty state (no accounts yet): explanation under the title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge einen App Store Connect- oder Firebase-Account hinzu, um deine Apps, Releases und Bewertungen zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez un compte App Store Connect ou Firebase pour voir vos apps, versions et avis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un account App Store Connect o Firebase per vedere le tue app, le release e le recensioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect または Firebase のアカウントを追加すると、アプリ、リリース、レビューを確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 또는 Firebase 계정을 추가하면 앱, 릴리스, 리뷰를 볼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een App Store Connect- of Firebase-account toe om je apps, releases en beoordelingen te zien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver seus apps, versões e avaliações."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver as suas apps, versões e avaliações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте аккаунт App Store Connect или Firebase, чтобы видеть свои приложения, релизы и отзывы."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägg till ett App Store Connect- eller Firebase-konto för att se dina appar, versioner och recensioner."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 App Store Connect 或 Firebase 帳號，即可查看你的 App、版本與評論。"
           }
         }
       }
@@ -18915,6 +18998,7 @@
     },
     "An account exported from another device (.scexport)" : {
       "comment" : "Account wizard: the import kind of the Type step.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20590,6 +20674,7 @@
     },
     "API key" : {
       "comment" : "Account wizard: short name of the API key method.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -24242,6 +24327,256 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App Store Connect 不接受這次新的登入。請再試一次。"
+          }
+        }
+      }
+    },
+    "App Store Connect didn't accept this API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the Issuer ID is the one at the top of the Team Keys page, or empty for an individual key;\n• the key wasn't revoked in App Store Connect;\n• for a team key, you have the Admin role." : {
+      "comment" : "Add App Store Connect account: App Store Connect refused the API key (HTTP 401). A list of what to check.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect hat diesen API-Schlüssel nicht akzeptiert. Prüfe, ob:\n• die Key ID zur heruntergeladenen Datei passt (AuthKey_<Key ID>.p8);\n• die Issuer ID die oben auf der Seite „Team Keys“ ist – oder bei einem individuellen Schlüssel leer;\n• der Schlüssel in App Store Connect nicht widerrufen wurde;\n• du bei einem Team-Schlüssel die Rolle „Admin“ hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API. Comprueba que:\n• el Key ID coincide con el archivo descargado (AuthKey_<Key ID>.p8);\n• el Issuer ID es el de la parte superior de la página Team Keys, o está vacío si es una clave individual;\n• la clave no se revocó en App Store Connect;\n• si es una clave de equipo, tienes el rol de administrador."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API. Verifica que:\n• el Key ID coincide con el archivo descargado (AuthKey_<Key ID>.p8);\n• el Issuer ID es el de la parte superior de la página Team Keys, o está vacío si es una clave individual;\n• la clave no se revocó en App Store Connect;\n• si es una clave de equipo, tienes el rol de administrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect n'a pas accepté cette clé d'API. Vérifiez que :\n• le Key ID correspond au fichier téléchargé (AuthKey_<Key ID>.p8) ;\n• l'Issuer ID est celui affiché en haut de la page Team Keys, ou vide pour une clé individuelle ;\n• la clé n'a pas été révoquée dans App Store Connect ;\n• pour une clé d'équipe, vous avez le rôle Administrateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect non ha accettato questa chiave API. Verifica che:\n• il Key ID corrisponda al file scaricato (AuthKey_<Key ID>.p8);\n• l'Issuer ID sia quello in cima alla pagina Team Keys, oppure vuoto per una chiave individuale;\n• la chiave non sia stata revocata in App Store Connect;\n• per una chiave del team, tu abbia il ruolo di Amministratore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect がこの API キーを受け付けませんでした。次を確認してください:\n• Key ID がダウンロードしたファイル (AuthKey_<Key ID>.p8) と一致している\n• Issuer ID が Team Keys ページ上部のものである (個人キーの場合は空欄)\n• キーが App Store Connect で取り消されていない\n• チームキーの場合、あなたに管理者の役割がある"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 이 API 키를 받아들이지 않았습니다. 다음을 확인하세요.\n• Key ID가 다운로드한 파일(AuthKey_<Key ID>.p8)과 일치하는지\n• Issuer ID가 Team Keys 페이지 상단의 값인지(개인 키라면 비어 있는지)\n• App Store Connect에서 키가 폐기되지 않았는지\n• 팀 키라면 관리자 역할이 있는지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect heeft deze API-sleutel niet geaccepteerd. Controleer of:\n• de Key ID overeenkomt met het gedownloade bestand (AuthKey_<Key ID>.p8);\n• de Issuer ID die bovenaan de pagina Team Keys is, of leeg voor een individuele sleutel;\n• de sleutel niet is ingetrokken in App Store Connect;\n• je voor een teamsleutel de rol Beheerder hebt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API. Verifique se:\n• o Key ID corresponde ao arquivo baixado (AuthKey_<Key ID>.p8);\n• o Issuer ID é o do topo da página Team Keys, ou está vazio para uma chave individual;\n• a chave não foi revogada no App Store Connect;\n• para uma chave de equipe, você tem a função de Administrador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API. Verifique se:\n• o Key ID corresponde ao ficheiro transferido (AuthKey_<Key ID>.p8);\n• o Issuer ID é o do topo da página Team Keys, ou está vazio para uma chave individual;\n• a chave não foi revogada no App Store Connect;\n• para uma chave de equipa, tem a função de Administrador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect не принял этот ключ API. Проверьте, что:\n• Key ID совпадает со скачанным файлом (AuthKey_<Key ID>.p8);\n• Issuer ID взят из верхней части страницы Team Keys или пуст для индивидуального ключа;\n• ключ не отозван в App Store Connect;\n• для ключа команды у вас есть роль администратора."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect godkände inte den här API-nyckeln. Kontrollera att:\n• nyckel-ID:t stämmer med den nedladdade filen (AuthKey_<Key ID>.p8);\n• utfärdar-ID:t är det som står högst upp på sidan Teamnycklar, eller tomt för en individuell nyckel;\n• nyckeln inte har återkallats i App Store Connect;\n• du har rollen Administratör om det är en teamnyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 不接受此 API 金鑰。請確認：\n• Key ID 與下載的檔案（AuthKey_<Key ID>.p8）相符；\n• Issuer ID 是「團隊金鑰」頁面頂端的那一個，若是個人金鑰則保留空白；\n• 金鑰未在 App Store Connect 中撤銷；\n• 若是團隊金鑰，你具有管理員角色。"
+          }
+        }
+      }
+    },
+    "App Store Connect didn't accept this individual API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the key was created under Individual Keys (a team key needs the Team API Key option);\n• the key wasn't revoked in App Store Connect." : {
+      "comment" : "Add App Store Connect account: App Store Connect refused the individual API key (HTTP 401). A list of what to check.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect hat diesen individuellen API-Schlüssel nicht akzeptiert. Prüfe, ob:\n• die Key ID zur heruntergeladenen Datei passt (AuthKey_<Key ID>.p8);\n• der Schlüssel unter „Individual Keys“ erstellt wurde (ein Team-Schlüssel braucht die Option „Team-API-Schlüssel“);\n• der Schlüssel in App Store Connect nicht widerrufen wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API individual. Comprueba que:\n• el Key ID coincide con el archivo descargado (AuthKey_<Key ID>.p8);\n• la clave se creó en Individual Keys (una clave de equipo necesita la opción Clave de API de equipo);\n• la clave no se revocó en App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API individual. Verifica que:\n• el Key ID coincida con el archivo descargado (AuthKey_<Key ID>.p8);\n• la clave se haya creado en Individual Keys (una clave de equipo necesita la opción Clave de API de equipo);\n• la clave no se haya revocado en App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect n’a pas accepté cette clé d’API individuelle. Vérifiez que :\n• le Key ID correspond au fichier téléchargé (AuthKey_<Key ID>.p8) ;\n• la clé a été créée dans Individual Keys (une clé d’équipe nécessite l’option Clé d’API d’équipe) ;\n• la clé n’a pas été révoquée dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect non ha accettato questa chiave API individuale. Verifica che:\n• il Key ID corrisponda al file scaricato (AuthKey_<Key ID>.p8);\n• la chiave sia stata creata in Individual Keys (una chiave del team richiede l'opzione Chiave API del team);\n• la chiave non sia stata revocata in App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect がこの個人 API キーを受け付けませんでした。次を確認してください:\n• Key ID がダウンロードしたファイル (AuthKey_<Key ID>.p8) と一致している\n• キーが Individual Keys で作成されている（チームキーには「チーム API キー」を選択）\n• キーが App Store Connect で取り消されていない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 이 개인 API 키를 허용하지 않았습니다. 다음을 확인하세요.\n• Key ID가 다운로드한 파일(AuthKey_<Key ID>.p8)과 일치하는지\n• 키가 Individual Keys에서 생성되었는지(팀 키는 팀 API 키 옵션 필요)\n• App Store Connect에서 키가 취소되지 않았는지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect heeft deze individuele API-sleutel niet geaccepteerd. Controleer of:\n• de Key ID overeenkomt met het gedownloade bestand (AuthKey_<Key ID>.p8);\n• de sleutel is aangemaakt onder Individual Keys (een teamsleutel heeft de optie Team-API-sleutel nodig);\n• de sleutel niet is ingetrokken in App Store Connect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API individual. Verifique se:\n• o Key ID corresponde ao arquivo baixado (AuthKey_<Key ID>.p8);\n• a chave foi criada em Individual Keys (uma chave de equipe precisa da opção Chave de API de equipe);\n• a chave não foi revogada no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API individual. Verifique se:\n• o Key ID corresponde ao ficheiro transferido (AuthKey_<Key ID>.p8);\n• a chave foi criada em Individual Keys (uma chave de equipa precisa da opção Chave de API de equipa);\n• a chave não foi revogada no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect не принял этот индивидуальный ключ API. Проверьте, что:\n• Key ID совпадает с загруженным файлом (AuthKey_<Key ID>.p8);\n• ключ создан в разделе Individual Keys (для командного ключа выберите «Командный ключ API»);\n• ключ не был отозван в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect godtog inte den här individuella API-nyckeln. Kontrollera att:\n• Key ID stämmer med den nedladdade filen (AuthKey_<Key ID>.p8);\n• nyckeln skapades under Individual Keys (en teamnyckel behöver alternativet Team-API-nyckel);\n• nyckeln inte har återkallats i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 未接受此個人 API 金鑰。請確認：\n• Key ID 與下載的檔案（AuthKey_<Key ID>.p8）相符；\n• 金鑰是在 Individual Keys 下建立（團隊金鑰需選擇「團隊 API 金鑰」）；\n• 金鑰未在 App Store Connect 中撤銷。"
+          }
+        }
+      }
+    },
+    "App Store Connect didn't accept this team API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the Issuer ID is the one at the top of the Team Keys page;\n• the key wasn't revoked in App Store Connect;\n• you have the Admin role." : {
+      "comment" : "Add App Store Connect account: App Store Connect refused the team API key (HTTP 401). A list of what to check.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect hat diesen Team-API-Schlüssel nicht akzeptiert. Prüfe, ob:\n• die Key ID zur heruntergeladenen Datei passt (AuthKey_<Key ID>.p8);\n• die Issuer ID die oben auf der Seite „Team Keys“ ist;\n• der Schlüssel in App Store Connect nicht widerrufen wurde;\n• du die Rolle „Admin“ hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API de equipo. Comprueba que:\n• el Key ID coincide con el archivo descargado (AuthKey_<Key ID>.p8);\n• el Issuer ID es el que aparece en la parte superior de la página Team Keys;\n• la clave no se revocó en App Store Connect;\n• tienes el rol de administrador."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect no aceptó esta clave de API de equipo. Verifica que:\n• el Key ID coincida con el archivo descargado (AuthKey_<Key ID>.p8);\n• el Issuer ID sea el que aparece en la parte superior de la página Team Keys;\n• la clave no se haya revocado en App Store Connect;\n• tengas el rol de administrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect n’a pas accepté cette clé d’API d’équipe. Vérifiez que :\n• le Key ID correspond au fichier téléchargé (AuthKey_<Key ID>.p8) ;\n• l’Issuer ID est celui affiché en haut de la page Team Keys ;\n• la clé n’a pas été révoquée dans App Store Connect ;\n• vous avez le rôle Admin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect non ha accettato questa chiave API del team. Verifica che:\n• il Key ID corrisponda al file scaricato (AuthKey_<Key ID>.p8);\n• l'Issuer ID sia quello in cima alla pagina Team Keys;\n• la chiave non sia stata revocata in App Store Connect;\n• tu abbia il ruolo di amministratore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect がこのチーム API キーを受け付けませんでした。次を確認してください:\n• Key ID がダウンロードしたファイル (AuthKey_<Key ID>.p8) と一致している\n• Issuer ID が Team Keys ページ上部のものである\n• キーが App Store Connect で取り消されていない\n• あなたに管理者の役割がある"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 이 팀 API 키를 허용하지 않았습니다. 다음을 확인하세요.\n• Key ID가 다운로드한 파일(AuthKey_<Key ID>.p8)과 일치하는지\n• Issuer ID가 Team Keys 페이지 상단에 있는 값인지\n• App Store Connect에서 키가 취소되지 않았는지\n• 관리자 역할이 있는지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect heeft deze team-API-sleutel niet geaccepteerd. Controleer of:\n• de Key ID overeenkomt met het gedownloade bestand (AuthKey_<Key ID>.p8);\n• de Issuer ID die bovenaan de pagina Team Keys is;\n• de sleutel niet is ingetrokken in App Store Connect;\n• je de rol Admin hebt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API de equipe. Verifique se:\n• o Key ID corresponde ao arquivo baixado (AuthKey_<Key ID>.p8);\n• o Issuer ID é o que aparece no topo da página Team Keys;\n• a chave não foi revogada no App Store Connect;\n• você tem a função de Admin."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect não aceitou esta chave de API de equipa. Verifique se:\n• o Key ID corresponde ao ficheiro transferido (AuthKey_<Key ID>.p8);\n• o Issuer ID é o apresentado no topo da página Team Keys;\n• a chave não foi revogada no App Store Connect;\n• tem a função de administrador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect не принял этот командный ключ API. Проверьте, что:\n• Key ID совпадает с загруженным файлом (AuthKey_<Key ID>.p8);\n• Issuer ID — тот, что указан вверху страницы Team Keys;\n• ключ не был отозван в App Store Connect;\n• у вас есть роль администратора."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect godtog inte den här team-API-nyckeln. Kontrollera att:\n• Key ID stämmer med den nedladdade filen (AuthKey_<Key ID>.p8);\n• Issuer ID är det som visas högst upp på sidan Team Keys;\n• nyckeln inte har återkallats i App Store Connect;\n• du har rollen Admin."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 未接受此團隊 API 金鑰。請確認：\n• Key ID 與下載的檔案（AuthKey_<Key ID>.p8）相符；\n• Issuer ID 是 Team Keys 頁面頂端顯示的那一個；\n• 金鑰未在 App Store Connect 中撤銷；\n• 你擁有管理員角色。"
           }
         }
       }
@@ -39191,8 +39526,92 @@
         }
       }
     },
+    "Choose one. You can add another one later." : {
+      "comment" : "Account wizard: caption of the connection method step (two or three ways to connect).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Option. Weitere kannst du später hinzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una opción. Puedes añadir otra más tarde."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una opción. Puedes agregar otra más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez-en une. Vous pourrez en ajouter une autre plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegline una. Puoi aggiungerne un'altra in seguito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つ選択してください。ほかの方法は後で追加できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하나를 선택하세요. 다른 방법은 나중에 추가할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies er één. Je kunt er later nog een toevoegen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma opção. Dá para adicionar outra depois."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma opção. Pode adicionar outra mais tarde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите один вариант. Другой можно добавить позже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj ett alternativ. Du kan lägga till ett till senare."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請擇一。你之後可以再加入其他方式。"
+          }
+        }
+      }
+    },
     "Choose one. You can add the other one later." : {
       "comment" : "Account wizard: caption of the connection method step.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -45200,6 +45619,89 @@
         }
       }
     },
+    "Copy the Key ID" : {
+      "comment" : "API key tutorial (individual key): step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el Key ID"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el Key ID"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez le Key ID"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia il Key ID"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID をコピーします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID 복사"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer de Key ID"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o Key ID"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o Key ID"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопируйте Key ID"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiera Key ID"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝 Key ID"
+          }
+        }
+      }
+    },
     "Copy URL" : {
       "comment" : "Network audit detail (iPad): copies the masked URL.",
       "localizations" : {
@@ -47692,6 +48194,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要建立版本嗎？"
+          }
+        }
+      }
+    },
+    "Create your own key there; an Admin may first need to give you the \"Generate Individual API Keys\" permission. It has the same access as your App Store Connect role." : {
+      "comment" : "API key tutorial: individual keys, where and what access.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstelle dort deinen eigenen Schlüssel; eventuell muss dir ein Admin zuerst die Berechtigung „Generate Individual API Keys“ geben. Er hat denselben Zugriff wie deine Rolle in App Store Connect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea ahí tu propia clave; puede que un administrador tenga que darte antes el permiso «Generate Individual API Keys». Tiene el mismo acceso que tu rol en App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea ahí tu propia clave; puede que un administrador tenga que darte antes el permiso «Generate Individual API Keys». Tiene el mismo acceso que tu rol en App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez-y votre propre clé ; un administrateur devra peut-être d'abord vous accorder l'autorisation « Generate Individual API Keys ». Elle a le même accès que votre rôle dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea lì la tua chiave; potrebbe essere necessario che un amministratore ti conceda prima il permesso \"Generate Individual API Keys\". Ha lo stesso accesso del tuo ruolo in App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そこで自分用のキーを作成します。先に管理者から「Generate Individual API Keys」の権限を付与してもらう必要がある場合があります。キーのアクセス権は App Store Connect でのあなたの役割と同じです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그곳에서 본인 키를 만드세요. 먼저 관리자가 \"Generate Individual API Keys\" 권한을 부여해야 할 수도 있습니다. 이 키는 App Store Connect에서의 내 역할과 같은 접근 권한을 가집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak daar je eigen sleutel; mogelijk moet een beheerder je eerst de toestemming \"Generate Individual API Keys\" geven. De sleutel heeft dezelfde toegang als je rol in App Store Connect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie sua própria chave ali; talvez um Administrador precise antes conceder a você a permissão \"Generate Individual API Keys\". Ela tem o mesmo acesso da sua função no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie aí a sua própria chave; talvez um Administrador tenha primeiro de lhe conceder a permissão \"Generate Individual API Keys\". Ela tem o mesmo acesso da sua função no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте там собственный ключ; возможно, администратору сначала нужно выдать вам разрешение «Generate Individual API Keys». У ключа такой же доступ, как у вашей роли в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa din egen nyckel där; en administratör kan behöva ge dig behörigheten ”Generate Individual API Keys” först. Den har samma åtkomst som din roll i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在那裡建立你自己的金鑰；可能需要管理員先授予你「Generate Individual API Keys」權限。此金鑰的存取權與你在 App Store Connect 的角色相同。"
           }
         }
       }
@@ -62511,6 +63096,172 @@
         }
       }
     },
+    "Enter the Issuer ID shown at the top of the Team Keys page in App Store Connect." : {
+      "comment" : "Add App Store Connect account (team key): the Issuer ID field is empty.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die Issuer ID ein, die oben auf der Seite „Team Keys“ in App Store Connect steht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce el Issuer ID que aparece en la parte superior de la página Team Keys de App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresa el Issuer ID que aparece en la parte superior de la página Team Keys de App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’Issuer ID affiché en haut de la page Team Keys dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci l'Issuer ID indicato in cima alla pagina Team Keys di App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect の Team Keys ページ上部に表示されている Issuer ID を入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect의 Team Keys 페이지 상단에 표시된 Issuer ID를 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer de Issuer ID in die bovenaan de pagina Team Keys in App Store Connect staat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe o Issuer ID mostrado no topo da página Team Keys no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduza o Issuer ID apresentado no topo da página Team Keys no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите Issuer ID, указанный вверху страницы Team Keys в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange det Issuer ID som visas högst upp på sidan Team Keys i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入 App Store Connect 中 Team Keys 頁面頂端顯示的 Issuer ID。"
+          }
+        }
+      }
+    },
+    "Enter the Key ID shown next to your key in App Store Connect." : {
+      "comment" : "Add App Store Connect account: the Key ID field is empty.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die Key ID ein, die in App Store Connect neben deinem Schlüssel angezeigt wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce el Key ID que aparece junto a tu clave en App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresa el Key ID que aparece junto a tu clave en App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le Key ID affiché à côté de votre clé dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il Key ID mostrato accanto alla tua chiave in App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect でキーの横に表示されている Key ID を入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 키 옆에 표시된 Key ID를 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer de Key ID in die naast je sleutel in App Store Connect staat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite o Key ID exibido ao lado da sua chave no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduza o Key ID apresentado ao lado da sua chave no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите Key ID, который указан рядом с вашим ключом в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange nyckel-ID:t som visas bredvid din nyckel i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入 App Store Connect 中顯示在金鑰旁的 Key ID。"
+          }
+        }
+      }
+    },
     "Enter the number from Play Console › Settings › Developer account." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -72863,6 +73614,172 @@
         }
       }
     },
+    "For Admins. Access for the whole team." : {
+      "comment" : "Account wizard Method step: who the team API key is for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Admins. Zugriff für das ganze Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para administradores. Acceso para todo el equipo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para administradores. Acceso para todo el equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les administrateurs. Accès pour toute l’équipe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per gli amministratori. Accesso per tutto il team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者向け。チーム全体へのアクセス。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자용. 팀 전체에 대한 접근 권한."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor beheerders. Toegang voor het hele team."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para administradores. Acesso para toda a equipe."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para administradores. Acesso para toda a equipa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для администраторов. Доступ для всей команды."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För administratörer. Åtkomst för hela teamet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於管理員。可存取整個團隊。"
+          }
+        }
+      }
+    },
+    "For any team member. Uses your own access level." : {
+      "comment" : "Account wizard Method step: who the individual API key is for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für jedes Teammitglied. Nutzt deine eigene Zugriffsstufe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cualquier miembro del equipo. Usa tu propio nivel de acceso."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cualquier miembro del equipo. Usa tu propio nivel de acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour tout membre de l’équipe. Utilise votre propre niveau d’accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per qualsiasi membro del team. Usa il tuo livello di accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チームの誰でも使えます。あなた自身のアクセスレベルを使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 팀원용. 본인의 접근 수준을 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor elk teamlid. Gebruikt je eigen toegangsniveau."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para qualquer membro da equipe. Usa o seu próprio nível de acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para qualquer membro da equipa. Usa o seu próprio nível de acesso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для любого участника команды. Использует ваш собственный уровень доступа."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För alla teammedlemmar. Använder din egen åtkomstnivå."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於任何團隊成員。使用你自己的存取權限等級。"
+          }
+        }
+      }
+    },
     "For CI, shared team accounts, or if you prefer not to sign in with Google." : {
       "comment" : "Add Account: footer explaining when to use a service account JSON instead of Google sign-in.",
       "extractionState" : "stale",
@@ -74860,6 +75777,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "產生高強度密碼"
+          }
+        }
+      }
+    },
+    "Generate your key" : {
+      "comment" : "API key tutorial (individual key): step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera tu clave"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera tu clave"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générez votre clé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genera la tua chiave"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを生成します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 생성"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genereer je sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gere sua chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gere a sua chave"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте ключ"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa din nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "產生你的金鑰"
           }
         }
       }
@@ -85960,6 +86960,7 @@
     },
     "Import .scexport File" : {
       "comment" : "Settings › Accounts: opens the account wizard on the import of a .scexport file.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -86715,6 +87716,7 @@
     },
     "Import File" : {
       "comment" : "Account wizard: the import kind of the Type step.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -86880,6 +87882,89 @@
         }
       }
     },
+    "Import from Another Device" : {
+      "comment" : "Account wizard: the import kind of the Type step (a StackConnect export file, not an API key).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von anderem Gerät importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar desde otro dispositivo"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar desde otro dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer depuis un autre appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa da un altro dispositivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のデバイスから読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서 가져오기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeren van ander apparaat"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar de outro dispositivo"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar de outro dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт с другого устройства"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importera från en annan enhet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從其他裝置匯入"
+          }
+        }
+      }
+    },
     "Import from File" : {
       "comment" : "A menu item that allows importing devices from a file.",
       "isCommentAutoGenerated" : true,
@@ -86960,6 +88045,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從檔案匯入"
+          }
+        }
+      }
+    },
+    "Import StackConnect Export File" : {
+      "comment" : "Settings › Accounts: opens the account wizard on the import of a .scexport file exported from another device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect-Exportdatei importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar archivo de exportación de StackConnect"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar archivo de exportación de StackConnect"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer un fichier d'export StackConnect"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa file di esportazione di StackConnect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect エクスポートファイルを読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect 내보내기 파일 가져오기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect-exportbestand importeren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar arquivo de exportação do StackConnect"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar ficheiro de exportação do StackConnect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать файл экспорта StackConnect"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importera exportfil från StackConnect"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入 StackConnect 匯出檔案"
           }
         }
       }
@@ -87806,8 +88974,92 @@
         }
       }
     },
+    "In App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys." : {
+      "comment" : "Account wizard: where a team API key is created.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Benutzer und Zugriff › Integrationen › App Store Connect API › Team Keys."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect › Usuarios y acceso › Integraciones › App Store Connect API › Team Keys."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect › Usuarios y acceso › Integraciones › API de App Store Connect › Team Keys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans App Store Connect › Utilisateurs et accès › Intégrations › API App Store Connect › Team Keys."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Utenti e accesso › Integrazioni › App Store Connect API › Team Keys."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect › ユーザーとアクセス › インテグレーション › App Store Connect API › Team Keys で作成します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect › 사용자 및 액세스 › 통합 › App Store Connect API › Team Keys에서 생성합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Gebruikers en toegang › Integraties › App Store Connect API › Team Keys."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em App Store Connect › Usuários e Acesso › Integrações › API do App Store Connect › Team Keys."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em App Store Connect › Utilizadores e acesso › Integrações › API do App Store Connect › Team Keys."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В App Store Connect › Пользователи и доступ › Интеграции › App Store Connect API › Team Keys."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I App Store Connect › Användare och åtkomst › Integrationer › App Store Connect API › Team Keys."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store Connect ›「使用者與存取權限」›「整合」› App Store Connect API › Team Keys。"
+          }
+        }
+      }
+    },
     "In App Store Connect › Users and Access › Integrations › App Store Connect API." : {
       "comment" : "Account wizard: where the API key is created.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -87885,6 +89137,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 App Store Connect ›「使用者與存取權限」›「整合」› App Store Connect API。"
+          }
+        }
+      }
+    },
+    "In App Store Connect › Users and Access › Integrations › Individual Keys." : {
+      "comment" : "Account wizard: where an individual API key is created.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Benutzer und Zugriff › Integrationen › Individual Keys."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect › Usuarios y acceso › Integraciones › Individual Keys."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect › Usuarios y acceso › Integraciones › Individual Keys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans App Store Connect › Utilisateurs et accès › Intégrations › Individual Keys."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Utenti e accesso › Integrazioni › Individual Keys."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect › ユーザーとアクセス › インテグレーション › Individual Keys で作成します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect › 사용자 및 액세스 › 통합 › Individual Keys에서 생성합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect › Gebruikers en toegang › Integraties › Individual Keys."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em App Store Connect › Usuários e Acesso › Integrações › Individual Keys."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em App Store Connect › Utilizadores e acesso › Integrações › Individual Keys."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В App Store Connect › Пользователи и доступ › Интеграции › Individual Keys."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I App Store Connect › Användare och åtkomst › Integrationer › Individual Keys."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store Connect ›「使用者與存取權限」›「整合」› Individual Keys。"
           }
         }
       }
@@ -89300,6 +90635,256 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個人"
+          }
+        }
+      }
+    },
+    "Individual API key" : {
+      "comment" : "Account wizard: short name of the App Store Connect individual API key method.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individueller API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API individual"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API individual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d’API individuelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API individuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人 API キー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인 API 키"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuele API-sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API individual"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API individual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Индивидуальный ключ API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuell API-nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人 API 金鑰"
+          }
+        }
+      }
+    },
+    "Individual API Key" : {
+      "comment" : "Account wizard Method step: card of the App Store Connect individual API key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individueller API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API individual"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API individual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d’API individuelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API individuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人 API キー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인 API 키"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuele API-sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API individual"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API individual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Индивидуальный ключ API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuell API-nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人 API 金鑰"
+          }
+        }
+      }
+    },
+    "Individual keys have no Issuer ID. Enter only the Key ID and import the .p8 file." : {
+      "comment" : "API key tutorial: what to fill for an individual key.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuelle Schlüssel haben keine Issuer ID. Gib nur die Key ID ein und importiere die .p8-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las claves individuales no tienen Issuer ID. Introduce solo el Key ID e importa el archivo .p8."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las claves individuales no tienen Issuer ID. Ingresa solo el Key ID e importa el archivo .p8."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés individuelles n'ont pas d'Issuer ID. Saisissez uniquement le Key ID et importez le fichier .p8."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chiavi individuali non hanno un Issuer ID. Inserisci solo il Key ID e importa il file .p8."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人キーには Issuer ID がありません。Key ID だけを入力し、.p8 ファイルをインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인 키에는 Issuer ID가 없습니다. Key ID만 입력하고 .p8 파일을 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuele sleutels hebben geen Issuer ID. Voer alleen de Key ID in en importeer het .p8-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaves individuais não têm Issuer ID. Digite apenas o Key ID e importe o arquivo .p8."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As chaves individuais não têm Issuer ID. Introduza apenas o Key ID e importe o ficheiro .p8."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У индивидуальных ключей нет Issuer ID. Введите только Key ID и импортируйте файл .p8."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individuella nycklar har inget utfärdar-ID. Ange bara nyckel-ID:t och importera .p8-filen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人金鑰沒有 Issuer ID。只需輸入 Key ID 並匯入 .p8 檔案。"
           }
         }
       }
@@ -94242,6 +95827,90 @@
         }
       }
     },
+    "Issuer ID (team keys only)" : {
+      "comment" : "Add App Store Connect account: placeholder of the optional Issuer ID field.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (nur Team-Schlüssel)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (solo claves de equipo)"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (solo claves de equipo)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (clés d'équipe uniquement)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (solo chiavi del team)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID（チームキーのみ）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID(팀 키만 해당)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (alleen teamsleutels)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (apenas chaves de equipe)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (apenas chaves de equipa)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID (только для ключей команды)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utfärdar-ID (endast teamnycklar)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID（僅限團隊金鑰）"
+          }
+        }
+      }
+    },
     "Issues Found" : {
       "comment" : "Activity name for an app history entry when the review state is \"UNRESOLVED_ISSUES\".",
       "isCommentAutoGenerated" : true,
@@ -96079,6 +97748,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你所有 App 的最新顧客評論"
+          }
+        }
+      }
+    },
+    "Leave the Issuer ID empty" : {
+      "comment" : "API key tutorial: individual keys have no Issuer ID.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID leer lassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja el Issuer ID vacío"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja el Issuer ID vacío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissez l'Issuer ID vide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia vuoto l'Issuer ID"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID は空欄のまま"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID는 비워 두세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat de Issuer ID leeg"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe o Issuer ID vazio"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe o Issuer ID vazio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставьте Issuer ID пустым"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lämna utfärdar-ID tomt"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID 保留空白"
           }
         }
       }
@@ -108214,6 +109967,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有使用中的小工具"
+          }
+        }
+      }
+    },
+    "No Admin role? Use an individual key" : {
+      "comment" : "API key tutorial: title of the individual key block.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Admin-Rolle? Nutze einen individuellen Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No tienes el rol de administrador? Usa una clave individual"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No tienes el rol de administrador? Usa una clave individual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas le rôle Administrateur ? Utilisez une clé individuelle"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non hai il ruolo di Amministratore? Usa una chiave individuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者でない場合は個人キーを使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자 역할이 없나요? 개인 키를 사용하세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen beheerdersrol? Gebruik een individuele sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem a função de Administrador? Use uma chave individual"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem a função de Administrador? Use uma chave individual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет роли администратора? Используйте индивидуальный ключ"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen administratörsroll? Använd en individuell nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有管理員角色？請使用個人金鑰"
           }
         }
       }
@@ -120848,6 +122685,89 @@
         }
       }
     },
+    "Only users with the Admin role can create team keys, and the Account Holder must first request access to the App Store Connect API on that page." : {
+      "comment" : "API key tutorial: who can create team keys.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Benutzer mit der Rolle „Admin“ können Team-Schlüssel erstellen, und der Account-Inhaber muss auf dieser Seite zuerst Zugriff auf die App Store Connect API anfordern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo los usuarios con el rol de administrador pueden crear claves de equipo, y el titular de la cuenta debe solicitar primero acceso a la API de App Store Connect en esa página."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo los usuarios con el rol de administrador pueden crear claves de equipo, y el titular de la cuenta debe solicitar primero acceso a la API de App Store Connect en esa página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seuls les utilisateurs ayant le rôle Administrateur peuvent créer des clés d'équipe, et le titulaire du compte doit d'abord demander l'accès à l'API App Store Connect sur cette page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo gli utenti con il ruolo di Amministratore possono creare chiavi del team, e il titolare dell'account deve prima richiedere l'accesso all'API di App Store Connect in quella pagina."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チームキーを作成できるのは管理者の役割を持つユーザーだけです。また、アカウント所有者がそのページで App Store Connect API へのアクセスを先にリクエストする必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자 역할이 있는 사용자만 팀 키를 만들 수 있으며, 계정 소유자가 먼저 해당 페이지에서 App Store Connect API 접근을 요청해야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen gebruikers met de rol Beheerder kunnen teamsleutels maken, en de accounthouder moet eerst op die pagina toegang tot de App Store Connect API aanvragen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente usuários com a função de Administrador podem criar chaves de equipe, e o titular da conta precisa primeiro solicitar acesso à API do App Store Connect nessa página."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apenas utilizadores com a função de Administrador podem criar chaves de equipa, e o titular da conta tem primeiro de pedir acesso à API do App Store Connect nessa página."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создавать ключи команды могут только пользователи с ролью администратора, а владелец аккаунта сначала должен запросить на этой странице доступ к App Store Connect API."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara användare med rollen Administratör kan skapa teamnycklar, och kontoinnehavaren måste först begära åtkomst till App Store Connect API på den sidan."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有具備管理員角色的使用者才能建立團隊金鑰，且帳號持有人必須先在該頁面申請 App Store Connect API 的存取權。"
+          }
+        }
+      }
+    },
     "Only you can see this name. Customers never see it." : {
       "comment" : "A footer clarifying that a reply template's name is private to the user, whatever the store.",
       "localizations" : {
@@ -125530,8 +127450,259 @@
         }
       }
     },
+    "Paste or import the .p8 file and enter its Key ID, plus the Issuer ID shown at the top of the Team Keys page." : {
+      "comment" : "Add App Store Connect account: footer of the team API key fields.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die .p8-Datei ein oder importiere sie und gib ihre Key ID sowie die Issuer ID ein, die oben auf der Seite „Team Keys“ steht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e introduce su Key ID y el Issuer ID que aparece en la parte superior de la página Team Keys."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e ingresa su Key ID y el Issuer ID que aparece en la parte superior de la página Team Keys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez ou importez le fichier .p8 et saisissez son Key ID, ainsi que l’Issuer ID affiché en haut de la page Team Keys."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla o importa il file .p8 e inserisci il suo Key ID, oltre all'Issuer ID indicato in cima alla pagina Team Keys."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 ファイルをペーストまたはインポートし、その Key ID と、Team Keys ページ上部に表示される Issuer ID を入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 파일을 붙여넣거나 가져온 다음 Key ID와 Team Keys 페이지 상단에 표시된 Issuer ID를 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak of importeer het .p8-bestand en voer de Key ID in, plus de Issuer ID bovenaan de pagina Team Keys."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o arquivo .p8 e informe o Key ID dele, além do Issuer ID mostrado no topo da página Team Keys."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o ficheiro .p8 e introduza o respetivo Key ID, bem como o Issuer ID apresentado no topo da página Team Keys."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте или импортируйте файл .p8 и введите его Key ID, а также Issuer ID, указанный вверху страницы Team Keys."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in eller importera .p8-filen och ange dess Key ID samt det Issuer ID som visas högst upp på sidan Team Keys."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上或匯入 .p8 檔案並輸入其 Key ID，以及 Team Keys 頁面頂端顯示的 Issuer ID。"
+          }
+        }
+      }
+    },
+    "Paste or import the .p8 file and enter its Key ID. Add the Issuer ID for a team key; leave it empty for an individual key." : {
+      "comment" : "Add App Store Connect account: footer of the API key fields.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die .p8-Datei ein oder importiere sie und gib ihre Key ID ein. Gib die Issuer ID bei einem Team-Schlüssel an; lass sie bei einem individuellen Schlüssel leer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e introduce su Key ID. Añade el Issuer ID si es una clave de equipo; déjalo vacío si es una clave individual."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e ingresa su Key ID. Agrega el Issuer ID si es una clave de equipo; déjalo vacío si es una clave individual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez ou importez le fichier .p8 et saisissez son Key ID. Ajoutez l'Issuer ID pour une clé d'équipe ; laissez-le vide pour une clé individuelle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla o importa il file .p8 e inserisci il suo Key ID. Aggiungi l'Issuer ID per una chiave del team; lascialo vuoto per una chiave individuale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 ファイルをペーストまたはインポートし、その Key ID を入力してください。チームキーの場合は Issuer ID を追加し、個人キーの場合は空欄のままにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 파일을 붙여넣거나 가져오고 Key ID를 입력하세요. 팀 키라면 Issuer ID를 추가하고, 개인 키라면 비워 두세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak of importeer het .p8-bestand en voer de Key ID in. Voeg de Issuer ID toe voor een teamsleutel; laat hem leeg voor een individuele sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o arquivo .p8 e digite o Key ID dele. Adicione o Issuer ID para uma chave de equipe; deixe-o vazio para uma chave individual."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o ficheiro .p8 e introduza o respetivo Key ID. Adicione o Issuer ID para uma chave de equipa; deixe-o vazio para uma chave individual."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте или импортируйте файл .p8 и введите его Key ID. Для ключа команды добавьте Issuer ID; для индивидуального ключа оставьте его пустым."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in eller importera .p8-filen och ange dess nyckel-ID. Lägg till utfärdar-ID för en teamnyckel; lämna det tomt för en individuell nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上或匯入 .p8 檔案並輸入其 Key ID。團隊金鑰需加上 Issuer ID；個人金鑰則保留空白。"
+          }
+        }
+      }
+    },
+    "Paste or import the .p8 file and enter its Key ID. Individual keys have no Issuer ID." : {
+      "comment" : "Add App Store Connect account: footer of the individual API key fields.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die .p8-Datei ein oder importiere sie und gib ihre Key ID ein. Individuelle Schlüssel haben keine Issuer ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e introduce su Key ID. Las claves individuales no tienen Issuer ID."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo .p8 e ingresa su Key ID. Las claves individuales no tienen Issuer ID."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez ou importez le fichier .p8 et saisissez son Key ID. Les clés individuelles n’ont pas d’Issuer ID."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla o importa il file .p8 e inserisci il suo Key ID. Le chiavi individuali non hanno un Issuer ID."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 ファイルをペーストまたはインポートし、その Key ID を入力してください。個人キーには Issuer ID がありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 파일을 붙여넣거나 가져온 다음 Key ID를 입력하세요. 개인 키에는 Issuer ID가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak of importeer het .p8-bestand en voer de Key ID in. Individuele sleutels hebben geen Issuer ID."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o arquivo .p8 e informe o Key ID dele. Chaves individuais não têm Issuer ID."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o ficheiro .p8 e introduza o respetivo Key ID. As chaves individuais não têm Issuer ID."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте или импортируйте файл .p8 и введите его Key ID. У индивидуальных ключей нет Issuer ID."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in eller importera .p8-filen och ange dess Key ID. Individuella nycklar har inget Issuer ID."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上或匯入 .p8 檔案並輸入其 Key ID。個人金鑰沒有 Issuer ID。"
+          }
+        }
+      }
+    },
     "Paste or import the .p8 file content along with its Key ID and Issuer ID." : {
       "comment" : "A footer text that instructs the user on how to provide the private key for a specific provider.",
+      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -125610,6 +127781,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上或匯入 .p8 檔案內容，以及其 Key ID 與 Issuer ID。"
+          }
+        }
+      }
+    },
+    "Paste or import the .p8 private key file." : {
+      "comment" : "Add App Store Connect account: the private key field is empty.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die .p8-Datei mit dem privaten Schlüssel ein oder importiere sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo de clave privada .p8."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega o importa el archivo de clave privada .p8."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez ou importez le fichier de clé privée .p8."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incolla o importa il file della chiave privata .p8."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 秘密鍵ファイルをペーストするか、インポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".p8 비공개 키 파일을 붙여넣거나 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak of importeer het .p8-bestand met de privésleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o arquivo de chave privada .p8."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole ou importe o ficheiro de chave privada .p8."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте или импортируйте файл закрытого ключа .p8."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in eller importera .p8-filen med den privata nyckeln."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請貼上或匯入 .p8 私密金鑰檔案。"
           }
         }
       }
@@ -162061,6 +164315,89 @@
         }
       }
     },
+    "Sign in with your App Store Connect email and password." : {
+      "comment" : "Account wizard Method step: the email and password card. Must not read as Apple's \"Sign in with Apple\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich mit deiner E-Mail-Adresse und deinem Passwort für App Store Connect an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión con tu correo y contraseña de App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión con tu correo y contraseña de App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous avec l’e-mail et le mot de passe de votre compte App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi con l'email e la password di App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect のメールアドレスとパスワードでサインインします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 이메일과 암호로 로그인합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in met je e-mailadres en wachtwoord van App Store Connect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faça login com o e-mail e a senha do App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicie sessão com o e-mail e a palavra-passe do App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войдите с электронной почтой и паролем App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logga in med din e-post och ditt lösenord för App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用你的 App Store Connect 電子郵件和密碼登入。"
+          }
+        }
+      }
+    },
     "Sign In with Your Google Account" : {
       "comment" : "Account wizard: credentials step title of the Google sign-in.",
       "localizations" : {
@@ -171931,6 +174268,89 @@
         }
       }
     },
+    "Tap Generate API Key (or the + button) and confirm." : {
+      "comment" : "API key tutorial (individual key): how to create it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Generate API Key“ (oder die Taste +) und bestätige."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Generate API Key (o el botón +) y confirma."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Generate API Key (o el botón +) y confirma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Generate API Key (ou le bouton +) et confirmez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Generate API Key (o il pulsante +) e conferma."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate API Key（または + ボタン）をタップして確定します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate API Key(또는 + 버튼)를 탭하고 확인합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op Generate API Key (of de knop +) en bevestig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Generate API Key (ou no botão +) e confirme."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Generate API Key (ou no botão +) e confirme."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите Generate API Key (или кнопку +) и подтвердите."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på Generate API Key (eller knappen +) och bekräfta."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下 Generate API Key（或 + 按鈕）並確認。"
+          }
+        }
+      }
+    },
     "Tap the + button to add testers to this group." : {
       "localizations" : {
         "de" : {
@@ -172590,6 +175010,255 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "團隊"
+          }
+        }
+      }
+    },
+    "Team API key" : {
+      "comment" : "Account wizard: short name of the App Store Connect team API key method.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de equipo"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de equipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d’API d’équipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API del team"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チーム API キー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀 API 키"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API de equipe"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API de equipa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Командный ключ API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "團隊 API 金鑰"
+          }
+        }
+      }
+    },
+    "Team API Key" : {
+      "comment" : "Account wizard Method step: card of the App Store Connect team API key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de equipo"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de equipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d’API d’équipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiave API del team"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チーム API キー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀 API 키"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API de equipe"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave de API de equipa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Командный ключ API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-API-nyckel"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "團隊 API 金鑰"
+          }
+        }
+      }
+    },
+    "Team keys need the Admin role" : {
+      "comment" : "API key tutorial: step title about who can create team keys.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team-Schlüssel erfordern die Rolle „Admin“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las claves de equipo requieren el rol de administrador"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las claves de equipo requieren el rol de administrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés d'équipe exigent le rôle Administrateur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le chiavi del team richiedono il ruolo di Amministratore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チームキーには管理者の役割が必要"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀 키에는 관리자 역할이 필요합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teamsleutels vereisen de rol Beheerder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaves de equipe exigem a função de Administrador"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As chaves de equipa exigem a função de Administrador"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для ключей команды нужна роль администратора"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teamnycklar kräver rollen Administratör"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "團隊金鑰需要管理員角色"
           }
         }
       }
@@ -174419,6 +177088,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "驗證碼不正確。請檢查後再試一次。"
+          }
+        }
+      }
+    },
+    "That's an Issuer ID, not a Key ID. Copy the Key ID shown next to your key in App Store Connect." : {
+      "comment" : "Add App Store Connect account (individual key): a UUID was typed in the Key ID field.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist eine Issuer ID, keine Key ID. Kopiere die Key ID, die in App Store Connect neben deinem Schlüssel steht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso es un Issuer ID, no un Key ID. Copia el Key ID que aparece junto a tu clave en App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso es un Issuer ID, no un Key ID. Copia el Key ID que aparece junto a tu clave en App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il s’agit d’un Issuer ID, pas d’un Key ID. Copiez le Key ID affiché à côté de votre clé dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è un Issuer ID, non un Key ID. Copia il Key ID indicato accanto alla chiave in App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは Key ID ではなく Issuer ID です。App Store Connect でキーの横に表示されている Key ID をコピーしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이것은 Key ID가 아니라 Issuer ID입니다. App Store Connect에서 키 옆에 표시된 Key ID를 복사하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat is een Issuer ID, geen Key ID. Kopieer de Key ID die naast je sleutel in App Store Connect staat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso é um Issuer ID, não um Key ID. Copie o Key ID mostrado ao lado da sua chave no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso é um Issuer ID, não um Key ID. Copie o Key ID apresentado ao lado da sua chave no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это Issuer ID, а не Key ID. Скопируйте Key ID, указанный рядом с ключом в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det där är ett Issuer ID, inte ett Key ID. Kopiera det Key ID som visas bredvid din nyckel i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 Issuer ID，而不是 Key ID。請拷貝 App Store Connect 中金鑰旁顯示的 Key ID。"
           }
         }
       }
@@ -176599,6 +179351,89 @@
         }
       }
     },
+    "The file name suggests the Key ID %@. Check that it matches the Key ID above." : {
+      "comment" : "Add App Store Connect account: the imported AuthKey_<Key ID>.p8 file names another Key ID than the one typed. The argument is the Key ID from the file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Dateiname deutet auf die Key ID %@ hin. Prüfe, ob sie mit der Key ID oben übereinstimmt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre del archivo sugiere el Key ID %@. Comprueba que coincida con el Key ID de arriba."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre del archivo sugiere el Key ID %@. Verifica que coincida con el Key ID de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom du fichier suggère le Key ID %@. Vérifiez qu'il correspond au Key ID ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il nome del file suggerisce il Key ID %@. Verifica che corrisponda al Key ID qui sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル名から Key ID は %@ と考えられます。上の Key ID と一致しているか確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 이름에 따르면 Key ID는 %@입니다. 위의 Key ID와 일치하는지 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bestandsnaam wijst op de Key ID %@. Controleer of die overeenkomt met de Key ID hierboven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome do arquivo sugere o Key ID %@. Confira se ele corresponde ao Key ID acima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome do ficheiro sugere o Key ID %@. Confirme se corresponde ao Key ID acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Судя по имени файла, Key ID — %@. Проверьте, совпадает ли он с Key ID выше."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filnamnet tyder på nyckel-ID:t %@. Kontrollera att det stämmer med nyckel-ID:t ovan."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔名顯示 Key ID 應為 %@。請確認它與上方的 Key ID 相符。"
+          }
+        }
+      }
+    },
     "The file only leaves the app when you choose where it goes. No copy is kept here, and the export is recorded in the Audit." : {
       "comment" : "Network audit export: footer.",
       "localizations" : {
@@ -177098,6 +179933,173 @@
         }
       }
     },
+    "The Issuer ID and Key ID look swapped. The Issuer ID is a long code with dashes; the Key ID has 10 letters and digits." : {
+      "comment" : "Add App Store Connect account: the Issuer ID and Key ID fields hold each other's value.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID und Key ID scheinen vertauscht zu sein. Die Issuer ID ist ein langer Code mit Bindestrichen, die Key ID hat 10 Buchstaben und Ziffern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece que el Issuer ID y el Key ID están intercambiados. El Issuer ID es un código largo con guiones; el Key ID tiene 10 letras y números."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece que el Issuer ID y el Key ID están intercambiados. El Issuer ID es un código largo con guiones; el Key ID tiene 10 letras y números."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'Issuer ID et le Key ID semblent inversés. L'Issuer ID est un long code avec des tirets ; le Key ID compte 10 lettres et chiffres."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'Issuer ID e il Key ID sembrano invertiti. L'Issuer ID è un codice lungo con trattini; il Key ID ha 10 lettere e cifre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID と Key ID が入れ替わっているようです。Issuer ID はハイフンを含む長いコードで、Key ID は英数字10文字です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID와 Key ID가 서로 바뀐 것 같습니다. Issuer ID는 하이픈이 있는 긴 코드이고, Key ID는 영문자와 숫자 10자입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Issuer ID en de Key ID lijken verwisseld. De Issuer ID is een lange code met streepjes; de Key ID heeft 10 letters en cijfers."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID e o Key ID parecem trocados. O Issuer ID é um código longo com hifens; o Key ID tem 10 letras e números."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID e o Key ID parecem trocados. O Issuer ID é um código longo com hífenes; o Key ID tem 10 letras e algarismos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Похоже, Issuer ID и Key ID перепутаны местами. Issuer ID — длинный код с дефисами, а Key ID состоит из 10 букв и цифр."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utfärdar-ID och nyckel-ID verkar ha bytt plats. Utfärdar-ID är en lång kod med bindestreck; nyckel-ID har 10 bokstäver och siffror."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID 與 Key ID 似乎填反了。Issuer ID 是含連字號的長代碼；Key ID 由 10 個英文字母與數字組成。"
+          }
+        }
+      }
+    },
+    "The Issuer ID and Key ID look swapped. The Issuer ID is a long code with dashes; the Key ID is the short code after AuthKey_ in the .p8 file name." : {
+      "comment" : "Add App Store Connect account (team key): the Issuer ID and Key ID fields hold each other's value.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID und Key ID scheinen vertauscht zu sein. Die Issuer ID ist ein langer Code mit Bindestrichen, die Key ID der kurze Code nach AuthKey_ im Namen der .p8-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece que el Issuer ID y el Key ID están intercambiados. El Issuer ID es un código largo con guiones; el Key ID es el código corto después de AuthKey_ en el nombre del archivo .p8."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece que el Issuer ID y el Key ID están intercambiados. El Issuer ID es un código largo con guiones; el Key ID es el código corto después de AuthKey_ en el nombre del archivo .p8."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’Issuer ID et le Key ID semblent inversés. L’Issuer ID est un long code avec des tirets ; le Key ID est le code court après AuthKey_ dans le nom du fichier .p8."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID e Key ID sembrano scambiati. L'Issuer ID è un codice lungo con trattini; il Key ID è il codice breve dopo AuthKey_ nel nome del file .p8."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID と Key ID が入れ替わっているようです。Issuer ID はハイフンを含む長いコードで、Key ID は .p8 ファイル名の AuthKey_ の後に続く短いコードです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID와 Key ID가 바뀐 것 같습니다. Issuer ID는 하이픈이 포함된 긴 코드이고, Key ID는 .p8 파일 이름에서 AuthKey_ 뒤에 오는 짧은 코드입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Issuer ID en Key ID lijken verwisseld. De Issuer ID is een lange code met streepjes; de Key ID is de korte code na AuthKey_ in de naam van het .p8-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID e o Key ID parecem trocados. O Issuer ID é um código longo com hifens; o Key ID é o código curto depois de AuthKey_ no nome do arquivo .p8."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID e o Key ID parecem trocados. O Issuer ID é um código longo com hífenes; o Key ID é o código curto a seguir a AuthKey_ no nome do ficheiro .p8."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Похоже, Issuer ID и Key ID перепутаны. Issuer ID — длинный код с дефисами, Key ID — короткий код после AuthKey_ в имени файла .p8."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID och Key ID verkar ha bytt plats. Issuer ID är en lång kod med bindestreck; Key ID är den korta koden efter AuthKey_ i .p8-filens namn."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID 與 Key ID 似乎填反了。Issuer ID 是含有連字號的長代碼；Key ID 是 .p8 檔名中 AuthKey_ 後面的短代碼。"
+          }
+        }
+      }
+    },
     "The Issuer ID appears at the top of the page. The Key ID is listed next to your newly created key." : {
       "localizations" : {
         "de" : {
@@ -177176,6 +180178,173 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Issuer ID 顯示在頁面頂端。Key ID 列在你新建立的金鑰旁。"
+          }
+        }
+      }
+    },
+    "The Issuer ID isn't valid. Copy it from the top of the Team Keys page in App Store Connect, or leave it empty for an individual key." : {
+      "comment" : "Add App Store Connect account: the Issuer ID is not a UUID.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Issuer ID ist ungültig. Kopiere sie oben auf der Seite „Team Keys“ in App Store Connect oder lass sie bei einem individuellen Schlüssel leer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Issuer ID no es válido. Cópialo de la parte superior de la página Team Keys en App Store Connect, o déjalo vacío si es una clave individual."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Issuer ID no es válido. Cópialo de la parte superior de la página Team Keys en App Store Connect, o déjalo vacío si es una clave individual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'Issuer ID n'est pas valide. Copiez-le en haut de la page Team Keys d'App Store Connect, ou laissez-le vide pour une clé individuelle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'Issuer ID non è valido. Copialo dalla parte superiore della pagina Team Keys di App Store Connect, oppure lascialo vuoto per una chiave individuale."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID が正しくありません。App Store Connect の Team Keys ページ上部からコピーするか、個人キーの場合は空欄のままにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID가 올바르지 않습니다. App Store Connect의 Team Keys 페이지 상단에서 복사하거나, 개인 키라면 비워 두세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Issuer ID is niet geldig. Kopieer hem bovenaan de pagina Team Keys in App Store Connect, of laat hem leeg voor een individuele sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID não é válido. Copie-o do topo da página Team Keys no App Store Connect ou deixe-o vazio para uma chave individual."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID não é válido. Copie-o do topo da página Team Keys no App Store Connect ou deixe-o vazio para uma chave individual."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID недействителен. Скопируйте его в верхней части страницы Team Keys в App Store Connect или оставьте поле пустым для индивидуального ключа."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utfärdar-ID är ogiltigt. Kopiera det högst upp på sidan Teamnycklar i App Store Connect, eller lämna det tomt för en individuell nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID 無效。請從 App Store Connect「團隊金鑰」頁面頂端拷貝，若是個人金鑰則保留空白。"
+          }
+        }
+      }
+    },
+    "The Issuer ID isn't valid. Copy it from the top of the Team Keys page in App Store Connect." : {
+      "comment" : "Add App Store Connect account (team key): the Issuer ID is not a UUID.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Issuer ID ist ungültig. Kopiere sie oben auf der Seite „Team Keys“ in App Store Connect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Issuer ID no es válido. Cópialo de la parte superior de la página Team Keys de App Store Connect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Issuer ID no es válido. Cópialo de la parte superior de la página Team Keys de App Store Connect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’Issuer ID n’est pas valide. Copiez-le en haut de la page Team Keys dans App Store Connect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'Issuer ID non è valido. Copialo dalla parte superiore della pagina Team Keys di App Store Connect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID が正しくありません。App Store Connect の Team Keys ページ上部からコピーしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID가 올바르지 않습니다. App Store Connect의 Team Keys 페이지 상단에서 복사하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Issuer ID is ongeldig. Kopieer hem bovenaan de pagina Team Keys in App Store Connect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID não é válido. Copie-o do topo da página Team Keys no App Store Connect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Issuer ID não é válido. Copie-o do topo da página Team Keys no App Store Connect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID недействителен. Скопируйте его вверху страницы Team Keys в App Store Connect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID är ogiltigt. Kopiera det högst upp på sidan Team Keys i App Store Connect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID 無效。請從 App Store Connect 中 Team Keys 頁面頂端拷貝。"
           }
         }
       }
@@ -177259,6 +180428,256 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到此項目。它可能已被刪除。"
+          }
+        }
+      }
+    },
+    "The Key ID is listed next to your key. Individual keys have no Issuer ID." : {
+      "comment" : "API key tutorial (individual key): where the Key ID is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Key ID steht neben deinem Schlüssel. Individuelle Schlüssel haben keine Issuer ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID aparece junto a tu clave. Las claves individuales no tienen Issuer ID."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID aparece junto a tu clave. Las claves individuales no tienen Issuer ID."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Key ID figure à côté de votre clé. Les clés individuelles n’ont pas d’Issuer ID."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Key ID è indicato accanto alla chiave. Le chiavi individuali non hanno un Issuer ID."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID はキーの横に表示されます。個人キーには Issuer ID がありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID는 키 옆에 표시됩니다. 개인 키에는 Issuer ID가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Key ID staat naast je sleutel. Individuele sleutels hebben geen Issuer ID."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID aparece ao lado da sua chave. Chaves individuais não têm Issuer ID."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID aparece ao lado da sua chave. As chaves individuais não têm Issuer ID."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID указан рядом с ключом. У индивидуальных ключей нет Issuer ID."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID visas bredvid din nyckel. Individuella nycklar har inget Issuer ID."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID 列在你的金鑰旁。個人金鑰沒有 Issuer ID。"
+          }
+        }
+      }
+    },
+    "The Key ID isn't valid. Copy it from the Key ID column in App Store Connect; it's the part after AuthKey_ in the .p8 file name." : {
+      "comment" : "Add App Store Connect account: the Key ID is not 8 to 20 uppercase letters and digits.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Key ID ist ungültig. Kopiere sie aus der Spalte „Key ID“ in App Store Connect; sie ist der Teil nach AuthKey_ im Namen der .p8-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID no es válido. Cópialo de la columna Key ID de App Store Connect; es la parte después de AuthKey_ en el nombre del archivo .p8."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID no es válido. Cópialo de la columna Key ID de App Store Connect; es la parte después de AuthKey_ en el nombre del archivo .p8."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Key ID n’est pas valide. Copiez-le depuis la colonne Key ID dans App Store Connect ; c’est la partie après AuthKey_ dans le nom du fichier .p8."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Key ID non è valido. Copialo dalla colonna Key ID in App Store Connect; è la parte dopo AuthKey_ nel nome del file .p8."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID が正しくありません。App Store Connect の Key ID 列からコピーしてください。.p8 ファイル名の AuthKey_ の後の部分です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID가 올바르지 않습니다. App Store Connect의 Key ID 열에서 복사하세요. .p8 파일 이름에서 AuthKey_ 뒤에 오는 부분입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Key ID is ongeldig. Kopieer hem uit de kolom Key ID in App Store Connect; het is het deel na AuthKey_ in de naam van het .p8-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID não é válido. Copie-o da coluna Key ID no App Store Connect; é a parte depois de AuthKey_ no nome do arquivo .p8."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID não é válido. Copie-o da coluna Key ID no App Store Connect; é a parte a seguir a AuthKey_ no nome do ficheiro .p8."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID недействителен. Скопируйте его из столбца Key ID в App Store Connect; это часть после AuthKey_ в имени файла .p8."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID är ogiltigt. Kopiera det från kolumnen Key ID i App Store Connect; det är delen efter AuthKey_ i .p8-filens namn."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID 無效。請從 App Store Connect 的 Key ID 欄拷貝；它是 .p8 檔名中 AuthKey_ 後面的部分。"
+          }
+        }
+      }
+    },
+    "The Key ID isn't valid. It has exactly 10 uppercase letters and digits, as in the file name AuthKey_<Key ID>.p8." : {
+      "comment" : "Add App Store Connect account: the Key ID is not 10 uppercase letters and digits.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Key ID ist ungültig. Sie besteht aus genau 10 Großbuchstaben und Ziffern, wie im Dateinamen AuthKey_<Key ID>.p8."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID no es válido. Tiene exactamente 10 letras mayúsculas y números, como en el nombre de archivo AuthKey_<Key ID>.p8."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Key ID no es válido. Tiene exactamente 10 letras mayúsculas y números, como en el nombre de archivo AuthKey_<Key ID>.p8."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Key ID n'est pas valide. Il compte exactement 10 lettres majuscules et chiffres, comme dans le nom de fichier AuthKey_<Key ID>.p8."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il Key ID non è valido. Ha esattamente 10 lettere maiuscole e cifre, come nel nome file AuthKey_<Key ID>.p8."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID が正しくありません。ファイル名 AuthKey_<Key ID>.p8 と同じく、英大文字と数字ちょうど10文字です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID가 올바르지 않습니다. 파일 이름 AuthKey_<Key ID>.p8에서처럼 영문 대문자와 숫자로 된 정확히 10자입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Key ID is niet geldig. Hij bestaat uit precies 10 hoofdletters en cijfers, zoals in de bestandsnaam AuthKey_<Key ID>.p8."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID não é válido. Ele tem exatamente 10 letras maiúsculas e números, como no nome do arquivo AuthKey_<Key ID>.p8."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Key ID não é válido. Tem exatamente 10 letras maiúsculas e algarismos, como no nome do ficheiro AuthKey_<Key ID>.p8."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID недействителен. Он состоит ровно из 10 заглавных латинских букв и цифр, как в имени файла AuthKey_<Key ID>.p8."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyckel-ID:t är ogiltigt. Det har exakt 10 versaler och siffror, som i filnamnet AuthKey_<Key ID>.p8."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID 無效。它剛好由 10 個大寫英文字母與數字組成，與檔名 AuthKey_<Key ID>.p8 中的相同。"
           }
         }
       }
@@ -177925,6 +181344,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密碼已拷貝到剪貼板。請以安全的方式與團隊分享，匯入帳號時會需要它。"
+          }
+        }
+      }
+    },
+    "The private key isn't a valid App Store Connect .p8 key. Import the AuthKey_<Key ID>.p8 file you downloaded, or paste its full content." : {
+      "comment" : "Add App Store Connect account: the private key can't be read as a P-256 key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der private Schlüssel ist kein gültiger .p8-Schlüssel von App Store Connect. Importiere die heruntergeladene Datei AuthKey_<Key ID>.p8 oder füge ihren vollständigen Inhalt ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave privada no es una clave .p8 válida de App Store Connect. Importa el archivo AuthKey_<Key ID>.p8 que descargaste o pega su contenido completo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave privada no es una clave .p8 válida de App Store Connect. Importa el archivo AuthKey_<Key ID>.p8 que descargaste o pega su contenido completo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé privée n'est pas une clé .p8 App Store Connect valide. Importez le fichier AuthKey_<Key ID>.p8 téléchargé, ou collez son contenu complet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave privata non è una chiave .p8 di App Store Connect valida. Importa il file AuthKey_<Key ID>.p8 che hai scaricato oppure incollane il contenuto completo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "秘密鍵が有効な App Store Connect の .p8 キーではありません。ダウンロードした AuthKey_<Key ID>.p8 ファイルをインポートするか、内容をすべてペーストしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비공개 키가 올바른 App Store Connect .p8 키가 아닙니다. 다운로드한 AuthKey_<Key ID>.p8 파일을 가져오거나 전체 내용을 붙여넣으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De privésleutel is geen geldige .p8-sleutel van App Store Connect. Importeer het gedownloade bestand AuthKey_<Key ID>.p8 of plak de volledige inhoud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave privada não é uma chave .p8 válida do App Store Connect. Importe o arquivo AuthKey_<Key ID>.p8 que você baixou ou cole todo o conteúdo dele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave privada não é uma chave .p8 válida do App Store Connect. Importe o ficheiro AuthKey_<Key ID>.p8 que transferiu ou cole todo o seu conteúdo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрытый ключ не является действительным ключом .p8 App Store Connect. Импортируйте скачанный файл AuthKey_<Key ID>.p8 или вставьте его содержимое полностью."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den privata nyckeln är inte en giltig .p8-nyckel från App Store Connect. Importera filen AuthKey_<Key ID>.p8 som du laddade ned, eller klistra in hela innehållet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私密金鑰不是有效的 App Store Connect .p8 金鑰。請匯入你下載的 AuthKey_<Key ID>.p8 檔案，或貼上其完整內容。"
           }
         }
       }
@@ -183270,6 +186772,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是 StackConnect 用於此帳號的服務帳戶。移除它或其管理員權限，會讓 StackConnect 無法存取此開發人員帳戶。若確有需要，請在 Play Console 中變更。"
+          }
+        }
+      }
+    },
+    "This isn't a StackConnect export file (.scexport). To add an account with an App Store Connect API key (.p8) or a service account JSON, close this and choose the store instead." : {
+      "comment" : "Account wizard import: the picked file is not a .scexport file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist keine StackConnect-Exportdatei (.scexport). Um einen Account mit einem App Store Connect-API-Schlüssel (.p8) oder einer Dienstkonto-JSON hinzuzufügen, schließe dies und wähle stattdessen den Store."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este no es un archivo de exportación de StackConnect (.scexport). Para añadir una cuenta con una clave de API de App Store Connect (.p8) o un JSON de cuenta de servicio, cierra esto y elige la tienda."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este no es un archivo de exportación de StackConnect (.scexport). Para agregar una cuenta con una clave de API de App Store Connect (.p8) o un JSON de cuenta de servicio, cierra esto y elige la tienda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n'est pas un fichier d'export StackConnect (.scexport). Pour ajouter un compte avec une clé d'API App Store Connect (.p8) ou un JSON de compte de service, fermez cet écran et choisissez plutôt la boutique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo non è un file di esportazione di StackConnect (.scexport). Per aggiungere un account con una chiave API di App Store Connect (.p8) o un JSON di account di servizio, chiudi qui e scegli invece lo store."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは StackConnect のエクスポートファイル (.scexport) ではありません。App Store Connect API キー (.p8) やサービスアカウントの JSON でアカウントを追加するには、ここを閉じてストアを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect 내보내기 파일(.scexport)이 아닙니다. App Store Connect API 키(.p8)나 서비스 계정 JSON으로 계정을 추가하려면 이 화면을 닫고 스토어를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is geen StackConnect-exportbestand (.scexport). Om een account toe te voegen met een App Store Connect API-sleutel (.p8) of een JSON van een serviceaccount, sluit je dit en kies je de store."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este não é um arquivo de exportação do StackConnect (.scexport). Para adicionar uma conta com uma chave de API do App Store Connect (.p8) ou um JSON de conta de serviço, feche esta tela e escolha a loja."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este não é um ficheiro de exportação do StackConnect (.scexport). Para adicionar uma conta com uma chave de API do App Store Connect (.p8) ou um JSON de conta de serviço, feche este ecrã e escolha a loja."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не файл экспорта StackConnect (.scexport). Чтобы добавить аккаунт с ключом API App Store Connect (.p8) или JSON сервисного аккаунта, закройте это окно и выберите магазин."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här är ingen exportfil från StackConnect (.scexport). Om du vill lägga till ett konto med en API-nyckel för App Store Connect (.p8) eller en JSON för ett tjänstkonto stänger du det här och väljer butiken i stället."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這不是 StackConnect 匯出檔案（.scexport）。若要使用 App Store Connect API 金鑰（.p8）或服務帳號 JSON 新增帳號，請關閉此畫面並改為選擇商店。"
           }
         }
       }
@@ -192792,6 +196377,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用者與存取權限"
+          }
+        }
+      }
+    },
+    "Users and Access › Integrations › Individual Keys" : {
+      "comment" : "API key tutorial: where individual keys are created.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzer und Zugriff › Integrations › Individual Keys"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios y acceso › Integrations › Individual Keys"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios y acceso › Integrations › Individual Keys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateurs et accès › Integrations › Individual Keys"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utenti e accesso › Integrations › Individual Keys"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザーとアクセス › Integrations › Individual Keys"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 및 액세스 › Integrations › Individual Keys"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruikers en toegang › Integrations › Individual Keys"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuários e acesso › Integrations › Individual Keys"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizadores e acesso › Integrations › Individual Keys"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пользователи и доступ › Интеграции › Индивидуальные ключи"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Användare och åtkomst › Integrationer › Individuella nycklar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用者與存取權限 › 整合 › 個人金鑰"
           }
         }
       }

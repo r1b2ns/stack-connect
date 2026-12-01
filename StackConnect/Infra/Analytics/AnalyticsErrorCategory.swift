@@ -50,6 +50,40 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     }
 }
 
+/// The field a local format check of the App Store Connect API key form
+/// rejected, sent as `error_field` next to `error_category=validation` on
+/// `create_account`. Fixed values only: never what the user typed.
+enum AnalyticsErrorField: String, CaseIterable, Sendable {
+    case issuerId = "issuer_id"
+    case keyId = "key_id"
+    case privateKey = "private_key"
+    /// The Issuer ID and Key ID look typed into each other's field.
+    case swappedIds = "swapped_ids"
+
+    init(_ field: AppStoreConnectKeyField) {
+        switch field {
+        case .issuerID: self = .issuerId
+        case .keyID: self = .keyId
+        case .privateKey: self = .privateKey
+        case .swappedIDs: self = .swappedIds
+        }
+    }
+
+    /// `[error_field: rawValue]`, to merge into an `action` event.
+    var parameters: [String: AnalyticsValue] {
+        [AnalyticsParameterKey.errorField: .string(rawValue)]
+    }
+}
+
+/// The kind of App Store Connect API key, sent as `key_type` on
+/// `create_account` from the key-file form.
+enum AnalyticsKeyType: String, CaseIterable, Sendable {
+    /// A team key: with an Issuer ID.
+    case team = "team"
+    /// An individual key: no Issuer ID.
+    case individual = "individual"
+}
+
 // MARK: - Mapping from real errors
 
 extension AnalyticsErrorCategory {

@@ -201,6 +201,13 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
 
     @Published var uiState: AppleIdSignInUiState
 
+    /// Called after every failed sign-in (`apple_id_sign_in` failure) and
+    /// every create attempt (`create_account`, `nil` on success), with why it
+    /// failed: the account wizard's `account_wizard_finished` summary.
+    var onAttempt: ((AnalyticsFailure?) -> Void)?
+    /// Why the last `storeSession()` failed, for `create_account`.
+    private var storeSessionError: Error?
+
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let renewal: AppleSessionRenewal
@@ -408,7 +415,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             let kind = AppleSessionRenewal.failureKind(of: error)
             if usesSavedPassword, kind == .wrongPassword {
                 savedPasswordRefused(appleId: email)
-                trackSignIn(.failure, failure: .invalidCredentials)
+                trackSignIn(.failure, failure: AnalyticsFailure(error: error, category: .invalidCredentials))
             } else {
                 if usesSavedPassword {
                     // Only a refused password removes it: after a 429, a 5xx,
@@ -538,7 +545,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             Log.print.notice("[AppleIdSignIn] Apple refused the two-factor code")
             uiState.code = ""
             uiState.codeError = String(localized: "That code isn't right. Check it and try again.")
-            trackSignIn(.failure, failure: .invalidCredentials)
+            trackSignIn(.failure, failure: AnalyticsFailure(category: .invalidCredentials))
         } catch {
             // A transient failure (network, 429, 5xx) says nothing about the
             // challenge: show it and keep the code step; anything else means
@@ -583,7 +590,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         } catch {
             Log.print.error("[AppleIdSignIn] Requesting a text message failed: \(error.localizedDescription, privacy: .public)")
             analytics.track(.action(.appleIdCodeRequested, on: .appleIdSignIn, result: .failure,
-                                    parameters: AnalyticsErrorCategory.parameters(for: error)))
+                                    parameters: AnalyticsFailure(error: error).parameters))
             uiState.errorMessage = Self.message(for: error, stage: .code)
         }
     }
@@ -636,7 +643,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         defer { uiState.isWorking = false }
 
         guard await storeSession() else {
-            trackCreateAccount(.failure, count: 0, failure: .unknown)
+            trackCreateAccount(.failure, count: 0, failure: storeSessionError.map { AnalyticsFailure(error: $0, category: .unknown) } ?? .unknown)
             return
         }
 
@@ -660,7 +667,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
                 Log.print.error("[AppleIdSignIn] Saving an Apple ID account failed: \(error.localizedDescription, privacy: .public)")
                 uiState.errorMessage = error.userFacingMessage
                 if saved > 0 { AccountsChange.post() }
-                trackCreateAccount(.failure, count: saved, failure: .storage)
+                trackCreateAccount(.failure, count: saved, failure: AnalyticsFailure(error: error, category: .storage))
                 return
             }
         }
@@ -706,7 +713,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             Log.print.notice("[AppleIdSignIn] The Apple ID needs action at appleid.apple.com")
             endFlow()
             uiState.step = .needsAcknowledgement
-            trackSignIn(.failure, failure: .forbidden)
+            trackSignIn(.failure, failure: AnalyticsFailure(category: .forbidden))
         case .done(let teams):
             await signedIn(teams: teams)
         }
@@ -822,6 +829,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
     /// Keychain item, and the password Apple just accepted in its own item.
     /// - Returns: whether it was stored.
     private func storeSession() async -> Bool {
+        storeSessionError = nil
         guard let flow else { return false }
         do {
             try await renewal.storeSession(
@@ -834,6 +842,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             return true
         } catch {
             Log.print.error("[AppleIdSignIn] Finishing the sign-in failed: \(error.localizedDescription, privacy: .public)")
+            storeSessionError = error
             uiState.errorMessage = Self.message(for: error, stage: .password)
             return false
         }
@@ -855,7 +864,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
     private func fail(_ error: Error, message: String) {
         Log.print.error("[AppleIdSignIn] Sign-in failed: \(error.localizedDescription, privacy: .public)")
         uiState.errorMessage = message
-        trackSignIn(.failure, failure: AnalyticsErrorCategory(connectionError: error))
+        trackSignIn(.failure, failure: AnalyticsFailure(error: error))
     }
 
     /// Signing in again reuses the Apple ID's saved session (its trust
@@ -879,24 +888,30 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         analytics.track(.action(.appleIdSignIn, on: .appleIdSignIn, result: .success, parameters: parameters))
     }
 
-    private func trackSignIn(_ result: AnalyticsResult, failure: AnalyticsErrorCategory? = nil) {
+    /// One `apple_id_sign_in`; a failure is also reported to `onAttempt`.
+    private func trackSignIn(_ result: AnalyticsResult, failure: AnalyticsFailure? = nil) {
         var parameters = modeParameters
         if let failure {
-            parameters.merge(failure.parameters) { _, category in category }
+            parameters.merge(failure.parameters) { _, new in new }
         }
         analytics.track(.action(.appleIdSignIn, on: .appleIdSignIn, result: result, parameters: parameters))
+        if result == .failure {
+            onAttempt?(failure ?? .unknown)
+        }
     }
 
-    private func trackCreateAccount(_ result: AnalyticsResult, count: Int, failure: AnalyticsErrorCategory? = nil) {
+    /// One `create_account`, also reported to `onAttempt`.
+    private func trackCreateAccount(_ result: AnalyticsResult, count: Int, failure: AnalyticsFailure? = nil) {
         var parameters: [String: AnalyticsValue] = [
             AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue),
             AnalyticsParameterKey.authMethod: .string(AccountAuthMethod.appleIdSignIn.analyticsValue),
             AnalyticsParameterKey.count: .int(count)
         ]
         if let failure {
-            parameters.merge(failure.parameters) { _, category in category }
+            parameters.merge(failure.parameters) { _, new in new }
         }
         analytics.track(.action(.createAccount, on: .appleIdSignIn, result: result, parameters: parameters))
+        onAttempt?(result == .success ? nil : (failure ?? .unknown))
     }
 
     // MARK: - Copy

@@ -128,7 +128,7 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
                 StackListRow(
                     icon: "square.and.arrow.down",
                     iconColor: .gray,
-                    title: String(localized: "Import .scexport File", comment: "Settings › Accounts: opens the account wizard on the import of a .scexport file.")
+                    title: String(localized: "Import StackConnect Export File", comment: "Settings › Accounts: opens the account wizard on the import of a .scexport file exported from another device.")
                 )
             }
             .foregroundStyle(.primary)

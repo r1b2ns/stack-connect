@@ -27,7 +27,7 @@ enum FakeDataBootstrap {
     @MainActor
     static func install(mode: FakeDataMode, clock: FakeClock = FakeClock()) throws -> ModelContainer {
         let directory = try baseDirectory()
-        if mode.shouldReset {
+        if mode.shouldReset || mode.startsEmpty {
             reset(directory: directory)
         }
 
@@ -36,8 +36,11 @@ enum FakeDataBootstrap {
         // argument): this mode is used to capture App Store screenshots. The
         // flag is deliberately NOT turned on through `sessionDefaults`.
         let includesGooglePlay = FeatureFlags.shared.isEnabled(.googlePlayAccounts)
-        try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay)
-        if let developerId = mode.playDeveloperId {
+        if !mode.startsEmpty {
+            // `-StackFakeDataEmpty YES`: no account at all (UI tests).
+            try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay)
+        }
+        if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
         }
 

@@ -354,6 +354,28 @@ targets:
       - target: StackConnect
       - package: StackCore
 
+  # UI tests (XCUITest) of flows a unit test can't see, such as system sheet
+  # presentation. Run with the StackConnectUITests scheme: they launch the
+  # app on an empty fake store (-StackFakeData YES -StackFakeDataEmpty YES).
+  StackConnectUITests:
+    type: bundle.ui-testing
+    platform: iOS
+
+    sources:
+      - path: StackConnectUITests
+
+    settings:
+      base:
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: zeroSixteen.stackconnect.uitests
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: StackConnect
+
+    dependencies:
+      - target: StackConnect
+
 schemes:
   # The one app scheme: Run and Test use Debug, Profile and Archive use
   # Release (App Store / TestFlight builds come from here).
@@ -404,3 +426,13 @@ schemes:
     test:
       config: Debug
       targets: [StackConnectTests]
+
+  # UI tests only (kept out of the StackConnect scheme's unit test run).
+  StackConnectUITests:
+    build:
+      targets:
+        StackConnect: [build, test]
+        StackConnectUITests: [build, test]
+    test:
+      config: Debug
+      targets: [StackConnectUITests]

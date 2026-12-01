@@ -121,6 +121,11 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The other cards report `use_apple_id_sign_in`, `use_google_sign_in`
     /// and `use_service_account` (see `connectionMethodButton(for:)`).
     case useApiKey = "use_api_key"
+    /// The account wizard's Method step: the "Team API Key" card (App Store
+    /// Connect; the API key split by kind, see `wizardMethodButton(for:)`).
+    case useTeamKey = "use_team_key"
+    /// The account wizard's Method step: the "Individual API Key" card.
+    case useIndividualKey = "use_individual_key"
     /// Add Account's method chooser: the "Sign in with email and password"
     /// card (App Store Connect).
     case useAppleIdSignIn = "use_apple_id_sign_in"
@@ -336,6 +341,18 @@ extension AnalyticsButton {
         case .apple: return .appleProvider
         case .firebase: return .firebaseProvider
         case .googlePlay: return .googlePlayProvider
+        }
+    }
+
+    /// The method chooser card of `method` (Add Account). Google sign-in and
+    /// the service account reuse the names of the in-form switch they replace.
+    static func wizardMethodButton(for method: AccountWizardMethod) -> AnalyticsButton? {
+        switch method {
+        case .teamApiKey:       return .useTeamKey
+        case .individualApiKey: return .useIndividualKey
+        case .scexportFile:     return nil
+        case .appleIdSignIn, .googleSignIn, .serviceAccount:
+            return method.connectionMethod.map(connectionMethodButton(for:))
         }
     }
 

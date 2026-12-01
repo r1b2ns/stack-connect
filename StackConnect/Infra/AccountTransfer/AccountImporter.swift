@@ -262,8 +262,9 @@ struct AccountImporter {
 
         switch providerType {
         case .apple:
-            guard let issuerID = credentials[Key.issuerID], !issuerID.isEmpty,
-                  let privateKeyID = credentials[Key.privateKeyID], !privateKeyID.isEmpty,
+            // The Issuer ID may be empty (or absent): an individual API key has none.
+            let issuerID = credentials[Key.issuerID] ?? ""
+            guard let privateKeyID = credentials[Key.privateKeyID], !privateKeyID.isEmpty,
                   let privateKey = credentials[Key.privateKey], !privateKey.isEmpty else {
                 return AccountImportError(message: String(localized: "Invalid Apple credentials. Required: issuerID, privateKeyID, privateKey."), reason: .invalidFile)
             }

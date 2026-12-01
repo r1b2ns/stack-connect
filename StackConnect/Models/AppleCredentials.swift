@@ -40,6 +40,19 @@ struct AppleCredentials: Codable {
     }
 
     var isWebSession: Bool { webSession != nil }
+
+    /// An individual API key: no Issuer ID (the core signs its JWT with
+    /// `sub: "user"` and no `iss`). `false` for a web session account.
+    var isIndividualKey: Bool {
+        webSession == nil && issuerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The account id handed to the Rust core for an API key (and reported by
+    /// its network audit): the Issuer ID of a team key, the Key ID of an
+    /// individual key, which has no Issuer ID.
+    var apiKeyCoreAccountId: String {
+        isIndividualKey ? privateKeyID : issuerID
+    }
 }
 
 /// How an App Store Connect account authenticates.

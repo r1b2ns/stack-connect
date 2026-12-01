@@ -59,10 +59,11 @@ final class AccountWizardFlowTests: XCTestCase {
         let debug = config(signIn: true)
         let kind = debug.kindConfig(for: .provider(.apple))
 
-        XCTAssertEqual(kind?.methods, [.apiKey, .appleIdSignIn])
+        XCTAssertEqual(kind?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
         XCTAssertEqual(kind?.selection, SelectionStep(kind: .team, onlyFor: .appleIdSignIn, allowsMultiple: true))
         XCTAssertEqual(kind?.supportsRole, true)
-        XCTAssertEqual(steps(debug, kind: .provider(.apple), method: .apiKey), [.type, .method, .credentials, .review])
+        XCTAssertEqual(steps(debug, kind: .provider(.apple), method: .teamApiKey), [.type, .method, .credentials, .review])
+        XCTAssertEqual(steps(debug, kind: .provider(.apple), method: .individualApiKey), [.type, .method, .credentials, .review])
     }
 
     func testAppStoreConnectWithEmailAndPasswordInDebug() {
@@ -72,14 +73,22 @@ final class AccountWizardFlowTests: XCTestCase {
                        [.type, .method, .credentials, .code, .items, .review])
     }
 
-    func testAppStoreConnectInReleaseHasNoMethodStep() {
+    func testAppStoreConnectInReleaseStillChoosesTheKeyKind() {
         let release = config(signIn: false)
         let kind = release.kindConfig(for: .provider(.apple))
 
-        XCTAssertEqual(kind?.methods, [.apiKey])
-        XCTAssertEqual(kind?.showsMethodStep, false)
-        XCTAssertEqual(kind?.defaultMethod, .apiKey)
-        XCTAssertEqual(steps(release, kind: .provider(.apple), method: .apiKey), [.type, .credentials, .review])
+        XCTAssertEqual(kind?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertEqual(kind?.showsMethodStep, true)
+        XCTAssertNil(kind?.defaultMethod)
+        XCTAssertEqual(steps(release, kind: .provider(.apple), method: .individualApiKey), [.type, .method, .credentials, .review])
+    }
+
+    func testKeyKindsMapToTheirKeyType() {
+        XCTAssertEqual(AccountWizardMethod.teamApiKey.appleKeyType, .team)
+        XCTAssertEqual(AccountWizardMethod.individualApiKey.appleKeyType, .individual)
+        XCTAssertNil(AccountWizardMethod.appleIdSignIn.appleKeyType)
+        XCTAssertEqual(AccountWizardMethod.teamApiKey.connectionMethod, .apiKey)
+        XCTAssertEqual(AccountWizardMethod.individualApiKey.connectionMethod, .apiKey)
     }
 
     // MARK: - Google Play
@@ -137,7 +146,7 @@ final class AccountWizardFlowTests: XCTestCase {
 
         XCTAssertEqual(unconfigured.kindConfig(for: .provider(.firebase))?.methods, [.serviceAccount])
         XCTAssertEqual(unconfigured.kindConfig(for: .provider(.googlePlay))?.methods, [.serviceAccount])
-        XCTAssertEqual(unconfigured.kindConfig(for: .provider(.apple))?.methods, [.apiKey, .appleIdSignIn])
+        XCTAssertEqual(unconfigured.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
     }
 
     // MARK: - Import
@@ -174,7 +183,8 @@ final class AccountWizardFlowTests: XCTestCase {
     // MARK: - Auth styles
 
     func testEveryMethodMapsToItsAuthStyle() {
-        XCTAssertEqual(AccountWizardMethod.apiKey.authStyle, .configFile(fields: [.issuerID, .keyID], fileTypes: AuthStyle.p8FileTypes))
+        XCTAssertEqual(AccountWizardMethod.teamApiKey.authStyle, .configFile(fields: [.issuerID, .keyID], fileTypes: AuthStyle.p8FileTypes))
+        XCTAssertEqual(AccountWizardMethod.individualApiKey.authStyle, .configFile(fields: [.keyID], fileTypes: AuthStyle.p8FileTypes))
         XCTAssertEqual(AccountWizardMethod.serviceAccount.authStyle, .configFile(fields: [], fileTypes: [.json]))
         XCTAssertEqual(AccountWizardMethod.scexportFile.authStyle, .configFile(fields: [.filePassword], fileTypes: [.data]))
         XCTAssertEqual(AccountWizardMethod.appleIdSignIn.authStyle, .credentials(twoFactor: true))

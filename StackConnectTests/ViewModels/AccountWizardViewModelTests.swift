@@ -1,4 +1,5 @@
 import XCTest
+import CryptoKit
 import StackProtocols
 import StackCoreRust
 @testable import StackConnect
@@ -142,16 +143,92 @@ final class AccountWizardViewModelTests: XCTestCase {
     func testAKindWithOneMethodGoesStraightToItsCredentials() {
         let sut = makeSUT(signIn: false)
 
-        sut.chooseKind(.provider(.apple))
+        sut.chooseKind(.provider(.firebase))
 
         XCTAssertEqual(sut.uiState.step, .credentials)
-        XCTAssertEqual(sut.uiState.method, .apiKey)
+        XCTAssertEqual(sut.uiState.method, .serviceAccount)
         XCTAssertEqual(sut.uiState.steps, [.type, .credentials, .review])
         XCTAssertEqual(sut.uiState.stepIndex, 1)
         XCTAssertEqual(sut.uiState.progress, 2.0 / 3.0, accuracy: 0.001)
-        XCTAssertEqual(sut.connection?.uiState.providerType, .apple)
+        XCTAssertEqual(sut.connection?.uiState.providerType, .firebase)
         XCTAssertEqual(sut.connection?.uiState.credentialMode, .keyFile)
-        XCTAssertTrue(analytics.trackedEvents.contains(.buttonTap(.appleProvider, on: .accountWizardType)))
+        XCTAssertTrue(analytics.trackedEvents.contains(.buttonTap(.firebaseProvider, on: .accountWizardType)))
+    }
+
+    // MARK: - App Store Connect Method step (team key, individual key, Apple ID)
+
+    func testAppStoreConnectOffersThreeMethodsWithTheAppleIdFlagOn() {
+        let sut = makeSUT(signIn: true)
+
+        sut.chooseKind(.provider(.apple))
+
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+    }
+
+    func testAppStoreConnectOffersBothKeyKindsWithTheAppleIdFlagOff() {
+        let sut = makeSUT(signIn: false)
+
+        sut.chooseKind(.provider(.apple))
+
+        XCTAssertEqual(sut.uiState.step, .method, "The key kind is always chosen first")
+        XCTAssertNil(sut.uiState.method)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertEqual(sut.uiState.steps, [.type, .method, .credentials, .review])
+    }
+
+    func testTheMethodStepCardsHaveATitleAndADescription() {
+        for method in [AccountWizardMethod.teamApiKey, .individualApiKey, .appleIdSignIn] {
+            let card = AccountWizardCopy.methodCard(of: method, provider: .apple)
+            XCTAssertFalse(card?.title.isEmpty ?? true, "\(method)")
+            XCTAssertFalse(card?.message.isEmpty ?? true, "\(method)")
+        }
+    }
+
+    func testChoosingTheTeamKeyAsksForTheIssuerIDAndTracksIt() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+
+        sut.chooseMethod(.teamApiKey)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.connection?.uiState.appleKeyType, .team)
+        XCTAssertEqual(sut.uiState.method?.authStyle, .configFile(fields: [.issuerID, .keyID], fileTypes: AuthStyle.p8FileTypes))
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.useTeamKey, on: .accountWizardMethod))
+    }
+
+    func testChoosingTheIndividualKeyHasNoIssuerIDAndTracksIt() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+
+        sut.chooseMethod(.individualApiKey)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.connection?.uiState.appleKeyType, .individual)
+        XCTAssertEqual(sut.uiState.method?.authStyle, .configFile(fields: [.keyID], fileTypes: AuthStyle.p8FileTypes))
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.useIndividualKey, on: .accountWizardMethod))
+    }
+
+    func testSwitchingKeyKindAdaptsTheSameForm() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        sut.connection?.uiState.privateKeyID = "ABCD1234EFGH"
+        sut.connection?.uiState.privateKey = P256.Signing.PrivateKey().pemRepresentation
+        XCTAssertFalse(sut.canContinue, "A team key needs its Issuer ID")
+
+        sut.goBack()
+        sut.chooseMethod(.individualApiKey)
+
+        XCTAssertEqual(sut.connection?.uiState.appleKeyType, .individual)
+        XCTAssertTrue(sut.canContinue, "An individual key has no Issuer ID")
+    }
+
+    func testTheGuideListsTheApiKeyOnce() {
+        let sut = makeSUT(signIn: true)
+        sut.chooseKind(.provider(.apple))
+
+        XCTAssertEqual(sut.guideMethods, [.apiKey, .appleIdSignIn])
     }
 
     func testAKindWithTwoMethodsAsksForOneThenGoesOn() {
@@ -161,11 +238,11 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .method)
         XCTAssertNil(sut.uiState.method)
 
-        sut.chooseMethod(.apiKey)
+        sut.chooseMethod(.teamApiKey)
 
         XCTAssertEqual(sut.uiState.step, .credentials)
         XCTAssertEqual(sut.uiState.steps, [.type, .method, .credentials, .review])
-        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.useApiKey, on: .accountWizardMethod))
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.useTeamKey, on: .accountWizardMethod))
     }
 
     func testAMethodOfAnotherKindIsRefused() {
@@ -189,16 +266,16 @@ final class AccountWizardViewModelTests: XCTestCase {
 
     // MARK: - Key file credentials
 
-    func testApiKeyCredentialsNeedTheThreeFieldsThenGoToReview() async {
+    func testApiKeyCredentialsNeedTheKeyIDAndKeyThenGoToReview() async {
         let sut = makeSUT(signIn: false)
         sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.individualApiKey)
         XCTAssertFalse(sut.canContinue)
 
-        sut.connection?.uiState.issuerID = "issuer"
-        sut.connection?.uiState.privateKeyID = "KEY"
+        sut.connection?.uiState.privateKeyID = "ABC1234567"
         XCTAssertFalse(sut.canContinue)
-        sut.connection?.uiState.privateKey = "pk"
-        XCTAssertTrue(sut.canContinue)
+        sut.connection?.uiState.privateKey = P256.Signing.PrivateKey().pemRepresentation
+        XCTAssertTrue(sut.canContinue, "An individual key has no Issuer ID")
 
         await sut.primaryAction()
 
@@ -209,16 +286,38 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(sut.primaryTitle, String(localized: "Connect Account", comment: "Account wizard: last button, adds the account(s)."))
     }
 
+    func testApiKeyFormatProblemStaysOnCredentialsNamingTheField() async {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        sut.connection?.uiState.issuerID = "69a6de7f-1234-47e3-e053-5b8c7c11a4d1"
+        sut.connection?.uiState.privateKeyID = "ABC1234567"
+        sut.connection?.uiState.privateKey = "pk"
+        XCTAssertTrue(sut.canContinue)
+
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.connection?.uiState.keyIssue?.field, .privateKey)
+        XCTAssertEqual(analytics.actions(of: .createAccount).last?.parameters[AnalyticsParameterKey.errorField], .string("private_key"))
+
+        sut.connection?.uiState.privateKey = P256.Signing.PrivateKey().pemRepresentation
+        XCTAssertNil(sut.connection?.uiState.keyIssue, "Editing the key clears the message")
+        await sut.primaryAction()
+
+        XCTAssertEqual(sut.uiState.step, .review)
+    }
+
     func testBackKeepsWhatWasTyped() async {
         let sut = makeSUT()
         sut.chooseKind(.provider(.apple))
-        sut.chooseMethod(.apiKey)
+        sut.chooseMethod(.teamApiKey)
         let engine = sut.connection
         sut.connection?.uiState.issuerID = "issuer"
 
         sut.goBack()
         XCTAssertEqual(sut.uiState.step, .method)
-        sut.chooseMethod(.apiKey)
+        sut.chooseMethod(.teamApiKey)
 
         XCTAssertTrue(sut.connection === engine)
         XCTAssertEqual(sut.connection?.uiState.issuerID, "issuer")
@@ -227,8 +326,10 @@ final class AccountWizardViewModelTests: XCTestCase {
     func testChoosingAnotherKindStartsFresh() {
         let sut = makeSUT(signIn: false)
         sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
         sut.connection?.uiState.issuerID = "issuer"
 
+        sut.goBack()
         sut.goBack()
         XCTAssertEqual(sut.uiState.step, .type)
         sut.chooseKind(.provider(.firebase))
@@ -395,6 +496,7 @@ final class AccountWizardViewModelTests: XCTestCase {
     func testTheGuideOpensOnItsOwnBeforeTheFirstConnectionOnly() {
         let first = makeSUT(signIn: false, guideAlreadyShown: false)
         first.chooseKind(.provider(.apple))
+        first.chooseMethod(.teamApiKey)
 
         first.credentialsStepDidAppear()
 
@@ -403,6 +505,7 @@ final class AccountWizardViewModelTests: XCTestCase {
 
         let second = makeSUT(signIn: false, guideAlreadyShown: false)
         second.chooseKind(.provider(.apple))
+        second.chooseMethod(.teamApiKey)
         second.credentialsStepDidAppear()
         XCTAssertNil(second.uiState.guide, "Recorded as shown the first time")
     }
@@ -421,6 +524,7 @@ final class AccountWizardViewModelTests: XCTestCase {
     func testTheKillSwitchHidesTheGuide() {
         let sut = makeSUT(signIn: false, guide: false, guideAlreadyShown: false)
         sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
 
         sut.credentialsStepDidAppear()
         sut.showConnectionGuide()
@@ -463,6 +567,52 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.results(of: .importAccount), [.success])
     }
 
+    func testPickingAnotherKindOfFileForTheImportIsRefusedAndTracked() {
+        let sut = makeSUT(.kind(.importFile))
+
+        sut.selectImportFile(URL(fileURLWithPath: "/tmp/AuthKey_ABC1234567.p8"))
+
+        XCTAssertNil(sut.uiState.importFile.fileURL)
+        XCTAssertNotNil(sut.uiState.errorMessage)
+        XCTAssertFalse(sut.canContinue)
+        XCTAssertEqual(analytics.actions(of: .pickImportFile), [
+            .action(.pickImportFile, on: .accountWizardCredentials, result: .failure,
+                    parameters: [AnalyticsParameterKey.errorCategory: .string("invalid_file")])
+        ])
+    }
+
+    func testPickingAnExportFileIsTracked() throws {
+        let url = try makeImportFile()
+        let sut = makeSUT(.kind(.importFile))
+
+        sut.selectImportFile(url)
+
+        XCTAssertEqual(sut.uiState.importFile.fileURL, url)
+        XCTAssertNil(sut.uiState.errorMessage)
+        XCTAssertEqual(analytics.results(of: .pickImportFile), [.success])
+    }
+
+    func testClosingOrFailingTheImportPickerIsTracked() {
+        let sut = makeSUT(.kind(.importFile))
+
+        sut.importFilePickerCancelled()
+        sut.importFilePickerFailed()
+
+        XCTAssertEqual(analytics.actions(of: .pickImportFile), [
+            .action(.pickImportFile, on: .accountWizardCredentials, result: .cancelled),
+            .action(.pickImportFile, on: .accountWizardCredentials, result: .failure,
+                    parameters: [AnalyticsParameterKey.errorCategory: .string("unknown")])
+        ])
+    }
+
+    func testOnlyExportFilesAreSupportedForTheImport() {
+        XCTAssertTrue(AccountWizardViewModel.isSupportedImportFile(URL(fileURLWithPath: "/tmp/export-1.scexport")))
+        XCTAssertTrue(AccountWizardViewModel.isSupportedImportFile(URL(fileURLWithPath: "/tmp/export-1.SCEXPORT")))
+        XCTAssertTrue(AccountWizardViewModel.isSupportedImportFile(URL(fileURLWithPath: "/tmp/export")))
+        XCTAssertFalse(AccountWizardViewModel.isSupportedImportFile(URL(fileURLWithPath: "/tmp/AuthKey_ABC1234567.p8")))
+        XCTAssertFalse(AccountWizardViewModel.isSupportedImportFile(URL(fileURLWithPath: "/tmp/service-account.json")))
+    }
+
     func testImportWithTheWrongPasswordStaysOnCredentials() async throws {
         let url = try makeImportFile()
         let sut = makeSUT(.kind(.importFile))
@@ -493,6 +643,137 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(saved.map(\.id), [expired.id])
         XCTAssertNil(saved.first?.expirationDate)
         XCTAssertEqual(analytics.results(of: .reimportAccount), [.success])
+    }
+
+    // MARK: - account_wizard_finished
+
+    private func finishedEvents() -> [AnalyticsEvent] {
+        analytics.actions(of: .accountWizardFinished)
+    }
+
+    func testClosingOnTheTypeStepIsACancelledSessionWithoutAttempts() async {
+        let sut = makeSUT()
+
+        await sut.discard()
+
+        XCTAssertEqual(finishedEvents(), [
+            .action(.accountWizardFinished, on: nil, result: .cancelled, parameters: [
+                AnalyticsParameterKey.attempts: .int(0),
+                AnalyticsParameterKey.lastStep: .string("account_wizard_type")
+            ])
+        ])
+    }
+
+    func testClosingAfterAFormatFailureReportsTheLastFailure() async {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.individualApiKey)
+        sut.connection?.uiState.privateKeyID = "ABC1234567"
+        sut.connection?.uiState.privateKey = "pk"
+        await sut.primaryAction()
+
+        await sut.discard()
+
+        XCTAssertEqual(finishedEvents(), [
+            .action(.accountWizardFinished, on: nil, result: .cancelled, parameters: [
+                AnalyticsParameterKey.kind: .string("apple"),
+                AnalyticsParameterKey.authMethod: .string("key_file"),
+                AnalyticsParameterKey.keyType: .string("individual"),
+                AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
+                AnalyticsParameterKey.attempts: .int(1),
+                AnalyticsParameterKey.errorCategory: .string("validation"),
+                AnalyticsParameterKey.errorField: .string("private_key")
+            ])
+        ])
+    }
+
+    func testASuccessfulSaveIsASuccessReportedOnceOnClose() async {
+        let sut = makeSUT(.kind(.provider(.googlePlay)), signIn: false)
+        sut.connection?.uiState.googlePlayJSON = #"{"type": "service_account""#
+        await sut.primaryAction()
+        sut.connection?.uiState.accountName = "Play Team"
+        await sut.primaryAction() // malformed key: a failed attempt
+        sut.connection?.uiState.googlePlayJSON = GooglePlayTestFixtures.serviceAccountJSON()
+        await sut.primaryAction() // saved
+        XCTAssertTrue(sut.uiState.isFinished)
+        XCTAssertTrue(finishedEvents().isEmpty, "Sent when the wizard closes")
+
+        await sut.discard()
+        await sut.discard()
+
+        XCTAssertEqual(finishedEvents(), [
+            .action(.accountWizardFinished, on: nil, result: .success, parameters: [
+                AnalyticsParameterKey.kind: .string("googlePlay"),
+                AnalyticsParameterKey.authMethod: .string("key_file"),
+                AnalyticsParameterKey.lastStep: .string("account_wizard_done"),
+                AnalyticsParameterKey.attempts: .int(2)
+            ])
+        ])
+    }
+
+    func testFailedAppleIdSignInsCountAsAttempts() async {
+        appleFlow.startResults = [.failure(StackError.Http(status: 503, message: #"{"errors":[{"code":"UNEXPECTED_ERROR"}]}"#))]
+        let sut = makeSUT(.kind(.provider(.apple)))
+        sut.chooseMethod(.appleIdSignIn)
+        sut.appleSignIn?.uiState.email = "dev@example.com"
+        sut.appleSignIn?.uiState.password = "secret"
+        await sut.primaryAction()
+
+        await sut.discard()
+
+        let parameters = finishedEvents().first?.parameters
+        XCTAssertEqual(finishedEvents().count, 1)
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.result], .string("cancelled"))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.authMethod], .string("apple_id_sign_in"))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.attempts], .int(1))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorCategory], .string("server"))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.httpStatus], .int(503))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorCode], .string("UNEXPECTED_ERROR"))
+    }
+
+    func testFailedGoogleSignInsCountAsAttempts() async {
+        auth.signInResult = .failure(GoogleAuthError.http(statusCode: 403, summary: GoogleAPIErrorSummary(status: "PERMISSION_DENIED")))
+        let sut = makeSUT(.kind(.provider(.googlePlay)))
+        sut.chooseMethod(.googleSignIn)
+        await sut.primaryAction()
+
+        await sut.discard()
+
+        let parameters = finishedEvents().first?.parameters
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.authMethod], .string("google_sign_in"))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.attempts], .int(1))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorCategory], .string("forbidden"))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.httpStatus], .int(403))
+        XCTAssertEqual(parameters?[AnalyticsParameterKey.errorCode], .string("PERMISSION_DENIED"))
+        XCTAssertEqual(analytics.actions(of: .googleSignIn).last?.parameters[AnalyticsParameterKey.httpStatus], .int(403))
+    }
+
+    func testAWrongImportPasswordIsAFailedImportAttempt() async throws {
+        let url = try makeImportFile()
+        let sut = makeSUT(.kind(.importFile))
+        sut.selectImportFile(url)
+        sut.uiState.importFile.password = "wrong-password"
+        await sut.primaryAction()
+
+        await sut.discard()
+
+        XCTAssertEqual(finishedEvents(), [
+            .action(.accountWizardFinished, on: nil, result: .cancelled, parameters: [
+                AnalyticsParameterKey.authMethod: .string("import"),
+                AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
+                AnalyticsParameterKey.attempts: .int(1),
+                AnalyticsParameterKey.errorCategory: .string("wrong_password")
+            ])
+        ])
+    }
+
+    func testAReconnectSendsNoSummary() async {
+        let account = AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn)
+        let sut = makeSUT(.reconnect(account), signIn: false)
+
+        await sut.discard()
+
+        XCTAssertTrue(finishedEvents().isEmpty)
     }
 
     // MARK: - Reconnect

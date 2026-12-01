@@ -66,6 +66,22 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case exportAccount = "export_account"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"
+    /// The account wizard's import file picker closed: `success` (a
+    /// `.scexport` file picked), `cancelled` (closed without a file) or
+    /// `failure` with `error_category` (`invalid_file`: another kind of file,
+    /// such as a `.p8` key; `unknown`: the picker failed). Never the file name.
+    case pickImportFile = "pick_import_file"
+    /// The Add Account wizard closed (Cancel, Done, or any other dismissal),
+    /// once per wizard session: `success` (at least one account added or
+    /// imported) or `cancelled` (closed without one). Sent without a screen
+    /// (the wizard is gone), with `kind` and `auth_method` (`key_file`,
+    /// `google_sign_in`, `apple_id_sign_in`, `import`) once chosen, `key_type`
+    /// (`team`, `individual`) once an App Store Connect API key kind is chosen,
+    /// `last_step` (furthest step reached), `attempts`, and for `cancelled`
+    /// the `error_category` / `error_field` / `http_status` / `error_code` /
+    /// `error_type` of the last failed attempt. Not sent when reconnecting an
+    /// existing account.
+    case accountWizardFinished = "account_wizard_finished"
     /// "Sign in with Google" opened Google's page from Add Account, with `kind`
     /// (provider). The first step of the Google sign-in funnel.
     case googleSignInStarted = "google_sign_in_started"

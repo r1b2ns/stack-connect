@@ -1,5 +1,6 @@
 import Foundation
 import StackProtocols
+import StackCoreRust
 import APIProviderFirebase
 
 // MARK: - Protocol
@@ -8,6 +9,17 @@ import APIProviderFirebase
 protocol AddAccountViewModelProtocol: ObservableObject {
     var uiState: AddAccountUiState { get set }
     func save() async
+
+    // MARK: App Store Connect API key
+
+    /// The `.p8` file named `fileName` was imported into the private key
+    /// field: its Key ID (`AuthKey_<KEYID>.p8`) fills an empty Key ID field,
+    /// or shows a hint when the field holds another one.
+    func privateKeyFileImported(fileName: String)
+    /// The local format checks of the App Store Connect key form (run before
+    /// leaving the Credentials step). Shows the first problem under its field
+    /// and returns `false`; `true` for other providers and Google sign-in.
+    func checkKeyFileFormat() -> Bool
 
     // MARK: Sign in with Google (Google Play and Firebase, plan Phase 2)
 
@@ -28,9 +40,23 @@ protocol AddAccountViewModelProtocol: ObservableObject {
 
 struct AddAccountUiState {
     var accountName = ""
-    var issuerID = ""
-    var privateKeyID = ""
-    var privateKey = ""
+    /// A team key's Issuer ID. Not asked (and ignored) for an individual key.
+    var issuerID = "" {
+        didSet { if issuerID != oldValue { keyIssue = nil } }
+    }
+    var privateKeyID = "" {
+        didSet { if privateKeyID != oldValue { keyIssue = nil } }
+    }
+    var privateKey = "" {
+        didSet { if privateKey != oldValue { keyIssue = nil } }
+    }
+    /// The first local format problem of the App Store Connect key form,
+    /// shown under its field. Cleared as soon as any key field changes.
+    var keyIssue: AppStoreConnectKeyIssue?
+    /// The Key ID read from the imported `.p8` file name (`AuthKey_<KEYID>.p8`).
+    var keyIDFromFileName: String?
+    /// App Store Connect: the kind of API key chosen on the Method step.
+    var appleKeyType: AppleAPIKeyType = .team
     var firebaseJSON = ""
     var googlePlayJSON = ""
     /// Optional Play Console developer account ID (plan U3): digits, or a
@@ -52,13 +78,15 @@ struct AddAccountUiState {
         isGoogleSignInAvailable && credentialMode == .googleSignIn
     }
 
-    /// The key file form has what the Credentials step needs: the Issuer
-    /// ID, Key ID and `.p8` key (App Store Connect), or the service account
-    /// JSON (Firebase, Google Play). Checked for real when saving.
+    /// The key file form has what the Credentials step needs: the Key ID and
+    /// `.p8` key, plus the Issuer ID of a team key (App Store Connect), or the
+    /// service account JSON (Firebase, Google Play). Checked for real when
+    /// continuing and saving.
     var hasKeyFileCredentials: Bool {
-        func filled(_ text: String) -> Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        func filled(_ text: String) -> Bool { !AppStoreConnectKeyFormat.normalizedID(text).isEmpty }
         switch providerType {
-        case .apple:      return filled(issuerID) && filled(privateKeyID) && filled(privateKey)
+        case .apple:
+            return filled(privateKeyID) && filled(privateKey) && (appleKeyType == .individual || filled(issuerID))
         case .firebase:   return filled(firebaseJSON)
         case .googlePlay: return filled(googlePlayJSON)
         }
@@ -76,6 +104,21 @@ struct AddAccountUiState {
 
     var isBusy: Bool {
         isValidating || google.step == .signingIn || google.step == .loading
+    }
+
+    /// App Store Connect: an individual API key (chosen on the Method step).
+    var isIndividualKey: Bool {
+        appleKeyType == .individual
+    }
+
+    /// A gentle hint when the imported file's name suggests another Key ID
+    /// than the one in the field.
+    var keyIDFileNameHint: String? {
+        guard let suggested = keyIDFromFileName else { return nil }
+        let typed = AppStoreConnectKeyFormat.normalizedID(privateKeyID)
+        guard !typed.isEmpty, typed != suggested else { return nil }
+        return String(localized: "The file name suggests the Key ID \(suggested). Check that it matches the Key ID above.",
+                      comment: "Add App Store Connect account: the imported AuthKey_<Key ID>.p8 file names another Key ID than the one typed. The argument is the Key ID from the file name.")
     }
 }
 
@@ -140,12 +183,21 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
     /// Builds the Google Play connection used to validate a new key against the
     /// live service. Injected so tests never hit the network or the Rust core.
     typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlayAccountConnecting
+    /// Validates a new App Store Connect API key against App Store Connect
+    /// (through the Rust core). Injected so tests never hit the network.
+    typealias AppleCredentialsValidator = @MainActor (AppleCredentials) async throws -> Void
 
     @Published var uiState: AddAccountUiState
+
+    /// Called after every create attempt (`create_account`, `nil` on
+    /// success) and every failed Google sign-in / listing, with why it
+    /// failed: the account wizard's `account_wizard_finished` summary.
+    var onAttempt: ((AnalyticsFailure?) -> Void)?
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let googlePlayConnectionFactory: GooglePlayConnectionFactory
+    private let validateAppleCredentials: AppleCredentialsValidator
     private let analytics: AnalyticsTracking
     private let googleAuth: any GoogleAuthServicing
     private let googleResources: any GoogleResourceListing
@@ -155,6 +207,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         googlePlayConnectionFactory: @escaping GooglePlayConnectionFactory = { GooglePlayAccountConnection(credentials: $0) },
+        appleCredentialsValidator: @escaping AppleCredentialsValidator = { try await AppleAccountConnection(credentials: $0).validateCredentials() },
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
@@ -166,6 +219,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.googlePlayConnectionFactory = googlePlayConnectionFactory
+        self.validateAppleCredentials = appleCredentialsValidator
         self.analytics = analytics
         self.googleAuth = googleAuth
         self.googleResources = googleResources ?? GoogleResourceDirectory(tokens: googleAuth)
@@ -185,34 +239,88 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
     func save() async {
         analytics.track(.buttonTap(.save, on: .addAccount))
         let isGoogle = uiState.isGoogleSignInMode
-        let outcome: (failure: AnalyticsErrorCategory?, count: Int)
+        let outcome: (failure: AnalyticsFailure?, count: Int)
         if isGoogle {
             outcome = await performGoogleSave()
         } else {
             outcome = (await performSave(), 1)
         }
+        trackCreateAccount(failure: outcome.failure, googleCount: isGoogle ? outcome.count : nil)
+    }
+
+    func privateKeyFileImported(fileName: String) {
+        guard uiState.providerType == .apple else { return }
+        // The file name is never logged nor sent: it holds the Key ID.
+        guard let keyID = AppStoreConnectKeyFormat.keyID(fromFileName: fileName) else {
+            uiState.keyIDFromFileName = nil
+            return
+        }
+        uiState.keyIDFromFileName = keyID
+        if AppStoreConnectKeyFormat.normalizedID(uiState.privateKeyID).isEmpty {
+            uiState.privateKeyID = keyID
+            Log.print.info("[AddAccount] Key ID filled in from the imported .p8 file name")
+        }
+    }
+
+    func checkKeyFileFormat() -> Bool {
+        guard let issue = appleKeyIssue() else {
+            uiState.keyIssue = nil
+            return true
+        }
+        let failure = reject(issue)
+        trackCreateAccount(failure: failure, googleCount: nil)
+        return false
+    }
+
+    /// One `create_account`, also reported to `onAttempt`. `googleCount`:
+    /// the accounts a Google sign-in save added (`nil` for the key-file form).
+    private func trackCreateAccount(failure: AnalyticsFailure?, googleCount: Int?) {
         var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(uiState.providerType.rawValue)]
-        if isGoogle {
+        if let googleCount {
             // Key-file creates keep their historic parameters (no auth_method).
             parameters[AnalyticsParameterKey.authMethod] = .string(AccountAuthMethod.googleSignIn.analyticsValue)
-            if outcome.failure == nil {
-                parameters[AnalyticsParameterKey.count] = .int(outcome.count)
+            if failure == nil {
+                parameters[AnalyticsParameterKey.count] = .int(googleCount)
             }
+        } else if uiState.providerType == .apple {
+            // Whether the key has an Issuer ID, never the key or its IDs.
+            let keyType: AnalyticsKeyType = uiState.isIndividualKey ? .individual : .team
+            parameters[AnalyticsParameterKey.keyType] = .string(keyType.rawValue)
         }
-        if let failure = outcome.failure {
-            parameters.merge(failure.parameters) { _, category in category }
+        if let failure {
+            parameters.merge(failure.parameters) { _, new in new }
         }
         analytics.track(.action(
             .createAccount,
             on: .addAccount,
-            result: outcome.failure == nil ? .success : .failure,
+            result: failure == nil ? .success : .failure,
             parameters: parameters
         ))
+        onAttempt?(failure)
+    }
+
+    /// The first local format problem of the App Store Connect key form;
+    /// `nil` when it is fine or the form is not an App Store Connect key.
+    private func appleKeyIssue() -> AppStoreConnectKeyIssue? {
+        guard uiState.providerType == .apple, !uiState.isGoogleSignInMode else { return nil }
+        return AppStoreConnectKeyFormat.issue(
+            keyType: uiState.appleKeyType,
+            issuerID: uiState.issuerID,
+            keyID: uiState.privateKeyID,
+            privateKey: uiState.privateKey
+        )
+    }
+
+    private func reject(_ issue: AppStoreConnectKeyIssue) -> AnalyticsFailure {
+        uiState.keyIssue = issue
+        uiState.validationError = issue.message
+        Log.print.notice("[AddAccount] App Store Connect key rejected locally: \(issue.field.rawValue, privacy: .public)")
+        return AnalyticsFailure(category: .validation, field: AnalyticsErrorField(issue.field))
     }
 
     /// - Returns: why nothing was saved (for analytics only — the user sees
     ///   `validationError`), or `nil` once the account is saved.
-    private func performSave() async -> AnalyticsErrorCategory? {
+    private func performSave() async -> AnalyticsFailure? {
         guard !uiState.accountName.trimmingCharacters(in: .whitespaces).isEmpty else {
             uiState.validationError = String(localized: "Account name is required.")
             return .validation
@@ -224,6 +332,12 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             Log.print.error("[AddAccount] Developer ID refused by the normalizer — length: \(input.count, privacy: .public), input: \"\(input)\"")
             uiState.validationError = GooglePlayDeveloperId.invalidMessage
             return .validation
+        }
+
+        // Offline format checks of the App Store Connect key, before any
+        // network call (and before the duplicate check).
+        if let issue = appleKeyIssue() {
+            return reject(issue)
         }
 
         uiState.isValidating = true
@@ -250,15 +364,16 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
 
             switch uiState.providerType {
             case .apple:
-                let key = sanitizedPrivateKey(uiState.privateKey)
+                // Storage format unchanged: the `.p8` base64 body, and an
+                // empty Issuer ID for an individual key (the core then signs
+                // an individual-key JWT).
                 let credentials = AppleCredentials(
-                    issuerID: uiState.issuerID.trimmingCharacters(in: .whitespaces),
-                    privateKeyID: uiState.privateKeyID.trimmingCharacters(in: .whitespaces),
-                    privateKey: key
+                    issuerID: uiState.isIndividualKey ? "" : AppStoreConnectKeyFormat.normalizedID(uiState.issuerID),
+                    privateKeyID: AppStoreConnectKeyFormat.normalizedID(uiState.privateKeyID),
+                    privateKey: AppStoreConnectKeyFormat.normalizedPrivateKeyBody(uiState.privateKey)
                 )
 
-                let connection = AppleAccountConnection(credentials: credentials)
-                try await connection.validateCredentials()
+                try await validateAppleCredentials(credentials)
 
                 keychain.setObject(credentials, forKey: "credentials.\(account.id)")
 
@@ -301,7 +416,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             } catch {
                 uiState.validationError = error.userFacingMessage
                 Log.print.error("[AddAccount] Saving the account failed: \(error.localizedDescription)")
-                return .storage
+                return AnalyticsFailure(error: error, category: .storage)
             }
             uiState.isSaved = true
             AccountsChange.post()
@@ -311,7 +426,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         } catch {
             uiState.validationError = friendlyMessage(for: error)
             Log.print.error("[AddAccount] Validation failed: \(error.localizedDescription)")
-            return AnalyticsErrorCategory(connectionError: error)
+            return AnalyticsFailure(error: error)
         }
     }
 
@@ -338,7 +453,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         do {
             let result = try await googleAuth.signIn(scopes: GoogleOAuthScope.signIn)
             let usable = applyGrant(result)
-            trackSignIn(result: usable ? .success : .failure, missingScopeCount: result.missingScopes.count, failure: usable ? nil : .scopeDenied)
+            trackSignIn(result: usable ? .success : .failure, missingScopeCount: result.missingScopes.count, failure: usable ? nil : AnalyticsFailure(category: .scopeDenied))
             if usable {
                 await loadGoogleResources(isReturningLogin: !result.isNewLogin)
             }
@@ -365,7 +480,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
                 missingScopes: missing,
                 isNewLogin: false
             ))
-            trackSignIn(result: usable ? .success : .failure, missingScopeCount: missing.count, failure: usable ? nil : .scopeDenied)
+            trackSignIn(result: usable ? .success : .failure, missingScopeCount: missing.count, failure: usable ? nil : AnalyticsFailure(category: .scopeDenied))
             if usable {
                 if wasUsable {
                     uiState.google.step = .picking
@@ -408,15 +523,19 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         [AnalyticsParameterKey.kind: .string(uiState.providerType.rawValue)]
     }
 
-    private func trackSignIn(result: AnalyticsResult, missingScopeCount: Int? = nil, failure: AnalyticsErrorCategory? = nil) {
+    /// One `google_sign_in`; a failure is also reported to `onAttempt`.
+    private func trackSignIn(result: AnalyticsResult, missingScopeCount: Int? = nil, failure: AnalyticsFailure? = nil) {
         var parameters = kindParameters
         if let missingScopeCount {
             parameters[AnalyticsParameterKey.missingScopeCount] = .int(missingScopeCount)
         }
         if let failure {
-            parameters.merge(failure.parameters) { _, category in category }
+            parameters.merge(failure.parameters) { _, new in new }
         }
         analytics.track(.action(.googleSignIn, on: .addAccount, result: result, parameters: parameters))
+        if result == .failure {
+            onAttempt?(failure ?? .unknown)
+        }
     }
 
     /// Keeps the login and works out which features the missing scopes turn
@@ -456,7 +575,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         uiState.google = previous
         uiState.google.errorMessage = error.userFacingMessage
         Log.print.error("[AddAccount] Google sign-in failed: \(error.localizedDescription, privacy: .public)")
-        trackSignIn(result: .failure, failure: AnalyticsErrorCategory(connectionError: error))
+        trackSignIn(result: .failure, failure: AnalyticsFailure(error: error))
     }
 
     /// Lists the Play apps / Firebase projects of the login and marks those
@@ -476,8 +595,11 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             uiState.google.step = .idle
             uiState.google.errorMessage = error.userFacingMessage
             Log.print.error("[AddAccount] Listing what the Google login can access failed: \(error.localizedDescription, privacy: .public)")
+            let failure = AnalyticsFailure(error: error)
             analytics.track(.action(.load, on: .addAccount, result: .failure,
-                                    parameters: kindParameters.merging(AnalyticsErrorCategory.parameters(for: error)) { _, new in new }))
+                                    parameters: kindParameters.merging(failure.parameters) { _, new in new }))
+            // Nothing can be added from this sign-in: a failed attempt.
+            onAttempt?(failure)
             return
         }
 
@@ -517,7 +639,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
 
     /// Creates the accounts picked after signing in with Google.
     /// - Returns: why nothing was saved (analytics only) and how many accounts were added.
-    private func performGoogleSave() async -> (failure: AnalyticsErrorCategory?, count: Int) {
+    private func performGoogleSave() async -> (failure: AnalyticsFailure?, count: Int) {
         guard let login = uiState.google.login, uiState.google.step == .picking else {
             uiState.validationError = String(localized: "Sign in with Google first.")
             return (.validation, 0)
@@ -593,7 +715,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
                 Log.print.error("[AddAccount] Saving a Google sign-in account failed: \(error.localizedDescription)")
                 uiState.validationError = error.userFacingMessage
                 if saved > 0 { AccountsChange.post() }
-                return (.storage, saved)
+                return (AnalyticsFailure(error: error, category: .storage), saved)
             }
         }
 
@@ -609,17 +731,37 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         switch uiState.providerType {
         case .googlePlay:
             return GooglePlayErrorTranslator.friendlyMessage(for: error)
-        case .apple, .firebase:
+        case .apple:
+            // The key passed the local format checks, so the core's `.Auth`
+            // (or a bare 401) means App Store Connect refused it.
+            return Self.isAppleKeyRefusal(error) ? Self.appleKeyRefusedMessage(for: uiState.appleKeyType) : error.userFacingMessage
+        case .firebase:
             return error.userFacingMessage
         }
     }
 
-    private func sanitizedPrivateKey(_ key: String) -> String {
-        key
-            .replacingOccurrences(of: "-----BEGIN PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "-----END PRIVATE KEY-----", with: "")
-            .replacingOccurrences(of: "\n", with: "")
-            .trimmingCharacters(in: .whitespaces)
+    /// App Store Connect answered 401 to a well-formed key.
+    static func isAppleKeyRefusal(_ error: Error) -> Bool {
+        switch error as? StackError {
+        case .Auth?:
+            return true
+        case .Http(let status, _)?:
+            return status == 401
+        default:
+            return false
+        }
+    }
+
+    /// What to check when App Store Connect refuses a `keyType` key.
+    static func appleKeyRefusedMessage(for keyType: AppleAPIKeyType) -> String {
+        switch keyType {
+        case .team:
+            return String(localized: "App Store Connect didn't accept this team API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the Issuer ID is the one at the top of the Team Keys page;\n• the key wasn't revoked in App Store Connect;\n• you have the Admin role.",
+                          comment: "Add App Store Connect account: App Store Connect refused the team API key (HTTP 401). A list of what to check.")
+        case .individual:
+            return String(localized: "App Store Connect didn't accept this individual API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the key was created under Individual Keys (a team key needs the Team API Key option);\n• the key wasn't revoked in App Store Connect.",
+                          comment: "Add App Store Connect account: App Store Connect refused the individual API key (HTTP 401). A list of what to check.")
+        }
     }
 
     private func checkDuplicateCredentials() async -> String? {
@@ -646,9 +788,12 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             case .apple:
                 // Same team key may be registered again under a different name/role.
                 // Only block an EXACT duplicate: same private key AND same account name.
-                if let creds: AppleCredentials = keychain.object(forKey: "credentials.\(existing.id)") {
-                    let newKey = sanitizedPrivateKey(uiState.privateKey)
-                    if creds.privateKey == newKey && existing.name == newName {
+                if let creds: AppleCredentials = keychain.object(forKey: "credentials.\(existing.id)"), !creds.isWebSession {
+                    // Compared normalized: older items may keep a line break
+                    // or a carriage return the form now strips.
+                    let newKey = AppStoreConnectKeyFormat.normalizedPrivateKeyBody(uiState.privateKey)
+                    let storedKey = AppStoreConnectKeyFormat.normalizedPrivateKeyBody(creds.privateKey)
+                    if storedKey == newKey && existing.name == newName {
                         return String(localized: "An account with these credentials already exists: \"\(existing.name)\".")
                     }
                 }

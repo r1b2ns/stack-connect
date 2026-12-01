@@ -64,6 +64,8 @@ struct AccountWizardTypeStepView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // UI tests: `accountWizard.kind.apple`, `….firebase`, `….importFile`.
+        .accessibilityIdentifier("accountWizard.kind.\(kind.kind.id)")
     }
 }
 
@@ -80,20 +82,23 @@ struct AccountWizardMethodStepView: View {
 
     var body: some View {
         ForEach(kind.methods) { method in
-            if let connectionMethod = method.connectionMethod, let provider = kind.kind.provider {
+            if let provider = kind.kind.provider,
+               let card = AccountWizardCopy.methodCard(of: method, provider: provider) {
                 Section {
                     Button {
                         onChoose(method)
                     } label: {
                         StackOptionCard(
-                            systemImage: connectionMethod.systemImage,
+                            systemImage: card.systemImage,
                             tint: provider.color,
-                            title: connectionMethod.title,
-                            message: connectionMethod.summary(for: provider)
+                            title: card.title,
+                            message: card.message
                         )
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected == method ? .isSelected : [])
+                    // UI tests: `accountWizard.method.teamApiKey`, ….
+                    .accessibilityIdentifier("accountWizard.method.\(method.rawValue)")
                 }
             }
         }

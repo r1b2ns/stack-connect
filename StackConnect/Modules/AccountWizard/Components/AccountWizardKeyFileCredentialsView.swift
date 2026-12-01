@@ -32,44 +32,86 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
 
     // MARK: - App Store Connect
 
+    private var isTeamKey: Bool { viewModel.uiState.appleKeyType == .team }
+
+    /// The fields of the key kind chosen on the Method step: a team key asks
+    /// for its Issuer ID; an individual key has none, so no field at all.
     private func buildAppleCredentialsSection() -> some View {
         Section {
-            HStack {
-                TextField(String(localized: "Issuer ID"), text: $viewModel.uiState.issuerID)
-                    .font(.system(.body, design: .monospaced))
-                    .textContentType(.none)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+            if isTeamKey {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        TextField(String(localized: "Issuer ID"), text: $viewModel.uiState.issuerID)
+                            .font(.system(.body, design: .monospaced))
+                            .textContentType(.none)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                            .accessibilityIdentifier("accountWizard.apiKey.issuerID")
 
-                StackPasteButton(trackingScreen: .accountWizardCredentials) { viewModel.uiState.issuerID = $0 }
+                        StackPasteButton(trackingScreen: .accountWizardCredentials) { viewModel.uiState.issuerID = $0 }
+                    }
+                    buildKeyIssue(for: [.issuerID])
+                }
             }
 
-            HStack {
-                TextField(String(localized: "Private Key ID"), text: $viewModel.uiState.privateKeyID)
-                    .font(.system(.body, design: .monospaced))
-                    .textContentType(.none)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    TextField(String(localized: "Private Key ID"), text: $viewModel.uiState.privateKeyID)
+                        .font(.system(.body, design: .monospaced))
+                        .textContentType(.none)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.characters)
+                        .accessibilityIdentifier("accountWizard.apiKey.keyID")
 
-                StackPasteButton(trackingScreen: .accountWizardCredentials) { viewModel.uiState.privateKeyID = $0 }
+                    StackPasteButton(trackingScreen: .accountWizardCredentials) { viewModel.uiState.privateKeyID = $0 }
+                }
+                buildKeyIssue(for: [.keyID, .swappedIDs])
+                if let hint = viewModel.uiState.keyIDFileNameHint {
+                    Label(hint, systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
 
-            StackKeyFileInput(
-                title: String(localized: "Private Key (.p8)"),
-                text: $viewModel.uiState.privateKey,
-                importTitle: String(localized: "Import .p8 file"),
-                allowedContentTypes: AuthStyle.p8FileTypes,
-                editorFont: .system(.body, design: .monospaced),
-                minEditorHeight: 120,
-                trackingScreen: .accountWizardCredentials
-            )
+            VStack(alignment: .leading, spacing: 4) {
+                StackKeyFileInput(
+                    title: String(localized: "Private Key (.p8)"),
+                    text: $viewModel.uiState.privateKey,
+                    importTitle: String(localized: "Import .p8 file"),
+                    allowedContentTypes: AuthStyle.p8FileTypes,
+                    editorFont: .system(.body, design: .monospaced),
+                    minEditorHeight: 120,
+                    trackingScreen: .accountWizardCredentials,
+                    onFileImported: { viewModel.privateKeyFileImported(fileName: $0) }
+                )
+                buildKeyIssue(for: [.privateKey])
+            }
         } header: {
             Text("App Store Connect Credentials")
         } footer: {
-            Text("Paste or import the .p8 file content along with its Key ID and Issuer ID.")
+            if isTeamKey {
+                Text("Paste or import the .p8 file and enter its Key ID, plus the Issuer ID shown at the top of the Team Keys page.",
+                     comment: "Add App Store Connect account: footer of the team API key fields.")
+            } else {
+                Text("Paste or import the .p8 file and enter its Key ID. Individual keys have no Issuer ID.",
+                     comment: "Add App Store Connect account: footer of the individual API key fields.")
+            }
         }
     }
 
+    /// The local format problem of the key form, under the field it names.
+    @ViewBuilder
+    private func buildKeyIssue(for fields: Set<AppStoreConnectKeyField>) -> some View {
+        if let issue = viewModel.uiState.keyIssue, fields.contains(issue.field) {
+            Label(issue.message, systemImage: "exclamationmark.circle.fill")
+                .font(.footnote)
+                .foregroundStyle(.red)
+                .accessibilityLabel(issue.message)
+        }
+    }
+
+    /// "How to generate the API key", with only the steps of the key kind
+    /// chosen on the Method step.
     private func buildAppleTutorialSection() -> some View {
         TutorialGuideView(
             label: String(localized: "How to generate the API key"),
@@ -78,36 +120,77 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
                 TutorialBlock(
                     icon: "questionmark.circle",
                     title: String(localized: "How to generate the API key"),
-                    steps: [
-                        TutorialStep(
-                            text: String(localized: "Open App Store Connect"),
-                            detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Users and Access"),
-                            detail: String(localized: "In the top navigation, go to Users and Access.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Integrations > App Store Connect API"),
-                            detail: String(localized: "Select the Integrations tab, then choose App Store Connect API. Make sure Team Keys is selected.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Generate a new key"),
-                            detail: String(localized: "Tap the + button, give the key a name, choose the desired access level, and confirm.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Copy the Issuer ID and Key ID"),
-                            detail: String(localized: "The Issuer ID appears at the top of the page. The Key ID is listed next to your newly created key.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Download the .p8 file"),
-                            detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
-                        )
-                    ],
+                    steps: isTeamKey ? teamKeySteps : individualKeySteps,
                     isShareable: false
                 )
             ]
         )
+    }
+
+    private var teamKeySteps: [TutorialStep] {
+        [
+            TutorialStep(
+                text: String(localized: "Open App Store Connect"),
+                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
+            ),
+            TutorialStep(
+                text: String(localized: "Users and Access"),
+                detail: String(localized: "In the top navigation, go to Users and Access.")
+            ),
+            TutorialStep(
+                text: String(localized: "Integrations > App Store Connect API"),
+                detail: String(localized: "Select the Integrations tab, then choose App Store Connect API. Make sure Team Keys is selected.")
+            ),
+            TutorialStep(
+                text: String(localized: "Team keys need the Admin role",
+                             comment: "API key tutorial: step title about who can create team keys."),
+                detail: String(localized: "Only users with the Admin role can create team keys, and the Account Holder must first request access to the App Store Connect API on that page.",
+                               comment: "API key tutorial: who can create team keys.")
+            ),
+            TutorialStep(
+                text: String(localized: "Generate a new key"),
+                detail: String(localized: "Tap the + button, give the key a name, choose the desired access level, and confirm.")
+            ),
+            TutorialStep(
+                text: String(localized: "Copy the Issuer ID and Key ID"),
+                detail: String(localized: "The Issuer ID appears at the top of the page. The Key ID is listed next to your newly created key.")
+            ),
+            TutorialStep(
+                text: String(localized: "Download the .p8 file"),
+                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
+            )
+        ]
+    }
+
+    private var individualKeySteps: [TutorialStep] {
+        [
+            TutorialStep(
+                text: String(localized: "Open App Store Connect"),
+                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
+            ),
+            TutorialStep(
+                text: String(localized: "Users and Access › Integrations › Individual Keys",
+                             comment: "API key tutorial: where individual keys are created."),
+                detail: String(localized: "Create your own key there; an Admin may first need to give you the \"Generate Individual API Keys\" permission. It has the same access as your App Store Connect role.",
+                               comment: "API key tutorial: individual keys, where and what access.")
+            ),
+            TutorialStep(
+                text: String(localized: "Generate your key",
+                             comment: "API key tutorial (individual key): step title."),
+                detail: String(localized: "Tap Generate API Key (or the + button) and confirm.",
+                               comment: "API key tutorial (individual key): how to create it.")
+            ),
+            TutorialStep(
+                text: String(localized: "Copy the Key ID",
+                             comment: "API key tutorial (individual key): step title."),
+                detail: String(localized: "The Key ID is listed next to your key. Individual keys have no Issuer ID.",
+                               comment: "API key tutorial (individual key): where the Key ID is.")
+            ),
+            TutorialStep(
+                text: String(localized: "Download the .p8 file"),
+                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
+            )
+        ]
     }
 
     // MARK: - Service account (Firebase, Google Play)

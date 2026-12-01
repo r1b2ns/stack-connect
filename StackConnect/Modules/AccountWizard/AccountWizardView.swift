@@ -92,18 +92,6 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
         .disabled(state.isWorking)
         .appleSignInLifecycle(state.method == .appleIdSignIn ? viewModel.appleSignIn : nil)
-        .fileImporter(
-            isPresented: $coordinator.isShowingFileImporter,
-            allowedContentTypes: [.data],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                if let url = urls.first { viewModel.selectImportFile(url) }
-            case .failure(let error):
-                Log.print.error("[AccountWizard] File picker error: \(error.localizedDescription)")
-            }
-        }
         // A new step is a new screen. The appear-driven modifiers must sit
         // *inside* `.id(state.step)`: the id recreates this subtree on every
         // step change, so their `onAppear` runs once per step shown (going
@@ -168,7 +156,7 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
 
         switch state.method {
-        case .apiKey?, .serviceAccount?:
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?:
             if let connection = viewModel.connection {
                 AccountWizardKeyFileCredentialsView(viewModel: connection)
             }
@@ -187,6 +175,32 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 importFile: $viewModel.uiState.importFile,
                 onPickFile: { coordinator.presentFileImporter() },
                 onShowTutorial: { coordinator.presentImportTutorial() }
+            )
+            // The `.scexport` picker lives on the import's own Credentials
+            // component, never on an ancestor of the step: SwiftUI only
+            // presents the outermost `.fileImporter`, so one wrapping the
+            // whole step silenced `StackKeyFileInput`'s "Import .p8 file" /
+            // "Import .json file" (no picker at all).
+            .fileImporter(
+                isPresented: $coordinator.isShowingFileImporter,
+                allowedContentTypes: [.data],
+                allowsMultipleSelection: false,
+                onCompletion: { result in
+                    switch result {
+                    case .success(let urls):
+                        if let url = urls.first {
+                            viewModel.selectImportFile(url)
+                        } else {
+                            viewModel.importFilePickerCancelled()
+                        }
+                    case .failure(let error):
+                        Log.print.error("[AccountWizard] File picker error: \(error.localizedDescription)")
+                        viewModel.importFilePickerFailed()
+                    }
+                },
+                onCancellation: {
+                    viewModel.importFilePickerCancelled()
+                }
             )
         case nil:
             EmptyView()
@@ -224,7 +238,7 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
     private func buildReview() -> some View {
         if let kind = state.kind, let method = state.method {
             switch method {
-            case .apiKey, .serviceAccount, .googleSignIn:
+            case .teamApiKey, .individualApiKey, .serviceAccount, .googleSignIn:
                 if let connection = viewModel.connection {
                     AccountWizardConnectionReview(viewModel: connection, kind: kind, method: method)
                 }

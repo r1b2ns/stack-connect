@@ -113,8 +113,8 @@ final class AppleIdSignInFlagTests: XCTestCase {
                                      isGoogleSignInConfigured: true)
                 .kindConfig(for: .provider(.apple))?.methods
         }
-        XCTAssertEqual(methods(remote: [remoteKey: true]), [.apiKey, .appleIdSignIn])
-        XCTAssertEqual(methods(remote: [remoteKey: false]), [.apiKey])
+        XCTAssertEqual(methods(remote: [remoteKey: true]), [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(methods(remote: [remoteKey: false]), [.teamApiKey, .individualApiKey])
     }
 
     // MARK: - Flag OFF: new accounts only
@@ -142,10 +142,10 @@ final class AppleIdSignInFlagTests: XCTestCase {
             let config = AccountWizardConfig.make(entry: .kind(.provider(.apple)),
                                                   featureFlags: flags,
                                                   isGoogleSignInConfigured: true)
-            XCTAssertEqual(config.initialKind?.methods, [.apiKey], label)
-            XCTAssertEqual(config.initialMethod, .apiKey, label)
+            XCTAssertEqual(config.initialKind?.methods, [.teamApiKey, .individualApiKey], label)
+            XCTAssertNil(config.initialMethod, "\(label): the key kind is chosen first")
             XCTAssertEqual(AccountWizardFlow.steps(entry: config.entry, kind: config.initialKind, method: config.initialMethod),
-                           [.credentials, .review], "\(label): no Method step, no email and password")
+                           [.method, .credentials, .review], "\(label): Method step with two key kinds, no email and password")
         }
     }
 

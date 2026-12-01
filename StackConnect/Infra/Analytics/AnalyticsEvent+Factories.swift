@@ -68,6 +68,35 @@ enum AnalyticsParameterKey {
     /// How many requested Google scopes the user left unticked on the consent
     /// page (never which ones by name beyond this count).
     static let missingScopeCount = "missing_scope_count"
+    /// Which field of the App Store Connect API key form a local format check
+    /// rejected, next to `error_category=validation` on `create_account`:
+    /// `AnalyticsErrorField` raw value. Never the value typed.
+    static let errorField = "error_field"
+    /// The kind of App Store Connect API key chosen on the account wizard's
+    /// Method step (Team / Individual API Key), on `create_account` from the
+    /// key-file form and on `account_wizard_finished`: `AnalyticsKeyType` raw
+    /// value (`team`, `individual`). Never the key or its IDs.
+    static let keyType = "key_type"
+    /// The HTTP status a failed onboarding call got (`create_account`,
+    /// `google_sign_in`, `apple_id_sign_in`, `account_wizard_finished`), as an
+    /// int. See `AnalyticsFailure`.
+    static let httpStatus = "http_status"
+    /// The server's machine error code of that failure, only when it passes
+    /// `AnalyticsServerError.safeCode` (letters, digits, `_`, `.`, `-`, at
+    /// most 60): `NOT_AUTHORIZED`, `PERMISSION_DENIED`, `invalid_grant`… Never
+    /// the server's detail or description text.
+    static let errorCode = "error_code"
+    /// For `error_category` `unknown` / `network` only: the Swift error's type
+    /// and case or code (`AnalyticsErrorType.describe`), e.g. `URLError.-1009`.
+    /// Never its message.
+    static let errorType = "error_type"
+    /// `account_wizard_finished`: the furthest wizard step reached, as its
+    /// `AnalyticsScreen` raw value (`account_wizard_type` …
+    /// `account_wizard_done`).
+    static let lastStep = "last_step"
+    /// `account_wizard_finished`: how many create / sign-in / import attempts
+    /// the wizard session made (successful or not).
+    static let attempts = "attempts"
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"

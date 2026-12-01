@@ -64,7 +64,8 @@ enum AccountWizardCopy {
                     : String(localized: "Sign In Again", comment: "Account wizard: title when reconnecting a personal sign-in.")
             }
             switch state.method {
-            case .apiKey?:         return String(localized: "API Key Details", comment: "Account wizard: credentials step title of the App Store Connect API key.")
+            case .teamApiKey?, .individualApiKey?:
+                return String(localized: "API Key Details", comment: "Account wizard: credentials step title of the App Store Connect API key.")
             case .appleIdSignIn?:  return String(localized: "Sign in to App Store Connect",
                                                  comment: "Title of the App Store Connect email and password screen. Must not read as Apple's \"Sign in with Apple\".")
             case .googleSignIn?:   return String(localized: "Sign In with Your Google Account", comment: "Account wizard: credentials step title of the Google sign-in.")
@@ -91,7 +92,7 @@ enum AccountWizardCopy {
         case .type:
             return String(localized: "The next steps adjust to the type you choose.", comment: "Account wizard: caption of the account type step.")
         case .method:
-            return String(localized: "Choose one. You can add the other one later.", comment: "Account wizard: caption of the connection method step.")
+            return String(localized: "Choose one. You can add another one later.", comment: "Account wizard: caption of the connection method step (two or three ways to connect).")
         case .credentials:
             if let account = state.reconnectAccount {
                 let name = account.name
@@ -108,9 +109,12 @@ enum AccountWizardCopy {
                 }
             }
             switch state.method {
-            case .apiKey?:
-                return String(localized: "In App Store Connect › Users and Access › Integrations › App Store Connect API.",
-                              comment: "Account wizard: where the API key is created.")
+            case .teamApiKey?:
+                return String(localized: "In App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys.",
+                              comment: "Account wizard: where a team API key is created.")
+            case .individualApiKey?:
+                return String(localized: "In App Store Connect › Users and Access › Integrations › Individual Keys.",
+                              comment: "Account wizard: where an individual API key is created.")
             case .appleIdSignIn?:
                 return String(localized: "Use the email and password of the Apple ID you use in App Store Connect.",
                               comment: "Account wizard: caption of the email and password step.")
@@ -147,7 +151,7 @@ enum AccountWizardCopy {
     static func title(of kind: AccountWizardKind) -> String {
         switch kind {
         case .provider(let provider): return provider.displayName
-        case .importFile:             return String(localized: "Import File", comment: "Account wizard: the import kind of the Type step.")
+        case .importFile:             return String(localized: "Import from Another Device", comment: "Account wizard: the import kind of the Type step (a StackConnect export file, not an API key).")
         }
     }
 
@@ -160,7 +164,7 @@ enum AccountWizardCopy {
         case .provider(.firebase):
             return String(localized: "Projects, Remote Config and Messaging", comment: "Account wizard: what a Firebase account gives.")
         case .importFile:
-            return String(localized: "An account exported from another device (.scexport)", comment: "Account wizard: the import kind of the Type step.")
+            return String(localized: "A StackConnect export file (.scexport) from another device. Not an API key.", comment: "Account wizard: subtitle of the import kind of the Type step.")
         }
     }
 
@@ -181,7 +185,8 @@ enum AccountWizardCopy {
     /// The short name of a method (Type rows, the Review summary).
     static func label(of method: AccountWizardMethod) -> String {
         switch method {
-        case .apiKey:         return String(localized: "API key", comment: "Account wizard: short name of the API key method.")
+        case .teamApiKey:       return String(localized: "Team API key", comment: "Account wizard: short name of the App Store Connect team API key method.")
+        case .individualApiKey: return String(localized: "Individual API key", comment: "Account wizard: short name of the App Store Connect individual API key method.")
         case .appleIdSignIn:  return String(localized: "Email and password", comment: "Account wizard: short name of the App Store Connect email and password method.")
         case .googleSignIn:   return String(localized: "Google account", comment: "Account wizard: short name of the Google sign-in method.")
         case .serviceAccount: return String(localized: "Service account", comment: "Account wizard: short name of the service account method.")
@@ -189,10 +194,34 @@ enum AccountWizardCopy {
         }
     }
 
+    /// The Method step card of `method` on `provider`'s path: title, who it's
+    /// for, and a neutral glyph (never the Apple logo). `nil` for the import.
+    static func methodCard(of method: AccountWizardMethod, provider: ProviderType) -> (title: String, message: String, systemImage: String)? {
+        switch method {
+        case .teamApiKey:
+            return (String(localized: "Team API Key", comment: "Account wizard Method step: card of the App Store Connect team API key."),
+                    String(localized: "For Admins. Access for the whole team.", comment: "Account wizard Method step: who the team API key is for."),
+                    "person.3.fill")
+        case .individualApiKey:
+            return (String(localized: "Individual API Key", comment: "Account wizard Method step: card of the App Store Connect individual API key."),
+                    String(localized: "For any team member. Uses your own access level.", comment: "Account wizard Method step: who the individual API key is for."),
+                    "person.crop.circle.fill")
+        case .appleIdSignIn:
+            return (AccountConnectionMethod.appleIdSignIn.title,
+                    String(localized: "Sign in with your App Store Connect email and password.", comment: "Account wizard Method step: the email and password card. Must not read as Apple's \"Sign in with Apple\"."),
+                    AccountConnectionMethod.appleIdSignIn.systemImage)
+        case .googleSignIn, .serviceAccount:
+            guard let connectionMethod = method.connectionMethod else { return nil }
+            return (connectionMethod.title, connectionMethod.summary(for: provider), connectionMethod.systemImage)
+        case .scexportFile:
+            return nil
+        }
+    }
+
     /// Review: where the credentials are kept.
     static func storage(of method: AccountWizardMethod, savesPassword: Bool) -> String {
         switch method {
-        case .apiKey, .serviceAccount, .scexportFile:
+        case .teamApiKey, .individualApiKey, .serviceAccount, .scexportFile:
             return String(localized: "The key, in this device's Keychain", comment: "Account wizard review: where a key file is stored.")
         case .googleSignIn:
             return String(localized: "The sign-in, in this device's Keychain", comment: "Account wizard review: where a Google login is stored.")

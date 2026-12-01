@@ -330,6 +330,33 @@ enum ServerErrorBody {
         return .plainText(trimmed)
     }
 
+    /// The server's machine error code in `body`, for analytics: App Store
+    /// Connect `errors[0].code` (`NOT_AUTHORIZED`,
+    /// `FORBIDDEN.REQUIRED_AGREEMENTS_MISSING_OR_EXPIRED`), Google
+    /// `error.status` (`PERMISSION_DENIED`) or OAuth `error` (`invalid_grant`).
+    /// Only when it passes `AnalyticsServerError.safeCode`; never any text.
+    static func machineCode(_ body: String) -> String? {
+        guard let jsonStart = body.firstIndex(where: { $0 == "{" || $0 == "[" }),
+              let object = jsonObject(String(body[jsonStart...]).trimmingCharacters(in: .whitespacesAndNewlines)) else {
+            return nil
+        }
+        let code: String?
+        if let array = object as? [[String: Any]] {
+            code = array.first?["code"] as? String
+        } else if let dictionary = object as? [String: Any] {
+            if let errors = dictionary["errors"] as? [[String: Any]] {
+                code = errors.first?["code"] as? String
+            } else if let googleError = dictionary["error"] as? [String: Any] {
+                code = googleError["status"] as? String
+            } else {
+                code = dictionary["error"] as? String
+            }
+        } else {
+            code = nil
+        }
+        return AnalyticsServerError.safeCode(code)
+    }
+
     // MARK: Private
 
     private static func jsonObject(_ text: String) -> Any? {

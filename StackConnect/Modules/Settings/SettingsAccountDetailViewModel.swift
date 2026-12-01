@@ -124,7 +124,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
                   GoogleLoginReferences.loginId(of: account, keychain: keychain) != nil else { return nil }
         case .scexportFile:
             guard status.issues.contains(.accessExpired) else { return nil }
-        case .apiKey, .serviceAccount:
+        case .teamApiKey, .individualApiKey, .serviceAccount:
+            // A key file is never reconnected: remove the account and add it again.
             return nil
         }
         return method

@@ -2217,8 +2217,9 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
     /// connection.
     ///
     /// - API key: `connect(...)` reads credentials synchronously via the
-    ///   `AppleCredentialStore` callback. The `accountId` is the issuer ID — a
-    ///   stable per-connection identifier (the store is built per connection).
+    ///   `AppleCredentialStore` callback. The `accountId` is the issuer ID (the
+    ///   Key ID for an individual key, which has none) — a stable
+    ///   per-connection identifier (the store is built per connection).
     /// - Apple ID session: `connectWithAppleSession(...)` with the normalized
     ///   Apple ID as `accountId`, so the core loads and saves the session item
     ///   every team account of that Apple ID shares, and the account's team.
@@ -2235,7 +2236,7 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
             case .apiKey:
                 provider = try coreProviders.connect(
                     kind: .appStoreConnect,
-                    accountId: credentials.issuerID,
+                    accountId: credentials.apiKeyCoreAccountId,
                     store: rustCredentialStore,
                     debugLogger: debugLogger,
                     auditSink: auditSink

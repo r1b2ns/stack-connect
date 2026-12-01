@@ -263,6 +263,27 @@ final class AccountImporterTests: XCTestCase {
         XCTAssertEqual(stored?.privateKey, "pk")
     }
 
+    func testAppleIndividualKeyWithoutIssuerIDImports() async throws {
+        for credentials: [String: String] in [
+            ["issuerID": "", "privateKeyID": "ABC1234567", "privateKey": "pk"],
+            ["privateKeyID": "ABC1234567", "privateKey": "pk"]
+        ] {
+            let payload: [String: Any] = [
+                "name": "Me \(credentials.count)",
+                "providerType": "apple",
+                "createdAt": ISO8601DateFormatter().string(from: .now),
+                "credentials": credentials
+            ]
+
+            let imported = try await importFile(payload).get()
+
+            let stored: AppleCredentials? = keychain.object(forKey: "credentials.\(imported.id)")
+            XCTAssertEqual(stored?.issuerID, "")
+            XCTAssertEqual(stored?.privateKeyID, "ABC1234567")
+            XCTAssertEqual(stored?.isIndividualKey, true)
+        }
+    }
+
     // MARK: - Google Play developer ID (plan U3)
 
     func testOlderGooglePlayFileHasNoDeveloperId() async throws {

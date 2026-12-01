@@ -16,6 +16,9 @@ import Foundation
 ///   Google Play account's developer ID at launch (bypassing the input
 ///   normalizer), e.g. `abc` to see the Users tab's "invalid developer ID"
 ///   error and its report. Only with the mode itself.
+/// - `-StackFakeDataEmpty YES` starts from an empty fake store (no account
+///   at all, wiped at every launch): the Home's "Connect your first account"
+///   state, used by the UI tests. Only with the mode itself.
 /// - `-StackFakePlayQuota YES` makes every fake Play release-summary request
 ///   fail with the core's quota error (Http 429), to see the app list's quota
 ///   cooldown and its footer. Only with the mode itself.
@@ -32,6 +35,7 @@ struct FakeDataMode: Equatable, Sendable {
     static let widgetsEnvironmentKey = "STACK_FAKE_DATA_WIDGETS"
     static let playDeveloperIdArgumentKey = "StackFakePlayDeveloperId"
     static let playQuotaArgumentKey = "StackFakePlayQuota"
+    static let emptyArgumentKey = "StackFakeDataEmpty"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -51,6 +55,10 @@ struct FakeDataMode: Equatable, Sendable {
     /// meaningful when enabled).
     let simulatesPlayQuota: Bool
 
+    /// No account is seeded and the store is wiped at every launch (only
+    /// meaningful when enabled).
+    let startsEmpty: Bool
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -62,13 +70,15 @@ struct FakeDataMode: Equatable, Sendable {
         shouldReset: Bool,
         feedsHomeScreenWidgets: Bool = false,
         playDeveloperId: String? = nil,
-        simulatesPlayQuota: Bool = false
+        simulatesPlayQuota: Bool = false,
+        startsEmpty: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
         self.feedsHomeScreenWidgets = isEnabled && feedsHomeScreenWidgets
         self.playDeveloperId = isEnabled ? playDeveloperId : nil
         self.simulatesPlayQuota = isEnabled && simulatesPlayQuota
+        self.startsEmpty = isEnabled && startsEmpty
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -89,7 +99,8 @@ struct FakeDataMode: Equatable, Sendable {
             shouldReset: reset,
             feedsHomeScreenWidgets: widgets,
             playDeveloperId: Self.value(Self.playDeveloperIdArgumentKey, in: arguments),
-            simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false
+            simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
+            startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false
         )
     }
 
