@@ -92,6 +92,10 @@ struct StackConnectApp: App {
             // account change. Never the demo apps of the fake data mode.
             if !isFakeDataMode {
                 AppSpotlightIndexer.shared.start(syncState: SyncService.shared.$state.eraseToAnyPublisher())
+                // Notification permission is asked only once the user has an
+                // account: now for existing users never asked, otherwise after
+                // the first account is connected. Never over the demo data.
+                NotificationPermissionPrompter.shared.start()
             }
         }
 

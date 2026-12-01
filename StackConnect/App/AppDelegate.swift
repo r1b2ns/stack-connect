@@ -35,11 +35,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
 
         UNUserNotificationCenter.current().delegate = self
-        // Ask for notification permission on first launch so background sync can
-        // surface status changes and new reviews as local "fake push" alerts.
-        if !isFakeDataMode {
-            Task { await LocalNotificationService.requestAuthorizationIfNeeded() }
-        }
+        // No permission prompt here: `NotificationPermissionPrompter` asks only
+        // once the user has at least one account (started by `StackConnectApp`).
         // `notifications_enabled`: now and whenever the app becomes active
         // (the user may change the permission in Settings).
         NotificationPermissionService.shared.startObserving()

@@ -9,17 +9,8 @@ enum LocalNotificationService {
     /// Max lines listed in a grouped notification body before collapsing the rest.
     private static let maxLines = 5
 
-    // MARK: - Permission
-
-    /// Requests notification permission the first time only (no-op afterwards).
-    /// The answer and `notifications_enabled` are tracked by
-    /// `NotificationPermissionService`.
-    @MainActor
-    static func requestAuthorizationIfNeeded(
-        permission: NotificationPermissionRequesting = NotificationPermissionService.shared
-    ) async {
-        await permission.requestAuthorization(options: [.alert, .sound, .badge])
-    }
+    // Permission: asked by `NotificationPermissionPrompter` once the user has
+    // an account, through `NotificationPermissionService` (tracked).
 
     // MARK: - Scheduling
 
