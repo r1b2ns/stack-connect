@@ -1,8 +1,6 @@
-• Netzwerkprotokoll — sieh dir jede Anfrage an, die StackConnect sendet und empfängt, direkt unter Einstellungen › Datenschutz. Öffne eine Anfrage, um sie zu prüfen, und exportiere das Protokoll, um es selbst durchzusehen. Das Protokoll verlässt dein Gerät nur, wenn du es exportierst
-• Alle Accounts an einem Ort — eine neue, durchsuchbare Accountliste, nach Store gruppiert, mit einem Statushinweis, wenn ein Account deine Aufmerksamkeit braucht
-• Einrichtung Schritt für Schritt — einen Account hinzuzufügen dauert jetzt nur wenige einfache Schritte, und eine kurze Anleitung erklärt vor dem Verbinden, wie deine Zugangsdaten gespeichert und geschützt werden
-• Überarbeiteter Startbildschirm — eine Accountübersicht oben und auf dem iPhone eine Tableiste zum Wechseln zwischen Apps und Einstellungen
-• Klarere Fehlermeldungen — Meldungen zeigen jetzt, was App Store Connect tatsächlich geantwortet hat
-• Kurzbefehle, Siri und Spotlight — öffne Bewertungen, TestFlight, Remote Config oder das Netzwerk-Audit mit Siri oder einem Kurzbefehl und finde deine Apps per Name in Spotlight
-• Bessere Bedienungshilfen — alle Symboltasten haben jetzt Beschriftungen für VoiceOver und Sprachsteuerung
+• Einfachere Kontoeinrichtung — StackConnect prüft deine Angaben jetzt schon bei der Eingabe und zeigt vor dem Verbinden genau das Feld, das korrigiert werden muss
+• Verbinden ohne Admin-Rolle — Teammitglieder ohne Admin-Rolle können jetzt ihren eigenen App Store Connect-Zugang verbinden
+• Klarere Hilfe bei abgelehnter Verbindung — eine kurze Checkliste zeigt, was zu prüfen ist
+• Dateiimport behoben — beim Hinzufügen eines Kontos öffnet die Dateiauswahl wieder die Dateien-App
+• Von anderem Gerät importieren — die Option, ein Konto von einem anderen Gerät zu übernehmen, ist jetzt klar gekennzeichnet
 • Fehlerbehebungen und Stabilitätsverbesserungen

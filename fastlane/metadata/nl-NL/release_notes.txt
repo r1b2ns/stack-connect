@@ -1,8 +1,6 @@
-• Netwerkaudit — bekijk elk verzoek dat StackConnect verstuurt en ontvangt, direct in Instellingen › Privacy. Open een verzoek om het te bekijken en exporteer het logboek om het zelf na te lopen. Het logboek verlaat je apparaat nooit, tenzij je het exporteert
-• Alle accounts op één plek — een nieuwe accountlijst, gegroepeerd per store en doorzoekbaar, met een statuslabel wanneer een account je aandacht nodig heeft
-• Stap voor stap instellen — een account toevoegen kost nu maar een paar eenvoudige stappen, en een korte gids legt uit hoe je inloggegevens worden bewaard en beschermd voordat je verbindt
-• Vernieuwd beginscherm — een accountoverzicht bovenaan en op de iPhone een tabbalk om te wisselen tussen Apps en Instellingen
-• Duidelijkere foutmeldingen — meldingen tonen nu wat App Store Connect echt heeft geantwoord
-• Opdrachten, Siri en Spotlight — open Beoordelingen, TestFlight, Remote Config of de Netwerkaudit met Siri of een opdracht, en vind je apps op naam in Spotlight
-• Betere toegankelijkheid — elke knop met een symbool heeft nu een label voor VoiceOver en Stembediening
-• Bugfixes en verbeterde stabiliteit
+• Eenvoudiger Account Instellen — StackConnect controleert je gegevens nu tijdens het invullen en wijst vóór het verbinden precies het veld aan dat je moet corrigeren
+• Verbinden zonder Admin-rol — teamleden die geen Admin zijn, kunnen nu hun eigen App Store Connect-toegang verbinden
+• Duidelijkere Hulp bij een Geweigerde Verbinding — een korte checklist laat zien wat je moet nakijken
+• Bestanden Importeren Hersteld — een bestand kiezen bij het toevoegen van een account opent Bestanden weer
+• Importeren van Ander Apparaat — de optie om een account van een ander apparaat over te zetten is nu duidelijk aangegeven
+• Bugfixes en stabiliteitsverbeteringen

@@ -1,8 +1,6 @@
-• Auditoría de Red — consulta cada solicitud que StackConnect envía y recibe, directamente en Ajustes › Privacidad. Abre cualquier solicitud para inspeccionarla y exporta el registro para revisarlo tú mismo. El registro nunca sale de tu dispositivo, salvo que lo exportes
-• Todas las Cuentas en un Solo Lugar — una nueva lista de cuentas agrupada por tienda y con búsqueda, con un indicador de estado cuando una cuenta requiere tu atención
-• Configuración Paso a Paso — añadir una cuenta ahora lleva unos pocos pasos sencillos, y una guía breve explica cómo se guardan y protegen tus credenciales antes de conectar
-• Inicio Renovado — un resumen de las cuentas arriba y, en el iPhone, una barra de pestañas para cambiar entre Apps y Ajustes
-• Errores Más Claros — los mensajes muestran ahora lo que App Store Connect respondió realmente
-• Atajos, Siri y Spotlight — abre Valoraciones, TestFlight, Remote Config o la Auditoría de Red con Siri o un Atajo, y encuentra tus apps por su nombre en Spotlight
-• Más Accesibilidad — todos los botones con icono tienen ahora etiqueta para VoiceOver y Control por Voz
+• Configuración de Cuentas Más Fácil — StackConnect ahora revisa tus datos mientras los introduces y señala el campo exacto que hay que corregir, antes de conectar
+• Conecta sin el Rol de Admin — los miembros del equipo que no son Admin ya pueden conectar su propio acceso a App Store Connect
+• Ayuda Más Clara Cuando se Rechaza la Conexión — una breve lista indica qué revisar
+• Importación de Archivos Corregida — elegir un archivo al añadir una cuenta vuelve a abrir Archivos
+• Importar desde Otro Dispositivo — la opción para traer una cuenta desde otro dispositivo ahora está claramente indicada
 • Corrección de errores y mejoras de estabilidad
