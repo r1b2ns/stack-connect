@@ -3,7 +3,7 @@ import UIKit
 import StackCore
 
 // How many rows of a widget list fit the widget's height. Rows don't all have
-// the same height (a phased release adds a bar and a "Day x of 7" line), so a
+// the same height (a phased release or rollout adds a bar), so a
 // fixed count per family clipped the list: header pushed off the top, last
 // line cut at the bottom. The heights below mirror the layouts in
 // `WidgetComponents.swift` / `WidgetListViews.swift`; keep them in sync.
@@ -17,7 +17,7 @@ struct WidgetTextMetrics: Equatable {
     var footnote: CGFloat
     /// Row title (`.caption`).
     var caption: CGFloat
-    /// Status line, "Day x of 7", "+N more", footer, review text (`.caption2`).
+    /// Status line with "Day x of 7", "+N more", footer, review text (`.caption2`).
     var caption2: CGFloat
 
     /// The system fonts' line heights at `size`.
@@ -41,17 +41,13 @@ struct WidgetRowHeights {
     var moreRow: CGFloat { text.caption2 }
     var footer: CGFloat { text.caption2 }
 
-    /// `WidgetAppRow`: title, status line, then the progress (bar, plus
-    /// "Day x of 7" for a phased release), next to an icon of `iconSize`.
+    /// `WidgetAppRow`: title, status line (with "Day x of 7" at its end for
+    /// a phased release), then the progress bar, next to an icon of `iconSize`.
     func appRow(_ row: WidgetDashboardRow, iconSize: CGFloat) -> CGFloat {
         var column = text.caption + 2 + text.caption2
-        if let progress = row.progress {
+        if row.progress != nil {
             // VStack spacing 2 + top padding 2 + bar 4.
             column += 2 + 2 + 4
-            if case .phased = progress {
-                // WidgetProgress spacing 2 + "Day x of 7".
-                column += 2 + text.caption2
-            }
         }
         return max(iconSize, column)
     }
@@ -79,6 +75,9 @@ enum WidgetListBudget {
     /// it must fit too), then an optional footer one `spacing` below
     /// (`WidgetListFooterLayout`).
     ///
+    /// `moreRow` is `nil` when "+N more" has no row of its own (it sits in
+    /// the header, or there is none).
+    ///
     /// - Parameters:
     ///   - rowHeights: heights of the rows on hand, in order.
     ///   - totalCount: size of the whole list (can exceed `rowHeights.count`:
@@ -90,7 +89,7 @@ enum WidgetListBudget {
         availableHeight: CGFloat,
         header: CGFloat,
         spacing: CGFloat,
-        moreRow: CGFloat,
+        moreRow: CGFloat?,
         footer: CGFloat?,
         maxRows: Int? = nil
     ) -> WidgetListFit {
@@ -101,7 +100,7 @@ enum WidgetListBudget {
             let remaining = total - shown
             var children: [CGFloat] = [header]
             children += rowHeights.prefix(shown)
-            if remaining > 0 { children.append(moreRow) }
+            if remaining > 0, let moreRow { children.append(moreRow) }
             var height = children.reduce(0, +) + spacing * CGFloat(children.count - 1)
             if let footer { height += spacing + footer }
             if height <= availableHeight {

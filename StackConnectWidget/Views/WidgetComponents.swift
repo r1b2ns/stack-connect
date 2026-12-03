@@ -15,24 +15,60 @@ struct WidgetSectionHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
+            // One line, laid out first: the trailing view adapts to what's left
+            // (a wrapped title would make the header taller than budgeted).
             Text(title)
                 .font(.footnote)
                 .fontWeight(.semibold)
                 .foregroundStyle(tint)
+                .lineLimit(1)
+                .layoutPriority(1)
             Spacer(minLength: 4)
             trailing
         }
     }
 }
 
-extension WidgetSectionHeader where Trailing == Text {
-    /// Header with the full list count ("3 apps").
-    init(title: String, tint: Color, count: Int) {
+extension WidgetSectionHeader where Trailing == WidgetCountLabel {
+    /// Header with the full list count ("3 apps"), followed by "+N more" when
+    /// `remaining` rows are left out (the medium widget has no room for a
+    /// separate "+N more" row).
+    init(title: String, tint: Color, count: Int, remaining: Int = 0, moreURL: URL? = nil) {
         self.title = title
         self.tint = tint
-        self.trailing = Text(String(localized: "\(count) apps", comment: "Home-screen widget header: number of apps in the list."))
+        self.trailing = WidgetCountLabel(count: count, remaining: remaining, moreURL: moreURL)
+    }
+}
+
+/// "3 apps", or "5 apps · +2 more ›" (just "+2 more ›" when the title leaves
+/// no room for both).
+struct WidgetCountLabel: View {
+    let count: Int
+    var remaining: Int = 0
+    var moreURL: URL?
+
+    var body: some View {
+        if remaining > 0 {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    countText
+                    Text(verbatim: "·")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                    WidgetMoreRow(remaining: remaining, url: moreURL, fillsWidth: false)
+                }
+                WidgetMoreRow(remaining: remaining, url: moreURL, fillsWidth: false)
+            }
+        } else {
+            countText
+        }
+    }
+
+    private var countText: some View {
+        Text(String(localized: "\(count) apps", comment: "Home-screen widget header: number of apps in the list."))
             .font(.caption2)
             .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }
 
@@ -156,9 +192,17 @@ struct WidgetAppRow: View {
                         WidgetPlatformGlyph(platform: platform)
                     }
                 }
-                WidgetStatusLine(color: row.statusColor.color, text: row.statusText, detail: row.versionText)
+                HStack(spacing: 4) {
+                    WidgetStatusLine(color: row.statusColor.color, text: row.statusText, detail: row.versionText)
+                    // "Day x of 7" on the status line, right above the end of
+                    // the bar: a separate line cost a medium widget its second row.
+                    if case let .phased(day, total, paused) = row.progress {
+                        Spacer(minLength: 4)
+                        WidgetPhaseLabel(day: day, total: total, paused: paused)
+                    }
+                }
                 if let progress = row.progress {
-                    WidgetProgress(progress: progress)
+                    WidgetProgressBar(value: progress.value, color: progress.barColor)
                         .padding(.top, 2)
                 }
             }
@@ -170,26 +214,28 @@ struct WidgetAppRow: View {
 
 // MARK: - Progress
 
-/// Phased release (day x of 7) or staged rollout (the percentage is in the
-/// status line).
-struct WidgetProgress: View {
-    let progress: DashboardProgress
+/// "Day x of 7" of a phased release (with a pause icon when paused), shown at
+/// the trailing end of the status line. A staged rollout has no label: its
+/// percentage is already in the status text.
+struct WidgetPhaseLabel: View {
+    let day: Int
+    let total: Int
+    let paused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            WidgetProgressBar(value: progress.value, color: progress.barColor)
-            if case let .phased(day, total, paused) = progress {
-                HStack(spacing: 4) {
-                    if paused {
-                        Image(systemName: "pause.circle.fill")
-                            .foregroundStyle(.orange)
-                    }
-                    Text(String(localized: "Day \(day) of \(total)"))
-                        .foregroundStyle(.secondary)
-                }
-                .font(.caption2)
+        HStack(spacing: 3) {
+            if paused {
+                Image(systemName: "pause.circle.fill")
+                    .foregroundStyle(.orange)
             }
+            Text(String(localized: "Day \(day) of \(total)"))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
+        .font(.caption2)
+        // Never truncated: the status text gives way first.
+        .fixedSize()
+        .layoutPriority(1)
     }
 }
 
@@ -217,6 +263,9 @@ struct WidgetMoreRow: View {
     /// The full list in the app; without one the tap falls through to the
     /// widget's `widgetURL`.
     var url: URL?
+    /// A row of its own spans the width (all of it is tappable); inside the
+    /// header it is just the label.
+    var fillsWidth = true
 
     var body: some View {
         if let url = url.map(WidgetLinkSource.marked) {
@@ -234,8 +283,11 @@ struct WidgetMoreRow: View {
                 .fontWeight(.semibold)
             Image(systemName: "chevron.right")
                 .font(.system(size: 8, weight: .semibold))
-            Spacer(minLength: 0)
+            if fillsWidth {
+                Spacer(minLength: 0)
+            }
         }
+        .lineLimit(1)
         .foregroundStyle(.blue)
     }
 }

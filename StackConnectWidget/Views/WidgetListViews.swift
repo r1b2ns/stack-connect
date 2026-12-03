@@ -17,6 +17,12 @@ func appIconSize(for family: WidgetFamily) -> CGFloat {
     family == .systemLarge ? 36 : 28
 }
 
+/// Medium puts "+N more" in the header (next to the count) instead of a row
+/// of its own, so two phased releases fit even the smallest medium widget.
+func showsMoreInHeader(for family: WidgetFamily) -> Bool {
+    family == .systemMedium
+}
+
 /// Review rows: a design cap (two lines each); fewer show when they don't fit.
 func reviewRowLimit(for family: WidgetFamily) -> Int {
     switch family {
@@ -75,7 +81,7 @@ struct WidgetAppListView: View {
             availableHeight: availableHeight,
             header: heights.header,
             spacing: listSpacing(for: family),
-            moreRow: heights.moreRow,
+            moreRow: showsMoreInHeader(for: family) ? nil : heights.moreRow,
             footer: showsFooter(family: family, snapshot: snapshot) ? heights.footer : nil
         )
     }
@@ -99,7 +105,9 @@ struct WidgetAppListContent: View {
 
     var body: some View {
         WidgetListFooterLayout(family: family, snapshot: snapshot) {
-            WidgetSectionHeader(title: title, tint: tint, count: totalCount)
+            let moreInHeader = showsMoreInHeader(for: family)
+            WidgetSectionHeader(title: title, tint: tint, count: totalCount,
+                                remaining: moreInHeader ? fit.remaining : 0, moreURL: moreURL)
 
             if rows.isEmpty {
                 WidgetEmptyRow(icon: "checkmark.circle", text: emptyText)
@@ -110,7 +118,7 @@ struct WidgetAppListContent: View {
                                      iconSize: appIconSize(for: family))
                     }
                 }
-                if fit.remaining > 0 {
+                if fit.remaining > 0 && !moreInHeader {
                     WidgetMoreRow(remaining: fit.remaining, url: moreURL)
                 }
             }
@@ -150,7 +158,7 @@ struct RecentReviewsWidgetView: View {
             availableHeight: availableHeight,
             header: heights.header,
             spacing: listSpacing(for: family),
-            moreRow: 0,
+            moreRow: nil,
             footer: WidgetAppListView.showsFooter(family: family, snapshot: snapshot) ? heights.footer : nil
         )
     }

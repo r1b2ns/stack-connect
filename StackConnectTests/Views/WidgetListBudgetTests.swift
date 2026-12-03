@@ -7,6 +7,10 @@ import StackCore
 /// Regression: the medium Awaiting Release widget showed a fixed 3 rows, so 3
 /// phased releases (bar + "Day x of 7") overflowed it: header pushed off the
 /// top, last line cut. Rows now fit a height budget, with "+N more" reserved.
+///
+/// Regression: the medium widget then showed a single phased release and a big
+/// gap. "Day x of 7" moved onto the status line and medium shows "+N more" in
+/// the header, so at least two phased releases fit every medium size.
 @MainActor
 final class WidgetListBudgetTests: XCTestCase {
 
@@ -22,17 +26,17 @@ final class WidgetListBudgetTests: XCTestCase {
         let heights = WidgetRowHeights(text: text)
         XCTAssertEqual(heights.appRow(.fixture(progress: nil), iconSize: 28), 31)
         XCTAssertEqual(heights.appRow(.fixture(progress: .rollout), iconSize: 28), 39)
-        XCTAssertEqual(heights.appRow(.fixture(progress: .phased), iconSize: 28), 55)
+        // "Day x of 7" shares the status line: a phased row is no taller than a rollout.
+        XCTAssertEqual(heights.appRow(.fixture(progress: .phased), iconSize: 28), 39)
         // The large icon is taller than a plain row's text.
         XCTAssertEqual(heights.appRow(.fixture(progress: nil), iconSize: 36), 36)
     }
 
     // MARK: - Fit (pure)
 
-    func testMedium_threePhasedRows_showsFewerAndMore() {
+    func testMedium_threePhasedRows_showsTwoAndMore() {
         let fit = appFit(.systemMedium, rows: Array(repeating: .fixture(progress: .phased), count: 3))
-        XCTAssertLessThan(fit.shown, 3)
-        XCTAssertEqual(fit, WidgetListFit(shown: 1, remaining: 2))
+        XCTAssertEqual(fit, WidgetListFit(shown: 2, remaining: 1))
     }
 
     func testMedium_threePlainRows_allShowWithoutMore() {
@@ -40,10 +44,18 @@ final class WidgetListBudgetTests: XCTestCase {
         XCTAssertEqual(fit, WidgetListFit(shown: 3, remaining: 0))
     }
 
-    func testMedium_fivePlainRows_reservesTheMoreRow() {
-        // 3 rows alone would fit; 3 rows + "+2 more" would not.
+    func testMedium_fivePlainRows_moreInHeaderCostsNoRow() {
+        // "+2 more" sits in the header: 3 rows fit (16 + 3 × 31 + 3 × 8 = 133).
         let fit = appFit(.systemMedium, rows: Array(repeating: .fixture(progress: nil), count: 5))
-        XCTAssertEqual(fit, WidgetListFit(shown: 2, remaining: 3))
+        XCTAssertEqual(fit, WidgetListFit(shown: 3, remaining: 2))
+    }
+
+    func testLarge_fivePlainRows_reservesTheMoreRow() {
+        // 5 rows alone would fit 16 + 5 × 36 + 5 × 12 = 256 ≤ 260; with "+2 more"
+        // (14 + 12) they would not.
+        let rows = Array(repeating: WidgetDashboardRow.fixture(progress: nil), count: 7)
+        XCTAssertEqual(appFit(.systemLarge, rows: rows, totalCount: 7, available: 260),
+                       WidgetListFit(shown: 4, remaining: 3))
     }
 
     func testMedium_remainingCountsRowsLeftOutOfTheSnapshot() {
@@ -66,17 +78,19 @@ final class WidgetListBudgetTests: XCTestCase {
     }
 
     func testExactFit_showsAllRowsWithoutMore() {
-        // header 16 + 2 × 55 + one spacing of 8 between each of the 3 items.
+        // header 16 + 2 × 39 + one spacing of 8 between each of the 3 items.
         let rows = Array(repeating: WidgetDashboardRow.fixture(progress: .phased), count: 2)
-        XCTAssertEqual(appFit(.systemMedium, rows: rows, available: 142),
+        XCTAssertEqual(appFit(.systemMedium, rows: rows, available: 110),
                        WidgetListFit(shown: 2, remaining: 0))
-        XCTAssertEqual(appFit(.systemMedium, rows: rows, available: 141),
+        XCTAssertEqual(appFit(.systemMedium, rows: rows, available: 109),
                        WidgetListFit(shown: 1, remaining: 1))
     }
 
     func testNothingFits_showsOnlyTheMoreCount() {
         let fit = appFit(.systemMedium, rows: [.fixture(progress: .phased)], available: 40)
         XCTAssertEqual(fit, WidgetListFit(shown: 0, remaining: 1))
+        let large = appFit(.systemLarge, rows: [.fixture(progress: .phased)], available: 40)
+        XCTAssertEqual(large, WidgetListFit(shown: 0, remaining: 1))
     }
 
     func testEmptyList() {
@@ -144,6 +158,34 @@ final class WidgetListBudgetTests: XCTestCase {
                                              "\(family) \(widget) \(dynamicType) shown \(fit.shown)")
                     XCTAssertEqual(fit.shown + fit.remaining, rows.count + 2)
                 }
+            }
+        }
+    }
+
+    /// At the default text size, every medium iPhone widget shows at least two
+    /// whole phased releases (the tallest row) and "+N more", and the cut list
+    /// still fits.
+    func testMediumShowsAtLeastTwoPhasedRowsOnEveryIPhoneSize() {
+        let mediums = [CGSize(width: 321, height: 148), CGSize(width: 329, height: 155),
+                       CGSize(width: 338, height: 158), CGSize(width: 348, height: 157),
+                       CGSize(width: 364, height: 170)]
+        for count in [3, 4, 8] {
+            let rows = (0..<count).map { _ in WidgetDashboardRow.fixture(progress: .phased) }
+            let snapshot = WidgetSnapshot(dashboard: WidgetDashboardSnapshot(
+                generatedAt: .now, inReview: [], awaitingRelease: rows, recentReviews: []))
+            for widget in mediums {
+                let content = CGSize(width: widget.width - 32, height: widget.height - 32)
+                let fit = WidgetAppListView.fit(
+                    family: .systemMedium, rows: rows, totalCount: count, snapshot: snapshot,
+                    availableHeight: content.height, text: .system(.large))
+                XCTAssertGreaterThanOrEqual(fit.shown, 2, "\(count) phased, \(widget)")
+                XCTAssertEqual(fit.shown + fit.remaining, count)
+                let view = WidgetAppListContent(
+                    family: .systemMedium, title: "Awaiting Release", tint: WidgetTint.awaiting, rows: rows,
+                    totalCount: count, emptyText: "", snapshot: snapshot,
+                    moreURL: URL(string: "stackconnect://home"), fit: fit)
+                XCTAssertLessThanOrEqual(measure(view, width: content.width, size: .large), content.height,
+                                         "\(count) phased, \(widget)")
             }
         }
     }

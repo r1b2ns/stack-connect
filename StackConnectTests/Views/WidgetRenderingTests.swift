@@ -72,6 +72,9 @@ final class WidgetRenderingTests: XCTestCase {
         let large = CGSize(width: 364, height: 382)
         let cases: [(String, WidgetFamily, CGSize, [WidgetDashboardRow])] = [
             ("awaiting-release-medium-3-phased", .systemMedium, medium, Array(rows.prefix(3))),
+            ("awaiting-release-medium-4-phased", .systemMedium, medium, Array(rows.prefix(4))),
+            ("awaiting-release-medium-small-4-phased", .systemMedium, CGSize(width: 321, height: 148),
+             Array(rows.prefix(4))),
             ("awaiting-release-large-3-phased", .systemLarge, large, Array(rows.prefix(3))),
             ("awaiting-release-medium-8-mixed", .systemMedium, medium, rows),
             ("awaiting-release-large-8-mixed", .systemLarge, large, rows)
