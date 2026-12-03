@@ -44,6 +44,7 @@ struct FirebaseProjectListView<ViewModel: FirebaseProjectListViewModelProtocol>:
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search by name or project ID")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredProjects.count, on: .firebaseProjectList)
             // Search and toolbar actions belong to the content: hidden while the
             // Google access prompt replaces it (they would call the API without access).

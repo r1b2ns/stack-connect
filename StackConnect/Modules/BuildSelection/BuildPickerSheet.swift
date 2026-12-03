@@ -30,6 +30,7 @@ struct BuildPickerSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var path = NavigationPath()
+    @State private var searchQuery = ""
 
     /// Filters `builds` to `platform` (matched by App Store Connect raw value);
     /// returns all builds when `platform` is nil.
@@ -38,12 +39,23 @@ struct BuildPickerSheet: View {
         return builds.filter { $0.platform == platform.rawValue }
     }
 
+    /// `builds` whose version ("3.0.0(1232)") matches `query`.
+    static func builds(_ builds: [BuildModel], matchingSearch query: String) -> [BuildModel] {
+        StackSearch.filter(builds, query: query) { [$0.displayVersion] }
+    }
+
     private var filteredBuilds: [BuildModel] {
         Self.builds(builds, matching: platform)
     }
 
+    private var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    private var searchedBuilds: [BuildModel] {
+        Self.builds(filteredBuilds, matchingSearch: searchQuery)
+    }
+
     private var buildsByPlatform: [PlatformBuildGroup] {
-        let sorted = filteredBuilds.sorted { ($0.uploadedDate ?? .distantPast) > ($1.uploadedDate ?? .distantPast) }
+        let sorted = searchedBuilds.sorted { ($0.uploadedDate ?? .distantPast) > ($1.uploadedDate ?? .distantPast) }
         let dict = Dictionary(grouping: sorted) { $0.platform ?? "" }
         return dict
             .map { PlatformBuildGroup(platform: $0.key, builds: $0.value) }
@@ -62,6 +74,8 @@ struct BuildPickerSheet: View {
                     } description: {
                         Text(String(localized: "No builds are available."))
                     }
+                } else if searchedBuilds.isEmpty {
+                    ContentUnavailableView.search(text: searchQuery)
                 } else {
                     buildList
                 }
@@ -69,6 +83,12 @@ struct BuildPickerSheet: View {
             .navigationTitle(title)
             .trackScreen(.buildPicker)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $searchQuery,
+                prompt: String(localized: "Search builds"),
+                resultCount: searchedBuilds.count,
+                on: .buildPicker
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .buildPicker) {
@@ -104,7 +124,8 @@ struct BuildPickerSheet: View {
         List {
             ForEach(buildsByPlatform, id: \.platform) { group in
                 Section {
-                    ForEach(group.builds.prefix(5)) { build in
+                    // Searching lists every match; otherwise the 5 latest and "See More".
+                    ForEach(isSearching ? group.builds : Array(group.builds.prefix(5))) { build in
                         StackTrackedButton(.build, on: .buildPicker) {
                             onSelect(build)
                         } label: {
@@ -112,7 +133,7 @@ struct BuildPickerSheet: View {
                         }
                     }
 
-                    if group.builds.count > 5 {
+                    if !isSearching && group.builds.count > 5 {
                         StackTrackedButton(.seeMore, on: .buildPicker) {
                             path.append(BuildPickerPlatformRoute(platform: group.platform))
                         } label: {

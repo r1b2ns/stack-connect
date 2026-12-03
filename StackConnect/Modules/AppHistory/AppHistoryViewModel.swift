@@ -18,6 +18,31 @@ struct AppHistoryUiState {
     var groups: [AppHistoryGroup] = []
     var isLoading = false
     var error: String?
+    /// Narrows the history by version, activity, person or status.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `groups` narrowed by `searchQuery`: a match on the version keeps the
+    /// whole group, otherwise only its matching entries; empty groups go.
+    var filteredGroups: [AppHistoryGroup] {
+        guard isSearching else { return groups }
+        return groups.compactMap { group in
+            if StackSearch.matches(searchQuery, in: [group.versionString, group.platform?.displayName]) {
+                return group
+            }
+            var narrowed = group
+            narrowed.entries = StackSearch.filter(group.entries, query: searchQuery) { entry in
+                [entry.activity, entry.actorName, entry.status]
+            }
+            return narrowed.entries.isEmpty ? nil : narrowed
+        }
+    }
+
+    /// Entries left on screen by the search.
+    var filteredEntryCount: Int {
+        filteredGroups.reduce(0) { $0 + $1.entries.count }
+    }
 }
 
 struct AppHistoryGroup: Identifiable {

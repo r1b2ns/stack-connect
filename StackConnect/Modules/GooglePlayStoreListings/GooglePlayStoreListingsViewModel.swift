@@ -24,6 +24,18 @@ struct GooglePlayStoreListingsUiState: GooglePlayAppSectionUiState {
     var listings: [GooglePlayStoreListingModel]? {
         section.content
     }
+
+    /// Narrows the listings by language (name or code) or title.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `listings` matching `searchQuery` on what the row shows.
+    var filteredListings: [GooglePlayStoreListingModel] {
+        StackSearch.filter(listings ?? [], query: searchQuery) { listing in
+            [GooglePlayLanguage.displayName(for: listing.language), listing.language, listing.title]
+        }
+    }
 }
 
 // MARK: - Implementation

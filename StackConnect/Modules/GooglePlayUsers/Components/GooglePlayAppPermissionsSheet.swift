@@ -65,6 +65,7 @@ struct GooglePlayAppPermissionsSheet: View {
     @State private var form: GooglePlayGrantForm
     @State private var isSaving = false
     @State private var confirmRemove = false
+    @State private var searchQuery = ""
     @Environment(\.dismiss) private var dismiss
     @Environment(\.analytics) private var analytics
 
@@ -84,6 +85,20 @@ struct GooglePlayAppPermissionsSheet: View {
         self.onRemove = onRemove
         self.error = error
         self.errorReportContext = errorReportContext
+    }
+
+    /// `apps` matching `query` on name or package; the picked app stays listed
+    /// so its checkmark never disappears.
+    static func filter(_ apps: [GooglePlayAppItem], query: String, keeping selectedPackageName: String?) -> [GooglePlayAppItem] {
+        guard StackSearch.isActive(query) else { return apps }
+        return apps.filter { app in
+            app.packageName == selectedPackageName
+                || StackSearch.matches(query, in: [app.displayName, app.packageName])
+        }
+    }
+
+    private var filteredApps: [GooglePlayAppItem] {
+        Self.filter(apps, query: searchQuery, keeping: form.packageName)
     }
 
     var body: some View {
@@ -139,6 +154,14 @@ struct GooglePlayAppPermissionsSheet: View {
             .navigationTitle(String(localized: "App Permissions"))
             .navigationBarTitleDisplayMode(.inline)
             .trackScreen(.googlePlayAppPermissions)
+            // Only the app picker (adding) is a list worth searching.
+            .stackSearchable(
+                text: $searchQuery,
+                prompt: String(localized: "Search by name or package"),
+                resultCount: filteredApps.count,
+                on: .googlePlayAppPermissions,
+                isEnabled: !form.isEditing && !apps.isEmpty
+            )
             .disabled(isSaving)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -177,8 +200,10 @@ struct GooglePlayAppPermissionsSheet: View {
                 Text("Every app of this account already has access set for this user.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            } else if filteredApps.isEmpty {
+                ContentUnavailableView.search(text: searchQuery)
             } else {
-                ForEach(apps) { app in
+                ForEach(filteredApps) { app in
                     Button {
                         analytics.track(.buttonTap(.select, on: .googlePlayAppPermissions))
                         form.packageName = app.packageName

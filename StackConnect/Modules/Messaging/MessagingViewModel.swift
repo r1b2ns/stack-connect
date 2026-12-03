@@ -162,6 +162,31 @@ struct MessagingUiState {
     var reportError: String?
     var reportApiActivationURL: String?
 
+    // Search (the selected tab's list)
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `campaigns` matching `searchQuery` on title, text, target or label.
+    var filteredCampaigns: [CampaignRecord] {
+        StackSearch.filter(campaigns, query: searchQuery) { campaign in
+            [campaign.title, campaign.body, campaign.targetValue, campaign.analyticsLabel]
+        }
+    }
+
+    /// `reports` matching `searchQuery` on date or label.
+    var filteredReports: [DeliveryReportRow] {
+        StackSearch.filter(reports, query: searchQuery) { [$0.date, $0.analyticsLabel] }
+    }
+
+    /// Rows left on screen by the search, in the selected tab.
+    var searchResultCount: Int {
+        switch selectedTab {
+        case .campaigns: return filteredCampaigns.count
+        case .reports:   return filteredReports.count
+        }
+    }
+
     var toastMessage: ToastMessage?
 
     /// Set when the account's Google sign-in expired or was revoked

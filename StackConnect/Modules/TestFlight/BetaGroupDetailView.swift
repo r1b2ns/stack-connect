@@ -827,6 +827,18 @@ struct InternalTesterPickerSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selected: Set<String> = []
+    @State private var searchQuery = ""
+
+    /// `members` matching `query` on what each row shows: name, e-mail and roles.
+    static func filter(_ members: [TeamMemberModel], query: String) -> [TeamMemberModel] {
+        StackSearch.filter(members, query: query) { member in
+            [member.displayName, member.username, member.rolesDisplayName]
+        }
+    }
+
+    private var filteredMembers: [TeamMemberModel] {
+        Self.filter(members, query: searchQuery)
+    }
 
     var body: some View {
         NavigationStack {
@@ -840,8 +852,10 @@ struct InternalTesterPickerSheet: View {
                     } description: {
                         Text("No App Store Connect team members found.")
                     }
+                } else if filteredMembers.isEmpty {
+                    ContentUnavailableView.search(text: searchQuery)
                 } else {
-                    List(members) { member in
+                    List(filteredMembers) { member in
                         StackTrackedButton(.select, on: .internalTesterPicker) {
                             if selected.contains(member.id) {
                                 selected.remove(member.id)
@@ -878,6 +892,12 @@ struct InternalTesterPickerSheet: View {
             }
             .navigationTitle(String(localized: "Select Testers"))
             .trackScreen(.internalTesterPicker)
+            .stackSearchable(
+                text: $searchQuery,
+                prompt: String(localized: "Search by name, email or role"),
+                resultCount: filteredMembers.count,
+                on: .internalTesterPicker
+            )
             .navigationBarTitleDisplayMode(.inline)
             .disabled(isInviting)
             .toolbar {

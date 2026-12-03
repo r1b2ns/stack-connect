@@ -55,6 +55,12 @@ struct RatingsReviewsView<ViewModel: RatingsReviewsViewModelProtocol>: View {
             .trackScreen(.ratingsReviews)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search reviews"),
+                resultCount: viewModel.uiState.filteredReviews.count,
+                on: .ratingsReviews
+            )
             .task { await viewModel.loadIfNeeded() }
             .refreshable { await viewModel.refresh() }
             // Swiping the composer away drops its draft and error too.
@@ -154,7 +160,12 @@ struct RatingsReviewsView<ViewModel: RatingsReviewsViewModelProtocol>: View {
             buildFilterSection()
 
             Section {
-                ForEach(viewModel.uiState.reviews) { review in
+                if viewModel.uiState.isSearching && viewModel.uiState.filteredReviews.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                        .listRowBackground(Color.clear)
+                }
+
+                ForEach(viewModel.uiState.filteredReviews) { review in
                     StackTrackedButton(.review, on: .ratingsReviews) {
                         homeCoordinator.navigateToReviewDetail(
                             review: review,
@@ -184,9 +195,12 @@ struct RatingsReviewsView<ViewModel: RatingsReviewsViewModelProtocol>: View {
                     }
                 }
 
-                buildNextPageRow()
+                // Search only narrows the loaded pages: no paging while it's on.
+                if !viewModel.uiState.isSearching {
+                    buildNextPageRow()
+                }
             } header: {
-                Text("Reviews (\(viewModel.uiState.reviews.count))")
+                Text("Reviews (\(viewModel.uiState.filteredReviews.count))")
             } footer: {
                 if let note = viewModel.uiState.traits.listNote {
                     Text(note)

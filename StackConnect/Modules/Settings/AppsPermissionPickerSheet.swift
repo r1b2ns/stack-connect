@@ -46,6 +46,7 @@ struct AppsPermissionPickerSheet: View {
                 text: $searchQuery,
                 prompt: String(localized: "Search apps")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: searchQuery, resultCount: filteredApps.count, on: .appsPermissionPicker)
             .navigationTitle(String(localized: "Apps permissions"))
             .trackScreen(.appsPermissionPicker)

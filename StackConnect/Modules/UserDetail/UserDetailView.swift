@@ -229,6 +229,7 @@ struct UserDetailView<ViewModel: UserDetailViewModelProtocol>: View {
                     }
 
                     StackTrackedButton(.editVisibleApps, on: .userDetail) {
+                        viewModel.uiState.visibleAppsSearchQuery = ""
                         viewModel.uiState.showVisibleAppsEditor = true
                     } label: {
                         Label(String(localized: "Edit Visible Apps"), systemImage: "square.grid.2x2")
@@ -453,10 +454,12 @@ private struct VisibleAppsEditorSheet<ViewModel: UserDetailViewModelProtocol>: V
                     } description: {
                         Text("There are no apps to assign to this user.")
                     }
+                } else if viewModel.uiState.filteredAvailableApps.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.visibleAppsSearchQuery)
                 } else {
                     List {
                         Section {
-                            ForEach(viewModel.uiState.availableApps) { app in
+                            ForEach(viewModel.uiState.filteredAvailableApps) { app in
                                 StackTrackedButton(.toggleApp, on: .userVisibleAppsEditor) {
                                     toggle(app.id)
                                 } label: {
@@ -486,6 +489,12 @@ private struct VisibleAppsEditorSheet<ViewModel: UserDetailViewModelProtocol>: V
             .navigationTitle(String(localized: "Visible Apps"))
             .trackScreen(.userVisibleAppsEditor)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.visibleAppsSearchQuery,
+                prompt: String(localized: "Search by name or bundle ID"),
+                resultCount: viewModel.uiState.filteredAvailableApps.count,
+                on: .userVisibleAppsEditor
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .userVisibleAppsEditor) { dismiss() }

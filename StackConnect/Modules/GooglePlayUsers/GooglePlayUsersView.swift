@@ -126,6 +126,7 @@ struct GooglePlayUsersView<ViewModel: GooglePlayUsersViewModelProtocol>: View {
                     placement: .navigationBarDrawer(displayMode: .always),
                     prompt: String(localized: "Search by name or email")
                 )
+                .stackSearchFieldBehavior()
                 .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredUsers.count, on: .googlePlayUsers)
         }
     }

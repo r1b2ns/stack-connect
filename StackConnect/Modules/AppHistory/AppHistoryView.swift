@@ -39,6 +39,12 @@ struct AppHistoryView<ViewModel: AppHistoryViewModelProtocol>: View {
             .navigationTitle(String(localized: "History"))
             .trackScreen(.appHistory)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search history"),
+                resultCount: viewModel.uiState.filteredEntryCount,
+                on: .appHistory
+            )
             .task { await viewModel.load() }
             .refreshable { await viewModel.refresh() }
     }
@@ -52,6 +58,8 @@ struct AppHistoryView<ViewModel: AppHistoryViewModelProtocol>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.uiState.groups.isEmpty {
             buildEmptyState()
+        } else if viewModel.uiState.filteredGroups.isEmpty {
+            ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
         } else {
             buildList()
         }
@@ -76,7 +84,7 @@ struct AppHistoryView<ViewModel: AppHistoryViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            ForEach(viewModel.uiState.groups) { group in
+            ForEach(viewModel.uiState.filteredGroups) { group in
                 Section {
                     ForEach(group.entries) { entry in
                         buildEntryRow(entry)

@@ -55,6 +55,12 @@ struct ReplyTemplatesView<ViewModel: ReplyTemplatesViewModelProtocol>: View {
                 .navigationTitle(String(localized: "Reply Templates"))
                 .trackScreen(.replyTemplates)
                 .navigationBarTitleDisplayMode(.inline)
+                .stackSearchable(
+                    text: $viewModel.uiState.searchQuery,
+                    prompt: String(localized: "Search templates"),
+                    resultCount: viewModel.uiState.filteredTemplates.count,
+                    on: .replyTemplates
+                )
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         StackTrackedButton(String(localized: "Done"), button: .done, on: .replyTemplates) { dismiss() }
@@ -85,6 +91,8 @@ struct ReplyTemplatesView<ViewModel: ReplyTemplatesViewModelProtocol>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.uiState.isEmpty {
             buildEmptyState()
+        } else if viewModel.uiState.filteredTemplates.isEmpty {
+            ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
         } else {
             buildList()
         }
@@ -105,7 +113,7 @@ struct ReplyTemplatesView<ViewModel: ReplyTemplatesViewModelProtocol>: View {
     private func buildList() -> some View {
         List {
             Section {
-                ForEach(viewModel.uiState.templates) { template in
+                ForEach(viewModel.uiState.filteredTemplates) { template in
                     StackTrackedButton(.template, on: .replyTemplates) {
                         onSelect(template)
                     } label: {

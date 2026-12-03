@@ -33,6 +33,22 @@ struct ManageLocalizationsUiState {
     var newLocale: String = ""
     var newName: String = ""
     var newSubtitle: String = ""
+
+    // Search
+    /// Narrows the list by language (name or code), app name or subtitle.
+    var searchQuery = ""
+
+    /// `localizations` matching `searchQuery` on what the row shows.
+    var filteredLocalizations: [AppInfoLocalizationModel] {
+        StackSearch.filter(localizations, query: searchQuery) { loc in
+            [Self.localeName(loc.locale), loc.locale, loc.name, loc.subtitle]
+        }
+    }
+
+    /// The language name the row shows for `code` ("pt-BR" → "Portuguese (Brazil)").
+    static func localeName(_ code: String) -> String {
+        Locale.current.localizedString(forIdentifier: code) ?? code
+    }
 }
 
 // MARK: - Implementation

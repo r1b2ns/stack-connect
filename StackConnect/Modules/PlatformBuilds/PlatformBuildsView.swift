@@ -42,6 +42,12 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
             .navigationTitle(BuildPlatform.label(for: viewModel.uiState.platform))
             .trackScreen(.platformBuilds)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search builds"),
+                resultCount: viewModel.uiState.filteredBuilds.count,
+                on: .platformBuilds
+            )
             .task {
                 if viewModel.uiState.builds.isEmpty {
                     await viewModel.load()
@@ -124,7 +130,12 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
     private func buildList() -> some View {
         List {
             Section {
-                ForEach(viewModel.uiState.builds) { build in
+                if viewModel.uiState.isSearching && viewModel.uiState.filteredBuilds.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                        .listRowBackground(Color.clear)
+                }
+
+                ForEach(viewModel.uiState.filteredBuilds) { build in
                     StackTrackedButton(.build, on: .platformBuilds) {
                         homeCoordinator.navigateToBuildDetail(
                             build: build,
@@ -208,7 +219,8 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
     // MARK: - Helpers
 
     private func handleAppear(_ build: BuildModel) {
-        guard let last = viewModel.uiState.builds.last else { return }
+        // Search only narrows the loaded pages.
+        guard !viewModel.uiState.isSearching, let last = viewModel.uiState.builds.last else { return }
         if build.id == last.id {
             Task { await viewModel.loadMore() }
         }

@@ -41,6 +41,10 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
 
     var body: some View {
         List {
+            if viewModel.isSearching && viewModel.searchResultCount == 0 {
+                ContentUnavailableView.search(text: viewModel.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
             buildFavoritesSection()
             buildCategorySections()
             buildHiddenSection()
@@ -48,6 +52,12 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
         .navigationTitle(String(localized: "Analytics"))
         .trackScreen(.analyticsReports)
         .navigationBarTitleDisplayMode(.inline)
+        .stackSearchable(
+            text: $viewModel.searchQuery,
+            prompt: String(localized: "Search reports"),
+            resultCount: viewModel.searchResultCount,
+            on: .analyticsReports
+        )
         .featureOnboarding(.analytics)
     }
 
@@ -56,8 +66,11 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
     @ViewBuilder
     private func buildFavoritesSection() -> some View {
         if viewModel.favoriteReports.isEmpty {
-            Section {
-                buildFavoritesEmptyState()
+            // While searching, no favorite matched: the hint would be noise.
+            if !viewModel.isSearching {
+                Section {
+                    buildFavoritesEmptyState()
+                }
             }
         } else {
             Section {
@@ -118,7 +131,7 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
     private func buildHiddenSection() -> some View {
         if !viewModel.hiddenReports.isEmpty {
             Section {
-                if viewModel.isHiddenSectionExpanded {
+                if viewModel.isHiddenSectionExpanded || viewModel.isSearching {
                     ForEach(viewModel.hiddenReports) { report in
                         buildReportButton(report)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {

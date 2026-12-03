@@ -46,6 +46,7 @@ struct FirebaseAppListView<ViewModel: FirebaseAppListViewModelProtocol>: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search by name, ID or bundle")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .firebaseAppList)
             .toolbar { buildToolbar() }
             // Search and toolbar actions belong to the content: hidden while the

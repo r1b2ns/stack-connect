@@ -51,6 +51,13 @@ struct GooglePlayNewReleaseUiState {
     var bundles: [GooglePlayBundleModel] = []
     var isLoadingBundles = false
     var bundlesError: String?
+    /// Narrows the App Bundles picker by version code (or SHA-256 prefix).
+    var bundleSearchQuery = ""
+
+    /// `bundles` matching `bundleSearchQuery`.
+    var filteredBundles: [GooglePlayBundleModel] {
+        StackSearch.filter(bundles, query: bundleSearchQuery) { [$0.versionCode, $0.sha256] }
+    }
 
     var name = ""
     /// Languages in display order (default first) and their notes.

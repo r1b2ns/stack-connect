@@ -43,6 +43,12 @@ struct VersionListView<ViewModel: VersionListViewModelProtocol>: View {
         buildContent()
             .navigationTitle(viewModel.uiState.platform.displayName)
             .trackScreen(.versionList)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search versions"),
+                resultCount: viewModel.uiState.filteredVersions.count,
+                on: .versionList
+            )
             .toast(
                 isPresented: $viewModel.uiState.showSyncToast,
                 message: String(localized: "Syncing versions...")
@@ -66,13 +72,15 @@ struct VersionListView<ViewModel: VersionListViewModelProtocol>: View {
                     Text("No versions found for this platform.")
                 }
             }
+        } else if viewModel.uiState.filteredVersions.isEmpty {
+            ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
         } else {
             buildList()
         }
     }
 
     private func buildList() -> some View {
-        List(viewModel.uiState.versions) { version in
+        List(viewModel.uiState.filteredVersions) { version in
             StackTrackedButton(.version, on: .versionList) {
                 homeCoordinator.navigateToVersionDetail(version, account: viewModel.uiState.account)
             } label: {

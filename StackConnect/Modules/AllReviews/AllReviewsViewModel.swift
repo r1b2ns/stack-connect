@@ -77,13 +77,28 @@ struct AllReviewsUiState {
     /// Filters the picker offers ("Google Play" only while `googlePlayAccounts` is ON).
     var availableFilters: [AllReviewsFilter] = AllReviewsFilter.available(featureFlags: .shared)
 
+    /// Narrows the reviews by title, text, author or app name.
+    var searchQuery = ""
+
     var isEmpty: Bool { groups.isEmpty }
 
-    /// `groups` narrowed by `filter`; groups left without reviews are dropped.
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// Reviews left on screen by the filter and the search.
+    var visibleReviewCount: Int {
+        visibleGroups.reduce(0) { $0 + $1.reviews.count }
+    }
+
+    /// `groups` narrowed by `filter` and `searchQuery` (a match on the app
+    /// name keeps all its reviews); groups left without reviews are dropped.
     var visibleGroups: [AllReviewsAppGroup] {
-        guard filter != .all else { return groups }
+        guard filter != .all || isSearching else { return groups }
         return groups.compactMap { group in
-            let reviews = group.reviews.filter(filter.includes)
+            let appMatches = isSearching && StackSearch.matches(searchQuery, in: [group.appName])
+            let reviews = group.reviews.filter { row in
+                filter.includes(row)
+                    && (appMatches || StackSearch.matches(searchQuery, in: row.review.searchFields))
+            }
             guard !reviews.isEmpty else { return nil }
             return AllReviewsAppGroup(
                 provider: group.provider, accountId: group.accountId, appId: group.appId, appName: group.appName,

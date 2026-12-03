@@ -44,6 +44,12 @@ struct AllReviewsView<ViewModel: AllReviewsViewModelProtocol>: View {
             .navigationTitle(String(localized: "Ratings & Reviews"))
             .trackScreen(.allReviews)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search reviews"),
+                resultCount: viewModel.uiState.visibleReviewCount,
+                on: .allReviews
+            )
             .refreshable { await viewModel.refresh() }
             .task { await viewModel.load() }
     }
@@ -97,11 +103,16 @@ struct AllReviewsView<ViewModel: AllReviewsViewModelProtocol>: View {
     private func buildList() -> some View {
         List {
             if viewModel.uiState.visibleGroups.isEmpty {
-                ContentUnavailableView(
-                    String(localized: "No Reviews"),
-                    systemImage: "line.3.horizontal.decrease.circle"
-                )
-                .listRowBackground(Color.clear)
+                if viewModel.uiState.isSearching {
+                    ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                        .listRowBackground(Color.clear)
+                } else {
+                    ContentUnavailableView(
+                        String(localized: "No Reviews"),
+                        systemImage: "line.3.horizontal.decrease.circle"
+                    )
+                    .listRowBackground(Color.clear)
+                }
             }
             ForEach(viewModel.uiState.visibleGroups) { group in
                 Section {

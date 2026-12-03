@@ -118,6 +118,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search by name or package")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .googlePlayAppList)
             .toolbar { buildToolbar() }
             .task { await viewModel.load() }

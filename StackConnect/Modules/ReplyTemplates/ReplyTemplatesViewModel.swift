@@ -24,6 +24,14 @@ struct ReplyTemplatesUiState {
     var form: ReplyTemplateFormMode?
 
     var isEmpty: Bool { templates.isEmpty }
+
+    /// Narrows the templates by title or text.
+    var searchQuery = ""
+
+    /// `templates` matching `searchQuery`.
+    var filteredTemplates: [ReplyTemplateModel] {
+        StackSearch.filter(templates, query: searchQuery) { [$0.title, $0.body] }
+    }
 }
 
 /// Drives the create/edit form presentation. Being a single optional (rather

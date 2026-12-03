@@ -53,6 +53,12 @@ struct AnalyticsReportFilesView<ViewModel: AnalyticsReportFilesViewModelProtocol
             .trackScreen(.analyticsReportFiles)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search files"),
+                resultCount: viewModel.uiState.filteredItemCount,
+                on: .analyticsReportFiles
+            )
             .task { await viewModel.load() }
             .sheet(item: $viewModel.uiState.shareItem) { item in
                 AnalyticsShareSheet(activityItems: [item.url])
@@ -91,8 +97,13 @@ struct AnalyticsReportFilesView<ViewModel: AnalyticsReportFilesViewModelProtocol
 
     private func buildFileList() -> some View {
         List {
+            if viewModel.uiState.isSearching && viewModel.uiState.filteredItemCount == 0 {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
             ForEach(AnalyticsGranularity.allCases) { granularity in
-                if let items = viewModel.uiState.itemsByGranularity[granularity], !items.isEmpty {
+                let items = viewModel.uiState.filteredItems(for: granularity)
+                if !items.isEmpty {
                     Section(granularity.displayName) {
                         ForEach(items) { item in
                             buildRow(item)

@@ -59,6 +59,23 @@ struct AnalyticsReportFilesUiState {
     }
 
     var isEmpty: Bool { allItems.isEmpty }
+
+    /// Narrows the files by name (the period, e.g. "2026-11-01") or granularity.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// The files of `granularity` matching `searchQuery`, newest first.
+    func filteredItems(for granularity: AnalyticsGranularity) -> [AnalyticsFileItem] {
+        StackSearch.filter(itemsByGranularity[granularity] ?? [], query: searchQuery) { item in
+            [item.displayName, granularity.displayName]
+        }
+    }
+
+    /// Files left on screen by the search.
+    var filteredItemCount: Int {
+        AnalyticsGranularity.allCases.reduce(0) { $0 + filteredItems(for: $1).count }
+    }
 }
 
 // MARK: - Implementation

@@ -981,16 +981,31 @@ struct LocalizationPickerSheet: View {
     let onSelect: (AppStoreLocalizationModel) -> Void
     let onCancel: () -> Void
 
+    @State private var searchQuery = ""
+
+    /// `localizations` matching `query` on language name or code.
+    static func filter(_ localizations: [AppStoreLocalizationModel], query: String) -> [AppStoreLocalizationModel] {
+        StackSearch.filter(localizations, query: query) { [localeName($0.locale), $0.locale] }
+    }
+
+    private var filteredLocalizations: [AppStoreLocalizationModel] {
+        Self.filter(localizations, query: searchQuery)
+    }
+
     var body: some View {
         NavigationStack {
             List {
-                ForEach(localizations) { localization in
+                if filteredLocalizations.isEmpty && StackSearch.isActive(searchQuery) {
+                    ContentUnavailableView.search(text: searchQuery)
+                        .listRowBackground(Color.clear)
+                }
+                ForEach(filteredLocalizations) { localization in
                     StackTrackedButton(.localization, on: .localizationPicker) {
                         onSelect(localization)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(localeName(localization.locale))
+                                Text(Self.localeName(localization.locale))
                                     .font(.body)
                                     .foregroundStyle(.primary)
 
@@ -1014,6 +1029,12 @@ struct LocalizationPickerSheet: View {
             .navigationTitle(field.title)
             .trackScreen(.localizationPicker)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $searchQuery,
+                prompt: String(localized: "Search languages"),
+                resultCount: filteredLocalizations.count,
+                on: .localizationPicker
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .localizationPicker) { onCancel() }
@@ -1022,7 +1043,7 @@ struct LocalizationPickerSheet: View {
         }
     }
 
-    private func localeName(_ code: String?) -> String {
+    private static func localeName(_ code: String?) -> String {
         guard let code else { return "–" }
         return Locale.current.localizedString(forIdentifier: code) ?? code
     }

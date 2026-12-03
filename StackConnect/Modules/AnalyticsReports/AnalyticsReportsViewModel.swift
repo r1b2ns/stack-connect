@@ -22,6 +22,16 @@ protocol AnalyticsReportsViewModelProtocol: ObservableObject {
     /// Whether the collapsible Hidden section is currently expanded.
     var isHiddenSectionExpanded: Bool { get }
 
+    /// Narrows every section by report name, description or category. While
+    /// it is on, matching hidden reports show without expanding the section.
+    var searchQuery: String { get set }
+
+    /// Whether `searchQuery` holds more than whitespace.
+    var isSearching: Bool { get }
+
+    /// Reports left on screen by the search, across every section.
+    var searchResultCount: Int { get }
+
     func toggleFavorite(_ report: AnalyticsCatalogReport)
     func toggleHidden(_ report: AnalyticsCatalogReport)
     func toggleHiddenSection()
@@ -44,6 +54,7 @@ final class AnalyticsReportsViewModel: AnalyticsReportsViewModelProtocol {
     @Published private var favoriteIds: Set<String>
     @Published private var hiddenIds: Set<String>
     @Published private(set) var isHiddenSectionExpanded: Bool = false
+    @Published var searchQuery = ""
 
     private let storage: KeyStorable
     private let analytics: AnalyticsTracking
@@ -82,7 +93,7 @@ final class AnalyticsReportsViewModel: AnalyticsReportsViewModelProtocol {
     var sections: [(category: AnalyticsCategory, reports: [AnalyticsCatalogReport])] {
         AnalyticsCatalog.sections.compactMap { section in
             let visible = section.reports.filter { report in
-                !favoriteIds.contains(report.id) && !hiddenIds.contains(report.id)
+                !favoriteIds.contains(report.id) && !hiddenIds.contains(report.id) && matchesSearch(report)
             }
             guard !visible.isEmpty else { return nil }
             return (section.category, visible)
@@ -90,11 +101,22 @@ final class AnalyticsReportsViewModel: AnalyticsReportsViewModelProtocol {
     }
 
     var favoriteReports: [AnalyticsCatalogReport] {
-        allReports.filter { favoriteIds.contains($0.id) }
+        allReports.filter { favoriteIds.contains($0.id) && matchesSearch($0) }
     }
 
     var hiddenReports: [AnalyticsCatalogReport] {
-        allReports.filter { hiddenIds.contains($0.id) }
+        allReports.filter { hiddenIds.contains($0.id) && matchesSearch($0) }
+    }
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    var searchResultCount: Int {
+        sections.reduce(0) { $0 + $1.reports.count } + favoriteReports.count + hiddenReports.count
+    }
+
+    /// What the row shows: name and description, plus the section's category.
+    private func matchesSearch(_ report: AnalyticsCatalogReport) -> Bool {
+        StackSearch.matches(searchQuery, in: [report.displayName, report.subtitle, report.category.displayName])
     }
 
     // MARK: - Actions

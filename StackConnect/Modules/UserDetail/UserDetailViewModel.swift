@@ -225,6 +225,13 @@ struct UserDetailUiState {
     var selectedAppIds: Set<String> = []
     var isLoadingVisibleApps = false
     var visibleAppsLoaded = false
+    /// Narrows the Visible Apps editor by app name or bundle ID.
+    var visibleAppsSearchQuery = ""
+
+    /// `availableApps` matching `visibleAppsSearchQuery`.
+    var filteredAvailableApps: [StackProtocols.AppInfo] {
+        StackSearch.filter(availableApps, query: visibleAppsSearchQuery) { [$0.name, $0.bundleId] }
+    }
 
     // Presentation flags (sheets / alerts)
     var showRoleEditor = false

@@ -44,6 +44,12 @@ struct GooglePlayStoreListingsView<ViewModel: GooglePlayStoreListingsViewModelPr
         }
         .navigationTitle(screenTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .stackSearchable(
+            text: $viewModel.uiState.searchQuery,
+            prompt: String(localized: "Search languages"),
+            resultCount: viewModel.uiState.filteredListings.count,
+            on: .googlePlayStoreListings
+        )
         // Opening this screen is the explicit action that reads through a Play
         // edit — once: coming back from a pushed screen restarts `.task`, which
         // must not open another edit (D14).
@@ -83,7 +89,12 @@ struct GooglePlayStoreListingsView<ViewModel: GooglePlayStoreListingsViewModelPr
                 }
 
                 Section {
-                    ForEach(listings) { listing in
+                    if viewModel.uiState.isSearching && viewModel.uiState.filteredListings.isEmpty {
+                        ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                            .listRowBackground(Color.clear)
+                    }
+
+                    ForEach(viewModel.uiState.filteredListings) { listing in
                         StackTrackedButton(.storeListing, on: .googlePlayStoreListings) {
                             homeCoordinator.navigateToGooglePlayStoreListingDetail(
                                 listing,
@@ -95,7 +106,7 @@ struct GooglePlayStoreListingsView<ViewModel: GooglePlayStoreListingsViewModelPr
                         .foregroundStyle(.primary)
                     }
                 } header: {
-                    Text("Languages (\(listings.count))")
+                    Text("Languages (\(viewModel.uiState.filteredListings.count))")
                 }
             }
         }

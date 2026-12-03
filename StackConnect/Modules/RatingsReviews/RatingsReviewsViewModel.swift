@@ -48,6 +48,16 @@ struct RatingsReviewsUiState {
     // Filters
     var sortOption: ReviewSortOption = .newest
     var filterRating: Int? = nil
+    /// Narrows the loaded reviews by title, text or author; never asks the
+    /// store for more pages.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `reviews` matching `searchQuery`.
+    var filteredReviews: [CustomerReviewModel] {
+        StackSearch.filter(reviews, query: searchQuery) { $0.searchFields }
+    }
 
     // Reply sheet
     var replyingTo: CustomerReviewModel?

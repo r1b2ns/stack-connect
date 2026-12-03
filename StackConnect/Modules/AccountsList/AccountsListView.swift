@@ -47,6 +47,7 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search accounts", comment: "Accounts lists: placeholder of the search field.")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.query, resultCount: viewModel.uiState.visibleCount, on: .accountsList)
             .toolbar { buildToolbar() }
             .task {

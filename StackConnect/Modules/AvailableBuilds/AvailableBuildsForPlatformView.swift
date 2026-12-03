@@ -75,6 +75,12 @@ struct AvailableBuildsForPlatformView<ViewModel: AvailableBuildsForPlatformViewM
             .navigationTitle(BuildPlatform.label(for: viewModel.uiState.platform))
             .trackScreen(.availableBuilds)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search builds"),
+                resultCount: viewModel.uiState.filteredBuilds.count,
+                on: .availableBuilds
+            )
             .task {
                 if viewModel.uiState.builds.isEmpty {
                     await viewModel.load()
@@ -116,7 +122,12 @@ struct AvailableBuildsForPlatformView<ViewModel: AvailableBuildsForPlatformViewM
     private func buildList() -> some View {
         List {
             Section {
-                ForEach(viewModel.uiState.builds) { build in
+                if viewModel.uiState.isSearching && viewModel.uiState.filteredBuilds.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                        .listRowBackground(Color.clear)
+                }
+
+                ForEach(viewModel.uiState.filteredBuilds) { build in
                     StackTrackedButton(.build, on: .availableBuilds) { onSelect(build) } label: {
                         buildRow(build)
                     }
@@ -169,7 +180,8 @@ struct AvailableBuildsForPlatformView<ViewModel: AvailableBuildsForPlatformViewM
     }
 
     private func handleAppear(_ build: BuildModel) {
-        guard let last = viewModel.uiState.builds.last else { return }
+        // Search only narrows the loaded pages.
+        guard !viewModel.uiState.isSearching, let last = viewModel.uiState.builds.last else { return }
         if build.id == last.id {
             Task { await viewModel.loadMore() }
         }

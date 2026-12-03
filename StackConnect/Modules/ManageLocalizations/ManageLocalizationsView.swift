@@ -63,6 +63,12 @@ struct ManageLocalizationsView<ViewModel: ManageLocalizationsViewModelProtocol>:
         .navigationTitle(String(localized: "Localizations"))
         .trackScreen(.manageLocalizations)
         .navigationBarTitleDisplayMode(.inline)
+        .stackSearchable(
+            text: $viewModel.uiState.searchQuery,
+            prompt: String(localized: "Search languages"),
+            resultCount: viewModel.uiState.filteredLocalizations.count,
+            on: .manageLocalizations
+        )
         .toolbar { buildToolbar() }
         .task { await viewModel.load() }
         .sheet(isPresented: $viewModel.uiState.showEditSheet) {
@@ -95,7 +101,11 @@ struct ManageLocalizationsView<ViewModel: ManageLocalizationsViewModelProtocol>:
 
     private func buildList() -> some View {
         List {
-            ForEach(viewModel.uiState.localizations) { loc in
+            if StackSearch.isActive(viewModel.uiState.searchQuery) && viewModel.uiState.filteredLocalizations.isEmpty {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(viewModel.uiState.filteredLocalizations) { loc in
                 buildLocalizationRow(loc)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if loc.locale != viewModel.uiState.primaryLocale {
@@ -174,7 +184,7 @@ struct ManageLocalizationsView<ViewModel: ManageLocalizationsViewModelProtocol>:
     // MARK: - Helpers
 
     private func localeName(_ code: String) -> String {
-        Locale.current.localizedString(forIdentifier: code) ?? code
+        ManageLocalizationsUiState.localeName(code)
     }
 }
 

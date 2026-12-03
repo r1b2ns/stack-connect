@@ -42,6 +42,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search parameters")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredParameters.count, on: .remoteConfig)
             .toolbar { buildToolbar() }
             // Search and toolbar actions belong to the content: hidden while the

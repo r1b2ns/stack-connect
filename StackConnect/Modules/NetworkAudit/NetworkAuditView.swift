@@ -50,6 +50,7 @@ struct NetworkAuditView<ViewModel: NetworkAuditViewModelProtocol>: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search host or path", comment: "Network audit: search field prompt.")
             )
+            .stackSearchFieldBehavior()
             .toolbar { buildToolbar() }
             .onAppear { Task { await viewModel.load() } }
             .toast(message: $viewModel.uiState.toast, duration: 1.6)

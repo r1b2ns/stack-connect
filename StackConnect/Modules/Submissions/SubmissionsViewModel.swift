@@ -85,6 +85,17 @@ struct SubmissionsUiState {
     var busyIds: Set<String> = []
     var toastMessage: ToastMessage?
     var pendingAction: SubmissionsPendingAction?
+    /// Narrows the list by version, state or who submitted.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `submissions` matching `searchQuery` on what the row shows.
+    var filteredSubmissions: [ReviewSubmissionModel] {
+        StackSearch.filter(submissions, query: searchQuery) { submission in
+            [submission.versionString, submission.stateDisplayName, submission.submittedByName, submission.submittedByEmail]
+        }
+    }
 
     /// Apple's hard limit on concurrent (unfinished) review submissions per app.
     let concurrentLimit = AppStoreReviewLimits.concurrentSubmissions

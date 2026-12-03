@@ -27,6 +27,15 @@ struct PlatformBuildsUiState {
     var isExpiringBuild = false
     var expireError: String?
     var toastMessage: ToastMessage?
+    /// Narrows the loaded builds by version; never loads more pages.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `builds` matching `searchQuery` on their version ("3.0.0(1232)").
+    var filteredBuilds: [BuildModel] {
+        StackSearch.filter(builds, query: searchQuery) { [$0.displayVersion] }
+    }
 }
 
 // MARK: - Implementation

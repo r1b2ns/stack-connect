@@ -34,6 +34,7 @@ struct GooglePlayArchivedAppsView<ViewModel: GooglePlayArchivedAppsViewModelProt
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search by name or package")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .googlePlayArchivedApps)
             .task { await viewModel.loadApps() }
             .refreshable { await viewModel.refresh() }

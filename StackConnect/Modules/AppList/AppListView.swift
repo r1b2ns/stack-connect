@@ -143,6 +143,7 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search by name or bundle ID")
             )
+            .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .appList)
             .stackSearchShortcutFocus()
             .toast(

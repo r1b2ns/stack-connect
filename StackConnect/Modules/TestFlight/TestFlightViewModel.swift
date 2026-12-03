@@ -36,19 +36,35 @@ struct TestFlightUiState {
     var confirmExpireBuild: BuildModel?
     var isExpiringBuild = false
     var expireError: String?
+    /// Narrows the groups (by name) and the builds (by version) on screen.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `groups` whose name matches `searchQuery`.
+    var filteredGroups: [BetaGroupModel] {
+        StackSearch.filter(groups, query: searchQuery) { [$0.name] }
+    }
 
     var internalGroups: [BetaGroupModel] {
-        groups.filter { $0.isInternalGroup }
+        filteredGroups.filter { $0.isInternalGroup }
             .sorted { $0.name < $1.name }
     }
 
     var externalGroups: [BetaGroupModel] {
-        groups.filter { !$0.isInternalGroup }
+        filteredGroups.filter { !$0.isInternalGroup }
             .sorted { $0.name < $1.name }
     }
 
+    /// Builds matching `searchQuery` on their version ("3.0.0(1232)"), most recent first.
     var recentBuilds: [BuildModel] {
-        builds.sorted { ($0.uploadedDate ?? .distantPast) > ($1.uploadedDate ?? .distantPast) }
+        StackSearch.filter(builds, query: searchQuery) { [$0.displayVersion] }
+            .sorted { ($0.uploadedDate ?? .distantPast) > ($1.uploadedDate ?? .distantPast) }
+    }
+
+    /// Groups plus builds left by the search, for the analytics result count.
+    var searchResultCount: Int {
+        filteredGroups.count + recentBuilds.count
     }
 
     /// Builds grouped by platform (most recent first within each group), sorted in

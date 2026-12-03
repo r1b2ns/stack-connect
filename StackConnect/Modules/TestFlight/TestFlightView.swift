@@ -41,6 +41,12 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
             .trackScreen(.testFlight)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search groups or builds"),
+                resultCount: viewModel.uiState.searchResultCount,
+                on: .testFlight
+            )
             .task { await viewModel.load() }
             .refreshable { await viewModel.refresh() }
             .sheet(isPresented: $viewModel.uiState.showCreateGroup) {
@@ -153,6 +159,11 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
+            if viewModel.uiState.isSearching && viewModel.uiState.searchResultCount == 0 {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
+
             if !viewModel.uiState.internalGroups.isEmpty {
                 buildGroupSection(
                     title: String(localized: "Internal Testing"),

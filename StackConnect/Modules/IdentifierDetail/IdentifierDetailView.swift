@@ -303,6 +303,7 @@ private struct AddCapabilitySheet<ViewModel: IdentifierDetailViewModelProtocol>:
             .trackScreen(.addCapability)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchQuery, prompt: String(localized: "Search capabilities"))
+            .stackSearchFieldBehavior()
             .trackSearch(query: searchQuery, resultCount: availableEntries.count, on: .addCapability)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

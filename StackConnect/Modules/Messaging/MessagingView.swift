@@ -38,6 +38,12 @@ struct MessagingView<ViewModel: MessagingViewModelProtocol>: View {
     var body: some View {
         buildContent()
             .toolbar { buildToolbar() }
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search campaigns or reports"),
+                resultCount: viewModel.uiState.searchResultCount,
+                on: .messaging
+            )
             // Search and toolbar actions belong to the content: hidden while the
             // Google access prompt replaces it (they would call the API without access).
             .googleAccessPrompt(viewModel.uiState.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
@@ -110,12 +116,17 @@ struct MessagingView<ViewModel: MessagingViewModelProtocol>: View {
     }
 
     private func buildCampaignList() -> some View {
-        List {
-            ForEach(viewModel.uiState.campaigns) { campaign in
+        let campaigns = viewModel.uiState.filteredCampaigns
+        return List {
+            if viewModel.uiState.isSearching && campaigns.isEmpty {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(campaigns) { campaign in
                 buildCampaignRow(campaign)
             }
             .onDelete { indexSet in
-                let toDelete = indexSet.map { viewModel.uiState.campaigns[$0] }
+                let toDelete = indexSet.map { campaigns[$0] }
                 Task {
                     for c in toDelete { await viewModel.deleteCampaign(c) }
                 }
@@ -247,7 +258,11 @@ struct MessagingView<ViewModel: MessagingViewModelProtocol>: View {
 
     private func buildReportList() -> some View {
         List {
-            ForEach(viewModel.uiState.reports) { row in
+            if viewModel.uiState.isSearching && viewModel.uiState.filteredReports.isEmpty {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                    .listRowBackground(Color.clear)
+            }
+            ForEach(viewModel.uiState.filteredReports) { row in
                 buildReportRow(row)
             }
         }

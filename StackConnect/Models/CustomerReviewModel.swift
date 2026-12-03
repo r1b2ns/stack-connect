@@ -24,6 +24,12 @@ struct CustomerReviewModel: Codable, Identifiable, Hashable {
         guard let territory else { return "–" }
         return Locale.current.localizedString(forRegionCode: territory) ?? territory
     }
+
+    /// What a review row shows, for list search (`StackSearch`): title, text
+    /// and author.
+    var searchFields: [String?] {
+        [title, body, reviewerNickname]
+    }
 }
 
 extension CustomerReviewModel {

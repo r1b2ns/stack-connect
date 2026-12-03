@@ -21,6 +21,17 @@ struct VersionListUiState {
     var appId: String
     var platform: AppPlatform
     var account: AccountModel
+    /// Narrows the versions by version string or state.
+    var searchQuery = ""
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// `versions` matching `searchQuery` on what the row shows.
+    var filteredVersions: [AppStoreVersionModel] {
+        StackSearch.filter(versions, query: searchQuery) { version in
+            [version.versionString, version.appStoreState?.displayName]
+        }
+    }
 }
 
 // MARK: - Implementation

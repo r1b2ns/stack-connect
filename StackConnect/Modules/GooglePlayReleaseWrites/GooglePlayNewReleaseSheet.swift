@@ -233,8 +233,10 @@ private struct GooglePlayBundlePicker: View {
                 } else if viewModel.uiState.bundles.isEmpty {
                     Text("No bundles uploaded")
                         .foregroundStyle(.secondary)
+                } else if viewModel.uiState.filteredBundles.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.bundleSearchQuery)
                 } else {
-                    ForEach(viewModel.uiState.bundles) { bundle in
+                    ForEach(viewModel.uiState.filteredBundles) { bundle in
                         StackChoiceRow(
                             title: String(localized: "Version code \(bundle.versionCode)"),
                             subtitle: bundle.sha256.map { "SHA-256 \($0.prefix(12))…" },
@@ -252,6 +254,12 @@ private struct GooglePlayBundlePicker: View {
         .navigationTitle(String(localized: "App Bundles"))
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.googlePlayBundlePicker)
+        .stackSearchable(
+            text: $viewModel.uiState.bundleSearchQuery,
+            prompt: String(localized: "Search by version code"),
+            resultCount: viewModel.uiState.filteredBundles.count,
+            on: .googlePlayBundlePicker
+        )
         .task { await viewModel.loadBundles() }
     }
 }

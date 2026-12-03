@@ -61,6 +61,12 @@ struct SubmissionsView<ViewModel: SubmissionsViewModelProtocol>: View {
             .navigationTitle(String(localized: "Submissions"))
             .trackScreen(.submissions)
             .navigationBarTitleDisplayMode(.inline)
+            .stackSearchable(
+                text: $viewModel.uiState.searchQuery,
+                prompt: String(localized: "Search submissions"),
+                resultCount: viewModel.uiState.filteredSubmissions.count,
+                on: .submissions
+            )
             .task { await viewModel.load() }
             .refreshable { await viewModel.refresh() }
             .alert(
@@ -169,7 +175,12 @@ struct SubmissionsView<ViewModel: SubmissionsViewModelProtocol>: View {
             }
 
             Section {
-                ForEach(viewModel.uiState.submissions) { submission in
+                if viewModel.uiState.isSearching && viewModel.uiState.filteredSubmissions.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+                        .listRowBackground(Color.clear)
+                }
+
+                ForEach(viewModel.uiState.filteredSubmissions) { submission in
                     buildRow(submission)
                 }
             }
