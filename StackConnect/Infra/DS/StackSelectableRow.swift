@@ -48,7 +48,9 @@ struct StackSelectableRow<Leading: View>: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // Rendered as a Button label in a List: without an explicit base
+        // colour the whole row takes the accent tint.
+        .stackDataRow(isSelected: isSelected)
     }
 }
 

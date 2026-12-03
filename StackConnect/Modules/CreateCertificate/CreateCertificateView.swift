@@ -188,6 +188,7 @@ struct CreateCertificateView<ViewModel: CreateCertificateViewModelProtocol>: Vie
             }
         }
         .disabled(!option.isSupportedByAPI)
+        .stackDataRow()
     }
 
     // MARK: - Step 2: Upload CSR

@@ -131,6 +131,7 @@ struct AvailableBuildsForPlatformView<ViewModel: AvailableBuildsForPlatformViewM
                     StackTrackedButton(.build, on: .availableBuilds) { onSelect(build) } label: {
                         buildRow(build)
                     }
+                    .stackDataRow()
                     .onAppear { handleAppear(build) }
                 }
 

@@ -534,6 +534,7 @@ struct CreateFirebaseAppSheet: View {
                 }
             }
         }
+        .stackDataRow(isSelected: selectedPlatform == platform)
     }
 
     // MARK: - Step 2: Details

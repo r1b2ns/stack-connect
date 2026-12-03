@@ -165,6 +165,7 @@ struct ManageLocalizationsView<ViewModel: ManageLocalizationsViewModelProtocol>:
             }
             .padding(.vertical, 2)
         }
+        .stackDataRow()
     }
 
     // MARK: - Toolbar

@@ -798,10 +798,12 @@ struct VersionReleaseSheet<ViewModel: VersionDetailViewModelProtocol>: View {
 
                                 if viewModel.uiState.selectedReleaseType == type {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(.secondary)
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(.accent)
                                 }
                             }
                         }
+                        .stackDataRow(isSelected: viewModel.uiState.selectedReleaseType == type)
                     }
                 }
 

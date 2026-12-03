@@ -326,6 +326,7 @@ private struct RoleEditorSheet<ViewModel: UserDetailViewModelProtocol>: View {
                                 }
                             }
                         }
+                        .stackDataRow(isSelected: viewModel.uiState.selectedPrimaryRole == role)
                     }
                 } header: {
                     Text("Primary Role")
@@ -479,6 +480,7 @@ private struct VisibleAppsEditorSheet<ViewModel: UserDetailViewModelProtocol>: V
                                         }
                                     }
                                 }
+                                .stackDataRow(isSelected: viewModel.uiState.selectedAppIds.contains(app.id))
                             }
                         } footer: {
                             Text("Selected: \(viewModel.uiState.selectedAppIds.count)")

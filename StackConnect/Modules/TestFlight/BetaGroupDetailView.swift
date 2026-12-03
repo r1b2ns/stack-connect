@@ -244,8 +244,12 @@ struct BetaGroupDetailView<ViewModel: BetaGroupDetailViewModelProtocol>: View {
                     )
                 } label: {
                     HStack {
-                        Label(String(localized: "Test Information"), systemImage: "doc.text")
-                            .foregroundStyle(.primary)
+                        // The icon keeps the accent, like the Group Info rows.
+                        Label {
+                            Text(String(localized: "Test Information"))
+                        } icon: {
+                            Image(systemName: "doc.text").foregroundStyle(.tint)
+                        }
                         Spacer()
                         if !viewModel.uiState.isTestInformationComplete {
                             Image(systemName: "exclamationmark.triangle.fill")
@@ -256,6 +260,7 @@ struct BetaGroupDetailView<ViewModel: BetaGroupDetailViewModelProtocol>: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
+                .stackDataRow()
             }
         }
     }
@@ -272,8 +277,12 @@ struct BetaGroupDetailView<ViewModel: BetaGroupDetailViewModelProtocol>: View {
                 )
             } label: {
                 HStack {
-                    Label(String(localized: "Testers"), systemImage: "person.2.fill")
-                        .foregroundStyle(.primary)
+                    // The icon keeps the accent, like the Group Info rows.
+                    Label {
+                        Text(String(localized: "Testers"))
+                    } icon: {
+                        Image(systemName: "person.2.fill").foregroundStyle(.tint)
+                    }
                     Spacer()
                     if let count = viewModel.uiState.group.testerCount {
                         Text("\(count)")
@@ -285,6 +294,7 @@ struct BetaGroupDetailView<ViewModel: BetaGroupDetailViewModelProtocol>: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+            .stackDataRow()
         }
     }
 
@@ -867,6 +877,7 @@ struct InternalTesterPickerSheet: View {
                                 Image(systemName: selected.contains(member.id) ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(selected.contains(member.id) ? .blue : .secondary)
                                     .font(.title3)
+                                    .accessibilityHidden(true)
 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(member.displayName)
@@ -887,6 +898,7 @@ struct InternalTesterPickerSheet: View {
                                 }
                             }
                         }
+                        .stackDataRow(isSelected: selected.contains(member.id))
                     }
                 }
             }

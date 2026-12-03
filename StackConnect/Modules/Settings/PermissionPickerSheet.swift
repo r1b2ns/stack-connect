@@ -58,6 +58,7 @@ struct PermissionPickerSheet: View {
                         }
                     }
                     .disabled(isLocked)
+                    .stackDataRow(isSelected: isActive)
                 }
 
                 // None option
@@ -74,6 +75,7 @@ struct PermissionPickerSheet: View {
                             .foregroundStyle(.primary)
                     }
                 }
+                .stackDataRow(isSelected: isNone)
             }
             .stackInlineNavigationTitle(resource.displayName)
             .trackScreen(.permissionPicker)

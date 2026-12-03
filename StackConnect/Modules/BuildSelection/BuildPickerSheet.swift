@@ -131,6 +131,7 @@ struct BuildPickerSheet: View {
                         } label: {
                             buildRow(build)
                         }
+                        .stackDataRow(isSelected: assignedBuildIds.contains(build.id))
                     }
 
                     if !isSearching && group.builds.count > 5 {

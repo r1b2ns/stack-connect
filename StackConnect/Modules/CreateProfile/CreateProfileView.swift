@@ -145,6 +145,7 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
                                         .foregroundStyle(.tertiary)
                                 }
                             }
+                            .stackDataRow()
                         }
                     } header: {
                         Text(section.displayName)
@@ -194,6 +195,7 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
                                         .foregroundStyle(.tertiary)
                                 }
                             }
+                            .stackDataRow()
                         }
                     } header: {
                         Text(String(localized: "Choose a Bundle ID"))
@@ -233,6 +235,7 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
                                     isSelected: viewModel.uiState.selectedCertificateIds.contains(cert.id)
                                 )
                             }
+                            .stackDataRow(isSelected: viewModel.uiState.selectedCertificateIds.contains(cert.id))
                         }
                     } header: {
                         Text(String(localized: "Pick one or more certificates"))
@@ -301,6 +304,7 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
                                     subtitle: "\(device.deviceClassDisplayName)\(device.udid.map { " · \($0)" } ?? "")"
                                 )
                             }
+                            .stackDataRow(isSelected: viewModel.uiState.selectedDeviceIds.contains(device.id))
                         }
                     } header: {
                         Text(String(localized: "Pick devices"))

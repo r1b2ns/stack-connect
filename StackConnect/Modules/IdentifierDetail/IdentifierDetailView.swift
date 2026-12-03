@@ -284,6 +284,7 @@ private struct AddCapabilitySheet<ViewModel: IdentifierDetailViewModelProtocol>:
                         }
                     }
                     .disabled(viewModel.uiState.pendingCapabilityType != nil)
+                    .stackDataRow()
                 }
 
                 if availableEntries.isEmpty {

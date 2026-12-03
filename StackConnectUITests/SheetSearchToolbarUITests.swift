@@ -44,6 +44,26 @@ final class SheetSearchToolbarUITests: XCTestCase {
         XCTAssertTrue(invite.isEnabled, "Invite is enabled once a tester is selected")
         XCTAssertTrue(invite.isHittable, "Invite is still tappable with the search active")
     }
+
+    /// Regression: the tester rows were drawn in the accent tint (blue title,
+    /// light blue email, faint blue roles). The fix (`stackDataRow`) must keep
+    /// each row a tappable button that VoiceOver reports as selected.
+    /// The colour itself is pinned by `StackDataRowModifierTests`.
+    func testSelectTestersRowIsASelectableButton() {
+        app = .launchedOnFakeData()
+        app.openSelectTestersSheet()
+
+        let tester = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Avery Chen")).firstMatch
+        XCTAssertTrue(tester.waitForExistence(timeout: 10), "The tester row is exposed as a button")
+        XCTAssertFalse(tester.isSelected, "Nobody is selected when the sheet opens")
+
+        tester.tap()
+        XCTAssertTrue(tester.isSelected, "Tapping the row selects the tester (VoiceOver: Selected)")
+        XCTAssertTrue(app.navigationBars["Select Testers"].buttons["Invite"].isEnabled, "Invite is enabled once a tester is selected")
+
+        tester.tap()
+        XCTAssertFalse(tester.isSelected, "Tapping again deselects the tester")
+    }
 }
 
 private extension XCUIApplication {

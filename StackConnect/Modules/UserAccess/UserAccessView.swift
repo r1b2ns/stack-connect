@@ -425,6 +425,7 @@ struct InviteUserSheet: View {
                 }
             }
         }
+        .stackDataRow(isSelected: selectedRoles.contains(value))
     }
 
 }
