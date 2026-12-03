@@ -214,8 +214,20 @@ struct WidgetProgressBar: View {
 
 struct WidgetMoreRow: View {
     let remaining: Int
+    /// The full list in the app; without one the tap falls through to the
+    /// widget's `widgetURL`.
+    var url: URL?
 
     var body: some View {
+        if let url = url.map(WidgetLinkSource.marked) {
+            Link(destination: url) { label }
+                .tint(.blue)
+        } else {
+            label
+        }
+    }
+
+    private var label: some View {
         HStack(spacing: 3) {
             Text(String(localized: "+\(remaining) more"))
                 .font(.caption2)

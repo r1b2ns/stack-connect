@@ -42,16 +42,62 @@ final class WidgetRenderingTests: XCTestCase {
             ("recent-reviews-large", .systemLarge, large, AnyView(RecentReviewsWidgetView(family: .systemLarge, snapshot: snapshot)))
         ]
         for (name, _, size, view) in renders {
-            let card = view
-                .padding(16)
-                .frame(width: size.width, height: size.height)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
-                .padding(20)
-                .background(Color(red: 0.85, green: 0.86, blue: 0.89))
-            let renderer = ImageRenderer(content: card)
-            renderer.scale = 3
-            let data = try XCTUnwrap(renderer.uiImage?.pngData())
-            try data.write(to: output.appendingPathComponent("widget-\(name).png"))
+            try render(view, size: size, to: output.appendingPathComponent("widget-\(name).png"))
         }
+    }
+
+    /// The overflow bug's case (3+ phased releases), from fixed rows rather
+    /// than the App Group: the rows must fit whole with "+N more".
+    func testRenderAwaitingReleaseWithPhasedReleases() throws {
+        guard let path = ProcessInfo.processInfo.environment["STACK_RENDER_WIDGETS_DIR"] else {
+            throw XCTSkip("Set TEST_RUNNER_STACK_RENDER_WIDGETS_DIR to render the widgets.")
+        }
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+        let names = ["Ledger Pocket", "Pulse Timer", "Trailhead Maps and Offline Trails", "Cosmo Notes",
+                     "Harbor", "Fern Budget", "Quill", "Atlas"]
+        let rows = names.enumerated().map { index, name in
+            let rollout = index == 4
+            return WidgetDashboardRow(
+                id: "\(index)", name: name, iconUrl: nil, platform: rollout ? .android : .iOS,
+                statusText: rollout ? "Production · Rolling out 20%" : "Ready for Sale",
+                statusColor: rollout ? .blue : .green, versionText: "2.\(index).0",
+                progress: rollout
+                    ? .rollout(fraction: 0.2, halted: false, asOf: nil)
+                    : .phased(day: index % 7 + 1, total: 7, paused: index == 2),
+                deepLink: "stackconnect://app/a/\(index)")
+        }
+        let medium = CGSize(width: 364, height: 170)
+        let large = CGSize(width: 364, height: 382)
+        let cases: [(String, WidgetFamily, CGSize, [WidgetDashboardRow])] = [
+            ("awaiting-release-medium-3-phased", .systemMedium, medium, Array(rows.prefix(3))),
+            ("awaiting-release-large-3-phased", .systemLarge, large, Array(rows.prefix(3))),
+            ("awaiting-release-medium-8-mixed", .systemMedium, medium, rows),
+            ("awaiting-release-large-8-mixed", .systemLarge, large, rows)
+        ]
+        for (name, family, size, list) in cases {
+            let snapshot = WidgetSnapshot(dashboard: WidgetDashboardSnapshot(
+                generatedAt: .now, inReview: [], awaitingRelease: list, recentReviews: []))
+            let view = WidgetAppListView(
+                family: family, title: "Awaiting Release", tint: WidgetTint.awaiting, rows: list,
+                totalCount: list.count, emptyText: "Nothing awaiting release", snapshot: snapshot,
+                moreURL: URL(string: "stackconnect://home"))
+            try render(AnyView(view), size: size, to: output.appendingPathComponent("widget-\(name).png"))
+        }
+    }
+
+    /// Draws `view` as a home-screen widget card (16 pt content margins).
+    private func render(_ view: AnyView, size: CGSize, to url: URL) throws {
+        let card = view
+            .padding(16)
+            .frame(width: size.width, height: size.height)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            .padding(20)
+            .background(Color(red: 0.85, green: 0.86, blue: 0.89))
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        let data = try XCTUnwrap(renderer.uiImage?.pngData())
+        try data.write(to: url)
     }
 }

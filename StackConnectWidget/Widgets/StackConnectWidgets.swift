@@ -17,7 +17,8 @@ struct InReviewWidget: Widget {
                     rows: entry.snapshot.dashboard.inReview,
                     totalCount: entry.snapshot.dashboard.inReviewCount,
                     emptyText: String(localized: "No apps in review"),
-                    snapshot: entry.snapshot
+                    snapshot: entry.snapshot,
+                    moreURL: WidgetDeepLink.home
                 )
             }
             .widgetURL(WidgetDeepLink.home)
@@ -46,7 +47,8 @@ struct AwaitingReleaseWidget: Widget {
                     rows: entry.snapshot.dashboard.awaitingRelease,
                     totalCount: entry.snapshot.dashboard.awaitingReleaseCount,
                     emptyText: String(localized: "Nothing awaiting release"),
-                    snapshot: entry.snapshot
+                    snapshot: entry.snapshot,
+                    moreURL: WidgetDeepLink.home
                 )
             }
             .widgetURL(WidgetDeepLink.home)
