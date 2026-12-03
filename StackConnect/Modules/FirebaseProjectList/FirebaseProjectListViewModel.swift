@@ -12,6 +12,8 @@ protocol FirebaseProjectListViewModelProtocol: ObservableObject {
     func refresh() async
     /// "Sign in again" of `uiState.googleAccessPrompt`, then a reload.
     func resolveGoogleAccess() async
+    /// The reconnect wizard closed: re-reads the account and its status.
+    func reconnectDidFinish() async
 }
 
 // MARK: - Project Model
@@ -43,6 +45,10 @@ struct FirebaseProjectListUiState {
     /// The account's problem (`AccountStatusResolving`), shown as a notice
     /// above the list; `nil` when it has none.
     var accountStatus: AccountStatus?
+    /// How the banner reconnects a disconnected account ("Sign In Again",
+    /// "Re-import File"); `nil` when it can't be fixed here, so the banner
+    /// isn't tappable.
+    var reconnectMethod: AccountWizardMethod?
 
     var filteredProjects: [FirebaseProjectModel] {
         let query = searchQuery.trimmingCharacters(in: .whitespaces).lowercased()
@@ -66,6 +72,9 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
     private let googleAuth: any GoogleAuthServicing
     private let googleAccess: GoogleAccessRecovery
     private let statusProvider: AccountStatusProviding
+    /// Where `reconnectDidFinish` re-reads the account; `nil` ⇒
+    /// `SwiftDataStorable.shared`, resolved on first use.
+    private let storageOverride: PersistentStorable?
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -73,8 +82,11 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
-        statusProvider: AccountStatusProviding? = nil
+        statusProvider: AccountStatusProviding? = nil,
+        storage: PersistentStorable? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
+        self.storageOverride = storage
         self.uiState = FirebaseProjectListUiState(account: account)
         self.keychain = keychain
         self.analytics = analytics
@@ -86,6 +98,13 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
         self.statusProvider.changes
             .sink { [weak self] in self?.reloadAccountStatus() }
             .store(in: &cancellables)
+        // A re-import in place posts `accountsDidChange` (new expiry).
+        notificationCenter.publisher(for: .accountsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadAccount() }
+            }
+            .store(in: &cancellables)
     }
 
     func load() async {
@@ -96,7 +115,25 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
 
     /// Resolves the account's status (sign-in, credentials, expiry).
     func reloadAccountStatus() {
-        uiState.accountStatus = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
+        let status = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
+        uiState.accountStatus = status
+        uiState.reconnectMethod = AccountReconnect.method(for: uiState.account, status: status, keychain: keychain)
+    }
+
+    func reconnectDidFinish() async {
+        await reloadAccount()
+        Log.print.info("[FirebaseProjectList] Reconnect closed; account status: \(String(describing: self.uiState.accountStatus?.level))")
+    }
+
+    /// Re-reads the stored account (a re-import in place changes its expiry)
+    /// and resolves its status.
+    private func reloadAccount() async {
+        let storage: PersistentStorable = storageOverride ?? SwiftDataStorable.shared
+        if var stored: AccountModel = try? await storage.fetch(AccountModel.self, id: uiState.account.id) {
+            stored.fillMissingRules()
+            uiState.account = stored
+        }
+        reloadAccountStatus()
     }
 
     /// Pull-to-refresh: same load, tracked as a `refresh` action with its outcome.

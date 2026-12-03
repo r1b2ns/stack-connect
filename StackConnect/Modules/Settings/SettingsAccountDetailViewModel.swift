@@ -105,30 +105,10 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         uiState.reconnectMethod = Self.reconnectMethod(for: uiState.account, status: uiState.status, keychain: keychain)
     }
 
-    /// The way to fix a disconnected account from here, or `nil`: a sign-in
-    /// that expired (and whose session or login is still on the device), an
-    /// Apple ID account whose session reference is gone, or a shared file
-    /// that expired.
+    /// The way to fix a disconnected account from here, or `nil` (see
+    /// `AccountReconnect.method(for:status:keychain:)`).
     static func reconnectMethod(for account: AccountModel, status: AccountStatus?, keychain: KeyStorable) -> AccountWizardMethod? {
-        guard let status, let method = AccountWizardConfig.reconnectMethod(for: account) else { return nil }
-        switch method {
-        case .appleIdSignIn:
-            // Expired with its reference, or its reference gone (the wizard
-            // then asks for the Apple ID and restores it).
-            let hasReference = AppleSessionReferences.reference(of: account, keychain: keychain) != nil
-            let isExpired = status.issues.contains(.signInExpired) && hasReference
-            let lostReference = status.issues.contains(.missingCredentials) && !hasReference
-            guard isExpired || lostReference else { return nil }
-        case .googleSignIn:
-            guard status.issues.contains(.signInExpired),
-                  GoogleLoginReferences.loginId(of: account, keychain: keychain) != nil else { return nil }
-        case .scexportFile:
-            guard status.issues.contains(.accessExpired) else { return nil }
-        case .teamApiKey, .individualApiKey, .serviceAccount:
-            // A key file is never reconnected: remove the account and add it again.
-            return nil
-        }
-        return method
+        AccountReconnect.method(for: account, status: status, keychain: keychain)
     }
 
     func deleteAccount() async -> Bool {

@@ -20,6 +20,7 @@ private struct GooglePlayAppListEntry: View {
 
     @StateObject private var viewModel: GooglePlayAppListViewModel
     @StateObject private var usersViewModel: GooglePlayUsersViewModel
+    @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
@@ -47,6 +48,8 @@ private struct GooglePlayAppListEntry: View {
                 GooglePlayUsersView(viewModel: usersViewModel)
             }
         }
+        .environmentObject(reconnectCoordinator)
+        .accountReconnectWizard(reconnectCoordinator) { await viewModel.reconnectDidFinish() }
         .navigationTitle(account.name)
         .toolbar { buildToolbar() }
     }
@@ -96,6 +99,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
 
     /// Same tip as the App Store list (archive / favorite by swiping).
     private let swipeActionsTip = AppListSwipeActionsTip()
@@ -159,12 +163,12 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                     }
                 }
             }
-            .stackAccountStatusInset(viewModel.uiState.accountStatus)
+            .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.visibleApps.isEmpty {
             // No apps, or every app archived (still reachable from the
             // bottom bar's "Archived").
             buildEmptyState()
-                .stackAccountStatusInset(viewModel.uiState.accountStatus)
+                .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.filteredApps.isEmpty {
             ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
         } else {
@@ -176,6 +180,15 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
     /// account's app list: no app yet).
     private var errorReportContext: ErrorReportContext {
         ErrorReportContext(screen: String(localized: "Apps"), account: viewModel.uiState.account)
+    }
+
+    /// Tapping the status banner of a disconnected account opens the
+    /// reconnect wizard; `nil` when it can't be fixed from here.
+    private var reconnectAction: StackAccountStatusAction? {
+        let account = viewModel.uiState.account
+        return StackAccountStatusAction(reconnect: viewModel.uiState.reconnectMethod, on: .googlePlayAppList) {
+            reconnectCoordinator.presentReconnect(account)
+        }
     }
 
     @ViewBuilder
@@ -202,7 +215,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
 
     private func buildList() -> some View {
         List {
-            StackAccountStatusSection(status: viewModel.uiState.accountStatus)
+            StackAccountStatusSection(status: viewModel.uiState.accountStatus, action: reconnectAction)
 
             // Inline banner for a failed sync while the cached list stays on screen.
             if let error = viewModel.uiState.error {

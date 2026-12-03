@@ -12,6 +12,8 @@ protocol AppListViewModelProtocol: ObservableObject {
     func refresh() async
     func toggleArchive(app: AppModel) async
     func toggleFavorite(app: AppModel) async
+    /// The reconnect wizard closed: re-checks the account's status.
+    func reconnectDidFinish() async
 }
 
 // MARK: - UiState
@@ -31,6 +33,11 @@ struct AppListUiState {
     /// The account's problem (`AccountStatusResolving`), shown as a notice
     /// above the apps; `nil` when it has none.
     var accountStatus: AccountStatus?
+    /// How the banner reconnects a disconnected account ("Sign In Again",
+    /// "Re-import File"); `nil` when it can't be fixed here (working,
+    /// reconnecting on its own, needs attention, key file), so the banner
+    /// isn't tappable.
+    var reconnectMethod: AccountWizardMethod?
 
     /// Non-archived apps, filtered by search query.
     var filteredApps: [AppModel] {
@@ -72,7 +79,8 @@ final class AppListViewModel: AppListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         firstAppsLoaded: FirstAppsLoadedTracker = .shared,
-        statusProvider: AccountStatusProviding? = nil
+        statusProvider: AccountStatusProviding? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = AppListUiState(account: account)
@@ -82,7 +90,9 @@ final class AppListViewModel: AppListViewModelProtocol {
         self.firstAppsLoaded = firstAppsLoaded
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
 
+        // A re-import in place posts `accountsDidChange` (new expiry).
         self.statusProvider.changes
+            .merge(with: notificationCenter.publisher(for: .accountsDidChange).map { _ in () }.receive(on: DispatchQueue.main))
             .sink { [weak self] in
                 Task { await self?.reloadAccountStatus() }
             }
@@ -105,7 +115,14 @@ final class AppListViewModel: AppListViewModelProtocol {
     /// Re-reads the stored account (a sync may flag or clear its pending
     /// agreements) and resolves its status.
     func reloadAccountStatus() async {
-        uiState.accountStatus = await statusProvider.status(forAccountId: uiState.account.id)
+        let status = await statusProvider.status(forAccountId: uiState.account.id)
+        uiState.accountStatus = status
+        uiState.reconnectMethod = AccountReconnect.method(for: uiState.account, status: status, keychain: keychain)
+    }
+
+    func reconnectDidFinish() async {
+        await reloadAccountStatus()
+        Log.print.info("[AppList] Reconnect closed; account status: \(String(describing: self.uiState.accountStatus?.level))")
     }
 
     /// Loads cached apps, then syncs from the API. Returns `true` when the API

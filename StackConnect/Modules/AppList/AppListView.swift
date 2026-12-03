@@ -49,6 +49,7 @@ private struct AppListEntry: View {
     let showsUsersTab: Bool
 
     @StateObject private var coordinator = AppListCoordinator()
+    @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
     @StateObject private var appListViewModel: AppListViewModel
     @StateObject private var userAccessViewModel: UserAccessViewModel
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
@@ -80,6 +81,8 @@ private struct AppListEntry: View {
             }
         }
         .environmentObject(coordinator)
+        .environmentObject(reconnectCoordinator)
+        .accountReconnectWizard(reconnectCoordinator) { await appListViewModel.reconnectDidFinish() }
         .navigationTitle(account.name)
         .toolbar {
             if availableTabs.count > 1 {
@@ -125,6 +128,7 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: AppListCoordinator
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
 
     private let swipeActionsTip = AppListSwipeActionsTip()
 
@@ -161,9 +165,18 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.uiState.filteredApps.isEmpty {
             buildEmptyState()
-                .stackAccountStatusInset(viewModel.uiState.accountStatus)
+                .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else {
             buildList()
+        }
+    }
+
+    /// Tapping the status banner of a disconnected account opens the
+    /// reconnect wizard; `nil` when it can't be fixed from here.
+    private var reconnectAction: StackAccountStatusAction? {
+        let account = viewModel.uiState.account
+        return StackAccountStatusAction(reconnect: viewModel.uiState.reconnectMethod, on: .appList) {
+            reconnectCoordinator.presentReconnect(account)
         }
     }
 
@@ -189,7 +202,7 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            StackAccountStatusSection(status: viewModel.uiState.accountStatus)
+            StackAccountStatusSection(status: viewModel.uiState.accountStatus, action: reconnectAction)
 
             if !isRunningOnMac {
                 TipView(swipeActionsTip)

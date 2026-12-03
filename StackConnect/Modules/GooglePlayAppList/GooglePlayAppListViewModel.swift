@@ -13,6 +13,8 @@ protocol GooglePlayAppListViewModelProtocol: ObservableObject {
     func removeApp(_ app: GooglePlayAppItem) async
     func toggleArchive(app: GooglePlayAppItem) async
     func toggleFavorite(app: GooglePlayAppItem) async
+    /// The reconnect wizard closed: re-reads the account and its status.
+    func reconnectDidFinish() async
 }
 
 // MARK: - UiState
@@ -44,6 +46,10 @@ struct GooglePlayAppListUiState {
     /// The account's problem (`AccountStatusResolving`), shown as a notice
     /// above the list; `nil` when it has none.
     var accountStatus: AccountStatus?
+    /// How the banner reconnects a disconnected account ("Sign In Again",
+    /// "Re-import File"); `nil` when it can't be fixed here, so the banner
+    /// isn't tappable.
+    var reconnectMethod: AccountWizardMethod?
 
     /// Release status is gated by the account's `version` rule (plan R5).
     var canViewReleases: Bool {
@@ -204,6 +210,7 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         firstAppsLoaded: FirstAppsLoadedTracker = .shared,
         now: @escaping @Sendable () -> Date = { Date() },
         statusProvider: AccountStatusProviding? = nil,
+        notificationCenter: NotificationCenter = .default,
         dashboardDidChange: @escaping @MainActor (PersistentStorable) async -> Void = { await WidgetDashboardSnapshotWriter.write(storage: $0) }
     ) {
         self.uiState = GooglePlayAppListUiState(account: account)
@@ -221,6 +228,13 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
 
         self.statusProvider.changes
             .sink { [weak self] in self?.reloadAccountStatus() }
+            .store(in: &cancellables)
+        // A re-import in place posts `accountsDidChange` (new expiry).
+        notificationCenter.publisher(for: .accountsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadAccount() }
+            }
             .store(in: &cancellables)
     }
 
@@ -245,7 +259,25 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
 
     /// Resolves the account's status (sign-in, credentials, expiry).
     func reloadAccountStatus() {
-        uiState.accountStatus = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
+        let status = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
+        uiState.accountStatus = status
+        uiState.reconnectMethod = AccountReconnect.method(for: uiState.account, status: status, keychain: keychain)
+    }
+
+    func reconnectDidFinish() async {
+        await reloadAccount()
+        Log.print.info("[GooglePlayAppList] Reconnect closed; account status: \(String(describing: self.uiState.accountStatus?.level))")
+    }
+
+    /// Re-reads the stored account (a re-import in place changes its expiry,
+    /// a sign-in again its login) and resolves its status.
+    private func reloadAccount() async {
+        if var stored: AccountModel = try? await storage.fetch(AccountModel.self, id: uiState.account.id) {
+            stored.fillMissingRules()
+            uiState.account = stored
+            uiState.googleAccountEmail = GoogleLoginReferences.email(of: stored, keychain: keychain)
+        }
+        reloadAccountStatus()
     }
 
     /// Pull-to-refresh: same load, tracked as a `refresh` action with its

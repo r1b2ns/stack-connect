@@ -133,10 +133,7 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                 StackTrackedButton(.signInAgain, on: .accountDetail) {
                     coordinator.presentReconnect(account)
                 } label: {
-                    Label(
-                        method == .scexportFile ? String(localized: "Re-import File") : String(localized: "Sign In Again", comment: "Account wizard: reconnects a Google account on Google's page."),
-                        systemImage: method == .scexportFile ? "square.and.arrow.down" : "arrow.clockwise"
-                    )
+                    Label(method.reconnectTitle, systemImage: method.reconnectSystemImage)
                 }
             }
         }

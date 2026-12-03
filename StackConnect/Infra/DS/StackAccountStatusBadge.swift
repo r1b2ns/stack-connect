@@ -33,6 +33,15 @@ extension AccountStatus.Level {
 }
 
 extension AccountStatusIssue {
+    /// `message`, or — when the banner itself offers the reconnect — a
+    /// sentence that doesn't send the user elsewhere to fix it.
+    func message(canReconnectHere: Bool) -> String {
+        if canReconnectHere, self == .signInExpired {
+            return String(localized: "The sign-in of this account expired. Sign in again to sync it.", comment: "Account status banner on an apps list whose sign-in (Apple ID or Google) expired; the banner itself is tapped to sign in again.")
+        }
+        return message
+    }
+
     /// One sentence saying what is wrong and what to do.
     var message: String {
         switch self {
@@ -78,13 +87,42 @@ struct StackAccountStatusBadge: View {
 
 // MARK: - Notice
 
+/// The banner's reconnect action: what it says, and the screen its tap is
+/// reported on (`button_tap` `sign_in_again`).
+struct StackAccountStatusAction {
+    let title: String
+    let systemImage: String
+    let screen: AnalyticsScreen
+    let perform: () -> Void
+}
+
 /// The top row of a single-account apps list whose account has a problem:
-/// the status chip, then what is wrong and what to do.
+/// the status chip, then what is wrong and what to do. With an `action`
+/// (a disconnected account that can sign in again or be re-imported) the
+/// whole notice is a button that opens the reconnect.
 struct StackAccountStatusNotice: View {
 
     let status: AccountStatus
+    var action: StackAccountStatusAction?
 
     var body: some View {
+        if let action {
+            StackTrackedButton(.signInAgain, on: action.screen, action: action.perform) {
+                buildContent(action: action)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel(action: action))
+            .accessibilityAddTraits(.isButton)
+        } else {
+            buildContent(action: nil)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(status.accessibilityLabel)
+        }
+    }
+
+    private func buildContent(action: StackAccountStatusAction?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: status.level.systemImage)
                 .foregroundStyle(status.level.color)
@@ -92,15 +130,30 @@ struct StackAccountStatusNotice: View {
             VStack(alignment: .leading, spacing: 6) {
                 StackCapsuleBadge(title: status.level.title, color: status.level.color)
                 ForEach(status.issues, id: \.self) { issue in
-                    Text(issue.message)
+                    Text(issue.message(canReconnectHere: action != nil))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let action {
+                    Label(action.title, systemImage: action.systemImage)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            if action != nil {
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(status.accessibilityLabel)
+    }
+
+    private func accessibilityLabel(action: StackAccountStatusAction) -> String {
+        let details = status.issues.map { $0.message(canReconnectHere: true) }.joined(separator: " ")
+        return "\(status.level.title). \(details) \(action.title)"
     }
 }
 
@@ -111,11 +164,12 @@ struct StackAccountStatusNotice: View {
 struct StackAccountStatusSection: View {
 
     let status: AccountStatus?
+    var action: StackAccountStatusAction?
 
     var body: some View {
         if let status {
             Section {
-                StackAccountStatusNotice(status: status)
+                StackAccountStatusNotice(status: status, action: action)
             }
         }
     }
@@ -124,10 +178,10 @@ struct StackAccountStatusSection: View {
 extension View {
     /// Pins the notice above a non-list state (empty list, error) of an apps
     /// list, so the reason stays visible when there is nothing to scroll.
-    func stackAccountStatusInset(_ status: AccountStatus?) -> some View {
+    func stackAccountStatusInset(_ status: AccountStatus?, action: StackAccountStatusAction? = nil) -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
             if let status {
-                StackAccountStatusNotice(status: status)
+                StackAccountStatusNotice(status: status, action: action)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
@@ -143,6 +197,10 @@ extension View {
         if let disconnected = AccountStatus(issues: [.signInExpired]) {
             StackAccountStatusBadge(status: disconnected)
             StackAccountStatusNotice(status: disconnected)
+            StackAccountStatusNotice(
+                status: disconnected,
+                action: StackAccountStatusAction(title: "Sign In Again", systemImage: "arrow.clockwise", screen: .appList, perform: {})
+            )
         }
         if let attention = AccountStatus(issues: [.pendingAgreements]) {
             StackAccountStatusBadge(status: attention)

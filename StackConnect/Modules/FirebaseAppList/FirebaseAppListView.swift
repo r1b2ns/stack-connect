@@ -23,8 +23,12 @@ private struct FirebaseAppListEntry: View {
         _viewModel = StateObject(wrappedValue: FirebaseAppListViewModel(account: account, project: project))
     }
 
+    @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
+
     var body: some View {
         FirebaseAppListView(viewModel: viewModel)
+            .environmentObject(reconnectCoordinator)
+            .accountReconnectWizard(reconnectCoordinator) { await viewModel.reconnectDidFinish() }
     }
 }
 
@@ -33,6 +37,7 @@ private struct FirebaseAppListEntry: View {
 struct FirebaseAppListView<ViewModel: FirebaseAppListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
 
     var body: some View {
         buildContent()
@@ -112,9 +117,18 @@ struct FirebaseAppListView<ViewModel: FirebaseAppListViewModelProtocol>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.uiState.filteredApps.isEmpty {
             buildEmptyState()
-                .stackAccountStatusInset(viewModel.uiState.accountStatus)
+                .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else {
             buildList()
+        }
+    }
+
+    /// Tapping the status banner of a disconnected account opens the
+    /// reconnect wizard; `nil` when it can't be fixed from here.
+    private var reconnectAction: StackAccountStatusAction? {
+        let account = viewModel.uiState.account
+        return StackAccountStatusAction(reconnect: viewModel.uiState.reconnectMethod, on: .firebaseAppList) {
+            reconnectCoordinator.presentReconnect(account)
         }
     }
 
@@ -143,7 +157,7 @@ struct FirebaseAppListView<ViewModel: FirebaseAppListViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            StackAccountStatusSection(status: viewModel.uiState.accountStatus)
+            StackAccountStatusSection(status: viewModel.uiState.accountStatus, action: reconnectAction)
 
             if !viewModel.uiState.iosApps.isEmpty {
                 buildSection(title: "iOS", glyph: .system("apple.logo"), color: .blue, apps: viewModel.uiState.iosApps)

@@ -183106,6 +183106,89 @@
         }
       }
     },
+    "The sign-in of this account expired. Sign in again to sync it." : {
+      "comment" : "Account status banner on an apps list whose sign-in (Apple ID or Google) expired; the banner itself is tapped to sign in again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung dieses Accounts ist abgelaufen. Melde dich erneut an, um ihn zu synchronisieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El inicio de sesión de esta cuenta caducó. Vuelve a iniciar sesión para sincronizarla."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El inicio de sesión de esta cuenta caducó. Vuelve a iniciar sesión para sincronizarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion de ce compte a expiré. Reconnectez-vous pour le synchroniser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso di questo account è scaduto. Accedi di nuovo per sincronizzarlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントのサインインの有効期限が切れました。同期するには再度サインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정의 로그인이 만료되었습니다. 동기화하려면 다시 로그인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De aanmelding van dit account is verlopen. Meld je opnieuw aan om het te synchroniseren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O login desta conta expirou. Entre novamente para sincronizá-la."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sessão desta conta expirou. Inicie sessão novamente para a sincronizar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Срок действия входа в этот аккаунт истёк. Войдите снова, чтобы синхронизировать его."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggningen för det här kontot har gått ut. Logga in igen för att synkronisera det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此帳號的登入已過期。請重新登入以進行同步。"
+          }
+        }
+      }
+    },
     "The sign-in of this account expired. Signing in again with the saved password…" : {
       "comment" : "Account status notice: the app is renewing the expired Apple ID session on its own.",
       "localizations" : {

@@ -15,6 +15,7 @@ private struct FirebaseProjectListEntry: View {
     let account: AccountModel
 
     @StateObject private var viewModel: FirebaseProjectListViewModel
+    @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
 
     init(account: AccountModel) {
         self.account = account
@@ -23,6 +24,8 @@ private struct FirebaseProjectListEntry: View {
 
     var body: some View {
         FirebaseProjectListView(viewModel: viewModel)
+            .environmentObject(reconnectCoordinator)
+            .accountReconnectWizard(reconnectCoordinator) { await viewModel.reconnectDidFinish() }
     }
 }
 
@@ -31,6 +34,7 @@ private struct FirebaseProjectListEntry: View {
 struct FirebaseProjectListView<ViewModel: FirebaseProjectListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
 
     var body: some View {
@@ -60,9 +64,18 @@ struct FirebaseProjectListView<ViewModel: FirebaseProjectListViewModelProtocol>:
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.uiState.filteredProjects.isEmpty {
             buildEmptyState()
-                .stackAccountStatusInset(viewModel.uiState.accountStatus)
+                .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else {
             buildList()
+        }
+    }
+
+    /// Tapping the status banner of a disconnected account opens the
+    /// reconnect wizard; `nil` when it can't be fixed from here.
+    private var reconnectAction: StackAccountStatusAction? {
+        let account = viewModel.uiState.account
+        return StackAccountStatusAction(reconnect: viewModel.uiState.reconnectMethod, on: .firebaseProjectList) {
+            reconnectCoordinator.presentReconnect(account)
         }
     }
 
@@ -91,7 +104,7 @@ struct FirebaseProjectListView<ViewModel: FirebaseProjectListViewModelProtocol>:
 
     private func buildList() -> some View {
         List {
-            StackAccountStatusSection(status: viewModel.uiState.accountStatus)
+            StackAccountStatusSection(status: viewModel.uiState.accountStatus, action: reconnectAction)
 
             ForEach(viewModel.uiState.filteredProjects) { project in
                 StackTrackedButton(.project, on: .firebaseProjectList) {
