@@ -505,6 +505,71 @@ final class AppStatusCategorizerTests: XCTestCase {
         XCTAssertEqual(ios310.statusEntryID, ios310.statusEntryID)
     }
 
+    // MARK: - ACCEPTED (approved, waiting for the developer to release)
+
+    /// Regression: `ACCEPTED` versions disappeared from Home/widgets because no
+    /// awaiting-release check included `.accepted`. It must behave exactly like
+    /// `pendingDeveloperRelease`.
+    func testAcceptedIsAwaitingReleaseEligible() {
+        XCTAssertTrue(AppStoreState.accepted.isAwaitingReleaseEligible)
+        XCTAssertTrue(AppStoreState.pendingDeveloperRelease.isAwaitingReleaseEligible)
+        XCTAssertFalse(AppStoreState.prepareForSubmission.isAwaitingReleaseEligible)
+    }
+
+    func testCategorizePutsAcceptedInAwaitingRelease() {
+        let apps = [makeApp(id: "1", state: .accepted)]
+
+        let result = AppStatusCategorizer.categorize(apps, phasedByAppId: [:])
+
+        XCTAssertEqual(result.awaitingRelease.map(\.id), ["1"])
+        XCTAssertTrue(result.inReview.isEmpty)
+    }
+
+    /// Fallback path: primary state `accepted` with no per-platform data awaits.
+    func testAwaitingEntriesFallbackAccepted() {
+        let app = makeApp(id: "1", state: .accepted)
+
+        let entries = AppStatusCategorizer.awaitingReleaseEntries([app], phasedByVersionId: [:])
+
+        XCTAssertEqual(entries.map(\.id), ["1"])
+        XCTAssertEqual(entries.first?.appStoreState, .accepted)
+    }
+
+    /// Legacy `platformVersions` path: an `accepted` tvOS version awaits without
+    /// any phased release, while the primary iOS version does not.
+    func testAwaitingEntriesSurfacesAcceptedPlatformVersion() {
+        let app = makeMultiPlatformApp(
+            id: "1",
+            primaryState: .prepareForSubmission,
+            primaryPlatform: .ios,
+            versions: [
+                platform(.ios, .prepareForSubmission, versionId: "v-ios"),
+                platform(.tvOs, .accepted, versionId: "v-tv")
+            ]
+        )
+
+        let entries = AppStatusCategorizer.awaitingReleaseEntries([app], phasedByVersionId: [:])
+
+        XCTAssertEqual(entries.map(\.platform), [AppPlatform.tvOs.rawValue])
+        XCTAssertEqual(entries.first?.appStoreState, .accepted)
+    }
+
+    /// Preferred `awaitingVersions` path: an `accepted` version awaits.
+    func testAwaitingEntriesSurfacesAcceptedAwaitingVersion() {
+        let app = makeAppWithAwaiting(
+            id: "1",
+            primaryState: .accepted,
+            platformVersions: [platform(.ios, .accepted, versionId: "v-ios")],
+            awaitingVersions: [platform(.ios, .accepted, versionId: "v-ios")]
+        )
+
+        let entries = AppStatusCategorizer.awaitingReleaseEntries([app], phasedByVersionId: [:])
+
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.appStoreState, .accepted)
+        XCTAssertEqual(entries.first?.platform, AppPlatform.ios.rawValue)
+    }
+
     // MARK: - Helpers
 
     private func makeAppForAccount(

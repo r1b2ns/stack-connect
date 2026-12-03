@@ -39,7 +39,7 @@ enum AppStatusCategorizer {
                  .pendingAppleRelease, .processingForAppStore,
                  .rejected, .metadataRejected, .invalidBinary:
                 inReview.append(app)
-            case .pendingDeveloperRelease:
+            case .pendingDeveloperRelease, .accepted:
                 awaiting.append(app)
             case .readyForSale:
                 if let phased = phasedByAppId[app.id],
@@ -79,7 +79,7 @@ enum AppStatusCategorizer {
 
     /// Expands apps into "Awaiting Release" entries per platform, mirroring
     /// `inReviewEntries`. A version qualifies when its state is
-    /// `pendingDeveloperRelease`, or when it is `readyForSale` AND has an
+    /// `pendingDeveloperRelease` or `accepted`, or when it is `readyForSale` AND has an
     /// active/paused phased release. Each entry is a copy of the app with
     /// `appStoreState`, `platform` and `versionString` set to that platform's
     /// values. Falls back to the app's primary state (using the app id as the
@@ -164,11 +164,11 @@ enum AppStatusCategorizer {
     }
 
     /// The awaiting-release decision used by `awaitingReleaseEntries`:
-    /// `pendingDeveloperRelease` always awaits; `readyForSale` awaits only with an
-    /// active/paused phased release.
+    /// `pendingDeveloperRelease` and `accepted` always await; `readyForSale` awaits
+    /// only with an active/paused phased release.
     private static func isAwaiting(state: AppStoreState, phased: PhasedReleaseModel?) -> Bool {
         switch state {
-        case .pendingDeveloperRelease:
+        case .pendingDeveloperRelease, .accepted:
             return true
         case .readyForSale:
             guard let phased else { return false }

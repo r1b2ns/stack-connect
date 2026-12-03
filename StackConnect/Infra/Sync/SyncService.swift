@@ -914,7 +914,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     }
 
     private nonisolated static func isAwaitingEligible(_ state: AppStoreState?) -> Bool {
-        state == .pendingDeveloperRelease || state == .readyForSale
+        state?.isAwaitingReleaseEligible == true
     }
 
     private nonisolated static func saveMetadata(

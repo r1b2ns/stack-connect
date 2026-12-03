@@ -583,12 +583,12 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
     }
 
     /// Fetches fresh phased-release data for versions that are awaiting release
-    /// (readyForSale / pendingDeveloperRelease), publishes it and persists it
+    /// (readyForSale / pendingDeveloperRelease / accepted), publishes it and persists it
     /// under `"phased.{versionId}"`. Clears stale entries when the API returns
     /// nil. Never throws out of `refresh()`.
     private func syncPhased(for versions: [AppStoreVersionModel], connection: AppleAccountConnection) async {
         let eligible = versions.filter {
-            $0.appStoreState == .pendingDeveloperRelease || $0.appStoreState == .readyForSale
+            $0.appStoreState?.isAwaitingReleaseEligible == true
         }
         for version in eligible {
             let phased = (try? await connection.fetchPhasedRelease(versionId: version.id)) ?? nil

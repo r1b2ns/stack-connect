@@ -18,7 +18,8 @@ struct AppModel: Codable, Identifiable, Hashable {
     /// most-recent version overall; this captures each platform individually.
     var platformVersions: [AppPlatformVersion]?
     /// Versions eligible for the "Awaiting Release" bucket (state
-    /// `pendingDeveloperRelease` or `readyForSale`), each with its version id.
+    /// `pendingDeveloperRelease`, `accepted` or `readyForSale`), each with its
+    /// version id.
     /// Unlike `platformVersions` (latest per platform), this retains a live
     /// `readyForSale` version that is still phasing even after a newer version
     /// has moved to `prepareForSubmission`, so an in-progress phased rollout keeps
@@ -162,10 +163,11 @@ enum AppStoreState: String, Codable, Hashable {
     }
 
     /// Whether this state is eligible to appear in the "Awaiting Release" bucket.
-    /// `pendingDeveloperRelease` always qualifies; `readyForSale` only qualifies
+    /// `pendingDeveloperRelease` and `accepted` (approved, waiting for the
+    /// developer to release it) always qualify; `readyForSale` only qualifies
     /// when it has an active/paused phased release (checked by the caller).
     var isAwaitingReleaseEligible: Bool {
-        self == .pendingDeveloperRelease || self == .readyForSale
+        self == .pendingDeveloperRelease || self == .accepted || self == .readyForSale
     }
 
     var color: AppStoreStateColor {
