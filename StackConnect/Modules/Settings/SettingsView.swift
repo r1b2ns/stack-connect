@@ -50,7 +50,13 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
     var body: some View {
         List {
             buildGeneralSection()
+            if viewModel.uiState.showsICloudSync {
+                buildICloudSyncSection()
+            }
             buildAppStoreConnectSection()
+            if viewModel.uiState.showsAuthenticator {
+                buildAuthenticatorSection()
+            }
             buildPrivacySection()
             buildAboutSection()
             buildFooterSection()
@@ -76,6 +82,20 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         }
     }
 
+    /// App-wide iCloud Sync: a preview, OFF and disabled, with nothing behind
+    /// it yet (DEBUG builds only, see `SettingsUiState.showsICloudSync`).
+    private func buildICloudSyncSection() -> some View {
+        Section {
+            Toggle(isOn: .constant(viewModel.uiState.iCloudSyncEnabled)) {
+                Text(String(localized: "iCloud Sync", comment: "Settings: app-wide iCloud sync toggle (coming soon, disabled)."))
+            }
+            .disabled(true)
+            .accessibilityIdentifier("settings.iCloudSync")
+        } footer: {
+            Text(String(localized: "Sync your accounts and settings across your devices with iCloud. Coming soon.", comment: "Settings: footer of the disabled iCloud Sync toggle."))
+        }
+    }
+
     private func buildAppStoreConnectSection() -> some View {
         Section {
             Toggle(isOn: Binding(
@@ -93,6 +113,38 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
         } header: {
             Text(String(localized: "App Store Connect"))
+        }
+    }
+
+    /// Settings › Authenticator Settings (flag `authenticator`): the only way
+    /// to the Authenticator's settings.
+    private func buildAuthenticatorSection() -> some View {
+        Section {
+            Button {
+                homeCoordinator.navigateToAuthenticator(.settings)
+            } label: {
+                HStack {
+                    Image(systemName: "lock.shield")
+                        .foregroundStyle(.indigo)
+                        .frame(width: 28)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Authenticator Settings", comment: "Settings: row that opens the Authenticator settings, and that screen's title."))
+                            .foregroundStyle(.primary)
+                        Text(String(localized: "Face ID, hidden codes and grouping", comment: "Settings: subtitle of the Authenticator Settings row."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.authenticator")
         }
     }
 

@@ -22,6 +22,13 @@ struct SettingsUiState {
     var analyticsEnabled: Bool = true
     /// Settings › Privacy › Audit (flag `networkAudit`).
     var showsNetworkAudit: Bool = false
+    /// Settings › Authenticator Settings (flag `authenticator`).
+    var showsAuthenticator: Bool = false
+    /// The app-wide iCloud Sync row: a "coming soon" preview, shown OFF and
+    /// disabled. DEBUG builds only, so App Review never sees a placeholder.
+    var showsICloudSync: Bool = false
+    /// Always OFF: nothing syncs through iCloud yet.
+    var iCloudSyncEnabled: Bool = false
     /// The Accounts row (Summary style). Visible accounts only.
     var accountsSummary: AccountsSummary = .empty
 }
@@ -48,7 +55,8 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.featureFlags = featureFlags
@@ -64,6 +72,8 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.preReviewChecklistEnabled = appSettings.isEnabled(.preReviewChecklistEnabled)
         uiState.analyticsEnabled = analytics.isEnabled
         uiState.showsNetworkAudit = featureFlags.isEnabled(.networkAudit)
+        uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
+        uiState.showsICloudSync = showsICloudSync
 
         // Accounts added, imported or deleted, or a status changed.
         self.statusProvider.changes
@@ -72,6 +82,15 @@ final class SettingsViewModel: SettingsViewModelProtocol {
                 Task { await self?.loadAccountsSummary() }
             }
             .store(in: &cancellables)
+    }
+
+    /// The iCloud Sync preview row ships in DEBUG builds only.
+    static var isICloudSyncPreviewBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
     }
 
     func loadAccountsSummary() async {

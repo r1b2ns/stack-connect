@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The split view sidebar: Dashboard, the release queues, the accounts of each
-/// store (the selected account expands into its team tools) and Settings.
+/// store (the selected account expands into its team tools), the
+/// Authenticator (flag `authenticator`) and Settings.
 /// A `List(selection:)` with `.sidebar` style, so it gets the native selection
 /// highlight, keyboard navigation and pointer hover on iPad and Mac.
 struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
@@ -114,6 +115,10 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     private func buildSettingsSection() -> some View {
         Section {
+            if viewModel.uiState.showsAuthenticator {
+                Label(RootTab.authenticator.title, systemImage: RootTab.authenticator.systemImage)
+                    .tag(RootSidebarItem.authenticator)
+            }
             Label(String(localized: "Settings"), systemImage: "gearshape")
                 .tag(RootSidebarItem.settings)
         }

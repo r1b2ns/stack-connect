@@ -1,0 +1,204 @@
+import XCTest
+@testable import StackConnect
+
+@MainActor
+final class AuthenticatorListViewModelTests: XCTestCase {
+
+    private let northwind = AccountModel(id: "asc.northwind", name: "Northwind Labs", providerType: .apple)
+
+    private var store: MockAuthenticatorStore!
+    private var pasteboard: MockAuthenticatorPasteboard!
+    private var lock: MockAuthenticatorLock!
+    private var preferences: AuthenticatorPreferences!
+    private var now = Date(timeIntervalSince1970: 1_111_111_100)
+
+    override func setUp() async throws {
+        try await super.setUp()
+        store = MockAuthenticatorStore(accounts: [
+            AuthenticatorFixtures.account("Apple ID", account: "dana@northwind.example", order: 0, link: "asc.northwind"),
+            AuthenticatorFixtures.account("GitHub", account: "northwind-dana", order: 1),
+            AuthenticatorFixtures.account("AWS", account: "prod", order: 2),
+            AuthenticatorFixtures.account("Expo", account: "dana", order: 3, link: "deleted.account")
+        ])
+        pasteboard = MockAuthenticatorPasteboard()
+        lock = MockAuthenticatorLock()
+        preferences = AuthenticatorFixtures.preferences()
+    }
+
+    private func makeSUT() async -> AuthenticatorListViewModel {
+        let sut = AuthenticatorListViewModel(
+            store: store,
+            preferences: preferences,
+            lock: lock,
+            pasteboard: pasteboard,
+            linkableAccounts: MockAuthenticatorLinkableAccounts(accounts: [northwind]),
+            notificationCenter: NotificationCenter(),
+            now: { [unowned self] in self.now }
+        )
+        await sut.load()
+        return sut
+    }
+
+    // MARK: - Grouping
+
+    func testCodesAreGroupedByLinkedAccount() async {
+        let sut = await makeSUT()
+
+        XCTAssertEqual(sut.uiState.sections.map(\.kind), [.linked, .other])
+        XCTAssertEqual(sut.uiState.sections[0].accounts.map(\.issuer), ["Apple ID"])
+        XCTAssertEqual(sut.uiState.sections[1].accounts.map(\.issuer), ["GitHub", "AWS", "Expo"],
+                       "A link to an account that no longer exists counts as Other")
+        XCTAssertEqual(sut.uiState.linkedAccountName(of: sut.uiState.accounts[0]), "Northwind Labs")
+    }
+
+    func testGroupingOffShowsOneSection() async {
+        preferences.groupByLinkedAccount = false
+        let sut = await makeSUT()
+
+        XCTAssertEqual(sut.uiState.sections.map(\.kind), [.all])
+        XCTAssertEqual(sut.uiState.sections[0].accounts.count, 4)
+    }
+
+    // MARK: - Search
+
+    func testSearchMatchesIssuerAccountAndLinkedAccount() async {
+        let sut = await makeSUT()
+
+        sut.uiState.searchText = "git"
+        XCTAssertEqual(sut.uiState.filteredAccounts.map(\.issuer), ["GitHub"])
+
+        sut.uiState.searchText = " PROD "
+        XCTAssertEqual(sut.uiState.filteredAccounts.map(\.issuer), ["AWS"])
+
+        sut.uiState.searchText = "northwind labs"
+        XCTAssertEqual(sut.uiState.filteredAccounts.map(\.issuer), ["Apple ID"])
+
+        sut.uiState.searchText = "nothing"
+        XCTAssertTrue(sut.uiState.sections.isEmpty)
+    }
+
+    // MARK: - Delete
+
+    func testDeleteAsksFirstThenRemoves() async {
+        let sut = await makeSUT()
+        let github = sut.uiState.accounts[1]
+
+        sut.requestDelete(github)
+        XCTAssertEqual(sut.uiState.pendingDeletion, github)
+        XCTAssertTrue(store.deletedIds.isEmpty, "Nothing is deleted before confirming")
+
+        await sut.delete(github)
+
+        XCTAssertNil(sut.uiState.pendingDeletion)
+        XCTAssertEqual(store.deletedIds, [github.id])
+        XCTAssertFalse(sut.uiState.accounts.contains(github))
+    }
+
+    func testCancelDeleteKeepsTheCode() async {
+        let sut = await makeSUT()
+        sut.requestDelete(sut.uiState.accounts[1])
+
+        sut.cancelDelete()
+
+        XCTAssertNil(sut.uiState.pendingDeletion)
+        XCTAssertTrue(store.deletedIds.isEmpty)
+    }
+
+    func testFailedDeleteShowsAnError() async {
+        let sut = await makeSUT()
+        store.failsDelete = true
+
+        await sut.delete(sut.uiState.accounts[1])
+
+        XCTAssertNotNil(sut.uiState.errorMessage)
+        XCTAssertEqual(sut.uiState.accounts.count, 4)
+    }
+
+    // MARK: - Reorder
+
+    func testMoveInsideASectionSavesTheNewOrder() async {
+        let sut = await makeSUT()
+
+        // Other: GitHub, AWS, Expo → Expo first.
+        await sut.move(in: .other, from: IndexSet(integer: 2), to: 0)
+
+        XCTAssertEqual(sut.uiState.sections[1].accounts.map(\.issuer), ["Expo", "GitHub", "AWS"])
+        XCTAssertEqual(sut.uiState.accounts.map(\.sortOrder), [0, 1, 2, 3])
+        XCTAssertEqual(store.accounts.map(\.issuer), ["Apple ID", "Expo", "GitHub", "AWS"])
+    }
+
+    func testMoveWithGroupingOff() async {
+        preferences.groupByLinkedAccount = false
+        let sut = await makeSUT()
+
+        await sut.move(in: .all, from: IndexSet(integer: 0), to: 4)
+
+        XCTAssertEqual(store.accounts.map(\.issuer), ["GitHub", "AWS", "Expo", "Apple ID"])
+    }
+
+    // MARK: - Copy
+
+    func testTapCopiesTheCurrentCode() async {
+        let sut = await makeSUT()
+
+        sut.copyCode(of: sut.uiState.accounts[0])
+
+        // RFC 6238 SHA1 seed at 1111111109 → 07081804 → 6 digits 081804.
+        XCTAssertEqual(pasteboard.copiedCodes, ["081804"])
+        XCTAssertNotNil(sut.uiState.toastMessage)
+    }
+
+    func testNothingIsCopiedWhileLocked() async {
+        lock.isLocked = true
+        let sut = await makeSUT()
+
+        sut.copyCode(of: sut.uiState.accounts[0])
+
+        XCTAssertTrue(pasteboard.copiedCodes.isEmpty)
+        XCTAssertTrue(sut.uiState.isLocked)
+    }
+
+    // MARK: - Hidden codes
+
+    func testHiddenCodesRevealUntilTheCodeChanges() async {
+        preferences.hideCodes = true
+        let sut = await makeSUT()
+        let account = sut.uiState.accounts[0]
+        XCTAssertTrue(sut.isMasked(account, at: now))
+
+        sut.copyCode(of: account)
+
+        XCTAssertFalse(sut.isMasked(account, at: now))
+        // 1111111100 is 20 s into its 30 s period: 10 s left.
+        XCTAssertFalse(sut.isMasked(account, at: now.addingTimeInterval(9)))
+        XCTAssertTrue(sut.isMasked(account, at: now.addingTimeInterval(10)), "Hidden again once a new code shows")
+        XCTAssertTrue(sut.isMasked(sut.uiState.accounts[1], at: now), "Other codes stay hidden")
+    }
+
+    func testCodesAreVisibleWhenNotHidden() async {
+        let sut = await makeSUT()
+        XCTAssertFalse(sut.isMasked(sut.uiState.accounts[0], at: now))
+    }
+
+    // MARK: - Lock
+
+    func testUnlockGoesThroughTheLock() async {
+        lock.isLocked = true
+        let sut = await makeSUT()
+
+        await sut.unlock()
+
+        XCTAssertEqual(lock.unlockCallCount, 1)
+        XCTAssertFalse(sut.uiState.isLocked)
+    }
+
+    func testLockingClearsRevealedCodes() async {
+        preferences.hideCodes = true
+        let sut = await makeSUT()
+        sut.copyCode(of: sut.uiState.accounts[0])
+
+        lock.isLocked = true
+
+        XCTAssertTrue(sut.uiState.revealedUntil.isEmpty)
+    }
+}

@@ -7,29 +7,39 @@ import StackProtocols
 enum RootTab: String, CaseIterable, Hashable {
     /// The Home stack: banners, the provider mosaic and the widgets.
     case accounts
+    /// The Authenticator's codes list (flag `authenticator`).
+    case authenticator
     /// The Settings screen as a tab root.
     case settings
 
     var title: String {
         switch self {
-        case .accounts: return String(localized: "Apps")
-        case .settings: return String(localized: "Settings")
+        case .accounts:      return String(localized: "Apps")
+        case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
+        case .settings:      return String(localized: "Settings")
         }
     }
 
     var systemImage: String {
         switch self {
-        case .accounts: return "apps.iphone"
-        case .settings: return "gearshape"
+        case .accounts:      return "apps.iphone"
+        case .authenticator: return "lock.shield"
+        case .settings:      return "gearshape"
         }
+    }
+
+    /// The tabs shown, in order: the Authenticator only while its flag is ON.
+    static func available(featureFlags: FeatureFlags = .shared) -> [RootTab] {
+        allCases.filter { $0 != .authenticator || featureFlags.isEnabled(.authenticator) }
     }
 
     /// `destination` of the `navigate` action. The Apps tab is the
     /// iPhone Home, the compact counterpart of the split view's dashboard.
     var analyticsDestination: AnalyticsSidebarDestination {
         switch self {
-        case .accounts: return .dashboard
-        case .settings: return .settings
+        case .accounts:      return .dashboard
+        case .authenticator: return .authenticator
+        case .settings:      return .settings
         }
     }
 }
@@ -50,17 +60,24 @@ final class RootTabCoordinator: ObservableObject {
     @Published private(set) var selection: RootTab = .accounts
 
     let accountsCoordinator: HomeCoordinator
+    let authenticatorCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
+    /// The tabs shown (`RootTab.available`), read once: flags don't change mid-session.
+    let tabs: [RootTab]
 
     private let analytics: AnalyticsTracking
 
     init(
         accountsCoordinator: HomeCoordinator = HomeCoordinator(),
+        authenticatorCoordinator: HomeCoordinator = HomeCoordinator(),
         settingsCoordinator: HomeCoordinator = HomeCoordinator(),
-        analytics: AnalyticsTracking = AnalyticsService.shared
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.accountsCoordinator = accountsCoordinator
+        self.authenticatorCoordinator = authenticatorCoordinator
         self.settingsCoordinator = settingsCoordinator
+        self.tabs = RootTab.available(featureFlags: featureFlags)
         self.analytics = analytics
         // Deleting an account (Manage Account) or every account (Settings)
         // asks to pop to the root: unwind both stacks, so neither tab keeps
@@ -71,19 +88,23 @@ final class RootTabCoordinator: ObservableObject {
         settingsCoordinator.popToRootHandler = { [weak self] in
             self?.resetStacks()
         }
+        authenticatorCoordinator.popToRootHandler = { [weak self] in
+            self?.resetStacks()
+        }
     }
 
     /// User tab selection (the tab bar). Sends one `navigate` action per
     /// actual change; reselecting the current tab sends nothing. Programmatic
     /// moves (deep links) don't come through here and are not tracked.
     func select(_ tab: RootTab, origin: AnalyticsNavigationOrigin = .tabBar) {
-        guard tab != selection else { return }
+        guard tab != selection, tabs.contains(tab) else { return }
         selection = tab
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
     }
 
     private func resetStacks() {
         accountsCoordinator.path = NavigationPath()
+        authenticatorCoordinator.path = NavigationPath()
         settingsCoordinator.path = NavigationPath()
     }
 }

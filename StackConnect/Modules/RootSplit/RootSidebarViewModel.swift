@@ -39,6 +39,8 @@ struct RootSidebarUiState {
     /// id; accounts without one are absent.
     var accountStatuses: [String: AccountStatus] = [:]
     var hasLoaded = false
+    /// The Authenticator item (flag `authenticator`).
+    var showsAuthenticator = false
 }
 
 // MARK: - Implementation
@@ -94,6 +96,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             (queue, HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: queue.widgetKind), storage: storage, featureFlags: featureFlags))
         })
         self.queueCounter = queueCounter ?? Self.entryCount
+        uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
 
         (reloadTrigger ?? Self.syncFinished)
             .receive(on: DispatchQueue.main)

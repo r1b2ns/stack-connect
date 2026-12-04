@@ -206,7 +206,7 @@ enum AnalyticsNavigationOrigin: String, CaseIterable, Sendable {
     case menuCommand = "menu_command"
     /// A release queue KPI tile on the iPad / Mac dashboard.
     case dashboardTile = "dashboard_tile"
-    /// The compact-width tab bar (Accounts / Settings).
+    /// The compact-width tab bar (Apps / Authenticator / Settings).
     case tabBar = "tab_bar"
 }
 
@@ -226,6 +226,8 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
     case accountProfiles = "account_profiles"
     case accountManage = "account_manage"
     case addAccount = "add_account"
+    /// The Authenticator (flag `authenticator`): sidebar item or compact tab.
+    case authenticator = "authenticator"
     case settings = "settings"
 
     init(_ item: RootSidebarItem) {
@@ -236,6 +238,7 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
         case .recentReviews:                   self = .recentReviews
         case .account(_, let section):         self.init(section)
         case .addAccount:                      self = .addAccount
+        case .authenticator:                   self = .authenticator
         case .settings:                        self = .settings
         }
     }

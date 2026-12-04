@@ -102,6 +102,8 @@ enum RootSidebarItem: Hashable {
     case recentReviews
     case account(id: String, section: RootAccountSection)
     case addAccount(ProviderType)
+    /// The Authenticator's codes list (flag `authenticator`).
+    case authenticator
     case settings
 
     var accountId: String? {
