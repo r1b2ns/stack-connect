@@ -53,6 +53,13 @@ struct AppDetailUiState {
     // Review issues
     var hasReviewIssues = false
 
+    /// Why the Analytics row is shown disabled (an account added with email
+    /// and password has no Analytics Reports, see `AccountFeature`), or `nil`
+    /// when the account can open it.
+    var analyticsUnavailableReason: String? {
+        account.unavailableReason(for: .analyticsReports)
+    }
+
     // Create Platform sheet
     var showCreatePlatform = false
     var selectedPlatforms: Set<AppPlatform> = []

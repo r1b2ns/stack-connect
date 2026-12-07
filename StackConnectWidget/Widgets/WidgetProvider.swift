@@ -9,6 +9,9 @@ enum WidgetDeepLink {
 
     static let home = URL(string: "\(scheme)://home?\(WidgetLinkSource.queryItem)")
     static let reviews = URL(string: "\(scheme)://reviews?\(WidgetLinkSource.queryItem)")
+    /// Any widget while the app has no account: the Home, tracked apart
+    /// (`source=widget_connect_account`).
+    static let connectAccount = WidgetLinkSource.connectAccountURL
 }
 
 // MARK: - Entry

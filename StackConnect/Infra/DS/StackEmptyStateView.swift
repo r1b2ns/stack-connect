@@ -9,15 +9,17 @@ import SwiftUI
 ///
 /// ```swift
 /// StackEmptyStateView(
-///     systemImage: "person.crop.circle.badge.plus",
-///     title: String(localized: "Connect your first account"),
-///     message: String(localized: "Add an App Store Connect or Firebase account …"),
-///     actionTitle: String(localized: "Add Account")
+///     systemImage: "square.grid.2x2",
+///     title: String(localized: "No widgets yet"),
+///     message: String(localized: "…"),
+///     actionTitle: String(localized: "Add Widgets")
 /// ) {
-///     viewModel.addFirstAccount()
-///     coordinator.presentAddAccount()
+///     viewModel.addWidgets()
 /// }
 /// ```
+///
+/// The no-accounts call to action, with its extra links, is
+/// `StackFirstAccountCTA`.
 struct StackEmptyStateView: View {
 
     let systemImage: String

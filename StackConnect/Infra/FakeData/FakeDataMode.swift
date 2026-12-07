@@ -22,6 +22,11 @@ import Foundation
 /// - `-StackFakePlayQuota YES` makes every fake Play release-summary request
 ///   fail with the core's quota error (Http 429), to see the app list's quota
 ///   cooldown and its footer. Only with the mode itself.
+/// - `-StackFakeAppleIdSession YES` seeds the personal App Store Connect
+///   account ("Jordan Avery (Personal)") as added with email and password
+///   (an Apple ID session) instead of an API key, to see what such accounts
+///   can't use (`AccountFeature`, e.g. App Detail's disabled Analytics).
+///   Only with the mode itself.
 ///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
@@ -36,6 +41,7 @@ struct FakeDataMode: Equatable, Sendable {
     static let playDeveloperIdArgumentKey = "StackFakePlayDeveloperId"
     static let playQuotaArgumentKey = "StackFakePlayQuota"
     static let emptyArgumentKey = "StackFakeDataEmpty"
+    static let appleIdSessionArgumentKey = "StackFakeAppleIdSession"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -59,6 +65,10 @@ struct FakeDataMode: Equatable, Sendable {
     /// meaningful when enabled).
     let startsEmpty: Bool
 
+    /// The personal App Store Connect account is an Apple ID session account
+    /// (only meaningful when enabled).
+    let seedsAppleIdSession: Bool
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -71,7 +81,8 @@ struct FakeDataMode: Equatable, Sendable {
         feedsHomeScreenWidgets: Bool = false,
         playDeveloperId: String? = nil,
         simulatesPlayQuota: Bool = false,
-        startsEmpty: Bool = false
+        startsEmpty: Bool = false,
+        seedsAppleIdSession: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -79,6 +90,7 @@ struct FakeDataMode: Equatable, Sendable {
         self.playDeveloperId = isEnabled ? playDeveloperId : nil
         self.simulatesPlayQuota = isEnabled && simulatesPlayQuota
         self.startsEmpty = isEnabled && startsEmpty
+        self.seedsAppleIdSession = isEnabled && seedsAppleIdSession
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -100,7 +112,8 @@ struct FakeDataMode: Equatable, Sendable {
             feedsHomeScreenWidgets: widgets,
             playDeveloperId: Self.value(Self.playDeveloperIdArgumentKey, in: arguments),
             simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
-            startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false
+            startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false,
+            seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false
         )
     }
 

@@ -89,6 +89,10 @@ enum SyncTrigger: String, CaseIterable, Sendable {
 enum DeepLinkSource: String, CaseIterable, Sendable {
     case notification = "notification"
     case widget = "widget"
+    /// A widget tapped while the app had no account ("Open StackConnect to
+    /// connect your account"). Opens the Home like `widget`, whose empty
+    /// state connects one; a distinct value so that tap can be measured.
+    case widgetConnectAccount = "widget_connect_account"
     /// Any other `stackconnect://` URL (an App Store link, Safari, another app).
     case url = "url"
     /// An App Shortcut / App Intent (Siri, Spotlight, the Shortcuts app).
@@ -97,16 +101,24 @@ enum DeepLinkSource: String, CaseIterable, Sendable {
     case spotlight = "spotlight"
 
     /// Query item the widget adds to every URL it opens, so the app can tell a
-    /// widget tap from any other URL. Ignored by `DeepLink(url:)`.
+    /// widget tap from any other URL. Ignored by `DeepLink(url:)`. Its value
+    /// is `widget`, or `widget_connect_account` for the no-account widget
+    /// (`WidgetLinkSource` in the extension).
     static let queryItemName = "source"
-    static let widgetQueryValue = "widget"
+    static let widgetQueryValue = DeepLinkSource.widget.rawValue
+    static let widgetConnectAccountQueryValue = DeepLinkSource.widgetConnectAccount.rawValue
 
     /// The source of a URL that reached `onOpenURL`: the widget marks its
-    /// URLs, anything else is a plain URL.
+    /// URLs (`widget`, or `widget_connect_account` without an account),
+    /// anything else is a plain URL.
     init(openedURL url: URL) {
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let isWidget = items.contains { $0.name == Self.queryItemName && $0.value == Self.widgetQueryValue }
-        self = isWidget ? .widget : .url
+        let value = items.first { $0.name == Self.queryItemName }?.value
+        switch value {
+        case Self.widgetQueryValue:               self = .widget
+        case Self.widgetConnectAccountQueryValue: self = .widgetConnectAccount
+        default:                                  self = .url
+        }
     }
 }
 

@@ -10,18 +10,22 @@ struct InReviewWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: WidgetProvider()) { entry in
             WidgetFamilyReader { family in
-                WidgetAppListView(
-                    family: family,
-                    title: String(localized: "In Review"),
-                    tint: WidgetTint.inReview,
-                    rows: entry.snapshot.dashboard.inReview,
-                    totalCount: entry.snapshot.dashboard.inReviewCount,
-                    emptyText: String(localized: "No apps in review"),
-                    snapshot: entry.snapshot,
-                    moreURL: WidgetDeepLink.home
-                )
+                if entry.snapshot.needsAccount {
+                    WidgetConnectAccountView(title: String(localized: "In Review"), tint: WidgetTint.inReview)
+                } else {
+                    WidgetAppListView(
+                        family: family,
+                        title: String(localized: "In Review"),
+                        tint: WidgetTint.inReview,
+                        rows: entry.snapshot.dashboard.inReview,
+                        totalCount: entry.snapshot.dashboard.inReviewCount,
+                        emptyText: String(localized: "No apps in review"),
+                        snapshot: entry.snapshot,
+                        moreURL: WidgetDeepLink.home
+                    )
+                }
             }
-            .widgetURL(WidgetDeepLink.home)
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.home)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "In Review"))
@@ -40,18 +44,22 @@ struct AwaitingReleaseWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: WidgetProvider()) { entry in
             WidgetFamilyReader { family in
-                WidgetAppListView(
-                    family: family,
-                    title: String(localized: "Awaiting Release"),
-                    tint: WidgetTint.awaiting,
-                    rows: entry.snapshot.dashboard.awaitingRelease,
-                    totalCount: entry.snapshot.dashboard.awaitingReleaseCount,
-                    emptyText: String(localized: "Nothing awaiting release"),
-                    snapshot: entry.snapshot,
-                    moreURL: WidgetDeepLink.home
-                )
+                if entry.snapshot.needsAccount {
+                    WidgetConnectAccountView(title: String(localized: "Awaiting Release"), tint: WidgetTint.awaiting)
+                } else {
+                    WidgetAppListView(
+                        family: family,
+                        title: String(localized: "Awaiting Release"),
+                        tint: WidgetTint.awaiting,
+                        rows: entry.snapshot.dashboard.awaitingRelease,
+                        totalCount: entry.snapshot.dashboard.awaitingReleaseCount,
+                        emptyText: String(localized: "Nothing awaiting release"),
+                        snapshot: entry.snapshot,
+                        moreURL: WidgetDeepLink.home
+                    )
+                }
             }
-            .widgetURL(WidgetDeepLink.home)
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.home)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "Awaiting Release"))
@@ -68,9 +76,14 @@ struct RecentReviewsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: WidgetProvider()) { entry in
             WidgetFamilyReader { family in
-                RecentReviewsWidgetView(family: family, snapshot: entry.snapshot)
+                if entry.snapshot.needsAccount {
+                    WidgetConnectAccountView(title: String(localized: "Recent Reviews"), tint: WidgetTint.reviews)
+                } else {
+                    RecentReviewsWidgetView(family: family, snapshot: entry.snapshot)
+                }
             }
-            .widgetURL(WidgetDeepLink.reviews)
+            // No account: the Home, whose empty state connects one.
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.reviews)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "Recent Reviews"))

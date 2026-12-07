@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "新功能",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "所有帳號集中一處",
-      "description": "所有帳號集中在同一個列表，依服務供應商分組並可搜尋。新增帳號現在只需幾個簡單步驟。"
+      "title": "約一分鐘完成連接",
+      "description": "使用 App Store Connect 的電子郵件和密碼連接，在這部裝置上約一分鐘即可完成。",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "網路稽核",
-      "description": "直接在「設定」中查看 App 傳送與接收的每一個請求，並匯出以供檢查。"
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "憑證處理方式說明",
-      "description": "連結帳號前，先了解 StackConnect 如何儲存並保護你的憑證。"
+      "title": "每個列表都能搜尋",
+      "description": "每個列表都有搜尋欄位，更快找到建置版本、測試人員、評論、版本等內容。"
     },
     {
       "icon": "ladybug.fill",

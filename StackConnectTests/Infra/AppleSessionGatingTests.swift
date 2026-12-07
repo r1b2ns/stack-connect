@@ -31,10 +31,10 @@ final class AppleSessionGatingTests: XCTestCase {
 
     func testSessionAccountsHaveNoAnalyticsReportsNorBundleIdRenameOrDelete() {
         XCTAssertTrue(session.isAppleIdSession)
-        XCTAssertFalse(session.supportsAnalyticsReports)
-        XCTAssertFalse(session.supportsBundleIdRenameAndDelete)
-        XCTAssertTrue(apiKey.supportsAnalyticsReports)
-        XCTAssertTrue(apiKey.supportsBundleIdRenameAndDelete)
+        XCTAssertFalse(session.supports(.analyticsReports))
+        XCTAssertFalse(session.supports(.bundleIdRenameAndDelete))
+        XCTAssertTrue(apiKey.supports(.analyticsReports))
+        XCTAssertTrue(apiKey.supports(.bundleIdRenameAndDelete))
     }
 
     func testAnalyticsReportsRoutesAreRefusedForSessionAccounts() {
@@ -91,7 +91,7 @@ final class AppleSessionGatingTests: XCTestCase {
         let (config, clean) = makeConfig(flag: true)
         defer { clean() }
 
-        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
         XCTAssertFalse(config.kindConfig(for: .provider(.googlePlay))?.methods.contains(.appleIdSignIn) ?? true)
         XCTAssertFalse(config.kindConfig(for: .provider(.firebase))?.methods.contains(.appleIdSignIn) ?? true)
     }

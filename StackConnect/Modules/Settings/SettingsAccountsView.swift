@@ -86,6 +86,10 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
 
     private func buildList() -> some View {
         List {
+            if viewModel.uiState.showsFirstAccountPrompt {
+                buildFirstAccountPrompt()
+            }
+
             if !listing.isSearching {
                 buildAddSection()
             }
@@ -99,7 +103,7 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
                 buildRow(account)
             }
 
-            if listing.accounts.isEmpty {
+            if listing.accounts.isEmpty && !viewModel.uiState.showsFirstAccountPrompt {
                 Section {
                     Text("No accounts yet. Add one, or import a file exported from another device.",
                          comment: "Settings › Accounts: shown under the add buttons when there are no accounts.")
@@ -114,14 +118,29 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
         }
     }
 
+    /// No account yet, flag `appleIdSignIn` ON: the Home's call to action
+    /// (email and password first), in place of the "No accounts yet" note.
+    private func buildFirstAccountPrompt() -> some View {
+        Section {
+            StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
+                coordinator.presentWizard(viewModel.addFirstAccount(action))
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
     private func buildAddSection() -> some View {
         Section {
-            StackTrackedButton(.addAccount, on: .settingsAccounts) {
-                coordinator.presentWizard(.chooseKind)
-            } label: {
-                StackListRow(icon: "plus", iconColor: .blue, title: String(localized: "Add Account"))
+            // Not under the first-account card: it would duplicate it.
+            if viewModel.uiState.showsAddAccountRow {
+                StackTrackedButton(.addAccount, on: .settingsAccounts) {
+                    coordinator.presentWizard(.chooseKind)
+                } label: {
+                    StackListRow(icon: "plus", iconColor: .blue, title: String(localized: "Add Account"))
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settingsAccounts.addAccount")
             }
-            .foregroundStyle(.primary)
 
             StackTrackedButton(.importAccount, on: .settingsAccounts) {
                 coordinator.presentWizard(.kind(.importFile))
@@ -133,6 +152,7 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
                 )
             }
             .foregroundStyle(.primary)
+            .accessibilityIdentifier("settingsAccounts.importFile")
         }
     }
 

@@ -55,9 +55,8 @@ struct RootDashboardView<ViewModel: HomeViewModelProtocol, SidebarViewModel: Roo
     @ViewBuilder
     private func buildAddAccountEmptyState() -> some View {
         if viewModel.uiState.showsAddAccountEmptyState {
-            HomeAddAccountEmptyState {
-                viewModel.addFirstAccount()
-                coordinator.presentAddAccount()
+            StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
+                coordinator.presentAddAccount(viewModel.addFirstAccount(action))
             }
             .frame(maxWidth: .infinity)
         }

@@ -113,10 +113,11 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
         }
     }
 
+    /// "Add Account", or with flag `appleIdSignIn` ON email and password
+    /// first plus an API key and other accounts (`FirstAccountPrompt`).
     private func buildAddAccountEmptyState() -> some View {
-        HomeAddAccountEmptyState {
-            viewModel.addFirstAccount()
-            coordinator.presentAddAccount()
+        StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
+            coordinator.presentAddAccount(viewModel.addFirstAccount(action))
         }
     }
 }

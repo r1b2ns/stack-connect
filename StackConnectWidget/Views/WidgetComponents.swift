@@ -90,6 +90,47 @@ struct WidgetEmptyRow: View {
     }
 }
 
+// MARK: - No Account
+
+/// Any widget while the app has no account: its tinted title, then a neutral
+/// "Open StackConnect to connect your account". The caller's `widgetURL`
+/// (`WidgetDeepLink.connectAccount`) opens the Home, whose empty state
+/// connects one. Never names a sign-in
+/// method: the extension can't read the app's remote flags.
+struct WidgetConnectAccountView: View {
+    let title: String
+    let tint: Color
+
+    static var message: String {
+        String(localized: "Open StackConnect to connect your account",
+               comment: "Home-screen widget while the app has no account yet; tapping it opens the app.")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.footnote)
+                .fontWeight(.semibold)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "person.crop.circle.badge.plus")
+                    .font(.title3)
+                    .foregroundStyle(tint)
+                Text(Self.message)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - App Icon
 
 /// Cached icon bytes from the App Group (WidgetKit can't load remote images at
@@ -369,6 +410,14 @@ enum WidgetLinkSource {
     static let name = "source"
     static let value = "widget"
     static let queryItem = "\(name)=\(value)"
+    /// The `source` of a tap on a widget while the app has no account
+    /// (`WidgetConnectAccountView`), so it is measured apart from any other
+    /// widget tap (`app_opened_from` `source=widget_connect_account`).
+    static let connectAccountValue = "widget_connect_account"
+
+    /// What a no-account widget opens: the Home (whose empty state connects
+    /// an account), marked `source=widget_connect_account`.
+    static let connectAccountURL = URL(string: "stackconnect://home?\(name)=\(connectAccountValue)")
 
     /// `url` with `source=widget` added (unchanged if it can't be parsed).
     static func marked(_ url: URL) -> URL {

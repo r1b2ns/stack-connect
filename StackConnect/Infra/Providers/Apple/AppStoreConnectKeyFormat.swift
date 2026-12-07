@@ -18,9 +18,10 @@ enum AppleAPIKeyType: String, CaseIterable, Sendable {
     /// Users and Access › Integrations › Team Keys (Admins): Issuer ID,
     /// Key ID, `.p8`.
     case team
-    /// Users and Access › Integrations › Individual Keys (any user): Key ID
-    /// and `.p8`, no Issuer ID (saved with an empty one; the core then signs
-    /// an individual-key JWT).
+    /// Users and Access › the user's own profile › "Individual API Key" ›
+    /// Generate API Key (any user with that permission): Key ID and `.p8`,
+    /// no Issuer ID (saved with an empty one; the core then signs an
+    /// individual-key JWT).
     case individual
 }
 
