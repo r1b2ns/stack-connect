@@ -31,10 +31,10 @@ final class AppleSessionGatingTests: XCTestCase {
 
     func testSessionAccountsHaveNoAnalyticsReportsNorBundleIdRenameOrDelete() {
         XCTAssertTrue(session.isAppleIdSession)
-        XCTAssertFalse(session.supportsAnalyticsReports)
-        XCTAssertFalse(session.supportsBundleIdRenameAndDelete)
-        XCTAssertTrue(apiKey.supportsAnalyticsReports)
-        XCTAssertTrue(apiKey.supportsBundleIdRenameAndDelete)
+        XCTAssertFalse(session.supports(.analyticsReports))
+        XCTAssertFalse(session.supports(.bundleIdRenameAndDelete))
+        XCTAssertTrue(apiKey.supports(.analyticsReports))
+        XCTAssertTrue(apiKey.supports(.bundleIdRenameAndDelete))
     }
 
     func testAnalyticsReportsRoutesAreRefusedForSessionAccounts() {

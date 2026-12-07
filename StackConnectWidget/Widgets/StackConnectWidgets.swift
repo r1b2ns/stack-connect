@@ -25,7 +25,7 @@ struct InReviewWidget: Widget {
                     )
                 }
             }
-            .widgetURL(WidgetDeepLink.home)
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.home)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "In Review"))
@@ -59,7 +59,7 @@ struct AwaitingReleaseWidget: Widget {
                     )
                 }
             }
-            .widgetURL(WidgetDeepLink.home)
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.home)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "Awaiting Release"))
@@ -83,7 +83,7 @@ struct RecentReviewsWidget: Widget {
                 }
             }
             // No account: the Home, whose empty state connects one.
-            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.home : WidgetDeepLink.reviews)
+            .widgetURL(entry.snapshot.needsAccount ? WidgetDeepLink.connectAccount : WidgetDeepLink.reviews)
             .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName(String(localized: "Recent Reviews"))

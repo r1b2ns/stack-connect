@@ -49,12 +49,11 @@ struct IdentifierDetailUiState {
 
     /// Renaming or deleting a bundle ID needs the App Store Connect API: an
     /// account added with Sign in with Apple ID can't (plan G3).
-    var canRenameOrDelete: Bool { account.supportsBundleIdRenameAndDelete }
+    var canRenameOrDelete: Bool { account.supports(.bundleIdRenameAndDelete) }
 
     /// Why rename and delete are off, or `nil` when they are available.
     var renameOrDeleteUnavailableReason: String? {
-        canRenameOrDelete ? nil
-            : String(localized: "Renaming or deleting an identifier needs an App Store Connect API key. Accounts added with email and password can't do it: use developer.apple.com instead.")
+        account.unavailableReason(for: .bundleIdRenameAndDelete)
     }
 }
 

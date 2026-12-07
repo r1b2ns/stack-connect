@@ -38,14 +38,15 @@ enum FakeDataBootstrap {
         let includesGooglePlay = FeatureFlags.shared.isEnabled(.googlePlayAccounts)
         if !mode.startsEmpty {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
-            try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay)
+            try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
+                                            appleIdSession: mode.seedsAppleIdSession)
         }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
         }
 
         let keys = FakeKeyStorable()
-        FakeDataSeeder.writeCredentials(into: keys)
+        FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession)
         KeychainStorable.shared = keys
 
         if let defaults = UserDefaults(suiteName: defaultsSuiteName) {
@@ -80,7 +81,7 @@ enum FakeDataBootstrap {
         }
         URLProtocol.registerClass(FakeNetworkURLProtocol.self)
 
-        Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota))")
+        Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota), Apple ID session: \(mode.seedsAppleIdSession))")
         return container
     }
 

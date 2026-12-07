@@ -36,6 +36,7 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    @EnvironmentObject private var coordinator: AppDetailCoordinator
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var showPermissionDenied = false
@@ -67,6 +68,11 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
         .task { await viewModel.refresh() }
         .sheet(isPresented: $viewModel.uiState.showCreatePlatform) {
             CreatePlatformSheet(viewModel: viewModel)
+        }
+        .fullScreenCover(item: $coordinator.wizardEntry) { entry in
+            AccountWizardViewFactory.build(entry: entry) {
+                coordinator.dismissWizard()
+            }
         }
         .sheet(isPresented: $viewModel.uiState.showPreSubmitSheet) {
             if let checklist = viewModel.uiState.preSubmitChecklist {
@@ -552,25 +558,50 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
             } label: {
                 StackListRow(icon: "star.fill", iconColor: .yellow, title: String(localized: "Ratings and Reviews"))
             }
-            // Analytics Reports need the App Store Connect API: hidden for
-            // accounts added with Sign in with Apple ID.
-            if account.supportsAnalyticsReports {
-                StackTrackedButton(.analytics, on: .appDetail) {
-                    guard account.canView(.analytics) else {
-                        denyPermission(String(localized: "You don't have permission to view analytics."))
-                        return
-                    }
-                    homeCoordinator.navigateToAnalyticsReports(
-                        appId: viewModel.uiState.app.id,
-                        appName: viewModel.uiState.app.name,
-                        account: account
-                    )
-                } label: {
-                    StackListRow(icon: "chart.bar.xaxis", iconColor: .indigo, title: String(localized: "Analytics"))
-                }
-            }
+            buildAnalyticsRow()
         } header: {
             Text("App Store")
+        } footer: {
+            buildAnalyticsUnavailableFooter()
+        }
+    }
+
+    /// Analytics Reports need the App Store Connect API: for an account added
+    /// with email and password the row stays visible but disabled, and the
+    /// section footer says why (`AccountFeature.analyticsReports`).
+    private func buildAnalyticsRow() -> some View {
+        StackTrackedButton(.analytics, on: .appDetail) {
+            guard account.canView(.analytics) else {
+                denyPermission(String(localized: "You don't have permission to view analytics."))
+                return
+            }
+            homeCoordinator.navigateToAnalyticsReports(
+                appId: viewModel.uiState.app.id,
+                appName: viewModel.uiState.app.name,
+                account: account
+            )
+        } label: {
+            StackListRow(icon: "chart.bar.xaxis", iconColor: .indigo, title: String(localized: "Analytics"))
+        }
+        .disabled(viewModel.uiState.analyticsUnavailableReason != nil)
+        .accessibilityIdentifier("appDetail.analytics")
+        .accessibilityHint(Text(viewModel.uiState.analyticsUnavailableReason ?? ""))
+    }
+
+    @ViewBuilder
+    private func buildAnalyticsUnavailableFooter() -> some View {
+        if let reason = viewModel.uiState.analyticsUnavailableReason {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(reason)
+                StackTrackedButton(.addApiKey, on: .appDetail) {
+                    coordinator.presentAddApiKey()
+                } label: {
+                    Text(String(localized: "Add an API Key", comment: "App Detail: button under the disabled Analytics row that opens Add Account on the App Store Connect API key form."))
+                        .font(.footnote.weight(.semibold))
+                }
+                .foregroundStyle(.tint)
+                .accessibilityIdentifier("appDetail.addApiKey")
+            }
         }
     }
 

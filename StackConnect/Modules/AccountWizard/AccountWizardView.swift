@@ -75,7 +75,15 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             AccountWizardCopy.rescueTitle,
             isPresented: Binding(
                 get: { viewModel.uiState.isShowingCancelRescue },
-                set: { if !$0 { viewModel.dismissCancelRescue() } }
+                // SwiftUI may clear the binding before or after a button's
+                // action runs. Deferred to a later main-actor turn, the
+                // dismissal sees the answer already given (prompt closed,
+                // nothing reported) and only a prompt closed without one
+                // reports `rescue_dismissed`.
+                set: { isPresented in
+                    guard !isPresented else { return }
+                    Task { viewModel.dismissCancelRescue() }
+                }
             )
         ) {
             Button(AccountWizardCopy.rescueAccept) {

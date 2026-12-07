@@ -66,7 +66,8 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// Rescue prompt: "Cancel Anyway". Reports the `cancel` tap; the caller
     /// then closes the wizard.
     func declineCancelRescue()
-    /// Rescue prompt dismissed without an answer.
+    /// Rescue prompt dismissed without an answer: reports `rescue_dismissed`
+    /// once, and nothing if the prompt was already closed by an answer.
     func dismissCancelRescue()
     /// Done screen: "Add Another Account", back to the Type step.
     func addAnotherAccount()
@@ -915,7 +916,12 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     }
 
     func dismissCancelRescue() {
+        // The alert's binding setter can also run after a button's action,
+        // which already closed the prompt (and tracked its answer): report
+        // only a prompt still on screen.
+        guard uiState.isShowingCancelRescue else { return }
         uiState.isShowingCancelRescue = false
+        analytics.track(.action(.rescueDismissed, on: .accountWizardCredentials))
     }
 
     /// Email and password's Credentials step, in place of the API key's. The

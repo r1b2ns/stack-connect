@@ -367,4 +367,30 @@ final class AppDetailViewModelTests: XCTestCase {
             .action(.toggleArchive, on: .appDetail, result: .failure, parameters: [AnalyticsParameterKey.enabled: .bool(true)])
         ])
     }
+
+    // MARK: - Analytics entry (AccountFeature.analyticsReports)
+
+    func testAnalyticsIsAvailableForAnApiKeyAccount() {
+        let sut = makeSUT()
+
+        XCTAssertNil(sut.uiState.analyticsUnavailableReason)
+    }
+
+    func testAnalyticsIsDisabledWithAReasonForAnEmailAndPasswordAccount() {
+        let session = AccountModel(name: "Session", providerType: .apple, authMethod: .appleIdSignIn)
+        let sut = AppDetailViewModel(app: app, account: session, storage: mockStorage, keychain: mockKeychain, analytics: analytics)
+
+        XCTAssertEqual(sut.uiState.analyticsUnavailableReason, session.unavailableReason(for: .analyticsReports))
+        XCTAssertNotNil(sut.uiState.analyticsUnavailableReason)
+    }
+
+    func testAddApiKeyOpensTheWizardOnTheTeamKeyForm() {
+        let coordinator = AppDetailCoordinator()
+
+        coordinator.presentAddApiKey()
+        XCTAssertEqual(coordinator.wizardEntry, .addApiKey)
+
+        coordinator.dismissWizard()
+        XCTAssertNil(coordinator.wizardEntry)
+    }
 }

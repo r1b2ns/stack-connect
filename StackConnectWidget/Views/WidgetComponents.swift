@@ -94,7 +94,8 @@ struct WidgetEmptyRow: View {
 
 /// Any widget while the app has no account: its tinted title, then a neutral
 /// "Open StackConnect to connect your account". The caller's `widgetURL`
-/// opens the Home, whose empty state connects one. Never names a sign-in
+/// (`WidgetDeepLink.connectAccount`) opens the Home, whose empty state
+/// connects one. Never names a sign-in
 /// method: the extension can't read the app's remote flags.
 struct WidgetConnectAccountView: View {
     let title: String
@@ -409,6 +410,14 @@ enum WidgetLinkSource {
     static let name = "source"
     static let value = "widget"
     static let queryItem = "\(name)=\(value)"
+    /// The `source` of a tap on a widget while the app has no account
+    /// (`WidgetConnectAccountView`), so it is measured apart from any other
+    /// widget tap (`app_opened_from` `source=widget_connect_account`).
+    static let connectAccountValue = "widget_connect_account"
+
+    /// What a no-account widget opens: the Home (whose empty state connects
+    /// an account), marked `source=widget_connect_account`.
+    static let connectAccountURL = URL(string: "stackconnect://home?\(name)=\(connectAccountValue)")
 
     /// `url` with `source=widget` added (unchanged if it can't be parsed).
     static func marked(_ url: URL) -> URL {

@@ -37,6 +37,13 @@ enum AccountWizardEntry: Hashable, Identifiable {
     /// call to action's email and password (flag `appleIdSignIn` ON). When
     /// the kind doesn't offer the method (flag OFF), it starts like `.kind`.
     case method(AccountWizardKind, AccountWizardMethod)
+    /// "Add an API Key" in the App Detail of an account added with email and
+    /// password: App Store Connect limited to its API key methods, starting
+    /// on the team key's Credentials step (Back to Method lists only the key
+    /// kinds). Email and password is never offered here, whatever the
+    /// `appleIdSignIn` flag says: no switch row, no cancel rescue, not on
+    /// Method. The person already has that account and came for a key.
+    case addApiKey
     /// A disconnected account: Credentials (+ Code) only, then back to it.
     /// An Apple ID session or a Google login signs in again; an imported
     /// account whose file expired is imported again in place.
@@ -47,6 +54,7 @@ enum AccountWizardEntry: Hashable, Identifiable {
         case .chooseKind:            return "chooseKind"
         case .kind(let kind):        return "kind.\(kind.id)"
         case .method(let kind, let method): return "method.\(kind.id).\(method.id)"
+        case .addApiKey:             return "addApiKey"
         case .reconnect(let account): return "reconnect.\(account.id)"
         }
     }
@@ -54,6 +62,16 @@ enum AccountWizardEntry: Hashable, Identifiable {
     var isReconnect: Bool {
         if case .reconnect = self { return true }
         return false
+    }
+
+    /// The method the entry names up front, whose Credentials step it opens
+    /// on (when the kind offers it).
+    var preselectedMethod: AccountWizardMethod? {
+        switch self {
+        case .method(_, let method): return method
+        case .addApiKey:             return .teamApiKey
+        case .chooseKind, .kind, .reconnect: return nil
+        }
     }
 }
 
@@ -232,6 +250,15 @@ struct AccountWizardKindConfig: Equatable, Identifiable {
 
     /// The single method, chosen without a Method step.
     var defaultMethod: AccountWizardMethod? { methods.count == 1 ? methods.first : nil }
+
+    /// This kind with only the API key methods (`AccountWizardEntry.addApiKey`),
+    /// or `nil` when it has none. Without email and password there is no
+    /// featured method, so `offersEmailAndPassword` is `false`.
+    func limitedToApiKeys() -> AccountWizardKindConfig? {
+        let keys = apiKeyMethods
+        guard !keys.isEmpty else { return nil }
+        return AccountWizardKindConfig(kind: kind, methods: keys, selection: selection, supportsRole: supportsRole)
+    }
 }
 
 // MARK: - Config
@@ -251,29 +278,31 @@ struct AccountWizardConfig: Equatable {
             return nil
         case .kind(let kind), .method(let kind, _):
             return kindConfig(for: kind)
+        case .addApiKey:
+            return kindConfig(for: .provider(.apple))?.limitedToApiKeys()
         case .reconnect(let account):
             return Self.reconnectKind(for: account)
         }
     }
 
     /// The method the entry starts with: the reconnected account's, the one
-    /// a `.method` entry names (when its kind offers it), or the single
-    /// method of the kind.
+    /// a `.method` / `.addApiKey` entry names (when its kind offers it), or
+    /// the single method of the kind.
     var initialMethod: AccountWizardMethod? {
-        switch entry {
-        case .reconnect(let account):
+        if case .reconnect(let account) = entry {
             return Self.reconnectMethod(for: account)
-        case .method(_, let method) where initialKind?.methods.contains(method) == true:
-            return method
-        default:
-            return initialKind?.defaultMethod
         }
+        if let method = entry.preselectedMethod, initialKind?.methods.contains(method) == true {
+            return method
+        }
+        return initialKind?.defaultMethod
     }
 
-    /// A `.method` entry whose method the kind offers: the wizard opens on
-    /// that method's Credentials step instead of the first step of the flow.
+    /// A `.method` / `.addApiKey` entry whose method the kind offers: the
+    /// wizard opens on that method's Credentials step instead of the first
+    /// step of the flow.
     var startsOnCredentials: Bool {
-        guard case .method(_, let method) = entry else { return false }
+        guard let method = entry.preselectedMethod else { return false }
         return initialMethod == method
     }
 

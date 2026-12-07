@@ -214,6 +214,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case appAccessibility = "app_accessibility"
     case ratingsReviews = "ratings_reviews"
     case analytics = "analytics"
+    /// The footer of the disabled Analytics row (an App Store Connect account
+    /// added with email and password, `AccountFeature.analyticsReports`):
+    /// "Add an API Key", the account wizard's team API key form.
+    case addApiKey = "add_api_key"
     case testFlight = "test_flight"
     case resolutionCenter = "resolution_center"
     case createPlatform = "create_platform"

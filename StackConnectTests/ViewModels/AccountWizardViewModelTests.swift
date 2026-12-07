@@ -1147,7 +1147,49 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertTrue(closes, "The second Cancel closes")
         XCTAssertFalse(sut.uiState.isShowingCancelRescue)
         XCTAssertEqual(analytics.actions(of: .rescueShown).count, 1)
+        XCTAssertEqual(analytics.actions(of: .rescueDismissed).count, 1)
         XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: false, attempts: "0")])
+    }
+
+    /// Regression: closing the prompt without an answer used to send nothing.
+    func testDismissingTheRescueReportsItOnce() {
+        let sut = onTeamKeyCredentials(signIn: true)
+        _ = sut.requestCancel()
+
+        sut.dismissCancelRescue()
+        sut.dismissCancelRescue()
+
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey, "The wizard stays on the API key step")
+        XCTAssertEqual(analytics.actions(of: .rescueDismissed), [.action(.rescueDismissed, on: .accountWizardCredentials)])
+        XCTAssertTrue(analytics.taps(of: .cancel).isEmpty, "Not cancelled")
+        XCTAssertTrue(analytics.taps(of: .rescueAccepted).isEmpty)
+    }
+
+    /// The alert's binding setter also runs after a button: an answered
+    /// prompt is not reported as dismissed too.
+    func testAnsweringTheRescueIsNotAlsoADismissal() {
+        let accepted = onTeamKeyCredentials(signIn: true)
+        _ = accepted.requestCancel()
+        accepted.acceptCancelRescue()
+        accepted.dismissCancelRescue()
+
+        let declined = onTeamKeyCredentials(signIn: true)
+        _ = declined.requestCancel()
+        declined.declineCancelRescue()
+        declined.dismissCancelRescue()
+
+        XCTAssertTrue(analytics.actions(of: .rescueDismissed).isEmpty)
+        XCTAssertEqual(analytics.taps(of: .rescueAccepted).count, 1)
+        XCTAssertEqual(analytics.taps(of: .cancel).count, 1)
+    }
+
+    func testDismissWithoutThePromptReportsNothing() {
+        let sut = onTeamKeyCredentials(signIn: true)
+
+        sut.dismissCancelRescue()
+
+        XCTAssertTrue(analytics.actions(of: .rescueDismissed).isEmpty)
     }
 
     func testCancelWithTheFlagOffClosesAtOnce() {
@@ -1172,6 +1214,79 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertTrue(onEmail.requestCancel(), "Email and password step")
 
         XCTAssertTrue(analytics.actions(of: .rescueShown).isEmpty)
+    }
+
+    // MARK: - "Add an API Key" entry (App Detail of an email-and-password account)
+
+    func testTheAddApiKeyEntryStartsOnTheTeamKeyFormWithoutEmailAndPassword() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNotNil(sut.connection)
+        XCTAssertEqual(sut.uiState.kind?.kind, .provider(.apple))
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey], "Only the key kinds")
+        XCTAssertNil(sut.uiState.kind?.featuredMethod)
+        XCTAssertEqual(sut.uiState.kind?.offersEmailAndPassword, false)
+        XCTAssertEqual(sut.uiState.guideMethods, [.apiKey])
+        XCTAssertEqual(sut.uiState.steps, [.method, .credentials, .review])
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword, "Flag ON, but this entry never offers email and password")
+
+        let eventCount = analytics.trackedEvents.count
+        sut.switchToEmailAndPassword()
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNil(sut.appleSignIn)
+        XCTAssertEqual(analytics.trackedEvents.count, eventCount, "Nothing tracked")
+    }
+
+    func testTheAddApiKeyEntryBackToMethodListsOnlyTheKeyKinds() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+
+        sut.goBack()
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+
+        sut.chooseMethod(.appleIdSignIn)
+        XCTAssertEqual(sut.uiState.step, .method, "Email and password is not a choice here")
+        XCTAssertNil(sut.appleSignIn)
+
+        sut.chooseMethod(.individualApiKey)
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .individualApiKey)
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword)
+    }
+
+    func testCancelOnTheAddApiKeyEntryClosesWithoutTheRescue() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+        sut.connection?.uiState.privateKey = "-----BEGIN PRIVATE KEY-----"
+
+        let closes = sut.requestCancel()
+
+        XCTAssertTrue(closes, "Cancel just closes")
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertTrue(analytics.actions(of: .rescueShown).isEmpty)
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "0")])
+    }
+
+    func testTheAddApiKeyEntryWithTheFlagOffIsTheSameKeyForm() {
+        let sut = makeSUT(.addApiKey, signIn: false)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword)
+        XCTAssertTrue(sut.requestCancel())
+    }
+
+    /// The other entry naming the team key keeps offering email and password.
+    func testTheMethodEntryOnTheTeamKeyStillOffersEmailAndPassword() {
+        let sut = makeSUT(.method(.provider(.apple), .teamApiKey), signIn: true)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
+        XCTAssertTrue(sut.canSwitchToEmailAndPassword)
+        XCTAssertFalse(sut.requestCancel(), "The rescue comes first")
+        XCTAssertTrue(sut.uiState.isShowingCancelRescue)
     }
 
     // MARK: - Entry with the method chosen (no-accounts call to action)

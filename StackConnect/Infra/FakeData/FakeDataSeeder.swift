@@ -24,15 +24,19 @@ enum FakeDataSeeder {
         static let northwindGooglePlay = "fake.play.northwind"
     }
 
-    /// - Parameter includesGooglePlay: `false` while `googlePlayAccounts` is
-    ///   OFF: the fake session then has no Google Play account (App Store
-    ///   screenshots without Google Play).
-    static func accounts(clock: FakeClock, includesGooglePlay: Bool = true) -> [AccountModel] {
+    /// - Parameters:
+    ///   - includesGooglePlay: `false` while `googlePlayAccounts` is OFF: the
+    ///     fake session then has no Google Play account (App Store screenshots
+    ///     without Google Play).
+    ///   - appleIdSession: the personal App Store Connect account was added
+    ///     with email and password (`-StackFakeAppleIdSession YES`).
+    static func accounts(clock: FakeClock, includesGooglePlay: Bool = true, appleIdSession: Bool = false) -> [AccountModel] {
         let all = [
             AccountModel(id: AccountID.northwindAppStore, name: "Northwind Labs", providerType: .apple,
                          createdAt: clock.date(daysAgo: 420), role: .admin),
-            AccountModel(id: AccountID.personalAppStore, name: "Jordan Avery (Personal)", providerType: .apple,
-                         createdAt: clock.date(daysAgo: 180), role: .appManager),
+            AccountModel(id: AccountID.personalAppStore, name: personalAppStoreName, providerType: .apple,
+                         createdAt: clock.date(daysAgo: 180), role: .appManager,
+                         authMethod: appleIdSession ? .appleIdSignIn : .keyFile),
             AccountModel(id: AccountID.northwindFirebase, name: "Northwind Labs", providerType: .firebase,
                          createdAt: clock.date(daysAgo: 300), role: .admin),
             AccountModel(id: AccountID.northwindGooglePlay, name: "Northwind Labs", providerType: .googlePlay,
@@ -42,10 +46,15 @@ enum FakeDataSeeder {
         return includesGooglePlay ? all : all.filter { $0.providerType != .googlePlay }
     }
 
-    /// The seed marker: the version, plus whether Google Play was seeded, so
-    /// flipping `googlePlayAccounts` between launches re-seeds the fake store.
-    static func seedMarker(includesGooglePlay: Bool) -> String {
-        includesGooglePlay ? seedVersion : "\(seedVersion).noPlay"
+    static let personalAppStoreName = "Jordan Avery (Personal)"
+
+    /// The seed marker: the version, plus whether Google Play was seeded and
+    /// whether the personal account is an Apple ID session, so flipping
+    /// `googlePlayAccounts` or `-StackFakeAppleIdSession` between launches
+    /// re-seeds the fake store.
+    static func seedMarker(includesGooglePlay: Bool, appleIdSession: Bool = false) -> String {
+        let base = includesGooglePlay ? seedVersion : "\(seedVersion).noPlay"
+        return appleIdSession ? "\(base).appleIdSession" : base
     }
 
     // MARK: - SwiftData
@@ -54,15 +63,15 @@ enum FakeDataSeeder {
     /// and the same Google Play choice. Runs synchronously at launch (before
     /// any screen reads the store).
     @MainActor
-    static func seedIfNeeded(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool) throws {
+    static func seedIfNeeded(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool, appleIdSession: Bool = false) throws {
         let context = ModelContext(container)
         let existing = try context.fetch(FetchDescriptor<PersistedItem>())
-        let marker = seedMarker(includesGooglePlay: includesGooglePlay)
+        let marker = seedMarker(includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession)
         if existing.contains(where: { $0.typeName == markerTypeName && $0.identifier == marker }) { return }
 
         try context.delete(model: PersistedItem.self)
         let encoder = JSONEncoder()
-        let seeded = accounts(clock: clock, includesGooglePlay: includesGooglePlay)
+        let seeded = accounts(clock: clock, includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession)
         for account in seeded {
             context.insert(PersistedItem(typeName: String(describing: AccountModel.self), identifier: account.id,
                                          payload: try encoder.encode(account)))
@@ -108,15 +117,24 @@ enum FakeDataSeeder {
 
     /// Writes every fake account's credentials into `keys`, under the same
     /// `credentials.{accountId}` keys the real Keychain uses.
-    static func writeCredentials(into keys: KeyStorable) {
+    ///
+    /// With `appleIdSession`, the personal App Store Connect account gets an
+    /// Apple ID session reference instead of an API key. Its "Apple ID" is the
+    /// team's issuer ID: the fake core resolves a session account's team by
+    /// that ID (`FakeCoreProviderFactory.connectWithAppleSession`), so the
+    /// account shows the personal team's apps.
+    static func writeCredentials(into keys: KeyStorable, appleIdSession: Bool = false) {
         keys.setObject(
             AppleCredentials(issuerID: FakeAppStoreConnectCatalog.northwindIssuerId, privateKeyID: "NWL4B5K3Y7",
                              privateKey: placeholderPEM(label: "Northwind Labs App Store Connect")),
             forKey: "credentials.\(AccountID.northwindAppStore)"
         )
         keys.setObject(
-            AppleCredentials(issuerID: FakeAppStoreConnectCatalog.personalIssuerId, privateKeyID: "JAV8R2T6Q4",
-                             privateKey: placeholderPEM(label: "Jordan Avery App Store Connect")),
+            appleIdSession
+                ? AppleCredentials(webSession: AppleWebSessionReference(appleId: FakeAppStoreConnectCatalog.personalIssuerId,
+                                                                        teamId: 1, teamName: personalAppStoreName))
+                : AppleCredentials(issuerID: FakeAppStoreConnectCatalog.personalIssuerId, privateKeyID: "JAV8R2T6Q4",
+                                   privateKey: placeholderPEM(label: "Jordan Avery App Store Connect")),
             forKey: "credentials.\(AccountID.personalAppStore)"
         )
         keys.setObject(
