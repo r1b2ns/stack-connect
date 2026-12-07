@@ -48,9 +48,19 @@ final class GooglePlaySignInFlagTests: XCTestCase {
 
     // MARK: - Definition
 
+    private let remoteKey = "google_play_sign_in_enabled"
+
+    private func flags(remote: [String: Bool], stored: Bool? = nil) -> FeatureFlags {
+        let defaults = makeDefaults()
+        if let stored {
+            defaults.set(stored, forKey: FeatureFlag.googlePlaySignIn.rawValue)
+        }
+        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: remote))
+    }
+
     func testFlagDefinition() {
         XCTAssertEqual(FeatureFlag.googlePlaySignIn.rawValue, "featureFlag.googlePlaySignIn")
-        XCTAssertNil(FeatureFlag.googlePlaySignIn.remoteConfigKey, "Local only: no remote reveal (guideline 2.3.1)")
+        XCTAssertEqual(FeatureFlag.googlePlaySignIn.remoteConfigKey, remoteKey)
         #if DEBUG
         XCTAssertTrue(FeatureFlag.googlePlaySignIn.defaultValue)
         #else
@@ -58,8 +68,11 @@ final class GooglePlaySignInFlagTests: XCTestCase {
         #endif
     }
 
+    // MARK: - Precedence (stored > Remote Config > session default > compiled default)
+
     func testAbsentValueKeepsTheCompiledDefault() {
         XCTAssertEqual(flags(googlePlaySignIn: nil).isEnabled(.googlePlaySignIn), FeatureFlag.googlePlaySignIn.defaultValue)
+        XCTAssertEqual(flags(remote: [:]).isEnabled(.googlePlaySignIn), FeatureFlag.googlePlaySignIn.defaultValue)
     }
 
     func testStoredValueOverridesTheDefault() {
@@ -68,14 +81,66 @@ final class GooglePlaySignInFlagTests: XCTestCase {
         XCTAssertFalse(flags(googlePlaySignIn: false).isEnabled(.googlePlaySignIn))
     }
 
-    func testRemoteValuesNeverDriveTheFlag() {
-        let defaults = makeDefaults()
-        let remote = StubRemoteFeatureValues(values: [
-            "google_play_sign_in_enabled": !FeatureFlag.googlePlaySignIn.defaultValue,
-            "featureFlag.googlePlaySignIn": !FeatureFlag.googlePlaySignIn.defaultValue
-        ])
-        XCTAssertEqual(FeatureFlags(defaults: defaults, remoteValues: remote).isEnabled(.googlePlaySignIn),
+    func testRemoteTrueTurnsTheFlagOn() {
+        XCTAssertTrue(flags(remote: [remoteKey: true]).isEnabled(.googlePlaySignIn))
+    }
+
+    func testRemoteFalseTurnsTheFlagOff() {
+        // In Debug the compiled default is ON: remote `false` still hides it.
+        XCTAssertFalse(flags(remote: [remoteKey: false]).isEnabled(.googlePlaySignIn))
+    }
+
+    func testStoredValueWinsOverRemote() {
+        XCTAssertFalse(flags(remote: [remoteKey: true], stored: false).isEnabled(.googlePlaySignIn))
+        XCTAssertTrue(flags(remote: [remoteKey: false], stored: true).isEnabled(.googlePlaySignIn))
+    }
+
+    func testRemoteValueWinsOverSessionDefault() {
+        FeatureFlags.sessionDefaults = [.googlePlaySignIn: true]
+        XCTAssertFalse(flags(remote: [remoteKey: false]).isEnabled(.googlePlaySignIn))
+        XCTAssertTrue(flags(remote: [:]).isEnabled(.googlePlaySignIn))
+    }
+
+    func testRemoteValueOfAnotherKeyIsIgnored() {
+        let other = !FeatureFlag.googlePlaySignIn.defaultValue
+        XCTAssertEqual(flags(remote: ["something_else": other, "featureFlag.googlePlaySignIn": other]).isEnabled(.googlePlaySignIn),
                        FeatureFlag.googlePlaySignIn.defaultValue)
+    }
+
+    func testRemoteKeyDoesNotAffectOtherFlags() {
+        let flags = flags(remote: [remoteKey: !FeatureFlag.googlePlaySignIn.defaultValue])
+        XCTAssertEqual(flags.isEnabled(.googleSignIn), FeatureFlag.googleSignIn.defaultValue)
+        XCTAssertEqual(flags.isEnabled(.appleIdSignIn), FeatureFlag.appleIdSignIn.defaultValue)
+        XCTAssertFalse(flags.isEnabled(.googlePlayAccounts))
+    }
+
+    func testLaunchRemoteValuesAreUsedWhenNoneIsInjected() {
+        let previous = FeatureFlags.launchRemoteValues
+        defer { FeatureFlags.launchRemoteValues = previous }
+        let defaults = makeDefaults()
+
+        FeatureFlags.launchRemoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: true])
+        XCTAssertTrue(FeatureFlags(defaults: defaults).isEnabled(.googlePlaySignIn))
+
+        FeatureFlags.launchRemoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: false])
+        XCTAssertFalse(FeatureFlags(defaults: defaults).isEnabled(.googlePlaySignIn))
+
+        FeatureFlags.launchRemoteValues = nil
+        XCTAssertEqual(FeatureFlags(defaults: defaults).isEnabled(.googlePlaySignIn),
+                       FeatureFlag.googlePlaySignIn.defaultValue,
+                       "Firebase not configured: the compiled default applies")
+    }
+
+    func testRemoteValueDrivesTheGooglePlayMethods() {
+        func methods(remote: [String: Bool]) -> [AccountWizardMethod]? {
+            let defaults = makeDefaults()
+            defaults.set(true, forKey: FeatureFlag.googlePlayAccounts.rawValue)
+            defaults.set(true, forKey: FeatureFlag.googleSignIn.rawValue)
+            let flags = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: remote))
+            return config(flags).kindConfig(for: .provider(.googlePlay))?.methods
+        }
+        XCTAssertEqual(methods(remote: [remoteKey: true]), [.serviceAccount, .googleSignIn])
+        XCTAssertEqual(methods(remote: [remoteKey: false]), [.serviceAccount])
     }
 
     func testSetEnabledPersists() {

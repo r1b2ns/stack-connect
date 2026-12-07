@@ -81,11 +81,17 @@ enum FeatureFlag: String, CaseIterable {
     /// `appleIdSignIn`). The reconnect wizard never offers Google sign-in to
     /// an account that was not already a Google sign-in account.
     ///
-    /// Local only (no Remote Config): no remote reveal of a hidden feature
-    /// (App Review guideline 2.3.1).
-    /// Default: ON in Debug builds, OFF in Release, so production ships Google
-    /// Play with the service account key only. Toggle at launch with
-    /// `-featureFlag.googlePlaySignIn YES` / `NO`.
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `google_play_sign_in_enabled` (see `remoteConfigKey`), read ONCE per
+    /// launch — a newly fetched value applies on the next launch, so Add
+    /// Account never changes under the user mid-session. In Release Google
+    /// Play offers only the service account key until Remote Config sends
+    /// `true`; `false` hides Google sign-in for Google Play again (Debug
+    /// included). A stored value (e.g. the launch argument
+    /// `-featureFlag.googlePlaySignIn YES` / `NO`) wins over it. Without
+    /// Firebase (no `GoogleService-Info.plist`, unit-test host, fake data
+    /// mode) the compiled-in default applies.
+    /// Default: ON in Debug builds, OFF in Release.
     case googlePlaySignIn = "featureFlag.googlePlaySignIn"
 
     /// Gates "Sign in with Apple ID" in Add Account for App Store Connect
@@ -201,11 +207,13 @@ enum FeatureFlag: String, CaseIterable {
             return "account_connection_guide_enabled"
         case .appleIdSignIn:
             return "apple_id_sign_in_enabled"
+        case .googlePlaySignIn:
+            return "google_play_sign_in_enabled"
         case .accountCategories:
             return "account_categories_enabled"
         case .authenticator:
             return "authenticator_enabled"
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .googlePlaySignIn, .networkAudit:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }
     }

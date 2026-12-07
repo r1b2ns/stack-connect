@@ -26,7 +26,7 @@ struct RemoteFeatureValueSnapshot: RemoteFeatureValueProviding, Equatable {
 /// unit-test host, fake data mode) nothing is installed and every remote flag
 /// keeps its compiled-in default (OFF for `googlePlayAccounts`, ON for the
 /// `accountConnectionGuide` kill switch, ON in Debug / OFF in Release for
-/// `appleIdSignIn`).
+/// `appleIdSignIn` and `googlePlaySignIn`).
 enum RemoteFeatureFlagsBootstrap {
 
     /// 0 in Debug (iterate on the console freely), 1 hour in Release.
