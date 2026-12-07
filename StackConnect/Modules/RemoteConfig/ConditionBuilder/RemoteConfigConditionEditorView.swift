@@ -108,25 +108,18 @@ struct RemoteConfigConditionEditorView<ViewModel: RemoteConfigConditionEditorVie
 
     /// The primary action, full width at the end of the form.
     private func buildSaveSection() -> some View {
-        Section {
+        StackBigButtonSection(footer: String(localized: "The condition is published to Firebase as soon as it is saved.")) {
             StackTrackedButton(viewModel.uiState.isEditing ? .save : .create, on: screen) {
                 Task {
                     if await viewModel.save() { onClose() }
                 }
             } label: {
-                if viewModel.uiState.isSaving {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Text(viewModel.uiState.isEditing ? String(localized: "Save") : String(localized: "Create condition"))
-                }
+                StackBigButtonLabel(
+                    title: viewModel.uiState.isEditing ? String(localized: "Save") : String(localized: "Create condition"),
+                    isLoading: viewModel.uiState.isSaving
+                )
             }
-            .buttonStyle(StackBigButtonStyle())
             .disabled(!viewModel.uiState.canSave || viewModel.uiState.isSaving)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } footer: {
-            Text("The condition is published to Firebase as soon as it is saved.")
         }
     }
 

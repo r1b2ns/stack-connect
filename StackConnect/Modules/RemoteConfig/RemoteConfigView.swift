@@ -110,6 +110,27 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
             buildConditionsRow()
             buildParametersSection()
             buildVersionSection()
+            buildPublishSection()
+        }
+    }
+
+    // MARK: - Publish Section
+
+    /// The primary action, full width at the end of the list. `saveTemplate()`
+    /// tracks the tap itself, so this is a plain `Button`.
+    private func buildPublishSection() -> some View {
+        StackBigButtonSection(footer: String(localized: "Publishes all parameters and conditions to Firebase.")) {
+            Button {
+                Task { await viewModel.saveTemplate() }
+            } label: {
+                StackBigButtonLabel(
+                    title: String(localized: "Publish"),
+                    systemImage: "arrow.up.circle.fill",
+                    isLoading: viewModel.uiState.isSaving
+                )
+            }
+            .disabled(viewModel.uiState.isSaving)
+            .accessibilityIdentifier("remoteConfig.publish")
         }
     }
 
@@ -293,20 +314,6 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
                 Image(systemName: "plus")
             }
             .accessibilityLabel(String(localized: "New Parameter"))
-        }
-
-        ToolbarItem(placement: .secondaryAction) {
-            Button {
-                Task { await viewModel.saveTemplate() }
-            } label: {
-                if viewModel.uiState.isSaving {
-                    ProgressView()
-                        .scaleEffect(0.8)
-                } else {
-                    Label(String(localized: "Publish"), systemImage: "arrow.up.circle.fill")
-                }
-            }
-            .disabled(viewModel.uiState.isSaving)
         }
     }
 }
