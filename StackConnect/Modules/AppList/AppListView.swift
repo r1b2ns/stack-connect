@@ -150,7 +150,6 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 isPresented: $viewModel.uiState.showSyncToast,
                 message: String(localized: "Syncing apps...")
             )
-            .toolbar { buildBottomToolbar() }
             .task { await viewModel.loadApps() }
             .refreshable { await viewModel.refresh() }
             .toast(message: $viewModel.uiState.toastMessage)
@@ -197,6 +196,11 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 } else {
                     Text("No apps found for this account.")
                 }
+            } actions: {
+                // With every app archived this is the only way to reach them.
+                StackArchivedAppsButton(screen: .appList) {
+                    homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
+                }
             }
         }
     }
@@ -230,6 +234,12 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
                 if !viewModel.uiState.favoriteApps.isEmpty {
                     Text(String(localized: "All Apps"))
                 }
+            }
+
+            // Last, like Notes' "Recently Deleted" (was a bottom toolbar
+            // button, drawn over the tab bar on iOS 26).
+            StackArchivedAppsSection(screen: .appList) {
+                homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
             }
         }
     }
@@ -469,20 +479,6 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
         case .gray:   return .gray
         case .blue:   return .blue
         case .yellow: return .yellow
-        }
-    }
-
-    // MARK: - Toolbar
-
-    @ToolbarContentBuilder
-    private func buildBottomToolbar() -> some ToolbarContent {
-        ToolbarItemGroup(placement: .bottomBar) {
-            Spacer()
-            StackTrackedButton(.archivedApps, on: .appList) {
-                homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
-            } label: {
-                Label(String(localized: "Archived"), systemImage: "archivebox")
-            }
         }
     }
 }

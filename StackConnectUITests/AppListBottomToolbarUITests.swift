@@ -1,0 +1,156 @@
+import XCTest
+
+/// Regression: the App Store app list, the Google Play app list and App
+/// Detail used a bottom toolbar (`.bottomBar`) inside the Apps tab, and on
+/// iOS 26 its Liquid Glass buttons were drawn over the tab bar. Their actions
+/// now live in the navigation bar ("+", favorite, the actions menu) or in
+/// the list ("Archived Apps ›" as the last row), and the tab bar stays
+/// usable. Runs on fake data with the Google Play account seeded.
+final class AppListBottomToolbarUITests: XCTestCase {
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDownWithError() throws {
+        app?.terminate()
+        app = nil
+    }
+
+    func testAppStoreAppListShowsArchivedAppsAsTheLastRow() {
+        app = .launchedOnFakeDataWithGooglePlay()
+        app.openAccount("Northwind Labs, API Key · Admin")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Trailhead")).firstMatch.waitForExistence(timeout: 15),
+                      "The App Store app list")
+
+        app.assertNoBottomToolbarOverTheTabBar()
+        let archived = app.revealArchivedAppsRow()
+        archived.tap()
+        XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
+    }
+
+    func testGooglePlayAppListShowsAddInTheNavigationBarAndArchivedAppsAsTheLastRow() {
+        app = .launchedOnFakeDataWithGooglePlay()
+        app.openAccount("Northwind Labs, Service Account Key")
+
+        let add = app.navigationBars.buttons["googlePlayAppList.addApp"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 15), "\"Add App\" is a + in the navigation bar")
+        XCTAssertTrue(add.isHittable)
+        XCTAssertEqual(add.label, "Add App")
+        XCTAssertTrue(app.navigationBars.buttons["Manage Account"].exists, "Next to the gear")
+
+        app.assertNoBottomToolbarOverTheTabBar()
+        let archived = app.revealArchivedAppsRow()
+        archived.tap()
+        XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 10), "+ opens the Add App sheet")
+    }
+
+    func testAppDetailShowsFavoriteAndArchiveInTheNavigationBar() {
+        app = .launchedOnFakeDataWithGooglePlay()
+        app.openAccount("Northwind Labs, API Key · Admin")
+        let trailhead = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Trailhead")).firstMatch
+        XCTAssertTrue(trailhead.waitForExistence(timeout: 15))
+        trailhead.tap()
+
+        let favorite = app.navigationBars.buttons["appDetail.favorite"].firstMatch
+        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "The favorite star is in the navigation bar")
+        XCTAssertTrue(favorite.isHittable)
+        let toggled = favorite.label == "Favorite" ? "Unfavorite" : "Favorite"
+        favorite.tap()
+        let toggledStar = app.navigationBars.buttons.matching(
+            NSPredicate(format: "identifier == %@ AND label == %@", "appDetail.favorite", toggled)
+        ).firstMatch
+        XCTAssertTrue(toggledStar.waitForExistence(timeout: 10), "Tapping the star toggles the favorite")
+
+        let actions = app.navigationBars.buttons["appDetail.actions"].firstMatch
+        XCTAssertTrue(actions.exists, "The actions menu is in the navigation bar")
+        XCTAssertTrue(actions.isHittable)
+        app.assertNoBottomToolbarOverTheTabBar()
+
+        actions.tap()
+        XCTAssertTrue(app.buttons["Archive"].waitForExistence(timeout: 10), "Archive is in the actions menu")
+    }
+}
+
+private extension XCUIApplication {
+
+    /// A freshly seeded fake store with the Google Play account, in English,
+    /// without the connection guide.
+    static func launchedOnFakeDataWithGooglePlay() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-StackFakeData", "YES",
+            "-StackFakeDataReset", "YES",
+            "-featureFlag.googlePlayAccounts", "YES",
+            "-featureFlag.googleSignIn", "NO",
+            "-featureFlag.accountConnectionGuide", "NO",
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US"
+        ]
+        app.launch()
+        return app
+    }
+
+    /// Home › Accounts › the account row labelled exactly `label`.
+    func openAccount(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row", file: file, line: line)
+        accounts.tap()
+        let row = buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(label)\" account", file: file, line: line)
+        row.tap()
+    }
+
+    /// No bottom toolbar on the screen, and the tab bar's buttons can be tapped.
+    func assertNoBottomToolbarOverTheTabBar(file: StaticString = #filePath, line: UInt = #line) {
+        let appsTab = tabBars.buttons["Apps"]
+        XCTAssertTrue(appsTab.waitForExistence(timeout: 10), "The tab bar stays visible", file: file, line: line)
+        XCTAssertTrue(appsTab.isHittable, "The Apps tab can be tapped", file: file, line: line)
+        XCTAssertTrue(tabBars.buttons["Settings"].isHittable, "The Settings tab can be tapped", file: file, line: line)
+        // A `.bottomBar` item isn't exposed as a toolbar on iOS 26: look for
+        // any button (outside the tab bar and the list rows, which scroll
+        // under it) drawn over the tab bar.
+        let tabBarFrame = tabBars.firstMatch.frame
+        guard let snapshot = try? self.snapshot() else {
+            return XCTFail("No accessibility snapshot", file: file, line: line)
+        }
+        let overlapping = Self.buttons(in: snapshot, overlapping: tabBarFrame)
+        XCTAssertTrue(overlapping.isEmpty, "Buttons drawn over the tab bar: \(overlapping)", file: file, line: line)
+    }
+
+    /// Labels of the buttons that overlap `frame`, skipping the tab bar
+    /// itself and list cells.
+    static func buttons(in element: XCUIElementSnapshot, overlapping frame: CGRect) -> [String] {
+        switch element.elementType {
+        case .tabBar, .cell:
+            return []
+        case .button where element.frame.intersects(frame) && !element.frame.isEmpty:
+            return [element.label]
+        default:
+            return element.children.flatMap { buttons(in: $0, overlapping: frame) }
+        }
+    }
+
+    /// The "Archived Apps" row, scrolled into view above the tab bar.
+    func revealArchivedAppsRow(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let row = buttons["appList.archivedApps"].firstMatch
+        let tabBar = tabBars.firstMatch
+        var swipes = 0
+        while !(row.exists && row.isHittable && row.frame.maxY <= tabBar.frame.minY) && swipes < 8 {
+            swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The Archived Apps row", file: file, line: line)
+        XCTAssertTrue(row.isHittable, "The Archived Apps row can be tapped", file: file, line: line)
+        XCTAssertLessThanOrEqual(row.frame.maxY, tabBar.frame.minY, "The row scrolls clear of the tab bar", file: file, line: line)
+        XCTAssertTrue(row.label.contains("Archived Apps"), file: file, line: line)
+        return row
+    }
+}

@@ -9,6 +9,9 @@ protocol SettingsAccountsViewModelProtocol: ObservableObject {
     var uiState: SettingsAccountsUiState { get set }
     func loadAccounts() async
     func clearSearch()
+    /// Expands or collapses a store section (tap on its header) and saves
+    /// it. Ignored while searching: every section is open then.
+    func setGroup(_ groupId: String, expanded: Bool)
     /// "Delete all accounts" confirmed: every visible account, with its data.
     func deleteAllAccounts() async
     /// A button of the no-accounts call to action (flag `appleIdSignIn` ON):
@@ -60,6 +63,7 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
+    private let collapseStore: AccountGroupCollapseStoring
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -68,6 +72,7 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
+        collapseStore: AccountGroupCollapseStoring = AccountGroupCollapseStore(),
         notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -76,6 +81,8 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         self.analytics = analytics
         self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        self.collapseStore = collapseStore
+        uiState.listing.collapsedGroupIds = collapseStore.collapsedGroupIds()
         uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
 
         // A sign-in expired or works again, a sync flagged/cleared agreements,
@@ -103,6 +110,11 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
 
     func clearSearch() {
         uiState.listing.query = ""
+    }
+
+    func setGroup(_ groupId: String, expanded: Bool) {
+        guard uiState.listing.setGroup(groupId, expanded: expanded) else { return }
+        collapseStore.saveCollapsedGroupIds(uiState.listing.collapsedGroupIds)
     }
 
     @discardableResult

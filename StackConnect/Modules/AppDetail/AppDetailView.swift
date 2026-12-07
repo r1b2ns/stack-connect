@@ -687,7 +687,9 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
                 .accessibilityLabel(String(localized: "Create Platform"))
             }
         }
-        ToolbarItemGroup(placement: .bottomBar) {
+        // Favorite and archive live in the navigation bar: a bottom toolbar
+        // would be drawn over the tab bar on iOS 26 (HIG).
+        ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
                 Task { await viewModel.toggleFavorite() }
             } label: {
@@ -697,16 +699,24 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
             .accessibilityLabel(viewModel.uiState.app.isFavorite
                 ? String(localized: "Unfavorite")
                 : String(localized: "Favorite"))
-            Spacer()
-            Button {
-                Task { await viewModel.toggleArchive() }
+            .accessibilityIdentifier("appDetail.favorite")
+
+            Menu {
+                Button {
+                    Task { await viewModel.toggleArchive() }
+                } label: {
+                    Label(
+                        viewModel.uiState.app.isArchived
+                            ? String(localized: "Unarchive")
+                            : String(localized: "Archive"),
+                        systemImage: viewModel.uiState.app.isArchived ? "archivebox.fill" : "archivebox"
+                    )
+                }
             } label: {
-                Image(systemName: viewModel.uiState.app.isArchived ? "archivebox.fill" : "archivebox")
-                    .foregroundStyle(viewModel.uiState.app.isArchived ? .orange : .secondary)
+                Image(systemName: "ellipsis.circle")
             }
-            .accessibilityLabel(viewModel.uiState.app.isArchived
-                ? String(localized: "Unarchive")
-                : String(localized: "Archive"))
+            .accessibilityLabel(String(localized: "Actions"))
+            .accessibilityIdentifier("appDetail.actions")
         }
     }
 }

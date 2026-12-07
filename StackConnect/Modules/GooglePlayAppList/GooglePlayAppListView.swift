@@ -68,6 +68,20 @@ private struct GooglePlayAppListEntry: View {
             }
         }
 
+        // Apps: "Add by package name" in the navigation bar, next to the
+        // gear (no bottom toolbar: it would sit over the tab bar on iOS 26).
+        if selectedTab == .apps && viewModel.uiState.canAddApps {
+            ToolbarItem(placement: .topBarTrailing) {
+                StackTrackedButton(.add, on: .googlePlayAppList) {
+                    viewModel.uiState.showAddApp = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(String(localized: "Add App"))
+                .accessibilityIdentifier("googlePlayAppList.addApp")
+            }
+        }
+
         // Apps: account-level actions (settings, rename, export, delete), as
         // on the App Store app list. Users: invite (prototype 16).
         ToolbarItem(placement: .topBarTrailing) {
@@ -120,7 +134,6 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             )
             .stackSearchFieldBehavior()
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .googlePlayAppList)
-            .toolbar { buildToolbar() }
             .task { await viewModel.load() }
             .refreshable { await viewModel.refresh() }
             .sheet(isPresented: $viewModel.uiState.showAddApp) {
@@ -167,7 +180,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.visibleApps.isEmpty {
             // No apps, or every app archived (still reachable from the
-            // bottom bar's "Archived").
+            // empty state's "Archived Apps").
             buildEmptyState()
                 .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.filteredApps.isEmpty {
@@ -204,13 +217,24 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                     viewModel.uiState.showAddApp = true
                 }
                 .buttonStyle(.borderedProminent)
+                buildArchivedAppsButton()
             }
         } else {
             ContentUnavailableView {
                 Label(String(localized: "No Apps"), systemImage: "ipod.and.applewatch")
             } description: {
                 Text("No apps found for this account.")
+            } actions: {
+                buildArchivedAppsButton()
             }
+        }
+    }
+
+    /// "Archived Apps" in the empty state: with every app archived it is
+    /// the only way to reach them.
+    private func buildArchivedAppsButton() -> some View {
+        StackArchivedAppsButton(screen: .googlePlayAppList) {
+            homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
         }
     }
 
@@ -251,6 +275,12 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 }
             } footer: {
                 buildReleaseStatusPausedFooter()
+            }
+
+            // Last, like Notes' "Recently Deleted" (was a bottom toolbar
+            // button, drawn over the tab bar on iOS 26).
+            StackArchivedAppsSection(screen: .googlePlayAppList) {
+                homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
             }
         }
     }
@@ -403,31 +433,6 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 Task { await viewModel.removeApp(app) }
             } label: {
                 Label(String(localized: "Remove"), systemImage: "trash")
-            }
-        }
-    }
-
-    // MARK: - Toolbar
-
-    @ToolbarContentBuilder
-    private func buildToolbar() -> some ToolbarContent {
-        // The title, the tab switch and the gear belong to the entry.
-        // "Add by package name" floats bottom-leading; Archived sits
-        // bottom-trailing, like the App Store list.
-        ToolbarItemGroup(placement: .bottomBar) {
-            if viewModel.uiState.canAddApps {
-                StackTrackedButton(.add, on: .googlePlayAppList) {
-                    viewModel.uiState.showAddApp = true
-                } label: {
-                    Label(String(localized: "Add App"), systemImage: "plus")
-                }
-                .accessibilityLabel(String(localized: "Add App"))
-            }
-            Spacer()
-            StackTrackedButton(.archivedApps, on: .googlePlayAppList) {
-                homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
-            } label: {
-                Label(String(localized: "Archived"), systemImage: "archivebox")
             }
         }
     }

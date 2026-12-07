@@ -98,6 +98,10 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
                 groups: listing.visibleGroups,
                 onAdd: { provider in
                     coordinator.presentWizard(.kind(.provider(provider)))
+                },
+                isExpanded: { listing.isExpanded($0) },
+                onSetExpanded: { group, expanded in
+                    viewModel.setGroup(group.id, expanded: expanded)
                 }
             ) { account in
                 buildRow(account)

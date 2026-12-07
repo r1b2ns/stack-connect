@@ -151,9 +151,11 @@ struct ScreenshotGridView: View {
                     }
                 }
             }
-            ToolbarItemGroup(placement: .bottomBar) {
+            // In the navigation bar, not a bottom toolbar: the grid is pushed
+            // inside the Apps tab, and a bottom toolbar is drawn over the
+            // tab bar on iOS 26 (HIG).
+            ToolbarItem(placement: .topBarTrailing) {
                 if viewModel.isSelectionMode && viewModel.selectedCount > 0 {
-                    Spacer()
                     StackTrackedButton(.delete, on: .screenshotGrid, role: .destructive) {
                         viewModel.showDeleteConfirmation = true
                     } label: {

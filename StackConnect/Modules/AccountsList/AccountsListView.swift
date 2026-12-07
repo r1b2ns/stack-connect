@@ -119,7 +119,13 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            StackAccountGroupsSections(groups: viewModel.uiState.visibleGroups) { account in
+            StackAccountGroupsSections(
+                groups: viewModel.uiState.visibleGroups,
+                isExpanded: { viewModel.uiState.isExpanded($0) },
+                onSetExpanded: { group, expanded in
+                    viewModel.setGroup(group.id, expanded: expanded)
+                }
+            ) { account in
                 buildRow(account)
             }
         }

@@ -10,6 +10,9 @@ protocol AccountsListViewModelProtocol: ObservableObject {
     func loadAccounts() async
     func deleteAccount(_ account: AccountModel) async
     func clearSearch()
+    /// Expands or collapses a store section (tap on its header) and saves
+    /// it. Ignored while searching: every section is open then.
+    func setGroup(_ groupId: String, expanded: Bool)
     /// The wizard entry that reconnects the account `accountId` (re-import
     /// deep link), or `nil` when it is gone, hidden or can't be reconnected.
     func reconnectEntry(forAccountId accountId: String) async -> AccountWizardEntry?
@@ -34,6 +37,7 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
+    private let collapseStore: AccountGroupCollapseStoring
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -42,6 +46,7 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
+        collapseStore: AccountGroupCollapseStoring = AccountGroupCollapseStore(),
         notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -50,6 +55,8 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         self.analytics = analytics
         self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        self.collapseStore = collapseStore
+        uiState.collapsedGroupIds = collapseStore.collapsedGroupIds()
 
         // A sign-in expired or works again, or a sync flagged/cleared
         // agreements; or the wizard added, imported or reconnected accounts.
@@ -76,6 +83,11 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
 
     func clearSearch() {
         uiState.query = ""
+    }
+
+    func setGroup(_ groupId: String, expanded: Bool) {
+        guard uiState.setGroup(groupId, expanded: expanded) else { return }
+        collapseStore.saveCollapsedGroupIds(uiState.collapsedGroupIds)
     }
 
     /// Removes the account with its apps, versions, reply templates and

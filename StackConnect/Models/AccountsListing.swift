@@ -122,6 +122,9 @@ struct AccountsListingState {
     /// Problems of the listed accounts (`AccountStatusResolving`), keyed by
     /// account id; accounts without one are absent (connected).
     var accountStatuses: [String: AccountStatus] = [:]
+    /// Store sections the person collapsed (`AccountProviderGroup.id`),
+    /// restored from `AccountGroupCollapseStoring`. All start expanded.
+    var collapsedGroupIds: Set<String> = []
 
     /// What the list renders: `groups` narrowed by `query`.
     var visibleGroups: [AccountProviderGroup] {
@@ -134,6 +137,24 @@ struct AccountsListingState {
 
     var isSearching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Whether the section of `group` shows its accounts. A search opens
+    /// every section, so results never hide inside a collapsed one.
+    func isExpanded(_ group: AccountProviderGroup) -> Bool {
+        isSearching || !collapsedGroupIds.contains(group.id)
+    }
+
+    /// Expands or collapses the section `groupId`. Ignored while searching
+    /// (every section is forced open). Returns whether anything changed, so
+    /// the caller saves only real changes.
+    @discardableResult
+    mutating func setGroup(_ groupId: String, expanded: Bool) -> Bool {
+        guard !isSearching else { return false }
+        if expanded {
+            return collapsedGroupIds.remove(groupId) != nil
+        }
+        return collapsedGroupIds.insert(groupId).inserted
     }
 
     /// A search found nothing (there are accounts).
