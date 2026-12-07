@@ -238,26 +238,14 @@ final class FirebaseAppListViewModel: FirebaseAppListViewModelProtocol {
                 return
             }
 
-            // Load all three platforms in parallel
-            async let androidResult = fetchAndroidApps(provider: provider)
-            async let iosResult = fetchIosApps(provider: provider)
-            async let webResult = fetchWebApps(provider: provider)
-
-            let android = try await androidResult
-            let ios = try await iosResult
-            let web = try await webResult
-
-            var allApps: [FirebaseAppModel] = []
-            allApps.append(contentsOf: android)
-            allApps.append(contentsOf: ios)
-            allApps.append(contentsOf: web)
-
-            uiState.apps = allApps.sorted { a, b in
-                if a.platform.sortOrder != b.platform.sortOrder {
-                    return a.platform.sortOrder < b.platform.sortOrder
-                }
-                return a.displayName.localizedCaseInsensitiveCompare(b.displayName) == .orderedAscending
-            }
+            // All three platforms in parallel. One platform failing still
+            // shows the others, except when the Google sign-in expired or the
+            // API is disabled on StackConnect's side (sign-in accounts):
+            // every request fails then.
+            let result = await FirebaseProjectAppsService.fetchApps(provider: provider, projectId: uiState.project.projectId)
+            if let fatal = result.failures.first(where: failsEveryCall) { throw fatal }
+            let allApps = result.apps
+            uiState.apps = allApps
 
             Log.print.info("[Firebase] Loaded \(allApps.count) apps for project \(self.uiState.project.projectId)")
             await firstAppsLoaded.recordAppsLoaded(count: allApps.count, provider: .firebase, on: .firebaseAppList)
@@ -468,79 +456,10 @@ final class FirebaseAppListViewModel: FirebaseAppListViewModelProtocol {
 
     // MARK: - Private
 
-    private func fetchAndroidApps(provider: APIProviderFirebase) async throws -> [FirebaseAppModel] {
-        do {
-            let response = try await provider.request(
-                FirebaseAPI.v1beta1.projects.id(uiState.project.projectId).androidApps.get(pageSize: 100)
-            )
-            return (response.apps ?? []).map { app in
-                FirebaseAppModel(
-                    id: app.appId ?? app.id,
-                    displayName: app.displayName ?? app.packageName ?? "–",
-                    appId: app.appId ?? "–",
-                    platform: .android,
-                    packageName: app.packageName,
-                    state: app.state?.rawValue
-                )
-            }
-        } catch {
-            Log.print.error("[Firebase] Fetch Android apps failed: \(error.localizedDescription)")
-            // One platform failing still shows the others, except when the
-            // Google sign-in expired or the API is disabled on StackConnect's
-            // side (sign-in accounts): every request fails then.
-            if googleAccess.requiresSignIn(error) || GoogleAccessRecovery.isServiceDisabled(error) && googleAccess.loginId != nil { throw error }
-            return []
-        }
-    }
-
-    private func fetchIosApps(provider: APIProviderFirebase) async throws -> [FirebaseAppModel] {
-        do {
-            let response = try await provider.request(
-                FirebaseAPI.v1beta1.projects.id(uiState.project.projectId).iosApps.get(pageSize: 100)
-            )
-            return (response.apps ?? []).map { app in
-                FirebaseAppModel(
-                    id: app.appId ?? app.id,
-                    displayName: app.displayName ?? app.bundleId ?? "–",
-                    appId: app.appId ?? "–",
-                    platform: .ios,
-                    bundleId: app.bundleId,
-                    state: app.state?.rawValue
-                )
-            }
-        } catch {
-            Log.print.error("[Firebase] Fetch iOS apps failed: \(error.localizedDescription)")
-            // One platform failing still shows the others, except when the
-            // Google sign-in expired or the API is disabled on StackConnect's
-            // side (sign-in accounts): every request fails then.
-            if googleAccess.requiresSignIn(error) || GoogleAccessRecovery.isServiceDisabled(error) && googleAccess.loginId != nil { throw error }
-            return []
-        }
-    }
-
-    private func fetchWebApps(provider: APIProviderFirebase) async throws -> [FirebaseAppModel] {
-        do {
-            let response = try await provider.request(
-                FirebaseAPI.v1beta1.projects.id(uiState.project.projectId).webApps.get(pageSize: 100)
-            )
-            return (response.apps ?? []).map { app in
-                FirebaseAppModel(
-                    id: app.appId ?? app.id,
-                    displayName: app.displayName ?? "–",
-                    appId: app.appId ?? "–",
-                    platform: .web,
-                    appUrls: app.appUrls,
-                    state: app.state?.rawValue
-                )
-            }
-        } catch {
-            Log.print.error("[Firebase] Fetch Web apps failed: \(error.localizedDescription)")
-            // One platform failing still shows the others, except when the
-            // Google sign-in expired or the API is disabled on StackConnect's
-            // side (sign-in accounts): every request fails then.
-            if googleAccess.requiresSignIn(error) || GoogleAccessRecovery.isServiceDisabled(error) && googleAccess.loginId != nil { throw error }
-            return []
-        }
+    /// A failure that every platform request will share (expired sign-in,
+    /// API disabled for a sign-in account): the load fails as a whole.
+    private func failsEveryCall(_ error: Error) -> Bool {
+        googleAccess.requiresSignIn(error) || GoogleAccessRecovery.isServiceDisabled(error) && googleAccess.loginId != nil
     }
 
     private func createProvider() -> APIProviderFirebase? {

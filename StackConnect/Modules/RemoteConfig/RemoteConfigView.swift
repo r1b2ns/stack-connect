@@ -120,8 +120,10 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
             NavigationLink {
                 RemoteConfigConditionsView(
                     conditions: $viewModel.uiState.conditions,
-                    onAdd: { viewModel.addCondition($0) },
-                    onUpdate: { viewModel.updateCondition(at: $0, with: $1) },
+                    toastMessage: $viewModel.uiState.toastMessage,
+                    onCreate: { await viewModel.createCondition($0) },
+                    onSaveEdit: { await viewModel.saveConditionEdit(originalName: $0, condition: $1) },
+                    fetchApps: { try await viewModel.loadProjectApps() },
                     onDelete: { viewModel.deleteCondition(at: $0) },
                     onMove: { viewModel.moveCondition(from: $0, to: $1) },
                     onDuplicate: { viewModel.duplicateCondition($0) }
@@ -314,15 +316,19 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
 struct RemoteConfigConditionsView: View {
 
     @Binding var conditions: [RemoteConfigCondition]
+    @Binding var toastMessage: ToastMessage?
 
-    let onAdd: (RemoteConfigCondition) -> Void
-    let onUpdate: (Int, RemoteConfigCondition) -> Void
+    /// Publishes a new condition right away (rule builder), `true` once saved.
+    let onCreate: (RemoteConfigCondition) async -> Bool
+    /// Publishes the edit of the condition named by the first argument right away.
+    let onSaveEdit: (String, RemoteConfigCondition) async -> Bool
+    /// The project's apps, for the "App" rule.
+    let fetchApps: () async throws -> [FirebaseAppModel]
     let onDelete: (Int) -> Void
     let onMove: (IndexSet, Int) -> Void
     let onDuplicate: (RemoteConfigCondition) -> Void
 
-    @State private var showAddCondition = false
-    @State private var editingConditionIndex: Int? = nil
+    @State private var editorSheet: RemoteConfigConditionEditorSheet?
 
     var body: some View {
         List {
@@ -348,8 +354,7 @@ struct RemoteConfigConditionsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 StackTrackedButton(.add, on: .remoteConfigConditions) {
-                    editingConditionIndex = nil
-                    showAddCondition = true
+                    editorSheet = .create
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -359,22 +364,20 @@ struct RemoteConfigConditionsView: View {
                 EditButton()
             }
         }
-        .sheet(isPresented: $showAddCondition) {
-            RemoteConfigAddConditionSheet(
-                editingCondition: editingConditionIndex.flatMap { conditions[safe: $0] },
+        .toast(message: $toastMessage)
+        .sheet(item: $editorSheet) { sheet in
+            RemoteConfigConditionEditorViewFactory.build(
+                existingNames: Set(conditions.map(\.name)),
+                editing: sheet.condition,
+                toastMessage: $toastMessage,
+                fetchApps: fetchApps,
                 onSave: { condition in
-                    if let idx = editingConditionIndex {
-                        onUpdate(idx, condition)
-                    } else {
-                        onAdd(condition)
+                    if let original = sheet.condition {
+                        return await onSaveEdit(original.name, condition)
                     }
-                    editingConditionIndex = nil
-                    showAddCondition = false
+                    return await onCreate(condition)
                 },
-                onCancel: {
-                    editingConditionIndex = nil
-                    showAddCondition = false
-                }
+                onClose: { editorSheet = nil }
             )
         }
     }
@@ -409,14 +412,12 @@ struct RemoteConfigConditionsView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            editingConditionIndex = index
-            showAddCondition = true
+            editorSheet = .edit(condition)
         }
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             StackTrackedButton(.edit, on: .remoteConfigConditions) {
-                editingConditionIndex = index
-                showAddCondition = true
+                editorSheet = .edit(condition)
             } label: {
                 Label(String(localized: "Edit"), systemImage: "pencil")
             }
@@ -779,105 +780,23 @@ struct RemoteConfigCreateParameterSheet: View {
     }
 }
 
-// MARK: - Add / Edit Condition Sheet
+// MARK: - Condition editor sheet
 
-struct RemoteConfigAddConditionSheet: View {
+/// What the conditions screen's builder sheet edits.
+enum RemoteConfigConditionEditorSheet: Identifiable {
+    case create
+    case edit(RemoteConfigCondition)
 
-    let editingCondition: RemoteConfigCondition?
-    let onSave: (RemoteConfigCondition) -> Void
-    let onCancel: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var name: String
-    @State private var expression: String
-    @State private var tagColor: RemoteConfigCondition.TagColor
-    @State private var condDescription: String
-
-    init(
-        editingCondition: RemoteConfigCondition? = nil,
-        onSave: @escaping (RemoteConfigCondition) -> Void,
-        onCancel: @escaping () -> Void
-    ) {
-        self.editingCondition = editingCondition
-        self.onSave = onSave
-        self.onCancel = onCancel
-        _name = State(initialValue: editingCondition?.name ?? "")
-        _expression = State(initialValue: editingCondition?.expression ?? "")
-        _tagColor = State(initialValue: editingCondition?.tagColor ?? .blue)
-        _condDescription = State(initialValue: editingCondition?.description ?? "")
+    var id: String {
+        switch self {
+        case .create: return "create"
+        case .edit(let condition): return "edit." + condition.name
+        }
     }
 
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    LabeledContent(String(localized: "Name")) {
-                        TextField(String(localized: "condition_name"), text: $name)
-                            .multilineTextAlignment(.trailing)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                    }
-
-                    LabeledContent(String(localized: "Expression")) {
-                        TextField("device.os == 'ios'", text: $expression)
-                            .multilineTextAlignment(.trailing)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .font(.system(.caption, design: .monospaced))
-                    }
-
-                    LabeledContent(String(localized: "Description")) {
-                        TextField(String(localized: "Optional"), text: $condDescription)
-                            .multilineTextAlignment(.trailing)
-                    }
-                } header: {
-                    Text("Condition")
-                }
-
-                Section {
-                    Picker(String(localized: "Color"), selection: $tagColor) {
-                        ForEach(RemoteConfigCondition.TagColor.allCases.filter { $0 != .unspecified }, id: \.self) { color in
-                            HStack {
-                                Circle()
-                                    .fill(color.swiftUIColor)
-                                    .frame(width: 12, height: 12)
-                                Text(color.displayName)
-                            }
-                            .tag(color)
-                        }
-                    }
-                } header: {
-                    Text("Display")
-                }
-            }
-            .navigationTitle(editingCondition == nil ? String(localized: "New Condition") : String(localized: "Edit Condition"))
-            .trackScreen(.remoteConfigAddCondition)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .remoteConfigAddCondition) {
-                        dismiss()
-                        onCancel()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    StackTrackedButton(
-                        editingCondition == nil ? String(localized: "Add") : String(localized: "Save"),
-                        button: editingCondition == nil ? .add : .save,
-                        on: .remoteConfigAddCondition
-                    ) {
-                        let condition = RemoteConfigCondition(
-                            name: name.trimmingCharacters(in: .whitespaces),
-                            expression: expression.isEmpty ? nil : expression,
-                            tagColor: tagColor,
-                            description: condDescription.isEmpty ? nil : condDescription
-                        )
-                        onSave(condition)
-                    }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        }
+    var condition: RemoteConfigCondition? {
+        if case .edit(let condition) = self { return condition }
+        return nil
     }
 }
 
@@ -938,18 +857,18 @@ extension RemoteConfigCondition.TagColor {
 
     var displayName: String {
         switch self {
-        case .unspecified: return "Default"
-        case .blue: return "Blue"
-        case .brown: return "Brown"
-        case .cyan: return "Cyan"
-        case .deepOrange: return "Deep Orange"
-        case .green: return "Green"
-        case .indigo: return "Indigo"
-        case .lime: return "Lime"
-        case .orange: return "Orange"
-        case .pink: return "Pink"
-        case .purple: return "Purple"
-        case .teal: return "Teal"
+        case .unspecified: return String(localized: "Default")
+        case .blue: return String(localized: "Blue")
+        case .brown: return String(localized: "Brown")
+        case .cyan: return String(localized: "Cyan")
+        case .deepOrange: return String(localized: "Deep Orange")
+        case .green: return String(localized: "Green")
+        case .indigo: return String(localized: "Indigo")
+        case .lime: return String(localized: "Lime")
+        case .orange: return String(localized: "Orange")
+        case .pink: return String(localized: "Pink")
+        case .purple: return String(localized: "Purple")
+        case .teal: return String(localized: "Teal")
         }
     }
 }

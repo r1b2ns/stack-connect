@@ -179,6 +179,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case remoteConfig = "remote_config"
     case remoteConfigConditions = "remote_config_conditions"
     case remoteConfigAddCondition = "remote_config_add_condition"
+    case remoteConfigEditCondition = "remote_config_edit_condition"
     case remoteConfigCreateParameter = "remote_config_create_parameter"
     case remoteConfigParameterDetail = "remote_config_parameter_detail"
     case messaging = "messaging"

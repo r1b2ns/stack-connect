@@ -321,6 +321,30 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
     }
 
+    /// The Remote Config rule builder: its new button and action are stable
+    /// snake_case values that fit Firebase's limits, and the action carries
+    /// the condition count only.
+    func testRemoteConfigConditionBuilderIsTrackable() throws {
+        let raws = [AnalyticsButton.addRule.rawValue, AnalyticsAction.createRemoteConfigCondition.rawValue,
+                    AnalyticsAction.updateRemoteConfigCondition.rawValue,
+                    AnalyticsScreen.remoteConfigAddCondition.rawValue, AnalyticsScreen.remoteConfigEditCondition.rawValue]
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertTrue(AnalyticsButton.allCases.contains(.addRule))
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
+        XCTAssertEqual(Set(AnalyticsAction.allCases.map(\.rawValue)).count, AnalyticsAction.allCases.count)
+
+        let event = AnalyticsEvent.action(.createRemoteConfigCondition, on: .remoteConfigAddCondition, result: .success, parameters: [
+            AnalyticsParameterKey.conditionCount: .int(2)
+        ])
+        let payload = try XCTUnwrap(FirebaseAnalyticsPayload.make(from: event))
+
+        XCTAssertEqual(payload.parameters["action_name"] as? String, "create_remote_config_condition")
+        XCTAssertEqual(Set(payload.parameters.keys), ["action_name", "screen_name", "result", "condition_count"])
+    }
+
     /// Each row of the Growth project menu reports its own tap.
     func testEveryGrowthMenuSectionHasItsOwnTap() {
         let buttons = GrowthMenuSection.allCases.map(\.analyticsButton)

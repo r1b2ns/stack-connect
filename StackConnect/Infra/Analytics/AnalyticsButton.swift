@@ -37,6 +37,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case shareError = "share_error"
     /// Skips the rest of a paged guide (the connection guide).
     case skip = "skip"
+    /// Adds a rule ("and") to a condition being built (Remote Config).
+    case addRule = "add_rule"
 
     // MARK: Home
     case customizeWidgets = "customize_widgets"

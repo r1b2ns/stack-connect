@@ -60,6 +60,94 @@ enum RemoteConfigTemplateService {
         return (saved, Self.etag(from: headers))
     }
 
+    /// Why `appendCondition` refused to publish.
+    enum AppendConditionError: Error, Equatable {
+        /// The template already has a condition with that name.
+        case duplicateName
+        /// The template was read without an ETag: publishing with
+        /// `If-Match: *` could overwrite a concurrent change.
+        case missingETag
+        /// The condition being edited is no longer in the template.
+        case conditionNotFound
+    }
+
+    /// Adds `condition` to the latest published template: `GET` the template
+    /// and its ETag, append the condition (last, lowest priority), then `PUT`
+    /// with `If-Match` that ETag. Everything else of the template is sent
+    /// back as read.
+    /// - Throws: `AppendConditionError`, or the request error (`isConflict`
+    ///   when the template changed between the two calls).
+    /// - Returns: the template as stored, and its new ETag.
+    static func appendCondition(
+        _ condition: RemoteConfigCondition,
+        provider: APIProviderFirebase,
+        projectId: String
+    ) async throws -> (template: RemoteConfigTemplate, etag: String) {
+        let (latest, etag) = try await fetchRevision(provider: provider, projectId: projectId)
+        guard let etag else { throw AppendConditionError.missingETag }
+        let conditions = latest.conditions ?? []
+        guard !conditions.contains(where: { $0.name == condition.name }) else {
+            throw AppendConditionError.duplicateName
+        }
+        let updated = RemoteConfigTemplate(
+            conditions: conditions + [condition],
+            parameters: latest.parameters,
+            parameterGroups: latest.parameterGroups
+        )
+        return try await publish(updated, etag: etag, provider: provider, projectId: projectId)
+    }
+
+    /// Replaces the condition named `originalName` in the latest published
+    /// template, at the same position: `GET` the template and its ETag,
+    /// replace, then `PUT` with `If-Match` that ETag. A rename also renames
+    /// the key of every parameter's conditional value (top-level and grouped
+    /// parameters), so no parameter points to a missing condition.
+    /// - Throws: `AppendConditionError` (`.conditionNotFound` when the
+    ///   condition was deleted meanwhile, `.duplicateName` when the new name is
+    ///   used by another condition), or the request error.
+    static func replaceCondition(
+        named originalName: String,
+        with condition: RemoteConfigCondition,
+        provider: APIProviderFirebase,
+        projectId: String
+    ) async throws -> (template: RemoteConfigTemplate, etag: String) {
+        let (latest, etag) = try await fetchRevision(provider: provider, projectId: projectId)
+        guard let etag else { throw AppendConditionError.missingETag }
+        var conditions = latest.conditions ?? []
+        guard let index = conditions.firstIndex(where: { $0.name == originalName }) else {
+            throw AppendConditionError.conditionNotFound
+        }
+        if condition.name != originalName, conditions.contains(where: { $0.name == condition.name }) {
+            throw AppendConditionError.duplicateName
+        }
+        conditions[index] = condition
+
+        var parameters = latest.parameters
+        var groups = latest.parameterGroups
+        if condition.name != originalName {
+            parameters = parameters?.mapValues { renamingCondition(originalName, to: condition.name, in: $0) }
+            groups = groups?.mapValues { group in
+                RemoteConfigParameterGroup(
+                    description: group.description,
+                    parameters: group.parameters?.mapValues { renamingCondition(originalName, to: condition.name, in: $0) }
+                )
+            }
+        }
+        let updated = RemoteConfigTemplate(conditions: conditions, parameters: parameters, parameterGroups: groups)
+        return try await publish(updated, etag: etag, provider: provider, projectId: projectId)
+    }
+
+    /// `parameter` with its conditional value for `oldName` moved to `newName`.
+    static func renamingCondition(_ oldName: String, to newName: String, in parameter: RemoteConfigParameter) -> RemoteConfigParameter {
+        guard oldName != newName, var values = parameter.conditionalValues, let value = values.removeValue(forKey: oldName) else {
+            return parameter
+        }
+        values[newName] = value
+        var renamed = parameter
+        renamed.conditionalValues = values
+        return renamed
+    }
+
     /// The `ETag` response header, `"*"` when absent (the Remote Config
     /// screen's historic behaviour, kept as is).
     static func etag(from headers: [AnyHashable: Any]) -> String {

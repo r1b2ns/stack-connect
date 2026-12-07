@@ -162,16 +162,39 @@ struct StackBigButtonStyle: ButtonStyle {
     var kind: Kind = .filled
 
     func makeBody(configuration: Configuration) -> some View {
+        StackBigButtonBody(configuration: configuration, kind: kind)
+    }
+}
+
+/// The body of `StackBigButtonStyle`: a view, to read `isEnabled` (a
+/// disabled filled button turns gray).
+private struct StackBigButtonBody: View {
+
+    let configuration: ButtonStyleConfiguration
+    let kind: StackBigButtonStyle.Kind
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         configuration.label
             .font(.body.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(kind == .filled ? Color.white : Color.accentColor)
-            .background(
-                kind == .filled ? Color.accentColor : Color(.secondarySystemGroupedBackground),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
+            .foregroundStyle(foreground)
+            .background(background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var foreground: Color {
+        guard isEnabled else { return Color(.secondaryLabel) }
+        return kind == .filled ? .white : .accentColor
+    }
+
+    private var background: Color {
+        switch kind {
+        case .filled: return isEnabled ? .accentColor : Color(.systemGray5)
+        case .plain: return Color(.secondarySystemGroupedBackground)
+        }
     }
 }
 

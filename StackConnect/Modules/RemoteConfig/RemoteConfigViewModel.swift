@@ -14,6 +14,15 @@ protocol RemoteConfigViewModelProtocol: ObservableObject {
     func updateParameter(_ name: String, parameter: RemoteConfigParameter)
     func deleteParameter(_ name: String)
     func addCondition(_ condition: RemoteConfigCondition)
+    /// Publishes `condition` right away on top of the latest template (the
+    /// rule builder's "Create condition"), keeping the unpublished parameter
+    /// edits. `true` once saved.
+    func createCondition(_ condition: RemoteConfigCondition) async -> Bool
+    /// Publishes the edit of the condition named `originalName` right away
+    /// (same position; a rename follows in the parameters). `true` once saved.
+    func saveConditionEdit(originalName: String, condition: RemoteConfigCondition) async -> Bool
+    /// The project's iOS, Android and web apps, for the "App" rule picker.
+    func loadProjectApps() async throws -> [FirebaseAppModel]
     func updateCondition(at index: Int, with condition: RemoteConfigCondition)
     func deleteCondition(at index: Int)
     func moveCondition(from source: IndexSet, to destination: Int)
@@ -21,6 +30,11 @@ protocol RemoteConfigViewModelProtocol: ObservableObject {
     /// The primary action of `uiState.googleAccessPrompt` ("Grant access" or
     /// "Sign in again"), then a reload once resolved.
     func resolveGoogleAccess() async
+}
+
+/// Why the project's apps couldn't be read for the condition editor.
+enum RemoteConfigProjectAppsError: Error {
+    case noCredentials
 }
 
 // MARK: - Parameter Model
@@ -254,6 +268,112 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     func addCondition(_ condition: RemoteConfigCondition) {
         guard !uiState.conditions.contains(where: { $0.name == condition.name }) else { return }
         uiState.conditions.append(condition)
+    }
+
+    func createCondition(_ condition: RemoteConfigCondition) async -> Bool {
+        await publishCondition(condition, replacing: nil)
+    }
+
+    func saveConditionEdit(originalName: String, condition: RemoteConfigCondition) async -> Bool {
+        await publishCondition(condition, replacing: originalName)
+    }
+
+    func loadProjectApps() async throws -> [FirebaseAppModel] {
+        guard let provider = createProvider() else {
+            throw RemoteConfigProjectAppsError.noCredentials
+        }
+        let result = await FirebaseProjectAppsService.fetchApps(provider: provider, projectId: uiState.project.projectId)
+        // Only a total failure is an error: the picker still lists the
+        // platforms that answered.
+        if result.allFailed, let error = result.failures.first { throw error }
+        Log.print.info("[RemoteConfig] Loaded \(result.apps.count) project apps for the condition editor")
+        return result.apps
+    }
+
+    /// Publishes a new condition (`originalName == nil`) or an edited one
+    /// right away, keeping the unpublished parameter edits.
+    private func publishCondition(_ condition: RemoteConfigCondition, replacing originalName: String?) async -> Bool {
+        guard !uiState.isSaving else { return false }
+        let action: AnalyticsAction = originalName == nil ? .createRemoteConfigCondition : .updateRemoteConfigCondition
+        let screen: AnalyticsScreen = originalName == nil ? .remoteConfigAddCondition : .remoteConfigEditCondition
+        // Only the shape of the template (counts) — never condition names or expressions.
+        func track(_ result: AnalyticsResult) {
+            analytics.track(.action(action, on: screen, result: result, parameters: [
+                AnalyticsParameterKey.conditionCount: .int(uiState.conditions.count)
+            ]))
+        }
+        let failureIcon = "exclamationmark.triangle.fill"
+        let failureMessage = originalName == nil
+            ? String(localized: "Failed to create condition")
+            : String(localized: "Failed to save condition")
+        let isNameTaken = uiState.conditions.contains { $0.name == condition.name && $0.name != originalName }
+        guard !isNameTaken else {
+            uiState.toastMessage = ToastMessage(String(localized: "A condition with this name already exists"), icon: failureIcon)
+            track(.failure)
+            return false
+        }
+        guard let provider = createProvider() else {
+            uiState.toastMessage = ToastMessage(String(localized: "No credentials found for this account."), icon: failureIcon)
+            track(.failure)
+            return false
+        }
+        uiState.isSaving = true
+        defer { uiState.isSaving = false }
+
+        do {
+            let projectId = uiState.project.projectId
+            let (saved, etag): (RemoteConfigTemplate, String)
+            if let originalName {
+                (saved, etag) = try await RemoteConfigTemplateService.replaceCondition(
+                    named: originalName, with: condition, provider: provider, projectId: projectId
+                )
+            } else {
+                (saved, etag) = try await RemoteConfigTemplateService.appendCondition(condition, provider: provider, projectId: projectId)
+            }
+            // The parameters keep the user's unpublished edits: only the
+            // template's revision and conditions follow the published one,
+            // plus a rename of the edited condition.
+            currentTemplate = saved
+            uiState.etag = etag
+            uiState.version = saved.version
+            uiState.conditions = saved.conditions ?? []
+            if let originalName, originalName != condition.name {
+                uiState.parameters = uiState.parameters.map { item in
+                    var item = item
+                    item.parameter = RemoteConfigTemplateService.renamingCondition(originalName, to: condition.name, in: item.parameter)
+                    return item
+                }
+            }
+            uiState.toastMessage = ToastMessage(
+                originalName == nil ? String(localized: "Condition created") : String(localized: "Condition saved"),
+                icon: "checkmark.circle.fill"
+            )
+            Log.print.info("[RemoteConfig] Condition published for \(projectId) (\(self.uiState.conditions.count) conditions, edit: \(originalName != nil))")
+            track(.success)
+            return true
+        } catch {
+            track(.failure)
+            switch error as? RemoteConfigTemplateService.AppendConditionError {
+            case .duplicateName:
+                uiState.toastMessage = ToastMessage(String(localized: "A condition with this name already exists"), icon: failureIcon)
+            case .conditionNotFound:
+                uiState.toastMessage = ToastMessage(String(localized: "This condition was deleted on Firebase. Refresh and try again."), icon: failureIcon)
+            case .missingETag, nil:
+                if RemoteConfigTemplateService.isConflict(error) {
+                    uiState.toastMessage = ToastMessage(String(localized: "Remote Config changed meanwhile. Try again."), icon: failureIcon)
+                } else {
+                    uiState.toastMessage = ToastMessage(failureMessage, icon: failureIcon)
+                    if let prompt = googleAccess.prompt(for: error, feature: .remoteConfig) {
+                        // Like a failed publish: resolving it must not reload
+                        // (that would drop the unpublished parameter edits).
+                        isPromptFromPublish = true
+                        uiState.googleAccessPrompt = prompt
+                    }
+                }
+            }
+            Log.print.error("[RemoteConfig] Publish condition failed: \(error.localizedDescription)")
+            return false
+        }
     }
 
     func updateCondition(at index: Int, with condition: RemoteConfigCondition) {

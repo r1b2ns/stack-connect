@@ -256,6 +256,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case deleteFirebaseApp = "delete_firebase_app"
     case updateNickname = "update_nickname"
     case publishRemoteConfig = "publish_remote_config"
+    /// A condition built with the rule builder was published right away,
+    /// with the template's condition count only.
+    case createRemoteConfigCondition = "create_remote_config_condition"
+    /// An existing condition edited in the rule builder was published right
+    /// away, with the template's condition count only.
+    case updateRemoteConfigCondition = "update_remote_config_condition"
     /// Growth flags / audiences published (flag `accountCategories`), with
     /// the counts of the document and the service (`kind`).
     case publishGrowthFlags = "publish_growth_flags"
