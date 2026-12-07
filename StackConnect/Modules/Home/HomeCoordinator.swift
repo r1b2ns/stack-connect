@@ -263,6 +263,22 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.analyticsDashboard(project: project, account: account))
     }
 
+    /// A Firebase Analytics Home widget: its project's Analytics dashboard,
+    /// once the account is read from storage (nothing when it's gone).
+    @MainActor
+    func openAnalyticsDashboard(_ target: HomeWidgetFirebaseTarget, storage: PersistentStorable? = SwiftDataStorable.shared) {
+        Task { @MainActor in
+            guard var account = try? await storage?.fetch(AccountModel.self, id: target.accountId),
+                  account.providerType == .firebase else {
+                Log.print.notice("[Home] Firebase widget references unknown account \(target.accountId, privacy: .public)")
+                return
+            }
+            account.fillMissingRules()
+            let project = FirebaseProjectModel(id: target.projectId, displayName: target.displayName, projectId: target.projectId)
+            navigateToAnalyticsDashboard(project: project, account: account)
+        }
+    }
+
     func navigateToMessaging(project: FirebaseProjectModel, account: AccountModel) {
         push(HomeRoute.messaging(project: project, account: account))
     }

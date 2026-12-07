@@ -101,7 +101,7 @@ struct HomeDeepLinkHandler {
             } else {
                 navigator.showHome()
             }
-        case .testFlight, .remoteConfig, .certificates:
+        case .testFlight, .remoteConfig, .certificates, .analyticsDashboard:
             Task { await openLanding(for: link) }
         case .app, .review:
             Task { await open(link) }
@@ -111,7 +111,7 @@ struct HomeDeepLinkHandler {
     }
 
     /// Resolves an entry-point link (`testflight`, `remote-config`,
-    /// `certificates`) and opens its landing. Without storage, the Home.
+    /// `certificates`, `analytics`) and opens its landing. Without storage, the Home.
     func openLanding(for link: DeepLink) async {
         guard let storage,
               let landing = await DeepLinkResolver(storage: storage).landing(for: link)
@@ -140,6 +140,11 @@ struct HomeDeepLinkHandler {
         case let .remoteConfig(project, account):
             navigator.showAccount(account, section: .apps, routes: [
                 .remoteConfig(project: project, account: account)
+            ])
+        case let .analyticsDashboard(project, account):
+            // As reached by hand: the project list › the Analytics dashboard.
+            navigator.showAccount(account, section: .apps, routes: [
+                .analyticsDashboard(project: project, account: account)
             ])
         }
     }

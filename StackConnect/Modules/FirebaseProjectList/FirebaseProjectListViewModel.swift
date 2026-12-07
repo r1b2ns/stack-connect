@@ -75,6 +75,9 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
     /// Where `reconnectDidFinish` re-reads the account; `nil` ⇒
     /// `SwiftDataStorable.shared`, resolved on first use.
     private let storageOverride: PersistentStorable?
+    /// Receives each loaded project list (the projects the Firebase Analytics
+    /// widgets can pin); `nil` ⇒ the app's snapshot, resolved on first use.
+    private let widgetRecorderOverride: FirebaseAnalyticsWidgetRecording?
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -84,9 +87,11 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
         googleAuth: (any GoogleAuthServicing)? = nil,
         statusProvider: AccountStatusProviding? = nil,
         storage: PersistentStorable? = nil,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        widgetRecorder: FirebaseAnalyticsWidgetRecording? = nil
     ) {
         self.storageOverride = storage
+        self.widgetRecorderOverride = widgetRecorder
         self.uiState = FirebaseProjectListUiState(account: account)
         self.keychain = keychain
         self.analytics = analytics
@@ -194,6 +199,7 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
 
             uiState.projects = allProjects.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
             Log.print.info("[Firebase] Loaded \(allProjects.count) projects")
+            await widgetRecorder.recordProjects(uiState.projects, account: uiState.account)
         } catch {
             if let prompt = googleAccess.prompt(for: error) {
                 uiState.googleAccessPrompt = prompt
@@ -210,6 +216,9 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
     }
 
     // MARK: - Private
+
+    private lazy var widgetRecorder: FirebaseAnalyticsWidgetRecording = widgetRecorderOverride
+        ?? FirebaseAnalyticsWidgetRefresher(storage: storageOverride, keychain: keychain, googleAuth: googleAuth)
 
     private func createProvider() -> APIProviderFirebase? {
         guard let credentials: FirebaseCredentials = keychain.object(forKey: "credentials.\(uiState.account.id)") else { return nil }

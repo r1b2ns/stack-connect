@@ -346,6 +346,10 @@ targets:
     settings:
       base:
         BUNDLE_LOADER: "$(TEST_HOST)"
+        # The widget's App Intents (StackConnectWidget/Data) compile into the
+        # tests: no App Shortcuts there, so skip their phrase training (it
+        # can't read a test bundle's Info.plist).
+        APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING: NO
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: "$(PRODUCT_BUNDLE_IDENTIFIER_TESTS)"

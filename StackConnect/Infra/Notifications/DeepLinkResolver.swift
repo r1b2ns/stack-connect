@@ -32,6 +32,9 @@ enum DeepLinkLanding: Equatable {
     /// One Firebase account scoped to one project (known offline, from
     /// `appsBundles`): that project's Remote Config, over the project list.
     case remoteConfig(FirebaseProjectModel, account: AccountModel)
+    /// A Firebase project's Analytics dashboard (Firebase Analytics widgets),
+    /// over the account's project list.
+    case analyticsDashboard(FirebaseProjectModel, account: AccountModel)
 }
 
 /// Resolves the `app` and `review` deep links of widgets and local
@@ -42,6 +45,9 @@ struct DeepLinkResolver {
     /// Every stored account resolves, whatever the feature flags say: they
     /// only gate adding new accounts.
     let storage: PersistentStorable
+    /// Names the project of an `analyticsDashboard` link (the widgets'
+    /// snapshot); the project id stands in for a project it doesn't know.
+    var widgetSnapshot: () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
 
     func resolve(_ link: DeepLink) async -> DeepLinkDestination? {
         switch link {
@@ -49,7 +55,7 @@ struct DeepLinkResolver {
             return await resolveApp(accountId: accountId, appId: appId)
         case let .review(accountId, appId, reviewId):
             return await resolveReview(accountId: accountId, appId: appId, reviewId: reviewId)
-        case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .reimport:
+        case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .reimport, .analyticsDashboard:
             return nil
         }
     }
@@ -63,6 +69,8 @@ struct DeepLinkResolver {
             return await remoteConfigLanding()
         case .certificates:
             return await certificatesLanding()
+        case let .analyticsDashboard(accountId, projectId):
+            return await analyticsDashboardLanding(accountId: accountId, projectId: projectId)
         case .home, .reviews, .networkAudit, .app, .review, .reimport:
             return nil
         }
@@ -120,6 +128,15 @@ struct DeepLinkResolver {
         }
         guard usable.count == 1, let account = usable.first else { return .accountChooser }
         return .accountSection(account, .certificates)
+    }
+
+    /// The project's dashboard when its Firebase account is still stored,
+    /// else the Home (the widget pinned a project of a deleted account).
+    private func analyticsDashboardLanding(accountId: String, projectId: String) async -> DeepLinkLanding {
+        guard let account = await account(accountId), account.providerType == .firebase else { return .home }
+        let name = widgetSnapshot()?.project(accountId: accountId, projectId: projectId)?.displayName ?? projectId
+        let project = FirebaseProjectModel(id: projectId, displayName: name, projectId: projectId)
+        return .analyticsDashboard(project, account: account)
     }
 
     /// Stored accounts of `provider`, legacy rules filled in.

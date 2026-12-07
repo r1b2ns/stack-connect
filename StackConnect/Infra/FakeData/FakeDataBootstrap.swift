@@ -19,6 +19,7 @@ import SwiftData
 /// | App Store rating summary | iTunes Lookup | `FakeRatingSummaryFetcher` |
 /// | Widget icon cache | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | WidgetKit snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
+/// | Firebase Analytics widgets snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | `URLSession.shared` | network | `FakeNetworkURLProtocol` (fake images, everything else refused) |
 enum FakeDataBootstrap {
 
@@ -80,9 +81,14 @@ enum FakeDataBootstrap {
             // the real widget snapshot until the next real sync).
             WidgetIconCache.directoryOverride = nil
             WidgetDashboardSnapshotStore.directoryOverride = nil
+            FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = nil
         } else {
             WidgetIconCache.directoryOverride = directory.appendingPathComponent("WidgetIcons", isDirectory: true)
             WidgetDashboardSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
+            FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
+        }
+        if !mode.startsEmpty {
+            seedFirebaseWidgetProjects()
         }
         URLProtocol.registerClass(FakeNetworkURLProtocol.self)
 
@@ -90,11 +96,54 @@ enum FakeDataBootstrap {
         return container
     }
 
-    /// A fresh fake session opens on a full dashboard (every Home widget).
+    /// A fresh fake session opens on a full dashboard (every Home widget):
+    /// the Firebase Analytics widgets pin Trailhead (realtime, active users)
+    /// and Mosaic Notes (stability), so the Home refreshes both projects.
     private static func seedDashboardIfNeeded(_ preferences: KeyStorable) {
         guard preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil else { return }
-        let widgets = HomeWidgetKind.allCases.map { HomeWidgetConfiguration(kind: $0) }
+        let trailhead = firebaseWidgetTarget(FakeFirebaseCatalog.trailhead)
+        let mosaic = firebaseWidgetTarget(FakeFirebaseCatalog.mosaic)
+        let widgets = HomeWidgetKind.allCases.map { kind -> HomeWidgetConfiguration in
+            switch kind {
+            case .firebaseRealtime, .firebaseActiveUsers:
+                return HomeWidgetConfiguration(kind: kind, firebaseProject: trailhead)
+            case .firebaseStability:
+                return HomeWidgetConfiguration(kind: kind, firebaseProject: mosaic)
+            case .inReview, .awaitingRelease, .recentReviews:
+                return HomeWidgetConfiguration(kind: kind)
+            }
+        }
         preferences.setObject(widgets, forKey: HomeViewModel.widgetsStorageKey)
+    }
+
+    private static func firebaseWidgetTarget(_ project: FakeFirebaseCatalog.Project) -> HomeWidgetFirebaseTarget {
+        HomeWidgetFirebaseTarget(accountId: FakeDataSeeder.AccountID.northwindFirebase, projectId: project.projectId,
+                                 displayName: project.displayName, accountName: "Northwind Labs")
+    }
+
+    /// Lists the fake Firebase projects in the Firebase Analytics widgets'
+    /// snapshot (pickers of Customize Widgets and of the home-screen widgets),
+    /// keeping numbers already fetched. The Home fetches the numbers.
+    private static func seedFirebaseWidgetProjects() {
+        let accountId = FakeDataSeeder.AccountID.northwindFirebase
+        let previous = FirebaseAnalyticsWidgetSnapshotStore.load()
+        let fake = FakeFirebaseCatalog.projects.map { project in
+            var entry = previous?.project(accountId: accountId, projectId: project.projectId)
+                ?? FirebaseAnalyticsWidgetProject(accountId: accountId, projectId: project.projectId, displayName: project.displayName)
+            entry.accountName = "Northwind Labs"
+            entry.deepLink = DeepLink.analyticsDashboard(accountId: accountId, projectId: project.projectId).url.absoluteString
+            return entry
+        }
+        let snapshot = FirebaseAnalyticsWidgetSnapshot(
+            generatedAt: Date(),
+            firebaseAccountCount: 1,
+            projects: fake.sorted { $0.displayName < $1.displayName }
+        )
+        do {
+            try FirebaseAnalyticsWidgetSnapshotStore.save(snapshot)
+        } catch {
+            Log.print.error("[FakeData] Firebase widgets snapshot seed failed: \(error.localizedDescription)")
+        }
     }
 
     // MARK: - Store

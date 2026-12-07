@@ -90,6 +90,33 @@ final class WidgetRenderingTests: XCTestCase {
         }
     }
 
+    /// The Firebase Analytics widgets (small and medium) of every project in
+    /// the App Group snapshot (`-StackFakeData YES -StackFakeDataWidgets YES`
+    /// lists Trailhead and Mosaic Notes), or the gallery sample without one.
+    func testRenderFirebaseAnalyticsWidgets() throws {
+        guard let path = ProcessInfo.processInfo.environment["STACK_RENDER_WIDGETS_DIR"] else {
+            throw XCTSkip("Set TEST_RUNNER_STACK_RENDER_WIDGETS_DIR to render the widgets.")
+        }
+        let output = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+        let snapshot = FirebaseAnalyticsWidgetDataLoader.load()
+        let entities = FirebaseProjectEntityQuery.entities(in: snapshot)
+        let states: [(String, FirebaseAnalyticsWidgetState)] = entities.isEmpty
+            ? [("sample", .sample)]
+            : entities.map { ($0.name.lowercased().replacingOccurrences(of: " ", with: "-"), .resolve(snapshot: snapshot, entity: $0)) }
+        let small = CGSize(width: 170, height: 170)
+        let medium = CGSize(width: 364, height: 170)
+        for metric in FirebaseWidgetMetric.allCases {
+            for (project, state) in states {
+                for (family, size, suffix) in [(WidgetFamily.systemSmall, small, "small"), (.systemMedium, medium, "medium")] {
+                    let view = FirebaseAnalyticsWidgetView(metric: metric, family: family, state: state)
+                    try render(AnyView(view), size: size, to: output.appendingPathComponent("widget-firebase-\(metric)-\(project)-\(suffix).png"))
+                }
+            }
+        }
+    }
+
     /// Draws `view` as a home-screen widget card (16 pt content margins).
     private func render(_ view: AnyView, size: CGSize, to url: URL) throws {
         let card = view

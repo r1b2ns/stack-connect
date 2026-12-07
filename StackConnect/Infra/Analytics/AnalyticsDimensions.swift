@@ -133,6 +133,8 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case app = "app"
     case review = "review"
     case reimport = "reimport"
+    /// A Firebase project's Analytics dashboard (Firebase Analytics widgets).
+    case analyticsDashboard = "analytics_dashboard"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -151,6 +153,7 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .app:          self = .app
         case .review:       self = .review
         case .reimport:     self = .reimport
+        case .analyticsDashboard: self = .analyticsDashboard
         }
     }
 }

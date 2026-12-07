@@ -1,4 +1,5 @@
 import XCTest
+import StackCore
 @testable import StackConnect
 
 final class DeepLinkTests: XCTestCase {
@@ -13,7 +14,8 @@ final class DeepLinkTests: XCTestCase {
             .certificates,
             .app(accountId: "acc-1", appId: "123456"),
             .review(accountId: "acc-1", appId: "123456", reviewId: "rev-789"),
-            .reimport(accountId: "acc-1")
+            .reimport(accountId: "acc-1"),
+            .analyticsDashboard(accountId: "acc-1", projectId: "my-app-1a2b3")
         ]
         for link in cases {
             let parsed = DeepLink(url: link.url)
@@ -350,5 +352,69 @@ final class DeepLinkLandingTests: XCTestCase {
         let destination = await landing(.certificates)
 
         XCTAssertEqual(destination, .accountChooser)
+    }
+}
+
+/// `stackconnect://analytics/{accountId}/{projectId}` (Firebase Analytics
+/// widgets): the project's dashboard over its account's project list.
+final class AnalyticsDashboardDeepLinkTests: XCTestCase {
+
+    private var storage: MockPersistentStorable!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        storage = MockPersistentStorable()
+    }
+
+    private func landing(_ link: DeepLink, snapshot: FirebaseAnalyticsWidgetSnapshot? = nil) async -> DeepLinkLanding? {
+        var resolver = DeepLinkResolver(storage: storage)
+        resolver.widgetSnapshot = { snapshot }
+        return await resolver.landing(for: link)
+    }
+
+    func testTheURLIsStable() {
+        let link = DeepLink.analyticsDashboard(accountId: "fb", projectId: "trailhead-prod")
+        XCTAssertTrue(link.url.absoluteString.hasPrefix("stackconnect://analytics/fb/trailhead"))
+        XCTAssertEqual(DeepLink(url: link.url), link, "ids are encoded like the app and review links, and round-trip")
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://analytics/fb/trailhead-prod?source=widget")!),
+                       .analyticsDashboard(accountId: "fb", projectId: "trailhead-prod"))
+        XCTAssertNil(DeepLink(url: URL(string: "stackconnect://analytics/fb")!))
+        XCTAssertEqual(AnalyticsDeepLinkDestination(url: URL(string: "stackconnect://analytics/fb/p")!), .analyticsDashboard)
+    }
+
+    func testOpensTheProjectsDashboardNamedFromTheSnapshot() async throws {
+        let account = AccountModel(id: "fb", name: "Firebase", providerType: .firebase)
+        try await storage.save(account, id: account.id)
+        let snapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: Date(), firebaseAccountCount: 1, projects: [
+            FirebaseAnalyticsWidgetProject(accountId: "fb", projectId: "trailhead-prod", displayName: "Trailhead")
+        ])
+
+        let destination = await landing(.analyticsDashboard(accountId: "fb", projectId: "trailhead-prod"), snapshot: snapshot)
+
+        guard case let .analyticsDashboard(project, landedAccount) = destination else {
+            return XCTFail("Expected the project's dashboard, got \(String(describing: destination))")
+        }
+        XCTAssertEqual(project.projectId, "trailhead-prod")
+        XCTAssertEqual(project.displayName, "Trailhead")
+        XCTAssertEqual(landedAccount.id, account.id)
+    }
+
+    func testAnUnknownProjectIsNamedByItsId() async throws {
+        try await storage.save(AccountModel(id: "fb", name: "Firebase", providerType: .firebase), id: "fb")
+
+        let destination = await landing(.analyticsDashboard(accountId: "fb", projectId: "p-1"))
+
+        guard case let .analyticsDashboard(project, _) = destination else { return XCTFail("Expected the dashboard") }
+        XCTAssertEqual(project.displayName, "p-1")
+    }
+
+    func testAGoneOrNonFirebaseAccountOpensTheHome() async throws {
+        try await storage.save(AccountModel(id: "asc", name: "ASC", providerType: .apple), id: "asc")
+
+        let gone = await landing(.analyticsDashboard(accountId: "gone", projectId: "p"))
+        let apple = await landing(.analyticsDashboard(accountId: "asc", projectId: "p"))
+
+        XCTAssertEqual(gone, .home)
+        XCTAssertEqual(apple, .home)
     }
 }

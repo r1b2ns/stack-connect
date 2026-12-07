@@ -19,6 +19,8 @@ import Foundation
 /// - `app`          → `stackconnect://app/{accountId}/{appId}`
 /// - `review`       → `stackconnect://review/{accountId}/{appId}/{reviewId}`
 /// - `reimport`     → `stackconnect://reimport/{accountId}`
+/// - `analyticsDashboard` → `stackconnect://analytics/{accountId}/{projectId}`
+///   (a Firebase project's Analytics dashboard; the Firebase Analytics widgets)
 enum DeepLink: Equatable {
     case home
     case reviews
@@ -29,6 +31,7 @@ enum DeepLink: Equatable {
     case app(accountId: String, appId: String)
     case review(accountId: String, appId: String, reviewId: String)
     case reimport(accountId: String)
+    case analyticsDashboard(accountId: String, projectId: String)
 
     static let scheme = "stackconnect"
 
@@ -57,6 +60,9 @@ enum DeepLink: Equatable {
         case let .reimport(accountId):
             components.host = "reimport"
             components.path = "/" + Self.encode(accountId)
+        case let .analyticsDashboard(accountId, projectId):
+            components.host = "analytics"
+            components.path = "/" + [accountId, projectId].map(Self.encode).joined(separator: "/")
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -85,6 +91,8 @@ enum DeepLink: Equatable {
             self = .review(accountId: segments[0], appId: segments[1], reviewId: segments[2])
         case "reimport" where segments.count >= 1:
             self = .reimport(accountId: segments[0])
+        case "analytics" where segments.count >= 2:
+            self = .analyticsDashboard(accountId: segments[0], projectId: segments[1])
         default:
             return nil
         }

@@ -72,6 +72,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case enterCode = "enter_code"
     case widgetApp = "widget_app"
     case widgetReview = "widget_review"
+    /// A Firebase Analytics Home widget: opens its project's dashboard.
+    case widgetAnalytics = "widget_analytics"
     case appleProvider = "apple_provider"
     case firebaseProvider = "firebase_provider"
     case googlePlayProvider = "google_play_provider"

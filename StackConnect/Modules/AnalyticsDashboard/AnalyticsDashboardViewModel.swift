@@ -69,6 +69,9 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
     private let googleAccess: GoogleAccessRecovery
     /// Injected in tests; `nil` = built per load from the account's credentials.
     private let service: (any AnalyticsDashboardServicing)?
+    /// Receives each loaded dashboard's widget numbers (Firebase Analytics
+    /// widgets); `nil` ⇒ the app's snapshot, resolved on first use.
+    private let widgetRecorderOverride: FirebaseAnalyticsWidgetRecording?
 
     init(
         project: FirebaseProjectModel,
@@ -76,12 +79,14 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         googleAuth: (any GoogleAuthServicing)? = nil,
-        service: (any AnalyticsDashboardServicing)? = nil
+        service: (any AnalyticsDashboardServicing)? = nil,
+        widgetRecorder: FirebaseAnalyticsWidgetRecording? = nil
     ) {
         self.uiState = AnalyticsDashboardUiState(project: project, account: account)
         self.keychain = keychain
         self.analytics = analytics
         self.service = service
+        self.widgetRecorderOverride = widgetRecorder
         let googleAuth = googleAuth ?? GoogleAuthService.shared
         self.googleAuth = googleAuth
         self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .analyticsDashboard)
@@ -129,6 +134,9 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         do {
             let snapshot = try await service.fetchDashboard(projectId: uiState.project.projectId)
             apply(snapshot)
+            // The widgets reuse what was just fetched (no extra request).
+            await widgetRecorder.record(snapshot.widgetSummary, projectId: uiState.project.projectId,
+                                        displayName: uiState.project.displayName, account: uiState.account)
         } catch AnalyticsDashboardServiceError.noPropertyLinked {
             uiState.error = String(localized: "No Google Analytics property linked to this project.")
         } catch {
@@ -189,6 +197,9 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         uiState.acquisition = snapshot.acquisition
         uiState.realtime = snapshot.realtime
     }
+
+    private lazy var widgetRecorder: FirebaseAnalyticsWidgetRecording = widgetRecorderOverride
+        ?? FirebaseAnalyticsWidgetRefresher(keychain: keychain, googleAuth: googleAuth)
 
     private func makeService() -> (any AnalyticsDashboardServicing)? {
         if let service { return service }

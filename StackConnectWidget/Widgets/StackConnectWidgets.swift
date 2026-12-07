@@ -131,5 +131,8 @@ struct StackConnectWidgetBundle: WidgetBundle {
         InReviewWidget()
         AwaitingReleaseWidget()
         RecentReviewsWidget()
+        FirebaseRealtimeWidget()
+        FirebaseActiveUsersWidget()
+        FirebaseStabilityWidget()
     }
 }

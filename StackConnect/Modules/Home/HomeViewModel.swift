@@ -10,7 +10,15 @@ protocol HomeViewModelProtocol: ObservableObject {
     func loadDashboard() async
     func triggerSync()
     func refresh() async
+    /// Adds a widget that needs no project (Firebase Analytics kinds go
+    /// through `addFirebaseWidget(_:project:)`).
     func addWidget(_ kind: HomeWidgetKind)
+    /// Adds a Firebase Analytics widget pinned to `project` (one per kind and
+    /// project).
+    func addFirebaseWidget(_ kind: HomeWidgetKind, project: HomeWidgetFirebaseTarget)
+    /// Reads the Firebase projects the widgets can pin into
+    /// `uiState.firebaseWidgetProjects` (stored data only, no network).
+    func loadFirebaseWidgetProjects() async
     func removeWidget(id: UUID)
     func moveWidgets(from source: IndexSet, to destination: Int)
     func availableWidgetKinds() -> [HomeWidgetKind]
@@ -58,6 +66,12 @@ struct HomeUiState {
     /// no-accounts empty state from flashing before the first load).
     var hasLoadedAccounts = false
     var widgets: [any HomeWidget] = []
+    /// The Firebase projects a Firebase Analytics widget can pin (Customize
+    /// Widgets), sorted by name.
+    var firebaseWidgetProjects: [HomeWidgetFirebaseTarget] = []
+    /// At least one Firebase account is stored (Customize Widgets explains
+    /// why the Firebase widgets can't be added yet).
+    var hasFirebaseAccounts = false
     var isLoading = false
     var syncState = SyncState()
     var expiredAccount: AccountModel?
@@ -166,6 +180,8 @@ final class HomeViewModel: HomeViewModelProtocol {
     private let notificationCenter: NotificationCenter
     private let autoReauth: (any AppleSessionAutoReauthenticating)?
     private let statusResolver: AccountStatusResolving
+    /// The Firebase Analytics widgets' snapshot (read and refreshed).
+    private let firebaseWidgets: FirebaseAnalyticsWidgetRefreshing
     private var cancellables = Set<AnyCancellable>()
 
     /// Preferences key of the dashboard layout (also seeded by the DEBUG fake data mode).
@@ -198,7 +214,8 @@ final class HomeViewModel: HomeViewModelProtocol {
         googleAuth: (any GoogleAuthServicing)? = nil,
         notificationCenter: NotificationCenter = .default,
         autoReauth: (any AppleSessionAutoReauthenticating)? = nil,
-        statusResolver: AccountStatusResolving? = nil
+        statusResolver: AccountStatusResolving? = nil,
+        firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil
     ) {
         self.autoReauth = autoReauth
         self.storage = storage ?? SwiftDataStorable.shared
@@ -213,6 +230,9 @@ final class HomeViewModel: HomeViewModelProtocol {
         self.keychain = keychain
         self.preferences = preferences
         self.syncService = syncService
+        self.firebaseWidgets = firebaseWidgets ?? FirebaseAnalyticsWidgetRefresher(
+            storage: self.storage, keychain: keychain, googleAuth: googleAuth
+        )
         // Default: the account's real App Store Connect connection, built from its
         // keychain credentials (same path as `UserAccessViewModel`).
         self.teamUsersFetcherFactory = teamUsersFetcherFactory ?? { [keychain] account in
@@ -297,10 +317,12 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     func loadDashboard() async {
         uiState.isLoading = true
-        defer { uiState.isLoading = false }
-
         await reloadWidgets()
         await checkExpiredAccounts()
+        uiState.isLoading = false
+
+        // Network, throttled per project: after the local content is up.
+        await refreshFirebaseWidgets()
     }
 
     // MARK: - Account Expiration
@@ -332,6 +354,8 @@ final class HomeViewModel: HomeViewModelProtocol {
     private func reloadAccountsSummary() async {
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         updateAccountsSummary(with: accounts)
+        // A Firebase account added or deleted changes the projects to pin.
+        await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
     }
 
     private func updateAccountsSummary(with accounts: [AccountModel]) {
@@ -617,13 +641,51 @@ final class HomeViewModel: HomeViewModelProtocol {
     // MARK: - Widgets
 
     func addWidget(_ kind: HomeWidgetKind) {
-        guard !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
+        guard !kind.requiresFirebaseProject,
+              !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
-        let widget = HomeWidgetRegistry.make(for: config, storage: storage)
+        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
         uiState.widgets.append(widget)
         saveWidgetConfigurations()
         Task { await widget.load() }
+    }
+
+    func addFirebaseWidget(_ kind: HomeWidgetKind, project: HomeWidgetFirebaseTarget) {
+        guard kind.requiresFirebaseProject,
+              !uiState.widgets.contains(where: { $0.kind == kind && $0.configuration.firebaseProject?.id == project.id })
+        else { return }
+        analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
+        let config = HomeWidgetConfiguration(kind: kind, firebaseProject: project)
+        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
+        uiState.widgets.append(widget)
+        saveWidgetConfigurations()
+        Log.print.info("[Home] Added \(kind.rawValue, privacy: .public) widget for a Firebase project")
+        Task {
+            await widget.load()
+            // A newly pinned project gets its numbers right away.
+            await refreshFirebaseWidgets()
+        }
+    }
+
+    func loadFirebaseWidgetProjects() async {
+        let snapshot = await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+        uiState.firebaseWidgetProjects = snapshot.projects.map(HomeWidgetFirebaseTarget.init)
+        uiState.hasFirebaseAccounts = (snapshot.firebaseAccountCount ?? 0) > 0 || !snapshot.projects.isEmpty
+    }
+
+    /// The projects pinned by the Home's Firebase Analytics widgets.
+    private var pinnedFirebaseProjects: [HomeWidgetFirebaseTarget] {
+        uiState.widgets.compactMap { $0.configuration.firebaseProject }
+    }
+
+    /// Refreshes the pinned projects' numbers (throttled), then redraws the
+    /// Firebase Analytics widgets from the snapshot.
+    func refreshFirebaseWidgets() async {
+        await firebaseWidgets.refresh(pinned: pinnedFirebaseProjects)
+        for widget in uiState.widgets where widget.kind.requiresFirebaseProject {
+            await widget.load()
+        }
     }
 
     func removeWidget(id: UUID) {
@@ -640,16 +702,18 @@ final class HomeViewModel: HomeViewModelProtocol {
         saveWidgetConfigurations()
     }
 
+    /// Kinds not on the Home yet; the Firebase Analytics kinds always (one
+    /// widget per project).
     func availableWidgetKinds() -> [HomeWidgetKind] {
         let active = Set(uiState.widgets.map { $0.kind })
-        return HomeWidgetKind.allCases.filter { !active.contains($0) }
+        return HomeWidgetKind.allCases.filter { $0.requiresFirebaseProject || !active.contains($0) }
     }
 
     private func loadWidgetConfigurations() {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
         uiState.widgets = configurations.map { config in
-            HomeWidgetRegistry.make(for: config, storage: storage)
+            HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
         }
     }
 

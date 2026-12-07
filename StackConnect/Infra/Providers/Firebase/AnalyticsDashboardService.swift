@@ -12,6 +12,14 @@ protocol AnalyticsDashboardServicing: Sendable {
     func fetchDashboard(projectId: String) async throws -> AnalyticsDashboardSnapshot
 }
 
+/// The lighter request set of the Firebase Analytics widgets (Home and home
+/// screen): only what they draw.
+protocol AnalyticsWidgetSummaryFetching: Sendable {
+    /// Throws like `fetchDashboard(projectId:)` for the property lookup and
+    /// the core report; realtime and crash-free users that fail are `nil`.
+    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary
+}
+
 enum AnalyticsDashboardServiceError: Error, Equatable {
     /// The Firebase project has no Google Analytics property linked.
     case noPropertyLinked
@@ -27,7 +35,7 @@ enum AnalyticsDashboardServiceError: Error, Equatable {
 /// - `runRealtimeReport` — users in the last 30 minutes.
 ///
 /// A batch fails as a whole, so its sections share their fate.
-struct AnalyticsDashboardService: AnalyticsDashboardServicing {
+struct AnalyticsDashboardService: AnalyticsDashboardServicing, AnalyticsWidgetSummaryFetching {
 
     /// Days covered by the dashboard (the console's default).
     static let periodDays = 30
@@ -38,10 +46,7 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing {
     var now: @Sendable () -> Date = { Date() }
 
     func fetchDashboard(projectId: String) async throws -> AnalyticsDashboardSnapshot {
-        let details = try await provider.request(FirebaseAPI.v1beta1.projects.id(projectId).analyticsDetails())
-        guard let propertyId = details.analyticsProperty?.id, !propertyId.isEmpty else {
-            throw AnalyticsDashboardServiceError.noPropertyLinked
-        }
+        let (propertyId, propertyDisplayName) = try await linkedProperty(of: projectId)
         let api = FirebaseAPI.analyticsData(propertyId: propertyId)
         let cohorts = Self.cohortWeeks(endingBefore: now())
 
@@ -51,7 +56,7 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing {
         async let retention = fetchRetention(api, cohorts: cohorts)
         async let realtime = fetchRealtime(api)
 
-        var snapshot = AnalyticsDashboardSnapshot(propertyId: propertyId, propertyDisplayName: details.analyticsProperty?.displayName)
+        var snapshot = AnalyticsDashboardSnapshot(propertyId: propertyId, propertyDisplayName: propertyDisplayName)
         // The core report decides success; the optional sections are awaited
         // anyway so no child task outlives the call.
         let coreResult = await core
@@ -75,7 +80,45 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing {
         return snapshot
     }
 
+    /// Requests, in parallel once the property is known: the core "active
+    /// users" report, the realtime report and the crash-free users total.
+    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary {
+        let (propertyId, _) = try await linkedProperty(of: projectId)
+        let api = FirebaseAPI.analyticsData(propertyId: propertyId)
+
+        async let core = fetchActiveUsers(api)
+        async let realtime = fetchRealtime(api)
+        async let crashFree = fetchCrashFreeUsersRate(api)
+
+        let coreResult = await core
+        let (live, rate) = await (realtime, crashFree)
+        let summary = AnalyticsWidgetSummary(activeUsers: try coreResult.get(), realtime: live, crashFreeUsersRate: rate)
+        Log.print.info("[Analytics] Loaded widget summary for property \(propertyId, privacy: .public)")
+        return summary
+    }
+
     // MARK: - Requests
+
+    /// The GA4 property linked to the Firebase project (id, display name).
+    private func linkedProperty(of projectId: String) async throws -> (id: String, displayName: String?) {
+        let details = try await provider.request(FirebaseAPI.v1beta1.projects.id(projectId).analyticsDetails())
+        guard let propertyId = details.analyticsProperty?.id, !propertyId.isEmpty else {
+            throw AnalyticsDashboardServiceError.noPropertyLinked
+        }
+        return (propertyId, details.analyticsProperty?.displayName)
+    }
+
+    private func fetchCrashFreeUsersRate(_ api: AnalyticsDataProperty) async -> Double? {
+        do {
+            let report = try await provider.request(api.runReport(
+                RunReportRequest(metrics: [.init(name: "crashFreeUsersRate")], dateRanges: periodRange)
+            ))
+            return AnalyticsDashboardMapper.total("crashFreeUsersRate", in: report)
+        } catch {
+            Log.print.error("[Analytics] Crash-free users failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
 
     private var periodRange: [RunReportRequest.DateRange] {
         [.init(startDate: "\(Self.periodDays)daysAgo", endDate: "today")]

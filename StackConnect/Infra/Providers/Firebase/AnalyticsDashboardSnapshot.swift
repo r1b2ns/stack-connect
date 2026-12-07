@@ -90,3 +90,21 @@ struct AnalyticsDashboardSnapshot: Equatable, Sendable {
     var acquisition: [AnalyticsRankedItem] = []
     var realtime: AnalyticsRealtime?
 }
+
+// MARK: - Widgets
+
+/// What the Firebase Analytics widgets show: users in the last 30 minutes,
+/// active users and crash-free users.
+struct AnalyticsWidgetSummary: Equatable, Sendable {
+    var activeUsers: AnalyticsActiveUsers
+    var realtime: AnalyticsRealtime?
+    /// Ratio 0…1; `nil` = no data.
+    var crashFreeUsersRate: Double?
+}
+
+extension AnalyticsDashboardSnapshot {
+    /// The widgets' part of a loaded dashboard (no extra request).
+    var widgetSummary: AnalyticsWidgetSummary {
+        AnalyticsWidgetSummary(activeUsers: activeUsers, realtime: realtime, crashFreeUsersRate: crashFreeUsersRate)
+    }
+}
