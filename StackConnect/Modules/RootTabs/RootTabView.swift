@@ -14,8 +14,8 @@ struct RootTabViewFactory {
 
 // MARK: - View
 
-/// Two tabs: Apps (the Home stack) and Settings. Each tab has its own
-/// `NavigationStack` driven by its own `HomeCoordinator`.
+/// Apps (the Home stack), Authenticator (flag `authenticator`) and Settings.
+/// Each tab has its own `NavigationStack` driven by its own `HomeCoordinator`.
 struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
     @ObservedObject var coordinator: RootTabCoordinator
@@ -26,6 +26,12 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
             HomeViewFactory.build(viewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
                 .tabItem { buildLabel(for: .accounts) }
                 .tag(RootTab.accounts)
+
+            if coordinator.tabs.contains(.authenticator) {
+                AuthenticatorListViewFactory.buildTabRoot(coordinator: coordinator.authenticatorCoordinator)
+                    .tabItem { buildLabel(for: .authenticator) }
+                    .tag(RootTab.authenticator)
+            }
 
             SettingsViewFactory.buildTabRoot(coordinator: coordinator.settingsCoordinator)
                 .tabItem { buildLabel(for: .settings) }

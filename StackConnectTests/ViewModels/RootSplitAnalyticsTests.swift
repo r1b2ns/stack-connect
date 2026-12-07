@@ -86,7 +86,7 @@ final class RootSplitAnalyticsTests: XCTestCase {
     func testEverySidebarItemKindMapsToADestination() {
         let items: [RootSidebarItem] = [.dashboard, .releaseQueue(.inReview), .releaseQueue(.awaitingRelease), .recentReviews]
             + RootAccountSection.allCases.map { .account(id: "a", section: $0) }
-            + [.addAccount(.firebase), .settings]
+            + [.addAccount(.firebase), .authenticator, .settings]
 
         let destinations = Set(items.map(AnalyticsSidebarDestination.init))
 

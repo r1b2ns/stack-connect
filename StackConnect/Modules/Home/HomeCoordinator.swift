@@ -10,6 +10,10 @@ enum HomeRoute: Hashable {
     case networkAudit
     case networkAuditEvent(NetworkAuditEventSummary)
     case networkAuditRetention
+    /// An Authenticator code's detail (flag `authenticator`).
+    case authenticatorAccount(id: UUID)
+    /// Settings › Authenticator (flag `authenticator`).
+    case authenticatorSettings
     case accountSettings(AccountModel)
     case accountManagement(AccountModel)
     case certificatesList(AccountModel)

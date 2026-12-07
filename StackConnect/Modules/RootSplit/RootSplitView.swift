@@ -115,6 +115,8 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         case .addAccount(let provider):
             // The unified list, with the wizard opened on that store.
             AccountsListViewFactory.build(initialEntry: .kind(.provider(provider)))
+        case .authenticator:
+            AuthenticatorListViewFactory.build()
         case .settings:
             SettingsViewFactory.build()
         }

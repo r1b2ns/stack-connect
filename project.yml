@@ -192,8 +192,11 @@ targets:
         # StackCore's AppGroup; must match StackConnect.entitlements.
         AppGroupIdentifier: "$(APP_GROUP_IDENTIFIER)"
         # Network audit (Settings › Privacy › Audit): Face ID before a recorded
-        # token is revealed or put in a cURL export.
-        NSFaceIDUsageDescription: "StackConnect uses Face ID before showing or exporting a token recorded in the network audit."
+        # token is revealed or put in a cURL export. Authenticator (flag
+        # `authenticator`): Face ID before two-factor codes are shown.
+        NSFaceIDUsageDescription: "StackConnect uses Face ID to protect your two-factor authenticator codes and before showing or exporting a token recorded in the network audit."
+        # Authenticator (flag `authenticator`): scanning two-factor setup QR codes.
+        NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes."
 
     configFiles:
       Debug: Configs/Debug.xcconfig

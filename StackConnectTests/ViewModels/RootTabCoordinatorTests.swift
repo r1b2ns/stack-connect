@@ -50,7 +50,8 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testTabsHaveTitlesAndSymbols() {
-        XCTAssertEqual(RootTab.allCases, [.accounts, .settings])
+        XCTAssertEqual(RootTab.allCases, [.accounts, .authenticator, .settings])
+        XCTAssertEqual(RootTab.authenticator.systemImage, "lock.shield")
         XCTAssertEqual(RootTab.settings.systemImage, "gearshape")
         for tab in RootTab.allCases {
             XCTAssertFalse(tab.title.isEmpty)
@@ -261,5 +262,40 @@ final class RootTabCoordinatorTests: XCTestCase {
         sut.settingsCoordinator.popToRoot()
 
         XCTAssertTrue(analytics.actions(of: .navigate).isEmpty)
+    }
+
+    // MARK: - Authenticator (flag)
+
+    func testAuthenticatorTabOnlyWithItsFlag() {
+        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: false)), [.accounts, .settings])
+        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true)), [.accounts, .authenticator, .settings])
+    }
+
+    func testHiddenAuthenticatorTabCannotBeSelected() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: false))
+
+        sut.select(.authenticator)
+
+        XCTAssertEqual(sut.selection, .accounts)
+    }
+
+    func testAuthenticatorTabKeepsItsOwnStack() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true))
+
+        sut.select(.authenticator)
+        sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
+
+        XCTAssertEqual(sut.selection, .authenticator)
+        XCTAssertEqual(sut.authenticatorCoordinator.path.count, 1)
+        XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
+        XCTAssertEqual(RootTab.authenticator.analyticsDestination, .authenticator)
+    }
+
+    private static func flags(authenticator: Bool) -> FeatureFlags {
+        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
+        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 }
