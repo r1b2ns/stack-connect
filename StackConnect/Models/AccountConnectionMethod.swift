@@ -5,9 +5,11 @@ import SwiftUI
 ///
 /// Which methods a provider offers depends on the build (`available(for:…)`):
 /// App Store Connect always has the API key, plus "Sign in with email and
-/// password" while `appleIdSignIn` is ON; Firebase (and Google Play) always
+/// password" while `appleIdSignIn` is ON; Firebase and Google Play always
 /// have the service account key, plus "Sign in with Google" while
-/// `googleSignIn` is ON and the build has an OAuth client ID.
+/// `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)` says so
+/// (`googleSignIn`, plus `googlePlaySignIn` for Google Play, and an OAuth
+/// client ID).
 ///
 /// Copy rules (App Review): a method is only ever described on its own
 /// provider's path, with that provider's name, and the email and password
@@ -18,7 +20,8 @@ enum AccountConnectionMethod: String, CaseIterable, Identifiable, Hashable, Send
     /// App Store Connect email and password, plus a two-factor code (flag
     /// `appleIdSignIn`): the Apple ID web session.
     case appleIdSignIn
-    /// "Sign in with Google" (Firebase, Google Play; flag `googleSignIn`).
+    /// "Sign in with Google" (Firebase, Google Play; flags `googleSignIn` and,
+    /// for Google Play, `googlePlaySignIn`).
     case googleSignIn
     /// A Google service account JSON key file (Firebase, Google Play).
     case serviceAccount
@@ -30,7 +33,8 @@ enum AccountConnectionMethod: String, CaseIterable, Identifiable, Hashable, Send
     /// sign-in first for Firebase and Google Play (their primary path).
     /// - Parameters:
     ///   - appleIdSignIn: "Sign in with email and password" is available.
-    ///   - googleSignIn: "Sign in with Google" is available.
+    ///   - googleSignIn: "Sign in with Google" is available for `provider`:
+    ///     pass `FeatureFlags.isGoogleSignInOffered(for: provider, …)`.
     static func available(
         for provider: ProviderType,
         appleIdSignIn: Bool,
@@ -42,6 +46,21 @@ enum AccountConnectionMethod: String, CaseIterable, Identifiable, Hashable, Send
         case .firebase, .googlePlay:
             return googleSignIn ? [.googleSignIn, .serviceAccount] : [.serviceAccount]
         }
+    }
+
+    /// The methods `provider` offers in this build, under the single Google
+    /// sign-in policy (`FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`).
+    /// - Parameter isGoogleSignInConfigured: the build has an OAuth client ID.
+    static func available(
+        for provider: ProviderType,
+        featureFlags: FeatureFlags,
+        isGoogleSignInConfigured: Bool
+    ) -> [AccountConnectionMethod] {
+        available(
+            for: provider,
+            appleIdSignIn: featureFlags.isEnabled(.appleIdSignIn),
+            googleSignIn: featureFlags.isGoogleSignInOffered(for: provider, isConfigured: isGoogleSignInConfigured)
+        )
     }
 
     // MARK: - Display

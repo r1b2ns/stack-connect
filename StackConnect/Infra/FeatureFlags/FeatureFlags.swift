@@ -55,12 +55,35 @@ enum FeatureFlag: String, CaseIterable {
     /// Gates "Sign in with Google" in Add Account for Google Play and Firebase
     /// (plan `google-sign-in.md` G9): the primary sign-in button and the
     /// picker of the Play apps / Firebase projects found. When OFF, Add
-    /// Account shows only the service-account JSON form, as before. Accounts
+    /// Account shows only the service-account JSON form, as before. Google
+    /// Play additionally needs `googlePlaySignIn` (single policy:
+    /// `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`). Accounts
     /// already added with Google keep working whatever the flag says.
     /// Default: ON in Debug builds, OFF in Release until the sign-in is
     /// verified on device. Toggle at launch with
     /// `-featureFlag.googleSignIn YES` / `NO`.
     case googleSignIn = "featureFlag.googleSignIn"
+
+    /// Gates "Sign in with Google" for Google Play only, on top of
+    /// `googleSignIn`: Google Play offers it only while BOTH flags are ON (and
+    /// the build has an OAuth client ID); Firebase follows `googleSignIn`
+    /// alone. When OFF, adding a Google Play account offers only the service
+    /// account JSON key — no Method step, straight to the key form. The single
+    /// policy is `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`.
+    ///
+    /// Not gated: Google Play accounts already added with Google
+    /// (`authMethod == .googleSignIn`) stay listed, keep authenticating, and
+    /// their "Sign In Again" reconnect still works — repairing an existing
+    /// account is not a new connection (same precedent as `googleSignIn` and
+    /// `appleIdSignIn`). The reconnect wizard never offers Google sign-in to
+    /// an account that was not already a Google sign-in account.
+    ///
+    /// Local only (no Remote Config): no remote reveal of a hidden feature
+    /// (App Review guideline 2.3.1).
+    /// Default: ON in Debug builds, OFF in Release, so production ships Google
+    /// Play with the service account key only. Toggle at launch with
+    /// `-featureFlag.googlePlaySignIn YES` / `NO`.
+    case googlePlaySignIn = "featureFlag.googlePlaySignIn"
 
     /// Gates "Sign in with Apple ID" in Add Account for App Store Connect
     /// (plan `apple-id-sign-in.md` D6): the option next to the API key form
@@ -154,7 +177,7 @@ enum FeatureFlag: String, CaseIterable {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator:
             return false
-        case .googleSignIn, .appleIdSignIn:
+        case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
             return true
             #else
@@ -179,7 +202,7 @@ enum FeatureFlag: String, CaseIterable {
             return "account_categories_enabled"
         case .authenticator:
             return "authenticator_enabled"
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .googlePlaySignIn, .networkAudit:
             return nil
         }
     }

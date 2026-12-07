@@ -327,8 +327,10 @@ extension AccountWizardConfig {
     /// The config of this build.
     /// - Parameters:
     ///   - featureFlags: `googlePlayAccounts` hides Google Play;
-    ///     `appleIdSignIn` / `googleSignIn` hide the sign-in methods (both OFF
-    ///     in Release, so the Method step disappears there).
+    ///     `appleIdSignIn` / `googleSignIn` (+ `googlePlaySignIn` for Google
+    ///     Play, see `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`)
+    ///     hide the sign-in methods (all OFF in Release, so the Method step
+    ///     disappears there).
     ///   - isGoogleSignInConfigured: the build has an OAuth client ID.
     static func make(
         entry: AccountWizardEntry,
@@ -336,10 +338,15 @@ extension AccountWizardConfig {
         isGoogleSignInConfigured: Bool
     ) -> AccountWizardConfig {
         let appleIdSignIn = featureFlags.isEnabled(.appleIdSignIn)
-        let googleSignIn = featureFlags.isEnabled(.googleSignIn) && isGoogleSignInConfigured
         var kinds = featureFlags.availableProviders
             .sorted { displayOrder($0) < displayOrder($1) }
-            .map { kindConfig(for: $0, appleIdSignIn: appleIdSignIn, googleSignIn: googleSignIn) }
+            .map { provider in
+                kindConfig(
+                    for: provider,
+                    appleIdSignIn: appleIdSignIn,
+                    googleSignIn: featureFlags.isGoogleSignInOffered(for: provider, isConfigured: isGoogleSignInConfigured)
+                )
+            }
         kinds.append(importConfig)
         return AccountWizardConfig(entry: entry, kinds: kinds)
     }

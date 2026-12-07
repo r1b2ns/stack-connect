@@ -8,18 +8,31 @@ extension XCUIApplication {
     /// English, without "Sign in with Google" and, unless `connectionGuide`,
     /// without the connection guide (its sheet over the Credentials step, the
     /// trust panel, How It Works). `appleIdSignIn` decides whether App Store
-    /// Connect offers email and password on the Method step.
-    static func launchedOnEmptyStore(appleIdSignIn: Bool = false, connectionGuide: Bool = false) -> XCUIApplication {
+    /// Connect offers email and password on the Method step. `googlePlay`
+    /// shows Google Play (flag `googlePlayAccounts`); `googleSignIn` and
+    /// `googlePlaySignIn` decide whether "Sign in with Google" is offered
+    /// (Google Play needs both).
+    static func launchedOnEmptyStore(
+        appleIdSignIn: Bool = false,
+        connectionGuide: Bool = false,
+        googlePlay: Bool = false,
+        googleSignIn: Bool = false,
+        googlePlaySignIn: Bool = false
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataEmpty", "YES",
             "-featureFlag.appleIdSignIn", appleIdSignIn ? "YES" : "NO",
-            "-featureFlag.googleSignIn", "NO",
+            "-featureFlag.googleSignIn", googleSignIn ? "YES" : "NO",
+            "-featureFlag.googlePlaySignIn", googlePlaySignIn ? "YES" : "NO",
             "-featureFlag.accountConnectionGuide", connectionGuide ? "YES" : "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
+        if googlePlay {
+            app.launchArguments += ["-featureFlag.googlePlayAccounts", "YES"]
+        }
         app.launch()
         return app
     }

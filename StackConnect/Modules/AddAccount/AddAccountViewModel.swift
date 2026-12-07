@@ -68,8 +68,10 @@ struct AddAccountUiState {
     var providerType: ProviderType
     var role: AccountRole = .unspecified
 
-    /// Whether "Sign in with Google" is offered (flag `googleSignIn`, a Play or
-    /// Firebase account, a build with an OAuth client ID).
+    /// Whether "Sign in with Google" is offered
+    /// (`FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`: flag
+    /// `googleSignIn`, plus `googlePlaySignIn` for a Play account, a build
+    /// with an OAuth client ID).
     var isGoogleSignInAvailable = false
     var credentialMode: AddAccountCredentialMode = .keyFile
     var google = GoogleSignInState()
@@ -236,8 +238,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         self.googleAuth = googleAuth
         self.googleResources = googleResources ?? GoogleResourceDirectory(tokens: googleAuth)
 
-        let offersGoogle = featureFlags.isEnabled(.googleSignIn)
-            && googleAuth.isConfigured
+        let offersGoogle = featureFlags.isGoogleSignInOffered(for: providerType, isConfigured: googleAuth.isConfigured)
             && !GoogleScopeFeature.features(for: providerType).isEmpty
         uiState.isGoogleSignInAvailable = offersGoogle
         // The wizard names the method; Google sign-in only while it is offered.
