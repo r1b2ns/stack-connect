@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "Novedades",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "Todas tus cuentas en un solo lugar",
-      "description": "Todas las cuentas en una sola lista, agrupadas por proveedor y con búsqueda. Añadir una cuenta ahora lleva unos pocos pasos sencillos."
+      "title": "Conéctate en un minuto",
+      "description": "Conéctate con el correo y la contraseña de App Store Connect: en un minuto aproximadamente, directamente en este dispositivo.",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "Auditoría de red",
-      "description": "Consulta cada solicitud que la app envía y recibe, directamente en Ajustes, y expórtala para revisarla."
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "Tus credenciales, explicadas",
-      "description": "Antes de conectar una cuenta, descubre cómo StackConnect guarda y protege tus credenciales."
+      "title": "Búsqueda en todas las listas",
+      "description": "Encuentra lo que necesitas más rápido con un campo de búsqueda en cada lista: builds, testers, reseñas, versiones y más."
     },
     {
       "icon": "ladybug.fill",

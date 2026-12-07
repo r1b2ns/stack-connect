@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "Nyheter",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "Alla konton på ett ställe",
-      "description": "Alla konton i en lista, grupperade efter leverantör och sökbara. Att lägga till ett konto går nu i några enkla steg."
+      "title": "Anslut på ungefär en minut",
+      "description": "Anslut med din e-post och ditt lösenord för App Store Connect – ungefär en minut, direkt på den här enheten.",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "Nätverksgranskning",
-      "description": "Se varje förfrågan som appen skickar och tar emot, direkt i Inställningar, och exportera den för granskning."
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "Dina inloggningsuppgifter, förklarade",
-      "description": "Innan du ansluter ett konto kan du se hur StackConnect lagrar och skyddar dina inloggningsuppgifter."
+      "title": "Sök i alla listor",
+      "description": "Hitta det du behöver snabbare med ett sökfält i varje lista: byggen, testare, recensioner, versioner och mer."
     },
     {
       "icon": "ladybug.fill",

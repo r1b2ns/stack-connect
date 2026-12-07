@@ -7,8 +7,19 @@ struct WidgetSnapshot: Sendable {
     var dashboard: WidgetDashboardSnapshot
     /// Icon bytes by icon URL (WidgetKit can't fetch remote images at render time).
     var icons: [String: Data] = [:]
+    /// No snapshot file at all: the app never wrote one (it writes after each
+    /// sync, accounts or not), so there is no account yet.
+    var isMissing = false
 
     static let empty = WidgetSnapshot(dashboard: .empty)
+    /// What the widgets draw before the app wrote anything.
+    static let missing = WidgetSnapshot(dashboard: .empty, isMissing: true)
+
+    /// No account to show: every widget says "Open StackConnect to connect
+    /// your account" and opens the Home, whose empty state connects one. The
+    /// widget can't read the app's remote flags, so it never names a way to
+    /// sign in.
+    var needsAccount: Bool { isMissing || dashboard.hasNoAccount }
 
     func iconData(for url: String?) -> Data? {
         url.flatMap { icons[$0] }
@@ -24,7 +35,7 @@ enum WidgetDataLoader {
     static func load() -> WidgetSnapshot {
         guard let stored = WidgetDashboardSnapshotStore.load() else {
             Log.print.info("[WidgetExtension] No dashboard snapshot yet")
-            return .empty
+            return .missing
         }
         let dashboard = SharedFeatureFlags.isGooglePlayAccountsEnabled() ? stored : withoutGooglePlay(stored)
         let urls = dashboard.inReview.compactMap(\.iconUrl)

@@ -86,8 +86,9 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     var routeHandler: ((HomeRoute) -> Void)?
 
     /// The account wizard presented over the Home (full screen), if any: the
-    /// no-accounts empty state's "Add Account". Same wizard and entry as the
-    /// accounts list's "+" (`AccountsListCoordinator.presentWizard(.chooseKind)`).
+    /// no-accounts call to action (`FirstAccountAction.entry`). Its "Add
+    /// Account" uses the same entry as the accounts list's "+"
+    /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 
     /// When set, `popToRoot()` calls this closure instead of emptying `path`.
@@ -119,9 +120,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         }
     }
 
-    /// Opens the account wizard at its Type step (choose the store first).
-    func presentAddAccount() {
-        addAccountEntry = .chooseKind
+    /// Opens the account wizard at `entry`: by default its Type step (choose
+    /// the store first).
+    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind) {
+        addAccountEntry = entry
     }
 
     func dismissAddAccount() {

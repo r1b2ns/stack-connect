@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "Nieuw",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "Al je accounts op één plek",
-      "description": "Alle accounts in één lijst, gegroepeerd per aanbieder en doorzoekbaar. Een account toevoegen gaat nu in een paar eenvoudige stappen."
+      "title": "Gekoppeld in ongeveer een minuut",
+      "description": "Koppel met het e-mailadres en wachtwoord van je App Store Connect-account: in ongeveer een minuut, direct op dit apparaat.",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "Netwerkaudit",
-      "description": "Bekijk elk verzoek dat de app verstuurt en ontvangt, direct in Instellingen, en exporteer het om te controleren."
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "Je inloggegevens, uitgelegd",
-      "description": "Zie voordat je een account koppelt hoe StackConnect je inloggegevens bewaart en beschermt."
+      "title": "Zoeken in elke lijst",
+      "description": "Vind sneller wat je zoekt met een zoekveld in elke lijst: builds, testers, beoordelingen, versies en meer."
     },
     {
       "icon": "ladybug.fill",

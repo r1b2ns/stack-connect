@@ -5,17 +5,18 @@ extension XCUIApplication {
 
     /// Launches the app on an empty fake store (`-StackFakeData YES
     /// -StackFakeDataEmpty YES`: no account, no network, no Keychain), in
-    /// English, without "Sign in with Google" and without the connection
-    /// guide sheet over the Credentials step. `appleIdSignIn` decides whether
-    /// App Store Connect offers email and password on the Method step.
-    static func launchedOnEmptyStore(appleIdSignIn: Bool = false) -> XCUIApplication {
+    /// English, without "Sign in with Google" and, unless `connectionGuide`,
+    /// without the connection guide (its sheet over the Credentials step, the
+    /// trust panel, How It Works). `appleIdSignIn` decides whether App Store
+    /// Connect offers email and password on the Method step.
+    static func launchedOnEmptyStore(appleIdSignIn: Bool = false, connectionGuide: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataEmpty", "YES",
             "-featureFlag.appleIdSignIn", appleIdSignIn ? "YES" : "NO",
             "-featureFlag.googleSignIn", "NO",
-            "-featureFlag.accountConnectionGuide", "NO",
+            "-featureFlag.accountConnectionGuide", connectionGuide ? "YES" : "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
@@ -23,16 +24,26 @@ extension XCUIApplication {
         return app
     }
 
-    /// Empty Home › Add Account › the `kind` row of the Type step
-    /// (`apple`, `firebase`, `googlePlay`, `importFile`).
+    /// Empty Home › the Type step › the `kind` row (`apple`, `firebase`,
+    /// `googlePlay`, `importFile`). The Type step opens from "Add Account"
+    /// (flag `appleIdSignIn` OFF) or "Firebase and Other Accounts" (ON).
     func openAddAccountWizard(choosing kind: String, file: StaticString = #filePath, line: UInt = #line) {
-        let addAccount = buttons["Add Account"].firstMatch
-        XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Home's Add Account button", file: file, line: line)
-        addAccount.tap()
+        let addAccount = firstAccountButton("addAccount")
+        let otherAccount = firstAccountButton("otherAccount")
+        let shown = NSPredicate { _, _ in addAccount.exists || otherAccount.exists }
+        let expectation = XCTNSPredicateExpectation(predicate: shown, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 20), .completed,
+                       "The empty Home's call to action", file: file, line: line)
+        (addAccount.exists ? addAccount : otherAccount).tap()
 
         let row = buttons["accountWizard.kind.\(kind)"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The \(kind) row of the wizard's Type step", file: file, line: line)
         row.tap()
+    }
+
+    /// A button of the empty Home's call to action (`FirstAccountAction.rawValue`).
+    func firstAccountButton(_ action: String) -> XCUIElement {
+        buttons["firstAccount.\(action)"].firstMatch
     }
 
     /// The card of `method` (`AccountWizardMethod.rawValue`) on the Method step.

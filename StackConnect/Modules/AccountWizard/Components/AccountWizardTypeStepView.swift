@@ -71,9 +71,18 @@ struct AccountWizardTypeStepView: View {
 
 // MARK: - Method step
 
-/// Step 2 (only with more than one method): every method as an equal card,
-/// none promoted over another (no "Recommended" badge). Neutral glyphs: the
-/// email and password method never shows the Apple logo.
+/// Step 2 (only with more than one method). Neutral glyphs: the email and
+/// password method never shows the Apple logo, and no card gets a
+/// "Recommended" badge.
+///
+/// - Flag `appleIdSignIn` OFF: every method is an equal card in its own
+///   section (App Store Connect: Team API Key, Individual API Key).
+/// - Flag ON, App Store Connect: email and password first, in its own
+///   section, as the same card as the key rows (same white background, tile
+///   and title font) plus a plain "About 1 minute" fact; then one "API Key"
+///   section with both key kinds as rows and a footer saying what keys offer
+///   (plan `account-connection-conversion.md` §2.1). Emphasis comes from
+///   position only.
 struct AccountWizardMethodStepView: View {
 
     let kind: AccountWizardKindConfig
@@ -81,27 +90,98 @@ struct AccountWizardMethodStepView: View {
     let onChoose: (AccountWizardMethod) -> Void
 
     var body: some View {
-        ForEach(kind.methods) { method in
-            if let provider = kind.kind.provider,
-               let card = AccountWizardCopy.methodCard(of: method, provider: provider) {
-                Section {
-                    Button {
-                        onChoose(method)
-                    } label: {
-                        StackOptionCard(
-                            systemImage: card.systemImage,
-                            tint: provider.color,
-                            title: card.title,
-                            message: card.message
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected == method ? .isSelected : [])
-                    // UI tests: `accountWizard.method.teamApiKey`, ….
-                    .accessibilityIdentifier("accountWizard.method.\(method.rawValue)")
+        if let provider = kind.kind.provider {
+            if let featured = kind.featuredMethod {
+                buildFirst(featured, provider: provider)
+                buildApiKeyGroup(provider: provider)
+                // Any other method (none today) keeps its equal card.
+                ForEach(kind.methods.filter { $0 != featured && $0.appleKeyType == nil }) { method in
+                    buildEqualCard(method, provider: provider)
+                }
+            } else {
+                ForEach(kind.methods) { method in
+                    buildEqualCard(method, provider: provider)
                 }
             }
         }
+    }
+
+    // MARK: Equal cards (flag OFF, and every other store)
+
+    @ViewBuilder
+    private func buildEqualCard(_ method: AccountWizardMethod, provider: ProviderType) -> some View {
+        if let card = AccountWizardCopy.methodCard(of: method, provider: provider) {
+            Section {
+                buildButton(method) {
+                    StackOptionCard(
+                        systemImage: card.systemImage,
+                        tint: provider.color,
+                        title: card.title,
+                        message: card.message
+                    )
+                }
+            }
+        }
+    }
+
+    // MARK: First method + API Key group (flag ON)
+
+    /// The method on top (email and password): its own section, the regular
+    /// card, plus its fact line.
+    @ViewBuilder
+    private func buildFirst(_ method: AccountWizardMethod, provider: ProviderType) -> some View {
+        if let card = AccountWizardCopy.methodCard(of: method, provider: provider) {
+            Section {
+                buildButton(method) {
+                    StackOptionCard(
+                        systemImage: card.systemImage,
+                        tint: provider.color,
+                        title: card.title,
+                        message: card.message,
+                        fact: AccountWizardCopy.methodFact(of: method)
+                    )
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildApiKeyGroup(provider: ProviderType) -> some View {
+        let keys = kind.apiKeyMethods
+        if !keys.isEmpty {
+            Section {
+                ForEach(keys) { method in
+                    if let card = AccountWizardCopy.methodCard(of: method, provider: provider) {
+                        buildButton(method) {
+                            StackOptionCard(
+                                systemImage: card.systemImage,
+                                tint: provider.color,
+                                title: card.title,
+                                message: card.message
+                            )
+                        }
+                    }
+                }
+            } header: {
+                Text(AccountWizardCopy.apiKeyGroupHeader)
+            } footer: {
+                Text(AccountWizardCopy.apiKeyGroupFooter)
+            }
+        }
+    }
+
+    // MARK: Button
+
+    private func buildButton<Label: View>(_ method: AccountWizardMethod, @ViewBuilder label: () -> Label) -> some View {
+        Button {
+            onChoose(method)
+        } label: {
+            label()
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected == method ? .isSelected : [])
+        // UI tests: `accountWizard.method.teamApiKey`, ….
+        .accessibilityIdentifier("accountWizard.method.\(method.rawValue)")
     }
 }
 

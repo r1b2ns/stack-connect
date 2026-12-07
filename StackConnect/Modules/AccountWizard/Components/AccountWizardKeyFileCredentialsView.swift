@@ -6,27 +6,49 @@ import SwiftUI
 /// `AddAccountViewModel`, which validates and saves it on Review.
 struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtocol>: View {
 
+    /// Which sections to render: the wizard puts its Continue button between
+    /// the fields and the "how to generate" tutorial.
+    enum Part {
+        case fields
+        case tutorial
+    }
+
     @ObservedObject var viewModel: ViewModel
+    let part: Part
 
     var body: some View {
+        switch part {
+        case .fields:   buildFields()
+        case .tutorial: buildTutorial()
+        }
+    }
+
+    @ViewBuilder
+    private func buildFields() -> some View {
         switch viewModel.uiState.providerType {
         case .apple:
             buildAppleCredentialsSection()
-            buildAppleTutorialSection()
         case .firebase:
             buildServiceAccountKeySection(
                 text: $viewModel.uiState.firebaseJSON,
                 header: String(localized: "Firebase Credentials"),
                 footer: String(localized: "Paste or import the full JSON content of your Google Service Account key file.")
             )
-            buildFirebaseTutorialSection()
         case .googlePlay:
             buildServiceAccountKeySection(
                 text: $viewModel.uiState.googlePlayJSON,
                 header: String(localized: "Google Play Credentials"),
                 footer: String(localized: "Paste or import the service account's JSON key. Enable the Google Play Developer Reporting API in its Google Cloud project, then invite the service account e-mail in Play Console › Users and permissions with at least \"View app information (read-only)\". Access can take a while to propagate.")
             )
-            buildGooglePlayTutorialSection()
+        }
+    }
+
+    @ViewBuilder
+    private func buildTutorial() -> some View {
+        switch viewModel.uiState.providerType {
+        case .apple:      buildAppleTutorialSection()
+        case .firebase:   buildFirebaseTutorialSection()
+        case .googlePlay: buildGooglePlayTutorialSection()
         }
     }
 
@@ -120,77 +142,11 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
                 TutorialBlock(
                     icon: "questionmark.circle",
                     title: String(localized: "How to generate the API key"),
-                    steps: isTeamKey ? teamKeySteps : individualKeySteps,
+                    steps: AppStoreConnectKeyTutorial.steps(for: isTeamKey ? .team : .individual),
                     isShareable: false
                 )
             ]
         )
-    }
-
-    private var teamKeySteps: [TutorialStep] {
-        [
-            TutorialStep(
-                text: String(localized: "Open App Store Connect"),
-                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
-            ),
-            TutorialStep(
-                text: String(localized: "Users and Access"),
-                detail: String(localized: "In the top navigation, go to Users and Access.")
-            ),
-            TutorialStep(
-                text: String(localized: "Integrations > App Store Connect API"),
-                detail: String(localized: "Select the Integrations tab, then choose App Store Connect API. Make sure Team Keys is selected.")
-            ),
-            TutorialStep(
-                text: String(localized: "Team keys need the Admin role",
-                             comment: "API key tutorial: step title about who can create team keys."),
-                detail: String(localized: "Only users with the Admin role can create team keys, and the Account Holder must first request access to the App Store Connect API on that page.",
-                               comment: "API key tutorial: who can create team keys.")
-            ),
-            TutorialStep(
-                text: String(localized: "Generate a new key"),
-                detail: String(localized: "Tap the + button, give the key a name, choose the desired access level, and confirm.")
-            ),
-            TutorialStep(
-                text: String(localized: "Copy the Issuer ID and Key ID"),
-                detail: String(localized: "The Issuer ID appears at the top of the page. The Key ID is listed next to your newly created key.")
-            ),
-            TutorialStep(
-                text: String(localized: "Download the .p8 file"),
-                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
-            )
-        ]
-    }
-
-    private var individualKeySteps: [TutorialStep] {
-        [
-            TutorialStep(
-                text: String(localized: "Open App Store Connect"),
-                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
-            ),
-            TutorialStep(
-                text: String(localized: "Users and Access › Integrations › Individual Keys",
-                             comment: "API key tutorial: where individual keys are created."),
-                detail: String(localized: "Create your own key there; an Admin may first need to give you the \"Generate Individual API Keys\" permission. It has the same access as your App Store Connect role.",
-                               comment: "API key tutorial: individual keys, where and what access.")
-            ),
-            TutorialStep(
-                text: String(localized: "Generate your key",
-                             comment: "API key tutorial (individual key): step title."),
-                detail: String(localized: "Tap Generate API Key (or the + button) and confirm.",
-                               comment: "API key tutorial (individual key): how to create it.")
-            ),
-            TutorialStep(
-                text: String(localized: "Copy the Key ID",
-                             comment: "API key tutorial (individual key): step title."),
-                detail: String(localized: "The Key ID is listed next to your key. Individual keys have no Issuer ID.",
-                               comment: "API key tutorial (individual key): where the Key ID is.")
-            ),
-            TutorialStep(
-                text: String(localized: "Download the .p8 file"),
-                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
-            )
-        ]
     }
 
     // MARK: - Service account (Firebase, Google Play)
@@ -286,5 +242,88 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
             ],
             caption: String(localized: "Play Console access can take a while (sometimes hours) to propagate. If no apps show up right away, try again later.")
         )
+    }
+}
+
+// MARK: - App Store Connect key tutorial
+
+/// The steps of "How to generate the API key", per key kind. Kept apart from
+/// the view so the paths can be pinned by tests.
+enum AppStoreConnectKeyTutorial {
+
+    static func steps(for keyType: AppleAPIKeyType) -> [TutorialStep] {
+        switch keyType {
+        case .team:       return teamKeySteps
+        case .individual: return individualKeySteps
+        }
+    }
+
+    static var teamKeySteps: [TutorialStep] {
+        [
+            TutorialStep(
+                text: String(localized: "Open App Store Connect"),
+                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
+            ),
+            TutorialStep(
+                text: String(localized: "Users and Access"),
+                detail: String(localized: "In the top navigation, go to Users and Access.")
+            ),
+            TutorialStep(
+                text: String(localized: "Integrations > App Store Connect API"),
+                detail: String(localized: "Select the Integrations tab, then choose App Store Connect API. Make sure Team Keys is selected.")
+            ),
+            TutorialStep(
+                text: String(localized: "Team keys need the Admin role",
+                             comment: "API key tutorial: step title about who can create team keys."),
+                detail: String(localized: "Only users with the Admin role can create team keys, and the Account Holder must first request access to the App Store Connect API on that page.",
+                               comment: "API key tutorial: who can create team keys.")
+            ),
+            TutorialStep(
+                text: String(localized: "Generate a new key"),
+                detail: String(localized: "Tap the + button, give the key a name, choose the desired access level, and confirm.")
+            ),
+            TutorialStep(
+                text: String(localized: "Copy the Issuer ID and Key ID"),
+                detail: String(localized: "The Issuer ID appears at the top of the page. The Key ID is listed next to your newly created key.")
+            ),
+            TutorialStep(
+                text: String(localized: "Download the .p8 file"),
+                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
+            )
+        ]
+    }
+
+    /// Individual keys live on the user's own profile, not under
+    /// Integrations: Users and Access › your user › "Individual API Key" ›
+    /// Generate API Key.
+    static var individualKeySteps: [TutorialStep] {
+        [
+            TutorialStep(
+                text: String(localized: "Open App Store Connect"),
+                detail: String(localized: "Go to appstoreconnect.apple.com and sign in with your Apple ID.")
+            ),
+            TutorialStep(
+                text: String(localized: "Users and Access › your user",
+                             comment: "API key tutorial: where individual keys are created (the user's own profile in Users and Access)."),
+                detail: String(localized: "In Users and Access, select your own name in the list of people. An Admin may first need to give you the \"Generate Individual API Keys\" permission. The key has the same access as your App Store Connect role.",
+                               comment: "API key tutorial: individual keys, where and what access.")
+            ),
+            TutorialStep(
+                text: String(localized: "Generate your key",
+                             comment: "API key tutorial (individual key): step title."),
+                detail: String(localized: "In the Individual API Key section of your profile, tap Generate API Key and confirm.",
+                               comment: "API key tutorial (individual key): how to create it, on the user's own profile.")
+            ),
+            TutorialStep(
+                text: String(localized: "Copy the Key ID",
+                             comment: "API key tutorial (individual key): step title."),
+                detail: String(localized: "The Key ID is listed next to your key. Individual keys have no Issuer ID.",
+                               comment: "API key tutorial (individual key): where the Key ID is.")
+            ),
+            TutorialStep(
+                text: String(localized: "Download the .p8 file"),
+                detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
+            )
+        ]
     }
 }

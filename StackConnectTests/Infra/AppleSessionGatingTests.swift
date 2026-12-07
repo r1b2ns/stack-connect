@@ -91,7 +91,7 @@ final class AppleSessionGatingTests: XCTestCase {
         let (config, clean) = makeConfig(flag: true)
         defer { clean() }
 
-        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(config.kindConfig(for: .provider(.apple))?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
         XCTAssertFalse(config.kindConfig(for: .provider(.googlePlay))?.methods.contains(.appleIdSignIn) ?? true)
         XCTAssertFalse(config.kindConfig(for: .provider(.firebase))?.methods.contains(.appleIdSignIn) ?? true)
     }

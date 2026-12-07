@@ -31,6 +31,12 @@ enum AccountWizardEntry: Hashable, Identifiable {
     case chooseKind
     /// "Add" on a group, or "Import .scexport file": skips the Type step.
     case kind(AccountWizardKind)
+    /// The kind and its method chosen up front: starts on the method's
+    /// Credentials step (skipping Type and Method), and Back goes to the
+    /// Method step so another method stays one tap away. The no-accounts
+    /// call to action's email and password (flag `appleIdSignIn` ON). When
+    /// the kind doesn't offer the method (flag OFF), it starts like `.kind`.
+    case method(AccountWizardKind, AccountWizardMethod)
     /// A disconnected account: Credentials (+ Code) only, then back to it.
     /// An Apple ID session or a Google login signs in again; an imported
     /// account whose file expired is imported again in place.
@@ -40,6 +46,7 @@ enum AccountWizardEntry: Hashable, Identifiable {
         switch self {
         case .chooseKind:            return "chooseKind"
         case .kind(let kind):        return "kind.\(kind.id)"
+        case .method(let kind, let method): return "method.\(kind.id).\(method.id)"
         case .reconnect(let account): return "reconnect.\(account.id)"
         }
     }
@@ -202,6 +209,27 @@ struct AccountWizardKindConfig: Equatable, Identifiable {
     /// The Method step appears only with a real choice.
     var showsMethodStep: Bool { methods.count > 1 }
 
+    /// The method the Method step lists first, in its own section: email and
+    /// password on App Store Connect, only while the `appleIdSignIn` flag put
+    /// it in `methods`. Same card as the others, plus a fact line; `nil` keeps
+    /// every method an equal card in its own section.
+    var featuredMethod: AccountWizardMethod? {
+        guard kind == .provider(.apple), methods.contains(.appleIdSignIn) else { return nil }
+        return .appleIdSignIn
+    }
+
+    /// The App Store Connect API key kinds, grouped under "API Key" when a
+    /// method is listed first, above them.
+    var apiKeyMethods: [AccountWizardMethod] {
+        methods.filter { $0.appleKeyType != nil }
+    }
+
+    /// Email and password is offered on this kind (App Store Connect with
+    /// the `appleIdSignIn` flag ON): the API key steps may suggest it.
+    var offersEmailAndPassword: Bool {
+        featuredMethod == .appleIdSignIn
+    }
+
     /// The single method, chosen without a Method step.
     var defaultMethod: AccountWizardMethod? { methods.count == 1 ? methods.first : nil }
 }
@@ -221,18 +249,32 @@ struct AccountWizardConfig: Equatable {
         switch entry {
         case .chooseKind:
             return nil
-        case .kind(let kind):
+        case .kind(let kind), .method(let kind, _):
             return kindConfig(for: kind)
         case .reconnect(let account):
             return Self.reconnectKind(for: account)
         }
     }
 
-    /// The method the entry starts with: the reconnected account's, or the
-    /// single method of the kind.
+    /// The method the entry starts with: the reconnected account's, the one
+    /// a `.method` entry names (when its kind offers it), or the single
+    /// method of the kind.
     var initialMethod: AccountWizardMethod? {
-        if case .reconnect(let account) = entry { return Self.reconnectMethod(for: account) }
-        return initialKind?.defaultMethod
+        switch entry {
+        case .reconnect(let account):
+            return Self.reconnectMethod(for: account)
+        case .method(_, let method) where initialKind?.methods.contains(method) == true:
+            return method
+        default:
+            return initialKind?.defaultMethod
+        }
+    }
+
+    /// A `.method` entry whose method the kind offers: the wizard opens on
+    /// that method's Credentials step instead of the first step of the flow.
+    var startsOnCredentials: Bool {
+        guard case .method(_, let method) = entry else { return false }
+        return initialMethod == method
     }
 
     func kindConfig(for kind: AccountWizardKind) -> AccountWizardKindConfig? {
@@ -283,16 +325,20 @@ extension AccountWizardConfig {
     }
 
     /// The parameters of `provider` (plan table §3.2). The file method comes
-    /// first and no method is promoted over another.
+    /// first, except on App Store Connect while `appleIdSignIn` is ON: email
+    /// and password leads there (no key, no website, plan
+    /// `account-connection-conversion.md` §2.1), spotlighted only by its
+    /// position, never by a "Recommended" badge.
     static func kindConfig(for provider: ProviderType, appleIdSignIn: Bool, googleSignIn: Bool) -> AccountWizardKindConfig {
         switch provider {
         case .apple:
             return AccountWizardKindConfig(
                 kind: .provider(.apple),
                 // The key kind is chosen before any form: Team / Individual
-                // API key, plus email and password while `appleIdSignIn` is ON.
+                // API key, plus email and password (first) while
+                // `appleIdSignIn` is ON.
                 methods: appleIdSignIn
-                    ? [.teamApiKey, .individualApiKey, .appleIdSignIn]
+                    ? [.appleIdSignIn, .teamApiKey, .individualApiKey]
                     : [.teamApiKey, .individualApiKey],
                 selection: SelectionStep(kind: .team, onlyFor: .appleIdSignIn, allowsMultiple: true),
                 supportsRole: true
@@ -366,8 +412,10 @@ enum AccountWizardFlow {
 
     /// - Parameters:
     ///   - kind: the kind chosen (or named by the entry); `nil` while on Type.
-    ///   - method: the method chosen; `nil` falls back to the kind's first
-    ///     method, so the progress bar has its full length before a choice.
+    ///   - method: the method chosen; `nil` falls back to the kind's
+    ///     shortest method (the first of equals), so the progress bar has its
+    ///     full length before a choice without growing because a longer
+    ///     method is listed first (email and password, flag `appleIdSignIn`).
     static func steps(
         entry: AccountWizardEntry,
         kind: AccountWizardKindConfig?,
@@ -375,7 +423,7 @@ enum AccountWizardFlow {
     ) -> [AccountWizardStep] {
         var steps: [AccountWizardStep] = []
         if entry == .chooseKind { steps.append(.type) }
-        guard let kind, let method = method ?? kind.methods.first else {
+        guard let kind, let method = method ?? shortestMethod(of: kind, entry: entry) else {
             // Before the type is known: the shortest path.
             return steps + [.credentials, .review]
         }
@@ -387,5 +435,15 @@ enum AccountWizardFlow {
         if let selection = kind.selection, selection.applies(to: method) { steps.append(.items) }
         steps.append(.review)
         return steps
+    }
+
+    /// The method of `kind` with the fewest steps; the first one on a tie.
+    private static func shortestMethod(of kind: AccountWizardKindConfig, entry: AccountWizardEntry) -> AccountWizardMethod? {
+        var best: (method: AccountWizardMethod, count: Int)?
+        for method in kind.methods {
+            let count = steps(entry: entry, kind: kind, method: method).count
+            if count < (best?.count ?? .max) { best = (method, count) }
+        }
+        return best?.method
     }
 }

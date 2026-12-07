@@ -49,6 +49,25 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// Cancel: reports the `button_tap` with `has_input` and `attempts`.
     /// The caller then closes the wizard.
     func cancel()
+
+    /// The App Store Connect API key Credentials step can switch to email
+    /// and password in place (flag `appleIdSignIn` ON only).
+    var canSwitchToEmailAndPassword: Bool { get }
+    /// "No computer nearby? Use email and password": the method becomes
+    /// email and password, on its Credentials step, without going back.
+    func switchToEmailAndPassword()
+    /// The Cancel button. Returns `true` when the caller should close the
+    /// wizard now (the `cancel` tap is already reported). On the API key
+    /// Credentials step with email and password offered, the first Cancel of
+    /// the wizard shows the rescue prompt instead and returns `false`.
+    func requestCancel() -> Bool
+    /// Rescue prompt: "Use Email and Password".
+    func acceptCancelRescue()
+    /// Rescue prompt: "Cancel Anyway". Reports the `cancel` tap; the caller
+    /// then closes the wizard.
+    func declineCancelRescue()
+    /// Rescue prompt dismissed without an answer.
+    func dismissCancelRescue()
     /// Done screen: "Add Another Account", back to the Type step.
     func addAnotherAccount()
     /// The wizard is going away: an unfinished sign-in is dropped.
@@ -111,6 +130,12 @@ struct AccountWizardUiState {
     /// Flag `accountConnectionGuide`: the guide and "How It Works".
     var isConnectionGuideEnabled = false
     var guide: AccountWizardGuide?
+    /// Flag `networkAudit`: the guide's analytics footnote points to the
+    /// Audit in Settings.
+    var isNetworkAuditEnabled = false
+    /// "Don't have a key at hand?": offered once per wizard when cancelling
+    /// the API key Credentials step (flag `appleIdSignIn` ON).
+    var isShowingCancelRescue = false
 
     init(config: AccountWizardConfig) {
         self.config = config
@@ -120,7 +145,9 @@ struct AccountWizardUiState {
     }
 
     static func firstStep(for config: AccountWizardConfig) -> AccountWizardStep {
-        AccountWizardFlow.steps(entry: config.entry, kind: config.initialKind, method: config.initialMethod).first ?? .credentials
+        // The method is already chosen: past Method, straight to its form.
+        if config.startsOnCredentials { return .credentials }
+        return AccountWizardFlow.steps(entry: config.entry, kind: config.initialKind, method: config.initialMethod).first ?? .credentials
     }
 
     var entry: AccountWizardEntry { config.entry }
@@ -164,6 +191,26 @@ struct AccountWizardUiState {
     /// The store being connected (the import's store is read from its file).
     var provider: ProviderType? {
         reconnectAccount?.providerType ?? kind?.kind.provider
+    }
+
+    /// The methods the connection guide describes: the chosen kind's store
+    /// methods, in the kind's order (email and password first while flag
+    /// `appleIdSignIn` puts it there). Team and individual API keys are one
+    /// method for the guide.
+    var guideMethods: [AccountConnectionMethod] {
+        var methods: [AccountConnectionMethod] = []
+        for method in kind?.methods.compactMap(\.connectionMethod) ?? [] where !methods.contains(method) {
+            methods.append(method)
+        }
+        return methods
+    }
+
+    /// The method the user picked, once past the Type and Method steps: the
+    /// guide then explains only its credential. `nil` before a choice.
+    var guideChosenMethod: AccountConnectionMethod? {
+        guard step != .type, step != .method, let chosen = method?.connectionMethod,
+              guideMethods.contains(chosen) else { return nil }
+        return chosen
     }
 }
 
@@ -213,6 +260,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private var session = AccountWizardSession()
     /// The entry the wizard opened with ("Add Another Account" resets it).
     private let openingEntry: AccountWizardEntry
+    /// The cancel rescue prompt was shown in this wizard: never twice.
+    private var hasOfferedCancelRescue = false
 
     init(
         entry: AccountWizardEntry,
@@ -236,6 +285,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         )
         var state = AccountWizardUiState(config: config)
         state.isConnectionGuideEnabled = featureFlags.isEnabled(.accountConnectionGuide)
+        state.isNetworkAuditEnabled = featureFlags.isEnabled(.networkAudit)
         self.uiState = state
         self.openingEntry = entry
         self.storage = storage
@@ -586,14 +636,9 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         uiState.guide = nil
     }
 
-    /// The methods the guide describes: the chosen kind's store methods.
+    /// The methods the guide describes (`AccountWizardUiState.guideMethods`).
     var guideMethods: [AccountConnectionMethod] {
-        // Team and individual API keys are one method for the guide.
-        var methods: [AccountConnectionMethod] = []
-        for method in uiState.kind?.methods.compactMap(\.connectionMethod) ?? [] where !methods.contains(method) {
-            methods.append(method)
-        }
-        return methods
+        uiState.guideMethods
     }
 
     private func continueFromCredentials() async {
@@ -819,12 +864,71 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         let config = AccountWizardConfig(entry: .chooseKind, kinds: uiState.config.kinds)
         var state = AccountWizardUiState(config: config)
         state.isConnectionGuideEnabled = uiState.isConnectionGuideEnabled
+        state.isNetworkAuditEnabled = uiState.isNetworkAuditEnabled
         uiState = state
     }
 
     func cancel() {
         analytics.track(.buttonTap(.cancel, on: uiState.step.analyticsScreen,
                                    parameters: session.cancelParameters(hasInput: hasInput)))
+    }
+
+    // MARK: - Email and password from the API key form
+
+    /// App Store Connect with email and password offered (flag
+    /// `appleIdSignIn` ON), on an API key's Credentials step of a new account.
+    var canSwitchToEmailAndPassword: Bool {
+        guard let kind = uiState.kind, kind.offersEmailAndPassword,
+              uiState.method?.appleKeyType != nil, uiState.step == .credentials,
+              !uiState.entry.isReconnect, !uiState.isWorking, !uiState.isFinished else { return false }
+        return true
+    }
+
+    func switchToEmailAndPassword() {
+        guard canSwitchToEmailAndPassword else { return }
+        analytics.track(.buttonTap(.switchToEmailPassword, on: .accountWizardCredentials))
+        moveToEmailAndPassword()
+    }
+
+    func requestCancel() -> Bool {
+        if canSwitchToEmailAndPassword, !hasOfferedCancelRescue {
+            hasOfferedCancelRescue = true
+            uiState.isShowingCancelRescue = true
+            analytics.track(.action(.rescueShown, on: .accountWizardCredentials))
+            Log.print.info("[AccountWizard] Offered email and password on cancel")
+            return false
+        }
+        cancel()
+        return true
+    }
+
+    func acceptCancelRescue() {
+        uiState.isShowingCancelRescue = false
+        guard canSwitchToEmailAndPassword else { return }
+        analytics.track(.buttonTap(.rescueAccepted, on: .accountWizardCredentials))
+        moveToEmailAndPassword()
+    }
+
+    func declineCancelRescue() {
+        uiState.isShowingCancelRescue = false
+        cancel()
+    }
+
+    func dismissCancelRescue() {
+        uiState.isShowingCancelRescue = false
+    }
+
+    /// Email and password's Credentials step, in place of the API key's. The
+    /// key typed so far stays in its engine (Back to Method, then a key
+    /// kind, finds it again).
+    private func moveToEmailAndPassword() {
+        Log.print.info("[AccountWizard] Switched from an API key to email and password")
+        uiState.errorMessage = nil
+        uiState.method = .appleIdSignIn
+        uiState.step = .credentials
+        connection = nil
+        connectionCancellables.removeAll()
+        prepareCredentials()
     }
 
     /// Anything was entered in this wizard session: in any connection

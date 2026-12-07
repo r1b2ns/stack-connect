@@ -50,6 +50,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The Home empty state (no accounts yet): "Add Account", which opens
     /// the account wizard at its Type step.
     case homeEmptyAddAccount = "home_empty_add_account"
+    /// The Home empty state with flag `appleIdSignIn` ON: "Use Email and
+    /// Password", which opens the account wizard on App Store Connect's email
+    /// and password Credentials step.
+    case homeEmptyEmailPassword = "home_empty_email_password"
+    /// The Home empty state with flag `appleIdSignIn` ON: "Use an API Key
+    /// Instead", App Store Connect's Method step.
+    case homeEmptyApiKey = "home_empty_api_key"
+    /// The Home empty state with flag `appleIdSignIn` ON: "Firebase and Other
+    /// Accounts", the wizard's Type step.
+    case homeEmptyOtherAccount = "home_empty_other_account"
     /// The Home "sign in again" banner, with several expired sign-ins: open
     /// the list to choose one. (With one, its button tracks `signInAgain`.)
     case chooseSignInAgain = "choose_sign_in_again"
@@ -71,6 +81,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case license = "license"
     case supportProject = "support_project"
     case deleteAllAccounts = "delete_all_accounts"
+    /// Settings › Accounts with no account and flag `appleIdSignIn` ON: the
+    /// call to action's "Use Email and Password", "Use an API Key Instead"
+    /// and "Firebase and Other Accounts" (same entries as the Home's
+    /// `home_empty_*`).
+    case accountsEmptyEmailPassword = "accounts_empty_email_password"
+    case accountsEmptyApiKey = "accounts_empty_api_key"
+    case accountsEmptyOtherAccount = "accounts_empty_other_account"
     case confirmDeleteAllAccounts = "confirm_delete_all_accounts"
     /// Settings › Privacy › Audit row, and the entry points inside the Audit.
     case networkAudit = "network_audit"
@@ -129,6 +146,14 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Add Account's method chooser: the "Sign in with email and password"
     /// card (App Store Connect).
     case useAppleIdSignIn = "use_apple_id_sign_in"
+    /// The account wizard's API key Credentials step (App Store Connect,
+    /// flag `appleIdSignIn` ON): "No computer nearby? Use email and
+    /// password" switched the method in place.
+    case switchToEmailPassword = "switch_to_email_password"
+    /// The account wizard's cancel rescue prompt ("Don't have a key at
+    /// hand?", after `rescue_shown`): "Use Email and Password". Its "Cancel
+    /// Anyway" reports the usual `cancel` with `has_input` and `attempts`.
+    case rescueAccepted = "rescue_accepted"
     /// Add Account (method chooser or form): reopens the connection guide.
     case howItWorks = "how_it_works"
     /// The email and password screen's trust panel: opens "How Your Password

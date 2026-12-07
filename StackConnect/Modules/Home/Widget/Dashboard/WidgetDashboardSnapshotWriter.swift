@@ -6,6 +6,9 @@ struct DashboardLists: Equatable {
     var inReview: [DashboardEntry]
     var awaitingRelease: [DashboardEntry]
     var recentReviews: [DashboardReview]
+    /// The visible accounts (every store), `nil` when they couldn't be read.
+    /// Zero makes the home-screen widgets ask to connect an account.
+    var accountCount: Int?
 }
 
 /// Writes the WidgetKit snapshot (plan H6, S6) from the same builders the
@@ -34,6 +37,9 @@ enum WidgetDashboardSnapshotWriter {
             storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false, featureFlags: featureFlags
         )
         let reviews: [CustomerReviewModel] = try await storage.fetchAll(CustomerReviewModel.self)
+        // Read apart from `accounts`, which is empty on a storage error too:
+        // a failed read must never claim "no account".
+        let accountCount = (try? await storage.fetchAll(AccountModel.self)).map { featureFlags.visibleAccounts($0).count }
         return DashboardLists(
             inReview: DashboardEntryBuilder.merged(
                 appStore: DashboardEntryBuilder.appStoreInReview(active, accounts: accounts),
@@ -45,7 +51,8 @@ enum WidgetDashboardSnapshotWriter {
             ),
             recentReviews: DashboardEntryBuilder.reviews(
                 reviews, appStoreApps: active, googlePlaySources: playReviews, accounts: accounts, limit: maxReviews
-            )
+            ),
+            accountCount: accountCount
         )
     }
 
@@ -56,7 +63,8 @@ enum WidgetDashboardSnapshotWriter {
             inReviewCount: lists.inReview.count,
             awaitingRelease: lists.awaitingRelease.prefix(maxRows).map(row),
             awaitingReleaseCount: lists.awaitingRelease.count,
-            recentReviews: lists.recentReviews.prefix(maxReviews).map(review)
+            recentReviews: lists.recentReviews.prefix(maxReviews).map(review),
+            accountCount: lists.accountCount
         )
     }
 

@@ -82,6 +82,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `error_type` of the last failed attempt. Not sent when reconnecting an
     /// existing account.
     case accountWizardFinished = "account_wizard_finished"
+    /// Cancel on the account wizard's App Store Connect API key Credentials
+    /// step (flag `appleIdSignIn` ON) showed the rescue prompt offering
+    /// email and password instead, once per wizard. Its answer is the
+    /// `button_tap` `rescue_accepted` or `cancel` (Cancel Anyway).
+    case rescueShown = "rescue_shown"
     /// "Sign in with Google" opened Google's page from Add Account, with `kind`
     /// (provider). The first step of the Google sign-in funnel.
     case googleSignInStarted = "google_sign_in_started"

@@ -54,7 +54,9 @@ struct StackConnectApp: App {
         tipJarTransactionObserver = Self.isUnitTestHost ? nil : TipJarTransactionObserver()
 
         let hasSeenWelcome = UserDefaults.standard.bool(forKey: "hasSeenWelcome")
-        let notes = ReleaseNotes.load()
+        // Highlights gated by a feature flag (`featureFlag` in the JSON) show
+        // only while it is ON: the remote values were frozen just above.
+        let notes = ReleaseNotes.load()?.visible(featureFlags: .shared)
         let presenter = ReleaseNotesPresenter()
         _releaseNotes = State(initialValue: notes)
 

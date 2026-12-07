@@ -2,8 +2,9 @@ import Foundation
 
 /// The wizard's copy, in one place. App Review rules (keep them when
 /// editing): a store is only named on its own path, the email and password
-/// method never reads as "Sign in with Apple", and no method is promoted
-/// over another ("Recommended").
+/// method never reads as "Sign in with Apple", and no method gets a
+/// "Recommended" badge (email and password, while its flag is ON, is
+/// spotlighted only by its position and a plain fact).
 enum AccountWizardCopy {
 
     // MARK: - Header
@@ -113,8 +114,8 @@ enum AccountWizardCopy {
                 return String(localized: "In App Store Connect › Users and Access › Integrations › App Store Connect API › Team Keys.",
                               comment: "Account wizard: where a team API key is created.")
             case .individualApiKey?:
-                return String(localized: "In App Store Connect › Users and Access › Integrations › Individual Keys.",
-                              comment: "Account wizard: where an individual API key is created.")
+                return String(localized: "In App Store Connect › Users and Access › your user › Individual API Key.",
+                              comment: "Account wizard: where an individual API key is created (the user's own profile in Users and Access, its \"Individual API Key\" section).")
             case .appleIdSignIn?:
                 return String(localized: "Use the email and password of the Apple ID you use in App Store Connect.",
                               comment: "Account wizard: caption of the email and password step.")
@@ -216,6 +217,61 @@ enum AccountWizardCopy {
         case .scexportFile:
             return nil
         }
+    }
+
+    /// The plain fact under the first method card (email and password
+    /// while the `appleIdSignIn` flag is ON). A fact, never a "Recommended".
+    static func methodFact(of method: AccountWizardMethod) -> String? {
+        switch method {
+        case .appleIdSignIn:
+            return String(localized: "About 1 minute · No computer needed",
+                          comment: "Account wizard Method step: plain fact under the email and password card. Not a recommendation badge.")
+        default:
+            return nil
+        }
+    }
+
+    /// Method step: header of the group with the Team and Individual API Key
+    /// rows (only while email and password is listed first, above them).
+    static var apiKeyGroupHeader: String {
+        String(localized: "API Key")
+    }
+
+    /// Method step: what the API keys offer over email and password, so the
+    /// choice is informed.
+    static var apiKeyGroupFooter: String {
+        String(localized: "Keys keep working in the background and can be shared with your team. They're created on the App Store Connect website.",
+               comment: "Account wizard Method step: footer of the API Key group (Team and Individual API Key), under the email and password card.")
+    }
+
+    // MARK: - Email and password from the API key form
+
+    /// The row on top of the API key Credentials step (`appleIdSignIn` ON).
+    static var switchToEmailAndPasswordTitle: String {
+        String(localized: "No computer nearby? Use email and password",
+               comment: "Account wizard, API key Credentials step: row that switches to the App Store Connect email and password sign-in. Must not read as Apple's \"Sign in with Apple\".")
+    }
+
+    /// The rescue prompt shown once when cancelling the API key Credentials
+    /// step (`appleIdSignIn` ON).
+    static var rescueTitle: String {
+        String(localized: "Don't have a key at hand?",
+               comment: "Account wizard: title of the prompt shown when cancelling on the API key step, offering email and password instead.")
+    }
+
+    static var rescueMessage: String {
+        String(localized: "Sign in with your App Store Connect email and password instead. It takes about a minute.",
+               comment: "Account wizard: message of the prompt shown when cancelling on the API key step. Must not read as Apple's \"Sign in with Apple\".")
+    }
+
+    static var rescueAccept: String {
+        String(localized: "Use Email and Password",
+               comment: "Account wizard: cancel prompt button that switches to the App Store Connect email and password sign-in.")
+    }
+
+    static var rescueCancelAnyway: String {
+        String(localized: "Cancel Anyway",
+               comment: "Account wizard: cancel prompt button that closes the wizard.")
     }
 
     /// Review: where the credentials are kept.

@@ -178,4 +178,60 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
                        DeepLink.review(accountId: play.id, appId: "com.t", reviewId: "com.t/r1").url.absoluteString)
         XCTAssertEqual(snapshot.reviewPlatforms, [.android])
     }
+
+    // MARK: - No account (the widgets ask to open the app)
+
+    func testSnapshotCountsTheVisibleAccounts() async throws {
+        try await storage.save(AccountModel(id: "fire", name: "Fire", providerType: .firebase), id: "fire")
+
+        let written = try await snapshot()
+
+        XCTAssertEqual(written.accountCount, 2, "Every store counts, Firebase included")
+        XCTAssertFalse(written.hasNoAccount)
+    }
+
+    func testSnapshotWithNoAccountSaysSo() async throws {
+        try await storage.delete(AccountModel.self, id: account.id)
+
+        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL)
+
+        let stored = try XCTUnwrap(WidgetDashboardSnapshotStore.load(from: fileURL))
+        XCTAssertEqual(stored.accountCount, 0)
+        XCTAssertTrue(stored.hasNoAccount)
+        XCTAssertTrue(WidgetSnapshot(dashboard: stored).needsAccount)
+    }
+
+    func testHiddenGooglePlayAccountsDontCount() async throws {
+        try await storage.delete(AccountModel.self, id: account.id)
+        try await storage.save(AccountModel(id: "play", name: "Play", providerType: .googlePlay), id: "play")
+
+        let lists = try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: .googlePlayOff)
+
+        XCTAssertEqual(lists.accountCount, 0)
+    }
+
+    func testAFileWrittenBeforeTheAccountCountIsNotNoAccount() throws {
+        // The 2.5.x format: no `accountCount` key.
+        let json = #"{"version":1,"generatedAt":1800000000,"inReview":[],"inReviewCount":0,"awaitingRelease":[],"awaitingReleaseCount":0,"recentReviews":[]}"#
+        try Data(json.utf8).write(to: fileURL)
+
+        let stored = try XCTUnwrap(WidgetDashboardSnapshotStore.load(from: fileURL))
+
+        XCTAssertNil(stored.accountCount)
+        XCTAssertFalse(stored.hasNoAccount)
+        XCTAssertFalse(WidgetSnapshot(dashboard: stored).needsAccount, "Unknown is not \"no account\"")
+    }
+
+    func testNoSnapshotFileMeansNoAccountYet() {
+        XCTAssertTrue(WidgetSnapshot.missing.needsAccount)
+        XCTAssertFalse(WidgetSnapshot.empty.needsAccount, "An empty dashboard of a known state still draws its lists")
+    }
+
+    func testNoAccountCopyIsNeutral() {
+        let message = WidgetConnectAccountView.message
+
+        XCTAssertEqual(message, "Open StackConnect to connect your account")
+        XCTAssertFalse(message.localizedCaseInsensitiveContains("password"), "The widget can't read the remote flag")
+        XCTAssertFalse(message.localizedCaseInsensitiveContains("email"))
+    }
 }

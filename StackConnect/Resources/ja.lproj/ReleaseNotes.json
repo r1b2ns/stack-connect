@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "新機能",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "すべてのアカウントを1か所に",
-      "description": "すべてのアカウントをプロバイダごとにまとめた1つのリストで表示し、検索もできます。アカウントの追加も簡単な数ステップで完了します。"
+      "title": "約1分で接続",
+      "description": "App Store Connect のメールアドレスとパスワードで接続できます。このデバイスだけで約1分で完了します。",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "ネットワーク監査",
-      "description": "アプリが送受信するすべてのリクエストを「設定」で確認し、書き出してチェックできます。"
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "認証情報の扱いを説明",
-      "description": "アカウントを接続する前に、StackConnect が認証情報をどのように保存し保護するかを確認できます。"
+      "title": "すべてのリストで検索",
+      "description": "すべてのリストに検索フィールドを追加しました。ビルド、テスター、レビュー、バージョンなどをすばやく見つけられます。"
     },
     {
       "icon": "ladybug.fill",

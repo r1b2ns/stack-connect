@@ -210,4 +210,103 @@ final class SettingsAccountsViewModelTests: XCTestCase {
 
         XCTAssertEqual(analytics.results(of: .deleteAllAccounts), [.failure])
     }
+
+    // MARK: - No-accounts call to action (flag `appleIdSignIn`)
+
+    private func flags(appleIdSignIn: Bool) -> FeatureFlags {
+        let suite = "SettingsAccountsViewModelTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.set(appleIdSignIn, forKey: FeatureFlag.appleIdSignIn.rawValue)
+        defaults.set(true, forKey: FeatureFlag.googlePlayAccounts.rawValue)
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
+    }
+
+    func testFlagOnShowsTheCallToActionWithNoAccounts() async {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+        XCTAssertFalse(sut.uiState.showsFirstAccountPrompt, "Not before the accounts were read")
+
+        await sut.loadAccounts()
+
+        XCTAssertTrue(sut.uiState.showsFirstAccountPrompt)
+        XCTAssertEqual(sut.uiState.firstAccountPrompt.actions, [.emailAndPassword, .apiKey, .otherAccount])
+    }
+
+    func testFlagOffNeverShowsTheCallToAction() async {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: false))
+
+        await sut.loadAccounts()
+
+        XCTAssertTrue(sut.uiState.listing.accounts.isEmpty)
+        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
+        XCTAssertFalse(sut.uiState.showsFirstAccountPrompt, "The screen stays as it was")
+    }
+
+    func testCallToActionIsHiddenWithAnAccount() async throws {
+        try await storage.save(AccountModel(id: "fire", name: "Fire", providerType: .firebase), id: "fire")
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+
+        await sut.loadAccounts()
+
+        XCTAssertFalse(sut.uiState.showsFirstAccountPrompt)
+    }
+
+    func testCallToActionIsHiddenWhileSearching() async {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+        await sut.loadAccounts()
+
+        sut.uiState.listing.query = "team"
+
+        XCTAssertFalse(sut.uiState.showsFirstAccountPrompt)
+    }
+
+    // MARK: - "Add Account" row under the call to action
+
+    func testFlagOnHidesTheAddAccountRowUnderTheCallToAction() async {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+
+        await sut.loadAccounts()
+
+        XCTAssertTrue(sut.uiState.showsFirstAccountPrompt)
+        XCTAssertFalse(sut.uiState.showsAddAccountRow, "The card already adds an account")
+    }
+
+    func testFlagOffKeepsTheAddAccountRow() async {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: false))
+
+        await sut.loadAccounts()
+
+        XCTAssertTrue(sut.uiState.listing.accounts.isEmpty)
+        XCTAssertTrue(sut.uiState.showsAddAccountRow, "The screen stays as it was")
+    }
+
+    func testAddAccountRowIsBackWithAnAccount() async throws {
+        try await storage.save(AccountModel(id: "fire", name: "Fire", providerType: .firebase), id: "fire")
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+
+        await sut.loadAccounts()
+
+        XCTAssertTrue(sut.uiState.showsAddAccountRow)
+    }
+
+    func testAddAccountRowIsShownBeforeTheAccountsAreRead() {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+
+        XCTAssertTrue(sut.uiState.showsAddAccountRow, "No card yet: nothing to duplicate")
+    }
+
+    func testCallToActionTapsTrackOnSettingsAccountsAndReturnTheirEntries() {
+        let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
+
+        XCTAssertEqual(sut.addFirstAccount(.emailAndPassword), .method(.provider(.apple), .appleIdSignIn))
+        XCTAssertEqual(sut.addFirstAccount(.apiKey), .kind(.provider(.apple)))
+        XCTAssertEqual(sut.addFirstAccount(.otherAccount), .chooseKind)
+
+        XCTAssertEqual(analytics.taps(of: .accountsEmptyEmailPassword), [.buttonTap(.accountsEmptyEmailPassword, on: .settingsAccounts)])
+        XCTAssertEqual(analytics.taps(of: .accountsEmptyApiKey), [.buttonTap(.accountsEmptyApiKey, on: .settingsAccounts)])
+        XCTAssertEqual(analytics.taps(of: .accountsEmptyOtherAccount), [.buttonTap(.accountsEmptyOtherAccount, on: .settingsAccounts)])
+        XCTAssertEqual(AnalyticsButton.accountsEmptyEmailPassword.rawValue, "accounts_empty_email_password")
+        XCTAssertEqual(AnalyticsButton.accountsEmptyApiKey.rawValue, "accounts_empty_api_key")
+        XCTAssertEqual(AnalyticsButton.accountsEmptyOtherAccount.rawValue, "accounts_empty_other_account")
+    }
 }

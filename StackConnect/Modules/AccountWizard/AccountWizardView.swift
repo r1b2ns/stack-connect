@@ -31,8 +31,10 @@ private struct AccountWizardEntryView: View {
 // MARK: - View
 
 /// One wizard for every account type (plan `unified-accounts.md` §3): a
-/// progress bar, the step's title and caption, the step, and one bottom
-/// button. Back and Cancel sit in the navigation bar.
+/// progress bar, the step's title and caption, the step, and its primary
+/// button as a section of the step's form, so it scrolls with the content
+/// (plan `account-connection-conversion.md` §2.3). Back and Cancel sit in the
+/// navigation bar.
 struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -69,6 +71,25 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         .sheet(isPresented: $coordinator.isShowingImportTutorial) {
             ImportTutorialView()
         }
+        .alert(
+            AccountWizardCopy.rescueTitle,
+            isPresented: Binding(
+                get: { viewModel.uiState.isShowingCancelRescue },
+                set: { if !$0 { viewModel.dismissCancelRescue() } }
+            )
+        ) {
+            Button(AccountWizardCopy.rescueAccept) {
+                viewModel.acceptCancelRescue()
+            }
+            .accessibilityIdentifier("accountWizard.rescue.useEmailAndPassword")
+            Button(AccountWizardCopy.rescueCancelAnyway, role: .cancel) {
+                viewModel.declineCancelRescue()
+                coordinator.close()
+            }
+            .accessibilityIdentifier("accountWizard.rescue.cancelAnyway")
+        } message: {
+            Text(AccountWizardCopy.rescueMessage)
+        }
         .onDisappear {
             Task { await viewModel.discard() }
         }
@@ -79,16 +100,22 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
     private func buildStep() -> some View {
         Form {
             buildHeaderSection()
-            buildContent()
-            if let error = state.errorMessage {
-                AccountWizardErrorSection(message: error)
+            if let connection = keyFileConnection {
+                // A key file: the button right after the fields, before the
+                // long "how to generate" tutorial and How It Works.
+                buildKeyFileCredentials(connection)
+            } else if let apple = emailAndPasswordCredentials {
+                // Email and password: same idea, the fields and Continue
+                // above the fold, then the trust panel and How It Works.
+                buildEmailAndPasswordCredentials(apple)
+            } else {
+                buildContent()
+                buildErrorSection()
+                buildPrimaryButtonSection()
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             AccountWizardProgressHeader(progress: state.progress, label: AccountWizardCopy.stepLabel(for: state), tint: tint)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            buildPrimaryButton()
         }
         .disabled(state.isWorking)
         .appleSignInLifecycle(state.method == .appleIdSignIn ? viewModel.appleSignIn : nil)
@@ -101,7 +128,9 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         .onAppear {
             if state.step == .credentials { viewModel.credentialsStepDidAppear() }
         }
-        .id(state.step)
+        // The method too: switching from an API key to email and password
+        // stays on Credentials but is a new screen.
+        .id(AccountWizardStepIdentity(step: state.step, method: state.method))
         .animation(.default, value: state.step)
     }
 
@@ -149,6 +178,74 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     // MARK: Credentials (one component per auth style)
 
+    /// The key file engine of an API key or service account Credentials
+    /// step, `nil` on any other step.
+    private var keyFileConnection: ViewModel.Connection? {
+        guard state.step == .credentials else { return nil }
+        switch state.method {
+        case .teamApiKey?, .individualApiKey?, .serviceAccount?:
+            return viewModel.connection
+        default:
+            return nil
+        }
+    }
+
+    /// API key / service account: [email and password switch], fields,
+    /// error, Continue, tutorial, How It Works.
+    @ViewBuilder
+    private func buildKeyFileCredentials(_ connection: ViewModel.Connection) -> some View {
+        if viewModel.canSwitchToEmailAndPassword {
+            buildSwitchToEmailAndPasswordSection()
+        }
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .fields)
+        buildErrorSection()
+        buildPrimaryButtonSection()
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .tutorial)
+        if showsHowItWorks {
+            AccountWizardHowItWorksSection { viewModel.showConnectionGuide() }
+        }
+    }
+
+    /// The email and password engine on the wizard's Credentials step, `nil`
+    /// on any other step. (`AppleIdSignInSections` follows the engine's own
+    /// step: the help part shows only on its Apple ID form.)
+    private var emailAndPasswordCredentials: ViewModel.AppleSignIn? {
+        guard state.step == .credentials, state.method == .appleIdSignIn else { return nil }
+        return viewModel.appleSignIn
+    }
+
+    /// Email and password: fields, "Save password on this device", the
+    /// security-key note, error, Continue, then the trust panel ("How Your
+    /// Password Is Used") and How It Works.
+    @ViewBuilder
+    private func buildEmailAndPasswordCredentials(_ apple: ViewModel.AppleSignIn) -> some View {
+        AppleIdSignInSections(viewModel: apple, showsActionButtons: false, part: .form)
+        buildErrorSection()
+        buildPrimaryButtonSection()
+        AppleIdSignInSections(viewModel: apple, showsActionButtons: false, part: .help)
+        if showsHowItWorks {
+            AccountWizardHowItWorksSection { viewModel.showConnectionGuide() }
+        }
+    }
+
+    /// "No computer nearby? Use email and password" (flag `appleIdSignIn`
+    /// ON, App Store Connect API key only).
+    private func buildSwitchToEmailAndPasswordSection() -> some View {
+        Section {
+            Button {
+                viewModel.switchToEmailAndPassword()
+            } label: {
+                StackListRow(
+                    icon: AccountConnectionMethod.appleIdSignIn.systemImage,
+                    iconColor: tint,
+                    title: AccountWizardCopy.switchToEmailAndPasswordTitle
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("accountWizard.switchToEmailAndPassword")
+        }
+    }
+
     @ViewBuilder
     private func buildCredentials() -> some View {
         if showsHowItWorks {
@@ -157,9 +254,9 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
         switch state.method {
         case .teamApiKey?, .individualApiKey?, .serviceAccount?:
-            if let connection = viewModel.connection {
-                AccountWizardKeyFileCredentialsView(viewModel: connection)
-            }
+            // Laid out by `buildKeyFileCredentials(_:)` whenever its engine
+            // exists; nothing to show without one.
+            EmptyView()
         case .googleSignIn?:
             if let account = state.reconnectAccount {
                 AccountWizardGoogleReconnectView(account: account)
@@ -252,13 +349,21 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
     }
 
-    // MARK: Bottom button
+    // MARK: Error and primary button
 
     @ViewBuilder
-    private func buildPrimaryButton() -> some View {
+    private func buildErrorSection() -> some View {
+        if let error = state.errorMessage {
+            AccountWizardErrorSection(message: error)
+        }
+    }
+
+    /// The step's primary button (Continue, Verify, Connect Account, …) as
+    /// the form's own section: full width, on a clear row.
+    @ViewBuilder
+    private func buildPrimaryButtonSection() -> some View {
         if let title = viewModel.primaryTitle {
-            VStack(spacing: 0) {
-                Divider()
+            Section {
                 Button {
                     Task { await viewModel.primaryAction() }
                 } label: {
@@ -275,10 +380,11 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 .buttonStyle(.borderedProminent)
                 .tint(tint)
                 .disabled(!viewModel.canContinue)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                // UI tests: the step's primary button, whatever its title.
+                .accessibilityIdentifier("accountWizard.primaryButton")
             }
-            .background(.bar)
         }
     }
 
@@ -312,10 +418,11 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             // on the leading side and shares Back's glass capsule.
             ToolbarItem(placement: .topBarTrailing) {
                 // Tracked by the ViewModel: the tap carries `has_input`
-                // and `attempts`.
+                // and `attempts`. On the API key Credentials step (flag
+                // `appleIdSignIn` ON) the first Cancel offers email and
+                // password instead of closing.
                 Button(String(localized: "Cancel")) {
-                    viewModel.cancel()
-                    coordinator.close()
+                    if viewModel.requestCancel() { coordinator.close() }
                 }
             }
         }
@@ -326,7 +433,8 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
     @ViewBuilder
     private func buildGuide(_ guide: AccountWizardGuide) -> some View {
         if let provider = state.provider {
-            let methods = state.kind?.methods.compactMap(\.connectionMethod) ?? []
+            let methods = state.guideMethods
+            let chosenMethod = state.guideChosenMethod
             switch guide {
             case .firstConnection:
                 // Before the first connection: Skip / Continue go on to the
@@ -335,6 +443,8 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                     ConnectionGuideViewFactory.buildFirstConnection(
                         provider: provider,
                         methods: methods,
+                        chosenMethod: chosenMethod,
+                        showsNetworkAudit: state.isNetworkAuditEnabled,
                         onContinue: { viewModel.dismissConnectionGuide() },
                         onCancel: {
                             viewModel.dismissConnectionGuide()
@@ -344,12 +454,26 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 }
                 .interactiveDismissDisabled()
             case .reopened:
-                ConnectionGuideViewFactory.buildReopened(provider: provider, methods: methods) {
+                ConnectionGuideViewFactory.buildReopened(
+                    provider: provider,
+                    methods: methods,
+                    chosenMethod: chosenMethod,
+                    showsNetworkAudit: state.isNetworkAuditEnabled
+                ) {
                     viewModel.dismissConnectionGuide()
                 }
             }
         }
     }
+}
+
+// MARK: - Step identity
+
+/// What makes a wizard screen new: its step, and its method (an API key's
+/// Credentials switched to email and password's is another screen).
+private struct AccountWizardStepIdentity: Hashable {
+    let step: AccountWizardStep
+    let method: AccountWizardMethod?
 }
 
 // MARK: - Progress header

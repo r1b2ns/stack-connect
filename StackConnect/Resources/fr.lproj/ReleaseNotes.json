@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "Nouveautés",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "Tous vos comptes au même endroit",
-      "description": "Tous les comptes dans une seule liste, regroupés par fournisseur et faciles à rechercher. Ajouter un compte se fait désormais en quelques étapes simples."
+      "title": "Connecté en une minute environ",
+      "description": "Connectez-vous avec l’e-mail et le mot de passe de votre compte App Store Connect : une minute environ, directement sur cet appareil.",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "Audit réseau",
-      "description": "Consultez chaque requête envoyée et reçue par l’app, directement dans les Réglages, et exportez-la pour l’examiner."
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "Vos identifiants, expliqués",
-      "description": "Avant de connecter un compte, découvrez comment StackConnect stocke et protège vos identifiants."
+      "title": "Recherche dans chaque liste",
+      "description": "Trouvez plus vite ce qu’il vous faut grâce à un champ de recherche dans chaque liste : builds, testeurs, avis, versions et plus encore."
     },
     {
       "icon": "ladybug.fill",
