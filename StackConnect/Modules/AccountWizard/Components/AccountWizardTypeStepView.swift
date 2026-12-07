@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Type step
 
-/// Step 1: the stores this build offers (Google Play only while
+/// Step 1: the stores new accounts may be added to (Google Play only while
 /// `googlePlayAccounts` is ON), then "Other ways" with the import.
 struct AccountWizardTypeStepView: View {
 

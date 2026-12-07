@@ -14,16 +14,15 @@ struct AccountProviderGroup: Identifiable, Hashable {
 
 // MARK: - Listing
 
-/// The single rule of the unified accounts lists: one group per available
-/// store, in the order App Store Connect, Google Play, Firebase, and the
-/// search that filters them (plan `unified-accounts.md` §2).
+/// The single rule of the unified accounts lists: one group per store with
+/// accounts, in the order App Store Connect, Google Play, Firebase, and the
+/// search that filters them (plan `unified-accounts.md` §2). Every stored
+/// account is listed: feature flags only gate adding new accounts.
 enum AccountsListing {
 
     /// Groups `accounts` by store, skipping stores without accounts.
-    /// - Parameter providers: the available stores (`FeatureFlags.availableProviders`):
-    ///   accounts of any other store are left out.
-    static func groups(of accounts: [AccountModel], providers: [ProviderType]) -> [AccountProviderGroup] {
-        providers
+    static func groups(of accounts: [AccountModel]) -> [AccountProviderGroup] {
+        ProviderType.allCases
             .sorted { AccountWizardConfig.displayOrder($0) < AccountWizardConfig.displayOrder($1) }
             .compactMap { provider in
                 let matching = accounts
@@ -82,7 +81,7 @@ struct AccountsSummary: Equatable {
     let total: Int
     /// Accounts with any status (disconnected, reconnecting or action needed).
     let needsAttention: Int
-    /// One entry per available store with at least one account, in list order.
+    /// One entry per store with at least one account, in list order.
     let providers: [ProviderCount]
 
     static let empty = AccountsSummary(total: 0, needsAttention: 0, providers: [])
@@ -94,11 +93,10 @@ struct AccountsSummary: Equatable {
     }
 
     /// - Parameters:
-    ///   - accounts: the visible accounts.
+    ///   - accounts: the stored accounts.
     ///   - statuses: their statuses, keyed by account id (accounts without one are absent).
-    ///   - providers: the available stores.
-    init(accounts: [AccountModel], statuses: [String: AccountStatus], providers: [ProviderType]) {
-        let groups = AccountsListing.groups(of: accounts, providers: providers)
+    init(accounts: [AccountModel], statuses: [String: AccountStatus]) {
+        let groups = AccountsListing.groups(of: accounts)
         let shown = groups.flatMap(\.accounts)
         self.total = shown.count
         self.needsAttention = shown.filter { statuses[$0.id] != nil }.count
@@ -170,17 +168,17 @@ struct AccountsListingState {
     }
 }
 
-/// The visible accounts, grouped, and their statuses, read from storage.
+/// The stored accounts, grouped, and their statuses, read from storage.
 struct AccountsListingSnapshot {
     let groups: [AccountProviderGroup]
     let statuses: [String: AccountStatus]
 
     @MainActor
-    static func load(storage: PersistentStorable, featureFlags: FeatureFlags, statusProvider: AccountStatusProviding) async throws -> AccountsListingSnapshot {
-        var accounts = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+    static func load(storage: PersistentStorable, statusProvider: AccountStatusProviding) async throws -> AccountsListingSnapshot {
+        var accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
         // Fill missing rules for legacy accounts.
         for index in accounts.indices { accounts[index].fillMissingRules() }
-        let groups = AccountsListing.groups(of: accounts, providers: featureFlags.availableProviders)
+        let groups = AccountsListing.groups(of: accounts)
         return AccountsListingSnapshot(groups: groups, statuses: statusProvider.statuses(for: groups.flatMap(\.accounts)))
     }
 }

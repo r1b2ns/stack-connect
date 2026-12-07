@@ -170,9 +170,8 @@ final class AppleIdSignInFlagTests: XCTestCase {
     func testExistingAppleIdAccountStaysVisibleWhileOff() {
         let account = appleIdAccount
         let apiKey = AccountModel(name: "Key", providerType: .apple)
-        for (label, flags) in flagsOff() {
-            XCTAssertEqual(flags.visibleAccounts([account, apiKey]).map(\.id), [account.id, apiKey.id], label)
-        }
+        // The accounts lists never read the flags: both are listed.
+        XCTAssertEqual(Set(AccountsListing.groups(of: [account, apiKey]).flatMap(\.accounts).map(\.id)), [account.id, apiKey.id])
     }
 
     @MainActor

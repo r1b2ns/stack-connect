@@ -69,8 +69,10 @@ struct AccountImporter {
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
-    /// A file of a hidden store (Google Play while `googlePlayAccounts` is
-    /// OFF) is ignored: nothing is saved and the message doesn't name the store.
+    /// A NEW account of a store that can't take new accounts (Google Play
+    /// while `googlePlayAccounts` is OFF, `canAddAccounts(of:)`) is ignored:
+    /// nothing is saved and the message doesn't name the store. Re-importing
+    /// a stored account (`replacingAccountId`) is a reconnect, never gated.
     private let featureFlags: FeatureFlags
 
     init(storage: PersistentStorable, keychain: KeyStorable, featureFlags: FeatureFlags = .shared) {
@@ -119,9 +121,10 @@ struct AccountImporter {
               let providerType = ProviderType(rawValue: providerRaw) else {
             return failure(String(localized: "Missing or invalid 'providerType' field."), .invalidFile)
         }
-        // A store hidden by its feature flag: skip the account, before any
-        // keychain or storage write, without naming the store.
-        guard featureFlags.isProviderAvailable(providerType) else {
+        // A new account of a store closed to new accounts by its feature
+        // flag: skip it, before any keychain or storage write, without naming
+        // the store. Replacing a stored account is a reconnect: allowed.
+        guard options.replacingAccountId != nil || featureFlags.canAddAccounts(of: providerType) else {
             Log.print.notice("[AccountImporter] Ignored a file of a store that is not available in this build")
             return failure(
                 String(localized: "This file contains an account type that isn't supported.", comment: "Account import error: the file holds an account of a store this version of the app doesn't offer."),

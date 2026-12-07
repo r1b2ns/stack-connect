@@ -95,11 +95,14 @@ final class DeepLinkResolverTests: XCTestCase {
     }
 
     private func resolve(_ link: DeepLink) async -> DeepLinkDestination? {
-        await DeepLinkResolver(storage: storage, featureFlags: .googlePlayOn).resolve(link)
+        await DeepLinkResolver(storage: storage).resolve(link)
     }
 
-    func testGooglePlayLinksResolveToNothingWhileGooglePlayIsHidden() async throws {
-        let resolver = DeepLinkResolver(storage: storage, featureFlags: .googlePlayOff)
+    /// Regression: `googlePlayAccounts` only gates new accounts, so links to a
+    /// stored Google Play account resolve whatever the flag (the resolver
+    /// doesn't read it; the shared flag is OFF by default in tests).
+    func testGooglePlayLinksOfAStoredAccountResolveWhateverTheFlag() async throws {
+        let resolver = DeepLinkResolver(storage: storage)
         var review = CustomerReviewModel(id: "com.t/r1", rating: 4)
         review.appId = "com.t"
         try await storage.save(review, id: CustomerReviewModel.storageId(appId: "com.t", reviewId: review.id))
@@ -107,8 +110,8 @@ final class DeepLinkResolverTests: XCTestCase {
         let app = await resolver.resolve(.app(accountId: play.id, appId: "com.t"))
         let reviewDestination = await resolver.resolve(.review(accountId: play.id, appId: "com.t", reviewId: review.id))
 
-        XCTAssertNil(app)
-        XCTAssertNil(reviewDestination)
+        XCTAssertEqual(app, .googlePlayApp(item, account: play))
+        XCTAssertEqual(reviewDestination, .review(review, appName: "Trailhead", account: play, appId: "com.t"))
     }
 
     func testAppLinkOfAGooglePlayAccountOpensThePlayApp() async {
@@ -152,8 +155,8 @@ final class DeepLinkLandingTests: XCTestCase {
         storage = MockPersistentStorable()
     }
 
-    private func landing(_ link: DeepLink, flags: FeatureFlags = .googlePlayOff) async -> DeepLinkLanding? {
-        await DeepLinkResolver(storage: storage, featureFlags: flags).landing(for: link)
+    private func landing(_ link: DeepLink) async -> DeepLinkLanding? {
+        await DeepLinkResolver(storage: storage).landing(for: link)
     }
 
     private func save(_ account: AccountModel) async throws {
@@ -183,10 +186,10 @@ final class DeepLinkLandingTests: XCTestCase {
         XCTAssertEqual(certificates, .home)
     }
 
-    func testHiddenGooglePlayAccountsDontCountForAnything() async throws {
+    func testGooglePlayAccountsDontCountForAppStoreLandings() async throws {
         try await save(AccountModel(id: "play", name: "Play", providerType: .googlePlay))
-        let testFlight = await landing(.testFlight, flags: .googlePlayOff)
-        XCTAssertEqual(testFlight, .home)
+        let testFlight = await landing(.testFlight)
+        XCTAssertEqual(testFlight, .home, "A Google Play account has no TestFlight")
     }
 
     func testOtherLinksHaveNoLanding() async {

@@ -90,8 +90,10 @@ final class SyncServiceTests: XCTestCase {
 
     // MARK: - Google Play leg (plan S1)
 
-    func testGooglePlayAccountsAreNotSyncedWhileGooglePlayIsHidden() async throws {
-        let hidden = StackConnect.SyncService(
+    /// Regression: `googlePlayAccounts` only gates new accounts, so a stored
+    /// Google Play account keeps syncing with the flag OFF.
+    func testStoredGooglePlayAccountsSyncWhileTheFlagIsOff() async throws {
+        let off = StackConnect.SyncService(
             storage: mockStorage,
             keychain: mockKeychain,
             googlePlayConnectionFactory: playConnection.syncFactory,
@@ -109,16 +111,14 @@ final class SyncServiceTests: XCTestCase {
             [StackProtocols.AppInfo(id: "com.play", name: "Play App", bundleId: "com.play", platform: "ANDROID")]
         }
 
-        await hidden.syncAll().value
+        await off.syncAll().value
 
         let list: [GooglePlayAppItem]? = try await mockStorage.fetch(
             [GooglePlayAppItem].self, id: GooglePlayAppItem.cacheKey(accountId: play.id)
         )
-        XCTAssertNil(list, "No Google Play sync while hidden")
-        XCTAssertNil(hidden.state.providerByAccountId[play.id])
-        XCTAssertEqual(hidden.state.lastRunAccountCount, 0)
-        let stored = try await mockStorage.fetch(AccountModel.self, id: play.id)
-        XCTAssertNotNil(stored, "A hidden account is never deleted")
+        XCTAssertEqual(list?.map(\.packageName), ["com.play"])
+        XCTAssertEqual(off.state.providerByAccountId[play.id], .googlePlay)
+        XCTAssertEqual(off.state.lastRunAccountCount, 1)
     }
 
     func testSyncAllRunsGooglePlayAccounts() async throws {

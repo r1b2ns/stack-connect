@@ -55,9 +55,11 @@ enum AllReviewsFilter: String, CaseIterable, Identifiable {
         }
     }
 
-    /// `allCases` without the filters of hidden stores.
-    static func available(featureFlags: FeatureFlags) -> [AllReviewsFilter] {
-        allCases.filter { $0 != .googlePlay || featureFlags.isProviderAvailable(.googlePlay) }
+    /// `allCases`, "Google Play" only while that store shows
+    /// (`FeatureFlags.showsProvider(.googlePlay, accounts:)`: new Google Play
+    /// accounts allowed, or one is stored).
+    static func available(featureFlags: FeatureFlags, accounts: [AccountModel]) -> [AllReviewsFilter] {
+        allCases.filter { $0 != .googlePlay || featureFlags.showsProvider(.googlePlay, accounts: accounts) }
     }
 
     func includes(_ row: DashboardReview) -> Bool {
@@ -74,8 +76,9 @@ struct AllReviewsUiState {
     var groups: [AllReviewsAppGroup] = []
     var isLoading = false
     var filter: AllReviewsFilter = .all
-    /// Filters the picker offers ("Google Play" only while `googlePlayAccounts` is ON).
-    var availableFilters: [AllReviewsFilter] = AllReviewsFilter.available(featureFlags: .shared)
+    /// Filters the picker offers ("Google Play" while `googlePlayAccounts` is
+    /// ON or a Google Play account is stored). Set by the ViewModel.
+    var availableFilters: [AllReviewsFilter] = AllReviewsFilter.allCases.filter { $0 != .googlePlay }
 
     /// Narrows the reviews by title, text, author or app name.
     var searchQuery = ""
@@ -136,7 +139,7 @@ final class AllReviewsViewModel: AllReviewsViewModelProtocol {
         self.syncService = syncService
         self.analytics = analytics
         self.featureFlags = featureFlags
-        uiState.availableFilters = AllReviewsFilter.available(featureFlags: featureFlags)
+        uiState.availableFilters = AllReviewsFilter.available(featureFlags: featureFlags, accounts: [])
     }
 
     /// Loads the reviews already cached on the device. Does not hit the network.
@@ -170,6 +173,15 @@ final class AllReviewsViewModel: AllReviewsViewModelProtocol {
 
     // MARK: - Private
 
+    /// The picker follows the stored accounts; a filter no longer offered
+    /// falls back to "All".
+    private func applyAvailableFilters(accounts: [AccountModel]) {
+        uiState.availableFilters = AllReviewsFilter.available(featureFlags: featureFlags, accounts: accounts)
+        if !uiState.availableFilters.contains(uiState.filter) {
+            uiState.filter = .all
+        }
+    }
+
     /// Rebuilds the groups from storage. Returns `false` when storage failed.
     ///
     /// Apps of both stores are resolved like the Home Recent Reviews (archived
@@ -179,11 +191,12 @@ final class AllReviewsViewModel: AllReviewsViewModelProtocol {
     @discardableResult
     private func reload() async -> Bool {
         do {
-            let accountsMap = await HomeWidgetDataLoader.loadAccounts(storage: storage, featureFlags: featureFlags)
+            let accountsMap = await HomeWidgetDataLoader.loadAccounts(storage: storage)
+            applyAvailableFilters(accounts: Array(accountsMap.values))
             let apps: [AppModel] = try await storage.fetchAll(AppModel.self)
             let active = HomeWidgetDataLoader.filterKnownAccounts(apps.filter { !$0.isArchived }, accountsMap: accountsMap)
             let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
-                storage: storage, accounts: accountsMap, requiring: .review, includesReleaseCaches: false, featureFlags: featureFlags
+                storage: storage, accounts: accountsMap, requiring: .review, includesReleaseCaches: false
             )
             let reviews: [CustomerReviewModel] = try await storage.fetchAll(CustomerReviewModel.self)
             let rows = DashboardEntryBuilder.reviews(

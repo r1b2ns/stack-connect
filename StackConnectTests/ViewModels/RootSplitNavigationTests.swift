@@ -274,24 +274,48 @@ final class RootSidebarViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.hasLoaded)
     }
 
-    func testHidesTheGooglePlaySectionAndAccountsWhileGooglePlayIsHidden() async throws {
-        let hidden = RootSidebarViewModel(
+    private func makeSidebar(featureFlags: FeatureFlags) -> RootSidebarViewModel {
+        RootSidebarViewModel(
             storage: storage,
             reloadTrigger: trigger.eraseToAnyPublisher(),
             queueCounter: { _ in 0 },
-            featureFlags: .googlePlayOff
+            featureFlags: featureFlags
         )
+    }
+
+    /// Regression: `googlePlayAccounts` OFF only gates new accounts. A stored
+    /// Google Play account keeps its section, without "Add Account".
+    func testKeepsTheGooglePlaySectionOfAStoredAccountWithTheFlagOff() async throws {
+        let off = makeSidebar(featureFlags: .googlePlayOff)
         let play = AccountModel(id: "play", name: "play", providerType: .googlePlay)
         try await storage.save(play, id: play.id)
         try await storage.save(AccountModel(id: "asc", name: "asc", providerType: .apple), id: "asc")
 
-        XCTAssertEqual(hidden.uiState.providerSections.map(\.provider), [.apple, .firebase], "Before the first load too")
-        await hidden.load()
+        await off.load()
 
-        XCTAssertEqual(hidden.uiState.providerSections.map(\.provider), [.apple, .firebase])
-        XCTAssertNil(hidden.account(id: "play"))
-        let stored = try await storage.fetch(AccountModel.self, id: "play")
-        XCTAssertNotNil(stored, "A hidden account is never deleted")
+        let sections = off.uiState.providerSections
+        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(sections[1].accounts.map(\.id), ["play"])
+        XCTAssertFalse(sections[1].canAddAccounts, "No new Google Play account while the flag is OFF")
+        XCTAssertTrue(sections[0].canAddAccounts)
+        XCTAssertEqual(off.account(id: "play")?.id, "play")
+    }
+
+    func testNoGooglePlaySectionWithoutGooglePlayAccountsWhileTheFlagIsOff() async throws {
+        let off = makeSidebar(featureFlags: .googlePlayOff)
+        try await storage.save(AccountModel(id: "asc", name: "asc", providerType: .apple), id: "asc")
+
+        await off.load()
+
+        XCTAssertEqual(off.uiState.providerSections.map(\.provider), [.apple, .firebase])
+    }
+
+    func testFlagOnKeepsAnAddableGooglePlaySectionWithoutAccounts() async {
+        await sut.load()
+
+        let play = sut.uiState.providerSections.first { $0.provider == .googlePlay }
+        XCTAssertEqual(play?.accounts, [])
+        XCTAssertEqual(play?.canAddAccounts, true)
     }
 
     func testEmptyStorageKeepsOneEmptySectionPerStore() async {

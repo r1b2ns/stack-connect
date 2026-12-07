@@ -169,18 +169,17 @@ protocol AuthenticatorLinkableAccountsProviding: Sendable {
 struct StorageAuthenticatorLinkableAccounts: AuthenticatorLinkableAccountsProviding {
 
     let storage: PersistentStorable
-    let featureFlags: FeatureFlags
 
     @MainActor
-    init(storage: PersistentStorable? = nil, featureFlags: FeatureFlags = .shared) {
+    init(storage: PersistentStorable? = nil) {
         self.storage = storage ?? SwiftDataStorable.shared
-        self.featureFlags = featureFlags
     }
 
-    /// Visible accounts (hidden stores left out), sorted by store then name.
+    /// Every stored account (feature flags only gate adding new ones), sorted
+    /// by store then name.
     func linkableAccounts() async -> [AccountModel] {
         do {
-            let accounts = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+            let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
             return accounts.sorted {
                 ($0.providerType.sortIndex, $0.name.localizedLowercase) < ($1.providerType.sortIndex, $1.name.localizedLowercase)
             }

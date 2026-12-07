@@ -99,6 +99,7 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
                 onAdd: { provider in
                     coordinator.presentWizard(.kind(.provider(provider)))
                 },
+                addableProviders: viewModel.uiState.addableProviders,
                 isExpanded: { listing.isExpanded($0) },
                 onSetExpanded: { group, expanded in
                     viewModel.setGroup(group.id, expanded: expanded)

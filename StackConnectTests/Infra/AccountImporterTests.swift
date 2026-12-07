@@ -80,22 +80,22 @@ final class AccountImporterTests: XCTestCase {
         return String(localized: "An account with these credentials already exists: \"\(existingName)\".")
     }()
 
-    // MARK: - Google Play hidden (googlePlayAccounts OFF)
+    // MARK: - New Google Play accounts closed (googlePlayAccounts OFF)
 
-    func testGooglePlayFileIsIgnoredWhileGooglePlayIsHidden() async throws {
+    func testNewGooglePlayFileIsIgnoredWhileTheFlagIsOff() async throws {
         sut = AccountImporter(storage: storage, keychain: keychain, featureFlags: .googlePlayOff)
 
         let result = try await importFile(googlePlayPayload())
 
         guard case let .failure(error) = result else { return XCTFail("A Google Play file must be ignored") }
         XCTAssertEqual(error.reason, .invalidFile)
-        XCTAssertFalse(error.message.contains("Google"), "The message must not name the hidden store")
+        XCTAssertFalse(error.message.contains("Google"), "The message must not name the store")
         let accounts = try await storedAccounts()
         XCTAssertTrue(accounts.isEmpty, "Nothing is saved")
         XCTAssertTrue(keychain.storedKeys.isEmpty, "Nothing reaches the keychain")
     }
 
-    func testGooglePlayFileIsIgnoredEvenInTheGooglePlayListWhileHidden() async throws {
+    func testNewGooglePlayFileIsIgnoredEvenInAnotherListWhileTheFlagIsOff() async throws {
         sut = AccountImporter(storage: storage, keychain: keychain, featureFlags: .googlePlayOff)
 
         let result = try await importFile(googlePlayPayload(), options: .init(expectedProvider: .apple))
@@ -104,7 +104,7 @@ final class AccountImporterTests: XCTestCase {
         XCTAssertFalse(error.message.contains("Google"), "No wrong-provider message naming Google Play")
     }
 
-    func testAppleFileStillImportsWhileGooglePlayIsHidden() async throws {
+    func testAppleFileStillImportsWhileTheFlagIsOff() async throws {
         sut = AccountImporter(storage: storage, keychain: keychain, featureFlags: .googlePlayOff)
         let payload: [String: Any] = [
             "name": "Team", "providerType": "apple",
@@ -114,6 +114,34 @@ final class AccountImporterTests: XCTestCase {
         let imported = try await importFile(payload).get()
 
         XCTAssertEqual(imported.providerType, .apple)
+    }
+
+    /// Regression: re-importing a stored Google Play account is a reconnect,
+    /// not a new account, so the flag OFF doesn't block it.
+    func testReimportOfAStoredGooglePlayAccountWorksWhileTheFlagIsOff() async throws {
+        let existing = try await seedGooglePlayAccount(json: GooglePlayTestFixtures.serviceAccountJSON())
+        sut = AccountImporter(storage: storage, keychain: keychain, featureFlags: .googlePlayOff)
+
+        let imported = try await importFile(
+            googlePlayPayload(),
+            options: AccountImporter.Options(expectedProvider: .googlePlay, replacingAccountId: existing.id)
+        ).get()
+
+        XCTAssertEqual(imported.id, existing.id, "Replaced in place")
+        let accounts = try await storedAccounts()
+        XCTAssertEqual(accounts.map(\.id), [existing.id])
+    }
+
+    func testNewGooglePlayFileIsIgnoredWhileTheFlagIsOffEvenWithAStoredOne() async throws {
+        _ = try await seedGooglePlayAccount(json: GooglePlayTestFixtures.serviceAccountJSON())
+        sut = AccountImporter(storage: storage, keychain: keychain, featureFlags: .googlePlayOff)
+
+        let result = try await importFile(googlePlayPayload(serviceAccountJSON: GooglePlayTestFixtures.serviceAccountJSON(clientEmail: "other@p.iam.gserviceaccount.com")))
+
+        guard case let .failure(error) = result else { return XCTFail("A new Google Play account must be refused") }
+        XCTAssertEqual(error.reason, .invalidFile)
+        let accounts = try await storedAccounts()
+        XCTAssertEqual(accounts.count, 1, "Only the stored account")
     }
 
     // MARK: - Google Play success

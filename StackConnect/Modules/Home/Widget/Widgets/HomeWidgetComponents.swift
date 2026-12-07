@@ -4,12 +4,12 @@ import SwiftUI
 
 enum HomeWidgetDataLoader {
 
-    /// The accounts the dashboard may show, by id. Accounts of a store the
-    /// `googlePlayAccounts` flag hides are left out (never deleted), so none of
-    /// their rows reach the Home, All Reviews or the WidgetKit snapshot.
-    static func loadAccounts(storage: PersistentStorable, featureFlags: FeatureFlags = .shared) async -> [String: AccountModel] {
+    /// Every stored account, by id: feature flags only gate adding new
+    /// accounts, so a stored Google Play account's rows always reach the
+    /// Home, All Reviews and the WidgetKit snapshot.
+    static func loadAccounts(storage: PersistentStorable) async -> [String: AccountModel] {
         do {
-            let accounts: [AccountModel] = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+            let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
             var map: [String: AccountModel] = [:]
             for var account in accounts {
                 account.fillMissingRules()
@@ -108,11 +108,8 @@ enum HomeWidgetDataLoader {
         storage: PersistentStorable,
         accounts: [String: AccountModel],
         requiring resource: AccountRuleResource,
-        includesReleaseCaches: Bool,
-        featureFlags: FeatureFlags = .shared
+        includesReleaseCaches: Bool
     ) async -> [GooglePlayDashboardSource] {
-        // Google Play hidden (flag OFF): no Android rows at all.
-        guard featureFlags.isProviderAvailable(.googlePlay) else { return [] }
         let playAccounts = accounts.values
             .filter { $0.providerType == .googlePlay && $0.canView(resource) }
             .sorted { $0.createdAt < $1.createdAt }

@@ -13,15 +13,24 @@ final class AccountsListingTests: XCTestCase {
         AccountModel(id: "5", name: "Ação", providerType: .firebase)
     ]
 
-    func testGroupsFollowTheListOrderAndSkipEmptyOrUnavailableStores() {
-        let groups = AccountsListing.groups(of: accounts, providers: [.firebase, .apple])
+    func testGroupsFollowTheListOrderAndSkipEmptyStores() {
+        let groups = AccountsListing.groups(of: accounts.filter { $0.providerType != .apple })
 
-        XCTAssertEqual(groups.map(\.provider), [.apple, .firebase])
+        XCTAssertEqual(groups.map(\.provider), [.googlePlay, .firebase])
         XCTAssertEqual(groups.last?.accounts.map(\.name), ["Ação", "acme-prod"])
     }
 
+    /// Regression: `googlePlayAccounts` OFF (the default in tests) no longer
+    /// hides stored Google Play accounts; the listing never reads the flag.
+    func testGroupsListStoredGooglePlayAccounts() {
+        let groups = AccountsListing.groups(of: accounts)
+
+        XCTAssertEqual(groups.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(groups[1].accounts.map(\.id), ["3"])
+    }
+
     func testSearchIgnoresCaseAndDiacritics() {
-        let groups = AccountsListing.groups(of: accounts, providers: ProviderType.allCases)
+        let groups = AccountsListing.groups(of: accounts)
 
         XCTAssertEqual(AccountsListing.filter(groups, query: "ACAO").flatMap(\.accounts).map(\.id), ["5"])
         XCTAssertEqual(AccountsListing.filter(groups, query: " firebase ").flatMap(\.accounts).map(\.id), ["5", "4"])
@@ -36,7 +45,7 @@ final class AccountsListingTests: XCTestCase {
             "4": .of(.signInReconnecting)
         ]
 
-        let summary = AccountsSummary(accounts: accounts, statuses: statuses, providers: ProviderType.allCases)
+        let summary = AccountsSummary(accounts: accounts, statuses: statuses)
 
         XCTAssertEqual(summary.total, 5)
         XCTAssertEqual(summary.needsAttention, 3)
@@ -47,12 +56,12 @@ final class AccountsListingTests: XCTestCase {
         ])
     }
 
-    func testSummaryLeavesHiddenStoresOut() {
-        let summary = AccountsSummary(accounts: accounts, statuses: ["3": .of(.signInExpired)], providers: [.apple, .firebase])
+    func testSummaryCountsAStoredGooglePlayAccountAndItsStatus() {
+        let summary = AccountsSummary(accounts: accounts, statuses: ["3": .of(.signInExpired)])
 
-        XCTAssertEqual(summary.total, 4)
-        XCTAssertEqual(summary.needsAttention, 0, "A hidden account's status isn't counted")
-        XCTAssertEqual(summary.providers.map(\.provider), [.apple, .firebase])
+        XCTAssertEqual(summary.total, 5)
+        XCTAssertEqual(summary.needsAttention, 1)
+        XCTAssertEqual(summary.providers.map(\.provider), [.apple, .googlePlay, .firebase])
     }
 
     // MARK: - Count title

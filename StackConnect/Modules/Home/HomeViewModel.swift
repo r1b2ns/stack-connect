@@ -52,9 +52,6 @@ protocol HomeViewModelProtocol: ObservableObject {
 // MARK: - UiState
 
 struct HomeUiState {
-    /// The available stores (Google Play only while `googlePlayAccounts` is
-    /// ON). Set by the ViewModel.
-    var providers: [ProviderType] = FeatureFlags.shared.availableProviders
     /// The Accounts card (Summary style), which opens the unified accounts list.
     var accountsSummary: AccountsSummary = .empty
     /// The accounts were read from storage at least once (keeps the
@@ -225,7 +222,6 @@ final class HomeViewModel: HomeViewModelProtocol {
             return AppleAccountConnection(credentials: credentials)
         }
 
-        uiState.providers = featureFlags.availableProviders
         uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
         loadWidgetConfigurations()
 
@@ -310,7 +306,7 @@ final class HomeViewModel: HomeViewModelProtocol {
     // MARK: - Account Expiration
 
     private func checkExpiredAccounts() async {
-        let accounts = featureFlags.visibleAccounts((try? await storage.fetchAll(AccountModel.self)) ?? [])
+        let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         if let expired = accounts.first(where: { $0.isExpired }) {
             uiState.expiredAccount = expired
             uiState.showExpiredAlert = true
@@ -334,15 +330,14 @@ final class HomeViewModel: HomeViewModelProtocol {
     // MARK: - Accounts summary
 
     private func reloadAccountsSummary() async {
-        let accounts = featureFlags.visibleAccounts((try? await storage.fetchAll(AccountModel.self)) ?? [])
+        let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         updateAccountsSummary(with: accounts)
     }
 
     private func updateAccountsSummary(with accounts: [AccountModel]) {
         uiState.accountsSummary = AccountsSummary(
             accounts: accounts,
-            statuses: statusResolver.statuses(for: accounts),
-            providers: featureFlags.availableProviders
+            statuses: statusResolver.statuses(for: accounts)
         )
         uiState.hasLoadedAccounts = true
     }
@@ -357,9 +352,7 @@ final class HomeViewModel: HomeViewModelProtocol {
     /// - Parameter signInId: an expired sign-in whose banner shows again
     ///   even if it was closed.
     private func reloadExpiredSignIns(revealing signInId: String?) async {
-        // Accounts of a hidden store (Google Play while `googlePlayAccounts`
-        // is OFF) never reach the banner, as in `checkExpiredAccounts()`.
-        let accounts = featureFlags.visibleAccounts((try? await storage.fetchAll(AccountModel.self)) ?? [])
+        let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         let signIns = signInExpiry.expiredSignIns(in: accounts)
         if let signInId, let revealed = signIns.first(where: { $0.id == signInId }) {
             dismissedSignInAccountIds.subtract(revealed.accounts.map(\.id))
@@ -627,7 +620,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         guard !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
-        let widget = HomeWidgetRegistry.make(for: config, storage: storage, featureFlags: featureFlags)
+        let widget = HomeWidgetRegistry.make(for: config, storage: storage)
         uiState.widgets.append(widget)
         saveWidgetConfigurations()
         Task { await widget.load() }
@@ -656,7 +649,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
         uiState.widgets = configurations.map { config in
-            HomeWidgetRegistry.make(for: config, storage: storage, featureFlags: featureFlags)
+            HomeWidgetRegistry.make(for: config, storage: storage)
         }
     }
 

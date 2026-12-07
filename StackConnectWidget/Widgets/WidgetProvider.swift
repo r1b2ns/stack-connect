@@ -51,7 +51,8 @@ struct WidgetProvider: TimelineProvider {
 
 extension WidgetSnapshot {
     /// The widget gallery's sample: the mixed dashboard while the app's
-    /// `googlePlayAccounts` flag is ON, App Store rows only otherwise.
+    /// `googlePlayAccounts` flag is ON or a Google Play account is stored
+    /// (`SharedFeatureFlags`), App Store rows only otherwise.
     static var gallery: WidgetSnapshot {
         SharedFeatureFlags.isGooglePlayAccountsEnabled() ? .preview : .appStorePreview
     }

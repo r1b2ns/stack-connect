@@ -39,10 +39,9 @@ enum DeepLinkLanding: Equatable {
 /// is gone.
 struct DeepLinkResolver {
 
+    /// Every stored account resolves, whatever the feature flags say: they
+    /// only gate adding new accounts.
     let storage: PersistentStorable
-    /// Links to an account of a hidden store (Google Play while
-    /// `googlePlayAccounts` is OFF) resolve to nothing.
-    var featureFlags: FeatureFlags = .shared
 
     func resolve(_ link: DeepLink) async -> DeepLinkDestination? {
         switch link {
@@ -75,7 +74,7 @@ struct DeepLinkResolver {
     /// one (non-archived) app they may test, else the app list of the only
     /// account, else the accounts list.
     private func testFlightLanding() async -> DeepLinkLanding {
-        let accounts = await visibleAccounts(of: .apple)
+        let accounts = await storedAccounts(of: .apple)
         guard !accounts.isEmpty else { return .home }
         let usable = accounts.filter { !$0.isExpired && $0.canView(.testFlight) }
         guard !usable.isEmpty else { return .accountChooser }
@@ -98,7 +97,7 @@ struct DeepLinkResolver {
     /// Firebase projects are fetched live (never cached), so a project is
     /// only known offline when the only Firebase account is scoped to one.
     private func remoteConfigLanding() async -> DeepLinkLanding {
-        let accounts = await visibleAccounts(of: .firebase)
+        let accounts = await storedAccounts(of: .firebase)
         guard !accounts.isEmpty else { return .home }
         let usable = accounts.filter { !$0.isExpired }
         guard usable.count == 1, let account = usable.first else { return .accountChooser }
@@ -114,7 +113,7 @@ struct DeepLinkResolver {
     /// Certificates belong to App Store Connect accounts allowed to view
     /// provisioning (the rule of Manage Account and the split view sidebar).
     private func certificatesLanding() async -> DeepLinkLanding {
-        let accounts = await visibleAccounts(of: .apple)
+        let accounts = await storedAccounts(of: .apple)
         guard !accounts.isEmpty else { return .home }
         let usable = accounts.filter {
             !$0.isExpired && $0.ruleResources.contains(.provisioning) && $0.canView(.provisioning)
@@ -123,10 +122,10 @@ struct DeepLinkResolver {
         return .accountSection(account, .certificates)
     }
 
-    /// Stored accounts of `provider` the UI may show, legacy rules filled in.
-    private func visibleAccounts(of provider: ProviderType) async -> [AccountModel] {
+    /// Stored accounts of `provider`, legacy rules filled in.
+    private func storedAccounts(of provider: ProviderType) async -> [AccountModel] {
         let all = (try? await storage.fetchAll(AccountModel.self)) ?? []
-        return featureFlags.visibleAccounts(all)
+        return all
             .filter { $0.providerType == provider }
             .map { account in
                 var account = account
@@ -136,8 +135,7 @@ struct DeepLinkResolver {
     }
 
     private func account(_ accountId: String) async -> AccountModel? {
-        guard var account = (try? await storage.fetch(AccountModel.self, id: accountId)) ?? nil,
-              featureFlags.isVisible(account) else { return nil }
+        guard var account = (try? await storage.fetch(AccountModel.self, id: accountId)) ?? nil else { return nil }
         account.fillMissingRules()
         return account
     }

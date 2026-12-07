@@ -33,16 +33,19 @@ enum FeatureFlag: String, CaseIterable {
     /// `-featureFlag.googlePlayReleaseWrites YES`.
     case googlePlayReleaseWrites = "featureFlag.googlePlayReleaseWrites"
 
-    /// Gates every Google Play surface of the app (App Review guideline
-    /// 2.3.10): the Google Play option of the provider pickers, the Google Play
-    /// card / sidebar section / Settings section, Google Play accounts and apps
-    /// in every account list, the Android rows of the Home widgets, All Reviews
-    /// and the WidgetKit snapshot, the "Google Play" reviews filter, Google
-    /// Play deep links, background sync of Google Play accounts, Google Play
-    /// files in account import and the fake data mode's Google Play account.
-    /// When OFF, stored Google Play accounts are hidden, never deleted. The
-    /// single policy is `FeatureFlags.isProviderAvailable(_:)` /
-    /// `visibleAccounts(_:)`.
+    /// Gates adding NEW Google Play accounts (App Review guideline 2.3.10):
+    /// the Google Play option of the provider pickers and of the wizard's Type
+    /// step, the "Add" of the Google Play sidebar / Settings › Accounts
+    /// section, importing a new Google Play account from a file and the fake
+    /// data mode's Google Play account.
+    /// Accounts already stored are never gated: they keep appearing in every
+    /// account list, Home, the sidebar, the Home and WidgetKit widgets, All
+    /// Reviews, Spotlight, deep links, background sync, the Authenticator and
+    /// reconnect. A surface dedicated to Google Play (sidebar section,
+    /// "Google Play" reviews filter, widget gallery) shows while the flag is
+    /// ON or a Google Play account is stored, so with the flag OFF and no
+    /// Google Play account there is no Google Play anywhere. The single policy
+    /// is `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
     ///
     /// Remote: resolved from Firebase Remote Config parameter
     /// `google_play_accounts_enabled` (see `remoteConfigKey`), read ONCE per

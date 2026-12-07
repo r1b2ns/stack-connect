@@ -17,13 +17,10 @@ final class RecentReviewsWidget: HomeWidget, ObservableObject {
     }
 
     private let storage: PersistentStorable
-    /// Decides whether Google Play rows are shown (`googlePlayAccounts`).
-    private let featureFlags: FeatureFlags
 
-    init(configuration: HomeWidgetConfiguration, storage: PersistentStorable, featureFlags: FeatureFlags = .shared) {
+    init(configuration: HomeWidgetConfiguration, storage: PersistentStorable) {
         self.configuration = configuration
         self.storage = storage
-        self.featureFlags = featureFlags
     }
 
     func load() async {
@@ -33,7 +30,7 @@ final class RecentReviewsWidget: HomeWidget, ObservableObject {
         do {
             // Accounts are loaded first so reviews belonging to apps orphaned by
             // an account that went away never resolve into a row.
-            let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage, featureFlags: featureFlags)
+            let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
             let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
             // Exclude archived apps so their reviews never appear in the widget.
             let active = HomeWidgetDataLoader.filterKnownAccounts(
@@ -41,7 +38,7 @@ final class RecentReviewsWidget: HomeWidget, ObservableObject {
                 accountsMap: accounts
             )
             let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
-                storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false, featureFlags: featureFlags
+                storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false
             )
             let allReviews: [CustomerReviewModel] = try await storage.fetchAll(CustomerReviewModel.self)
             reviews = DashboardEntryBuilder.reviews(

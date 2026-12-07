@@ -45,7 +45,9 @@ struct StackConnectApp: App {
         RemoteFeatureFlagsBootstrap.install(firebaseConfigured: AnalyticsBootstrap.didConfigureFirebase)
         if !Self.isUnitTestHost {
             // The widget extension can't read `FeatureFlags`: mirror the value
-            // resolved for this launch into the App Group.
+            // resolved for this launch into the App Group. Each snapshot write
+            // then widens it to "flag ON or a stored Google Play account"
+            // (`WidgetDashboardSnapshotWriter.write`): stored accounts always show.
             SharedFeatureFlags.setGooglePlayAccountsEnabled(FeatureFlags.shared.isEnabled(.googlePlayAccounts))
         }
 

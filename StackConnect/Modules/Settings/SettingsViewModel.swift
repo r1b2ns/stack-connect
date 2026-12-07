@@ -44,7 +44,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
     private let keychain: KeyStorable
     private let appSettings: AppSettings
     private let analytics: AnalyticsTracking
-    private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private var cancellables = Set<AnyCancellable>()
 
@@ -59,7 +58,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
-        self.featureFlags = featureFlags
         self.storage = storage
         self.keychain = keychain
         self.appSettings = appSettings
@@ -95,11 +93,10 @@ final class SettingsViewModel: SettingsViewModelProtocol {
 
     func loadAccountsSummary() async {
         do {
-            let accounts = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+            let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
             uiState.accountsSummary = AccountsSummary(
                 accounts: accounts,
-                statuses: statusProvider.statuses(for: accounts),
-                providers: featureFlags.availableProviders
+                statuses: statusProvider.statuses(for: accounts)
             )
         } catch {
             Log.print.error("[Settings] Failed to load the accounts summary: \(error.localizedDescription)")

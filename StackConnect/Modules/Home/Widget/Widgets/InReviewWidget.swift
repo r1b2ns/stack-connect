@@ -17,8 +17,6 @@ final class InReviewWidget: HomeWidget, ObservableObject {
     @Published private(set) var accountStatuses: [String: AccountStatus] = [:]
 
     private let storage: PersistentStorable
-    /// Decides whether Google Play rows are shown (`googlePlayAccounts`).
-    private let featureFlags: FeatureFlags
     private let statusResolver: AccountStatusResolving
     /// The accounts of the last `load()`, to resolve their statuses again
     /// without reloading the rows.
@@ -32,13 +30,11 @@ final class InReviewWidget: HomeWidget, ObservableObject {
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
-        featureFlags: FeatureFlags = .shared,
         statusResolver: AccountStatusResolving? = nil,
         statusChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.configuration = configuration
         self.storage = storage
-        self.featureFlags = featureFlags
         self.statusResolver = statusResolver ?? AccountStatusResolver(keychain: KeychainStorable.shared)
 
         (statusChanges ?? AccountStatusService.keychainMayBeReadable())
@@ -60,7 +56,7 @@ final class InReviewWidget: HomeWidget, ObservableObject {
         do {
             // Accounts are loaded *before* categorizing: apps orphaned by an
             // account that went away must not be expanded, counted, or listed.
-            let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage, featureFlags: featureFlags)
+            let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
             loadedAccounts = Array(accounts.values)
             accountStatuses = statusResolver.statuses(for: loadedAccounts)
             let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
@@ -69,7 +65,7 @@ final class InReviewWidget: HomeWidget, ObservableObject {
                 accountsMap: accounts
             )
             let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
-                storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true, featureFlags: featureFlags
+                storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true
             )
             entries = DashboardEntryBuilder.merged(
                 appStore: DashboardEntryBuilder.appStoreInReview(active, accounts: accounts),

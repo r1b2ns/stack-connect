@@ -12,7 +12,7 @@ protocol SettingsAccountsViewModelProtocol: ObservableObject {
     /// Expands or collapses a store section (tap on its header) and saves
     /// it. Ignored while searching: every section is open then.
     func setGroup(_ groupId: String, expanded: Bool)
-    /// "Delete all accounts" confirmed: every visible account, with its data.
+    /// "Delete all accounts" confirmed: every stored account (Google Play included, whatever the flag), with its data.
     func deleteAllAccounts() async
     /// A button of the no-accounts call to action (flag `appleIdSignIn` ON):
     /// tracks it and returns the account wizard entry to open. Presenting
@@ -24,9 +24,13 @@ protocol SettingsAccountsViewModelProtocol: ObservableObject {
 // MARK: - UiState
 
 struct SettingsAccountsUiState {
-    /// The groups (App Store Connect, Google Play only while
-    /// `googlePlayAccounts` is ON, Firebase), the search and the statuses.
+    /// The groups (one per store with stored accounts, whatever the flags),
+    /// the search and the statuses.
     var listing = AccountsListingState()
+    /// The stores whose group header offers "Add" (no Google Play while
+    /// `googlePlayAccounts` is OFF: its stored accounts still list). Set by
+    /// the ViewModel.
+    var addableProviders: Set<ProviderType> = []
     var showDeleteAllConfirmation = false
     /// What the no-accounts call to action offers. Set by the ViewModel.
     var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
@@ -61,7 +65,6 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
-    private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private let collapseStore: AccountGroupCollapseStoring
     private var cancellables = Set<AnyCancellable>()
@@ -79,11 +82,11 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         self.storage = storage
         self.keychain = keychain
         self.analytics = analytics
-        self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         self.collapseStore = collapseStore
         uiState.listing.collapsedGroupIds = collapseStore.collapsedGroupIds()
         uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
+        uiState.addableProviders = Set(featureFlags.providersForNewAccounts)
 
         // A sign-in expired or works again, a sync flagged/cleared agreements,
         // or the wizard / the detail added or removed accounts.
@@ -102,7 +105,7 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
             uiState.listing.hasLoaded = true
         }
         do {
-            uiState.listing.apply(try await AccountsListingSnapshot.load(storage: storage, featureFlags: featureFlags, statusProvider: statusProvider))
+            uiState.listing.apply(try await AccountsListingSnapshot.load(storage: storage, statusProvider: statusProvider))
         } catch {
             Log.print.error("[SettingsAccounts] Failed to load accounts: \(error.localizedDescription)")
         }
@@ -136,9 +139,9 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
     func deleteAllAccounts() async {
         analytics.track(.buttonTap(.confirmDeleteAllAccounts, on: .settingsAccounts))
         do {
-            // Only the accounts the user can see: a hidden store's accounts
-            // (Google Play while `googlePlayAccounts` is OFF) are kept.
-            let allAccounts = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+            // Every stored account is listed (flags only gate adding new
+            // ones), so "Delete All" deletes every stored account.
+            let allAccounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
 
             // Each account is deleted independently: one failing must not stop the others.
             var failedCount = 0

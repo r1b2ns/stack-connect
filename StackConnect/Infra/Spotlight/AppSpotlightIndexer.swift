@@ -57,7 +57,8 @@ struct CoreSpotlightIndexWriter: AppSpotlightIndexWriting {
 /// finishes (the app lists are what a sync writes) and on every
 /// `accountsDidChange` (create, import, delete: a deleted account's apps are
 /// gone from storage, so they leave the index). Only what the UI shows is
-/// indexed: visible stores, the per-app scope, no archived apps.
+/// indexed: every stored account (whatever `googlePlayAccounts` says), the
+/// per-app scope, no archived apps.
 @MainActor
 final class AppSpotlightIndexer {
 
@@ -67,7 +68,6 @@ final class AppSpotlightIndexer {
 
     private let storage: PersistentStorable
     private let writer: AppSpotlightIndexWriting
-    private let featureFlags: FeatureFlags
     private let notificationCenter: NotificationCenter
     private var subscriptions = Set<AnyCancellable>()
 
@@ -77,12 +77,10 @@ final class AppSpotlightIndexer {
     init(
         storage: PersistentStorable? = nil,
         writer: AppSpotlightIndexWriting = CoreSpotlightIndexWriter(),
-        featureFlags: FeatureFlags = .shared,
         notificationCenter: NotificationCenter = .default
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
         self.writer = writer
-        self.featureFlags = featureFlags
         self.notificationCenter = notificationCenter
     }
 
@@ -117,7 +115,7 @@ final class AppSpotlightIndexer {
 
     func rebuild() async {
         do {
-            let accounts = featureFlags.visibleAccounts(try await storage.fetchAll(AccountModel.self))
+            let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
             let apps = try await storage.fetchAll(AppModel.self)
             var playApps: [String: [GooglePlayAppItem]] = [:]
             for account in accounts where account.providerType == .googlePlay {

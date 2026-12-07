@@ -36,7 +36,6 @@ final class AccountGroupCollapseTests: XCTestCase {
             storage: storage,
             keychain: MockKeyStorable(),
             analytics: MockAnalyticsTracker(),
-            featureFlags: .googlePlayOn,
             statusProvider: MockAccountStatusProvider(),
             collapseStore: collapseStore,
             notificationCenter: NotificationCenter()

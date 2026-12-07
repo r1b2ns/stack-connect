@@ -13,7 +13,7 @@ extension FeatureFlags {
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 
-    /// Google Play visible: what the tests written before the flag assume.
+    /// New Google Play accounts allowed (stored ones show either way).
     static var googlePlayOn: FeatureFlags { testing(googlePlayAccounts: true) }
     static var googlePlayOff: FeatureFlags { testing(googlePlayAccounts: false) }
 
@@ -33,5 +33,24 @@ struct StubRemoteFeatureValues: RemoteFeatureValueProviding {
 
     func boolValue(forKey key: String) -> Bool? {
         values[key]
+    }
+}
+
+extension HomeWidgetDataLoader {
+
+    /// Source compatibility for tests written while `googlePlayAccounts` hid
+    /// Google Play rows (e.g. `GooglePlayAppListFavoriteArchiveTests`): the
+    /// loader no longer reads the flag, so `featureFlags` is ignored. Remove
+    /// once no test passes it.
+    static func loadGooglePlaySources(
+        storage: PersistentStorable,
+        accounts: [String: AccountModel],
+        requiring resource: AccountRuleResource,
+        includesReleaseCaches: Bool,
+        featureFlags: FeatureFlags
+    ) async -> [GooglePlayDashboardSource] {
+        await loadGooglePlaySources(
+            storage: storage, accounts: accounts, requiring: resource, includesReleaseCaches: includesReleaseCaches
+        )
     }
 }

@@ -33,8 +33,8 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
         try await storage.save(app, id: "\(app.accountId).\(app.id)")
     }
 
-    private func snapshot() async throws -> WidgetDashboardSnapshot {
-        WidgetDashboardSnapshotWriter.snapshot(from: try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: .googlePlayOn))
+    private func snapshot(featureFlags: FeatureFlags = .googlePlayOn) async throws -> WidgetDashboardSnapshot {
+        WidgetDashboardSnapshotWriter.snapshot(from: try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: featureFlags))
     }
 
     // MARK: - Round trip
@@ -69,7 +69,7 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
         try await save(AppModel(id: "1", name: "Pulse", bundleId: "com.pulse", platform: "IOS", accountId: account.id,
                                 appStoreState: .waitingForReview, versionString: "3.1.0"))
 
-        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL)
+        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL, sharedDefaults: nil)
 
         XCTAssertEqual(WidgetDashboardSnapshotStore.load(from: fileURL)?.inReview.map(\.name), ["Pulse"])
     }
@@ -167,6 +167,12 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
         review.appId = "com.t"
         try await storage.save(review, id: CustomerReviewModel.storageId(appId: "com.t", reviewId: review.id))
 
+        // `googlePlayAccounts` only gates new accounts: a stored account's
+        // rows reach the snapshot with the flag OFF too (regression).
+        let hidden = try await snapshot(featureFlags: .googlePlayOff)
+        XCTAssertEqual(hidden.inReview.map(\.platform), [.android])
+        XCTAssertEqual(hidden.reviewPlatforms, [.android])
+
         let snapshot = try await snapshot()
 
         XCTAssertEqual(snapshot.inReview.map(\.platform), [.android])
@@ -181,7 +187,7 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
 
     // MARK: - No account (the widgets ask to open the app)
 
-    func testSnapshotCountsTheVisibleAccounts() async throws {
+    func testSnapshotCountsTheStoredAccounts() async throws {
         try await storage.save(AccountModel(id: "fire", name: "Fire", providerType: .firebase), id: "fire")
 
         let written = try await snapshot()
@@ -193,7 +199,7 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
     func testSnapshotWithNoAccountSaysSo() async throws {
         try await storage.delete(AccountModel.self, id: account.id)
 
-        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL)
+        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL, sharedDefaults: nil)
 
         let stored = try XCTUnwrap(WidgetDashboardSnapshotStore.load(from: fileURL))
         XCTAssertEqual(stored.accountCount, 0)
@@ -201,13 +207,36 @@ final class WidgetDashboardSnapshotTests: XCTestCase {
         XCTAssertTrue(WidgetSnapshot(dashboard: stored).needsAccount)
     }
 
-    func testHiddenGooglePlayAccountsDontCount() async throws {
+    /// Regression: with `googlePlayAccounts` OFF a stored Google Play account
+    /// counts (no "connect an account" prompt) and keeps Google Play shown.
+    func testStoredGooglePlayAccountCountsAndShowsGooglePlayWithTheFlagOff() async throws {
         try await storage.delete(AccountModel.self, id: account.id)
         try await storage.save(AccountModel(id: "play", name: "Play", providerType: .googlePlay), id: "play")
 
         let lists = try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: .googlePlayOff)
 
-        XCTAssertEqual(lists.accountCount, 0)
+        XCTAssertEqual(lists.accountCount, 1)
+        XCTAssertEqual(lists.showsGooglePlay, true)
+    }
+
+    func testGooglePlayShowsWithoutGooglePlayAccountsOnlyWhileTheFlagIsOn() async throws {
+        let off = try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: .googlePlayOff)
+        let on = try await WidgetDashboardSnapshotWriter.loadLists(storage: storage, featureFlags: .googlePlayOn)
+
+        XCTAssertEqual(off.showsGooglePlay, false)
+        XCTAssertEqual(on.showsGooglePlay, true)
+    }
+
+    func testWriteMirrorsWhetherGooglePlayShowsForTheExtension() async throws {
+        let suite = "WidgetDashboardSnapshotTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try await storage.save(AccountModel(id: "play", name: "Play", providerType: .googlePlay), id: "play")
+
+        await WidgetDashboardSnapshotWriter.write(storage: storage, to: fileURL, sharedDefaults: defaults)
+
+        // The stored Google Play account shows it whatever `FeatureFlags.shared` says.
+        XCTAssertTrue(SharedFeatureFlags.isGooglePlayAccountsEnabled(defaults: defaults))
     }
 
     func testAFileWrittenBeforeTheAccountCountIsNotNoAccount() throws {

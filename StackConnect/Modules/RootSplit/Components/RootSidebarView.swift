@@ -47,7 +47,7 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     private func buildProviderSection(_ section: RootSidebarProviderSection) -> some View {
         Section {
-            if section.accounts.isEmpty {
+            if section.accounts.isEmpty && section.canAddAccounts {
                 Label(String(localized: "Add Account"), systemImage: "plus.circle")
                     .foregroundStyle(.secondary)
                     .tag(RootSidebarItem.addAccount(section.provider))
@@ -59,22 +59,24 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
                 }
             }
         } header: {
-            buildProviderHeader(section.provider)
+            buildProviderHeader(section)
         }
     }
 
-    private func buildProviderHeader(_ provider: ProviderType) -> some View {
+    private func buildProviderHeader(_ section: RootSidebarProviderSection) -> some View {
         HStack {
-            Label(provider.displayName, systemImage: provider.iconName)
+            Label(section.provider.displayName, systemImage: section.provider.iconName)
             Spacer()
-            Button {
-                selection = .addAccount(provider)
-            } label: {
-                Image(systemName: "plus")
+            if section.canAddAccounts {
+                Button {
+                    selection = .addAccount(section.provider)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(String(localized: "Add Account"))
+                .help(String(localized: "Add Account"))
             }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(localized: "Add Account"))
-            .help(String(localized: "Add Account"))
         }
     }
 

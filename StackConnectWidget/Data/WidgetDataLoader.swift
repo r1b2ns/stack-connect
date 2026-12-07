@@ -48,10 +48,10 @@ enum WidgetDataLoader {
         return WidgetSnapshot(dashboard: dashboard, icons: icons)
     }
 
-    /// Defense in depth while the app's `googlePlayAccounts` flag is OFF: the
-    /// app already leaves Google Play out of the snapshot it writes, but a
-    /// snapshot written by an earlier launch (flag ON) must not show Android
-    /// rows either.
+    /// Defense in depth while the app says Google Play doesn't show (flag OFF
+    /// and no Google Play account stored, `SharedFeatureFlags`): a snapshot
+    /// written earlier (flag ON or an account since deleted) must not show
+    /// Android rows.
     static func withoutGooglePlay(_ dashboard: WidgetDashboardSnapshot) -> WidgetDashboardSnapshot {
         let inReview = dashboard.inReview.filter { $0.platform != .android }
         let awaiting = dashboard.awaitingRelease.filter { $0.platform != .android }

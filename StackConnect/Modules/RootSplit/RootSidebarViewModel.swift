@@ -25,15 +25,16 @@ protocol RootSidebarViewModelProtocol: ObservableObject {
 struct RootSidebarProviderSection: Identifiable, Equatable {
     let provider: ProviderType
     var accounts: [AccountModel]
+    /// New accounts of `provider` may be added (its "Add Account" row and
+    /// header button, `FeatureFlags.canAddAccounts(of:)`).
+    var canAddAccounts = true
 
     var id: ProviderType { provider }
 }
 
 struct RootSidebarUiState {
     /// One section per store, in sidebar order, accounts sorted by name.
-    var providerSections: [RootSidebarProviderSection] = RootSidebarViewModel.visibleProviderOrder().map {
-        RootSidebarProviderSection(provider: $0, accounts: [])
-    }
+    var providerSections: [RootSidebarProviderSection] = RootSidebarViewModel.sections(from: [])
     var queueCounts: [RootReleaseQueue: Int] = [:]
     /// Problems of the accounts (`AccountStatusResolving`), keyed by account
     /// id; accounts without one are absent.
@@ -54,11 +55,6 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
     /// Store order of the sidebar (App Store Connect, Google Play, Firebase).
     nonisolated static let providerOrder: [ProviderType] = [.apple, .googlePlay, .firebase]
 
-    /// `providerOrder` narrowed to the available stores: no Google Play
-    /// section (nor its "Add Account") while `googlePlayAccounts` is OFF.
-    nonisolated static func visibleProviderOrder(featureFlags: FeatureFlags = .shared) -> [ProviderType] {
-        providerOrder.filter(featureFlags.isProviderAvailable)
-    }
 
     @Published private(set) var uiState = RootSidebarUiState()
 
@@ -93,7 +89,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             syncFinished: Empty<Void, Never>().eraseToAnyPublisher()
         )
         self.queueWidgets = Dictionary(uniqueKeysWithValues: RootReleaseQueue.allCases.map { queue in
-            (queue, HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: queue.widgetKind), storage: storage, featureFlags: featureFlags))
+            (queue, HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: queue.widgetKind), storage: storage))
         })
         self.queueCounter = queueCounter ?? Self.entryCount
         uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
@@ -153,29 +149,33 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
         // Every queue gets a widget in `init`.
         queueWidgets[queue] ?? HomeWidgetRegistry.make(
             for: HomeWidgetConfiguration(kind: queue.widgetKind),
-            storage: storage,
-            featureFlags: featureFlags
+            storage: storage
         )
     }
 
     // MARK: - Helpers
 
-    /// One section per available store (hidden stores have no section and
-    /// their accounts are left out, never deleted).
-    static func sections(from accounts: [AccountModel], featureFlags: FeatureFlags = .shared) -> [RootSidebarProviderSection] {
-        let normalized = featureFlags.visibleAccounts(accounts).map { account -> AccountModel in
+    /// One section per store that shows (`FeatureFlags.showsProvider`): new
+    /// accounts allowed, or at least one stored. With `googlePlayAccounts` OFF
+    /// a stored Google Play account keeps its section, without "Add Account";
+    /// no stored one, no section.
+    nonisolated static func sections(from accounts: [AccountModel], featureFlags: FeatureFlags = .shared) -> [RootSidebarProviderSection] {
+        let normalized = accounts.map { account -> AccountModel in
             var account = account
             account.fillMissingRules()
             return account
         }
-        return visibleProviderOrder(featureFlags: featureFlags).map { provider in
-            RootSidebarProviderSection(
-                provider: provider,
-                accounts: normalized
-                    .filter { $0.providerType == provider }
-                    .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            )
-        }
+        return providerOrder
+            .filter { featureFlags.showsProvider($0, accounts: normalized) }
+            .map { provider in
+                RootSidebarProviderSection(
+                    provider: provider,
+                    accounts: normalized
+                        .filter { $0.providerType == provider }
+                        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending },
+                    canAddAccounts: featureFlags.canAddAccounts(of: provider)
+                )
+            }
     }
 
     private static func entryCount(_ widget: any HomeWidget) -> Int {

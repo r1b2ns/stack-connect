@@ -6,9 +6,13 @@ struct DashboardLists: Equatable {
     var inReview: [DashboardEntry]
     var awaitingRelease: [DashboardEntry]
     var recentReviews: [DashboardReview]
-    /// The visible accounts (every store), `nil` when they couldn't be read.
+    /// The stored accounts (every store), `nil` when they couldn't be read.
     /// Zero makes the home-screen widgets ask to connect an account.
     var accountCount: Int?
+    /// Whether the widgets may show Google Play (preview, Android rows):
+    /// `FeatureFlags.showsProvider(.googlePlay, accounts:)`, `nil` when the
+    /// accounts couldn't be read.
+    var showsGooglePlay: Bool? = nil
 }
 
 /// Writes the WidgetKit snapshot (plan H6, S6) from the same builders the
@@ -23,23 +27,23 @@ enum WidgetDashboardSnapshotWriter {
 
     /// Loads the three lists exactly like `InReviewWidget`, `AwaitingReleaseWidget`
     /// and `RecentReviewsWidget`.
-    /// Google Play rows are left out while `googlePlayAccounts` is OFF, which
-    /// keeps them out of the home-screen widgets too.
+    /// Every stored account's rows are kept, Google Play included whatever
+    /// `googlePlayAccounts` says (it only gates adding new accounts).
     static func loadLists(storage: PersistentStorable, featureFlags: FeatureFlags = .shared) async throws -> DashboardLists {
-        let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage, featureFlags: featureFlags)
+        let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
         let active = HomeWidgetDataLoader.filterKnownAccounts(allApps.filter { !$0.isArchived }, accountsMap: accounts)
         let phased = await HomeWidgetDataLoader.loadPhasedReleases(for: active, storage: storage)
         let playStatus = await HomeWidgetDataLoader.loadGooglePlaySources(
-            storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true, featureFlags: featureFlags
+            storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true
         )
         let playReviews = await HomeWidgetDataLoader.loadGooglePlaySources(
-            storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false, featureFlags: featureFlags
+            storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false
         )
         let reviews: [CustomerReviewModel] = try await storage.fetchAll(CustomerReviewModel.self)
         // Read apart from `accounts`, which is empty on a storage error too:
         // a failed read must never claim "no account".
-        let accountCount = (try? await storage.fetchAll(AccountModel.self)).map { featureFlags.visibleAccounts($0).count }
+        let storedAccounts: [AccountModel]? = try? await storage.fetchAll(AccountModel.self)
         return DashboardLists(
             inReview: DashboardEntryBuilder.merged(
                 appStore: DashboardEntryBuilder.appStoreInReview(active, accounts: accounts),
@@ -52,7 +56,8 @@ enum WidgetDashboardSnapshotWriter {
             recentReviews: DashboardEntryBuilder.reviews(
                 reviews, appStoreApps: active, googlePlaySources: playReviews, accounts: accounts, limit: maxReviews
             ),
-            accountCount: accountCount
+            accountCount: storedAccounts?.count,
+            showsGooglePlay: storedAccounts.map { featureFlags.showsProvider(.googlePlay, accounts: $0) }
         )
     }
 
@@ -99,10 +104,21 @@ enum WidgetDashboardSnapshotWriter {
 
     /// Rebuilds the snapshot, saves it and reloads the widget timelines. A
     /// failure keeps the previous snapshot (logged).
-    static func write(storage: PersistentStorable, to url: URL? = WidgetDashboardSnapshotStore.fileURL()) async {
+    /// - Parameter sharedDefaults: where the widgets' Google Play switch is
+    ///   mirrored (`SharedFeatureFlags`); `nil` writes none.
+    static func write(
+        storage: PersistentStorable,
+        to url: URL? = WidgetDashboardSnapshotStore.fileURL(),
+        sharedDefaults: UserDefaults? = SharedFeatureFlags.appGroupDefaults
+    ) async {
         do {
             let lists = try await loadLists(storage: storage)
             try WidgetDashboardSnapshotStore.save(snapshot(from: lists), to: url)
+            // The extension can't read storage nor `FeatureFlags`: tell it
+            // whether Google Play shows (flag ON, or a stored account).
+            if let showsGooglePlay = lists.showsGooglePlay {
+                SharedFeatureFlags.setGooglePlayAccountsEnabled(showsGooglePlay, defaults: sharedDefaults)
+            }
             Log.print.info("[Widget] Snapshot written: \(lists.inReview.count) in review, \(lists.awaitingRelease.count) awaiting, \(lists.recentReviews.count) reviews")
         } catch {
             Log.print.error("[Widget] Snapshot write failed: \(error.localizedDescription)")

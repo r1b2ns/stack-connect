@@ -30,21 +30,38 @@ final class HomeViewModelWidgetTests: XCTestCase {
 
     // MARK: - Defaults
 
-    func testOffersEveryProviderIncludingGooglePlay() {
-        XCTAssertEqual(sut.uiState.providers, ProviderType.allCases)
-        XCTAssertTrue(sut.uiState.providers.contains(.googlePlay))
-    }
-
-    func testHidesTheGooglePlayCardWhileGooglePlayIsHidden() {
-        let viewModel = HomeViewModel(
+    private func makeSUT(featureFlags: FeatureFlags) -> HomeViewModel {
+        HomeViewModel(
             storage: storage,
             keychain: MockKeyStorable(),
             preferences: preferences,
             syncService: .shared,
-            featureFlags: .googlePlayOff
+            featureFlags: featureFlags
         )
+    }
 
-        XCTAssertEqual(viewModel.uiState.providers, [.apple, .firebase])
+    /// Regression: `googlePlayAccounts` OFF only gates new accounts; a stored
+    /// Google Play account still counts in the Home's Accounts summary.
+    func testSummaryCountsAStoredGooglePlayAccountWithTheFlagOff() async throws {
+        let play = AccountModel(id: "play", name: "Play", providerType: .googlePlay)
+        try await storage.save(play, id: play.id)
+        let viewModel = makeSUT(featureFlags: .googlePlayOff)
+
+        await viewModel.loadDashboard()
+
+        XCTAssertEqual(viewModel.uiState.accountsSummary.total, 1)
+        XCTAssertEqual(viewModel.uiState.accountsSummary.providers.map(\.provider), [.googlePlay])
+    }
+
+    func testSummaryHasNoGooglePlayWithoutGooglePlayAccounts() async throws {
+        let apple = AccountModel(id: "asc", name: "ASC", providerType: .apple)
+        try await storage.save(apple, id: apple.id)
+
+        for flags in [FeatureFlags.googlePlayOff, .googlePlayOn] {
+            let viewModel = makeSUT(featureFlags: flags)
+            await viewModel.loadDashboard()
+            XCTAssertEqual(viewModel.uiState.accountsSummary.providers.map(\.provider), [.apple])
+        }
     }
 
     func testDefaultsToNoWidgetsOnFreshInstall() {

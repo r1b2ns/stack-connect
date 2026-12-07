@@ -174,8 +174,10 @@ final class AllReviewsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.groups.first?.account, play)
     }
 
-    func testHidesGooglePlayReviewsAndFilterWhileGooglePlayIsHidden() async throws {
-        let hidden = AllReviewsViewModel(storage: storage, featureFlags: .googlePlayOff)
+    /// Regression: `googlePlayAccounts` OFF only gates new accounts; a stored
+    /// Google Play account's reviews and the "Google Play" filter stay.
+    func testKeepsStoredGooglePlayReviewsAndFilterWithTheFlagOff() async throws {
+        let off = AllReviewsViewModel(storage: storage, featureFlags: .googlePlayOff)
         let apple = AccountModel(id: "asc", name: "ASC", providerType: .apple)
         let play = AccountModel(id: "play", name: "Play", providerType: .googlePlay)
         try await storage.save(apple, id: apple.id)
@@ -186,12 +188,25 @@ final class AllReviewsViewModelTests: XCTestCase {
         try await saveReview("a1", appId: "1", hoursAgo: 3)
         try await saveReview("com.t/1", appId: "com.t", hoursAgo: 1)
 
-        await hidden.load()
-        hidden.applyFilter(.googlePlay)
+        await off.load()
+        off.applyFilter(.googlePlay)
 
-        XCTAssertEqual(hidden.uiState.groups.map(\.appName), ["Pulse"])
-        XCTAssertEqual(hidden.uiState.availableFilters, [.all, .appStore, .unreplied])
-        XCTAssertEqual(hidden.uiState.filter, .all, "A hidden filter can't be picked")
+        XCTAssertEqual(Set(off.uiState.groups.map(\.appName)), ["Pulse", "Trailhead"])
+        XCTAssertEqual(off.uiState.availableFilters, AllReviewsFilter.allCases)
+        XCTAssertEqual(off.uiState.filter, .googlePlay)
+        XCTAssertEqual(off.uiState.visibleGroups.map(\.appName), ["Trailhead"])
+    }
+
+    func testOffersTheGooglePlayFilterWithoutGooglePlayAccountsOnlyWhileTheFlagIsOn() async throws {
+        try await storage.save(AccountModel(id: "asc", name: "ASC", providerType: .apple), id: "asc")
+        let off = AllReviewsViewModel(storage: storage, featureFlags: .googlePlayOff)
+
+        await off.load()
+        await sut.load()
+        off.applyFilter(.googlePlay)
+
+        XCTAssertEqual(off.uiState.availableFilters, [.all, .appStore, .unreplied])
+        XCTAssertEqual(off.uiState.filter, .all, "A filter not offered can't be picked")
         XCTAssertEqual(sut.uiState.availableFilters, AllReviewsFilter.allCases, "Flag ON offers every filter")
     }
 

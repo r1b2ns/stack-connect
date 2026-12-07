@@ -66,16 +66,21 @@ final class SettingsAccountsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.listing.groups.map(\.provider), [.apple, .googlePlay, .firebase])
     }
 
-    func testHidesGooglePlayWhileItsFlagIsOff() async throws {
+    /// Regression: `googlePlayAccounts` OFF only gates new accounts. A stored
+    /// Google Play account stays listed; its group just offers no "Add".
+    func testListsAStoredGooglePlayAccountWithoutItsAddWhileTheFlagIsOff() async throws {
         try await storage.save(AccountModel(id: "play", name: "Play", providerType: .googlePlay), id: "play")
         try await storage.save(AccountModel(id: "asc", name: "ASC", providerType: .apple), id: "asc")
         let sut = makeSUT(featureFlags: .googlePlayOff)
 
         await sut.loadAccounts()
 
-        XCTAssertEqual(sut.uiState.listing.groups.map(\.provider), [.apple])
-        let stored = try await storage.fetch(AccountModel.self, id: "play")
-        XCTAssertNotNil(stored, "A hidden account is never deleted")
+        XCTAssertEqual(sut.uiState.listing.groups.map(\.provider), [.apple, .googlePlay])
+        XCTAssertEqual(sut.uiState.addableProviders, [.apple, .firebase])
+    }
+
+    func testFlagOnOffersAddForEveryStore() {
+        XCTAssertEqual(makeSUT(featureFlags: .googlePlayOn).uiState.addableProviders, Set(ProviderType.allCases))
     }
 
     func testSearchFiltersTheGroupsAndClears() async throws {
@@ -144,7 +149,9 @@ final class SettingsAccountsViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.listing.accounts.isEmpty)
     }
 
-    func testDeleteAllAccountsKeepsHiddenGooglePlayAccounts() async throws {
+    /// Regression: every stored account is listed now, so "Delete All"
+    /// deletes the Google Play ones too, whatever `googlePlayAccounts` says.
+    func testDeleteAllAccountsDeletesStoredGooglePlayAccountsWithTheFlagOff() async throws {
         let apple = AccountModel(name: "Apple", providerType: .apple)
         let play = AccountModel(name: "Play", providerType: .googlePlay)
         try await seedAccount(apple)
@@ -154,7 +161,7 @@ final class SettingsAccountsViewModelTests: XCTestCase {
         await sut.deleteAllAccounts()
 
         let accounts = try await storage.fetchAll(AccountModel.self)
-        XCTAssertEqual(accounts.map(\.id), [play.id], "Only the accounts the user can see are deleted")
+        XCTAssertTrue(accounts.isEmpty, "Every listed account is deleted")
     }
 
     func testDeleteAllAccountsKeepsGoingWhenOneAccountFails() async throws {

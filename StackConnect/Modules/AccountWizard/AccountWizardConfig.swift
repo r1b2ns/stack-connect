@@ -326,7 +326,8 @@ extension AccountWizardConfig {
 
     /// The config of this build.
     /// - Parameters:
-    ///   - featureFlags: `googlePlayAccounts` hides Google Play;
+    ///   - featureFlags: `googlePlayAccounts` OFF leaves Google Play out of
+    ///     the Type step (no new Google Play account, `canAddAccounts(of:)`);
     ///     `appleIdSignIn` / `googleSignIn` (+ `googlePlaySignIn` for Google
     ///     Play, see `FeatureFlags.isGoogleSignInOffered(for:isConfigured:)`)
     ///     hide the sign-in methods (all OFF in Release, so the Method step
@@ -338,7 +339,7 @@ extension AccountWizardConfig {
         isGoogleSignInConfigured: Bool
     ) -> AccountWizardConfig {
         let appleIdSignIn = featureFlags.isEnabled(.appleIdSignIn)
-        var kinds = featureFlags.availableProviders
+        var kinds = featureFlags.providersForNewAccounts
             .sorted { displayOrder($0) < displayOrder($1) }
             .map { provider in
                 kindConfig(

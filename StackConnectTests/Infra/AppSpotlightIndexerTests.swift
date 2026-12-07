@@ -53,7 +53,9 @@ final class AppSpotlightIndexerTests: XCTestCase {
 
     // MARK: - Rebuild
 
-    func testRebuildIndexesOnlyTheVisibleStores() async throws {
+    /// Regression: `googlePlayAccounts` OFF no longer hides stored Google Play
+    /// accounts; the indexer doesn't read the flag at all.
+    func testRebuildIndexesStoredGooglePlayAccountsWhateverTheFlag() async throws {
         let storage = MockPersistentStorable()
         try await storage.save(apple, id: apple.id)
         try await storage.save(play, id: play.id)
@@ -61,12 +63,12 @@ final class AppSpotlightIndexerTests: XCTestCase {
         try await storage.save([GooglePlayAppItem(id: "com.t", packageName: "com.t", title: "T", isManuallyAdded: false)],
                                id: GooglePlayAppItem.cacheKey(accountId: play.id))
         let writer = MockSpotlightIndexWriter()
-        let sut = AppSpotlightIndexer(storage: storage, writer: writer, featureFlags: .googlePlayOff)
+        let sut = AppSpotlightIndexer(storage: storage, writer: writer)
 
         await sut.rebuild()
 
         let writes = await writer.writes
-        XCTAssertEqual(writes.map { $0.map(\.name) }, [["Pulse"]], "Google Play is hidden: never in Spotlight")
+        XCTAssertEqual(writes.map { Set($0.map(\.name)) }, [["Pulse", "T"]], "Stored Google Play apps stay in Spotlight")
     }
 
     func testADeletedAccountLeavesTheIndexOnTheNextAccountChange() async throws {
@@ -75,7 +77,7 @@ final class AppSpotlightIndexerTests: XCTestCase {
         try await storage.save(apple, id: apple.id)
         try await storage.save(AppModel(id: "1", name: "Pulse", bundleId: "com.pulse", accountId: apple.id), id: "\(apple.id).1")
         let writer = MockSpotlightIndexWriter()
-        let sut = AppSpotlightIndexer(storage: storage, writer: writer, featureFlags: .googlePlayOff, notificationCenter: center)
+        let sut = AppSpotlightIndexer(storage: storage, writer: writer, notificationCenter: center)
         sut.start(syncState: Empty().eraseToAnyPublisher())
         await sut.pendingRebuild?.value
 
@@ -93,7 +95,7 @@ final class AppSpotlightIndexerTests: XCTestCase {
         let storage = MockPersistentStorable()
         let writer = MockSpotlightIndexWriter()
         let state = CurrentValueSubject<SyncState, Never>(SyncState())
-        let sut = AppSpotlightIndexer(storage: storage, writer: writer, featureFlags: .googlePlayOff, notificationCenter: NotificationCenter())
+        let sut = AppSpotlightIndexer(storage: storage, writer: writer, notificationCenter: NotificationCenter())
         sut.start(syncState: state.eraseToAnyPublisher())
         await sut.pendingRebuild?.value
 

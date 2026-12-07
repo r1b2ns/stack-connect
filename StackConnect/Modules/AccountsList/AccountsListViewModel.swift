@@ -14,7 +14,7 @@ protocol AccountsListViewModelProtocol: ObservableObject {
     /// it. Ignored while searching: every section is open then.
     func setGroup(_ groupId: String, expanded: Bool)
     /// The wizard entry that reconnects the account `accountId` (re-import
-    /// deep link), or `nil` when it is gone, hidden or can't be reconnected.
+    /// deep link), or `nil` when it is gone or can't be reconnected.
     func reconnectEntry(forAccountId accountId: String) async -> AccountWizardEntry?
 }
 
@@ -35,7 +35,6 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
-    private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private let collapseStore: AccountGroupCollapseStoring
     private var cancellables = Set<AnyCancellable>()
@@ -44,7 +43,6 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         collapseStore: AccountGroupCollapseStoring = AccountGroupCollapseStore(),
         notificationCenter: NotificationCenter = .default
@@ -53,7 +51,6 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         self.storage = storage
         self.keychain = keychain
         self.analytics = analytics
-        self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         self.collapseStore = collapseStore
         uiState.collapsedGroupIds = collapseStore.collapsedGroupIds()
@@ -75,7 +72,7 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
             uiState.hasLoaded = true
         }
         do {
-            uiState.apply(try await AccountsListingSnapshot.load(storage: storage, featureFlags: featureFlags, statusProvider: statusProvider))
+            uiState.apply(try await AccountsListingSnapshot.load(storage: storage, statusProvider: statusProvider))
         } catch {
             Log.print.error("[AccountsList] Failed to load accounts: \(error.localizedDescription)")
         }
@@ -108,7 +105,6 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
 
     func reconnectEntry(forAccountId accountId: String) async -> AccountWizardEntry? {
         guard let account: AccountModel = try? await storage.fetch(AccountModel.self, id: accountId),
-              featureFlags.isVisible(account),
               AccountWizardConfig.canReconnect(account) else { return nil }
         return .reconnect(account)
     }

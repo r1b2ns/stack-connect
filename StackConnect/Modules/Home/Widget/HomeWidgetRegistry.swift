@@ -7,16 +7,15 @@ enum HomeWidgetRegistry {
 
     static func make(
         for configuration: HomeWidgetConfiguration,
-        storage: PersistentStorable,
-        featureFlags: FeatureFlags = .shared
+        storage: PersistentStorable
     ) -> any HomeWidget {
         switch configuration.kind {
         case .inReview:
-            return InReviewWidget(configuration: configuration, storage: storage, featureFlags: featureFlags)
+            return InReviewWidget(configuration: configuration, storage: storage)
         case .awaitingRelease:
-            return AwaitingReleaseWidget(configuration: configuration, storage: storage, featureFlags: featureFlags)
+            return AwaitingReleaseWidget(configuration: configuration, storage: storage)
         case .recentReviews:
-            return RecentReviewsWidget(configuration: configuration, storage: storage, featureFlags: featureFlags)
+            return RecentReviewsWidget(configuration: configuration, storage: storage)
         }
     }
 }

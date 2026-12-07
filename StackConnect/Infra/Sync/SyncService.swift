@@ -100,8 +100,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let firstAppsLoaded: FirstAppsLoadedTracker
     private let analytics: AnalyticsTracking
     private let notificationPermission: NotificationPermissionRequesting
-    /// Accounts of a hidden store (Google Play while `googlePlayAccounts` is
-    /// OFF) are not synced: no request, no notification, no widget row.
+    /// Decides which stores sync (`isSynced(_:featureFlags:)`). Stored
+    /// Google Play accounts sync whatever `googlePlayAccounts` says: that flag
+    /// only gates adding new ones.
     private let featureFlags: FeatureFlags
     /// Which Apple ID sessions expired: their accounts are skipped by the
     /// background refresh (plan `apple-id-sign-in.md` D7).
@@ -261,7 +262,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let accounts: [AccountModel]
         do {
             let all: [AccountModel] = try await storage.fetchAll(AccountModel.self)
-            accounts = featureFlags.visibleAccounts(all).filter { Self.isSynced($0, featureFlags: featureFlags) }
+            accounts = all.filter { Self.isSynced($0, featureFlags: featureFlags) }
                 .filter { mode != .lightweight || !isAppleSessionExpired($0) }
         } catch {
             state.lastError = error.userFacingMessage
@@ -428,11 +429,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             }
             return urls
         }
-        // Google Play apps live in one cached list per account (none while
-        // Google Play is hidden).
-        let playLists: [[GooglePlayAppItem]] = featureFlags.isProviderAvailable(.googlePlay)
-            ? ((try? await storage.fetchAll([GooglePlayAppItem].self)) ?? [])
-            : []
+        // Google Play apps live in one cached list per account.
+        let playLists: [[GooglePlayAppItem]] = (try? await storage.fetchAll([GooglePlayAppItem].self)) ?? []
         iconURLs += playLists.flatMap { $0.compactMap(\.iconUrl) }
         await WidgetIconCache.preload(iconURLs: iconURLs)
     }

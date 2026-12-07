@@ -28,12 +28,11 @@ final class AccountsListViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeSUT(featureFlags: FeatureFlags = .googlePlayOn) -> AccountsListViewModel {
+    private func makeSUT() -> AccountsListViewModel {
         AccountsListViewModel(
             storage: storage,
             keychain: keychain,
             analytics: analytics,
-            featureFlags: featureFlags,
             statusProvider: statuses,
             notificationCenter: NotificationCenter()
         )
@@ -72,15 +71,16 @@ final class AccountsListViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.groups.map(\.provider), [.firebase])
     }
 
-    func testGooglePlayIsHiddenWhileItsFlagIsOffAndNothingIsDeleted() async throws {
+    /// Regression: `googlePlayAccounts` only gates new accounts; the list
+    /// never reads it, so a stored Google Play account is always listed.
+    func testStoredGooglePlayAccountIsListedWhateverTheFlag() async throws {
         try await save(AccountModel(id: "play", name: "Play", providerType: .googlePlay), AccountModel(name: "ASC", providerType: .apple))
-        let sut = makeSUT(featureFlags: .googlePlayOff)
+        let sut = makeSUT()
 
         await sut.loadAccounts()
 
-        XCTAssertEqual(sut.uiState.groups.map(\.provider), [.apple])
-        let stored = try await storage.fetch(AccountModel.self, id: "play")
-        XCTAssertNotNil(stored)
+        XCTAssertEqual(sut.uiState.groups.map(\.provider), [.apple, .googlePlay])
+        XCTAssertEqual(sut.uiState.groups.last?.accounts.map(\.id), ["play"])
     }
 
     func testEmptyStateWithoutAccounts() async {
@@ -223,15 +223,20 @@ final class AccountsListViewModelTests: XCTestCase {
         XCTAssertEqual(entry, .reconnect(expired))
     }
 
-    func testReimportOfAHiddenOrMissingAccountDoesNothing() async throws {
+    func testReimportOfAMissingAccountDoesNothing() async {
+        let missing = await makeSUT().reconnectEntry(forAccountId: "missing")
+
+        XCTAssertNil(missing)
+    }
+
+    /// Regression: reconnecting a stored Google Play account is not adding
+    /// one, so `googlePlayAccounts` OFF no longer blocks its re-import.
+    func testReimportOfAStoredGooglePlayAccountReconnectsIt() async throws {
         let play = AccountModel(name: "Play", providerType: .googlePlay, origin: .imported, expirationDate: .distantPast)
         try await save(play)
-        let sut = makeSUT(featureFlags: .googlePlayOff)
 
-        let hidden = await sut.reconnectEntry(forAccountId: play.id)
-        let missing = await sut.reconnectEntry(forAccountId: "missing")
+        let entry = await makeSUT().reconnectEntry(forAccountId: play.id)
 
-        XCTAssertNil(hidden)
-        XCTAssertNil(missing)
+        XCTAssertEqual(entry, .reconnect(play))
     }
 }

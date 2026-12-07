@@ -6,7 +6,9 @@ import Foundation
 /// resolved for its launch; the extension only reads it.
 public enum SharedFeatureFlags {
 
-    /// Effective value of the app's `FeatureFlag.googlePlayAccounts`.
+    /// Whether the widgets show Google Play: the app's
+    /// `FeatureFlag.googlePlayAccounts` resolved at launch, then, on every
+    /// snapshot write, "flag ON or a Google Play account is stored".
     public static let googlePlayAccountsKey = "sharedFeatureFlag.googlePlayAccounts"
 
     public static var appGroupDefaults: UserDefaults? { UserDefaults(suiteName: AppGroup.identifier) }

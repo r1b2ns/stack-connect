@@ -110,7 +110,7 @@ final class SettingsViewModelTests: XCTestCase {
 
     // MARK: - Accounts summary
 
-    func testAccountsSummaryCountsTheVisibleAccountsByStoreAndThoseNeedingAttention() async throws {
+    func testAccountsSummaryCountsEveryStoredAccountByStoreAndThoseNeedingAttention() async throws {
         let storage = MockPersistentStorable()
         let statuses = MockAccountStatusProvider()
         let accounts = [
@@ -127,9 +127,12 @@ final class SettingsViewModelTests: XCTestCase {
         await sut.loadAccountsSummary()
 
         let summary = sut.uiState.accountsSummary
-        XCTAssertEqual(summary.total, 3, "Hidden Google Play accounts aren't counted")
-        XCTAssertEqual(summary.needsAttention, 1)
-        XCTAssertEqual(summary.providers, [.init(provider: .apple, count: 2), .init(provider: .firebase, count: 1)])
+        // Regression: `googlePlayAccounts` OFF no longer hides a stored Google Play account.
+        XCTAssertEqual(summary.total, 4)
+        XCTAssertEqual(summary.needsAttention, 2)
+        XCTAssertEqual(summary.providers, [
+            .init(provider: .apple, count: 2), .init(provider: .googlePlay, count: 1), .init(provider: .firebase, count: 1)
+        ])
     }
 
     func testAccountsSummaryIsEmptyWithoutAccounts() async {

@@ -159,6 +159,9 @@ struct StackAccountGroupsSections<Row: View>: View {
     let groups: [AccountProviderGroup]
     /// Shows an "Add" button in each header, for that store.
     var onAdd: ((ProviderType) -> Void)?
+    /// The stores whose header gets the "Add" button (new accounts allowed,
+    /// `FeatureFlags.canAddAccounts(of:)`); `nil`: every store.
+    var addableProviders: Set<ProviderType>?
     /// Whether a group's section shows its accounts.
     var isExpanded: (AccountProviderGroup) -> Bool = { _ in true }
     /// Expands (`true`) or collapses a group; `nil`: sections can't collapse.
@@ -205,10 +208,15 @@ struct StackAccountGroupsSections<Row: View>: View {
         StackAccountGroupHeader(
             provider: group.provider,
             count: group.accounts.count,
-            onAdd: onAdd.map { add in { add(group.provider) } },
+            onAdd: addAction(for: group.provider),
             isExpanded: isExpanded(group),
             onToggle: onToggle
         )
+    }
+
+    private func addAction(for provider: ProviderType) -> (() -> Void)? {
+        guard let onAdd, addableProviders?.contains(provider) ?? true else { return nil }
+        return { onAdd(provider) }
     }
 }
 

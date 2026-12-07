@@ -114,7 +114,7 @@ struct HomeDeepLinkHandler {
     /// `certificates`) and opens its landing. Without storage, the Home.
     func openLanding(for link: DeepLink) async {
         guard let storage,
-              let landing = await DeepLinkResolver(storage: storage, featureFlags: featureFlags).landing(for: link)
+              let landing = await DeepLinkResolver(storage: storage).landing(for: link)
         else {
             navigator.showHome()
             return
@@ -146,8 +146,7 @@ struct HomeDeepLinkHandler {
 
     private func openReimport(accountId: String) async {
         guard let storage,
-              let account: AccountModel = try? await storage.fetch(AccountModel.self, id: accountId),
-              FeatureFlags.shared.isVisible(account) else { return }
+              let account: AccountModel = try? await storage.fetch(AccountModel.self, id: accountId) else { return }
         // The accounts list opens the wizard on the re-import (`.reconnect`).
         navigator.show(.accountsList)
         ReimportRouter.shared.request(accountId: accountId, providerType: account.providerType)

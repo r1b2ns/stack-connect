@@ -2,7 +2,8 @@ import XCTest
 @testable import StackConnect
 
 /// `FeatureFlag.googlePlayAccounts`: remote precedence (stored / launch
-/// argument > Remote Config > default OFF) and the provider availability policy.
+/// argument > Remote Config > default OFF) and the provider policy: the flag
+/// gates only NEW Google Play accounts; stored ones always show.
 final class GooglePlayAccountsFlagTests: XCTestCase {
 
     private var suiteName: String!
@@ -98,32 +99,79 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
         XCTAssertNil(snapshot.boolValue(forKey: "absent"))
     }
 
-    // MARK: - Provider availability
+    // MARK: - Provider policy
 
-    func testHiddenGooglePlayLeavesAppStoreConnectAndFirebase() {
+    private let apple = AccountModel(id: "1", name: "a", providerType: .apple)
+    private let play = AccountModel(id: "2", name: "p", providerType: .googlePlay)
+    private let firebase = AccountModel(id: "3", name: "f", providerType: .firebase)
+
+    func testFlagOffClosesGooglePlayToNewAccountsOnly() {
         let flags = FeatureFlags.googlePlayOff
-        XCTAssertEqual(flags.availableProviders, [.apple, .firebase])
-        XCTAssertFalse(flags.isProviderAvailable(.googlePlay))
-        XCTAssertTrue(flags.isProviderAvailable(.apple))
-        XCTAssertTrue(flags.isProviderAvailable(.firebase))
+        XCTAssertEqual(flags.providersForNewAccounts, [.apple, .firebase])
+        XCTAssertFalse(flags.canAddAccounts(of: .googlePlay))
+        XCTAssertTrue(flags.canAddAccounts(of: .apple))
+        XCTAssertTrue(flags.canAddAccounts(of: .firebase))
     }
 
-    func testVisibleGooglePlayOffersEveryProvider() {
-        XCTAssertEqual(FeatureFlags.googlePlayOn.availableProviders, ProviderType.allCases)
+    func testFlagOnOffersEveryProvider() {
+        XCTAssertEqual(FeatureFlags.googlePlayOn.providersForNewAccounts, ProviderType.allCases)
     }
 
-    func testVisibleAccountsDropsHiddenStoresInOrder() {
-        let accounts = [
-            AccountModel(id: "1", name: "a", providerType: .apple),
-            AccountModel(id: "2", name: "p", providerType: .googlePlay),
-            AccountModel(id: "3", name: "f", providerType: .firebase)
-        ]
-        XCTAssertEqual(FeatureFlags.googlePlayOff.visibleAccounts(accounts).map(\.id), ["1", "3"])
-        XCTAssertEqual(FeatureFlags.googlePlayOn.visibleAccounts(accounts).map(\.id), ["1", "2", "3"])
+    /// Regression: with the flag OFF a stored Google Play account keeps its
+    /// store shown (it used to be hidden).
+    func testFlagOffShowsGooglePlayWhileAnAccountIsStored() {
+        XCTAssertTrue(FeatureFlags.googlePlayOff.showsProvider(.googlePlay, accounts: [apple, play]))
     }
 
-    func testRootSidebarOrderFollowsTheFlag() {
-        XCTAssertEqual(RootSidebarViewModel.visibleProviderOrder(featureFlags: .googlePlayOff), [.apple, .firebase])
-        XCTAssertEqual(RootSidebarViewModel.visibleProviderOrder(featureFlags: .googlePlayOn), [.apple, .googlePlay, .firebase])
+    func testFlagOffWithoutGooglePlayAccountsShowsNoGooglePlay() {
+        let flags = FeatureFlags.googlePlayOff
+        XCTAssertFalse(flags.showsProvider(.googlePlay, accounts: [apple, firebase]))
+        XCTAssertFalse(flags.showsProvider(.googlePlay, accounts: []))
+        XCTAssertTrue(flags.showsProvider(.apple, accounts: []), "App Store Connect is always offered")
+        XCTAssertTrue(flags.showsProvider(.firebase, accounts: []))
+    }
+
+    func testFlagOnShowsGooglePlayWithoutAccounts() {
+        XCTAssertTrue(FeatureFlags.googlePlayOn.showsProvider(.googlePlay, accounts: []))
+    }
+
+    // MARK: - Surfaces
+
+    func testRootSidebarSectionsFollowTheFlagAndTheStoredAccounts() {
+        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOff).map(\.provider), [.apple, .firebase])
+        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOn).map(\.provider), [.apple, .googlePlay, .firebase])
+
+        let withPlay = RootSidebarViewModel.sections(from: [play], featureFlags: .googlePlayOff)
+        XCTAssertEqual(withPlay.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(withPlay.map(\.canAddAccounts), [true, false, true])
+    }
+
+    func testWizardTypeStepOffersGooglePlayOnlyWhileTheFlagIsOn() {
+        let off = AccountWizardConfig.make(entry: .chooseKind, featureFlags: .googlePlayOff, isGoogleSignInConfigured: false)
+        let on = AccountWizardConfig.make(entry: .chooseKind, featureFlags: .googlePlayOn, isGoogleSignInConfigured: false)
+
+        XCTAssertNil(off.kindConfig(for: .provider(.googlePlay)))
+        XCTAssertEqual(off.providerKinds.map(\.kind), [.provider(.apple), .provider(.firebase)])
+        XCTAssertNotNil(on.kindConfig(for: .provider(.googlePlay)))
+        XCTAssertNotNil(off.importKind, "Import stays: it only rejects new Google Play files")
+    }
+
+    /// Regression: the Authenticator links codes to every stored account,
+    /// Google Play included (it used to skip them while the flag was OFF).
+    @MainActor
+    func testAuthenticatorLinksStoredGooglePlayAccounts() async throws {
+        let storage = MockPersistentStorable()
+        try await storage.save(play, id: play.id)
+        try await storage.save(apple, id: apple.id)
+
+        let accounts = await StorageAuthenticatorLinkableAccounts(storage: storage).linkableAccounts()
+
+        XCTAssertEqual(Set(accounts.map(\.id)), [apple.id, play.id])
+    }
+
+    func testReviewsFilterFollowsTheFlagAndTheStoredAccounts() {
+        XCTAssertFalse(AllReviewsFilter.available(featureFlags: .googlePlayOff, accounts: [apple]).contains(.googlePlay))
+        XCTAssertTrue(AllReviewsFilter.available(featureFlags: .googlePlayOff, accounts: [apple, play]).contains(.googlePlay))
+        XCTAssertEqual(AllReviewsFilter.available(featureFlags: .googlePlayOn, accounts: []), AllReviewsFilter.allCases)
     }
 }
