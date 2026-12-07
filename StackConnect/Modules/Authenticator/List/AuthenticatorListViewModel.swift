@@ -7,8 +7,18 @@ import Foundation
 protocol AuthenticatorListViewModelProtocol: ObservableObject {
     var uiState: AuthenticatorListUiState { get set }
     func load() async
-    /// Row tap: copies the current code (and reveals it when codes are hidden).
+    /// The row's copy button (and context menu): copies the current code (and
+    /// reveals it when codes are hidden).
     func copyCode(of account: AuthenticatorAccount)
+    /// Row tap: the code's detail, or `nil` in Edit mode or while locked.
+    func detailRoute(forTapOn account: AuthenticatorAccount, isEditing: Bool) -> AuthenticatorRoute?
+    /// Swipe / context menu Rename: opens the rename alert, prefilled.
+    func requestRename(_ account: AuthenticatorAccount)
+    func cancelRename()
+    /// The rename alert's Save with its fields (read before the alert
+    /// closes): `false` when Service is empty or saving failed.
+    @discardableResult
+    func confirmRename(_ draft: AuthenticatorRenameDraft) async -> Bool
     /// Swipe to delete: asks for confirmation first.
     func requestDelete(_ account: AuthenticatorAccount)
     /// The confirmation's Delete button.
@@ -17,6 +27,8 @@ protocol AuthenticatorListViewModelProtocol: ObservableObject {
     /// Drag to reorder inside a section (Edit mode).
     func move(in section: AuthenticatorListSection.Kind, from source: IndexSet, to destination: Int) async
     func unlock() async
+    /// Codes were imported: the "N codes imported" toast.
+    func didImport(count: Int)
     /// Whether the code of `account` is shown as dots at `date`.
     func isMasked(_ account: AuthenticatorAccount, at date: Date) -> Bool
 }
@@ -47,6 +59,22 @@ struct AuthenticatorListSection: Identifiable, Equatable {
     var id: Kind { kind }
 }
 
+/// The rename alert's fields (Service and Account) for one code.
+struct AuthenticatorRenameDraft: Equatable {
+    let account: AuthenticatorAccount
+    var issuer: String
+    var accountName: String
+
+    init(account: AuthenticatorAccount) {
+        self.account = account
+        issuer = account.issuer
+        accountName = account.accountName
+    }
+
+    /// Save needs a service name.
+    var canSave: Bool { !AuthenticatorAccountRenaming.cleaned(issuer).isEmpty }
+}
+
 struct AuthenticatorListUiState {
     /// Every code, in list order.
     var accounts: [AuthenticatorAccount] = []
@@ -59,6 +87,7 @@ struct AuthenticatorListUiState {
     var hasLoaded = false
     var toastMessage: ToastMessage?
     var pendingDeletion: AuthenticatorAccount?
+    var pendingRename: AuthenticatorRenameDraft?
     var errorMessage: String?
     /// Codes revealed by a tap while "Hide codes until tapped" is on, until
     /// the code changes.
@@ -172,6 +201,43 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
         Log.print.info("[Authenticator] Code copied")
     }
 
+    func detailRoute(forTapOn account: AuthenticatorAccount, isEditing: Bool) -> AuthenticatorRoute? {
+        guard !isEditing, !uiState.isLocked else { return nil }
+        return .account(id: account.id)
+    }
+
+    func requestRename(_ account: AuthenticatorAccount) {
+        guard !uiState.isLocked else { return }
+        uiState.pendingRename = AuthenticatorRenameDraft(account: account)
+    }
+
+    func cancelRename() {
+        uiState.pendingRename = nil
+    }
+
+    func confirmRename(_ draft: AuthenticatorRenameDraft) async -> Bool {
+        guard draft.canSave else { return false }
+        uiState.pendingRename = nil
+        do {
+            // Same path as Edit Code: names cleaned, link kept.
+            let renamed = try AuthenticatorAccountRenaming.save(
+                draft.account,
+                issuer: draft.issuer,
+                accountName: draft.accountName,
+                linkedAccountId: draft.account.linkedAccountId,
+                to: store
+            )
+            if let index = uiState.accounts.firstIndex(where: { $0.id == renamed.id }) {
+                uiState.accounts[index] = renamed
+            }
+            return true
+        } catch {
+            Log.print.error("[Authenticator] Rename failed: \(error.localizedDescription)")
+            uiState.errorMessage = String(localized: "The code couldn't be saved to the Keychain.", comment: "Authenticator: saving a code failed.")
+            return false
+        }
+    }
+
     func requestDelete(_ account: AuthenticatorAccount) {
         uiState.pendingDeletion = account
     }
@@ -217,6 +283,13 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
 
     func unlock() async {
         await lock.unlock()
+    }
+
+    func didImport(count: Int) {
+        uiState.toastMessage = ToastMessage(
+            String(localized: "\(count) codes imported", comment: "Authenticator: toast after codes were imported. The parameter is how many."),
+            icon: "square.and.arrow.down.fill"
+        )
     }
 
     func isMasked(_ account: AuthenticatorAccount, at date: Date) -> Bool {

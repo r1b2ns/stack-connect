@@ -138,7 +138,7 @@ final class AuthenticatorListViewModelTests: XCTestCase {
 
     // MARK: - Copy
 
-    func testTapCopiesTheCurrentCode() async {
+    func testCopyButtonCopiesTheCurrentCode() async {
         let sut = await makeSUT()
 
         sut.copyCode(of: sut.uiState.accounts[0])
@@ -156,6 +156,91 @@ final class AuthenticatorListViewModelTests: XCTestCase {
 
         XCTAssertTrue(pasteboard.copiedCodes.isEmpty)
         XCTAssertTrue(sut.uiState.isLocked)
+    }
+
+    // MARK: - Row tap
+
+    func testRowTapOpensTheDetail() async {
+        let sut = await makeSUT()
+        let account = sut.uiState.accounts[1]
+
+        XCTAssertEqual(sut.detailRoute(forTapOn: account, isEditing: false), .account(id: account.id))
+        XCTAssertTrue(pasteboard.copiedCodes.isEmpty, "Tapping the row no longer copies")
+        XCTAssertNil(sut.uiState.toastMessage)
+    }
+
+    func testRowTapDoesNothingInEditModeOrWhileLocked() async {
+        let sut = await makeSUT()
+        let account = sut.uiState.accounts[1]
+
+        XCTAssertNil(sut.detailRoute(forTapOn: account, isEditing: true))
+
+        lock.isLocked = true
+        XCTAssertNil(sut.detailRoute(forTapOn: account, isEditing: false))
+    }
+
+    // MARK: - Rename
+
+    func testRenameIsPrefilled() async {
+        let sut = await makeSUT()
+        let github = sut.uiState.accounts[1]
+
+        sut.requestRename(github)
+
+        XCTAssertEqual(sut.uiState.pendingRename?.issuer, "GitHub")
+        XCTAssertEqual(sut.uiState.pendingRename?.accountName, "northwind-dana")
+        XCTAssertEqual(sut.uiState.pendingRename?.canSave, true)
+
+        sut.cancelRename()
+        XCTAssertNil(sut.uiState.pendingRename)
+    }
+
+    func testRenameTrimsAndSavesThroughTheStore() async throws {
+        let sut = await makeSUT()
+        let apple = sut.uiState.accounts[0]
+        sut.requestRename(apple)
+        var draft = try XCTUnwrap(sut.uiState.pendingRename)
+        draft.issuer = "  Apple Developer \n"
+        draft.accountName = " dana@example.com "
+
+        let saved = await sut.confirmRename(draft)
+
+        XCTAssertTrue(saved)
+        let stored = try XCTUnwrap(store.accounts.first { $0.id == apple.id })
+        XCTAssertEqual(stored.issuer, "Apple Developer")
+        XCTAssertEqual(stored.accountName, "dana@example.com")
+        XCTAssertEqual(stored.linkedAccountId, "asc.northwind", "The link is kept")
+        XCTAssertEqual(stored.secret, apple.secret)
+        XCTAssertEqual(sut.uiState.accounts[0].issuer, "Apple Developer", "The list shows the new name")
+        XCTAssertEqual(store.savedBatches.count, 1)
+    }
+
+    func testRenameWithAnEmptyServiceIsRejected() async throws {
+        let sut = await makeSUT()
+        sut.requestRename(sut.uiState.accounts[1])
+        var draft = try XCTUnwrap(sut.uiState.pendingRename)
+        draft.issuer = "   "
+
+        XCTAssertFalse(draft.canSave)
+        let saved = await sut.confirmRename(draft)
+
+        XCTAssertFalse(saved)
+        XCTAssertTrue(store.savedBatches.isEmpty)
+        XCTAssertEqual(sut.uiState.accounts[1].issuer, "GitHub")
+    }
+
+    func testFailedRenameShowsAnError() async throws {
+        store.failsSave = true
+        let sut = await makeSUT()
+        sut.requestRename(sut.uiState.accounts[1])
+        var draft = try XCTUnwrap(sut.uiState.pendingRename)
+        draft.issuer = "GitHub Enterprise"
+
+        let saved = await sut.confirmRename(draft)
+
+        XCTAssertFalse(saved)
+        XCTAssertNotNil(sut.uiState.errorMessage)
+        XCTAssertEqual(sut.uiState.accounts[1].issuer, "GitHub")
     }
 
     // MARK: - Hidden codes

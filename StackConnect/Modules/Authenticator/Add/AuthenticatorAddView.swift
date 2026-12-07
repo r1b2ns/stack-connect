@@ -1,13 +1,19 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Factory
 
 @MainActor
 struct AuthenticatorAddViewFactory {
-    /// The Add sheet: its own stack, opened on `start`; `onFinish` closes it.
-    static func build(start: AuthenticatorAddStart, onFinish: @escaping () -> Void) -> some View {
-        AuthenticatorAddEntry(start: start, onFinish: onFinish)
+    /// The Add sheet: its own stack, opened on `start`; `onFinish` closes it,
+    /// `onImport` closes it after codes were imported (their count).
+    static func build(
+        start: AuthenticatorAddStart,
+        onFinish: @escaping () -> Void,
+        onImport: @escaping (Int) -> Void = { _ in }
+    ) -> some View {
+        AuthenticatorAddEntry(start: start, onFinish: onFinish, onImport: onImport)
     }
 }
 
@@ -18,9 +24,9 @@ private struct AuthenticatorAddEntry: View {
     @StateObject private var viewModel = AuthenticatorAddViewModel()
     let start: AuthenticatorAddStart
 
-    init(start: AuthenticatorAddStart, onFinish: @escaping () -> Void) {
+    init(start: AuthenticatorAddStart, onFinish: @escaping () -> Void, onImport: @escaping (Int) -> Void) {
         self.start = start
-        _coordinator = StateObject(wrappedValue: AuthenticatorAddCoordinator(onFinish: onFinish))
+        _coordinator = StateObject(wrappedValue: AuthenticatorAddCoordinator(onFinish: onFinish, onImport: onImport))
     }
 
     var body: some View {
@@ -60,6 +66,11 @@ private struct AuthenticatorAddEntry: View {
             AuthenticatorEntryViewFactory.build(mode: .scanned(draft), showsCancel: false) {
                 coordinator.finish()
             }
+        case .importScanner(let seed):
+            AuthenticatorScannerViewFactory.build(mode: .googleImport, seed: seed, showsCancel: false)
+        case .importPreview(let result, let source):
+            // Always pushed (never the root): the system Back is the way out.
+            AuthenticatorImportPreviewViewFactory.build(result: result, source: source, presentation: .pushed)
         }
     }
 }
@@ -67,16 +78,19 @@ private struct AuthenticatorAddEntry: View {
 // MARK: - View
 
 /// The Add sheet's option list: Scan QR code, Enter setup key, Choose photo,
-/// and the connected accounts that have no code yet.
+/// the imports (Google Authenticator, Bitwarden), and the connected accounts
+/// that have no code yet.
 struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: AuthenticatorAddCoordinator
     @State private var pickedPhoto: PhotosPickerItem?
+    @State private var isPickingImportFile = false
 
     var body: some View {
         List {
             buildOptionsSection()
+            buildImportSection()
             if !viewModel.uiState.suggestions.isEmpty {
                 buildSuggestionsSection()
             }
@@ -93,6 +107,19 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
             guard let item else { return }
             pickedPhoto = nil
             Task { await handlePhoto(item) }
+        }
+        .fileImporter(
+            isPresented: $isPickingImportFile,
+            allowedContentTypes: [.json, .commaSeparatedText, .plainText],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                Task { await handleImportFile(url) }
+            case .failure(let error):
+                viewModel.handleFilePickerFailure(error)
+            }
         }
         .trackScreen(.authenticatorAdd)
     }
@@ -128,12 +155,48 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
                 )
             }
         } footer: {
-            if viewModel.uiState.isReadingPhoto {
+            if viewModel.uiState.isReadingPhoto || viewModel.uiState.isReadingFile {
                 ProgressView()
             } else if let message = viewModel.uiState.message {
                 Text(message)
                     .foregroundStyle(.red)
             }
+        }
+        .foregroundStyle(.primary)
+    }
+
+    private func buildImportSection() -> some View {
+        Section {
+            Button {
+                coordinator.showImportScanner()
+            } label: {
+                AuthenticatorOptionLabel(
+                    title: String(localized: "Import from Google Authenticator", comment: "Authenticator: import the codes of a Google Authenticator export."),
+                    subtitle: String(localized: "Scan the QR codes of Transfer Accounts › Export Accounts", comment: "Authenticator Add: subtitle of Import from Google Authenticator."),
+                    systemImage: "square.and.arrow.down.on.square",
+                    color: .orange
+                )
+            }
+            .accessibilityIdentifier("authenticator.add.importGoogle")
+            Button {
+                #if DEBUG
+                if let fixture = FakeBitwardenExport.fileURLIfRequested() {
+                    Task { await handleImportFile(fixture) }
+                    return
+                }
+                #endif
+                isPickingImportFile = true
+            } label: {
+                AuthenticatorOptionLabel(
+                    title: String(localized: "Import from Bitwarden", comment: "Authenticator: import the codes of a Bitwarden export file."),
+                    subtitle: String(localized: "Choose an unencrypted .json or .csv export", comment: "Authenticator Add: subtitle of Import from Bitwarden."),
+                    systemImage: "doc.badge.arrow.up",
+                    color: .indigo
+                )
+            }
+            .accessibilityIdentifier("authenticator.add.importBitwarden")
+        } header: {
+            Text(String(localized: "Import"))
         }
         .foregroundStyle(.primary)
     }
@@ -168,8 +231,21 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
 
     private func handlePhoto(_ item: PhotosPickerItem) async {
         guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-        if let draft = await viewModel.handlePickedImage(data) {
+        switch await viewModel.handlePickedImage(data) {
+        case .draft(let draft):
             coordinator.showConfirm(draft)
+        case .importPreview(let result):
+            coordinator.showImportPreview(result, source: .googleAuthenticator)
+        case .importScanner(let seed):
+            coordinator.showImportScanner(seed: seed)
+        case .none:
+            break
+        }
+    }
+
+    private func handleImportFile(_ url: URL) async {
+        if let result = await viewModel.handleBitwardenFile(url) {
+            coordinator.showImportPreview(result, source: .bitwarden)
         }
     }
 }

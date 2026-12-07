@@ -54,6 +54,11 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case authenticatorEntry = "authenticator_entry"
     case authenticatorDetail = "authenticator_detail"
     case authenticatorSettings = "authenticator_settings"
+    /// The scanner in Google Authenticator export mode (Add › Import from
+    /// Google Authenticator).
+    case authenticatorImportScanner = "authenticator_import_scanner"
+    /// The codes found by an import (Google Authenticator or Bitwarden).
+    case authenticatorImportPreview = "authenticator_import_preview"
 
     // MARK: Settings
     case settings = "settings"

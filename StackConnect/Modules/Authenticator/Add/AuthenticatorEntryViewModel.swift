@@ -50,6 +50,37 @@ enum AuthenticatorKeyValidation {
     }
 }
 
+// MARK: - Renaming
+
+/// Renaming a saved code: shared by Edit Code and the list's Rename, so both
+/// clean the names and save the same way.
+enum AuthenticatorAccountRenaming {
+
+    /// A name as saved: surrounding spaces and newlines removed.
+    static func cleaned(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// `account` with the cleaned names and `linkedAccountId`, saved to
+    /// `store`.
+    @discardableResult
+    static func save(
+        _ account: AuthenticatorAccount,
+        issuer: String,
+        accountName: String,
+        linkedAccountId: String?,
+        to store: AuthenticatorStoring
+    ) throws -> AuthenticatorAccount {
+        var account = account
+        account.issuer = cleaned(issuer)
+        account.accountName = cleaned(accountName)
+        account.linkedAccountId = linkedAccountId
+        try store.save(account)
+        Log.print.info("[Authenticator] Code renamed")
+        return account
+    }
+}
+
 // MARK: - Protocol
 
 @MainActor
@@ -119,8 +150,8 @@ struct AuthenticatorEntryUiState {
         return AuthenticatorKeyValidation.message(for: issue)
     }
 
-    private var trimmedIssuer: String { issuer.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedAccount: String { accountName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedIssuer: String { AuthenticatorAccountRenaming.cleaned(issuer) }
+    private var trimmedAccount: String { AuthenticatorAccountRenaming.cleaned(accountName) }
 
     var canSave: Bool {
         guard !isSaving, !(trimmedIssuer.isEmpty && trimmedAccount.isEmpty) else { return false }
@@ -186,11 +217,14 @@ final class AuthenticatorEntryViewModel: AuthenticatorEntryViewModelProtocol {
                 try add(secret: secret)
             case .scanned(let draft):
                 try add(secret: draft.secret)
-            case .edit(var account):
-                account.issuer = uiState.cleanedIssuer
-                account.accountName = uiState.cleanedAccountName
-                account.linkedAccountId = uiState.linkedAccountId
-                try store.save(account)
+            case .edit(let account):
+                try AuthenticatorAccountRenaming.save(
+                    account,
+                    issuer: uiState.issuer,
+                    accountName: uiState.accountName,
+                    linkedAccountId: uiState.linkedAccountId,
+                    to: store
+                )
             }
             return true
         } catch {

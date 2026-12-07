@@ -53,6 +53,7 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
     @ObservedObject var ticker: AuthenticatorTicker
     @EnvironmentObject private var coordinator: AuthenticatorCoordinator
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    @Environment(\.editMode) private var editMode
 
     var body: some View {
         buildContent()
@@ -76,6 +77,9 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                 case .add(let start):
                     AuthenticatorAddViewFactory.build(start: start) {
                         coordinator.dismissSheet()
+                    } onImport: { count in
+                        coordinator.dismissSheet()
+                        viewModel.didImport(count: count)
                     }
                 }
             }
@@ -93,6 +97,12 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                 }
             } message: { account in
                 Text(String(localized: "You won't be able to sign in to \(account.displayTitle) with this code anymore. Make sure two-factor authentication is turned off there or set up elsewhere.", comment: "Authenticator: delete confirmation message."))
+            }
+            .alert(
+                String(localized: "Rename Code", comment: "Authenticator: title of the alert that renames a code."),
+                isPresented: buildRenameAlertBinding()
+            ) {
+                buildRenameFields()
             }
             .alert(
                 String(localized: "Authenticator", comment: "Authenticator tab title and screen title."),
@@ -155,25 +165,22 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
         AuthenticatorCodeRow(
             account: account,
             linkedAccountName: viewModel.uiState.linkedAccountName(of: account),
-            ticker: ticker
-        ) { date in
-            viewModel.uiState.isLocked || viewModel.isMasked(account, at: date)
-        }
-        .onTapGesture {
-            viewModel.copyCode(of: account)
-        }
+            ticker: ticker,
+            isMasked: { date in
+                viewModel.uiState.isLocked || viewModel.isMasked(account, at: date)
+            },
+            opensOnTap: editMode?.wrappedValue.isEditing != true,
+            onOpen: { openDetail(of: account) },
+            onCopy: { viewModel.copyCode(of: account) }
+        )
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
                 viewModel.requestDelete(account)
             } label: {
                 Label(String(localized: "Delete"), systemImage: "trash")
             }
-            Button {
-                homeCoordinator.navigateToAuthenticator(.account(id: account.id))
-            } label: {
-                Label(String(localized: "Details", comment: "Authenticator list: swipe action that opens a code's detail."), systemImage: "info.circle")
-            }
-            .tint(.blue)
+            buildRenameButton(account)
+                .tint(.orange)
         }
         .contextMenu {
             Button {
@@ -186,11 +193,44 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
             } label: {
                 Label(String(localized: "Details", comment: "Authenticator list: swipe action that opens a code's detail."), systemImage: "info.circle")
             }
+            buildRenameButton(account)
             Button(role: .destructive) {
                 viewModel.requestDelete(account)
             } label: {
                 Label(String(localized: "Delete"), systemImage: "trash")
             }
+        }
+    }
+
+    private func buildRenameButton(_ account: AuthenticatorAccount) -> some View {
+        Button {
+            viewModel.requestRename(account)
+        } label: {
+            Label(String(localized: "Rename", comment: "Authenticator list: action that renames a code (service and account)."), systemImage: "pencil")
+        }
+    }
+
+    private func openDetail(of account: AuthenticatorAccount) {
+        if let route = viewModel.detailRoute(forTapOn: account, isEditing: editMode?.wrappedValue.isEditing == true) {
+            homeCoordinator.navigateToAuthenticator(route)
+        }
+    }
+
+    @ViewBuilder
+    private func buildRenameFields() -> some View {
+        TextField(String(localized: "Service", comment: "Authenticator form: the service a code signs in to (e.g. GitHub)."), text: buildRenameBinding(\.issuer))
+            .textInputAutocapitalization(.words)
+        TextField(String(localized: "Account", comment: "Authenticator form: the login at the service (e-mail or user name)."), text: buildRenameBinding(\.accountName))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+        Button(String(localized: "Save")) {
+            // Read now: closing the alert clears the pending rename.
+            guard let draft = viewModel.uiState.pendingRename else { return }
+            Task { await viewModel.confirmRename(draft) }
+        }
+        .disabled(viewModel.uiState.pendingRename?.canSave != true)
+        Button(String(localized: "Cancel"), role: .cancel) {
+            viewModel.cancelRename()
         }
     }
 
@@ -242,6 +282,20 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
         Binding(
             get: { viewModel.uiState.pendingDeletion != nil },
             set: { if !$0 { viewModel.cancelDelete() } }
+        )
+    }
+
+    private func buildRenameAlertBinding() -> Binding<Bool> {
+        Binding(
+            get: { viewModel.uiState.pendingRename != nil },
+            set: { if !$0 { viewModel.cancelRename() } }
+        )
+    }
+
+    private func buildRenameBinding(_ field: WritableKeyPath<AuthenticatorRenameDraft, String>) -> Binding<String> {
+        Binding(
+            get: { viewModel.uiState.pendingRename?[keyPath: field] ?? "" },
+            set: { viewModel.uiState.pendingRename?[keyPath: field] = $0 }
         )
     }
 

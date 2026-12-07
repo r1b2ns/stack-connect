@@ -45,9 +45,9 @@ final class AuthenticatorAddFlowTests: XCTestCase {
             imageDecoder: StubQRImageDecoder(payloads: [validURI])
         )
 
-        let draft = await sut.handlePickedImage(Data())
+        let outcome = await sut.handlePickedImage(Data())
 
-        XCTAssertEqual(draft?.issuer, "GitHub")
+        XCTAssertEqual(outcome?.draft?.issuer, "GitHub")
         XCTAssertNil(sut.uiState.message)
     }
 
@@ -58,9 +58,9 @@ final class AuthenticatorAddFlowTests: XCTestCase {
             imageDecoder: StubQRImageDecoder(payloads: [])
         )
 
-        let draft = await sut.handlePickedImage(Data())
+        let outcome = await sut.handlePickedImage(Data())
 
-        XCTAssertNil(draft)
+        XCTAssertNil(outcome)
         XCTAssertNotNil(sut.uiState.message)
     }
 
@@ -108,7 +108,7 @@ final class AuthenticatorAddFlowTests: XCTestCase {
     func testScannedCodeIsAcceptedOnce() {
         let sut = AuthenticatorScannerViewModel(camera: StubCameraAuthorization(), imageDecoder: StubQRImageDecoder(), hasTorch: { false })
 
-        XCTAssertEqual(sut.handleScanned(validURI)?.issuer, "GitHub")
+        XCTAssertEqual(sut.handleScanned(validURI)?.draft?.issuer, "GitHub")
         XCTAssertNil(sut.handleScanned(validURI), "The camera's next frames are ignored")
     }
 
@@ -131,5 +131,56 @@ final class AuthenticatorAddFlowTests: XCTestCase {
         sut.showConfirm(draft)
 
         XCTAssertEqual(sut.path, [.confirm(draft)])
+    }
+
+    // MARK: - Import preview: Back, not Cancel
+
+    /// Regression: the Bitwarden preview showed the system Back chevron and a
+    /// Cancel button side by side. Every path pushes the preview on the Add
+    /// stack (so there is a Back button), and a pushed preview has no Cancel.
+    func testEveryPathPushesTheImportPreviewAboveTheRoot() {
+        let result = AuthenticatorImportResult(drafts: [], skipped: [])
+        let starts: [(String, (AuthenticatorAddCoordinator) -> Void)] = [
+            ("Bitwarden file, from the options", { _ in }),
+            ("Add › Choose Photo", { _ in }),
+            ("Google import scanner", { $0.showImportScanner() }),
+            ("Scan QR Code reading an export", { $0.showScanner() })
+        ]
+        for (name, start) in starts {
+            let sut = AuthenticatorAddCoordinator {}
+            start(sut)
+
+            sut.showImportPreview(result, source: .bitwarden)
+
+            // In `path`, so never the stack's root: the system Back is shown.
+            XCTAssertEqual(sut.path, [.importPreview(result, source: .bitwarden)], name)
+        }
+    }
+
+    func testPushedImportPreviewHasNoCancel() {
+        let state = AuthenticatorImportPreviewUiState(result: AuthenticatorImportResult(), source: .bitwarden)
+
+        XCTAssertEqual(state.presentation, .pushed, "Pushed is the default")
+        XCTAssertFalse(state.showsCancel)
+    }
+
+    func testImportPreviewAtTheStackRootShowsCancel() {
+        let state = AuthenticatorImportPreviewUiState(result: AuthenticatorImportResult(), source: .googleAuthenticator, presentation: .stackRoot)
+
+        XCTAssertTrue(state.showsCancel)
+    }
+}
+
+private extension AuthenticatorScanOutcome {
+    var draft: AuthenticatorDraft? {
+        if case .draft(let draft) = self { return draft }
+        return nil
+    }
+}
+
+private extension AuthenticatorAddPhotoOutcome {
+    var draft: AuthenticatorDraft? {
+        if case .draft(let draft) = self { return draft }
+        return nil
     }
 }

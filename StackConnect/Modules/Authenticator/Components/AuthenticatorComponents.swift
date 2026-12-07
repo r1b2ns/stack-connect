@@ -40,7 +40,9 @@ struct AuthenticatorLockOverlay: View {
 // MARK: - Code row
 
 /// A row of the codes list: issuer icon, issuer and account, the optional
-/// linked account capsule, the code and its countdown ring. Observes the
+/// linked account capsule, the code, its countdown ring and a copy button.
+/// Tapping the row outside the copy button calls `onOpen` (the detail); the
+/// copy button has its own hit area and never opens the row. Observes the
 /// shared ticker, so only these cells redraw every second.
 struct AuthenticatorCodeRow: View {
 
@@ -48,44 +50,72 @@ struct AuthenticatorCodeRow: View {
     let linkedAccountName: String?
     @ObservedObject var ticker: AuthenticatorTicker
     let isMasked: (Date) -> Bool
+    /// `false` in Edit mode: the row doesn't open the detail.
+    var opensOnTap = true
+    let onOpen: () -> Void
+    let onCopy: () -> Void
 
     var body: some View {
         let state = account.codeState(at: ticker.now)
         let masked = isMasked(ticker.now)
-        HStack(spacing: 12) {
-            StackIssuerIcon(name: account.displayTitle, size: 40)
+        HStack(spacing: 8) {
+            HStack(spacing: 12) {
+                StackIssuerIcon(name: account.displayTitle, size: 40)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(account.displayTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    if let linkedAccountName {
-                        StackCapsuleBadge(title: linkedAccountName, color: .blue)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(account.displayTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                        if let linkedAccountName {
+                            StackCapsuleBadge(title: linkedAccountName, color: .blue)
+                                .lineLimit(1)
+                        }
+                    }
+                    if !account.issuer.isEmpty, !account.accountName.isEmpty {
+                        Text(account.accountName)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+                    StackOTPCodeText(code: state.formattedCode, isWarning: state.isExpiring, isMasked: masked)
                 }
-                if !account.issuer.isEmpty, !account.accountName.isEmpty {
-                    Text(account.accountName)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                StackOTPCodeText(code: state.formattedCode, isWarning: state.isExpiring, isMasked: masked)
+
+                Spacer(minLength: 8)
+
+                StackCountdownRing(
+                    progress: state.progress,
+                    secondsRemaining: state.secondsRemaining,
+                    isWarning: state.isExpiring
+                )
             }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("authenticator.row.\(account.displayTitle)")
+            .accessibilityAddTraits(opensOnTap ? .isButton : [])
+            .accessibilityHint(opensOnTap ? String(localized: "Double-tap to open the code's details.", comment: "Accessibility hint of an Authenticator code row.") : "")
 
-            Spacer(minLength: 8)
-
-            StackCountdownRing(
-                progress: state.progress,
-                secondsRemaining: state.secondsRemaining,
-                isWarning: state.isExpiring
-            )
+            buildCopyButton()
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("authenticator.row.\(account.displayTitle)")
-        .accessibilityHint(String(localized: "Double-tap to copy the code.", comment: "Accessibility hint of an Authenticator code row."))
+        .onTapGesture {
+            if opensOnTap { onOpen() }
+        }
+    }
+
+    private func buildCopyButton() -> some View {
+        Button(action: onCopy) {
+            Image(systemName: "doc.on.doc")
+                .font(.body)
+                .foregroundStyle(.tint)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        // Borderless: in a List, only this button reacts to its taps (the row
+        // keeps its own tap for the detail).
+        .buttonStyle(.borderless)
+        .accessibilityLabel(String(localized: "Copy Code for \(account.displayTitle)", comment: "Accessibility label of the copy button of an Authenticator code row. The parameter is the service name."))
+        .accessibilityIdentifier("authenticator.row.copy.\(account.displayTitle)")
     }
 }

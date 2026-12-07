@@ -9,9 +9,9 @@ final class AuthenticatorTabUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(authenticator: Bool) -> XCUIApplication {
+    private func launch(authenticator: Bool, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = [
+        app.launchArguments = extraArguments + [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-featureFlag.authenticator", authenticator ? "YES" : "NO",
@@ -120,6 +120,132 @@ final class AuthenticatorTabUITests: XCTestCase {
         key.typeText("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXPJBSWY3DP")
         XCTAssertGreaterThan(keyCell.frame.height, accountCell.frame.height, "The long key wraps onto a second line")
         XCTAssertEqual(key.frame.minY, emptyKeyTop, accuracy: 2, "The first line of a long key stays where the empty field was")
+    }
+
+    /// The Add Code sheet offers both imports, and the Google Authenticator
+    /// one opens the scanner in import mode. The Simulator has no camera: its
+    /// no-camera state still shows the import title and Choose Photo.
+    func testAddCodeOffersTheImportsAndOpensTheGoogleImportScanner() {
+        let app = launch(authenticator: true)
+
+        let tab = app.tabBars.buttons["Authenticator"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
+        tab.tap()
+
+        let add = app.buttons["authenticator.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "The + button")
+        add.tap()
+
+        let importGoogle = app.buttons["authenticator.add.importGoogle"]
+        let importBitwarden = app.buttons["authenticator.add.importBitwarden"]
+        XCTAssertTrue(importGoogle.waitForExistence(timeout: 10), "Import from Google Authenticator")
+        XCTAssertTrue(importBitwarden.exists, "Import from Bitwarden")
+        XCTAssertTrue(importGoogle.label.hasPrefix("Import from Google Authenticator"), importGoogle.label)
+        XCTAssertTrue(importBitwarden.label.hasPrefix("Import from Bitwarden"), importBitwarden.label)
+
+        importGoogle.tap()
+
+        XCTAssertTrue(app.navigationBars["Import from Google Authenticator"].waitForExistence(timeout: 10), "The scanner in import mode")
+        let choosePhoto = app.buttons.matching(identifier: "authenticator.scanner.choosePhoto").firstMatch
+        XCTAssertTrue(choosePhoto.waitForExistence(timeout: 10), "Choose Photo, for a screenshot of the export code")
+        XCTAssertFalse(app.buttons["Enter Key Instead"].exists, "No setup key entry while importing")
+    }
+
+    /// The row's copy button copies (toast, list stays), a tap on the rest of
+    /// the row opens the detail, and the trailing swipe offers Rename and
+    /// Delete; Rename changes the service shown in the list.
+    func testRowCopyButtonTapToOpenAndSwipeRename() {
+        let app = launch(authenticator: true)
+
+        let tab = app.tabBars.buttons["Authenticator"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
+        tab.tap()
+        let listBar = app.navigationBars["Authenticator"]
+        XCTAssertTrue(listBar.waitForExistence(timeout: 10))
+
+        // Copy button: toast, still on the list.
+        let copy = app.buttons["authenticator.row.copy.GitHub"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10), "The GitHub copy button")
+        XCTAssertTrue(copy.label.hasPrefix("Copy Code"), copy.label)
+        XCTAssertGreaterThanOrEqual(copy.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(copy.frame.height, 44)
+        copy.tap()
+        XCTAssertTrue(app.staticTexts["Code copied"].waitForExistence(timeout: 5), "The Code copied toast")
+        XCTAssertTrue(listBar.exists, "Copying stays on the list")
+        XCTAssertFalse(app.navigationBars["GitHub"].exists, "Copying doesn't open the detail")
+
+        // Row tap: the detail.
+        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub").firstMatch
+        XCTAssertTrue(row.exists, "The GitHub row")
+        row.tap()
+        XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 10), "The row opens the detail")
+        app.navigationBars["GitHub"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(listBar.waitForExistence(timeout: 10), "Back on the list")
+
+        // Swipe: Rename and Delete.
+        let cell = app.cells.containing(.any, identifier: "authenticator.row.GitHub").firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The GitHub cell")
+        cell.swipeLeft()
+        let rename = app.buttons["Rename"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the swipe actions")
+        XCTAssertTrue(app.buttons["Delete"].exists, "Delete in the swipe actions")
+        XCTAssertFalse(app.buttons["Details"].exists, "No Details swipe action anymore")
+        rename.tap()
+
+        let alert = app.alerts["Rename Code"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "The rename alert")
+        // Alert fields don't expose their identifiers: Service, then Account.
+        let service = alert.textFields.element(boundBy: 0)
+        XCTAssertTrue(service.waitForExistence(timeout: 5), "The Service field")
+        XCTAssertEqual(service.value as? String, "GitHub", "Prefilled")
+        XCTAssertEqual(alert.textFields.count, 2, "Service and Account fields")
+        XCTAssertEqual(alert.textFields.element(boundBy: 1).value as? String, "northwind-dana", "Account prefilled")
+        // The field is focused with the cursor after "GitHub": erase it.
+        service.tap()
+        service.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
+        XCTAssertEqual(service.value as? String ?? "", service.placeholderValue ?? "", "Service emptied")
+        let save = app.alerts.buttons["Save"]
+        XCTAssertFalse(save.isEnabled, "Save is disabled without a service")
+        service.typeText("GitHub Enterprise")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        let renamed = app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub Enterprise").firstMatch
+        XCTAssertTrue(renamed.waitForExistence(timeout: 10), "The list shows the new service name")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub").firstMatch.exists)
+    }
+
+    /// Regression: the Bitwarden import preview showed the system Back
+    /// chevron and a Cancel button side by side, squeezing the title. It is a
+    /// pushed step: Back only. The sample export replaces the file picker
+    /// (`-StackFakeBitwardenExport`, DEBUG only).
+    func testBitwardenImportPreviewHasBackButNoCancel() {
+        let app = launch(authenticator: true, extraArguments: ["-StackFakeBitwardenExport", "YES"])
+
+        let tab = app.tabBars.buttons["Authenticator"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
+        tab.tap()
+
+        let add = app.buttons["authenticator.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "The + button")
+        add.tap()
+
+        let importBitwarden = app.buttons["authenticator.add.importBitwarden"]
+        XCTAssertTrue(importBitwarden.waitForExistence(timeout: 10), "Import from Bitwarden")
+        importBitwarden.tap()
+
+        let navigationBar = app.navigationBars["Import from Bitwarden"]
+        XCTAssertTrue(navigationBar.waitForExistence(timeout: 10), "The import preview")
+        XCTAssertTrue(app.buttons["authenticator.import.confirm"].waitForExistence(timeout: 10), "The Import button")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "authenticator.import.row.Dropbox").firstMatch.exists, "A code of the sample export")
+
+        XCTAssertFalse(navigationBar.buttons["Cancel"].exists, "No Cancel beside the Back button")
+        let back = navigationBar.buttons.element(boundBy: 0)
+        XCTAssertTrue(back.exists, "The system Back button")
+        XCTAssertTrue(["Add Code", "Back"].contains(back.label), "The first bar button is Back: \(back.label)")
+
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Add Code"].waitForExistence(timeout: 10), "Back returns to the options")
     }
 
     func testAuthenticatorTabIsAbsentWithoutTheFlag() {

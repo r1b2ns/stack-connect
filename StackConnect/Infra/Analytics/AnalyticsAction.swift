@@ -261,6 +261,18 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addGooglePlayApp = "add_google_play_app"
     case removeGooglePlayApp = "remove_google_play_app"
 
+    // MARK: Authenticator (flag `authenticator`)
+    /// An import file was read (Add › Import from Bitwarden): `success`, or
+    /// `failure` with `error_category` (`validation`: encrypted export or no
+    /// code in it; `invalid_file`: not a Bitwarden export or unreadable).
+    /// `kind` is the `AuthenticatorImportSource` raw value. Never the file
+    /// name nor its content.
+    case readAuthenticatorImport = "read_authenticator_import"
+    /// The import preview's "Import N codes": `success` with `count` and
+    /// `kind` (`AuthenticatorImportSource` raw value), or `failure` with
+    /// `error_category` `storage`. Never an issuer, account or secret.
+    case importAuthenticatorCodes = "import_authenticator_codes"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),
