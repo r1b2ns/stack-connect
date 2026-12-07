@@ -32,7 +32,7 @@ private struct AuthenticatorAddEntry: View {
     var body: some View {
         NavigationStack(path: $coordinator.path) {
             buildRoot()
-                .navigationDestination(for: AuthenticatorAddRoute.self) { route in
+                .stackNavigationDestination(for: AuthenticatorAddRoute.self) { route in
                     buildDestination(route)
                 }
         }

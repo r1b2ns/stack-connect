@@ -279,7 +279,7 @@ struct HomeSignInAgainSheetView<ViewModel: HomeViewModelProtocol>: View {
                     .toolbar { buildCloseButton() }
             case .choose:
                 buildList()
-                    .navigationDestination(isPresented: Binding(
+                    .stackNavigationDestination(isPresented: Binding(
                         get: { viewModel.uiState.appleSignInAgainId != nil },
                         set: { if !$0 { viewModel.uiState.appleSignInAgainId = nil } }
                     )) {

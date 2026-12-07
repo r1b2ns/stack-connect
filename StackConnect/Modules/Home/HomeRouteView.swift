@@ -194,12 +194,12 @@ extension View {
     @ViewBuilder
     func homeNavigationDestinations(coordinator: HomeCoordinator? = nil) -> some View {
         if let coordinator {
-            navigationDestination(for: HomeRoute.self) { route in
+            stackNavigationDestination(for: HomeRoute.self) { route in
                 HomeRouteView(route: route)
                     .environmentObject(coordinator)
             }
         } else {
-            navigationDestination(for: HomeRoute.self) { route in
+            stackNavigationDestination(for: HomeRoute.self) { route in
                 HomeRouteView(route: route)
             }
         }

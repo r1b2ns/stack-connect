@@ -284,7 +284,7 @@ struct RemoteConfigConditionEditorView<ViewModel: RemoteConfigConditionEditorVie
     private func buildAppInput(rule: RemoteConfigConditionRule, binding: Binding<RemoteConfigConditionRule>) -> some View {
         let state = viewModel.uiState
         if state.usesAppPicker(rule) {
-            NavigationLink {
+            StackNavigationLink {
                 RemoteConfigAppPickerView(
                     apps: state.loadedApps,
                     selectedAppId: rule.value,

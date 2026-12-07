@@ -90,7 +90,7 @@ struct GooglePlayNewReleaseSheet<Writes: GooglePlayReleaseWriteViewModelProtocol
                     showsChevron: false
                 )
             } else {
-                NavigationLink {
+                StackNavigationLink {
                     GooglePlayBundlePicker(viewModel: viewModel)
                 } label: {
                     StackSubtitleRow(

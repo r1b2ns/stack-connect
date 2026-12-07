@@ -41,7 +41,7 @@ struct AppleSessionPromptView<ViewModel: AppleSessionPromptViewModelProtocol>: V
     var body: some View {
         NavigationStack {
             buildPrompt()
-                .navigationDestination(isPresented: $viewModel.uiState.isSigningIn) {
+                .stackNavigationDestination(isPresented: $viewModel.uiState.isSigningIn) {
                     AppleIdSignInViewFactory.build(mode: .signInAgain(appleId: prompt.appleId)) {
                         viewModel.signInFinished()
                     }

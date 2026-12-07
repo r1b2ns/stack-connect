@@ -97,7 +97,7 @@ struct BuildPickerSheet: View {
                     }
                 }
             }
-            .navigationDestination(for: BuildPickerPlatformRoute.self) { route in
+            .stackNavigationDestination(for: BuildPickerPlatformRoute.self) { route in
                 AvailableBuildsForPlatformViewFactory.build(
                     appId: appId,
                     platform: route.platform,

@@ -86,7 +86,7 @@ struct GooglePlayReleaseWriteModifier<ViewModel: GooglePlayReleaseWriteViewModel
 extension View {
     /// Pushes the Review Checklist inside a write sheet's NavigationStack.
     func googlePlayReviewChecklistDestination<ViewModel: GooglePlayReleaseWriteViewModelProtocol>(_ viewModel: ViewModel) -> some View {
-        navigationDestination(item: Binding(
+        stackNavigationDestination(item: Binding(
             get: { viewModel.uiState.checklistWrite },
             set: { if $0 == nil { viewModel.cancelPendingWrite() } }
         )) { write in

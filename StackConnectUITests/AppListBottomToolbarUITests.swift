@@ -4,8 +4,10 @@ import XCTest
 /// Detail used a bottom toolbar (`.bottomBar`) inside the Apps tab, and on
 /// iOS 26 its Liquid Glass buttons were drawn over the tab bar. Their actions
 /// now live in the navigation bar ("+", favorite, the actions menu) or in
-/// the list ("Archived Apps ›" as the last row), and the tab bar stays
-/// usable. Runs on fake data with the Google Play account seeded.
+/// the list ("Archived Apps ›" as the last row). These screens are pushed, so
+/// the tab bar is hidden on them (`StackPushedScreen.swift`); no button may
+/// sit in the bottom strip where it was. Runs on fake data with the Google
+/// Play account seeded.
 final class AppListBottomToolbarUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -25,7 +27,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Trailhead")).firstMatch.waitForExistence(timeout: 15),
                       "The App Store app list")
 
-        app.assertNoBottomToolbarOverTheTabBar()
+        app.assertNoBottomToolbar()
         let archived = app.revealArchivedAppsRow()
         archived.tap()
         XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
@@ -41,7 +43,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         XCTAssertEqual(add.label, "Add App")
         XCTAssertTrue(app.navigationBars.buttons["Manage Account"].exists, "Next to the gear")
 
-        app.assertNoBottomToolbarOverTheTabBar()
+        app.assertNoBottomToolbar()
         let archived = app.revealArchivedAppsRow()
         archived.tap()
         XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
@@ -72,7 +74,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         let actions = app.navigationBars.buttons["appDetail.actions"].firstMatch
         XCTAssertTrue(actions.exists, "The actions menu is in the navigation bar")
         XCTAssertTrue(actions.isHittable)
-        app.assertNoBottomToolbarOverTheTabBar()
+        app.assertNoBottomToolbar()
 
         actions.tap()
         XCTAssertTrue(app.buttons["Archive"].waitForExistence(timeout: 10), "Archive is in the actions menu")
@@ -108,22 +110,29 @@ private extension XCUIApplication {
         row.tap()
     }
 
-    /// No bottom toolbar on the screen, and the tab bar's buttons can be tapped.
-    func assertNoBottomToolbarOverTheTabBar(file: StaticString = #filePath, line: UInt = #line) {
-        let appsTab = tabBars.buttons["Apps"]
-        XCTAssertTrue(appsTab.waitForExistence(timeout: 10), "The tab bar stays visible", file: file, line: line)
-        XCTAssertTrue(appsTab.isHittable, "The Apps tab can be tapped", file: file, line: line)
-        XCTAssertTrue(tabBars.buttons["Settings"].isHittable, "The Settings tab can be tapped", file: file, line: line)
+    /// The tab bar is hidden on these pushed screens, and no button (outside
+    /// the list rows, which scroll under it) sits in the bottom strip where
+    /// the tab bar was.
+    func assertNoBottomToolbar(file: StaticString = #filePath, line: UInt = #line) {
+        let appsTab = tabBars.buttons["Apps"].firstMatch
+        let hidden = NSPredicate { _, _ in !appsTab.exists || !appsTab.isHittable }
+        let expectation = XCTNSPredicateExpectation(predicate: hidden, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 10), .completed,
+                       "The tab bar is hidden on a pushed screen", file: file, line: line)
         // A `.bottomBar` item isn't exposed as a toolbar on iOS 26: look for
-        // any button (outside the tab bar and the list rows, which scroll
-        // under it) drawn over the tab bar.
-        let tabBarFrame = tabBars.firstMatch.frame
+        // any button drawn in the bottom strip.
+        let window = windows.firstMatch.frame
+        let bottomStrip = CGRect(x: window.minX, y: window.maxY - Self.bottomStripHeight,
+                                 width: window.width, height: Self.bottomStripHeight)
         guard let snapshot = try? self.snapshot() else {
             return XCTFail("No accessibility snapshot", file: file, line: line)
         }
-        let overlapping = Self.buttons(in: snapshot, overlapping: tabBarFrame)
-        XCTAssertTrue(overlapping.isEmpty, "Buttons drawn over the tab bar: \(overlapping)", file: file, line: line)
+        let overlapping = Self.buttons(in: snapshot, overlapping: bottomStrip)
+        XCTAssertTrue(overlapping.isEmpty, "Buttons drawn in the bottom strip: \(overlapping)", file: file, line: line)
     }
+
+    /// The height of the compact tab bar plus the home indicator.
+    static let bottomStripHeight: CGFloat = 83
 
     /// Labels of the buttons that overlap `frame`, skipping the tab bar
     /// itself and list cells.
@@ -138,18 +147,18 @@ private extension XCUIApplication {
         }
     }
 
-    /// The "Archived Apps" row, scrolled into view above the tab bar.
+    /// The "Archived Apps" row, scrolled into view above the bottom strip.
     func revealArchivedAppsRow(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let row = buttons["appList.archivedApps"].firstMatch
-        let tabBar = tabBars.firstMatch
+        let bottomLimit = windows.firstMatch.frame.maxY - Self.bottomStripHeight
         var swipes = 0
-        while !(row.exists && row.isHittable && row.frame.maxY <= tabBar.frame.minY) && swipes < 8 {
+        while !(row.exists && row.isHittable && row.frame.maxY <= bottomLimit) && swipes < 8 {
             swipeUp()
             swipes += 1
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The Archived Apps row", file: file, line: line)
         XCTAssertTrue(row.isHittable, "The Archived Apps row can be tapped", file: file, line: line)
-        XCTAssertLessThanOrEqual(row.frame.maxY, tabBar.frame.minY, "The row scrolls clear of the tab bar", file: file, line: line)
+        XCTAssertLessThanOrEqual(row.frame.maxY, bottomLimit, "The row scrolls clear of the bottom strip", file: file, line: line)
         XCTAssertTrue(row.label.contains("Archived Apps"), file: file, line: line)
         return row
     }

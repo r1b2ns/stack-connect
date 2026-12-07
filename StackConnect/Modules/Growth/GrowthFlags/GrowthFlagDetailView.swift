@@ -32,7 +32,7 @@ struct GrowthFlagDetailView: View {
             .trackScreen(.growthFlagDetail)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
-            .navigationDestination(isPresented: $isEditing) {
+            .stackNavigationDestination(isPresented: $isEditing) {
                 if let traits {
                     GrowthFlagEditEntry(
                         makeViewModel: { makeEditor(traits) },

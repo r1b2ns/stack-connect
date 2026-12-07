@@ -606,7 +606,7 @@ struct AddTesterSheet: View {
             ) { result in
                 handleCSVPick(result)
             }
-            .navigationDestination(isPresented: $showCSVPreview) {
+            .stackNavigationDestination(isPresented: $showCSVPreview) {
                 CSVTesterImportView(
                     rows: csvRows,
                     existingEmails: existingEmails,

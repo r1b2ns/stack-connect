@@ -117,7 +117,7 @@ struct RemoteConfigView<ViewModel: RemoteConfigViewModelProtocol>: View {
 
     private func buildConditionsRow() -> some View {
         Section {
-            NavigationLink {
+            StackNavigationLink {
                 RemoteConfigConditionsView(
                     conditions: $viewModel.uiState.conditions,
                     toastMessage: $viewModel.uiState.toastMessage,
