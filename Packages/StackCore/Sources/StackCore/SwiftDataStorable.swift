@@ -115,6 +115,158 @@ public final actor SwiftDataStorable: PersistentStorable {
 
         try modelContext.save()
     }
+
+    // MARK: - Account-scoped records
+
+    public func saveRecords(_ records: [PersistedRecord], typeName name: String) throws {
+        guard !records.isEmpty else { return }
+        let ids = records.map(\.identifier)
+        let predicate = #Predicate<PersistedItem> {
+            $0.typeName == name && ids.contains($0.identifier)
+        }
+        let existing = try modelContext.fetch(FetchDescriptor(predicate: predicate))
+        var existingById: [String: PersistedItem] = [:]
+        for item in existing {
+            existingById[item.identifier] = item
+        }
+
+        let now = Date.now
+        for record in records {
+            if let item = existingById[record.identifier] {
+                item.payload = record.payload
+                item.accountId = record.accountId
+                item.schemaVersion = record.schemaVersion
+                item.updatedAt = now
+            } else {
+                let item = PersistedItem(
+                    typeName: name,
+                    identifier: record.identifier,
+                    payload: record.payload,
+                    accountId: record.accountId,
+                    schemaVersion: record.schemaVersion,
+                    createdAt: now,
+                    updatedAt: now
+                )
+                modelContext.insert(item)
+                existingById[record.identifier] = item
+            }
+        }
+
+        try modelContext.save()
+    }
+
+    public func fetchRecords(typeName name: String, accountId: String) throws -> [PersistedRecord] {
+        let account: String? = accountId
+        let predicate = #Predicate<PersistedItem> {
+            $0.typeName == name && $0.accountId == account
+        }
+        return try modelContext.fetch(FetchDescriptor(predicate: predicate)).map(Self.record(from:))
+    }
+
+    public func fetchRecord(typeName name: String, id: String) throws -> PersistedRecord? {
+        try modelContext.fetch(descriptor(typeName: name, identifier: id)).first.map(Self.record(from:))
+    }
+
+    public func deleteRecords(typeName name: String, accountId: String, exceptIds: Set<String>) throws {
+        let account: String? = accountId
+        let kept = Array(exceptIds)
+        let predicate = #Predicate<PersistedItem> {
+            $0.typeName == name && $0.accountId == account && !kept.contains($0.identifier)
+        }
+        try deleteItems(matching: predicate)
+    }
+
+    public func deleteRecords(typeName name: String, ids: Set<String>) throws {
+        guard !ids.isEmpty else { return }
+        let removed = Array(ids)
+        let predicate = #Predicate<PersistedItem> {
+            $0.typeName == name && removed.contains($0.identifier)
+        }
+        try deleteItems(matching: predicate)
+    }
+
+    public func replaceRecords(
+        _ records: [PersistedRecord],
+        typeName name: String,
+        accountId: String,
+        isInSlice: @Sendable (PersistedRecord) -> Bool
+    ) throws {
+        // No `await` in here: the whole read-modify-write runs in one turn of
+        // this actor, so no other record call interleaves with it.
+        let account: String? = accountId
+        let predicate = #Predicate<PersistedItem> {
+            $0.typeName == name && $0.accountId == account
+        }
+        let stored = try modelContext.fetch(FetchDescriptor(predicate: predicate))
+        var byId: [String: PersistedItem] = [:]
+        for item in stored {
+            byId[item.identifier] = item
+        }
+        // A row of another account under the same id is upserted in place.
+        let foreignIds = records.map(\.identifier).filter { byId[$0] == nil }
+        if !foreignIds.isEmpty {
+            let foreign = #Predicate<PersistedItem> {
+                $0.typeName == name && foreignIds.contains($0.identifier)
+            }
+            for item in try modelContext.fetch(FetchDescriptor(predicate: foreign)) {
+                byId[item.identifier] = item
+            }
+        }
+
+        let now = Date.now
+        var kept = Set<String>()
+        for record in records {
+            kept.insert(record.identifier)
+            if let item = byId[record.identifier] {
+                item.payload = record.payload
+                item.accountId = record.accountId
+                item.schemaVersion = record.schemaVersion
+                item.updatedAt = now
+            } else {
+                let item = PersistedItem(
+                    typeName: name,
+                    identifier: record.identifier,
+                    payload: record.payload,
+                    accountId: record.accountId,
+                    schemaVersion: record.schemaVersion,
+                    createdAt: now,
+                    updatedAt: now
+                )
+                modelContext.insert(item)
+                byId[record.identifier] = item
+            }
+        }
+        for item in stored where !kept.contains(item.identifier) && isInSlice(Self.record(from: item)) {
+            modelContext.delete(item)
+        }
+        try modelContext.save()
+    }
+
+    public func deleteAllRecords(accountId: String) throws {
+        let account: String? = accountId
+        let predicate = #Predicate<PersistedItem> {
+            $0.accountId == account
+        }
+        try deleteItems(matching: predicate)
+    }
+
+    private func deleteItems(matching predicate: Predicate<PersistedItem>) throws {
+        let items = try modelContext.fetch(FetchDescriptor(predicate: predicate))
+        guard !items.isEmpty else { return }
+        for item in items {
+            modelContext.delete(item)
+        }
+        try modelContext.save()
+    }
+
+    private static func record(from item: PersistedItem) -> PersistedRecord {
+        PersistedRecord(
+            identifier: item.identifier,
+            payload: item.payload,
+            accountId: item.accountId,
+            schemaVersion: item.schemaVersion
+        )
+    }
 }
 
 // MARK: - Shared Instance

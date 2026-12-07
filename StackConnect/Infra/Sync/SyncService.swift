@@ -77,6 +77,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     typealias AppleConnectionFactory = (AppleCredentials) -> any AppleAccountSyncing
     typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlaySyncConnecting
+    /// The Growth adapter of an account (`nil` when its credentials are
+    /// missing) and what its sync may fetch.
+    typealias GrowthAdapterFactory = @MainActor (AccountModel) -> (adapter: (any GrowthServiceAdapter)?, options: GrowthSyncOptions)
+    /// The Stores (category) sync of a store account, `nil` when its
+    /// credentials are missing. Used only while `accountCategories` is ON.
+    typealias StoresSyncFactory = @MainActor (AccountModel) -> (any StoresSyncing)?
     /// Rewrites the WidgetKit snapshot and reloads the timelines (plan H6).
     typealias WidgetSnapshotWriting = @MainActor (PersistentStorable) async -> Void
 
@@ -88,6 +94,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let keychain: KeyStorable
     private let appleConnectionFactory: AppleConnectionFactory
     private let googlePlayConnectionFactory: GooglePlayConnectionFactory
+    private let growthAdapterFactory: GrowthAdapterFactory
+    private let storesSyncFactory: StoresSyncFactory
     private let widgetSnapshotWriter: WidgetSnapshotWriting
     private let firstAppsLoaded: FirstAppsLoadedTracker
     private let analytics: AnalyticsTracking
@@ -108,6 +116,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         keychain: KeyStorable = KeychainStorable.shared,
         appleConnectionFactory: AppleConnectionFactory? = nil,
         googlePlayConnectionFactory: GooglePlayConnectionFactory? = nil,
+        growthAdapterFactory: GrowthAdapterFactory? = nil,
+        storesSyncFactory: StoresSyncFactory? = nil,
         widgetSnapshotWriter: WidgetSnapshotWriting? = nil,
         firstAppsLoaded: FirstAppsLoadedTracker? = nil,
         analytics: AnalyticsTracking? = nil,
@@ -119,6 +129,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.keychain = keychain
         self.appleConnectionFactory = appleConnectionFactory ?? { AppleAccountConnection(credentials: $0) }
         self.googlePlayConnectionFactory = googlePlayConnectionFactory ?? { GooglePlayAccountConnection(credentials: $0) }
+        self.growthAdapterFactory = growthAdapterFactory ?? { account in
+            (LiveGrowthAdapterFactory(keychain: keychain).makeAdapter(for: account),
+             GrowthSyncOptions.options(for: account, keychain: keychain, auth: GoogleAuthService.shared))
+        }
+        self.storesSyncFactory = storesSyncFactory ?? { [storage, keychain] account in
+            LiveStoresSyncFactory(keychain: keychain, storage: storage).makeSync(for: account)
+        }
         self.widgetSnapshotWriter = widgetSnapshotWriter ?? { await WidgetDashboardSnapshotWriter.write(storage: $0) }
         self.firstAppsLoaded = firstAppsLoaded ?? .shared
         self.analytics = analytics ?? AnalyticsService.shared
@@ -132,10 +149,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private enum PreparedAccount: @unchecked Sendable {
         case apple(AccountModel, (any AppleAccountSyncing)?)
         case googlePlay(AccountModel, (any GooglePlaySyncConnecting)?)
+        /// A Growth (Firebase) account, synced only while `accountCategories` is ON.
+        case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
 
         var account: AccountModel {
             switch self {
-            case .apple(let account, _), .googlePlay(let account, _): return account
+            case .apple(let account, _), .googlePlay(let account, _), .growth(let account, _, _): return account
             }
         }
     }
@@ -241,9 +260,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         let accounts: [AccountModel]
         do {
-            // Firebase has nothing to sync in the background.
             let all: [AccountModel] = try await storage.fetchAll(AccountModel.self)
-            accounts = featureFlags.visibleAccounts(all).filter { $0.providerType == .apple || $0.providerType == .googlePlay }
+            accounts = featureFlags.visibleAccounts(all).filter { Self.isSynced($0, featureFlags: featureFlags) }
                 .filter { mode != .lightweight || !isAppleSessionExpired($0) }
         } catch {
             state.lastError = error.userFacingMessage
@@ -267,16 +285,29 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
                 return .googlePlay(account, creds.map(googlePlayConnectionFactory))
-            default:
+            case .firebase:
+                let growth = growthAdapterFactory(account)
+                return .growth(account, growth.adapter, growth.options)
+            case .apple:
                 let creds: AppleCredentials? = keychain.object(forKey: key)
                 return .apple(account, creds.map(appleConnectionFactory))
             }
         }
-        state.lastRunAccountCount = accounts.count
+        // Stores (flag `accountCategories`): the apps of every store account,
+        // after its per-store leg. Never the per-app records: a Google Play
+        // per-app read opens a Play edit (`StoresSyncing`).
+        let storesSyncs: [String: any StoresSyncing] = featureFlags.isEnabled(.accountCategories)
+            ? Dictionary(accounts.filter { $0.providerType.category == .stores }.compactMap { account in storesSyncFactory(account).map { (account.id, $0) } }, uniquingKeysWith: { first, _ in first })
+            : [:]
+        // The review prompt's transition counts the store accounts only, as
+        // before Growth accounts were synced: a Growth leg never changes it.
+        let storeAccountIds = Set(accounts.filter { $0.providerType.category == .stores }.map(\.id))
+        state.lastRunAccountCount = storeAccountIds.count
         state.providerByAccountId = Dictionary(accounts.map { ($0.id, $0.providerType) }, uniquingKeysWith: { first, _ in first })
 
         let playCount = accounts.filter { $0.providerType == .googlePlay }.count
-        Log.print.notice("[Sync] Starting \(mode == .lightweight ? "lightweight " : "")parallel sync for \(accounts.count - playCount) Apple and \(playCount) Google Play account(s)")
+        let growthCount = accounts.filter { $0.providerType == .firebase }.count
+        Log.print.notice("[Sync] Starting \(mode == .lightweight ? "lightweight " : "")parallel sync for \(accounts.count - playCount - growthCount) Apple, \(playCount) Google Play and \(growthCount) Growth account(s)")
         #if DEBUG
         await postDebugSyncStartedNotification(mode: mode, accountCount: accounts.count)
         #endif
@@ -303,6 +334,20 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                             storage: storage,
                             mode: mode
                         )
+                    case let .growth(account, adapter, options):
+                        change = await GrowthAccountSync(
+                            account: account,
+                            adapter: adapter,
+                            options: options,
+                            storage: storage,
+                            mode: mode
+                        ).run()
+                    }
+                    // Not after a leg that failed on credentials: the
+                    // Stores call would fail the same way (and, for an Apple
+                    // ID session, ask again for what was just refused).
+                    if let stores = storesSyncs[accountId], !change.failedOnCredentials(accountId: accountId) {
+                        await SyncService.runStoresAppsSync(stores, accountId: accountId)
                     }
                     await self?.markInProgress(accountId, started: false)
                     return change
@@ -316,7 +361,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // One mutation, so observers see the failure count together with the
         // end of the run (the review prompt reacts to this transition).
         var finished = state
-        finished.lastRunFailedAccountCount = changes.failedAccountIds.count
+        finished.lastRunFailedAccountCount = changes.failedAccountIds.intersection(storeAccountIds).count
         finished.lastSyncedAt = .now
         finished.isSyncing = false
         state = finished
@@ -341,6 +386,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             failedCount: changes.failedAccountIds.count,
             errorCategory: changes.dominantFailureCategory
         )
+    }
+
+    /// Which accounts the app sync covers: the stores always, Growth
+    /// (Firebase) accounts only while `accountCategories` is ON (their screens
+    /// read the cache then; with the flag OFF they load everything live).
+    nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
+        switch account.providerType {
+        case .apple, .googlePlay: return true
+        case .firebase: return featureFlags.isEnabled(.accountCategories)
+        }
     }
 
     /// An account added with "Sign in with Apple ID" whose session App Store
@@ -427,6 +482,17 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     }
 
     // MARK: - Private (off MainActor)
+
+    /// The Stores leg of a store account (flag `accountCategories`): its apps
+    /// only (`syncStoreApps`). A failure is logged and never fails the
+    /// account's leg: the per-store leg still decides the run's outcome.
+    private nonisolated static func runStoresAppsSync(_ stores: any StoresSyncing, accountId: String) async {
+        do {
+            try await stores.syncApps()
+        } catch {
+            Log.print.error("[Sync] Stores apps of \(accountId, privacy: .public) failed, cache kept: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     private nonisolated static func runGooglePlaySync(
         account: AccountModel,

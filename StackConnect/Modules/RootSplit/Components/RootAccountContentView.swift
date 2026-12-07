@@ -21,12 +21,10 @@ struct RootAccountContentView: View {
         switch section {
         case .apps:
             switch account.providerType {
-            case .apple:
-                AppListViewFactory.build(account: account, showsUsersTab: false)
-            case .googlePlay:
-                GooglePlayAppListViewFactory.build(account: account)
+            case .apple, .googlePlay:
+                StoresScreens.buildAppList(account: account, showsUsersTab: false)
             case .firebase:
-                FirebaseProjectListViewFactory.build(account: account)
+                GrowthScreens.buildProjectList(account: account)
             }
         case .users:
             UserAccessViewFactory.build(account: account)

@@ -8602,6 +8602,14 @@ public protocol ProviderProtocol: AnyObject, Sendable {
     func storeListings()  -> StoreListings?
     
     /**
+     * The Stores category facet: apps, releases, builds, team, tester groups
+     * and listings in one shared shape for every store, stamped with this
+     * provider's account id. `None` when the provider is not a store. The
+     * per-store facets stay available for store-only sections and writes.
+     */
+    func stores()  -> Stores?
+    
+    /**
      * The Tracks capability handle, or `None` when this provider does not
      * expose [`Capability::Tracks`]. This is the discovery mechanism: the host
      * calls `provider.tracks()` and gets `None` when release tracks are
@@ -8982,6 +8990,20 @@ open func reviews() -> Reviews?  {
 open func storeListings() -> StoreListings?  {
     return try!  FfiConverterOptionTypeStoreListings.lift(try! rustCall() {
     uniffi_stack_core_fn_method_provider_store_listings(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+    /**
+     * The Stores category facet: apps, releases, builds, team, tester groups
+     * and listings in one shared shape for every store, stamped with this
+     * provider's account id. `None` when the provider is not a store. The
+     * per-store facets stay available for store-only sections and writes.
+     */
+open func stores() -> Stores?  {
+    return try!  FfiConverterOptionTypeStores.lift(try! rustCall() {
+    uniffi_stack_core_fn_method_provider_stores(
             self.uniffiCloneHandle(),$0
     )
 })
@@ -9932,6 +9954,447 @@ public func FfiConverterTypeStoreListings_lower(_ value: StoreListings) -> UInt6
 
 
 /**
+ * UniFFI-exported Stores facet handle, reached via
+ * [`crate::service::provider::Provider::stores`]. Every method returns the
+ * shared Stores records (see `domain::stores`), whichever store the account
+ * is on, stamped with the account id the provider was connected with.
+ */
+public protocol StoresProtocol: AnyObject, Sendable {
+    
+    /**
+     * The account id stamped into every record (`origin.accountId`).
+     */
+    func accountId()  -> String
+    
+    /**
+     * Every app visible to the account.
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func apps() async throws  -> [StoreApp]
+    
+    /**
+     * The builds of the app: App Store Connect builds (one page: the newest
+     * 50, newest first; older builds are not read), or the Google Play app
+     * bundles (through a throwaway edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func builds(appExternalId: String) async throws  -> [StoreBuild]
+    
+    /**
+     * What this store supports in the Stores category. Today both stores
+     * support every [`StoreCapability`]; Google Play's `team` also needs the
+     * developer account id.
+     */
+    func capabilities()  -> [StoreCapability]
+    
+    /**
+     * The store listings of the app, one per locale.
+     *
+     * App Store Connect keeps the listing text per version:
+     * `release_external_id` picks the version (`StoreRelease.origin.externalId`);
+     * `None` picks one version per platform (per platform, the newest live
+     * version by `createdDate`, else the newest version), so a multi-platform
+     * app gets one stable listing set per platform. The app-level name and
+     * subtitle come from the app info whose state matches the version (live
+     * text for a live version, the editable app info otherwise). Google Play
+     * ignores `release_external_id` (listings are not per release; reads
+     * through a throwaway edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func listings(appExternalId: String, releaseExternalId: String?) async throws  -> [StoreListing]
+    
+    /**
+     * Which store the account is on (`origin.provider` of every record).
+     */
+    func provider()  -> StoreProvider
+    
+    /**
+     * The releases of the app whose `origin.externalId` is `app_external_id`:
+     * App Store versions (with the phased release of a live one), or the
+     * releases of every Google Play track joined with their review state.
+     *
+     * Google Play reads the tracks through a throwaway edit, which cancels
+     * any edit the same service account has open for the app elsewhere (e.g.
+     * a CI upload in progress).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func releases(appExternalId: String) async throws  -> [StoreRelease]
+    
+    /**
+     * [`Self::releases`] and [`Self::tester_groups`] of the app in one call.
+     * Google Play reads the tracks once (one throwaway edit instead of two:
+     * each edit insert cancels the other open edits of the service account);
+     * App Store Connect reads both as the separate calls do.
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func releasesAndTesterGroups(appExternalId: String) async throws  -> StoreReleasesAndTesterGroups
+    
+    /**
+     * The users of the account (members and pending invitations).
+     * `developer_id` is the Google Play developer account id; App Store
+     * Connect ignores it.
+     *
+     * # Errors
+     * [`StackError::Http`] `400` for Google Play without a `developer_id`
+     * (nothing is sent); otherwise the store's transport, HTTP, auth or
+     * decoding errors.
+     */
+    func team(developerId: String?) async throws  -> [TeamMember]
+    
+    /**
+     * The tester groups of the app: TestFlight beta groups (every page, 50
+     * per page), or the Google Play testing tracks (through a throwaway
+     * edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+    func testerGroups(appExternalId: String) async throws  -> [TesterGroup]
+    
+}
+/**
+ * UniFFI-exported Stores facet handle, reached via
+ * [`crate::service::provider::Provider::stores`]. Every method returns the
+ * shared Stores records (see `domain::stores`), whichever store the account
+ * is on, stamped with the account id the provider was connected with.
+ */
+open class Stores: StoresProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_stack_core_fn_clone_stores(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_stack_core_fn_free_stores(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * The account id stamped into every record (`origin.accountId`).
+     */
+open func accountId() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_stack_core_fn_method_stores_account_id(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+    /**
+     * Every app visible to the account.
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func apps()async throws  -> [StoreApp]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_apps(
+                    self.uniffiCloneHandle()
+                    
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreApp.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * The builds of the app: App Store Connect builds (one page: the newest
+     * 50, newest first; older builds are not read), or the Google Play app
+     * bundles (through a throwaway edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func builds(appExternalId: String)async throws  -> [StoreBuild]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_builds(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appExternalId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreBuild.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * What this store supports in the Stores category. Today both stores
+     * support every [`StoreCapability`]; Google Play's `team` also needs the
+     * developer account id.
+     */
+open func capabilities() -> [StoreCapability]  {
+    return try!  FfiConverterSequenceTypeStoreCapability.lift(try! rustCall() {
+    uniffi_stack_core_fn_method_stores_capabilities(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+    /**
+     * The store listings of the app, one per locale.
+     *
+     * App Store Connect keeps the listing text per version:
+     * `release_external_id` picks the version (`StoreRelease.origin.externalId`);
+     * `None` picks one version per platform (per platform, the newest live
+     * version by `createdDate`, else the newest version), so a multi-platform
+     * app gets one stable listing set per platform. The app-level name and
+     * subtitle come from the app info whose state matches the version (live
+     * text for a live version, the editable app info otherwise). Google Play
+     * ignores `release_external_id` (listings are not per release; reads
+     * through a throwaway edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func listings(appExternalId: String, releaseExternalId: String?)async throws  -> [StoreListing]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_listings(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appExternalId),FfiConverterOptionString.lower(releaseExternalId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreListing.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Which store the account is on (`origin.provider` of every record).
+     */
+open func provider() -> StoreProvider  {
+    return try!  FfiConverterTypeStoreProvider_lift(try! rustCall() {
+    uniffi_stack_core_fn_method_stores_provider(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+    /**
+     * The releases of the app whose `origin.externalId` is `app_external_id`:
+     * App Store versions (with the phased release of a live one), or the
+     * releases of every Google Play track joined with their review state.
+     *
+     * Google Play reads the tracks through a throwaway edit, which cancels
+     * any edit the same service account has open for the app elsewhere (e.g.
+     * a CI upload in progress).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func releases(appExternalId: String)async throws  -> [StoreRelease]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_releases(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appExternalId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreRelease.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * [`Self::releases`] and [`Self::tester_groups`] of the app in one call.
+     * Google Play reads the tracks once (one throwaway edit instead of two:
+     * each edit insert cancels the other open edits of the service account);
+     * App Store Connect reads both as the separate calls do.
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func releasesAndTesterGroups(appExternalId: String)async throws  -> StoreReleasesAndTesterGroups  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_releases_and_tester_groups(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appExternalId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeStoreReleasesAndTesterGroups_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * The users of the account (members and pending invitations).
+     * `developer_id` is the Google Play developer account id; App Store
+     * Connect ignores it.
+     *
+     * # Errors
+     * [`StackError::Http`] `400` for Google Play without a `developer_id`
+     * (nothing is sent); otherwise the store's transport, HTTP, auth or
+     * decoding errors.
+     */
+open func team(developerId: String?)async throws  -> [TeamMember]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_team(
+                    self.uniffiCloneHandle(),
+                    FfiConverterOptionString.lower(developerId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeTeamMember.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * The tester groups of the app: TestFlight beta groups (every page, 50
+     * per page), or the Google Play testing tracks (through a throwaway
+     * edit, as [`Self::releases`]).
+     *
+     * # Errors
+     * The store's transport, HTTP, auth or decoding errors.
+     */
+open func testerGroups(appExternalId: String)async throws  -> [TesterGroup]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_stores_tester_groups(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appExternalId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeTesterGroup.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStores: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = Stores
+
+    public static func lift(_ handle: UInt64) throws -> Stores {
+        return Stores(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: Stores) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Stores {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: Stores, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStores_lift(_ handle: UInt64) throws -> Stores {
+    return try FfiConverterTypeStores.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStores_lower(_ value: Stores) -> UInt64 {
+    return FfiConverterTypeStores.lower(value)
+}
+
+
+
+
+
+
+/**
  * Generic sync orchestrator: pulls from a connected [`Provider`] and persists
  * each entity as a JSON blob through the host [`BlobStore`]. The core stays
  * stateless — all persistence lives behind the foreign trait.
@@ -9956,6 +10419,94 @@ public protocol SyncServiceProtocol: AnyObject, Sendable {
      * or [`StackError::Decode`] if an app fails to serialize.
      */
     func syncApps() async throws  -> [AppInfo]
+    
+    /**
+     * Fetches every app as a shared [`StoreApp`] and persists each under the
+     * blob type `stores.app` with id `"{accountId}.{externalId}"`, then
+     * deletes this account's `stores.app` blobs the store no longer returned.
+     * The legacy `"app"` blob ([`Self::sync_apps`]) is not touched. Returns
+     * the records.
+     *
+     * The records carry the account id the provider was connected with
+     * (`origin.accountId`), which is also the account the pruning is scoped
+     * to.
+     *
+     * # Errors
+     * [`StackError::Unsupported`] when the provider is not a store; else what
+     * [`Stores::apps`] returns, or [`StackError::Decode`] if a record fails to
+     * serialize. Nothing is deleted on an error.
+     */
+    func syncStoreApps() async throws  -> [StoreApp]
+    
+    /**
+     * Fetches the builds of each app and persists them as `stores.build`
+     * (see [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::builds`].
+     */
+    func syncStoreBuilds(appExternalIds: [String]) async throws  -> [StoreBuild]
+    
+    /**
+     * Fetches the current listings of each app (for App Store Connect, one
+     * version per platform: the newest live version by `createdDate`, else
+     * the newest version) and persists them as `stores.listing` (see
+     * [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::listings`].
+     */
+    func syncStoreListings(appExternalIds: [String]) async throws  -> [StoreListing]
+    
+    /**
+     * Fetches the releases of each app in `app_external_ids` (the
+     * `origin.externalId` of a [`StoreApp`]) and persists them as
+     * `stores.release`, pruning per app (see [`Self::sync_store_apps`]).
+     *
+     * Apps are synced one after the other; on the first failing app the
+     * call returns its error, and the apps before it stay synced.
+     *
+     * # Errors
+     * As [`Self::sync_store_apps`], with [`Stores::releases`].
+     */
+    func syncStoreReleases(appExternalIds: [String]) async throws  -> [StoreRelease]
+    
+    /**
+     * Fetches the releases AND the tester groups of each app in one read
+     * per app where the store allows it, and persists them as
+     * `stores.release` and `stores.tester_group`, each type pruned per app
+     * (see [`Self::sync_store_releases`]). Google Play reads each app's
+     * tracks through ONE throwaway edit instead of the two that
+     * [`Self::sync_store_releases`] + [`Self::sync_store_tester_groups`]
+     * open (every edit insert cancels the other open edits of the service
+     * account). App Store Connect reads both as the separate methods do.
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with
+     * [`Stores::releases_and_tester_groups`]. For a failing app nothing of
+     * that app is persisted.
+     */
+    func syncStoreReleasesAndTesterGroups(appExternalIds: [String]) async throws  -> StoreReleasesAndTesterGroups
+    
+    /**
+     * Fetches the users of the account and persists them as
+     * `stores.team_member`, pruning per account. `developer_id` is the
+     * Google Play developer account id (required there, ignored by App Store
+     * Connect).
+     *
+     * # Errors
+     * As [`Self::sync_store_apps`], with [`Stores::team`].
+     */
+    func syncStoreTeam(developerId: String?) async throws  -> [TeamMember]
+    
+    /**
+     * Fetches the tester groups of each app and persists them as
+     * `stores.tester_group` (see [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::tester_groups`].
+     */
+    func syncStoreTesterGroups(appExternalIds: [String]) async throws  -> [TesterGroup]
     
 }
 /**
@@ -10046,6 +10597,199 @@ open func syncApps()async throws  -> [AppInfo]  {
             completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
             freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterSequenceTypeAppInfo.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches every app as a shared [`StoreApp`] and persists each under the
+     * blob type `stores.app` with id `"{accountId}.{externalId}"`, then
+     * deletes this account's `stores.app` blobs the store no longer returned.
+     * The legacy `"app"` blob ([`Self::sync_apps`]) is not touched. Returns
+     * the records.
+     *
+     * The records carry the account id the provider was connected with
+     * (`origin.accountId`), which is also the account the pruning is scoped
+     * to.
+     *
+     * # Errors
+     * [`StackError::Unsupported`] when the provider is not a store; else what
+     * [`Stores::apps`] returns, or [`StackError::Decode`] if a record fails to
+     * serialize. Nothing is deleted on an error.
+     */
+open func syncStoreApps()async throws  -> [StoreApp]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_apps(
+                    self.uniffiCloneHandle()
+                    
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreApp.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the builds of each app and persists them as `stores.build`
+     * (see [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::builds`].
+     */
+open func syncStoreBuilds(appExternalIds: [String])async throws  -> [StoreBuild]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_builds(
+                    self.uniffiCloneHandle(),
+                    FfiConverterSequenceString.lower(appExternalIds)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreBuild.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the current listings of each app (for App Store Connect, one
+     * version per platform: the newest live version by `createdDate`, else
+     * the newest version) and persists them as `stores.listing` (see
+     * [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::listings`].
+     */
+open func syncStoreListings(appExternalIds: [String])async throws  -> [StoreListing]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_listings(
+                    self.uniffiCloneHandle(),
+                    FfiConverterSequenceString.lower(appExternalIds)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreListing.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the releases of each app in `app_external_ids` (the
+     * `origin.externalId` of a [`StoreApp`]) and persists them as
+     * `stores.release`, pruning per app (see [`Self::sync_store_apps`]).
+     *
+     * Apps are synced one after the other; on the first failing app the
+     * call returns its error, and the apps before it stay synced.
+     *
+     * # Errors
+     * As [`Self::sync_store_apps`], with [`Stores::releases`].
+     */
+open func syncStoreReleases(appExternalIds: [String])async throws  -> [StoreRelease]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_releases(
+                    self.uniffiCloneHandle(),
+                    FfiConverterSequenceString.lower(appExternalIds)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeStoreRelease.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the releases AND the tester groups of each app in one read
+     * per app where the store allows it, and persists them as
+     * `stores.release` and `stores.tester_group`, each type pruned per app
+     * (see [`Self::sync_store_releases`]). Google Play reads each app's
+     * tracks through ONE throwaway edit instead of the two that
+     * [`Self::sync_store_releases`] + [`Self::sync_store_tester_groups`]
+     * open (every edit insert cancels the other open edits of the service
+     * account). App Store Connect reads both as the separate methods do.
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with
+     * [`Stores::releases_and_tester_groups`]. For a failing app nothing of
+     * that app is persisted.
+     */
+open func syncStoreReleasesAndTesterGroups(appExternalIds: [String])async throws  -> StoreReleasesAndTesterGroups  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_releases_and_tester_groups(
+                    self.uniffiCloneHandle(),
+                    FfiConverterSequenceString.lower(appExternalIds)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeStoreReleasesAndTesterGroups_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the users of the account and persists them as
+     * `stores.team_member`, pruning per account. `developer_id` is the
+     * Google Play developer account id (required there, ignored by App Store
+     * Connect).
+     *
+     * # Errors
+     * As [`Self::sync_store_apps`], with [`Stores::team`].
+     */
+open func syncStoreTeam(developerId: String?)async throws  -> [TeamMember]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_team(
+                    self.uniffiCloneHandle(),
+                    FfiConverterOptionString.lower(developerId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeTeamMember.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Fetches the tester groups of each app and persists them as
+     * `stores.tester_group` (see [`Self::sync_store_releases`]).
+     *
+     * # Errors
+     * As [`Self::sync_store_releases`], with [`Stores::tester_groups`].
+     */
+open func syncStoreTesterGroups(appExternalIds: [String])async throws  -> [TesterGroup]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_syncservice_sync_store_tester_groups(
+                    self.uniffiCloneHandle(),
+                    FfiConverterSequenceString.lower(appExternalIds)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeTesterGroup.lift,
             errorHandler: FfiConverterTypeStackError_lift
         )
 }
@@ -15134,6 +15878,68 @@ public func FfiConverterTypeReviewSubmission_lower(_ value: ReviewSubmission) ->
 
 
 /**
+ * A staged rollout. `fraction` is `0..=1` (`None` when the store does not
+ * say); `phase` is the App Store phased-release day (`1..=7`).
+ */
+public struct Rollout: Equatable, Hashable {
+    public var fraction: Double?
+    public var isPaused: Bool
+    public var phase: Int32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(fraction: Double?, isPaused: Bool, phase: Int32?) {
+        self.fraction = fraction
+        self.isPaused = isPaused
+        self.phase = phase
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Rollout: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRollout: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Rollout {
+        return
+            try Rollout(
+                fraction: FfiConverterOptionDouble.read(from: &buf), 
+                isPaused: FfiConverterBool.read(from: &buf), 
+                phase: FfiConverterOptionInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Rollout, into buf: inout [UInt8]) {
+        FfiConverterOptionDouble.write(value.fraction, into: &buf)
+        FfiConverterBool.write(value.isPaused, into: &buf)
+        FfiConverterOptionInt32.write(value.phase, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRollout_lift(_ buf: RustBuffer) throws -> Rollout {
+    return try FfiConverterTypeRollout.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRollout_lower(_ value: Rollout) -> RustBuffer {
+    return FfiConverterTypeRollout.lower(value)
+}
+
+
+/**
  * A single App Store screenshot. `image_url` is computed from the screenshot's
  * `imageAsset` template (`{w}`/`{h}`/`{f}` substituted, defaulting to 512/512/png),
  * exactly as the build icon URL is; it is `None` when no template URL is present.
@@ -15277,6 +16083,338 @@ public func FfiConverterTypeScreenshotSetInfo_lower(_ value: ScreenshotSetInfo) 
 
 
 /**
+ * An app on a store. Blob type `stores.app`.
+ */
+public struct StoreApp: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    public var name: String
+    /**
+     * The bundle ID (App Store) or package name (Google Play).
+     */
+    public var identifier: String
+    /**
+     * Empty when the store does not say (App Store Connect's app list does
+     * not; read the platforms of its releases instead).
+     */
+    public var platforms: [StorePlatform]
+    public var details: StoreAppDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, name: String, 
+        /**
+         * The bundle ID (App Store) or package name (Google Play).
+         */identifier: String, 
+        /**
+         * Empty when the store does not say (App Store Connect's app list does
+         * not; read the platforms of its releases instead).
+         */platforms: [StorePlatform], details: StoreAppDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.name = name
+        self.identifier = identifier
+        self.platforms = platforms
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreApp: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreApp: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreApp {
+        return
+            try StoreApp(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                identifier: FfiConverterString.read(from: &buf), 
+                platforms: FfiConverterSequenceTypeStorePlatform.read(from: &buf), 
+                details: FfiConverterOptionTypeStoreAppDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreApp, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.identifier, into: &buf)
+        FfiConverterSequenceTypeStorePlatform.write(value.platforms, into: &buf)
+        FfiConverterOptionTypeStoreAppDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreApp_lift(_ buf: RustBuffer) throws -> StoreApp {
+    return try FfiConverterTypeStoreApp.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreApp_lower(_ value: StoreApp) -> RustBuffer {
+    return FfiConverterTypeStoreApp.lower(value)
+}
+
+
+/**
+ * An uploaded binary: an App Store Connect build, or a Google Play app
+ * bundle. Blob type `stores.build`.
+ */
+public struct StoreBuild: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    public var appExternalId: String
+    /**
+     * Build number (App Store) or version code (Google Play).
+     */
+    public var buildNumber: String
+    /**
+     * The marketing version, when the store has one (Play bundles do not).
+     */
+    public var versionName: String?
+    public var platform: StorePlatform?
+    public var uploadedAt: String?
+    public var expiresAt: String?
+    public var state: BuildState
+    public var iconUrl: String?
+    public var details: StoreBuildDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, appExternalId: String, 
+        /**
+         * Build number (App Store) or version code (Google Play).
+         */buildNumber: String, 
+        /**
+         * The marketing version, when the store has one (Play bundles do not).
+         */versionName: String?, platform: StorePlatform?, uploadedAt: String?, expiresAt: String?, state: BuildState, iconUrl: String?, details: StoreBuildDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.appExternalId = appExternalId
+        self.buildNumber = buildNumber
+        self.versionName = versionName
+        self.platform = platform
+        self.uploadedAt = uploadedAt
+        self.expiresAt = expiresAt
+        self.state = state
+        self.iconUrl = iconUrl
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreBuild: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreBuild: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreBuild {
+        return
+            try StoreBuild(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                appExternalId: FfiConverterString.read(from: &buf), 
+                buildNumber: FfiConverterString.read(from: &buf), 
+                versionName: FfiConverterOptionString.read(from: &buf), 
+                platform: FfiConverterOptionTypeStorePlatform.read(from: &buf), 
+                uploadedAt: FfiConverterOptionString.read(from: &buf), 
+                expiresAt: FfiConverterOptionString.read(from: &buf), 
+                state: FfiConverterTypeBuildState.read(from: &buf), 
+                iconUrl: FfiConverterOptionString.read(from: &buf), 
+                details: FfiConverterOptionTypeStoreBuildDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreBuild, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterString.write(value.appExternalId, into: &buf)
+        FfiConverterString.write(value.buildNumber, into: &buf)
+        FfiConverterOptionString.write(value.versionName, into: &buf)
+        FfiConverterOptionTypeStorePlatform.write(value.platform, into: &buf)
+        FfiConverterOptionString.write(value.uploadedAt, into: &buf)
+        FfiConverterOptionString.write(value.expiresAt, into: &buf)
+        FfiConverterTypeBuildState.write(value.state, into: &buf)
+        FfiConverterOptionString.write(value.iconUrl, into: &buf)
+        FfiConverterOptionTypeStoreBuildDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreBuild_lift(_ buf: RustBuffer) throws -> StoreBuild {
+    return try FfiConverterTypeStoreBuild.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreBuild_lower(_ value: StoreBuild) -> RustBuffer {
+    return FfiConverterTypeStoreBuild.lower(value)
+}
+
+
+/**
+ * The store page text of an app in one locale. Blob type `stores.listing`.
+ */
+public struct StoreListing: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    public var appExternalId: String
+    /**
+     * `origin.externalId` of the [`StoreRelease`] the text belongs to (App
+     * Store version text); `None` for Google Play, whose listings are not
+     * per release.
+     */
+    public var releaseExternalId: String?
+    public var locale: String
+    /**
+     * App name (App Store) or listing title (Google Play).
+     */
+    public var title: String?
+    /**
+     * Subtitle (App Store) or short description (Google Play).
+     */
+    public var subtitle: String?
+    public var description: String?
+    public var keywords: String?
+    public var whatsNew: String?
+    public var promotionalText: String?
+    public var marketingUrl: String?
+    public var supportUrl: String?
+    public var details: StoreListingDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, appExternalId: String, 
+        /**
+         * `origin.externalId` of the [`StoreRelease`] the text belongs to (App
+         * Store version text); `None` for Google Play, whose listings are not
+         * per release.
+         */releaseExternalId: String?, locale: String, 
+        /**
+         * App name (App Store) or listing title (Google Play).
+         */title: String?, 
+        /**
+         * Subtitle (App Store) or short description (Google Play).
+         */subtitle: String?, description: String?, keywords: String?, whatsNew: String?, promotionalText: String?, marketingUrl: String?, supportUrl: String?, details: StoreListingDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.appExternalId = appExternalId
+        self.releaseExternalId = releaseExternalId
+        self.locale = locale
+        self.title = title
+        self.subtitle = subtitle
+        self.description = description
+        self.keywords = keywords
+        self.whatsNew = whatsNew
+        self.promotionalText = promotionalText
+        self.marketingUrl = marketingUrl
+        self.supportUrl = supportUrl
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreListing: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreListing: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreListing {
+        return
+            try StoreListing(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                appExternalId: FfiConverterString.read(from: &buf), 
+                releaseExternalId: FfiConverterOptionString.read(from: &buf), 
+                locale: FfiConverterString.read(from: &buf), 
+                title: FfiConverterOptionString.read(from: &buf), 
+                subtitle: FfiConverterOptionString.read(from: &buf), 
+                description: FfiConverterOptionString.read(from: &buf), 
+                keywords: FfiConverterOptionString.read(from: &buf), 
+                whatsNew: FfiConverterOptionString.read(from: &buf), 
+                promotionalText: FfiConverterOptionString.read(from: &buf), 
+                marketingUrl: FfiConverterOptionString.read(from: &buf), 
+                supportUrl: FfiConverterOptionString.read(from: &buf), 
+                details: FfiConverterOptionTypeStoreListingDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreListing, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterString.write(value.appExternalId, into: &buf)
+        FfiConverterOptionString.write(value.releaseExternalId, into: &buf)
+        FfiConverterString.write(value.locale, into: &buf)
+        FfiConverterOptionString.write(value.title, into: &buf)
+        FfiConverterOptionString.write(value.subtitle, into: &buf)
+        FfiConverterOptionString.write(value.description, into: &buf)
+        FfiConverterOptionString.write(value.keywords, into: &buf)
+        FfiConverterOptionString.write(value.whatsNew, into: &buf)
+        FfiConverterOptionString.write(value.promotionalText, into: &buf)
+        FfiConverterOptionString.write(value.marketingUrl, into: &buf)
+        FfiConverterOptionString.write(value.supportUrl, into: &buf)
+        FfiConverterOptionTypeStoreListingDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreListing_lift(_ buf: RustBuffer) throws -> StoreListing {
+    return try FfiConverterTypeStoreListing.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreListing_lower(_ value: StoreListing) -> RustBuffer {
+    return FfiConverterTypeStoreListing.lower(value)
+}
+
+
+/**
  * One localized store listing of an app (Google Play `edits.listings`).
  * `language` is the BCP-47 code that keys the listing (e.g. `de-AT`); `video`
  * is the promotional YouTube URL. Text fields are `None` when the listing has
@@ -15345,6 +16483,363 @@ public func FfiConverterTypeStoreListingInfo_lift(_ buf: RustBuffer) throws -> S
 #endif
 public func FfiConverterTypeStoreListingInfo_lower(_ value: StoreListingInfo) -> RustBuffer {
     return FfiConverterTypeStoreListingInfo.lower(value)
+}
+
+
+/**
+ * Where a Stores record came from: the account, the store, and the store's
+ * own key to find it again (`external_id`, see the contract for each record).
+ */
+public struct StoreRecordOrigin: Equatable, Hashable {
+    public var accountId: String
+    public var provider: StoreProvider
+    public var externalId: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(accountId: String, provider: StoreProvider, externalId: String) {
+        self.accountId = accountId
+        self.provider = provider
+        self.externalId = externalId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreRecordOrigin: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreRecordOrigin: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreRecordOrigin {
+        return
+            try StoreRecordOrigin(
+                accountId: FfiConverterString.read(from: &buf), 
+                provider: FfiConverterTypeStoreProvider.read(from: &buf), 
+                externalId: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreRecordOrigin, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.accountId, into: &buf)
+        FfiConverterTypeStoreProvider.write(value.provider, into: &buf)
+        FfiConverterString.write(value.externalId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreRecordOrigin_lift(_ buf: RustBuffer) throws -> StoreRecordOrigin {
+    return try FfiConverterTypeStoreRecordOrigin.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreRecordOrigin_lower(_ value: StoreRecordOrigin) -> RustBuffer {
+    return FfiConverterTypeStoreRecordOrigin.lower(value)
+}
+
+
+/**
+ * A release of an app: an App Store version, or a release on a Google Play
+ * track. Blob type `stores.release`.
+ */
+public struct StoreRelease: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    /**
+     * `origin.externalId` of the owning [`StoreApp`].
+     */
+    public var appExternalId: String
+    /**
+     * The version string (App Store) or release name (Google Play).
+     */
+    public var versionName: String?
+    /**
+     * Build numbers (App Store) or version codes (Google Play), as strings.
+     */
+    public var buildNumbers: [String]
+    public var channel: ReleaseChannel
+    public var status: ReleaseStatus
+    public var rollout: Rollout?
+    /**
+     * Locale → "What's new" text. Serialized with sorted keys.
+     */
+    public var releaseNotes: [String: String]
+    public var platform: StorePlatform?
+    /**
+     * Raw ISO 8601 creation date, when the store has one.
+     */
+    public var createdAt: String?
+    public var details: StoreReleaseDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, 
+        /**
+         * `origin.externalId` of the owning [`StoreApp`].
+         */appExternalId: String, 
+        /**
+         * The version string (App Store) or release name (Google Play).
+         */versionName: String?, 
+        /**
+         * Build numbers (App Store) or version codes (Google Play), as strings.
+         */buildNumbers: [String], channel: ReleaseChannel, status: ReleaseStatus, rollout: Rollout?, 
+        /**
+         * Locale → "What's new" text. Serialized with sorted keys.
+         */releaseNotes: [String: String], platform: StorePlatform?, 
+        /**
+         * Raw ISO 8601 creation date, when the store has one.
+         */createdAt: String?, details: StoreReleaseDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.appExternalId = appExternalId
+        self.versionName = versionName
+        self.buildNumbers = buildNumbers
+        self.channel = channel
+        self.status = status
+        self.rollout = rollout
+        self.releaseNotes = releaseNotes
+        self.platform = platform
+        self.createdAt = createdAt
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreRelease: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreRelease: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreRelease {
+        return
+            try StoreRelease(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                appExternalId: FfiConverterString.read(from: &buf), 
+                versionName: FfiConverterOptionString.read(from: &buf), 
+                buildNumbers: FfiConverterSequenceString.read(from: &buf), 
+                channel: FfiConverterTypeReleaseChannel.read(from: &buf), 
+                status: FfiConverterTypeReleaseStatus.read(from: &buf), 
+                rollout: FfiConverterOptionTypeRollout.read(from: &buf), 
+                releaseNotes: FfiConverterDictionaryStringString.read(from: &buf), 
+                platform: FfiConverterOptionTypeStorePlatform.read(from: &buf), 
+                createdAt: FfiConverterOptionString.read(from: &buf), 
+                details: FfiConverterOptionTypeStoreReleaseDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreRelease, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterString.write(value.appExternalId, into: &buf)
+        FfiConverterOptionString.write(value.versionName, into: &buf)
+        FfiConverterSequenceString.write(value.buildNumbers, into: &buf)
+        FfiConverterTypeReleaseChannel.write(value.channel, into: &buf)
+        FfiConverterTypeReleaseStatus.write(value.status, into: &buf)
+        FfiConverterOptionTypeRollout.write(value.rollout, into: &buf)
+        FfiConverterDictionaryStringString.write(value.releaseNotes, into: &buf)
+        FfiConverterOptionTypeStorePlatform.write(value.platform, into: &buf)
+        FfiConverterOptionString.write(value.createdAt, into: &buf)
+        FfiConverterOptionTypeStoreReleaseDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreRelease_lift(_ buf: RustBuffer) throws -> StoreRelease {
+    return try FfiConverterTypeStoreRelease.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreRelease_lower(_ value: StoreRelease) -> RustBuffer {
+    return FfiConverterTypeStoreRelease.lower(value)
+}
+
+
+/**
+ * The releases and tester groups of one or more apps, read together
+ * (`Stores::releases_and_tester_groups`,
+ * `SyncService::sync_store_releases_and_tester_groups`). Not a blob: each
+ * record is persisted under its own type.
+ */
+public struct StoreReleasesAndTesterGroups: Equatable, Hashable {
+    public var releases: [StoreRelease]
+    public var testerGroups: [TesterGroup]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(releases: [StoreRelease], testerGroups: [TesterGroup]) {
+        self.releases = releases
+        self.testerGroups = testerGroups
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StoreReleasesAndTesterGroups: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreReleasesAndTesterGroups: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreReleasesAndTesterGroups {
+        return
+            try StoreReleasesAndTesterGroups(
+                releases: FfiConverterSequenceTypeStoreRelease.read(from: &buf), 
+                testerGroups: FfiConverterSequenceTypeTesterGroup.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoreReleasesAndTesterGroups, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeStoreRelease.write(value.releases, into: &buf)
+        FfiConverterSequenceTypeTesterGroup.write(value.testerGroups, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreReleasesAndTesterGroups_lift(_ buf: RustBuffer) throws -> StoreReleasesAndTesterGroups {
+    return try FfiConverterTypeStoreReleasesAndTesterGroups.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreReleasesAndTesterGroups_lower(_ value: StoreReleasesAndTesterGroups) -> RustBuffer {
+    return FfiConverterTypeStoreReleasesAndTesterGroups.lower(value)
+}
+
+
+/**
+ * A user of the store account. Blob type `stores.team_member`.
+ */
+public struct TeamMember: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    public var email: String?
+    public var name: String?
+    /**
+     * Normalized roles, sorted and without duplicates; raw values that have
+     * no normalized role are only in `details`.
+     */
+    public var roles: [TeamRole]
+    public var appAccess: AppAccess
+    public var state: MemberState
+    /**
+     * Raw ISO 8601 / RFC 3339 expiry of the invitation or access.
+     */
+    public var expiresAt: String?
+    public var details: TeamMemberDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, email: String?, name: String?, 
+        /**
+         * Normalized roles, sorted and without duplicates; raw values that have
+         * no normalized role are only in `details`.
+         */roles: [TeamRole], appAccess: AppAccess, state: MemberState, 
+        /**
+         * Raw ISO 8601 / RFC 3339 expiry of the invitation or access.
+         */expiresAt: String?, details: TeamMemberDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.email = email
+        self.name = name
+        self.roles = roles
+        self.appAccess = appAccess
+        self.state = state
+        self.expiresAt = expiresAt
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TeamMember: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTeamMember: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TeamMember {
+        return
+            try TeamMember(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                email: FfiConverterOptionString.read(from: &buf), 
+                name: FfiConverterOptionString.read(from: &buf), 
+                roles: FfiConverterSequenceTypeTeamRole.read(from: &buf), 
+                appAccess: FfiConverterTypeAppAccess.read(from: &buf), 
+                state: FfiConverterTypeMemberState.read(from: &buf), 
+                expiresAt: FfiConverterOptionString.read(from: &buf), 
+                details: FfiConverterOptionTypeTeamMemberDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TeamMember, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterOptionString.write(value.email, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+        FfiConverterSequenceTypeTeamRole.write(value.roles, into: &buf)
+        FfiConverterTypeAppAccess.write(value.appAccess, into: &buf)
+        FfiConverterTypeMemberState.write(value.state, into: &buf)
+        FfiConverterOptionString.write(value.expiresAt, into: &buf)
+        FfiConverterOptionTypeTeamMemberDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamMember_lift(_ buf: RustBuffer) throws -> TeamMember {
+    return try FfiConverterTypeTeamMember.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamMember_lower(_ value: TeamMember) -> RustBuffer {
+    return FfiConverterTypeTeamMember.lower(value)
 }
 
 
@@ -15419,6 +16914,102 @@ public func FfiConverterTypeTeamMemberInfo_lift(_ buf: RustBuffer) throws -> Tea
 #endif
 public func FfiConverterTypeTeamMemberInfo_lower(_ value: TeamMemberInfo) -> RustBuffer {
     return FfiConverterTypeTeamMemberInfo.lower(value)
+}
+
+
+/**
+ * A group of testers: a TestFlight beta group, or a Google Play testing
+ * track. Blob type `stores.tester_group`.
+ */
+public struct TesterGroup: Equatable, Hashable {
+    public var id: String
+    public var origin: StoreRecordOrigin
+    public var schemaVersion: UInt32
+    public var appExternalId: String
+    public var name: String
+    public var level: TestingLevel
+    /**
+     * `None` when the store's list call does not say.
+     */
+    public var testerCount: UInt32?
+    public var publicLink: String?
+    public var createdAt: String?
+    public var details: TesterGroupDetails?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, origin: StoreRecordOrigin, schemaVersion: UInt32, appExternalId: String, name: String, level: TestingLevel, 
+        /**
+         * `None` when the store's list call does not say.
+         */testerCount: UInt32?, publicLink: String?, createdAt: String?, details: TesterGroupDetails?) {
+        self.id = id
+        self.origin = origin
+        self.schemaVersion = schemaVersion
+        self.appExternalId = appExternalId
+        self.name = name
+        self.level = level
+        self.testerCount = testerCount
+        self.publicLink = publicLink
+        self.createdAt = createdAt
+        self.details = details
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TesterGroup: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTesterGroup: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TesterGroup {
+        return
+            try TesterGroup(
+                id: FfiConverterString.read(from: &buf), 
+                origin: FfiConverterTypeStoreRecordOrigin.read(from: &buf), 
+                schemaVersion: FfiConverterUInt32.read(from: &buf), 
+                appExternalId: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                level: FfiConverterTypeTestingLevel.read(from: &buf), 
+                testerCount: FfiConverterOptionUInt32.read(from: &buf), 
+                publicLink: FfiConverterOptionString.read(from: &buf), 
+                createdAt: FfiConverterOptionString.read(from: &buf), 
+                details: FfiConverterOptionTypeTesterGroupDetails.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TesterGroup, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterTypeStoreRecordOrigin.write(value.origin, into: &buf)
+        FfiConverterUInt32.write(value.schemaVersion, into: &buf)
+        FfiConverterString.write(value.appExternalId, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterTypeTestingLevel.write(value.level, into: &buf)
+        FfiConverterOptionUInt32.write(value.testerCount, into: &buf)
+        FfiConverterOptionString.write(value.publicLink, into: &buf)
+        FfiConverterOptionString.write(value.createdAt, into: &buf)
+        FfiConverterOptionTypeTesterGroupDetails.write(value.details, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTesterGroup_lift(_ buf: RustBuffer) throws -> TesterGroup {
+    return try FfiConverterTypeTesterGroup.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTesterGroup_lower(_ value: TesterGroup) -> RustBuffer {
+    return FfiConverterTypeTesterGroup.lower(value)
 }
 
 
@@ -15672,6 +17263,82 @@ public func FfiConverterTypeUserInfo_lift(_ buf: RustBuffer) throws -> UserInfo 
 public func FfiConverterTypeUserInfo_lower(_ value: UserInfo) -> RustBuffer {
     return FfiConverterTypeUserInfo.lower(value)
 }
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Which apps a member can see. JSON: `{"kind":"all"}` or
+ * `{"kind":"apps","appExternalIds":[…]}`.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum AppAccess: Equatable, Hashable {
+    
+    case all
+    case apps(appExternalIds: [String]
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AppAccess: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppAccess: FfiConverterRustBuffer {
+    typealias SwiftType = AppAccess
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppAccess {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .all
+        
+        case 2: return .apps(appExternalIds: try FfiConverterSequenceString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AppAccess, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .all:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .apps(appExternalIds):
+            writeInt(&buf, Int32(2))
+            FfiConverterSequenceString.write(appExternalIds, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppAccess_lift(_ buf: RustBuffer) throws -> AppAccess {
+    return try FfiConverterTypeAppAccess.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppAccess_lower(_ value: AppAccess) -> RustBuffer {
+    return FfiConverterTypeAppAccess.lower(value)
+}
+
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
@@ -15956,6 +17623,109 @@ public func FfiConverterTypeAppleSignInStep_lift(_ buf: RustBuffer) throws -> Ap
 #endif
 public func FfiConverterTypeAppleSignInStep_lower(_ value: AppleSignInStep) -> RustBuffer {
     return FfiConverterTypeAppleSignInStep.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The processing state of a build.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum BuildState: Equatable, Hashable {
+    
+    case processing
+    case valid
+    case invalid
+    case failed
+    case expired
+    /**
+     * A raw state the core does not know yet (raw value in `details`).
+     */
+    case unknown
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BuildState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBuildState: FfiConverterRustBuffer {
+    typealias SwiftType = BuildState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BuildState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .processing
+        
+        case 2: return .valid
+        
+        case 3: return .invalid
+        
+        case 4: return .failed
+        
+        case 5: return .expired
+        
+        case 6: return .unknown
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BuildState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .processing:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .valid:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .invalid:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .expired:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBuildState_lift(_ buf: RustBuffer) throws -> BuildState {
+    return try FfiConverterTypeBuildState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBuildState_lower(_ value: BuildState) -> RustBuffer {
+    return FfiConverterTypeBuildState.lower(value)
 }
 
 
@@ -16373,6 +18143,85 @@ public func FfiConverterTypeLogLevel_lift(_ buf: RustBuffer) throws -> LogLevel 
 #endif
 public func FfiConverterTypeLogLevel_lower(_ value: LogLevel) -> RustBuffer {
     return FfiConverterTypeLogLevel.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Whether a member can use their access.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum MemberState: Equatable, Hashable {
+    
+    case active
+    case invited
+    case expired
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension MemberState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMemberState: FfiConverterRustBuffer {
+    typealias SwiftType = MemberState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MemberState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .active
+        
+        case 2: return .invited
+        
+        case 3: return .expired
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MemberState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .active:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .invited:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .expired:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMemberState_lift(_ buf: RustBuffer) throws -> MemberState {
+    return try FfiConverterTypeMemberState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMemberState_lower(_ value: MemberState) -> RustBuffer {
+    return FfiConverterTypeMemberState.lower(value)
 }
 
 
@@ -17000,6 +18849,228 @@ public func FfiConverterTypeReleaseChange_lower(_ value: ReleaseChange) -> RustB
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Where a release ships. JSON: `{"kind":"production"}` or
+ * `{"kind":"testing","level":"closed","name":"alpha"}`.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum ReleaseChannel: Equatable, Hashable {
+    
+    /**
+     * The public store (every App Store version; Play `production` tracks).
+     */
+    case production
+    /**
+     * A testing track; `name` is the store's own track name.
+     */
+    case testing(level: TestingLevel, name: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ReleaseChannel: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReleaseChannel: FfiConverterRustBuffer {
+    typealias SwiftType = ReleaseChannel
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReleaseChannel {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .production
+        
+        case 2: return .testing(level: try FfiConverterTypeTestingLevel.read(from: &buf), name: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ReleaseChannel, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .production:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .testing(level,name):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeTestingLevel.write(level, into: &buf)
+            FfiConverterString.write(name, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReleaseChannel_lift(_ buf: RustBuffer) throws -> ReleaseChannel {
+    return try FfiConverterTypeReleaseChannel.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReleaseChannel_lower(_ value: ReleaseChannel) -> RustBuffer {
+    return FfiConverterTypeReleaseChannel.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The normalized state of a release (the plan's status mapping table).
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum ReleaseStatus: Equatable, Hashable {
+    
+    case draft
+    case readyToSubmit
+    case inReview
+    case rejected
+    case approvedNotLive
+    case rollingOut
+    case halted
+    case live
+    case replaced
+    case removed
+    /**
+     * A raw state the core does not know yet (the raw value is in
+     * `details`). Never guessed into another status.
+     */
+    case unknown
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ReleaseStatus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReleaseStatus: FfiConverterRustBuffer {
+    typealias SwiftType = ReleaseStatus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReleaseStatus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .draft
+        
+        case 2: return .readyToSubmit
+        
+        case 3: return .inReview
+        
+        case 4: return .rejected
+        
+        case 5: return .approvedNotLive
+        
+        case 6: return .rollingOut
+        
+        case 7: return .halted
+        
+        case 8: return .live
+        
+        case 9: return .replaced
+        
+        case 10: return .removed
+        
+        case 11: return .unknown
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ReleaseStatus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .draft:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .readyToSubmit:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .inReview:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .rejected:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .approvedNotLive:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .rollingOut:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .halted:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .live:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .replaced:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .removed:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(11))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReleaseStatus_lift(_ buf: RustBuffer) throws -> ReleaseStatus {
+    return try FfiConverterTypeReleaseStatus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReleaseStatus_lower(_ value: ReleaseStatus) -> RustBuffer {
+    return FfiConverterTypeReleaseStatus.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Which external service a connected account talks to. Exported across the FFI;
  * designed to grow as new plugins land (Firebase, AWS, GitHub, …).
  *
@@ -17273,6 +19344,1030 @@ public func FfiConverterTypeStackError_lower(_ value: StackError) -> RustBuffer 
     return FfiConverterTypeStackError.lower(value)
 }
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`StoreApp`].
+ */
+
+public enum StoreAppDetails: Equatable, Hashable {
+    
+    case appStore(rawPlatform: String?
+    )
+    case googlePlay(rawPlatform: String?
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreAppDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreAppDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreAppDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreAppDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(rawPlatform: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(rawPlatform: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreAppDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(rawPlatform):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(rawPlatform, into: &buf)
+            
+        
+        case let .googlePlay(rawPlatform):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionString.write(rawPlatform, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreAppDetails_lift(_ buf: RustBuffer) throws -> StoreAppDetails {
+    return try FfiConverterTypeStoreAppDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreAppDetails_lower(_ value: StoreAppDetails) -> RustBuffer {
+    return FfiConverterTypeStoreAppDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`StoreBuild`].
+ */
+
+public enum StoreBuildDetails: Equatable, Hashable {
+    
+    case appStore(rawProcessingState: String?, expired: Bool?, minOsVersion: String?, externalBuildState: String?, internalBuildState: String?, betaReviewState: String?, buildAudienceType: String?, usesNonExemptEncryption: Bool?
+    )
+    case googlePlay(sha256: String?
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreBuildDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreBuildDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreBuildDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreBuildDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(rawProcessingState: try FfiConverterOptionString.read(from: &buf), expired: try FfiConverterOptionBool.read(from: &buf), minOsVersion: try FfiConverterOptionString.read(from: &buf), externalBuildState: try FfiConverterOptionString.read(from: &buf), internalBuildState: try FfiConverterOptionString.read(from: &buf), betaReviewState: try FfiConverterOptionString.read(from: &buf), buildAudienceType: try FfiConverterOptionString.read(from: &buf), usesNonExemptEncryption: try FfiConverterOptionBool.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(sha256: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreBuildDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(rawProcessingState,expired,minOsVersion,externalBuildState,internalBuildState,betaReviewState,buildAudienceType,usesNonExemptEncryption):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(rawProcessingState, into: &buf)
+            FfiConverterOptionBool.write(expired, into: &buf)
+            FfiConverterOptionString.write(minOsVersion, into: &buf)
+            FfiConverterOptionString.write(externalBuildState, into: &buf)
+            FfiConverterOptionString.write(internalBuildState, into: &buf)
+            FfiConverterOptionString.write(betaReviewState, into: &buf)
+            FfiConverterOptionString.write(buildAudienceType, into: &buf)
+            FfiConverterOptionBool.write(usesNonExemptEncryption, into: &buf)
+            
+        
+        case let .googlePlay(sha256):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionString.write(sha256, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreBuildDetails_lift(_ buf: RustBuffer) throws -> StoreBuildDetails {
+    return try FfiConverterTypeStoreBuildDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreBuildDetails_lower(_ value: StoreBuildDetails) -> RustBuffer {
+    return FfiConverterTypeStoreBuildDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * What a store supports in the Stores category; the host hides the rest.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum StoreCapability: Equatable, Hashable {
+    
+    case apps
+    case releases
+    case builds
+    case team
+    case testerGroups
+    case listings
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreCapability: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreCapability: FfiConverterRustBuffer {
+    typealias SwiftType = StoreCapability
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreCapability {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .apps
+        
+        case 2: return .releases
+        
+        case 3: return .builds
+        
+        case 4: return .team
+        
+        case 5: return .testerGroups
+        
+        case 6: return .listings
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreCapability, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .apps:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .releases:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .builds:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .team:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .testerGroups:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .listings:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreCapability_lift(_ buf: RustBuffer) throws -> StoreCapability {
+    return try FfiConverterTypeStoreCapability.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreCapability_lower(_ value: StoreCapability) -> RustBuffer {
+    return FfiConverterTypeStoreCapability.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`StoreListing`].
+ */
+
+public enum StoreListingDetails: Equatable, Hashable {
+    
+    case appStore(versionLocalizationId: String?, appInfoLocalizationId: String?, privacyPolicyUrl: String?
+    )
+    case googlePlay(videoUrl: String?
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreListingDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreListingDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreListingDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreListingDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(versionLocalizationId: try FfiConverterOptionString.read(from: &buf), appInfoLocalizationId: try FfiConverterOptionString.read(from: &buf), privacyPolicyUrl: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(videoUrl: try FfiConverterOptionString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreListingDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(versionLocalizationId,appInfoLocalizationId,privacyPolicyUrl):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(versionLocalizationId, into: &buf)
+            FfiConverterOptionString.write(appInfoLocalizationId, into: &buf)
+            FfiConverterOptionString.write(privacyPolicyUrl, into: &buf)
+            
+        
+        case let .googlePlay(videoUrl):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionString.write(videoUrl, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreListingDetails_lift(_ buf: RustBuffer) throws -> StoreListingDetails {
+    return try FfiConverterTypeStoreListingDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreListingDetails_lower(_ value: StoreListingDetails) -> RustBuffer {
+    return FfiConverterTypeStoreListingDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A platform an app or a release targets, normalized across stores.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum StorePlatform: Equatable, Hashable {
+    
+    /**
+     * iOS / iPadOS (ASC `IOS`).
+     */
+    case ios
+    /**
+     * macOS (ASC `MAC_OS`).
+     */
+    case macOs
+    /**
+     * tvOS (ASC `TV_OS`).
+     */
+    case tvOs
+    /**
+     * visionOS (ASC `VISION_OS`).
+     */
+    case visionOs
+    /**
+     * Android phones and tablets (Google Play, and Play form-factor tracks
+     * other than Wear OS and Android TV, e.g. `automotive:`).
+     */
+    case android
+    /**
+     * Wear OS (Play `wear:` tracks).
+     */
+    case wearOs
+    /**
+     * Android TV (Play `tv:` tracks).
+     */
+    case androidTv
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StorePlatform: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStorePlatform: FfiConverterRustBuffer {
+    typealias SwiftType = StorePlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StorePlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ios
+        
+        case 2: return .macOs
+        
+        case 3: return .tvOs
+        
+        case 4: return .visionOs
+        
+        case 5: return .android
+        
+        case 6: return .wearOs
+        
+        case 7: return .androidTv
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StorePlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ios:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .macOs:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .tvOs:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .visionOs:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .android:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .wearOs:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .androidTv:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStorePlatform_lift(_ buf: RustBuffer) throws -> StorePlatform {
+    return try FfiConverterTypeStorePlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStorePlatform_lower(_ value: StorePlatform) -> RustBuffer {
+    return FfiConverterTypeStorePlatform.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The store a record came from. Serializes as the iOS `ProviderType` raw
+ * value: exactly `"apple"` or `"googlePlay"`.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum StoreProvider: Equatable, Hashable {
+    
+    /**
+     * App Store Connect (`"apple"`).
+     */
+    case apple
+    /**
+     * Google Play Console (`"googlePlay"`).
+     */
+    case googlePlay
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreProvider: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreProvider: FfiConverterRustBuffer {
+    typealias SwiftType = StoreProvider
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreProvider {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .apple
+        
+        case 2: return .googlePlay
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreProvider, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .apple:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .googlePlay:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreProvider_lift(_ buf: RustBuffer) throws -> StoreProvider {
+    return try FfiConverterTypeStoreProvider.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreProvider_lower(_ value: StoreProvider) -> RustBuffer {
+    return FfiConverterTypeStoreProvider.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`StoreRelease`]; the raw states are kept verbatim.
+ */
+
+public enum StoreReleaseDetails: Equatable, Hashable {
+    
+    case appStore(
+        /**
+         * ASC `appStoreState` (the column the status table maps).
+         */rawState: String?, 
+        /**
+         * ASC `appVersionState` (used when `appStoreState` is absent).
+         */appVersionState: String?, copyright: String?, releaseType: String?, rawPlatform: String?, phasedReleaseId: String?, 
+        /**
+         * ASC `phasedReleaseState` (`INACTIVE`/`ACTIVE`/`PAUSED`/`COMPLETE`).
+         */phasedReleaseState: String?, phasedReleaseStartDate: String?, phasedReleaseTotalPauseDuration: Int32?
+    )
+    case googlePlay(
+        /**
+         * The raw track name (`production`, `beta`, `wear:alpha`, …).
+         */track: String, 
+        /**
+         * The release `status` (`draft`, `inProgress`, `halted`,
+         * `completed`); `None` for a release only the release summaries list.
+         */rawStatus: String?, 
+        /**
+         * The raw `releaseLifecycleState`.
+         */rawLifecycleState: String?, inAppUpdatePriority: Int32?, countryTargeting: CountryTargetingInfo?
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension StoreReleaseDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoreReleaseDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreReleaseDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoreReleaseDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(rawState: try FfiConverterOptionString.read(from: &buf), appVersionState: try FfiConverterOptionString.read(from: &buf), copyright: try FfiConverterOptionString.read(from: &buf), releaseType: try FfiConverterOptionString.read(from: &buf), rawPlatform: try FfiConverterOptionString.read(from: &buf), phasedReleaseId: try FfiConverterOptionString.read(from: &buf), phasedReleaseState: try FfiConverterOptionString.read(from: &buf), phasedReleaseStartDate: try FfiConverterOptionString.read(from: &buf), phasedReleaseTotalPauseDuration: try FfiConverterOptionInt32.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(track: try FfiConverterString.read(from: &buf), rawStatus: try FfiConverterOptionString.read(from: &buf), rawLifecycleState: try FfiConverterOptionString.read(from: &buf), inAppUpdatePriority: try FfiConverterOptionInt32.read(from: &buf), countryTargeting: try FfiConverterOptionTypeCountryTargetingInfo.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: StoreReleaseDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(rawState,appVersionState,copyright,releaseType,rawPlatform,phasedReleaseId,phasedReleaseState,phasedReleaseStartDate,phasedReleaseTotalPauseDuration):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionString.write(rawState, into: &buf)
+            FfiConverterOptionString.write(appVersionState, into: &buf)
+            FfiConverterOptionString.write(copyright, into: &buf)
+            FfiConverterOptionString.write(releaseType, into: &buf)
+            FfiConverterOptionString.write(rawPlatform, into: &buf)
+            FfiConverterOptionString.write(phasedReleaseId, into: &buf)
+            FfiConverterOptionString.write(phasedReleaseState, into: &buf)
+            FfiConverterOptionString.write(phasedReleaseStartDate, into: &buf)
+            FfiConverterOptionInt32.write(phasedReleaseTotalPauseDuration, into: &buf)
+            
+        
+        case let .googlePlay(track,rawStatus,rawLifecycleState,inAppUpdatePriority,countryTargeting):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(track, into: &buf)
+            FfiConverterOptionString.write(rawStatus, into: &buf)
+            FfiConverterOptionString.write(rawLifecycleState, into: &buf)
+            FfiConverterOptionInt32.write(inAppUpdatePriority, into: &buf)
+            FfiConverterOptionTypeCountryTargetingInfo.write(countryTargeting, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreReleaseDetails_lift(_ buf: RustBuffer) throws -> StoreReleaseDetails {
+    return try FfiConverterTypeStoreReleaseDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoreReleaseDetails_lower(_ value: StoreReleaseDetails) -> RustBuffer {
+    return FfiConverterTypeStoreReleaseDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`TeamMember`]; raw roles and permissions are kept.
+ */
+
+public enum TeamMemberDetails: Equatable, Hashable {
+    
+    case appStore(rawRoles: [String], provisioningAllowed: Bool, isPending: Bool
+    )
+    case googlePlay(rawAccessState: String?, developerAccountPermissions: [String], grants: [PlayGrantInfo], partial: Bool
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TeamMemberDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTeamMemberDetails: FfiConverterRustBuffer {
+    typealias SwiftType = TeamMemberDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TeamMemberDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(rawRoles: try FfiConverterSequenceString.read(from: &buf), provisioningAllowed: try FfiConverterBool.read(from: &buf), isPending: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(rawAccessState: try FfiConverterOptionString.read(from: &buf), developerAccountPermissions: try FfiConverterSequenceString.read(from: &buf), grants: try FfiConverterSequenceTypePlayGrantInfo.read(from: &buf), partial: try FfiConverterBool.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TeamMemberDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(rawRoles,provisioningAllowed,isPending):
+            writeInt(&buf, Int32(1))
+            FfiConverterSequenceString.write(rawRoles, into: &buf)
+            FfiConverterBool.write(provisioningAllowed, into: &buf)
+            FfiConverterBool.write(isPending, into: &buf)
+            
+        
+        case let .googlePlay(rawAccessState,developerAccountPermissions,grants,partial):
+            writeInt(&buf, Int32(2))
+            FfiConverterOptionString.write(rawAccessState, into: &buf)
+            FfiConverterSequenceString.write(developerAccountPermissions, into: &buf)
+            FfiConverterSequenceTypePlayGrantInfo.write(grants, into: &buf)
+            FfiConverterBool.write(partial, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamMemberDetails_lift(_ buf: RustBuffer) throws -> TeamMemberDetails {
+    return try FfiConverterTypeTeamMemberDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamMemberDetails_lower(_ value: TeamMemberDetails) -> RustBuffer {
+    return FfiConverterTypeTeamMemberDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * A normalized team role.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum TeamRole: Equatable, Hashable {
+    
+    case accountHolder
+    case admin
+    case appManager
+    case developer
+    case marketing
+    case finance
+    case sales
+    case support
+    case reports
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TeamRole: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTeamRole: FfiConverterRustBuffer {
+    typealias SwiftType = TeamRole
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TeamRole {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accountHolder
+        
+        case 2: return .admin
+        
+        case 3: return .appManager
+        
+        case 4: return .developer
+        
+        case 5: return .marketing
+        
+        case 6: return .finance
+        
+        case 7: return .sales
+        
+        case 8: return .support
+        
+        case 9: return .reports
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TeamRole, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accountHolder:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .admin:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .appManager:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .developer:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .marketing:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .finance:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .sales:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .support:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .reports:
+            writeInt(&buf, Int32(9))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamRole_lift(_ buf: RustBuffer) throws -> TeamRole {
+    return try FfiConverterTypeTeamRole.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTeamRole_lower(_ value: TeamRole) -> RustBuffer {
+    return FfiConverterTypeTeamRole.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Store-only extras of a [`TesterGroup`].
+ */
+
+public enum TesterGroupDetails: Equatable, Hashable {
+    
+    case appStore(isInternalGroup: Bool?, hasAccessToAllBuilds: Bool?, publicLinkEnabled: Bool?, feedbackEnabled: Bool?
+    )
+    case googlePlay(track: String, releaseCount: UInt32
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TesterGroupDetails: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTesterGroupDetails: FfiConverterRustBuffer {
+    typealias SwiftType = TesterGroupDetails
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TesterGroupDetails {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStore(isInternalGroup: try FfiConverterOptionBool.read(from: &buf), hasAccessToAllBuilds: try FfiConverterOptionBool.read(from: &buf), publicLinkEnabled: try FfiConverterOptionBool.read(from: &buf), feedbackEnabled: try FfiConverterOptionBool.read(from: &buf)
+        )
+        
+        case 2: return .googlePlay(track: try FfiConverterString.read(from: &buf), releaseCount: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TesterGroupDetails, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .appStore(isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled,feedbackEnabled):
+            writeInt(&buf, Int32(1))
+            FfiConverterOptionBool.write(isInternalGroup, into: &buf)
+            FfiConverterOptionBool.write(hasAccessToAllBuilds, into: &buf)
+            FfiConverterOptionBool.write(publicLinkEnabled, into: &buf)
+            FfiConverterOptionBool.write(feedbackEnabled, into: &buf)
+            
+        
+        case let .googlePlay(track,releaseCount):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(track, into: &buf)
+            FfiConverterUInt32.write(releaseCount, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTesterGroupDetails_lift(_ buf: RustBuffer) throws -> TesterGroupDetails {
+    return try FfiConverterTypeTesterGroupDetails.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTesterGroupDetails_lower(_ value: TesterGroupDetails) -> RustBuffer {
+    return FfiConverterTypeTesterGroupDetails.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * How far a testing channel reaches.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum TestingLevel: Equatable, Hashable {
+    
+    /**
+     * Team members only (Play `internal`, TestFlight internal groups).
+     */
+    case `internal`
+    /**
+     * Invited testers (Play `alpha` and custom closed tracks, TestFlight
+     * external groups without a public link).
+     */
+    case closed
+    /**
+     * Anyone who opts in (Play `beta`, TestFlight external groups with a
+     * public link).
+     */
+    case `open`
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension TestingLevel: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTestingLevel: FfiConverterRustBuffer {
+    typealias SwiftType = TestingLevel
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TestingLevel {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .`internal`
+        
+        case 2: return .closed
+        
+        case 3: return .`open`
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TestingLevel, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .`internal`:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .closed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .`open`:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTestingLevel_lift(_ buf: RustBuffer) throws -> TestingLevel {
+    return try FfiConverterTypeTestingLevel.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTestingLevel_lower(_ value: TestingLevel) -> RustBuffer {
+    return FfiConverterTypeTestingLevel.lower(value)
+}
+
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -17292,6 +20387,30 @@ fileprivate struct FfiConverterOptionUInt16: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterUInt16.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = UInt32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt32.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -17948,6 +21067,30 @@ fileprivate struct FfiConverterOptionTypeStoreListings: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeStores: FfiConverterRustBuffer {
+    typealias SwiftType = Stores?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStores.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStores.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeTracks: FfiConverterRustBuffer {
     typealias SwiftType = Tracks?
 
@@ -18140,6 +21283,30 @@ fileprivate struct FfiConverterOptionTypeReviewResponse: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeRollout: FfiConverterRustBuffer {
+    typealias SwiftType = Rollout?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeRollout.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeRollout.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeChangesInReviewBehavior: FfiConverterRustBuffer {
     typealias SwiftType = ChangesInReviewBehavior?
 
@@ -18156,6 +21323,174 @@ fileprivate struct FfiConverterOptionTypeChangesInReviewBehavior: FfiConverterRu
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeChangesInReviewBehavior.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStoreAppDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreAppDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStoreAppDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStoreAppDetails.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStoreBuildDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreBuildDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStoreBuildDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStoreBuildDetails.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStoreListingDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreListingDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStoreListingDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStoreListingDetails.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStorePlatform: FfiConverterRustBuffer {
+    typealias SwiftType = StorePlatform?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStorePlatform.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStorePlatform.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeStoreReleaseDetails: FfiConverterRustBuffer {
+    typealias SwiftType = StoreReleaseDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeStoreReleaseDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeStoreReleaseDetails.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTeamMemberDetails: FfiConverterRustBuffer {
+    typealias SwiftType = TeamMemberDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTeamMemberDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTeamMemberDetails.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTesterGroupDetails: FfiConverterRustBuffer {
+    typealias SwiftType = TesterGroupDetails?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTesterGroupDetails.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTesterGroupDetails.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -19062,6 +22397,81 @@ fileprivate struct FfiConverterSequenceTypeScreenshotSetInfo: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeStoreApp: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreApp]
+
+    public static func write(_ value: [StoreApp], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreApp.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreApp] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreApp]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreApp.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStoreBuild: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreBuild]
+
+    public static func write(_ value: [StoreBuild], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreBuild.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreBuild] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreBuild]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreBuild.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStoreListing: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreListing]
+
+    public static func write(_ value: [StoreListing], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreListing.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreListing] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreListing]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreListing.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeStoreListingInfo: FfiConverterRustBuffer {
     typealias SwiftType = [StoreListingInfo]
 
@@ -19087,6 +22497,56 @@ fileprivate struct FfiConverterSequenceTypeStoreListingInfo: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeStoreRelease: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreRelease]
+
+    public static func write(_ value: [StoreRelease], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreRelease.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreRelease] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreRelease]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreRelease.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTeamMember: FfiConverterRustBuffer {
+    typealias SwiftType = [TeamMember]
+
+    public static func write(_ value: [TeamMember], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTeamMember.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TeamMember] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TeamMember]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTeamMember.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeTeamMemberInfo: FfiConverterRustBuffer {
     typealias SwiftType = [TeamMemberInfo]
 
@@ -19104,6 +22564,31 @@ fileprivate struct FfiConverterSequenceTypeTeamMemberInfo: FfiConverterRustBuffe
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeTeamMemberInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTesterGroup: FfiConverterRustBuffer {
+    typealias SwiftType = [TesterGroup]
+
+    public static func write(_ value: [TesterGroup], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTesterGroup.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TesterGroup] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TesterGroup]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTesterGroup.read(from: &buf))
         }
         return seq
     }
@@ -19254,6 +22739,81 @@ fileprivate struct FfiConverterSequenceTypeServiceKind: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeServiceKind.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStoreCapability: FfiConverterRustBuffer {
+    typealias SwiftType = [StoreCapability]
+
+    public static func write(_ value: [StoreCapability], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoreCapability.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoreCapability] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoreCapability]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoreCapability.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStorePlatform: FfiConverterRustBuffer {
+    typealias SwiftType = [StorePlatform]
+
+    public static func write(_ value: [StorePlatform], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStorePlatform.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StorePlatform] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StorePlatform]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStorePlatform.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTeamRole: FfiConverterRustBuffer {
+    typealias SwiftType = [TeamRole]
+
+    public static func write(_ value: [TeamRole], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTeamRole.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TeamRole] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TeamRole]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTeamRole.read(from: &buf))
         }
         return seq
     }
@@ -20033,6 +23593,36 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_storelistings_fetch_store_listings() != 34771) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_stack_core_checksum_method_stores_account_id() != 13718) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_apps() != 43718) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_builds() != 36936) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_capabilities() != 56608) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_listings() != 14212) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_provider() != 61767) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_releases() != 63590) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_releases_and_tester_groups() != 34769) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_team() != 24580) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_stores_tester_groups() != 44757) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_stack_core_checksum_method_tracks_apply_release_change() != 7518) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -20129,6 +23719,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_provider_store_listings() != 62524) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_stack_core_checksum_method_provider_stores() != 12941) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_stack_core_checksum_method_provider_tracks() != 58744) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -20139,6 +23732,27 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_syncservice_sync_apps() != 30671) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_apps() != 33176) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_builds() != 2377) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_listings() != 43004) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_releases() != 40776) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_releases_and_tester_groups() != 44013) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_team() != 31916) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_syncservice_sync_store_tester_groups() != 52708) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_constructor_appleidsignin_new() != 55551) {

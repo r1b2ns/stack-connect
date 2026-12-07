@@ -346,7 +346,9 @@ actor NetworkAuditAccountDirectory: NetworkAuditAccountResolving {
                 return accounts.map { ($0.id, $0.name, $0.providerType) }
             },
             credentialIds: { accountId, provider in
-                coreIds(accountId: accountId, provider: provider, keychain: keychain)
+                // The Stores sync connects its providers with the app's own
+                // account id (`StoresCoreConnecting`): resolve that one too.
+                coreIds(accountId: accountId, provider: provider, keychain: keychain) + [accountId]
             }
         )
         NotificationCenter.default.addObserver(forName: .accountsDidChange, object: nil, queue: nil) { _ in

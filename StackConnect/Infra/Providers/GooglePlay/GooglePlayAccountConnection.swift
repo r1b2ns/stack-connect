@@ -532,6 +532,48 @@ final class GooglePlayAccountConnection: AccountConnectionProtocol,
         Log.print.info("[GooglePlay] Disconnected")
     }
 
+    // MARK: - Stores category (flag `accountCategories`)
+
+    /// Runs the core's Stores sync with a provider connected with the app's
+    /// `accountId` (`StoresCoreConnecting`): the core stamps it into every
+    /// record. Same credentials as `rustCoreProvider()`: the service account
+    /// (its store ignores the id), or the Google login's tokens through
+    /// `StoresAccessTokenProvider`.
+    func runStoresSync(
+        accountId: String,
+        store: BlobStore,
+        _ body: @Sendable (StackCoreRust.SyncService) async throws -> Void
+    ) async throws {
+        try requireOnline()
+        let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+        let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
+        let provider: StackCoreRust.Provider
+        do {
+            if let signInTokenProvider {
+                provider = try coreProviders.connectWithAccessToken(
+                    kind: .googlePlay,
+                    accountId: accountId,
+                    tokenProvider: StoresAccessTokenProvider(loginId: signInTokenProvider.loginId, base: signInTokenProvider),
+                    debugLogger: debugLogger,
+                    auditSink: auditSink
+                )
+            } else {
+                let serviceAccount = try GooglePlayServiceAccount(credentials: credentials)
+                provider = try coreProviders.connect(
+                    kind: .googlePlay,
+                    accountId: accountId,
+                    store: GooglePlayCredentialStore(serviceAccount: serviceAccount),
+                    debugLogger: debugLogger,
+                    auditSink: auditSink
+                )
+            }
+        } catch let error as StackError {
+            throw translate(error)
+        }
+        let syncService = coreProviders.makeSyncService(provider: provider, store: store, accountId: accountId)
+        try await callRustCore { try await body(syncService) }
+    }
+
     // MARK: - Rust core
 
     /// Lazily builds and caches the Rust core `Provider` for Google Play.

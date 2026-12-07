@@ -184,6 +184,32 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case messaging = "messaging"
     case newCampaign = "new_campaign"
 
+    // MARK: Growth (flag `accountCategories`)
+    /// The unified Growth screens (plan `unified-account-categories.md`),
+    /// shown instead of the Firebase project screens while the flag is ON.
+    case growthProjectList = "growth_project_list"
+    case growthProjectDetail = "growth_project_detail"
+    case growthFlags = "growth_flags"
+    case growthFlagDetail = "growth_flag_detail"
+    case growthFlagEdit = "growth_flag_edit"
+    case growthAudiences = "growth_audiences"
+    case growthAudienceEdit = "growth_audience_edit"
+    case growthMetrics = "growth_metrics"
+
+    // MARK: Stores (flag `accountCategories`)
+    /// The unified Stores screens (App Store Connect and Google Play), shown
+    /// instead of the per-store app screens while the flag is ON.
+    case storeAppList = "store_app_list"
+    case storeAppDetail = "store_app_detail"
+    case storeReleases = "store_releases"
+    case storeReleaseDetail = "store_release_detail"
+    case storeBuilds = "store_builds"
+    case storeTesterGroups = "store_tester_groups"
+    case storeListings = "store_listings"
+    case storeListingDetail = "store_listing_detail"
+    case teamMembers = "team_members"
+    case teamMemberDetail = "team_member_detail"
+
     // MARK: Google Play
     case googlePlayAppList = "google_play_app_list"
     case googlePlayArchivedApps = "google_play_archived_apps"

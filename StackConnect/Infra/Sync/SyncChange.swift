@@ -75,6 +75,12 @@ struct SyncChange: Sendable {
         }?.key
     }
 
+    /// `accountId`'s leg failed because the service refused (or the core
+    /// couldn't use) its credentials.
+    func failedOnCredentials(accountId: String) -> Bool {
+        failedAccountIds.contains(accountId) && failureCategories.contains(.invalidCredentials)
+    }
+
     var isEmpty: Bool { statusChanges.isEmpty && newReviews.isEmpty }
 
     static func + (lhs: SyncChange, rhs: SyncChange) -> SyncChange {

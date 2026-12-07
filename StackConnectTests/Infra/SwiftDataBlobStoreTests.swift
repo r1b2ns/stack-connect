@@ -14,6 +14,7 @@ final class SwiftDataBlobStoreTests: XCTestCase {
     /// typeName -> id. Implemented as an `actor` for Sendable-safe async access.
     private actor InMemoryStorable: PersistentStorable {
         private var store: [String: [String: Data]] = [:]
+        private var recordTable = InMemoryRecordTable()
         private let encoder = JSONEncoder()
         private let decoder = JSONDecoder()
 
@@ -57,6 +58,32 @@ final class SwiftDataBlobStoreTests: XCTestCase {
         func deleteAll<T: Codable>(_ type: T.Type) async throws {
             let name = typeName(for: type)
             store[name] = nil
+        }
+
+        // MARK: - Account-scoped records
+
+        func saveRecords(_ records: [PersistedRecord], typeName: String) async throws {
+            recordTable.save(records, typeName: typeName)
+        }
+
+        func fetchRecords(typeName: String, accountId: String) async throws -> [PersistedRecord] {
+            recordTable.fetch(typeName: typeName, accountId: accountId)
+        }
+
+        func fetchRecord(typeName: String, id: String) async throws -> PersistedRecord? {
+            recordTable.fetch(typeName: typeName, id: id)
+        }
+
+        func deleteRecords(typeName: String, accountId: String, exceptIds: Set<String>) async throws {
+            recordTable.delete(typeName: typeName, accountId: accountId, exceptIds: exceptIds)
+        }
+
+        func deleteRecords(typeName: String, ids: Set<String>) async throws {
+            recordTable.delete(typeName: typeName, ids: ids)
+        }
+
+        func deleteAllRecords(accountId: String) async throws {
+            recordTable.deleteAll(accountId: accountId)
         }
 
         // Test-only introspection of the raw store.

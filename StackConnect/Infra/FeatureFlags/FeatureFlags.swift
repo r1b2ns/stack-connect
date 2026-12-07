@@ -116,6 +116,19 @@ enum FeatureFlag: String, CaseIterable {
     /// `-featureFlag.networkAudit YES` / `NO`.
     case networkAudit = "featureFlag.networkAudit"
 
+    /// Gates the unified account categories (plan
+    /// `unified-account-categories.md`): Stores (App Store Connect, Google
+    /// Play) and Growth (Firebase) screens built on the normalized category
+    /// models (`NormalizedStore`, `ServiceRegistry`). Not wired to any UI yet:
+    /// the foundation ships with no behaviour change.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `account_categories_enabled` (see `remoteConfigKey`), read ONCE per
+    /// launch. A stored value (e.g. the launch argument
+    /// `-featureFlag.accountCategories YES`) wins over it.
+    /// Default: OFF in every build.
+    case accountCategories = "featureFlag.accountCategories"
+
     /// Gates the Authenticator (TOTP two-factor code generator): the
     /// Authenticator tab of the compact tab bar, its split view sidebar item
     /// and the Settings › Authenticator row. When OFF, nothing of the feature
@@ -139,7 +152,7 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .authenticator:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator:
             return false
         case .googleSignIn, .appleIdSignIn:
             #if DEBUG
@@ -162,6 +175,8 @@ enum FeatureFlag: String, CaseIterable {
             return "account_connection_guide_enabled"
         case .appleIdSignIn:
             return "apple_id_sign_in_enabled"
+        case .accountCategories:
+            return "account_categories_enabled"
         case .authenticator:
             return "authenticator_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:

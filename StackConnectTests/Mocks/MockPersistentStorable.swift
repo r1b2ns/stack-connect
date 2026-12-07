@@ -7,6 +7,8 @@ actor MockPersistentStorable: PersistentStorable {
     struct InjectedFailure: Error {}
 
     private var store: [String: [String: Data]] = [:]
+    /// Account-scoped rows (`saveRecords` & co.).
+    private var recordTable = InMemoryRecordTable()
     private(set) var fetchAllCallCount: [String: Int] = [:]
     /// Successful `save` calls per stored type name (`String(describing: T.self)`).
     private(set) var saveCallCount: [String: Int] = [:]
@@ -76,5 +78,44 @@ actor MockPersistentStorable: PersistentStorable {
     func deleteAll<T: Codable>(_ type: T.Type) throws {
         let typeName = String(describing: T.self)
         store.removeValue(forKey: typeName)
+    }
+
+    // MARK: - Account-scoped records
+
+    /// Record types (`typeName`) whose `saveRecords` throws.
+    private var failingRecordSaves: Set<String> = []
+
+    func failSaveRecords(typeName: String) {
+        failingRecordSaves.insert(typeName)
+    }
+
+    func saveRecords(_ records: [PersistedRecord], typeName: String) throws {
+        if failingRecordSaves.contains(typeName) { throw InjectedFailure() }
+        recordTable.save(records, typeName: typeName)
+    }
+
+    func fetchRecords(typeName: String, accountId: String) throws -> [PersistedRecord] {
+        recordTable.fetch(typeName: typeName, accountId: accountId)
+    }
+
+    func fetchRecord(typeName: String, id: String) throws -> PersistedRecord? {
+        recordTable.fetch(typeName: typeName, id: id)
+    }
+
+    func deleteRecords(typeName: String, accountId: String, exceptIds: Set<String>) throws {
+        recordTable.delete(typeName: typeName, accountId: accountId, exceptIds: exceptIds)
+    }
+
+    func deleteRecords(typeName: String, ids: Set<String>) throws {
+        recordTable.delete(typeName: typeName, ids: ids)
+    }
+
+    func deleteAllRecords(accountId: String) throws {
+        recordTable.deleteAll(accountId: accountId)
+    }
+
+    /// Test helper: every account-scoped row of `typeName`, whatever its account.
+    func allRecords(typeName: String) -> [PersistedRecord] {
+        recordTable.all(typeName: typeName)
     }
 }

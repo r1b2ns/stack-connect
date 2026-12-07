@@ -336,6 +336,31 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case parameter = "parameter"
     case duplicate = "duplicate"
 
+    // Growth (flag `accountCategories`)
+    case flags = "flags"
+    case flag = "flag"
+    case audiences = "audiences"
+    case audience = "audience"
+    case metrics = "metrics"
+    case showArchived = "show_archived"
+    case hideArchived = "hide_archived"
+
+    // Stores (flag `accountCategories`)
+    case releases = "releases"
+    case builds = "builds"
+    case team = "team"
+    case teamMember = "team_member"
+    case testerGroup = "tester_group"
+    /// Opens the store's own app page (App Store Connect / Google Play detail).
+    case storePage = "store_page"
+    /// Opens the store's own release screen, where its actions live.
+    case manageRelease = "manage_release"
+    /// Opens the store's own users screen (invite, developer ID).
+    case manageUsers = "manage_users"
+    case editListing = "edit_listing"
+    case editMember = "edit_member"
+    case addDeveloperId = "add_developer_id"
+
     // MARK: Ratings & Reviews
     case showAllRatings = "show_all_ratings"
 

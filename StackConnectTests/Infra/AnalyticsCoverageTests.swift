@@ -302,6 +302,81 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(router.pending, DeepLink.testFlight.url)
     }
 
+    // MARK: - Growth screens (flag `accountCategories`)
+
+    /// Every Growth screen, its new buttons and its publish action: stable
+    /// snake_case values that fit Firebase's limits.
+    func testGrowthScreensButtonsAndActionsAreTrackable() {
+        let screens: [AnalyticsScreen] = [
+            .growthProjectList, .growthProjectDetail, .growthFlags, .growthFlagDetail,
+            .growthFlagEdit, .growthAudiences, .growthAudienceEdit, .growthMetrics
+        ]
+        let buttons: [AnalyticsButton] = [.flags, .flag, .audiences, .audience, .metrics, .showArchived, .hideArchived]
+        let raws = screens.map(\.rawValue) + buttons.map(\.rawValue) + [AnalyticsAction.publishGrowthFlags.rawValue]
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertTrue(screens.allSatisfy(AnalyticsScreen.allCases.contains))
+        XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
+    }
+
+    /// Each row of the Growth project menu reports its own tap.
+    func testEveryGrowthMenuSectionHasItsOwnTap() {
+        let buttons = GrowthMenuSection.allCases.map(\.analyticsButton)
+
+        XCTAssertEqual(Set(buttons).count, GrowthMenuSection.allCases.count)
+        XCTAssertFalse(buttons.contains(.select), "No generic fallback")
+    }
+
+    /// The publish action of the Growth screens carries counts and the
+    /// service only, like Remote Config's.
+    func testGrowthPublishPayloadCarriesNoKeysOrValues() throws {
+        let event = AnalyticsEvent.action(.publishGrowthFlags, on: .growthFlags, result: .success, parameters: [
+            AnalyticsParameterKey.count: .int(3),
+            AnalyticsParameterKey.conditionCount: .int(1),
+            AnalyticsParameterKey.kind: .string("firebase")
+        ])
+
+        let payload = try XCTUnwrap(FirebaseAnalyticsPayload.make(from: event))
+
+        XCTAssertEqual(payload.parameters["action_name"] as? String, "publish_growth_flags")
+        XCTAssertEqual(payload.parameters["screen_name"] as? String, "growth_flags")
+        XCTAssertEqual(Set(payload.parameters.keys), ["action_name", "screen_name", "result", "count", "condition_count", "kind"])
+    }
+
+    // MARK: - Stores screens (flag `accountCategories`)
+
+    /// Every Stores screen and its new buttons: stable snake_case values that
+    /// fit Firebase's limits.
+    func testStoresScreensAndButtonsAreTrackable() {
+        let screens: [AnalyticsScreen] = [
+            .storeAppList, .storeAppDetail, .storeReleases, .storeReleaseDetail, .storeBuilds,
+            .storeTesterGroups, .storeListings, .storeListingDetail, .teamMembers, .teamMemberDetail
+        ]
+        let buttons: [AnalyticsButton] = [
+            .releases, .builds, .team, .teamMember, .testerGroup, .storePage, .manageRelease,
+            .manageUsers, .editListing, .editMember, .addDeveloperId
+        ]
+        let raws = screens.map(\.rawValue) + buttons.map(\.rawValue)
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertTrue(screens.allSatisfy(AnalyticsScreen.allCases.contains))
+        XCTAssertTrue(buttons.allSatisfy(AnalyticsButton.allCases.contains))
+        XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
+        XCTAssertEqual(Set(buttons.map(\.rawValue)).count, buttons.count)
+    }
+
+    /// Each row of the Stores app menu reports its own tap.
+    func testEveryStoreMenuSectionHasItsOwnTap() {
+        let buttons = StoreMenuSection.allCases.map(\.analyticsButton)
+
+        XCTAssertEqual(Set(buttons).count, StoreMenuSection.allCases.count)
+        XCTAssertFalse(buttons.contains(.select), "No generic fallback")
+    }
+
     // MARK: - Notification permission
 
     func testGrantedPromptIsTrackedAndSetsTheUserProperty() async {

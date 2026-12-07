@@ -23,12 +23,16 @@ import Foundation
 ///    rotation cursor;
 /// 6. for Google Play, the cached users of the developer account
 ///    (`GooglePlayUsersCache`, `googleplay-users.<accountId>`: e-mail addresses);
-/// 7. the `AccountModel` itself (`account.id`);
-/// 8. the keychain credentials (`"credentials.<accountId>"`);
-/// 9. for an account signed in with Google, its Google login (revoked at
+/// 7. the account's normalized records (`NormalizedStore.deleteAll(accountId:)`,
+///    every registered category model), its record annotations
+///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
+///    the account (`deleteAllRecords(accountId:)`);
+/// 8. the `AccountModel` itself (`account.id`);
+/// 9. the keychain credentials (`"credentials.<accountId>"`);
+/// 10. for an account signed in with Google, its Google login (revoked at
 ///    Google, best effort, and deleted from the Keychain) once no other
 ///    account uses it (`GoogleLoginReferences`);
-/// 10. for an account signed in with an Apple ID, the Apple ID's shared
+/// 11. for an account signed in with an Apple ID, the Apple ID's shared
 ///    session item (`appleSession.{appleId}`) and its expiry mark once no
 ///    other account uses it (`AppleSessionReferences`).
 ///
@@ -114,6 +118,20 @@ enum AccountCascadeDeleter {
 
         if account.providerType == .googlePlay {
             try? await storage.delete(GooglePlayUsersCache.self, id: GooglePlayUsersCache.cacheKey(accountId: account.id))
+        }
+
+        // Best effort, like the other child deletions.
+        do {
+            try await NormalizedStore(storage: storage).deleteAll(accountId: account.id)
+            // The account's annotations go with it (they mean nothing
+            // without its records).
+            try await AnnotationStore(storage: storage).deleteAll(accountId: account.id)
+            // Every other row tagged with the account: record types missing
+            // from `NormalizedRecordTypes` (removed, or written by a newer
+            // core) are covered too.
+            try await storage.deleteAllRecords(accountId: account.id)
+        } catch {
+            Log.print.error("[AccountCascadeDeleter] Normalized records cleanup failed: \(error.localizedDescription, privacy: .public)")
         }
 
         try await storage.delete(AccountModel.self, id: account.id)

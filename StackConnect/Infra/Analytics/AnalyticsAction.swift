@@ -256,6 +256,9 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case deleteFirebaseApp = "delete_firebase_app"
     case updateNickname = "update_nickname"
     case publishRemoteConfig = "publish_remote_config"
+    /// Growth flags / audiences published (flag `accountCategories`), with
+    /// the counts of the document and the service (`kind`).
+    case publishGrowthFlags = "publish_growth_flags"
     case sendCampaign = "send_campaign"
     case deleteCampaign = "delete_campaign"
     case addGooglePlayApp = "add_google_play_app"

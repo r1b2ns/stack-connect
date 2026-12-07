@@ -156,11 +156,10 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         }
 
         do {
-            let endpoint = FirebaseAPI.v1.remoteConfig(projectId: uiState.project.projectId).get()
-            let (template, headers) = try await provider.requestWithHeaders(endpoint)
+            let (template, etag) = try await RemoteConfigTemplateService.fetch(provider: provider, projectId: uiState.project.projectId)
 
             currentTemplate = template
-            uiState.etag = (headers["ETag"] as? String) ?? (headers["etag"] as? String) ?? "*"
+            uiState.etag = etag
             uiState.version = template.version
             uiState.conditions = template.conditions ?? []
             uiState.parameters = buildParameterItems(from: template)
@@ -200,12 +199,15 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
         let updatedTemplate = buildTemplate()
 
         do {
-            let endpoint = FirebaseAPI.v1.remoteConfig(projectId: uiState.project.projectId)
-                .put(updatedTemplate, etag: uiState.etag)
-            let (saved, headers) = try await provider.requestWithHeaders(endpoint)
+            let (saved, etag) = try await RemoteConfigTemplateService.publish(
+                updatedTemplate,
+                etag: uiState.etag,
+                provider: provider,
+                projectId: uiState.project.projectId
+            )
 
             currentTemplate = saved
-            uiState.etag = (headers["ETag"] as? String) ?? (headers["etag"] as? String) ?? "*"
+            uiState.etag = etag
             uiState.version = saved.version
             uiState.conditions = saved.conditions ?? []
             uiState.parameters = buildParameterItems(from: saved)
@@ -282,63 +284,16 @@ final class RemoteConfigViewModel: RemoteConfigViewModelProtocol {
     // MARK: - Private Helpers
 
     private func buildParameterItems(from template: RemoteConfigTemplate) -> [RemoteConfigParameterItem] {
-        var items: [RemoteConfigParameterItem] = []
-
-        // Top-level parameters
-        for (name, param) in template.parameters ?? [:] {
-            items.append(RemoteConfigParameterItem(id: name, name: name, parameter: param))
+        RemoteConfigTemplateService.entries(of: template).map {
+            RemoteConfigParameterItem(id: $0.name, name: $0.name, parameter: $0.parameter)
         }
-
-        // Parameters inside groups
-        for (_, group) in template.parameterGroups ?? [:] {
-            for (name, param) in group.parameters ?? [:] {
-                if !items.contains(where: { $0.name == name }) {
-                    items.append(RemoteConfigParameterItem(id: name, name: name, parameter: param))
-                }
-            }
-        }
-
-        return items.sorted { $0.name < $1.name }
     }
 
     private func buildTemplate() -> RemoteConfigTemplate {
-        // Collect all parameter keys that live inside groups so we can
-        // avoid duplicating them at the top level (Firebase rejects duplicates).
-        var groupParamKeys = Set<String>()
-        for (_, group) in currentTemplate.parameterGroups ?? [:] {
-            for key in group.parameters?.keys ?? [:].keys {
-                groupParamKeys.insert(key)
-            }
-        }
-
-        // Top-level parameters: only those NOT owned by any group.
-        var params: [String: RemoteConfigParameter] = [:]
-        for item in uiState.parameters where !groupParamKeys.contains(item.name) {
-            params[item.name] = item.parameter
-        }
-
-        // Rebuild groups, applying any edits the user made to group-owned parameters.
-        var updatedGroups = currentTemplate.parameterGroups
-        if var groups = updatedGroups {
-            for (groupName, group) in groups {
-                var groupParams = group.parameters ?? [:]
-                for key in groupParams.keys {
-                    if let item = uiState.parameters.first(where: { $0.name == key }) {
-                        groupParams[key] = item.parameter
-                    }
-                }
-                groups[groupName] = RemoteConfigParameterGroup(
-                    description: group.description,
-                    parameters: groupParams
-                )
-            }
-            updatedGroups = groups
-        }
-
-        return RemoteConfigTemplate(
+        RemoteConfigTemplateService.template(
+            parameters: uiState.parameters.map { (name: $0.name, parameter: $0.parameter) },
             conditions: uiState.conditions,
-            parameters: params,
-            parameterGroups: updatedGroups
+            baseGroups: currentTemplate.parameterGroups
         )
     }
 

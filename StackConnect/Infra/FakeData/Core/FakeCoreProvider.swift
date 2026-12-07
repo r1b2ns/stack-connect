@@ -55,6 +55,9 @@ class FakeCoreProvider: StackCoreRust.Provider, @unchecked Sendable {
     override func storeListings() -> StoreListings? { nil }
     override func tracks() -> Tracks? { nil }
     override func users() -> Users? { nil }
+    /// The Stores facet is never read by the app (it syncs through
+    /// `SyncService.syncStore*`, faked by `FakeStoresSync`).
+    override func stores() -> Stores? { nil }
 }
 
 /// The core's sync orchestrator, in memory: lists the provider's apps and
@@ -99,6 +102,52 @@ final class FakeCoreSyncService: StackCoreRust.SyncService, @unchecked Sendable 
         }
         return apps
     }
+
+    // MARK: Stores (`FakeStoresSync`). The records are written to the host
+    // store; the returned core values are never read by the app.
+
+    private var storesSync: FakeStoresSync {
+        FakeStoresSync(provider: provider, store: store, accountId: accountId)
+    }
+
+    override func syncStoreApps() async throws -> [StackCoreRust.StoreApp] {
+        await storesSync.syncApps()
+        return []
+    }
+
+    override func syncStoreReleases(appExternalIds: [String]) async throws -> [StackCoreRust.StoreRelease] {
+        await storesSync.syncReleases(appExternalIds: appExternalIds)
+        return []
+    }
+
+    override func syncStoreBuilds(appExternalIds: [String]) async throws -> [StackCoreRust.StoreBuild] {
+        await storesSync.syncBuilds(appExternalIds: appExternalIds)
+        return []
+    }
+
+    override func syncStoreTesterGroups(appExternalIds: [String]) async throws -> [StackCoreRust.TesterGroup] {
+        await storesSync.syncTesterGroups(appExternalIds: appExternalIds)
+        return []
+    }
+
+    override func syncStoreReleasesAndTesterGroups(appExternalIds: [String]) async throws -> StackCoreRust.StoreReleasesAndTesterGroups {
+        await storesSync.syncReleasesAndTesterGroups(appExternalIds: appExternalIds)
+        return StackCoreRust.StoreReleasesAndTesterGroups(releases: [], testerGroups: [])
+    }
+
+    override func syncStoreListings(appExternalIds: [String]) async throws -> [StackCoreRust.StoreListing] {
+        await storesSync.syncListings(appExternalIds: appExternalIds)
+        return []
+    }
+
+    override func syncStoreTeam(developerId: String?) async throws -> [StackCoreRust.TeamMember] {
+        guard provider is FakeAppStoreConnectProvider || !(developerId ?? "").isEmpty else {
+            // Like the core: no request without a developer ID.
+            throw StackError.Http(status: 400, message: "Google Play developer ID is required to list users")
+        }
+        await storesSync.syncTeam()
+        return []
+    }
 }
 
 /// `CoreProviderMaking` for fake data mode: routes each `connect` to the
@@ -121,11 +170,17 @@ final class FakeCoreProviderFactory: CoreProviderMaking, @unchecked Sendable {
         store: CredentialStore,
         debugLogger: DebugLogger?
     ) throws -> StackCoreRust.Provider {
+        // The Stores provider is connected with the app's account id
+        // (`StoresCoreConnecting`): find the fake account by its credentials.
         switch kind {
         case .appStoreConnect:
-            return FakeAppStoreConnectProvider(team: appStoreConnect.team(issuerId: accountId))
+            let issuer = store.secret(accountId: accountId, key: AppleCredentialStore.Key.issuerId) ?? ""
+            let keyId = store.secret(accountId: accountId, key: AppleCredentialStore.Key.keyId) ?? ""
+            let teamKey = !issuer.isEmpty ? issuer : (!keyId.isEmpty ? keyId : accountId)
+            return FakeAppStoreConnectProvider(team: appStoreConnect.team(issuerId: teamKey))
         case .googlePlay:
-            return FakeGooglePlayProvider(developer: googlePlay.developer(clientEmail: accountId))
+            let email = store.secret(accountId: accountId, key: GooglePlayCredentialStore.Key.clientEmail) ?? accountId
+            return FakeGooglePlayProvider(developer: googlePlay.developer(clientEmail: email))
         }
     }
 
@@ -141,7 +196,8 @@ final class FakeCoreProviderFactory: CoreProviderMaking, @unchecked Sendable {
         case .appStoreConnect:
             throw StackError.Unsupported(message: "App Store Connect has no access-token auth path.")
         case .googlePlay:
-            return FakeGooglePlayProvider(developer: googlePlay.developer(clientEmail: accountId))
+            let loginId = (tokenProvider as? StoresAccessTokenProvider)?.loginId ?? accountId
+            return FakeGooglePlayProvider(developer: googlePlay.developer(clientEmail: loginId))
         }
     }
 
@@ -153,7 +209,8 @@ final class FakeCoreProviderFactory: CoreProviderMaking, @unchecked Sendable {
         sessionStore: SessionStore,
         debugLogger: DebugLogger?
     ) throws -> StackCoreRust.Provider {
-        FakeAppStoreConnectProvider(team: appStoreConnect.team(issuerId: accountId))
+        let appleId = (sessionStore as? StoresSessionStore)?.appleId ?? accountId
+        return FakeAppStoreConnectProvider(team: appStoreConnect.team(issuerId: appleId))
     }
 
     func makeSyncService(
