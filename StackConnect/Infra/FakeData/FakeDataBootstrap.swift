@@ -12,6 +12,7 @@ import SwiftData
 /// |---|---|---|
 /// | SwiftData | App Group store | `Application Support/FakeData/FakeData.store` |
 /// | Keys | Keychain | `FakeKeyStorable` (in memory, seeded each launch) |
+/// | Authenticator codes | Keychain | `InMemoryAuthenticatorStore` (`FakeAuthenticatorCatalog`) |
 /// | Preferences (`UserDefaultsStorable`) | standard defaults | `…fakedata` suite |
 /// | App Store Connect / Google Play | Rust core | `FakeCoreProviderFactory` |
 /// | Firebase REST APIs | URLSession + OAuth | `FakeFirebaseServer` |
@@ -48,6 +49,10 @@ enum FakeDataBootstrap {
         let keys = FakeKeyStorable()
         FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession)
         KeychainStorable.shared = keys
+        // Authenticator codes: in memory, seeded each launch (`-StackFakeDataEmpty YES`: none).
+        AuthenticatorStore.shared = InMemoryAuthenticatorStore(
+            accounts: mode.startsEmpty ? [] : FakeAuthenticatorCatalog.accounts(clock: clock, includesGooglePlay: includesGooglePlay)
+        )
 
         if let defaults = UserDefaults(suiteName: defaultsSuiteName) {
             UserDefaultsStorable.sharedDefaults = defaults

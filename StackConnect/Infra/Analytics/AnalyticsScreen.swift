@@ -44,6 +44,22 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountWizardReview = "account_wizard_review"
     case accountWizardDone = "account_wizard_done"
 
+    // MARK: Authenticator (flag `authenticator`)
+    /// The codes list (Authenticator tab / sidebar item).
+    case authenticator = "authenticator"
+    /// The Add sheet's option list.
+    case authenticatorAdd = "authenticator_add"
+    case authenticatorScanner = "authenticator_scanner"
+    /// The setup key form (typed, confirming a scan, or editing a code).
+    case authenticatorEntry = "authenticator_entry"
+    case authenticatorDetail = "authenticator_detail"
+    case authenticatorSettings = "authenticator_settings"
+    /// The scanner in Google Authenticator export mode (Add › Import from
+    /// Google Authenticator).
+    case authenticatorImportScanner = "authenticator_import_scanner"
+    /// The codes found by an import (Google Authenticator or Bitwarden).
+    case authenticatorImportPreview = "authenticator_import_preview"
+
     // MARK: Settings
     case settings = "settings"
     case settingsAccounts = "settings_accounts"

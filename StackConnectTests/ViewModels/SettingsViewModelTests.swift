@@ -155,6 +155,30 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.accountsSummary.total, 1)
     }
 
+    // MARK: - iCloud Sync (coming soon)
+
+    func testICloudSyncRowIsShownOffInDebugBuilds() {
+        let (sut, _, defaults, suite) = makeSUT()
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertTrue(SettingsViewModel.isICloudSyncPreviewBuild, "Tests run a DEBUG build")
+        XCTAssertTrue(sut.uiState.showsICloudSync)
+        XCTAssertFalse(sut.uiState.iCloudSyncEnabled, "Nothing syncs through iCloud yet")
+    }
+
+    func testICloudSyncRowCanBeHidden() {
+        let sut = SettingsViewModel(
+            storage: MockPersistentStorable(),
+            keychain: MockKeyStorable(),
+            analytics: MockAnalyticsTracker(),
+            notificationCenter: NotificationCenter(),
+            showsICloudSync: false
+        )
+
+        XCTAssertFalse(sut.uiState.showsICloudSync)
+        XCTAssertFalse(sut.uiState.iCloudSyncEnabled)
+    }
+
     // MARK: - Analytics events
 
     func testTogglingPreReviewChecklistTracksTheNewValue() {

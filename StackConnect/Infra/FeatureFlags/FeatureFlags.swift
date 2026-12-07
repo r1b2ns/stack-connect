@@ -129,6 +129,22 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF in every build.
     case accountCategories = "featureFlag.accountCategories"
 
+    /// Gates the Authenticator (TOTP two-factor code generator): the
+    /// Authenticator tab of the compact tab bar, its split view sidebar item
+    /// and the Settings › Authenticator row. When OFF, nothing of the feature
+    /// is reachable; codes already saved stay in the Keychain untouched and
+    /// show up again once the flag is ON.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `authenticator_enabled` (see `remoteConfigKey`), read ONCE per launch —
+    /// a newly fetched value applies on the next launch, so the tab bar never
+    /// changes under the user mid-session. Shipped dark because App Review may
+    /// question an authenticator inside an App Store Connect client. A stored
+    /// value (e.g. the launch argument `-featureFlag.authenticator YES`) wins
+    /// over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case authenticator = "featureFlag.authenticator"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -136,7 +152,7 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator:
             return false
         case .googleSignIn, .appleIdSignIn:
             #if DEBUG
@@ -161,6 +177,8 @@ enum FeatureFlag: String, CaseIterable {
             return "apple_id_sign_in_enabled"
         case .accountCategories:
             return "account_categories_enabled"
+        case .authenticator:
+            return "authenticator_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }
