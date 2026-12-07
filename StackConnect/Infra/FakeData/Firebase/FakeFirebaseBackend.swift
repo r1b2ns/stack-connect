@@ -65,7 +65,7 @@ struct FakeFirebaseRequestExecutor: RequestExecutor {
 
 /// An in-memory implementation of the Firebase REST endpoints the app uses:
 /// Management (projects, apps, config files, analytics link), Remote Config,
-/// Google Analytics Data (`runReport`), FCM `send` and FCM Data (delivery stats).
+/// Google Analytics Data (`runReport`, `batchRunReports`, `runRealtimeReport`), FCM `send` and FCM Data (delivery stats).
 /// Writes (rename / add / remove apps, publish a template) change the state.
 final class FakeFirebaseServer: @unchecked Sendable {
 
@@ -136,7 +136,7 @@ final class FakeFirebaseServer: @unchecked Sendable {
             case "firebaseremoteconfig.googleapis.com":
                 return remoteConfig(method: method, segments: segments, body: request.httpBody, clientEmail: clientEmail, projects: &projects)
             case "analyticsdata.googleapis.com":
-                return analyticsReport(segments: segments, projects: projects)
+                return analyticsData(segments: segments, body: body, projects: projects)
             case "fcm.googleapis.com":
                 return sendMessage(segments: segments, projects: projects)
             case "fcmdata.googleapis.com":
@@ -391,40 +391,24 @@ final class FakeFirebaseServer: @unchecked Sendable {
 
     // MARK: Analytics Data API
 
-    private func analyticsReport(segments: [String], projects: [String: ProjectState]) -> Reply {
-        // /v1beta/properties/{id}:runReport
+    private func analyticsData(segments: [String], body: [String: Any]?, projects: [String: ProjectState]) -> Reply {
+        // /v1beta/properties/{id}:runReport | :batchRunReports | :runRealtimeReport
         guard segments.count >= 3 else { return error(404, "Not found") }
-        let propertyId = segments[2].components(separatedBy: ":").first ?? segments[2]
+        let parts = segments[2].components(separatedBy: ":")
+        let propertyId = parts.first ?? segments[2]
         guard let project = projects.values.first(where: { $0.project.analyticsPropertyId == propertyId })?.project else {
             return error(404, "Property \(propertyId) not found")
         }
-        var random = FakeRandom(seed: project.projectId)
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyyMMdd"
-        let rows: [[String: Any]] = (0...30).reversed().map { daysAgo in
-            let date = clock.date(daysAgo: Double(daysAgo))
-            let weekday = Calendar(identifier: .gregorian).component(.weekday, from: date)
-            let weekend = weekday == 1 || weekday == 7
-            let growth = 1 + Double(30 - daysAgo) * 0.004
-            let noise = 0.94 + random.unit() * 0.12
-            let dau = Int(Double(project.dailyUsers) * growth * noise * (weekend ? 1.18 : 1))
-            let wau = Int(Double(project.dailyUsers) * growth * 3.4)
-            let mau = Int(Double(project.dailyUsers) * growth * 7.9)
-            return [
-                "dimensionValues": [["value": formatter.string(from: date)]],
-                "metricValues": [["value": String(dau)], ["value": String(wau)], ["value": String(mau)]]
-            ]
+        let body = body ?? [:]
+        switch parts.last {
+        case "batchRunReports":
+            let requests = body["requests"] as? [[String: Any]] ?? []
+            return json(["reports": requests.map { FakeAnalyticsReports.report(for: $0, project: project, clock: clock) }])
+        case "runRealtimeReport":
+            return json(FakeAnalyticsReports.realtime(for: body, project: project))
+        default:
+            return json(FakeAnalyticsReports.report(for: body, project: project, clock: clock))
         }
-        return json([
-            "dimensionHeaders": [["name": "date"]],
-            "metricHeaders": [["name": "activeUsers", "type": "TYPE_INTEGER"],
-                              ["name": "active7DayUsers", "type": "TYPE_INTEGER"],
-                              ["name": "active28DayUsers", "type": "TYPE_INTEGER"]],
-            "rows": rows,
-            "rowCount": rows.count
-        ])
     }
 
     // MARK: Cloud Messaging

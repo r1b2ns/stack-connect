@@ -6,17 +6,21 @@ struct StackCard<Content: View, Accessory: View>: View {
 
     let title: String
     var systemImage: String?
+    /// A secondary line under the title (e.g. the period a chart covers).
+    var subtitle: String?
     @ViewBuilder let content: () -> Content
     @ViewBuilder let accessory: () -> Accessory
 
     init(
         title: String,
         systemImage: String? = nil,
+        subtitle: String? = nil,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder accessory: @escaping () -> Accessory = { EmptyView() }
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.subtitle = subtitle
         self.content = content
         self.accessory = accessory
     }
@@ -33,6 +37,12 @@ struct StackCard<Content: View, Accessory: View>: View {
                 }
                 Spacer(minLength: 8)
                 accessory()
+            }
+            if let subtitle {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, -8)
             }
             content()
         }

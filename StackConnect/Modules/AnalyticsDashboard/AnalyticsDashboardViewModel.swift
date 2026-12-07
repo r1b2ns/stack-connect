@@ -14,23 +14,6 @@ protocol AnalyticsDashboardViewModelProtocol: ObservableObject {
     func resolveGoogleAccess() async
 }
 
-// MARK: - Chart Data Models
-
-enum ActiveUsersSeries: String, CaseIterable, Identifiable {
-    case dau = "Daily"
-    case wau = "7-day"
-    case mau = "28-day"
-
-    var id: String { rawValue }
-}
-
-struct ActiveUsersPoint: Identifiable {
-    let id = UUID()
-    let date: Date
-    let value: Int
-    let series: ActiveUsersSeries
-}
-
 // MARK: - UiState
 
 struct AnalyticsDashboardUiState {
@@ -49,6 +32,20 @@ struct AnalyticsDashboardUiState {
     var currentDAU: Int = 0
     var currentWAU: Int = 0
     var currentMAU: Int = 0
+
+    /// New users, engagement time and revenue; `nil` = no data.
+    var keyMetrics: AnalyticsKeyMetrics?
+    /// Ratio 0…1; `nil` = no data.
+    var crashFreeUsersRate: Double?
+    var topEvents: [AnalyticsRankedItem] = []
+    var keyEvents: [AnalyticsRankedItem] = []
+    var retention: [AnalyticsCohort] = []
+    var countries: [AnalyticsRankedItem] = []
+    var platforms: [AnalyticsRankedItem] = []
+    var appVersions: [AnalyticsRankedItem] = []
+    var acquisition: [AnalyticsRankedItem] = []
+    /// Users in the last 30 minutes; `nil` = no data.
+    var realtime: AnalyticsRealtime?
 
     /// The linked GA4 property ID (numeric string)
     var propertyId: String?
@@ -70,17 +67,21 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let googleAuth: any GoogleAuthServicing
     private let googleAccess: GoogleAccessRecovery
+    /// Injected in tests; `nil` = built per load from the account's credentials.
+    private let service: (any AnalyticsDashboardServicing)?
 
     init(
         project: FirebaseProjectModel,
         account: AccountModel,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        googleAuth: (any GoogleAuthServicing)? = nil
+        googleAuth: (any GoogleAuthServicing)? = nil,
+        service: (any AnalyticsDashboardServicing)? = nil
     ) {
         self.uiState = AnalyticsDashboardUiState(project: project, account: account)
         self.keychain = keychain
         self.analytics = analytics
+        self.service = service
         let googleAuth = googleAuth ?? GoogleAuthService.shared
         self.googleAuth = googleAuth
         self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .analyticsDashboard)
@@ -119,46 +120,17 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
             return
         }
 
-        guard let provider = createProvider() else {
+        guard let service = makeService() else {
             uiState.error = String(localized: "No credentials found for this account.")
             uiState.isLoading = false
             return
         }
 
         do {
-            // Step 1: fetch the linked Analytics property ID
-            let details = try await provider.request(
-                FirebaseAPI.v1beta1.projects.id(uiState.project.projectId).analyticsDetails()
-            )
-
-            guard let propertyId = details.analyticsProperty?.id, !propertyId.isEmpty else {
-                uiState.error = String(localized: "No Google Analytics property linked to this project.")
-                uiState.isLoading = false
-                return
-            }
-
-            uiState.propertyId = propertyId
-            uiState.propertyDisplayName = details.analyticsProperty?.displayName
-
-            // Step 2: run the report – daily active users (+ 7d and 28d rolling) for last 30 days
-            let report = try await provider.request(
-                FirebaseAPI.analyticsData(propertyId: propertyId).runReport(
-                    RunReportRequest(
-                        dimensions: [.init(name: "date")],
-                        metrics: [
-                            .init(name: "activeUsers"),
-                            .init(name: "active7DayUsers"),
-                            .init(name: "active28DayUsers")
-                        ],
-                        dateRanges: [.init(startDate: "30daysAgo", endDate: "today")],
-                        orderBys: [.init(dimension: .init(dimensionName: "date"), desc: false)],
-                        keepEmptyRows: true
-                    )
-                )
-            )
-
-            processReport(report)
-            Log.print.info("[Analytics] Loaded report for property \(propertyId)")
+            let snapshot = try await service.fetchDashboard(projectId: uiState.project.projectId)
+            apply(snapshot)
+        } catch AnalyticsDashboardServiceError.noPropertyLinked {
+            uiState.error = String(localized: "No Google Analytics property linked to this project.")
         } catch {
             if let prompt = googleAccess.prompt(for: error, feature: .analytics) {
                 uiState.googleAccessPrompt = prompt
@@ -199,51 +171,29 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
 
     // MARK: - Private
 
-    private func processReport(_ report: RunReportResponse) {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyyMMdd"
-        dateFormatter.locale = Locale(identifier: "en_US_POSIX")
-        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
-
-        var points: [ActiveUsersPoint] = []
-
-        for row in report.rows ?? [] {
-            guard let dateStr = row.dimensionValues?.first?.value,
-                  let date = dateFormatter.date(from: dateStr) else { continue }
-
-            let values = row.metricValues ?? []
-            let dau = Int(values[safe: 0]?.value ?? "0") ?? 0
-            let wau = Int(values[safe: 1]?.value ?? "0") ?? 0
-            let mau = Int(values[safe: 2]?.value ?? "0") ?? 0
-
-            points.append(ActiveUsersPoint(date: date, value: dau, series: .dau))
-            points.append(ActiveUsersPoint(date: date, value: wau, series: .wau))
-            points.append(ActiveUsersPoint(date: date, value: mau, series: .mau))
-        }
-
-        uiState.chartPoints = points
-
-        // Summary: latest value per series
-        let sorted = (report.rows ?? []).compactMap { row -> (Date, [Int])? in
-            guard let dateStr = row.dimensionValues?.first?.value,
-                  let date = dateFormatter.date(from: dateStr) else { return nil }
-            let values = row.metricValues ?? []
-            let dau = Int(values[safe: 0]?.value ?? "0") ?? 0
-            let wau = Int(values[safe: 1]?.value ?? "0") ?? 0
-            let mau = Int(values[safe: 2]?.value ?? "0") ?? 0
-            return (date, [dau, wau, mau])
-        }.sorted { $0.0 > $1.0 }
-
-        if let latest = sorted.first {
-            uiState.currentDAU = latest.1[0]
-            uiState.currentWAU = latest.1[1]
-            uiState.currentMAU = latest.1[2]
-        }
+    private func apply(_ snapshot: AnalyticsDashboardSnapshot) {
+        uiState.propertyId = snapshot.propertyId
+        uiState.propertyDisplayName = snapshot.propertyDisplayName
+        uiState.chartPoints = snapshot.activeUsers.points
+        uiState.currentDAU = snapshot.activeUsers.currentDAU
+        uiState.currentWAU = snapshot.activeUsers.currentWAU
+        uiState.currentMAU = snapshot.activeUsers.currentMAU
+        uiState.keyMetrics = snapshot.keyMetrics
+        uiState.crashFreeUsersRate = snapshot.crashFreeUsersRate
+        uiState.topEvents = snapshot.topEvents
+        uiState.keyEvents = snapshot.keyEvents
+        uiState.retention = snapshot.retention
+        uiState.countries = snapshot.countries
+        uiState.platforms = snapshot.platforms
+        uiState.appVersions = snapshot.appVersions
+        uiState.acquisition = snapshot.acquisition
+        uiState.realtime = snapshot.realtime
     }
 
-    private func createProvider() -> APIProviderFirebase? {
+    private func makeService() -> (any AnalyticsDashboardServicing)? {
+        if let service { return service }
         guard let credentials: FirebaseCredentials = keychain.object(forKey: "credentials.\(uiState.account.id)") else { return nil }
-        return BackendEnvironment.firebaseProviders.makeProvider(credentials: credentials, tokens: googleAuth)
+        let provider = BackendEnvironment.firebaseProviders.makeProvider(credentials: credentials, tokens: googleAuth)
+        return provider.map { AnalyticsDashboardService(provider: $0) }
     }
 }
-
