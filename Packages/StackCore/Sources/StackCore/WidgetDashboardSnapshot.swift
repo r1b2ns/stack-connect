@@ -16,6 +16,10 @@ public struct WidgetDashboardSnapshot: Codable, Equatable, Sendable {
     public var awaitingRelease: [WidgetDashboardRow]
     public var awaitingReleaseCount: Int
     public var recentReviews: [WidgetDashboardReview]
+    /// The accounts visible in the app when the snapshot was written (every
+    /// store). `nil` when unknown: a file written before this field existed,
+    /// or the accounts couldn't be read. Optional, so older files still decode.
+    public var accountCount: Int?
 
     public init(
         generatedAt: Date,
@@ -23,7 +27,8 @@ public struct WidgetDashboardSnapshot: Codable, Equatable, Sendable {
         inReviewCount: Int? = nil,
         awaitingRelease: [WidgetDashboardRow],
         awaitingReleaseCount: Int? = nil,
-        recentReviews: [WidgetDashboardReview]
+        recentReviews: [WidgetDashboardReview],
+        accountCount: Int? = nil
     ) {
         self.version = Self.currentVersion
         self.generatedAt = generatedAt
@@ -32,7 +37,12 @@ public struct WidgetDashboardSnapshot: Codable, Equatable, Sendable {
         self.awaitingRelease = awaitingRelease
         self.awaitingReleaseCount = awaitingReleaseCount ?? awaitingRelease.count
         self.recentReviews = recentReviews
+        self.accountCount = accountCount
     }
+
+    /// The app had no account when it wrote this snapshot: the widgets ask to
+    /// open the app and connect one. Unknown (`nil`) is not "no account".
+    public var hasNoAccount: Bool { accountCount == 0 }
 
     public static let empty = WidgetDashboardSnapshot(generatedAt: .distantPast, inReview: [], awaitingRelease: [], recentReviews: [])
 

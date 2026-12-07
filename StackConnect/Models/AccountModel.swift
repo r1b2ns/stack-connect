@@ -289,15 +289,14 @@ struct AccountModel: Codable, Identifiable, Hashable {
     /// login (see `exportUnavailableReason`).
     var isExportable: Bool {
         origin == .created && providerType.supportsExport
-            && authMethod != .googleSignIn && authMethod != .appleIdSignIn
+            && authMethod != .googleSignIn && supports(.export)
     }
 
     /// Why the export entry points are shown disabled, or `nil` when the
     /// account has none to explain (exportable, or simply not exportable by
-    /// provider / origin, which hides them as before).
+    /// provider / origin, which hides them as before). See `AccountFeature`.
     var exportUnavailableReason: String? {
-        guard authMethod == .appleIdSignIn else { return nil }
-        return String(localized: "Accounts added with email and password can't be exported: the session is your personal Apple ID login. Share an App Store Connect API key instead.")
+        unavailableReason(for: .export)
     }
 
     // MARK: - Apple ID session limits (plan `apple-id-sign-in.md` G3)
@@ -307,16 +306,8 @@ struct AccountModel: Codable, Identifiable, Hashable {
         providerType == .apple && authMethod == .appleIdSignIn
     }
 
-    /// Analytics Reports (and their detail and files screens) need the App
-    /// Store Connect API: the Apple ID web session has no route to them.
-    var supportsAnalyticsReports: Bool {
-        !isAppleIdSession
-    }
-
-    /// Renaming or deleting a bundle ID has no Apple ID session form.
-    var supportsBundleIdRenameAndDelete: Bool {
-        !isAppleIdSession
-    }
+    // What such an account can't do lives in `AccountFeature`
+    // (`supports(_:)`, `unavailableReason(for:)`).
 
     /// How this account is connected (key file vs sign-in), used to section the
     /// accounts lists. Read from `authMethod`, so no Keychain access is needed.

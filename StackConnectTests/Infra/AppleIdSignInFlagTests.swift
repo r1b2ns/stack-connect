@@ -113,7 +113,7 @@ final class AppleIdSignInFlagTests: XCTestCase {
                                      isGoogleSignInConfigured: true)
                 .kindConfig(for: .provider(.apple))?.methods
         }
-        XCTAssertEqual(methods(remote: [remoteKey: true]), [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(methods(remote: [remoteKey: true]), [.appleIdSignIn, .teamApiKey, .individualApiKey])
         XCTAssertEqual(methods(remote: [remoteKey: false]), [.teamApiKey, .individualApiKey])
     }
 

@@ -59,7 +59,7 @@ final class AccountWizardFlowTests: XCTestCase {
         let debug = config(signIn: true)
         let kind = debug.kindConfig(for: .provider(.apple))
 
-        XCTAssertEqual(kind?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(kind?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
         XCTAssertEqual(kind?.selection, SelectionStep(kind: .team, onlyFor: .appleIdSignIn, allowsMultiple: true))
         XCTAssertEqual(kind?.supportsRole, true)
         XCTAssertEqual(steps(debug, kind: .provider(.apple), method: .teamApiKey), [.type, .method, .credentials, .review])
@@ -146,7 +146,7 @@ final class AccountWizardFlowTests: XCTestCase {
 
         XCTAssertEqual(unconfigured.kindConfig(for: .provider(.firebase))?.methods, [.serviceAccount])
         XCTAssertEqual(unconfigured.kindConfig(for: .provider(.googlePlay))?.methods, [.serviceAccount])
-        XCTAssertEqual(unconfigured.kindConfig(for: .provider(.apple))?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(unconfigured.kindConfig(for: .provider(.apple))?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
     }
 
     // MARK: - Import

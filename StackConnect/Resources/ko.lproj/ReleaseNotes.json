@@ -1,24 +1,19 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "title": "새로운 기능",
   "highlights": [
     {
-      "icon": "person.crop.rectangle.stack",
+      "icon": "person.badge.key.fill",
       "color": "blue",
-      "title": "모든 계정을 한곳에서",
-      "description": "모든 계정을 제공업체별로 묶은 하나의 목록에서 검색할 수 있습니다. 계정 추가도 이제 몇 단계면 끝납니다."
+      "title": "약 1분 만에 연결",
+      "description": "App Store Connect 이메일과 암호로 연결하세요. 이 기기에서 약 1분이면 됩니다.",
+      "featureFlag": "appleIdSignIn"
     },
     {
-      "icon": "checkmark.shield",
+      "icon": "magnifyingglass",
       "color": "teal",
-      "title": "네트워크 감사",
-      "description": "앱이 주고받는 모든 요청을 설정에서 바로 확인하고 내보내 검토할 수 있습니다."
-    },
-    {
-      "icon": "lock.shield",
-      "color": "indigo",
-      "title": "자격 증명 처리 방식 안내",
-      "description": "계정을 연결하기 전에 StackConnect가 자격 증명을 어떻게 저장하고 보호하는지 확인하세요."
+      "title": "모든 목록에서 검색",
+      "description": "모든 목록에 검색 필드가 생겨 빌드, 테스터, 리뷰, 버전 등을 더 빠르게 찾을 수 있습니다."
     },
     {
       "icon": "ladybug.fill",

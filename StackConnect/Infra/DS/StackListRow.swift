@@ -6,7 +6,14 @@ import SwiftUI
 /// TestFlight sections).
 /// Render it as the `label` of a `Button`/`NavigationLink`; the tap and
 /// navigation logic belong to the caller.
+///
+/// Inside a disabled control (`.disabled(true)`) the row reads as
+/// unavailable: dimmed icon, secondary title, no chevron. Say why in the
+/// section footer (e.g. App Detail's Analytics for an account added with
+/// email and password, see `AccountFeature`).
 struct StackListRow: View {
+
+    @Environment(\.isEnabled) private var isEnabled
 
     /// Optional trailing accessory shown just before the chevron.
     enum Badge {
@@ -24,11 +31,13 @@ struct StackListRow: View {
     var body: some View {
         HStack(spacing: 12) {
             StackIconTile(systemName: icon, color: iconColor)
+                .opacity(isEnabled ? 1 : 0.4)
 
             if let subtitle {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body)
+                        .foregroundStyle(isEnabled ? .primary : .secondary)
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -36,6 +45,7 @@ struct StackListRow: View {
             } else {
                 Text(title)
                     .font(.body)
+                    .foregroundStyle(isEnabled ? .primary : .secondary)
             }
 
             Spacer()
@@ -46,9 +56,11 @@ struct StackListRow: View {
                     .font(.body)
             }
 
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            if isEnabled {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
         }
     }
 }

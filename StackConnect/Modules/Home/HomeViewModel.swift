@@ -26,9 +26,11 @@ protocol HomeViewModelProtocol: ObservableObject {
     /// The user closed the "support the project" card: tracks it and retires the
     /// card for good.
     func dismissTipCard()
-    /// The "Add Account" button of the no-accounts empty state: tracks it.
-    /// Presenting the account wizard is the View's job (via `HomeCoordinator`).
-    func addFirstAccount()
+    /// A button of the no-accounts call to action: tracks it and returns the
+    /// account wizard entry to open. Presenting the wizard is the View's job
+    /// (via `HomeCoordinator`).
+    @discardableResult
+    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry
     /// The "sign in again" banner's button: with one expired sign-in, starts
     /// it right away (`signInAgain(_:)`); with several, opens the list.
     func startSignInAgain() async
@@ -100,6 +102,10 @@ struct HomeUiState {
     var reconnectingAppleIds: [String] = []
     /// "Apple account reconnected", once an automatic sign-in succeeded.
     var toastMessage: ToastMessage?
+
+    /// What the no-accounts call to action offers: email and password first
+    /// only while flag `appleIdSignIn` is ON. Set by the ViewModel.
+    var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
 
     /// No account yet: the Home shows the "Connect your first account" empty
     /// state instead of the Accounts card.
@@ -220,6 +226,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         }
 
         uiState.providers = featureFlags.availableProviders
+        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
         loadWidgetConfigurations()
 
         syncService.$state
@@ -593,9 +600,20 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     // MARK: - Empty State
 
-    func addFirstAccount() {
-        Log.print.info("[Home] Add Account tapped from the no-accounts empty state")
-        analytics.track(.buttonTap(.homeEmptyAddAccount, on: .home))
+    @discardableResult
+    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry {
+        Log.print.info("[Home] \(action.rawValue, privacy: .public) tapped from the no-accounts empty state")
+        analytics.track(.buttonTap(Self.emptyStateButton(for: action), on: .home))
+        return action.entry
+    }
+
+    private static func emptyStateButton(for action: FirstAccountAction) -> AnalyticsButton {
+        switch action {
+        case .addAccount:       return .homeEmptyAddAccount
+        case .emailAndPassword: return .homeEmptyEmailPassword
+        case .apiKey:           return .homeEmptyApiKey
+        case .otherAccount:     return .homeEmptyOtherAccount
+        }
     }
 
     private func retireTipCard() {

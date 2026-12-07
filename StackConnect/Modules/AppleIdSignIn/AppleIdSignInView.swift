@@ -107,18 +107,38 @@ struct AppleIdSignInView<ViewModel: AppleIdSignInViewModelProtocol>: View {
 
 // MARK: - Sections
 
+/// Which sections of `AppleIdSignInSections` to render, so a host can put
+/// its own primary button between the form and the help.
+enum AppleIdSignInSectionsPart: Equatable {
+    /// Everything: the form, then the help.
+    case all
+    /// The step's form: on the Apple ID step the fields, "Save password on
+    /// this device", the notices and the security-key note; every other step
+    /// whole. Plus the sign-in error.
+    case form
+    /// The help under the button: on the Apple ID step, the trust panel with
+    /// "How Your Password Is Used" (flag `accountConnectionGuide`). Nothing
+    /// on the other steps.
+    case help
+}
+
 /// The content of the Apple ID sign-in for `uiState.step`, as `Form`
-/// sections: the Apple ID and password (with the trust panel and "Save
-/// password on this device", off by default), the two-factor code with "Send
-/// SMS instead", the teams to add, or the acknowledgement Apple asks for.
-/// Used by `AppleIdSignInView` and by the account wizard's Credentials, Code
-/// and Items steps.
+/// sections: the Apple ID and password ("Save password on this device", off
+/// by default, then Continue, then the trust panel below), the two-factor
+/// code with "Send SMS instead", the teams to add, or the acknowledgement
+/// Apple asks for. Used by `AppleIdSignInView` and by the account wizard's
+/// Credentials, Code and Items steps.
+///
+/// The fields come first, so they and Continue stay above the fold; the
+/// trust panel follows (never removed: App Review relies on it).
 struct AppleIdSignInSections<ViewModel: AppleIdSignInViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// `false` in the account wizard: its own bottom button continues
+    /// `false` in the account wizard: its own primary button continues
     /// ("Continue", "Verify"), so the inline buttons are left out.
     var showsActionButtons = true
+    /// The account wizard renders `.form`, its Continue, then `.help`.
+    var part: AppleIdSignInSectionsPart = .all
 
     @Environment(\.openURL) private var openURL
     @FocusState private var focusedField: Field?
@@ -128,30 +148,34 @@ struct AppleIdSignInSections<ViewModel: AppleIdSignInViewModelProtocol>: View {
     private var state: AppleIdSignInUiState { viewModel.uiState }
 
     var body: some View {
-        switch state.step {
-        case .credentials:
-            buildCredentialsContent()
-        case .code:
-            buildCodeContent()
-        case .teams, .finished:
-            buildTeamsContent()
-        case .needsAcknowledgement:
-            buildAcknowledgementContent()
+        if part != .help {
+            switch state.step {
+            case .credentials:
+                buildCredentialsContent()
+            case .code:
+                buildCodeContent()
+            case .teams, .finished:
+                buildTeamsContent()
+            case .needsAcknowledgement:
+                buildAcknowledgementContent()
+            }
+
+            if let error = state.errorMessage {
+                buildErrorSection(error)
+            }
         }
 
-        if let error = state.errorMessage {
-            buildErrorSection(error)
+        if part != .form, state.step == .credentials, state.showsTrustPanel {
+            buildTrustPanelSection()
         }
     }
 
     // MARK: - Screen 1: Apple ID and password
 
+    /// The fields first; the trust panel is rendered by `body`, below
+    /// Continue (`part`).
     @ViewBuilder
     private func buildCredentialsContent() -> some View {
-        if state.showsTrustPanel {
-            buildTrustPanelSection()
-        }
-
         Section {
             TextField(String(localized: "Apple ID"), text: $viewModel.uiState.email)
                 .textContentType(.username)
@@ -193,7 +217,7 @@ struct AppleIdSignInSections<ViewModel: AppleIdSignInViewModelProtocol>: View {
             }
         }
 
-        // The trust panel above the fields says it all (flag ON).
+        // The trust panel below Continue says it all (flag ON).
         if !state.showsTrustPanel {
             Section {
                 StackNoticeRow(
@@ -234,8 +258,8 @@ struct AppleIdSignInSections<ViewModel: AppleIdSignInViewModelProtocol>: View {
         }
     }
 
-    /// Flag `accountConnectionGuide`: what happens to the password, before it
-    /// is typed, and the way to the details.
+    /// Flag `accountConnectionGuide`: what happens to the password, and the
+    /// way to the details. Under the fields and Continue, never removed.
     private func buildTrustPanelSection() -> some View {
         Section {
             StackTrustCard(items: ApplePasswordTrustContent.panelItems, tint: .blue, style: .tinted) {

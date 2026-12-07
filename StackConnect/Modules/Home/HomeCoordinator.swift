@@ -90,8 +90,9 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     var routeHandler: ((HomeRoute) -> Void)?
 
     /// The account wizard presented over the Home (full screen), if any: the
-    /// no-accounts empty state's "Add Account". Same wizard and entry as the
-    /// accounts list's "+" (`AccountsListCoordinator.presentWizard(.chooseKind)`).
+    /// no-accounts call to action (`FirstAccountAction.entry`). Its "Add
+    /// Account" uses the same entry as the accounts list's "+"
+    /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 
     /// When set, `popToRoot()` calls this closure instead of emptying `path`.
@@ -123,9 +124,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         }
     }
 
-    /// Opens the account wizard at its Type step (choose the store first).
-    func presentAddAccount() {
-        addAccountEntry = .chooseKind
+    /// Opens the account wizard at `entry`: by default its Type step (choose
+    /// the store first).
+    func presentAddAccount(_ entry: AccountWizardEntry = .chooseKind) {
+        addAccountEntry = entry
     }
 
     func dismissAddAccount() {
@@ -436,20 +438,20 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     }
 
     /// The three Analytics Reports routes are refused for accounts added
-    /// with Sign in with Apple ID (`AccountModel.supportsAnalyticsReports`):
+    /// with Sign in with Apple ID (`AccountFeature.analyticsReports`):
     /// the web session can't reach them, whatever screen asks.
     func navigateToAnalyticsReports(appId: String, appName: String, account: AccountModel) {
-        guard account.supportsAnalyticsReports else { return }
+        guard account.supports(.analyticsReports) else { return }
         push(HomeRoute.analyticsReports(appId: appId, appName: appName, account: account))
     }
 
     func navigateToAnalyticsReportDetail(appId: String, appName: String, report: AnalyticsCatalogReport, account: AccountModel) {
-        guard account.supportsAnalyticsReports else { return }
+        guard account.supports(.analyticsReports) else { return }
         push(HomeRoute.analyticsReportDetail(appId: appId, appName: appName, report: report, account: account))
     }
 
     func navigateToAnalyticsReportFiles(appId: String, appName: String, report: AnalyticsCatalogReport, account: AccountModel) {
-        guard account.supportsAnalyticsReports else { return }
+        guard account.supports(.analyticsReports) else { return }
         push(HomeRoute.analyticsReportFiles(appId: appId, appName: appName, report: report, account: account))
     }
 

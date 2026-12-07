@@ -11,6 +11,11 @@ protocol SettingsAccountsViewModelProtocol: ObservableObject {
     func clearSearch()
     /// "Delete all accounts" confirmed: every visible account, with its data.
     func deleteAllAccounts() async
+    /// A button of the no-accounts call to action (flag `appleIdSignIn` ON):
+    /// tracks it and returns the account wizard entry to open. Presenting
+    /// the wizard is the View's job (via `SettingsAccountsCoordinator`).
+    @discardableResult
+    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry
 }
 
 // MARK: - UiState
@@ -20,6 +25,24 @@ struct SettingsAccountsUiState {
     /// `googlePlayAccounts` is ON, Firebase), the search and the statuses.
     var listing = AccountsListingState()
     var showDeleteAllConfirmation = false
+    /// What the no-accounts call to action offers. Set by the ViewModel.
+    var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
+
+    /// No account yet (once loaded, not searching) and flag `appleIdSignIn`
+    /// ON: the same call to action as the empty Home, on top of the list.
+    /// With the flag OFF the screen stays as it was (no card).
+    var showsFirstAccountPrompt: Bool {
+        firstAccountPrompt.offersEmailAndPassword
+            && listing.hasLoaded && listing.accounts.isEmpty && !listing.isSearching
+    }
+
+    /// The "Add Account" row above the groups. Hidden while the first-account
+    /// call to action is shown: the card already adds an account. Flag OFF
+    /// or with accounts: always there (except while searching, like the
+    /// whole add section).
+    var showsAddAccountRow: Bool {
+        !showsFirstAccountPrompt
+    }
 }
 
 // MARK: - Implementation
@@ -53,6 +76,7 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         self.analytics = analytics
         self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
 
         // A sign-in expired or works again, a sync flagged/cleared agreements,
         // or the wizard / the detail added or removed accounts.
@@ -79,6 +103,22 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
 
     func clearSearch() {
         uiState.listing.query = ""
+    }
+
+    @discardableResult
+    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry {
+        Log.print.info("[SettingsAccounts] \(action.rawValue, privacy: .public) tapped from the no-accounts call to action")
+        analytics.track(.buttonTap(Self.emptyStateButton(for: action), on: .settingsAccounts))
+        return action.entry
+    }
+
+    private static func emptyStateButton(for action: FirstAccountAction) -> AnalyticsButton {
+        switch action {
+        case .addAccount:       return .addAccount
+        case .emailAndPassword: return .accountsEmptyEmailPassword
+        case .apiKey:           return .accountsEmptyApiKey
+        case .otherAccount:     return .accountsEmptyOtherAccount
+        }
     }
 
     func deleteAllAccounts() async {

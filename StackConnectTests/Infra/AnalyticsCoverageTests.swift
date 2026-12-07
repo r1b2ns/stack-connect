@@ -206,6 +206,38 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(WidgetLinkSource.marked(marked), marked, "Marking twice adds nothing")
     }
 
+    /// Regression: a tap on a no-account widget was a plain `widget` open of
+    /// the Home, so it couldn't be measured on its own.
+    func testNoAccountWidgetOpensTheHomeWithItsOwnSource() throws {
+        let url = try XCTUnwrap(WidgetLinkSource.connectAccountURL)
+
+        XCTAssertEqual(DeepLinkSource(openedURL: url), .widgetConnectAccount)
+        XCTAssertEqual(DeepLinkSource.widgetConnectAccount.rawValue, "widget_connect_account")
+        XCTAssertEqual(WidgetLinkSource.connectAccountValue, DeepLinkSource.widgetConnectAccountQueryValue,
+                       "The extension and the app agree on the value")
+        XCTAssertEqual(DeepLink(url: url), .home, "The marker doesn't change the route")
+        XCTAssertEqual(AnalyticsDeepLinkDestination(url: url), .home)
+        XCTAssertEqual(DeepLinkSource(openedURL: try XCTUnwrap(URL(string: "stackconnect://home?source=widget"))), .widget,
+                       "Other widget taps keep their source")
+        XCTAssertEqual(DeepLinkSource(openedURL: try XCTUnwrap(URL(string: "stackconnect://home?source=other"))), .url)
+    }
+
+    func testRouterTracksANoAccountWidgetOpen() throws {
+        let analytics = MockAnalyticsTracker()
+        let router = DeepLinkRouter(analytics: analytics)
+        let url = try XCTUnwrap(WidgetLinkSource.connectAccountURL)
+
+        router.open(url, source: DeepLinkSource(openedURL: url))
+
+        XCTAssertEqual(analytics.trackedEvents, [
+            AnalyticsEvent(name: "app_opened_from", parameters: [
+                "source": .string("widget_connect_account"),
+                "destination": .string("home")
+            ])
+        ])
+        XCTAssertEqual(router.pending, url)
+    }
+
     func testDeepLinkDestinationIsTheRouteKindOnly() throws {
         XCTAssertEqual(AnalyticsDeepLinkDestination(url: DeepLink.home.url), .home)
         XCTAssertEqual(AnalyticsDeepLinkDestination(url: DeepLink.reviews.url), .reviews)

@@ -79,6 +79,8 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                 StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
             }
             .foregroundStyle(.primary)
+            // UI tests: opens Settings › Accounts.
+            .accessibilityIdentifier("settings.accounts")
         }
     }
 

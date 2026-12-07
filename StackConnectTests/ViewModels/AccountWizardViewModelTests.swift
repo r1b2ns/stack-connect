@@ -57,7 +57,7 @@ final class AccountWizardViewModelTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func flags(signIn: Bool, guide: Bool = true) -> FeatureFlags {
+    private func flags(signIn: Bool, guide: Bool = true, networkAudit: Bool = true) -> FeatureFlags {
         let suite = "AccountWizardViewModelTests.flags.\(UUID().uuidString)"
         suites.append(suite)
         let defaults = UserDefaults(suiteName: suite) ?? .standard
@@ -65,6 +65,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         defaults.set(signIn, forKey: FeatureFlag.googleSignIn.rawValue)
         defaults.set(true, forKey: FeatureFlag.googlePlayAccounts.rawValue)
         defaults.set(guide, forKey: FeatureFlag.accountConnectionGuide.rawValue)
+        defaults.set(networkAudit, forKey: FeatureFlag.networkAudit.rawValue)
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 
@@ -72,9 +73,10 @@ final class AccountWizardViewModelTests: XCTestCase {
         _ entry: AccountWizardEntry = .chooseKind,
         signIn: Bool = true,
         guide: Bool = true,
+        networkAudit: Bool = true,
         guideAlreadyShown: Bool = true
     ) -> AccountWizardViewModel {
-        let featureFlags = flags(signIn: signIn, guide: guide)
+        let featureFlags = flags(signIn: signIn, guide: guide, networkAudit: networkAudit)
         let guideStore = ConnectionGuideStore(defaults: guideDefaults)
         if guideAlreadyShown { guideStore.markGuideShown() }
         return AccountWizardViewModel(
@@ -163,7 +165,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         sut.chooseKind(.provider(.apple))
 
         XCTAssertEqual(sut.uiState.step, .method)
-        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey, .appleIdSignIn])
+        XCTAssertEqual(sut.uiState.kind?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
     }
 
     func testAppStoreConnectOffersBothKeyKindsWithTheAppleIdFlagOff() {
@@ -228,7 +230,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         let sut = makeSUT(signIn: true)
         sut.chooseKind(.provider(.apple))
 
-        XCTAssertEqual(sut.guideMethods, [.apiKey, .appleIdSignIn])
+        XCTAssertEqual(sut.guideMethods, [.appleIdSignIn, .apiKey], "Email and password first, as on the Method step")
     }
 
     func testAKindWithTwoMethodsAsksForOneThenGoesOn() {
@@ -519,6 +521,35 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.guide, .reopened)
         XCTAssertEqual(sut.guideMethods, [.serviceAccount])
         XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.howItWorks, on: .accountWizardCredentials))
+    }
+
+    func testTheGuideExplainsOnlyTheChosenMethodOnceOneIsPicked() {
+        let sut = makeSUT(signIn: true)
+        sut.chooseKind(.provider(.apple))
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertNil(sut.uiState.guideChosenMethod, "Nothing chosen yet on the Method step: every method's note")
+
+        sut.chooseMethod(.individualApiKey)
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.guideChosenMethod, .apiKey, "Team and individual keys are the API key for the guide")
+
+        sut.switchToEmailAndPassword()
+        XCTAssertEqual(sut.uiState.guideChosenMethod, .appleIdSignIn)
+    }
+
+    func testWithEmailAndPasswordOffTheGuideNeverDescribesIt() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+
+        XCTAssertEqual(sut.uiState.guideMethods, [.apiKey])
+        XCTAssertEqual(sut.uiState.guideChosenMethod, .apiKey)
+    }
+
+    func testTheGuideFollowsTheNetworkAuditFlag() {
+        XCTAssertTrue(makeSUT(networkAudit: true).uiState.isNetworkAuditEnabled)
+        XCTAssertFalse(makeSUT(networkAudit: false).uiState.isNetworkAuditEnabled)
+
     }
 
     func testTheKillSwitchHidesTheGuide() {
@@ -950,5 +981,362 @@ final class AccountWizardViewModelTests: XCTestCase {
         await sut.discard()
 
         XCTAssertEqual(auth.signOutCalls, ["user-1"])
+    }
+
+    // MARK: - Email and password featured (flag `appleIdSignIn`)
+
+    func testFlagOnFeaturesEmailAndPasswordAboveTheApiKeyGroup() {
+        let sut = makeSUT(signIn: true)
+
+        sut.chooseKind(.provider(.apple))
+
+        let kind = sut.uiState.kind
+        XCTAssertEqual(kind?.methods.first, .appleIdSignIn, "Email and password comes first")
+        XCTAssertEqual(kind?.featuredMethod, .appleIdSignIn)
+        XCTAssertEqual(kind?.apiKeyMethods, [.teamApiKey, .individualApiKey])
+        XCTAssertEqual(kind?.offersEmailAndPassword, true)
+        XCTAssertNotNil(AccountWizardCopy.methodFact(of: .appleIdSignIn))
+        XCTAssertFalse(AccountWizardCopy.apiKeyGroupFooter.isEmpty)
+        XCTAssertEqual(sut.uiState.steps, [.type, .method, .credentials, .review],
+                       "Before a choice the bar keeps the shortest path, not email and password's longer one")
+    }
+
+    func testFlagOffKeepsTheTwoEqualKeyCards() {
+        let sut = makeSUT(signIn: false)
+
+        sut.chooseKind(.provider(.apple))
+
+        let kind = sut.uiState.kind
+        XCTAssertEqual(kind?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertNil(kind?.featuredMethod, "No featured card, no API Key group")
+        XCTAssertEqual(kind?.offersEmailAndPassword, false)
+        XCTAssertNil(AccountWizardCopy.methodFact(of: .teamApiKey))
+        XCTAssertNil(AccountWizardCopy.methodFact(of: .individualApiKey))
+    }
+
+    func testOtherStoresNeverFeatureAMethod() {
+        let sut = makeSUT(signIn: true)
+
+        sut.chooseKind(.provider(.googlePlay))
+
+        XCTAssertEqual(sut.uiState.kind?.methods, [.serviceAccount, .googleSignIn])
+        XCTAssertNil(sut.uiState.kind?.featuredMethod)
+    }
+
+    // MARK: - Switching from the API key form (flag `appleIdSignIn`)
+
+    func testTheApiKeyFormSwitchesToEmailAndPasswordInPlace() {
+        let sut = makeSUT(signIn: true)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        sut.connection?.uiState.issuerID = "issuer"
+        XCTAssertTrue(sut.canSwitchToEmailAndPassword)
+
+        sut.switchToEmailAndPassword()
+
+        XCTAssertEqual(sut.uiState.method, .appleIdSignIn)
+        XCTAssertEqual(sut.uiState.step, .credentials, "No going back to the Method step")
+        XCTAssertEqual(sut.uiState.steps, [.type, .method, .credentials, .code, .items, .review])
+        XCTAssertNotNil(sut.appleSignIn)
+        XCTAssertNil(sut.connection)
+        XCTAssertEqual(appleModes, [.addAccounts])
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword, "Already on email and password")
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.switchToEmailPassword, on: .accountWizardCredentials))
+
+        // The key typed so far is still there when coming back to it.
+        sut.goBack()
+        XCTAssertEqual(sut.uiState.step, .method)
+        sut.chooseMethod(.teamApiKey)
+        XCTAssertEqual(sut.connection?.uiState.issuerID, "issuer")
+    }
+
+    func testTheIndividualKeyFormCanSwitchToo() {
+        let sut = makeSUT(signIn: true)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.individualApiKey)
+
+        sut.switchToEmailAndPassword()
+
+        XCTAssertEqual(sut.uiState.method, .appleIdSignIn)
+    }
+
+    func testNoSwitchWithTheFlagOff() {
+        let sut = makeSUT(signIn: false)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        let eventCount = analytics.trackedEvents.count
+
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword)
+        sut.switchToEmailAndPassword()
+
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNil(sut.appleSignIn)
+        XCTAssertEqual(analytics.trackedEvents.count, eventCount, "Nothing tracked")
+    }
+
+    func testNoSwitchOutsideTheApiKeyCredentialsStep() {
+        let onMethod = makeSUT(signIn: true)
+        onMethod.chooseKind(.provider(.apple))
+        XCTAssertFalse(onMethod.canSwitchToEmailAndPassword, "Method step")
+
+        let onEmail = makeSUT(signIn: true)
+        onEmail.chooseKind(.provider(.apple))
+        onEmail.chooseMethod(.appleIdSignIn)
+        XCTAssertFalse(onEmail.canSwitchToEmailAndPassword, "Already email and password")
+
+        let firebase = makeSUT(.kind(.provider(.firebase)), signIn: true)
+        firebase.chooseMethod(.serviceAccount)
+        XCTAssertEqual(firebase.uiState.step, .credentials)
+        XCTAssertFalse(firebase.canSwitchToEmailAndPassword, "Not App Store Connect")
+    }
+
+    // MARK: - Rescue on cancel (flag `appleIdSignIn`)
+
+    private func onTeamKeyCredentials(signIn: Bool) -> AccountWizardViewModel {
+        let sut = makeSUT(signIn: signIn)
+        sut.chooseKind(.provider(.apple))
+        sut.chooseMethod(.teamApiKey)
+        return sut
+    }
+
+    func testCancelOnTheApiKeyStepOffersEmailAndPasswordFirst() {
+        let sut = onTeamKeyCredentials(signIn: true)
+
+        let closes = sut.requestCancel()
+
+        XCTAssertFalse(closes, "The prompt comes first")
+        XCTAssertTrue(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(analytics.actions(of: .rescueShown), [.action(.rescueShown, on: .accountWizardCredentials)])
+        XCTAssertTrue(analytics.taps(of: .cancel).isEmpty, "Not cancelled yet")
+    }
+
+    func testAcceptingTheRescueSwitchesToEmailAndPassword() {
+        let sut = onTeamKeyCredentials(signIn: true)
+        _ = sut.requestCancel()
+
+        sut.acceptCancelRescue()
+
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(sut.uiState.method, .appleIdSignIn)
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertNotNil(sut.appleSignIn)
+        XCTAssertEqual(analytics.taps(of: .rescueAccepted), [.buttonTap(.rescueAccepted, on: .accountWizardCredentials)])
+        XCTAssertTrue(analytics.taps(of: .cancel).isEmpty)
+    }
+
+    func testCancelAnywayCancelsWithInputAndAttempts() {
+        let sut = onTeamKeyCredentials(signIn: true)
+        sut.connection?.uiState.privateKey = "-----BEGIN PRIVATE KEY-----"
+        _ = sut.requestCancel()
+
+        sut.declineCancelRescue()
+
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "0")])
+        XCTAssertTrue(analytics.taps(of: .rescueAccepted).isEmpty)
+    }
+
+    func testTheRescueIsOfferedOncePerWizard() {
+        let sut = onTeamKeyCredentials(signIn: true)
+        _ = sut.requestCancel()
+        sut.dismissCancelRescue()
+
+        let closes = sut.requestCancel()
+
+        XCTAssertTrue(closes, "The second Cancel closes")
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(analytics.actions(of: .rescueShown).count, 1)
+        XCTAssertEqual(analytics.actions(of: .rescueDismissed).count, 1)
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: false, attempts: "0")])
+    }
+
+    /// Regression: closing the prompt without an answer used to send nothing.
+    func testDismissingTheRescueReportsItOnce() {
+        let sut = onTeamKeyCredentials(signIn: true)
+        _ = sut.requestCancel()
+
+        sut.dismissCancelRescue()
+        sut.dismissCancelRescue()
+
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey, "The wizard stays on the API key step")
+        XCTAssertEqual(analytics.actions(of: .rescueDismissed), [.action(.rescueDismissed, on: .accountWizardCredentials)])
+        XCTAssertTrue(analytics.taps(of: .cancel).isEmpty, "Not cancelled")
+        XCTAssertTrue(analytics.taps(of: .rescueAccepted).isEmpty)
+    }
+
+    /// The alert's binding setter also runs after a button: an answered
+    /// prompt is not reported as dismissed too.
+    func testAnsweringTheRescueIsNotAlsoADismissal() {
+        let accepted = onTeamKeyCredentials(signIn: true)
+        _ = accepted.requestCancel()
+        accepted.acceptCancelRescue()
+        accepted.dismissCancelRescue()
+
+        let declined = onTeamKeyCredentials(signIn: true)
+        _ = declined.requestCancel()
+        declined.declineCancelRescue()
+        declined.dismissCancelRescue()
+
+        XCTAssertTrue(analytics.actions(of: .rescueDismissed).isEmpty)
+        XCTAssertEqual(analytics.taps(of: .rescueAccepted).count, 1)
+        XCTAssertEqual(analytics.taps(of: .cancel).count, 1)
+    }
+
+    func testDismissWithoutThePromptReportsNothing() {
+        let sut = onTeamKeyCredentials(signIn: true)
+
+        sut.dismissCancelRescue()
+
+        XCTAssertTrue(analytics.actions(of: .rescueDismissed).isEmpty)
+    }
+
+    func testCancelWithTheFlagOffClosesAtOnce() {
+        let sut = onTeamKeyCredentials(signIn: false)
+
+        let closes = sut.requestCancel()
+
+        XCTAssertTrue(closes)
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertTrue(analytics.actions(of: .rescueShown).isEmpty)
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: false, attempts: "0")])
+    }
+
+    func testCancelOutsideTheApiKeyStepClosesAtOnce() {
+        let onMethod = makeSUT(signIn: true)
+        onMethod.chooseKind(.provider(.apple))
+        XCTAssertTrue(onMethod.requestCancel(), "Method step")
+
+        let onEmail = makeSUT(signIn: true)
+        onEmail.chooseKind(.provider(.apple))
+        onEmail.chooseMethod(.appleIdSignIn)
+        XCTAssertTrue(onEmail.requestCancel(), "Email and password step")
+
+        XCTAssertTrue(analytics.actions(of: .rescueShown).isEmpty)
+    }
+
+    // MARK: - "Add an API Key" entry (App Detail of an email-and-password account)
+
+    func testTheAddApiKeyEntryStartsOnTheTeamKeyFormWithoutEmailAndPassword() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNotNil(sut.connection)
+        XCTAssertEqual(sut.uiState.kind?.kind, .provider(.apple))
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey], "Only the key kinds")
+        XCTAssertNil(sut.uiState.kind?.featuredMethod)
+        XCTAssertEqual(sut.uiState.kind?.offersEmailAndPassword, false)
+        XCTAssertEqual(sut.uiState.guideMethods, [.apiKey])
+        XCTAssertEqual(sut.uiState.steps, [.method, .credentials, .review])
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword, "Flag ON, but this entry never offers email and password")
+
+        let eventCount = analytics.trackedEvents.count
+        sut.switchToEmailAndPassword()
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNil(sut.appleSignIn)
+        XCTAssertEqual(analytics.trackedEvents.count, eventCount, "Nothing tracked")
+    }
+
+    func testTheAddApiKeyEntryBackToMethodListsOnlyTheKeyKinds() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+
+        sut.goBack()
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+
+        sut.chooseMethod(.appleIdSignIn)
+        XCTAssertEqual(sut.uiState.step, .method, "Email and password is not a choice here")
+        XCTAssertNil(sut.appleSignIn)
+
+        sut.chooseMethod(.individualApiKey)
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .individualApiKey)
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword)
+    }
+
+    func testCancelOnTheAddApiKeyEntryClosesWithoutTheRescue() {
+        let sut = makeSUT(.addApiKey, signIn: true)
+        sut.connection?.uiState.privateKey = "-----BEGIN PRIVATE KEY-----"
+
+        let closes = sut.requestCancel()
+
+        XCTAssertTrue(closes, "Cancel just closes")
+        XCTAssertFalse(sut.uiState.isShowingCancelRescue)
+        XCTAssertTrue(analytics.actions(of: .rescueShown).isEmpty)
+        XCTAssertEqual(analytics.taps(of: .cancel), [cancelTap(on: .accountWizardCredentials, hasInput: true, attempts: "0")])
+    }
+
+    func testTheAddApiKeyEntryWithTheFlagOffIsTheSameKeyForm() {
+        let sut = makeSUT(.addApiKey, signIn: false)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword)
+        XCTAssertTrue(sut.requestCancel())
+    }
+
+    /// The other entry naming the team key keeps offering email and password.
+    func testTheMethodEntryOnTheTeamKeyStillOffersEmailAndPassword() {
+        let sut = makeSUT(.method(.provider(.apple), .teamApiKey), signIn: true)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
+        XCTAssertTrue(sut.canSwitchToEmailAndPassword)
+        XCTAssertFalse(sut.requestCancel(), "The rescue comes first")
+        XCTAssertTrue(sut.uiState.isShowingCancelRescue)
+    }
+
+    // MARK: - Entry with the method chosen (no-accounts call to action)
+
+    func testEmailAndPasswordEntryOpensOnItsCredentialsWithTheFlagOn() {
+        let sut = makeSUT(.method(.provider(.apple), .appleIdSignIn), signIn: true)
+
+        XCTAssertEqual(sut.uiState.step, .credentials, "Type and Method skipped")
+        XCTAssertEqual(sut.uiState.method, .appleIdSignIn)
+        XCTAssertEqual(sut.uiState.kind?.kind, .provider(.apple))
+        XCTAssertNotNil(sut.appleSignIn, "The email and password form is ready")
+        XCTAssertNil(sut.connection)
+        XCTAssertEqual(appleModes, [.addAccounts])
+        XCTAssertTrue(sut.canGoBack)
+        XCTAssertFalse(sut.canSwitchToEmailAndPassword, "Already on email and password")
+    }
+
+    func testBackFromThePreselectedEmailAndPasswordGoesToTheMethodStep() {
+        let sut = makeSUT(.method(.provider(.apple), .appleIdSignIn), signIn: true)
+
+        sut.goBack()
+
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertEqual(sut.uiState.kind?.methods, [.appleIdSignIn, .teamApiKey, .individualApiKey])
+        XCTAssertFalse(sut.canGoBack, "Method is the first step of this entry: Cancel closes")
+
+        sut.chooseMethod(.teamApiKey)
+
+        XCTAssertEqual(sut.uiState.step, .credentials)
+        XCTAssertEqual(sut.uiState.method, .teamApiKey)
+        XCTAssertNotNil(sut.connection, "An API key is one tap away")
+    }
+
+    func testEmailAndPasswordEntryOpensOnTheMethodStepWithTheFlagOff() {
+        let sut = makeSUT(.method(.provider(.apple), .appleIdSignIn), signIn: false)
+
+        XCTAssertEqual(sut.uiState.step, .method)
+        XCTAssertNil(sut.uiState.method)
+        XCTAssertNil(sut.appleSignIn)
+        XCTAssertTrue(appleModes.isEmpty, "Nothing about email and password is prepared")
+        XCTAssertEqual(sut.uiState.kind?.methods, [.teamApiKey, .individualApiKey])
+    }
+
+    func testAddAnotherAccountAfterThePreselectedEntryStartsOnTheTypeStep() {
+        let sut = makeSUT(.method(.provider(.apple), .appleIdSignIn), signIn: true)
+        sut.uiState.result = AccountWizardResult(provider: .apple, names: ["Team"], isReconnect: false)
+
+        sut.addAnotherAccount()
+
+        XCTAssertEqual(sut.uiState.entry, .chooseKind)
+        XCTAssertEqual(sut.uiState.step, .type)
     }
 }

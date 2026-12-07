@@ -771,7 +771,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             return String(localized: "App Store Connect didn't accept this team API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the Issuer ID is the one at the top of the Team Keys page;\n• the key wasn't revoked in App Store Connect;\n• you have the Admin role.",
                           comment: "Add App Store Connect account: App Store Connect refused the team API key (HTTP 401). A list of what to check.")
         case .individual:
-            return String(localized: "App Store Connect didn't accept this individual API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the key was created under Individual Keys (a team key needs the Team API Key option);\n• the key wasn't revoked in App Store Connect.",
+            return String(localized: "App Store Connect didn't accept this individual API key. Check that:\n• the Key ID matches the downloaded file (AuthKey_<Key ID>.p8);\n• the key was created in Users and Access › your user › Individual API Key (a team key needs the Team API Key option);\n• the key wasn't revoked in App Store Connect.",
                           comment: "Add App Store Connect account: App Store Connect refused the individual API key (HTTP 401). A list of what to check.")
         }
     }

@@ -2,9 +2,10 @@ import SwiftUI
 
 // MARK: - Factory
 
-/// The connection guide (flag `accountConnectionGuide`): how the app connects
-/// to the service, how credentials are handled, that the code is open, and
-/// the ways to connect. Built for one provider and the methods available.
+/// The connection guide (flag `accountConnectionGuide`): what the app does
+/// with the service, how credentials are handled (with the open-source proof),
+/// and what each way to connect takes. Built for one provider, the methods
+/// available, the method chosen (when known) and the `networkAudit` flag.
 @MainActor
 struct ConnectionGuideViewFactory {
 
@@ -15,11 +16,18 @@ struct ConnectionGuideViewFactory {
     static func buildFirstConnection(
         provider: ProviderType,
         methods: [AccountConnectionMethod],
+        chosenMethod: AccountConnectionMethod?,
+        showsNetworkAudit: Bool,
         onContinue: @escaping () -> Void,
         onCancel: @escaping () -> Void
     ) -> some View {
         ConnectionGuideView(
-            pages: ConnectionGuideContent.pages(for: provider, methods: methods),
+            pages: ConnectionGuideContent.pages(
+                for: provider,
+                methods: methods,
+                chosenMethod: chosenMethod,
+                showsNetworkAudit: showsNetworkAudit
+            ),
             mode: .firstConnection,
             onFinish: onContinue,
             onCancel: onCancel
@@ -31,11 +39,18 @@ struct ConnectionGuideViewFactory {
     static func buildReopened(
         provider: ProviderType,
         methods: [AccountConnectionMethod],
+        chosenMethod: AccountConnectionMethod?,
+        showsNetworkAudit: Bool,
         onClose: @escaping () -> Void
     ) -> some View {
         NavigationStack {
             ConnectionGuideView(
-                pages: ConnectionGuideContent.pages(for: provider, methods: methods),
+                pages: ConnectionGuideContent.pages(
+                    for: provider,
+                    methods: methods,
+                    chosenMethod: chosenMethod,
+                    showsNetworkAudit: showsNetworkAudit
+                ),
                 mode: .reopened,
                 onFinish: onClose,
                 onCancel: nil
@@ -152,7 +167,9 @@ struct ConnectionGuideView: View {
     NavigationStack {
         ConnectionGuideViewFactory.buildFirstConnection(
             provider: .apple,
-            methods: [.apiKey, .appleIdSignIn],
+            methods: [.appleIdSignIn, .apiKey],
+            chosenMethod: .apiKey,
+            showsNetworkAudit: true,
             onContinue: {},
             onCancel: {}
         )
@@ -160,5 +177,11 @@ struct ConnectionGuideView: View {
 }
 
 #Preview("Reopened, one method") {
-    ConnectionGuideViewFactory.buildReopened(provider: .firebase, methods: [.serviceAccount], onClose: {})
+    ConnectionGuideViewFactory.buildReopened(
+        provider: .firebase,
+        methods: [.serviceAccount],
+        chosenMethod: nil,
+        showsNetworkAudit: false,
+        onClose: {}
+    )
 }

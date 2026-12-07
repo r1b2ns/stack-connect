@@ -80,4 +80,31 @@ final class FakeDataModeTests: XCTestCase {
         XCTAssertFalse(FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:]).simulatesPlayQuota)
         XCTAssertFalse(FakeDataMode(arguments: ["-StackFakePlayQuota", "YES"], environment: [:]).simulatesPlayQuota)
     }
+
+    // MARK: - Apple ID session account (-StackFakeAppleIdSession)
+
+    func testAppleIdSessionSwitchNeedsTheMode() {
+        XCTAssertTrue(FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeAppleIdSession", "YES"], environment: [:]).seedsAppleIdSession)
+        XCTAssertFalse(FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:]).seedsAppleIdSession)
+        XCTAssertFalse(FakeDataMode(arguments: ["-StackFakeAppleIdSession", "YES"], environment: [:]).seedsAppleIdSession)
+    }
+
+    @MainActor
+    func testAppleIdSessionSeedsThePersonalAccountAsASessionAccount() {
+        let clock = FakeClock()
+        let personal = FakeDataSeeder.AccountID.personalAppStore
+
+        let session = FakeDataSeeder.accounts(clock: clock, appleIdSession: true)
+        XCTAssertEqual(session.first { $0.id == personal }?.authMethod, .appleIdSignIn)
+        XCTAssertEqual(session.filter { $0.authMethod == .appleIdSignIn }.count, 1, "Only the personal account")
+        XCTAssertEqual(FakeDataSeeder.accounts(clock: clock).first { $0.id == personal }?.authMethod, .keyFile)
+        XCTAssertNotEqual(FakeDataSeeder.seedMarker(includesGooglePlay: true, appleIdSession: true),
+                          FakeDataSeeder.seedMarker(includesGooglePlay: true), "Toggling the switch re-seeds")
+
+        let keys = MockKeyStorable()
+        FakeDataSeeder.writeCredentials(into: keys, appleIdSession: true)
+        let credentials: AppleCredentials? = keys.object(forKey: "credentials.\(personal)")
+        XCTAssertEqual(credentials?.webSession?.appleId, FakeAppStoreConnectCatalog.personalIssuerId,
+                       "The fake core resolves the personal team by this ID")
+    }
 }
