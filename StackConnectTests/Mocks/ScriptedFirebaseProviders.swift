@@ -23,18 +23,26 @@ final class ScriptedFirebaseExecutor: RequestExecutor, @unchecked Sendable {
 
     var requests: [URLRequest] { lock.withLock { _requests } }
 
+    private var _responseHeaders: [String: String] = [:]
+
+    /// Headers of every response (e.g. a Remote Config `ETag`).
+    var responseHeaders: [String: String] {
+        get { lock.withLock { _responseHeaders } }
+        set { lock.withLock { _responseHeaders = newValue } }
+    }
+
     /// The bearer tokens sent, in order.
     var bearerTokens: [String] {
         requests.compactMap { $0.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "") }
     }
 
     func execute(_ urlRequest: URLRequest, completion: @escaping (Result<Response<Data>, Error>) -> Void) {
-        let handler = lock.withLock {
+        let (handler, headers) = lock.withLock {
             _requests.append(urlRequest)
-            return _handler
+            return (_handler, _responseHeaders)
         }
         let answer = handler(urlRequest)
-        completion(.success(Response(requestURL: urlRequest.url, statusCode: answer.status, data: Data(answer.json.utf8))))
+        completion(.success(Response(requestURL: urlRequest.url, statusCode: answer.status, data: Data(answer.json.utf8), headers: headers)))
     }
 
     /// Google's 403 for a token without the needed scope.

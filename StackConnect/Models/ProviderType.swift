@@ -1,32 +1,35 @@
 import SwiftUI
 
+/// The concrete service of an account. Raw values are persisted and must never
+/// change.
+///
+/// Every property forwards to `ServiceRegistry`, the single description of a
+/// service.
 enum ProviderType: String, Codable, CaseIterable, Hashable {
     case apple
     case firebase
     case googlePlay
 
+    /// The service's description in the registry.
+    var descriptor: ServiceDescriptor {
+        ServiceRegistry.descriptor(for: self)
+    }
+
+    /// The kind of account (Stores or Growth). Derived, never stored.
+    var category: AccountCategory {
+        descriptor.category
+    }
+
     var displayName: String {
-        switch self {
-        case .apple:      return String(localized: "App Store Connect")
-        case .firebase:   return String(localized: "Firebase")
-        case .googlePlay: return String(localized: "Google Play")
-        }
+        descriptor.displayName
     }
 
     var iconName: String {
-        switch self {
-        case .apple:      return "apple.logo"
-        case .firebase:   return "flame.fill"
-        case .googlePlay: return "play.fill"
-        }
+        descriptor.iconName
     }
 
     var color: Color {
-        switch self {
-        case .apple:      return .blue
-        case .firebase:   return .orange
-        case .googlePlay: return .green
-        }
+        descriptor.color
     }
 
     // MARK: - Capabilities
@@ -35,20 +38,14 @@ enum ProviderType: String, Codable, CaseIterable, Hashable {
     /// `.scexport` file. Drives every export entry point (see
     /// `AccountModel.isExportable`) and `AccountExporter`.
     var supportsExport: Bool {
-        switch self {
-        case .apple, .googlePlay: return true
-        case .firebase:           return false
-        }
+        descriptor.supportsExport
     }
 
     /// Whether the provider's account list offers importing a `.scexport` file.
     /// Settings › Accounts keeps accepting any provider's file, so `.scexport`
     /// files already in circulation stay importable.
     var supportsImport: Bool {
-        switch self {
-        case .apple, .googlePlay: return true
-        case .firebase:           return false
-        }
+        descriptor.supportsImport
     }
 
     /// Whether accounts carry an `AccountRole` (picker in Add Account and
@@ -56,9 +53,6 @@ enum ProviderType: String, Codable, CaseIterable, Hashable {
     /// Connect concept, so Google Play accounts always keep `.unspecified`.
     /// Firebase keeps the picker it always had.
     var supportsAccountRole: Bool {
-        switch self {
-        case .apple, .firebase: return true
-        case .googlePlay:       return false
-        }
+        descriptor.supportsAccountRole
     }
 }

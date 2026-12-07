@@ -7,7 +7,8 @@ import StackCoreRust
 /// succeed and show up on the next read (on any screen).
 final class FakeAppStoreConnectProvider: FakeCoreProvider, @unchecked Sendable {
 
-    private let team: FakeAppStoreConnectTeam
+    /// Read by `FakeStoresSync` too.
+    let team: FakeAppStoreConnectTeam
 
     init(team: FakeAppStoreConnectTeam) {
         self.team = team

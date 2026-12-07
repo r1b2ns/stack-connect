@@ -32,6 +32,26 @@ enum HomeRoute: Hashable {
     case remoteConfig(project: FirebaseProjectModel, account: AccountModel)
     case analyticsDashboard(project: FirebaseProjectModel, account: AccountModel)
     case messaging(project: FirebaseProjectModel, account: AccountModel)
+    /// Growth screens (flag `accountCategories`): the unified project detail,
+    /// flags, audiences and metrics of a Growth project.
+    case growthProjectDetail(project: GrowthProject, account: AccountModel)
+    case growthFlags(project: GrowthProject, account: AccountModel)
+    case growthAudiences(project: GrowthProject, account: AccountModel)
+    case growthMetrics(project: GrowthProject, account: AccountModel)
+    /// Stores screens (flag `accountCategories`): the unified app detail and
+    /// its sections, for App Store Connect and Google Play alike.
+    case storeAppDetail(app: StoreApp, account: AccountModel)
+    case storeReleases(app: StoreApp, account: AccountModel)
+    case storeReleaseDetail(release: StoreRelease, app: StoreApp, account: AccountModel)
+    case storeBuilds(app: StoreApp, account: AccountModel)
+    case storeTesterGroups(app: StoreApp, account: AccountModel)
+    case storeListings(app: StoreApp, account: AccountModel)
+    case storeListingDetail(listing: StoreListing, app: StoreApp, account: AccountModel)
+    /// The account's team; `app` narrows it to the members who reach it.
+    case teamMembers(account: AccountModel, app: StoreApp?)
+    case teamMemberDetail(member: TeamMember, account: AccountModel)
+    /// The store's own users screen (invite, edit, Google Play developer ID).
+    case storeUsers(AccountModel)
     case googlePlayAppList(AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
@@ -241,6 +261,29 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToMessaging(project: FirebaseProjectModel, account: AccountModel) {
         push(HomeRoute.messaging(project: project, account: account))
+    }
+
+    func navigateToGrowthProjectDetail(project: GrowthProject, account: AccountModel) {
+        push(HomeRoute.growthProjectDetail(project: project, account: account))
+    }
+
+    /// The Growth project detail's menu: each section opens its own screen.
+    /// Apps and Messaging stay the Firebase modules (Firebase-only screens).
+    func navigateToGrowthSection(_ section: GrowthMenuSection, project: GrowthProject, account: AccountModel) {
+        switch section {
+        case .apps:
+            guard let firebase = FirebaseProjectModel(growth: project) else { return }
+            push(HomeRoute.firebaseAppList(project: firebase, account: account))
+        case .flags:
+            push(HomeRoute.growthFlags(project: project, account: account))
+        case .audiences:
+            push(HomeRoute.growthAudiences(project: project, account: account))
+        case .metrics:
+            push(HomeRoute.growthMetrics(project: project, account: account))
+        case .messaging:
+            guard let firebase = FirebaseProjectModel(growth: project) else { return }
+            push(HomeRoute.messaging(project: firebase, account: account))
+        }
     }
 
     func navigateToGooglePlayAppList(_ account: AccountModel) {

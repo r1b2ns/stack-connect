@@ -2210,6 +2210,47 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         AnalyticsReportSegmentModel(id: core.id, url: core.url, checksum: core.checksum, sizeInBytes: core.sizeInBytes.map(Int.init))
     }
 
+    // MARK: - Stores category (flag `accountCategories`)
+
+    /// Runs the core's Stores sync with a provider connected with the app's
+    /// `accountId` (`StoresCoreConnecting`): the core stamps it into every
+    /// record. Same credentials as `rustCoreProvider()`: the API key through
+    /// `rustCredentialStore` (which ignores the id), or the Apple ID's shared
+    /// session through `StoresSessionStore`.
+    func runStoresSync(
+        accountId: String,
+        store: BlobStore,
+        _ body: @Sendable (StackCoreRust.SyncService) async throws -> Void
+    ) async throws {
+        let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+        let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
+        let provider: StackCoreRust.Provider
+        do {
+            switch credentials.source {
+            case .apiKey:
+                provider = try coreProviders.connect(
+                    kind: .appStoreConnect,
+                    accountId: accountId,
+                    store: rustCredentialStore,
+                    debugLogger: debugLogger,
+                    auditSink: auditSink
+                )
+            case .webSession(let session):
+                provider = try coreProviders.connectWithAppleSession(
+                    accountId: accountId,
+                    teamId: session.teamId,
+                    sessionStore: StoresSessionStore(appleId: session.appleId, base: sessionStore),
+                    debugLogger: debugLogger,
+                    auditSink: auditSink
+                )
+            }
+        } catch let error as StackError {
+            throw translate(error)
+        }
+        let syncService = coreProviders.makeSyncService(provider: provider, store: store, accountId: accountId)
+        try await callRustCore { try await body(syncService) }
+    }
+
     // MARK: - Rust core
 
     /// Lazily builds and caches the Rust core `Provider` for App Store Connect,

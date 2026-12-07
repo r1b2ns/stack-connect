@@ -1,0 +1,245 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct GrowthProjectListViewFactory {
+    static func build(account: AccountModel) -> some View {
+        GrowthProjectListEntry(account: account)
+    }
+}
+
+// MARK: - Entry
+
+private struct GrowthProjectListEntry: View {
+    let account: AccountModel
+
+    @StateObject private var viewModel: GrowthProjectListViewModel
+    @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
+
+    init(account: AccountModel) {
+        self.account = account
+        _viewModel = StateObject(wrappedValue: GrowthProjectListViewModel(account: account))
+    }
+
+    var body: some View {
+        GrowthProjectListView(viewModel: viewModel)
+            .environmentObject(reconnectCoordinator)
+            .accountReconnectWizard(reconnectCoordinator) { await viewModel.reconnectDidFinish() }
+    }
+}
+
+// MARK: - View
+
+struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var reconnectCoordinator: AccountReconnectCoordinator
+    @EnvironmentObject private var homeCoordinator: HomeCoordinator
+
+    var body: some View {
+        buildContent()
+            .searchable(
+                text: $viewModel.uiState.searchQuery,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: String(localized: "Search by name or project ID")
+            )
+            .stackSearchFieldBehavior()
+            .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.visibleProjects.count, on: .growthProjectList)
+            .toolbar { buildToolbar() }
+            .googleAccessPrompt(viewModel.uiState.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
+            .navigationTitle(viewModel.uiState.account.name)
+            .trackScreen(.growthProjectList)
+            .task { await viewModel.load() }
+            .refreshable { await viewModel.refresh() }
+            .toast(isPresented: $viewModel.uiState.showSyncToast, message: String(localized: "Syncing..."))
+            .toast(message: $viewModel.uiState.toastMessage)
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private func buildContent() -> some View {
+        if viewModel.uiState.isLoading && viewModel.uiState.projects.isEmpty {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if viewModel.uiState.visibleProjects.isEmpty {
+            buildEmptyState()
+                .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
+        } else {
+            buildList()
+        }
+    }
+
+    private var reconnectAction: StackAccountStatusAction? {
+        let account = viewModel.uiState.account
+        return StackAccountStatusAction(reconnect: viewModel.uiState.reconnectMethod, on: .growthProjectList) {
+            reconnectCoordinator.presentReconnect(account)
+        }
+    }
+
+    @ViewBuilder
+    private func buildEmptyState() -> some View {
+        if !viewModel.uiState.searchQuery.isEmpty {
+            ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+        } else if let error = viewModel.uiState.error {
+            ContentUnavailableView {
+                Label(String(localized: "Error"), systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .growthProjectList) {
+                    Task { await viewModel.load() }
+                }
+            }
+        } else {
+            ContentUnavailableView {
+                Label(String(localized: "No Projects"), systemImage: viewModel.uiState.account.providerType.iconName)
+            } description: {
+                Text(String(localized: "No projects found for this account.", comment: "Growth project list: the account reaches no project."))
+            }
+        }
+    }
+
+    private func buildList() -> some View {
+        List {
+            StackAccountStatusSection(status: viewModel.uiState.accountStatus, action: reconnectAction)
+
+            ForEach(viewModel.uiState.visibleProjects) { project in
+                StackTrackedButton(.project, on: .growthProjectList) {
+                    homeCoordinator.navigateToGrowthProjectDetail(project: project, account: viewModel.uiState.account)
+                } label: {
+                    buildProjectRow(project)
+                }
+                .foregroundStyle(.primary)
+                .swipeActions(edge: .leading) {
+                    buildFavoriteButton(project)
+                }
+                .swipeActions(edge: .trailing) {
+                    buildArchiveButton(project)
+                }
+                .contextMenu {
+                    buildFavoriteButton(project)
+                    buildArchiveButton(project)
+                }
+            }
+        }
+    }
+
+    // MARK: - Row
+
+    private func buildProjectRow(_ project: GrowthProject) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: project.descriptor.iconName)
+                .font(.body)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(project.descriptor.color)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(project.name)
+                        .font(.body)
+                        .fontWeight(.medium)
+                    if viewModel.uiState.isFavorite(project) {
+                        Image(systemName: "star.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                            .accessibilityLabel(String(localized: "Favorite"))
+                    }
+                }
+
+                Text(project.origin.externalId)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if let location = project.firebaseLocation {
+                    HStack(spacing: 4) {
+                        Image(systemName: "mappin.circle.fill")
+                            .font(.caption2)
+                        Text(location)
+                            .font(.caption2)
+                    }
+                    .foregroundStyle(.tertiary)
+                }
+            }
+
+            Spacer()
+
+            if viewModel.uiState.isArchived(project) {
+                Image(systemName: "archivebox")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(String(localized: "Archived"))
+            }
+            buildStateBadge(project.firebaseState)
+
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    @ViewBuilder
+    private func buildStateBadge(_ state: String?) -> some View {
+        if let state {
+            let (text, color): (String, Color) = {
+                switch state {
+                case "ACTIVE":  return (String(localized: "Active"), .green)
+                case "DELETED": return (String(localized: "Deleted"), .red)
+                default:        return ("–", .gray)
+                }
+            }()
+            Text(text)
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(color)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(color.opacity(0.12))
+                .clipShape(Capsule())
+        }
+    }
+
+    // MARK: - Actions
+
+    private func buildFavoriteButton(_ project: GrowthProject) -> some View {
+        let isFavorite = viewModel.uiState.isFavorite(project)
+        return StackTrackedButton(.favorite, on: .growthProjectList) {
+            Task { await viewModel.toggleFavorite(project) }
+        } label: {
+            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
+                  systemImage: isFavorite ? "star.slash" : "star")
+        }
+        .tint(.yellow)
+    }
+
+    private func buildArchiveButton(_ project: GrowthProject) -> some View {
+        let isArchived = viewModel.uiState.isArchived(project)
+        return StackTrackedButton(isArchived ? .unarchive : .archive, on: .growthProjectList) {
+            Task { await viewModel.toggleArchive(project) }
+        } label: {
+            Label(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
+                  systemImage: isArchived ? "tray.and.arrow.up" : "archivebox")
+        }
+        .tint(.gray)
+    }
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        if viewModel.uiState.archivedCount > 0 {
+            ToolbarItem(placement: .primaryAction) {
+                let showsArchived = viewModel.uiState.showsArchived
+                StackTrackedButton(showsArchived ? .hideArchived : .showArchived, on: .growthProjectList) {
+                    viewModel.uiState.showsArchived.toggle()
+                } label: {
+                    Image(systemName: showsArchived ? "archivebox.fill" : "archivebox")
+                }
+                .accessibilityLabel(showsArchived
+                                    ? String(localized: "Hide Archived", comment: "Growth project list toolbar: hides the archived projects.")
+                                    : String(localized: "Show Archived", comment: "Growth project list toolbar: lists the archived projects too."))
+            }
+        }
+    }
+}

@@ -41,6 +41,25 @@ final class SwiftDataBlobStore: BlobStore, @unchecked Sendable {
     // MARK: - BlobStore
 
     func save(typeName: String, id: String, json: String) {
+        // Normalized category records (`stores.*`, `growth.*`) go to their
+        // single writer, which checks the type, the schema version and decodes.
+        if NormalizedRecordTypes.type(forStorageKey: typeName) != nil {
+            runBlocking { [storage] in
+                do {
+                    // The account's per-app scope: an excluded app (or a
+                    // per-app record of one) never reaches storage, and a row
+                    // stored before the scope tightened is dropped.
+                    guard await StoresBlobGate.admits(typeName: typeName, json: json, storage: storage) else {
+                        try await storage.deleteRecords(typeName: typeName, ids: [id])
+                        return
+                    }
+                    try await NormalizedStore(storage: storage).ingestBlob(typeName: typeName, json: json)
+                } catch {
+                    Log.print.error("SwiftDataBlobStore.save: persistence failed for '\(typeName, privacy: .public)' id '\(id, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            return
+        }
         guard let coreType = CoreType(typeName: typeName) else {
             Log.print.error("SwiftDataBlobStore.save: unknown typeName '\(typeName, privacy: .public)' — ignoring.")
             return
@@ -95,6 +114,17 @@ final class SwiftDataBlobStore: BlobStore, @unchecked Sendable {
     }
 
     func fetch(typeName: String, id: String) -> String? {
+        if NormalizedRecordTypes.type(forStorageKey: typeName) != nil {
+            return runBlockingReturning { [storage] in
+                do {
+                    guard let row = try await storage.fetchRecord(typeName: typeName, id: id) else { return nil }
+                    return String(data: row.payload, encoding: .utf8)
+                } catch {
+                    Log.print.error("SwiftDataBlobStore.fetch: persistence failed for '\(typeName, privacy: .public)' id '\(id, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                    return nil
+                }
+            }
+        }
         guard let coreType = CoreType(typeName: typeName) else {
             Log.print.error("SwiftDataBlobStore.fetch: unknown typeName '\(typeName, privacy: .public)' — returning nil.")
             return nil
@@ -119,6 +149,24 @@ final class SwiftDataBlobStore: BlobStore, @unchecked Sendable {
     }
 
     func fetchAll(typeName: String) -> [String] {
+        if NormalizedRecordTypes.type(forStorageKey: typeName) != nil {
+            // Every account's rows: the core prunes by the `origin.accountId`
+            // in each blob (see `stores-records-contract.md`, Pruning).
+            return runBlockingReturning { [storage] in
+                do {
+                    let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
+                    var blobs: [String] = []
+                    for account in accounts {
+                        let rows = try await storage.fetchRecords(typeName: typeName, accountId: account.id)
+                        blobs += rows.compactMap { String(data: $0.payload, encoding: .utf8) }
+                    }
+                    return blobs
+                } catch {
+                    Log.print.error("SwiftDataBlobStore.fetchAll: persistence failed for '\(typeName, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                    return []
+                }
+            }
+        }
         guard let coreType = CoreType(typeName: typeName) else {
             Log.print.error("SwiftDataBlobStore.fetchAll: unknown typeName '\(typeName, privacy: .public)' — returning [].")
             return []
@@ -140,6 +188,16 @@ final class SwiftDataBlobStore: BlobStore, @unchecked Sendable {
     }
 
     func delete(typeName: String, id: String) {
+        if NormalizedRecordTypes.type(forStorageKey: typeName) != nil {
+            runBlocking { [storage] in
+                do {
+                    try await storage.deleteRecords(typeName: typeName, ids: [id])
+                } catch {
+                    Log.print.error("SwiftDataBlobStore.delete: persistence failed for '\(typeName, privacy: .public)' id '\(id, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            return
+        }
         guard let coreType = CoreType(typeName: typeName) else {
             Log.print.error("SwiftDataBlobStore.delete: unknown typeName '\(typeName, privacy: .public)' — ignoring.")
             return

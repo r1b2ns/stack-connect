@@ -54,21 +54,49 @@ struct HomeRouteView: View {
         case .accountsList:
             AccountsListViewFactory.build()
         case .appList(let account):
-            AppListViewFactory.build(account: account)
+            StoresScreens.buildAppList(account: account)
         case .firebaseProjectList(let account):
-            FirebaseProjectListViewFactory.build(account: account)
+            GrowthScreens.buildProjectList(account: account)
         case .firebaseProjectDetail(let project, let account):
             FirebaseProjectDetailViewFactory.build(project: project, account: account)
         case .firebaseAppList(let project, let account):
             FirebaseAppListViewFactory.build(account: account, project: project)
         case .remoteConfig(let project, let account):
-            RemoteConfigViewFactory.build(project: project, account: account)
+            GrowthScreens.buildRemoteConfig(project: project, account: account)
         case .analyticsDashboard(let project, let account):
             AnalyticsDashboardViewFactory.build(project: project, account: account)
         case .messaging(let project, let account):
             MessagingViewFactory.build(project: project, account: account)
+        case .growthProjectDetail(let project, let account):
+            GrowthProjectDetailViewFactory.build(project: project, account: account)
+        case .growthFlags(let project, let account):
+            GrowthFlagsViewFactory.build(project: project, account: account)
+        case .growthAudiences(let project, let account):
+            GrowthAudiencesViewFactory.build(project: project, account: account)
+        case .growthMetrics(let project, let account):
+            GrowthMetricsViewFactory.build(project: project, account: account)
         case .googlePlayAppList(let account):
-            GooglePlayAppListViewFactory.build(account: account)
+            StoresScreens.buildAppList(account: account)
+        case .storeAppDetail(let app, let account):
+            StoreAppDetailViewFactory.build(app: app, account: account)
+        case .storeReleases(let app, let account):
+            StoreReleasesViewFactory.build(app: app, account: account)
+        case .storeReleaseDetail(let release, let app, let account):
+            StoreReleaseDetailViewFactory.build(release: release, app: app, account: account)
+        case .storeBuilds(let app, let account):
+            StoreBuildsViewFactory.build(app: app, account: account)
+        case .storeTesterGroups(let app, let account):
+            StoreTesterGroupsViewFactory.build(app: app, account: account)
+        case .storeListings(let app, let account):
+            StoreListingsViewFactory.build(app: app, account: account)
+        case .storeListingDetail(let listing, let app, let account):
+            StoreListingDetailViewFactory.build(listing: listing, app: app, account: account)
+        case .teamMembers(let account, let app):
+            TeamMembersViewFactory.build(account: account, app: app)
+        case .teamMemberDetail(let member, let account):
+            TeamMemberDetailViewFactory.build(member: member, account: account)
+        case .storeUsers(let account):
+            StoreUsersViewFactory.build(account: account)
         case .googlePlayAppDetail(let app, let account):
             GooglePlayAppDetailViewFactory.build(app: app, account: account)
         case .googlePlayStoreListings(let app, let account):

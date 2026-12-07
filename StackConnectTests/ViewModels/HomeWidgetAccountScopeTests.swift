@@ -257,4 +257,28 @@ private struct AccountFetchFailingStorage: PersistentStorable {
     func deleteAll<T: Codable>(_ type: T.Type) async throws {
         try await base.deleteAll(type)
     }
+
+    func saveRecords(_ records: [PersistedRecord], typeName: String) async throws {
+        try await base.saveRecords(records, typeName: typeName)
+    }
+
+    func fetchRecords(typeName: String, accountId: String) async throws -> [PersistedRecord] {
+        try await base.fetchRecords(typeName: typeName, accountId: accountId)
+    }
+
+    func fetchRecord(typeName: String, id: String) async throws -> PersistedRecord? {
+        try await base.fetchRecord(typeName: typeName, id: id)
+    }
+
+    func deleteRecords(typeName: String, accountId: String, exceptIds: Set<String>) async throws {
+        try await base.deleteRecords(typeName: typeName, accountId: accountId, exceptIds: exceptIds)
+    }
+
+    func deleteRecords(typeName: String, ids: Set<String>) async throws {
+        try await base.deleteRecords(typeName: typeName, ids: ids)
+    }
+
+    func deleteAllRecords(accountId: String) async throws {
+        try await base.deleteAllRecords(accountId: accountId)
+    }
 }

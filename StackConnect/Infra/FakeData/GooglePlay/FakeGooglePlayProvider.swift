@@ -12,7 +12,8 @@ import StackCoreRust
 /// with a null handle and crashes), and seed its data in `FakeGooglePlayCatalog`.
 final class FakeGooglePlayProvider: FakeCoreProvider, @unchecked Sendable {
 
-    private let developer: FakeGooglePlayDeveloper
+    /// Read by `FakeStoresSync` too.
+    let developer: FakeGooglePlayDeveloper
 
     init(developer: FakeGooglePlayDeveloper) {
         self.developer = developer
