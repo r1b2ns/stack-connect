@@ -43,7 +43,6 @@ final class GooglePlayAppListReleaseStatusTests: XCTestCase {
             keychain: keychain,
             storage: storage,
             connectionFactory: connection.appListFactory,
-            accessCheckerFactory: { _ in MockGooglePlayAppAccessChecker() },
             connectivity: MockConnectivityProviding(online: online)
         )
     }

@@ -9,7 +9,6 @@ protocol GooglePlayAppListViewModelProtocol: ObservableObject {
     var uiState: GooglePlayAppListUiState { get set }
     func load() async
     func refresh() async
-    func addApp(packageName: String) async
     func removeApp(_ app: GooglePlayAppItem) async
     func toggleArchive(app: GooglePlayAppItem) async
     func toggleFavorite(app: GooglePlayAppItem) async
@@ -31,9 +30,6 @@ struct GooglePlayAppListUiState {
     /// Last load/sync failure, already user-facing. Shown full screen when there is
     /// nothing cached, or as an inline banner above the cached list.
     var error: String?
-    var showAddApp = false
-    var isAdding = false
-    var addError: String?
     var toastMessage: ToastMessage?
     /// Search field text: matches the app name or package name.
     var searchQuery = ""
@@ -87,11 +83,6 @@ struct GooglePlayAppListUiState {
 
     var regularApps: [GooglePlayAppItem] {
         filteredApps.filter { !$0.isFavorite }
-    }
-
-    /// Manual "add app by package name" is allowed by the account's rules.
-    var canAddApps: Bool {
-        account.canAdd(.apps)
     }
 
     /// Removing a manually added app is allowed by the account's rules.
@@ -156,9 +147,6 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
     /// public icon lookup). Injected so tests never touch the network or the core.
     typealias ConnectionFactory = (GooglePlayCredentials) -> any GooglePlayAppListConnecting
 
-    /// Builds the manual-add access check (Rust core `fetchAppDetails`). Injected for tests.
-    typealias AccessCheckerFactory = (GooglePlayCredentials) -> any GooglePlayAppAccessChecking
-
     /// Icon lookups in flight at once. Each one downloads a public store page,
     /// so a large account fills its icons in a few rounds instead of firing a
     /// request per app at once.
@@ -176,13 +164,12 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
     private let keychain: KeyStorable
     private let storage: PersistentStorable
     private let connectionFactory: ConnectionFactory
-    private let accessCheckerFactory: AccessCheckerFactory
     private let connectivity: ConnectivityProviding
     /// Clock of the release-summary intervals and quota cooldown. Injected for tests.
     private let now: @Sendable () -> Date
 
     /// Package names whose icon is being looked up, so overlapping passes (a pull
-    /// to refresh during the first load, a manual add) never ask twice.
+    /// to refresh during the first load) never ask twice.
     private var iconFetchesInFlight = Set<String>()
 
     /// Package names whose release summaries are being fetched (same guard as
@@ -202,9 +189,6 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         storage: PersistentStorable? = nil,
         connectionFactory: @escaping ConnectionFactory = { GooglePlayAccountConnection(credentials: $0) },
-        accessCheckerFactory: @escaping AccessCheckerFactory = {
-            GooglePlayCoreAccessChecker(appDetails: GooglePlayAccountConnection(credentials: $0))
-        },
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         firstAppsLoaded: FirstAppsLoadedTracker = .shared,
@@ -217,7 +201,6 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         self.keychain = keychain
         self.storage = storage ?? SwiftDataStorable.shared
         self.connectionFactory = connectionFactory
-        self.accessCheckerFactory = accessCheckerFactory
         self.connectivity = connectivity
         self.analytics = analytics
         self.firstAppsLoaded = firstAppsLoaded
@@ -354,69 +337,6 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         // Last, so the activation milestone never holds back the list or icons.
         if let syncedAppCount {
             await firstAppsLoaded.recordAppsLoaded(count: syncedAppCount, provider: .googlePlay, on: .googlePlayAppList)
-        }
-    }
-
-    // MARK: - Add App Manually
-
-    /// Gated by the account's `apps` rules (`canAdd`) and limited to its per-app
-    /// scope. The View hides the entry points too; these guards are the source
-    /// of truth.
-    func addApp(packageName: String) async {
-        analytics.track(.buttonTap(.add, on: .addGooglePlayApp))
-        let trimmed = packageName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        guard uiState.canAddApps else {
-            uiState.addError = String(localized: "This account doesn't have permission to add apps.")
-            return
-        }
-        guard uiState.account.allowsApp(bundleId: trimmed) else {
-            uiState.addError = String(localized: "This app isn't included in the apps shared with this account.")
-            return
-        }
-        guard !uiState.apps.contains(where: { $0.packageName == trimmed }) else {
-            uiState.addError = String(localized: "This app is already in the list.")
-            return
-        }
-
-        guard let credentials = storedCredentials() else {
-            uiState.addError = String(localized: "No credentials found.")
-            analytics.track(.action(.addGooglePlayApp, on: .addGooglePlayApp, result: .failure))
-            return
-        }
-
-        uiState.isAdding = true
-        uiState.addError = nil
-        var added = false
-
-        do {
-            try await accessCheckerFactory(credentials).verifyAccess(packageName: trimmed)
-
-            let item = GooglePlayAppItem(
-                id: trimmed,
-                packageName: trimmed,
-                title: nil,
-                isManuallyAdded: true
-            )
-            uiState.apps = Self.sorted(uiState.apps + [item])
-            await saveToStorage()
-
-            uiState.showAddApp = false
-            uiState.toastMessage = ToastMessage(String(localized: "App added"), icon: "checkmark.circle.fill")
-            Log.print.info("[GooglePlayAppList] Manually added: \(trimmed)")
-            added = true
-            analytics.track(.action(.addGooglePlayApp, on: .addGooglePlayApp, result: .success))
-        } catch {
-            analytics.track(.action(.addGooglePlayApp, on: .addGooglePlayApp, result: .failure))
-            uiState.addError = GooglePlayErrorTranslator.friendlyMessage(for: error, authMethod: uiState.account.authMethod, accountEmail: uiState.googleAccountEmail)
-            Log.print.error("[GooglePlayAppList] Add failed: \(error.localizedDescription)")
-        }
-
-        uiState.isAdding = false
-
-        // Best effort, once the sheet is closed: the new app's store icon.
-        if added {
-            await fetchMissingIcons(only: [trimmed], using: connectionFactory(credentials))
         }
     }
 

@@ -56,36 +56,4 @@ final class GooglePlayCoreAccessCheckerTests: XCTestCase {
             )
         }
     }
-
-    /// End to end through the app list: the default checker is the core one, so a
-    /// 404 from `fetchAppDetails` lands in the add sheet as "package not found".
-    @MainActor
-    func testAppListManualAddShowsNotFoundFromTheCoreCheck() async {
-        let account = AccountModel(name: "Play Team", providerType: .googlePlay)
-        let keychain = MockKeyStorable()
-        keychain.setObject(
-            GooglePlayCredentials(serviceAccountJSON: GooglePlayTestFixtures.serviceAccountJSON()),
-            forKey: "credentials.\(account.id)"
-        )
-        let connection = MockGooglePlayAccountConnection()
-        connection.fetchAppDetailsHandler = { _ in throw StackError.Http(status: 404, message: "not found") }
-        let sut = GooglePlayAppListViewModel(
-            account: account,
-            keychain: keychain,
-            storage: MockPersistentStorable(),
-            connectionFactory: connection.appListFactory,
-            accessCheckerFactory: { GooglePlayCoreAccessChecker(appDetails: connection.appDetailsFactory($0)) },
-            connectivity: MockConnectivityProviding(online: true)
-        )
-
-        await sut.addApp(packageName: "com.nope")
-
-        XCTAssertEqual(
-            sut.uiState.addError,
-            String(localized: "Google Play found no app with this package name. Check it in Play Console and try again.")
-        )
-        XCTAssertTrue(sut.uiState.apps.isEmpty)
-        XCTAssertEqual(connection.appDetailsRequests, ["com.nope"])
-        XCTAssertTrue(connection.iconRequests.isEmpty, "No icon lookup for an app that wasn't added")
-    }
 }

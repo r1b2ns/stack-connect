@@ -49,7 +49,6 @@ final class GooglePlayAppListQuotaTests: XCTestCase {
             keychain: keychain,
             storage: storage,
             connectionFactory: connection.appListFactory,
-            accessCheckerFactory: { _ in MockGooglePlayAppAccessChecker() },
             connectivity: MockConnectivityProviding(online: true),
             now: { clock.value }
         )

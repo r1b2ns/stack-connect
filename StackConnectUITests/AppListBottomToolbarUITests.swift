@@ -3,8 +3,9 @@ import XCTest
 /// Regression: the App Store app list, the Google Play app list and App
 /// Detail used a bottom toolbar (`.bottomBar`) inside the Apps tab, and on
 /// iOS 26 its Liquid Glass buttons were drawn over the tab bar. Their actions
-/// now live in the navigation bar ("+", favorite, the actions menu) or in
-/// the list ("Archived Apps ›" as the last row). These screens are pushed, so
+/// now live in the navigation bar (the gear, favorite, the actions menu) or in
+/// the list ("Archived Apps ›" as the last row); the Google Play list has no
+/// "+" in the navigation bar (apps are added from its empty/error states). These screens are pushed, so
 /// the tab bar is hidden on them (`StackPushedScreen.swift`); no button may
 /// sit in the bottom strip where it was. Runs on fake data with the Google
 /// Play account seeded.
@@ -33,25 +34,46 @@ final class AppListBottomToolbarUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
     }
 
-    func testGooglePlayAppListShowsAddInTheNavigationBarAndArchivedAppsAsTheLastRow() {
+    func testGooglePlayAppListHasNoAddInTheNavigationBarAndArchivedAppsAsTheLastRow() {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
 
-        let add = app.navigationBars.buttons["googlePlayAppList.addApp"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 15), "\"Add App\" is a + in the navigation bar")
-        XCTAssertTrue(add.isHittable)
-        XCTAssertEqual(add.label, "Add App")
-        XCTAssertTrue(app.navigationBars.buttons["Manage Account"].exists, "Next to the gear")
+        let gear = app.navigationBars.buttons["Manage Account"].firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 15), "The gear is in the navigation bar")
+        XCTAssertTrue(gear.isHittable)
+        XCTAssertFalse(app.navigationBars.buttons["googlePlayAppList.addApp"].exists,
+                       "\"Add App\" is no longer a + in the navigation bar")
 
         app.assertNoBottomToolbar()
         let archived = app.revealArchivedAppsRow()
         archived.tap()
         XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
+    }
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(add.waitForExistence(timeout: 10))
-        add.tap()
-        XCTAssertTrue(app.navigationBars.buttons["Cancel"].waitForExistence(timeout: 10), "+ opens the Add App sheet")
+    /// Regression: the empty state no longer offers "Add App" (apps are
+    /// added from the error state's "Add Manually" only); "Archived Apps"
+    /// stays. Reached by archiving every fake Play app.
+    func testGooglePlayAppListEmptyStateHasNoAddButton() {
+        app = .launchedOnFakeDataWithGooglePlay()
+        app.openAccount("Northwind Labs, Service Account Key")
+        XCTAssertTrue(app.navigationBars.buttons["Manage Account"].firstMatch.waitForExistence(timeout: 15))
+
+        for name in ["Trailhead", "Ledger Pocket", "Mosaic Notes", "Harbor Transit"] {
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(name)\" row")
+            row.swipeLeft()
+            let archive = app.buttons["Archive"].firstMatch
+            XCTAssertTrue(archive.waitForExistence(timeout: 10), "Archive swipe action for \"\(name)\"")
+            archive.tap()
+            XCTAssertTrue(row.waitForNonExistence(timeout: 10), "\"\(name)\" is archived")
+        }
+
+        XCTAssertTrue(app.staticTexts["No Apps"].waitForExistence(timeout: 10), "The empty state")
+        XCTAssertTrue(app.staticTexts["No apps found for this account."].exists)
+        XCTAssertFalse(app.buttons["Add App"].exists, "No \"Add App\" in the empty state")
+        XCTAssertFalse(app.navigationBars.buttons["googlePlayAppList.addApp"].exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Archived Apps")).firstMatch.exists,
+                      "\"Archived Apps\" stays in the empty state")
     }
 
     func testAppDetailShowsFavoriteAndArchiveInTheNavigationBar() {

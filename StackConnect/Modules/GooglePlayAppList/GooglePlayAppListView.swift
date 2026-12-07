@@ -13,8 +13,10 @@ struct GooglePlayAppListViewFactory {
 // MARK: - Entry
 
 /// Owns both tabs of a Google Play account (plan U9, prototype 1 / 16): the
-/// "Apps | Users" switch, the account title and the trailing toolbar button,
-/// like the App Store `AppListEntry`. Users shows only with `canView(.users)`.
+/// "Apps | Users" switch, the account title and the trailing toolbar button
+/// (the gear on Apps, invite on Users), like the App Store `AppListEntry`.
+/// Users shows only with `canView(.users)`. This legacy list offers no way to
+/// add an app by package name (the unified `StoreAppList` keeps that flow).
 private struct GooglePlayAppListEntry: View {
     let account: AccountModel
 
@@ -65,20 +67,6 @@ private struct GooglePlayAppListEntry: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 220)
-            }
-        }
-
-        // Apps: "Add by package name" in the navigation bar, next to the
-        // gear (no bottom toolbar: it would sit over the tab bar on iOS 26).
-        if selectedTab == .apps && viewModel.uiState.canAddApps {
-            ToolbarItem(placement: .topBarTrailing) {
-                StackTrackedButton(.add, on: .googlePlayAppList) {
-                    viewModel.uiState.showAddApp = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(String(localized: "Add App"))
-                .accessibilityIdentifier("googlePlayAppList.addApp")
             }
         }
 
@@ -136,20 +124,6 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.filteredApps.count, on: .googlePlayAppList)
             .task { await viewModel.load() }
             .refreshable { await viewModel.refresh() }
-            .sheet(isPresented: $viewModel.uiState.showAddApp) {
-                AddGooglePlayAppSheet(
-                    isAdding: viewModel.uiState.isAdding,
-                    error: viewModel.uiState.addError,
-                    footer: viewModel.uiState.addAppFooter,
-                    onAdd: { packageName in
-                        Task { await viewModel.addApp(packageName: packageName) }
-                    },
-                    onCancel: {
-                        viewModel.uiState.showAddApp = false
-                        viewModel.uiState.addError = nil
-                    }
-                )
-            }
             .toast(
                 isPresented: $viewModel.uiState.showSyncToast,
                 message: String(localized: "Syncing apps...")
@@ -170,13 +144,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 reportContext: errorReportContext,
                 // The Retry tap is tracked by `StackErrorContentView`.
                 onRetry: { Task { await viewModel.load() } }
-            ) {
-                if viewModel.uiState.canAddApps {
-                    StackTrackedButton(String(localized: "Add Manually"), button: .add, on: .googlePlayAppList) {
-                        viewModel.uiState.showAddApp = true
-                    }
-                }
-            }
+            )
             .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.visibleApps.isEmpty {
             // No apps, or every app archived (still reachable from the
@@ -205,28 +173,15 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
         }
     }
 
-    @ViewBuilder
+    /// No add button: this list doesn't add apps. "Archived Apps" stays so
+    /// archived apps are reachable.
     private func buildEmptyState() -> some View {
-        if viewModel.uiState.canAddApps {
-            ContentUnavailableView {
-                Label(String(localized: "No Apps"), systemImage: "ipod.and.applewatch")
-            } description: {
-                Text("No apps found for this account. You can add apps manually by package name.")
-            } actions: {
-                StackTrackedButton(String(localized: "Add App"), button: .add, on: .googlePlayAppList) {
-                    viewModel.uiState.showAddApp = true
-                }
-                .buttonStyle(.borderedProminent)
-                buildArchivedAppsButton()
-            }
-        } else {
-            ContentUnavailableView {
-                Label(String(localized: "No Apps"), systemImage: "ipod.and.applewatch")
-            } description: {
-                Text("No apps found for this account.")
-            } actions: {
-                buildArchivedAppsButton()
-            }
+        ContentUnavailableView {
+            Label(String(localized: "No Apps"), systemImage: "ipod.and.applewatch")
+        } description: {
+            Text("No apps found for this account.")
+        } actions: {
+            buildArchivedAppsButton()
         }
     }
 

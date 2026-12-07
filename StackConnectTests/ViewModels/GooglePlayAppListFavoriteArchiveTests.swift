@@ -49,7 +49,6 @@ final class GooglePlayAppListFavoriteArchiveTests: XCTestCase {
             keychain: keychain,
             storage: storage,
             connectionFactory: connection.appListFactory,
-            accessCheckerFactory: { _ in MockGooglePlayAppAccessChecker() },
             connectivity: MockConnectivityProviding(online: true),
             analytics: analytics,
             firstAppsLoaded: FirstAppsLoadedTracker(

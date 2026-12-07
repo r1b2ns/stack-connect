@@ -9,7 +9,6 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
     private var storage: MockPersistentStorable!
     private var keychain: MockKeyStorable!
     private var connection: MockGooglePlayAccountConnection!
-    private var accessChecker: MockGooglePlayAppAccessChecker!
     private var analytics: MockAnalyticsTracker!
     private var defaultsSuiteName: String!
 
@@ -20,7 +19,6 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
         storage = MockPersistentStorable()
         keychain = MockKeyStorable()
         connection = MockGooglePlayAccountConnection()
-        accessChecker = MockGooglePlayAppAccessChecker()
         analytics = MockAnalyticsTracker()
         defaultsSuiteName = "GooglePlayAppListViewModelTests.\(UUID().uuidString)"
         keychain.setObject(
@@ -33,7 +31,6 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
         storage = nil
         keychain = nil
         connection = nil
-        accessChecker = nil
         UserDefaults.standard.removePersistentDomain(forName: defaultsSuiteName)
         analytics = nil
         try await super.tearDown()
@@ -46,7 +43,6 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
     ///     account gets the same stored credentials.
     ///   - online: what the injected connectivity probe answers.
     private func makeSUT(account: AccountModel? = nil, online: Bool = true) -> GooglePlayAppListViewModel {
-        let checker = accessChecker!
         let account = account ?? self.account
         let existing: GooglePlayCredentials? = keychain.object(forKey: "credentials.\(account.id)")
         if account.id != self.account.id, existing == nil {
@@ -60,7 +56,6 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
             keychain: keychain,
             storage: storage,
             connectionFactory: connection.appListFactory,
-            accessCheckerFactory: { _ in checker },
             connectivity: MockConnectivityProviding(online: online),
             analytics: analytics,
             firstAppsLoaded: FirstAppsLoadedTracker(
@@ -288,47 +283,7 @@ final class GooglePlayAppListViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.isLoading)
     }
 
-    // MARK: - Manual add / remove
-
-    func testAddAppChecksAccessAndPersistsItAsManual() async throws {
-        let sut = makeSUT()
-        sut.uiState.showAddApp = true
-
-        await sut.addApp(packageName: "  com.example.new ")
-
-        XCTAssertEqual(accessChecker.checkedPackageNames, ["com.example.new"])
-        XCTAssertEqual(sut.uiState.apps, [playItem("com.example.new", manual: true)], "No public icon: placeholder")
-        XCTAssertEqual(connection.iconRequests, ["com.example.new"])
-        XCTAssertFalse(sut.uiState.showAddApp)
-        XCTAssertNil(sut.uiState.addError)
-        XCTAssertNotNil(sut.uiState.toastMessage)
-        let cached = try await cachedApps()
-        XCTAssertEqual(cached, [playItem("com.example.new", manual: true)])
-    }
-
-    func testAddAppAccessFailureShowsTheErrorAndAddsNothing() async throws {
-        accessChecker.error = NSError(domain: "play", code: 403, userInfo: [NSLocalizedDescriptionKey: "No access"])
-        let sut = makeSUT()
-
-        await sut.addApp(packageName: "com.example.denied")
-
-        XCTAssertEqual(sut.uiState.addError, "No access")
-        XCTAssertTrue(sut.uiState.apps.isEmpty)
-        XCTAssertFalse(sut.uiState.isAdding)
-        XCTAssertTrue(connection.iconRequests.isEmpty)
-        let cached = try await cachedApps()
-        XCTAssertNil(cached)
-    }
-
-    func testAddAppAlreadyListedIsRejectedWithoutACheck() async {
-        let sut = makeSUT()
-        sut.uiState.apps = [playItem("com.example.app", manual: false)]
-
-        await sut.addApp(packageName: "com.example.app")
-
-        XCTAssertEqual(sut.uiState.addError, String(localized: "This app is already in the list."))
-        XCTAssertTrue(accessChecker.checkedPackageNames.isEmpty)
-    }
+    // MARK: - Remove
 
     func testRemoveAppPersistsTheRemainingList() async throws {
         let keep = playItem("com.keep", manual: false)
@@ -393,53 +348,14 @@ extension GooglePlayAppListViewModelTests {
         XCTAssertEqual(sut.uiState.apps.map(\.packageName), ["com.b"])
     }
 
-    func testRulesDriveTheAddAndDeleteCapabilities() {
-        XCTAssertTrue(makeSUT().uiState.canAddApps, "Created accounts have every permission")
-        XCTAssertTrue(makeSUT().uiState.canDeleteApps)
+    func testRulesDriveTheDeleteCapability() {
+        XCTAssertTrue(makeSUT().uiState.canDeleteApps, "Created accounts have every permission")
 
         let viewOnly = makeSUT(account: importedAccount(apps: [.view]))
-        XCTAssertFalse(viewOnly.uiState.canAddApps)
         XCTAssertFalse(viewOnly.uiState.canDeleteApps)
 
         let addOnly = makeSUT(account: importedAccount(apps: [.add]))
-        XCTAssertTrue(addOnly.uiState.canAddApps)
         XCTAssertFalse(addOnly.uiState.canDeleteApps)
-    }
-
-    func testAddAppWithoutAddPermissionIsRejectedWithoutACheck() async throws {
-        let account = importedAccount(apps: [.view, .delete])
-        let sut = makeSUT(account: account)
-
-        await sut.addApp(packageName: "com.example.new")
-
-        XCTAssertEqual(sut.uiState.addError, String(localized: "This account doesn't have permission to add apps."))
-        XCTAssertTrue(accessChecker.checkedPackageNames.isEmpty)
-        XCTAssertTrue(sut.uiState.apps.isEmpty)
-        let cached = try await cachedApps(accountId: account.id)
-        XCTAssertNil(cached)
-    }
-
-    func testAddAppOutsideTheScopeIsRejectedWithoutACheck() async {
-        let sut = makeSUT(account: importedAccount(apps: [.add], appsBundles: ["com.shared"]))
-
-        await sut.addApp(packageName: "com.not.shared")
-
-        XCTAssertEqual(
-            sut.uiState.addError,
-            String(localized: "This app isn't included in the apps shared with this account.")
-        )
-        XCTAssertTrue(accessChecker.checkedPackageNames.isEmpty)
-        XCTAssertTrue(sut.uiState.apps.isEmpty)
-    }
-
-    func testAddAppInsideTheScopeWithAddPermissionIsAdded() async {
-        let sut = makeSUT(account: importedAccount(apps: [.add], appsBundles: ["com.shared"]))
-
-        await sut.addApp(packageName: "com.shared")
-
-        XCTAssertNil(sut.uiState.addError)
-        XCTAssertEqual(accessChecker.checkedPackageNames, ["com.shared"])
-        XCTAssertEqual(sut.uiState.apps, [playItem("com.shared", manual: true)])
     }
 
     func testRemoveAppWithoutDeletePermissionKeepsTheApp() async throws {
@@ -662,7 +578,7 @@ extension GooglePlayAppListViewModelTests {
         XCTAssertTrue(sut.uiState.apps.allSatisfy { $0.iconUrl == iconURL($0.packageName) })
     }
 
-    func testIconsAreAppliedOntoTheCurrentListWithoutClobberingAConcurrentAddOrRemoval() async throws {
+    func testIconsAreAppliedOntoTheCurrentListWithoutClobberingAConcurrentRemoval() async throws {
         connection.fetchAppsHandler = { [playApp("com.keep", name: "Keep"), playApp("com.drop", name: "Drop")] }
         let gate = AsyncGate()
         connection.fetchIconUrlHandler = { packageName in
@@ -674,48 +590,20 @@ extension GooglePlayAppListViewModelTests {
         // The load's icon pass is in flight for both apps…
         let loading = Task { await sut.load() }
         await gate.waitForArrivals(2)
-        // …while the user adds an app (its own icon lookup joins in) and removes another.
-        let adding = Task { await sut.addApp(packageName: "com.added") }
-        await gate.waitForArrivals(3)
+        // …while the user removes one of them.
         let drop = try XCTUnwrap(sut.uiState.apps.first { $0.packageName == "com.drop" })
         await sut.removeApp(drop)
 
         await gate.open()
         await loading.value
-        await adding.value
 
-        XCTAssertEqual(connection.iconRequests.sorted(), ["com.added", "com.drop", "com.keep"], "Each app asked once")
-        XCTAssertEqual(sut.uiState.apps.map(\.packageName), ["com.added", "com.keep"], "The removal and the addition both survive")
+        XCTAssertEqual(connection.iconRequests.sorted(), ["com.drop", "com.keep"], "Each app asked once")
+        XCTAssertEqual(sut.uiState.apps.map(\.packageName), ["com.keep"], "The removal survives")
         XCTAssertTrue(sut.uiState.apps.allSatisfy { $0.iconUrl == iconURL($0.packageName) })
         let cached = try await cachedApps()
         XCTAssertEqual(cached, sut.uiState.apps)
     }
 
-    func testAddAppFetchesOnlyTheNewAppsIconAndPersistsIt() async throws {
-        connection.fetchIconUrlHandler = { iconURL($0) }
-        let sut = makeSUT()
-        sut.uiState.apps = [playItem("com.other", manual: false)]
-
-        await sut.addApp(packageName: "com.example.new")
-
-        XCTAssertEqual(connection.iconRequests, ["com.example.new"])
-        let added = sut.uiState.apps.first { $0.packageName == "com.example.new" }
-        XCTAssertEqual(added?.iconUrl, iconURL("com.example.new"))
-        XCTAssertNil(sut.uiState.apps.first { $0.packageName == "com.other" }?.iconUrl)
-        XCTAssertFalse(sut.uiState.isAdding)
-        let cached = try await cachedApps()
-        XCTAssertEqual(cached?.first { $0.packageName == "com.example.new" }?.iconUrl, iconURL("com.example.new"))
-    }
-
-    func testAddAppWhileOfflineSkipsTheIconLookup() async {
-        connection.fetchIconUrlHandler = { iconURL($0) }
-        let sut = makeSUT(online: false)
-
-        await sut.addApp(packageName: "com.example.new")
-
-        XCTAssertEqual(sut.uiState.apps, [playItem("com.example.new", manual: true)])
-        XCTAssertTrue(connection.iconRequests.isEmpty)
-    }
 }
 
 // MARK: - Fixtures

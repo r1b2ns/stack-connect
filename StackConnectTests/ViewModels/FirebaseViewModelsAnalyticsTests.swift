@@ -199,25 +199,6 @@ final class FirebaseViewModelsAnalyticsTests: XCTestCase {
         XCTAssertEqual(analytics.trackedEvents, [.action(.refresh, on: .googlePlayAppList, result: .failure)])
     }
 
-    func testPlayAddAppTracksTapAndFailureWithoutCredentials() async {
-        let sut = makePlaySUT()
-
-        await sut.addApp(packageName: "com.example.secret")
-
-        XCTAssertEqual(analytics.taps(of: .add), [.buttonTap(.add, on: .addGooglePlayApp)])
-        XCTAssertEqual(analytics.actions(of: .addGooglePlayApp), [.action(.addGooglePlayApp, on: .addGooglePlayApp, result: .failure)])
-    }
-
-    func testPlayAddDuplicateAppTracksTapOnly() async {
-        let sut = makePlaySUT()
-        sut.uiState.apps = [GooglePlayAppItem(id: "com.example.app", packageName: "com.example.app", title: nil, isManuallyAdded: true)]
-
-        await sut.addApp(packageName: "com.example.app")
-
-        XCTAssertEqual(analytics.taps(of: .add).count, 1)
-        XCTAssertTrue(analytics.actions(of: .addGooglePlayApp).isEmpty)
-    }
-
     func testPlayRemoveAppTracksTapAndSuccessOffline() async {
         let sut = makePlaySUT()
         let app = GooglePlayAppItem(id: "com.example.app", packageName: "com.example.app", title: nil, isManuallyAdded: true)
