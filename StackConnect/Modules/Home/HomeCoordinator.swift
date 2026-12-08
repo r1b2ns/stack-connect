@@ -14,6 +14,10 @@ enum HomeRoute: Hashable {
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
     case authenticatorSettings
+    /// A project's home: dashboard and releases (flag `projects`).
+    case project(id: UUID)
+    /// A project's linked services: rename, color, links, delete.
+    case projectServices(id: UUID)
     case accountSettings(AccountModel)
     case accountManagement(AccountModel)
     case certificatesList(AccountModel)
@@ -57,6 +61,10 @@ enum HomeRoute: Hashable {
     /// The store's own users screen (invite, edit, Google Play developer ID).
     case storeUsers(AccountModel)
     case googlePlayAppList(AccountModel)
+    /// A code host account's repositories (GitHub, GitLab, Azure DevOps).
+    case codeRepositoryList(AccountModel)
+    /// One repository: latest pipeline run, open pull / merge requests.
+    case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
@@ -243,6 +251,14 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.appList(account))
     }
 
+    func navigateToCodeRepositoryList(_ account: AccountModel) {
+        push(HomeRoute.codeRepositoryList(account))
+    }
+
+    func navigateToCodeRepositoryDetail(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeRepositoryDetail(repository: repository, account: account))
+    }
+
     func navigateToFirebaseProjectList(_ account: AccountModel) {
         push(HomeRoute.firebaseProjectList(account))
     }
@@ -387,6 +403,43 @@ final class HomeCoordinator: MainCoordinatorProtocol {
             }
             resolved.fillMissingRules()
             navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId)
+        }
+    }
+
+    /// Opens a project release timeline row in its item's screen, once its
+    /// account is read from storage (nothing when it's gone).
+    @MainActor
+    func open(_ target: ProjectReleaseEventTarget, storage: PersistentStorable? = SwiftDataStorable.shared) {
+        let accountId: String
+        switch target {
+        case .appStoreVersion(_, let id), .build(_, _, let id), .googlePlayRelease(_, let id, _, _), .remoteConfig(_, _, let id):
+            accountId = id
+        case .webURL:
+            // A web page: the view opens it with `openURL`, no screen to push.
+            return
+        }
+        Task { @MainActor in
+            guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
+                Log.print.notice("[Home] Release event references unknown account \(accountId, privacy: .public)")
+                return
+            }
+            account.fillMissingRules()
+            switch target {
+            case .appStoreVersion(let version, _):
+                navigateToVersionDetail(version, account: account)
+            case .build(let build, let appId, _):
+                navigateToBuildDetail(build: build, appId: appId, account: account)
+            case .googlePlayRelease(let app, _, let track, let release):
+                if let release {
+                    navigateToGooglePlayReleaseDetail(release, track: track, app: app, account: account)
+                } else {
+                    navigateToGooglePlayTracks(app, account: account)
+                }
+            case .remoteConfig(let projectId, let displayName, _):
+                navigateToRemoteConfig(project: FirebaseProjectModel(id: projectId, displayName: displayName, projectId: projectId), account: account)
+            case .webURL:
+                break
+            }
         }
     }
 

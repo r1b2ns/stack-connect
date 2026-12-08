@@ -29,6 +29,10 @@ struct HomeRouteView: View {
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:
             AuthenticatorSettingsViewFactory.build()
+        case .project(let id):
+            ProjectHomeViewFactory.build(projectId: id)
+        case .projectServices(let id):
+            ProjectServicesViewFactory.build(projectId: id)
         case .accountSettings(let account):
             AccountSettingsViewFactory.build(account: account)
         case .accountManagement(let account):
@@ -81,6 +85,10 @@ struct HomeRouteView: View {
             GrowthMetricsViewFactory.build(project: project, account: account)
         case .googlePlayAppList(let account):
             StoresScreens.buildAppList(account: account)
+        case .codeRepositoryList(let account):
+            CodeRepositoryListViewFactory.build(account: account)
+        case .codeRepositoryDetail(let repository, let account):
+            CodeRepositoryDetailViewFactory.build(repository: repository, account: account)
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):

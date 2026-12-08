@@ -455,13 +455,17 @@ struct HomeTipCard<ViewModel: HomeViewModelProtocol>: View {
 
 // MARK: - Widgets Empty State
 
-/// Shown when the dashboard has no widgets; tapping it opens Customize Widgets.
+/// Shown when a dashboard (the Home's or a project's) has no widgets;
+/// tapping it opens Customize Widgets.
 struct HomeWidgetsEmptyState: View {
 
+    var message = String(localized: "Add widgets to keep an eye on your apps right from here.")
+    var actionTitle = String(localized: "Add Widgets")
+    var screen: AnalyticsScreen = .home
     let onCustomize: () -> Void
 
     var body: some View {
-        StackTrackedButton(.customizeWidgets, on: .home) {
+        StackTrackedButton(.customizeWidgets, on: screen) {
             onCustomize()
         } label: {
             VStack(spacing: 10) {
@@ -470,11 +474,11 @@ struct HomeWidgetsEmptyState: View {
                     .foregroundStyle(.secondary)
                 Text(String(localized: "No widgets yet"))
                     .font(.headline)
-                Text(String(localized: "Add widgets to keep an eye on your apps right from here."))
+                Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Text(String(localized: "Add Widgets"))
+                Text(actionTitle)
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .foregroundStyle(.blue)
