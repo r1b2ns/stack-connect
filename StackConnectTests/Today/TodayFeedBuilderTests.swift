@@ -262,6 +262,37 @@ final class TodayFeedBuilderTests: XCTestCase {
         XCTAssertEqual(summary.attentionCount, 1)
         XCTAssertFalse(summary.isQuiet)
     }
+
+    // MARK: Performance
+
+    /// Accounts with many apps and repositories: thousands of cards, some
+    /// reached by two paths, built well under a frame budget's worth of
+    /// seconds (the build runs off the main actor anyway).
+    func testAFeedOfManyAccountsBuildsQuickly() {
+        var cards: [TodayCard] = []
+        var accounts: [TodayAccountState] = []
+        for account in 0..<60 {
+            let accountId = "acc\(account)"
+            accounts.append(TodayAccountState(id: accountId, name: "Account \(account)", provider: .apple, status: .ready))
+            for index in 0..<80 {
+                let section = TodaySection.allCases[index % TodaySection.allCases.count]
+                cards.append(F.card("\(accountId).\(index)", section: section, priority: index % 7, minutesAgo: Double(index),
+                                    accountId: accountId, dedupeKey: index.isMultiple(of: 10) ? "shared.\(index)" : nil))
+            }
+        }
+        var readState = TodayReadState(lastOpenedAt: F.now.addingTimeInterval(-3600))
+        for index in stride(from: 0, to: 400, by: 3) { readState.markSeen("acc1.\(index)") }
+        let input = TodayFeedBuilder.Input(cards: cards, readState: readState, accounts: accounts, isOffline: false,
+                                           lastUpdatedAt: nil, expandedSections: [], now: F.now)
+
+        let clock = ContinuousClock()
+        var feed: TodayFeed?
+        let elapsed = clock.measure { feed = TodayFeedBuilder.build(input) }
+
+        XCTAssertEqual(cards.count, 4800)
+        XCTAssertEqual(feed?.section(.live)?.cards.count, 4, "Still cut at the limits")
+        XCTAssertLessThan(elapsed, Duration.milliseconds(500), "Built in \(elapsed)")
+    }
 }
 
 /// The account states behind the skeleton and failed rows.

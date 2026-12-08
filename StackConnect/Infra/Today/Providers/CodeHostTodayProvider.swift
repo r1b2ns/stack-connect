@@ -17,7 +17,6 @@ import Foundation
 ///
 /// The same repository reached through two accounts counts once (dedupe
 /// keys name the host and the repository, never the account).
-@MainActor
 struct CodeHostTodayProvider: TodayCardProviding {
 
     static let runWindow: TimeInterval = CodeHostAccountSync.runWindow

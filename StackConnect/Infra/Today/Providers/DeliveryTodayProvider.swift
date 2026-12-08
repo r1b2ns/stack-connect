@@ -14,7 +14,6 @@ import Foundation
 /// and for the TestFlight build card of its target (`TodayCard.supersedes`),
 /// so the run never shows twice. Ended deliveries older than
 /// `activityWindow` leave Today.
-@MainActor
 struct DeliveryTodayProvider: TodayCardProviding {
 
     static let readyLiveWindow: TimeInterval = 3600

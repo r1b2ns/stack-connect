@@ -31,7 +31,8 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// cards opened meanwhile (All activity, a card's screen) are no longer
     /// "new"; when Today was last opened stays as it was.
     func reappeared() async
-    /// Rebuilds the feed from stored data (no network).
+    /// Rebuilds the feed from stored data (no network). Calls that overlap
+    /// one in flight share it and one more build with the newest data.
     func load() async
     /// Pull to refresh: a manual sync of every account, then a reload.
     func refresh() async
@@ -81,6 +82,14 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
     private var isVisible = false
+    /// The build in flight (`load()` is single-flight) and whether a call
+    /// arrived meanwhile and needs one more build with the newest data.
+    private var loadTask: Task<Void, Never>?
+    private var reloadRequested = false
+
+    /// Sync state changes closer than this (accounts finishing one after the
+    /// other) rebuild the feed once.
+    static let syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = .milliseconds(400)
 
     /// The read state with `lastOpenedAt` as it was when Today appeared, so
     /// "new" marks stay while the user looks (the stored one moves to now).
@@ -97,7 +106,8 @@ final class TodayViewModel: TodayViewModelProtocol {
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         liveRefresher: TodayLiveRefreshing? = nil,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = TodayViewModel.syncChangeDebounce
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -111,12 +121,13 @@ final class TodayViewModel: TodayViewModelProtocol {
         uiState.date = now()
 
         // A run starting (first loads), an account finishing and the run's
-        // end all change what Today shows.
+        // end all change what Today shows; a burst of them (many accounts
+        // finishing together) rebuilds once.
         self.sync.syncStatePublisher
             .map { SyncProgress(isSyncing: $0.isSyncing, inProgress: $0.accountsInProgress, lastSyncedAt: $0.lastSyncedAt) }
             .removeDuplicates()
             .dropFirst()
-            .receive(on: DispatchQueue.main)
+            .debounce(for: syncChangeDebounce, scheduler: DispatchQueue.main)
             .sink { [weak self] _ in
                 Task { await self?.load() }
             }
@@ -151,6 +162,27 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     func load() async {
+        if let inFlight = loadTask {
+            reloadRequested = true
+            await inFlight.value
+            return
+        }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            repeat {
+                self.reloadRequested = false
+                await self.performLoad()
+            } while self.reloadRequested
+        }
+        loadTask = task
+        await task.value
+        loadTask = nil
+    }
+
+    /// Number of feed builds so far (tests: churn is coalesced).
+    private(set) var buildCount = 0
+
+    private func performLoad() async {
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         var metadata: [String: SyncMetadata] = [:]
@@ -175,7 +207,8 @@ final class TodayViewModel: TodayViewModelProtocol {
         )
         lastInput = input
         uiState.date = date
-        uiState.feed = TodayFeedBuilder.build(input)
+        uiState.feed = await Self.buildFeed(input)
+        buildCount += 1
         uiState.hasLoaded = true
         startLiveRefreshIfNeeded(cards: cards)
     }
@@ -251,6 +284,12 @@ final class TodayViewModel: TodayViewModelProtocol {
         ]))
         guard section == .activity else { return .none }
         return .allActivity(newSince: readState.lastOpenedAt)
+    }
+
+    /// Builds the feed off the main actor (sorting and deduplicating every
+    /// card of many accounts).
+    nonisolated private static func buildFeed(_ input: TodayFeedBuilder.Input) async -> TodayFeed {
+        TodayFeedBuilder.build(input)
     }
 
     private func rebuild(_ change: (inout TodayFeedBuilder.Input) -> Void) {

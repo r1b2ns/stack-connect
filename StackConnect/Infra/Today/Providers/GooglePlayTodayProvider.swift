@@ -5,7 +5,6 @@ import Foundation
 /// `googleplay-tracks.*`): releases in review (Live), not approved (Needs
 /// attention), approved and waiting (Live) and staged rollouts per track
 /// (Live, gone at 100 %). Reviews come from `StoreReviewsTodayProvider`.
-@MainActor
 struct GooglePlayTodayProvider: TodayCardProviding {
 
     let storage: PersistentStorable

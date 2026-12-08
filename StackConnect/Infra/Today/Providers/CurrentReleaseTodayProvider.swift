@@ -19,7 +19,6 @@ import Foundation
 /// The card stands in for those Live release cards (`supersedes`), so the
 /// same release never shows twice. Only while `projects` is ON (projects
 /// are hidden otherwise); it opens the project.
-@MainActor
 struct CurrentReleaseTodayProvider: TodayCardProviding {
 
     enum Priority {
@@ -34,7 +33,7 @@ struct CurrentReleaseTodayProvider: TodayCardProviding {
     func cards(context: TodayContext) async -> [TodayCard] {
         guard featureFlags.isEnabled(.projects),
               context.accounts.values.contains(where: { $0.providerType.category == .stores }) else { return [] }
-        let store = projects ?? ProjectStore.store(for: storage)
+        let store = await ProjectStore.store(projects, for: storage)
         let all = ((try? await store.projects()) ?? []).filter { project in
             project.links.contains { link in
                 switch link.item {

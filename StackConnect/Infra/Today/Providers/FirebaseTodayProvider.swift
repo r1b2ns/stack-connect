@@ -12,7 +12,6 @@ import Foundation
 ///
 /// The snapshot holds the numbers of the projects the app fetched (pinned
 /// Home widgets, opened dashboards); projects without numbers add nothing.
-@MainActor
 struct FirebaseTodayProvider: TodayCardProviding {
 
     /// Numbers fetched longer ago are too old to show.
@@ -35,7 +34,7 @@ struct FirebaseTodayProvider: TodayCardProviding {
 
     let storage: PersistentStorable
     /// The Firebase Analytics widgets' snapshot (a file in the App Group).
-    var snapshot: @MainActor () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
+    var snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
     /// The projects linking Firebase projects to store apps (`nil`: the
     /// storage's `ProjectStore`).
     var projects: (any ProjectStoring)?
@@ -125,7 +124,7 @@ struct FirebaseTodayProvider: TodayCardProviding {
     /// The store apps of every Firebase project, by
     /// `FirebaseAnalyticsWidgetProject.id`.
     private func storeAppLinks() async -> [String: TodayStoreAppLinks] {
-        let store = projects ?? ProjectStore.store(for: storage)
+        let store = await ProjectStore.store(projects, for: storage)
         let linked = (try? await store.projects()) ?? []
         let apps = (try? await storage.fetchAll(AppModel.self)) ?? []
         var growth: [GrowthProject] = []

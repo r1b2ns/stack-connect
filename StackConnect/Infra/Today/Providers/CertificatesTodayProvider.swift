@@ -11,7 +11,6 @@ import Foundation
 /// An expired certificate nothing depends on adds nothing. The same
 /// certificate reached through two accounts of one team shows once
 /// (`dedupeKey` per certificate id).
-@MainActor
 struct CertificatesTodayProvider: TodayCardProviding {
 
     static let expiryWindow: TimeInterval = 30 * 24 * 3600

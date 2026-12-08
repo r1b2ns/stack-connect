@@ -247,7 +247,8 @@ final class TodayProviderTests: XCTestCase {
 
     func testFirebaseNumbersComeFromTheStoredSnapshot() async {
         let project = firebaseProject(realtime: 42, wau: 1200, crashFree: 0.995, updatedMinutesAgo: 10)
-        let provider = FirebaseTodayProvider(storage: storage, snapshot: { Self.snapshot([project]) })
+        let stored = Self.snapshot([project])
+        let provider = FirebaseTodayProvider(storage: storage, snapshot: { stored })
 
         let cards = await provider.cards(context: context([firebase]))
 
@@ -269,7 +270,8 @@ final class TodayProviderTests: XCTestCase {
     func testProjectsOfUnknownAccountsAddNothing() async {
         var project = firebaseProject(realtime: 1, wau: 1, crashFree: 1, updatedMinutesAgo: 1)
         project.accountId = "gone"
-        let provider = FirebaseTodayProvider(storage: storage, snapshot: { Self.snapshot([project]) })
+        let stored = Self.snapshot([project])
+        let provider = FirebaseTodayProvider(storage: storage, snapshot: { stored })
 
         let cards = await provider.cards(context: context([firebase]))
 
@@ -280,7 +282,8 @@ final class TodayProviderTests: XCTestCase {
         let project = firebaseProject()
         let target = HomeWidgetFirebaseTarget(project)
         let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
-        let provider = FirebaseTodayProvider(storage: storage, snapshot: { Self.snapshot([project]) })
+        let stored = Self.snapshot([project])
+        let provider = FirebaseTodayProvider(storage: storage, snapshot: { stored })
 
         await cache.save(remoteConfig(publishedMinutesAgo: 90), key: RemoteConfigWidget.cacheKey(target), accountId: "fb")
         let recent = await provider.cards(context: context([firebase]))

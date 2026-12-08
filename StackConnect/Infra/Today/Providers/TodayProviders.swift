@@ -21,12 +21,17 @@ enum TodayProviders {
 
     /// Every provider's cards, in provider order, with the low reviews that
     /// may come from a crash spike marked (`TodayCrashSpikeReviewLinker`).
-    @MainActor
+    /// The providers run concurrently, off the main actor.
     static func cards(from providers: [any TodayCardProviding], context: TodayContext) async -> [TodayCard] {
-        var cards: [TodayCard] = []
-        for provider in providers {
-            cards += await provider.cards(context: context)
+        let results = await withTaskGroup(of: (Int, [TodayCard]).self) { group in
+            for (index, provider) in providers.enumerated() {
+                group.addTask { (index, await provider.cards(context: context)) }
+            }
+            var results: [(Int, [TodayCard])] = []
+            for await result in group { results.append(result) }
+            return results
         }
+        let cards = results.sorted { $0.0 < $1.0 }.flatMap(\.1)
         return TodayCrashSpikeReviewLinker.link(cards)
     }
 }

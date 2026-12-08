@@ -20,14 +20,15 @@ final class TodayViewModelTests: XCTestCase {
         provider = StubTodayProvider()
     }
 
-    private func makeSUT(online: Bool = true, now: Date = F.now) -> TodayViewModel {
+    private func makeSUT(online: Bool = true, now: Date = F.now, debounce: DispatchQueue.SchedulerTimeType.Stride = .milliseconds(1)) -> TodayViewModel {
         TodayViewModel(
             storage: storage,
             providers: [provider],
             sync: sync,
             connectivity: MockConnectivityProviding(online: online),
             analytics: analytics,
-            now: { now }
+            now: { now },
+            syncChangeDebounce: debounce
         )
     }
 
@@ -176,6 +177,46 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(saved?.lastOpenedAt, F.now, "Coming back is not a new opening")
     }
 
+    // MARK: - Performance
+
+    func testOverlappingLoadsShareOneBuildAndOneMoreWithTheNewestData() async throws {
+        try await saveAccount(F.account())
+        provider.delay = .milliseconds(100)
+        let sut = makeSUT()
+
+        let first = Task { await sut.load() }
+        while provider.callCount == 0 { await Task.yield() }
+        // Five more while the first build reads the providers.
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<5 {
+                group.addTask { await sut.load() }
+            }
+        }
+        await first.value
+
+        XCTAssertEqual(sut.buildCount, 2, "One build in flight, then one more for every call that arrived meanwhile")
+        XCTAssertEqual(provider.callCount, 2)
+    }
+
+    func testABurstOfSyncChangesRebuildsTheFeedOnce() async throws {
+        try await saveAccount(F.account())
+        let sut = makeSUT(debounce: .milliseconds(150))
+        await sut.load()
+        XCTAssertEqual(sut.buildCount, 1)
+
+        // Many accounts starting and finishing one after the other.
+        sync.state.isSyncing = true
+        for index in 0..<8 {
+            sync.state.accountsInProgress = Set((0...index).map { "acc\($0)" })
+        }
+        sync.state.accountsInProgress = []
+        sync.state.isSyncing = false
+        sync.state.lastSyncedAt = F.now
+
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(sut.buildCount, 2, "One rebuild for the whole burst")
+    }
+
     // MARK: - See all
 
     func testSeeAllOpensAllActivityWithTheNewMarkAndTracksIt() async throws {
@@ -240,10 +281,15 @@ final class MockTodaySync: TodaySyncControlling {
 @MainActor
 final class StubTodayProvider: TodayCardProviding {
     var cards: [TodayCard] = []
+    /// How long each call takes (a slow provider).
+    var delay: Duration?
     private(set) var lastContext: TodayContext?
+    private(set) var callCount = 0
 
     func cards(context: TodayContext) async -> [TodayCard] {
         lastContext = context
+        callCount += 1
+        if let delay { try? await Task.sleep(for: delay) }
         return cards
     }
 }

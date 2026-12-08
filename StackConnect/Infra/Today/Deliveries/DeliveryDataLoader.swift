@@ -5,8 +5,7 @@ import Foundation
 /// the device knows, each linked app's stored builds and the delivery
 /// memory. Shared by Today's provider, the delivery tracker, the sync's
 /// delivery step and the live refresh.
-@MainActor
-struct DeliveryDataLoader {
+struct DeliveryDataLoader: Sendable {
 
     /// Everything but the builds.
     struct Context {
@@ -50,7 +49,7 @@ struct DeliveryDataLoader {
             return Context(accounts: accounts, repositories: [], links: [:], catalog: [], memory: memory)
         }
 
-        let projectList = (try? await (projects ?? ProjectStore.store(for: storage)).projects()) ?? []
+        let projectList = (try? await ProjectStore.store(projects, for: storage).projects()) ?? []
         let catalog = await loadCatalog(accounts: accounts)
         let firebaseAccountIds = Set(accounts.values.filter { $0.providerType == .firebase }.map(\.id))
         var links: [String: DeliveryLinkResolver.Link] = [:]

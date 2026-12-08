@@ -11,7 +11,6 @@ import Foundation
 /// - the average rating of the synced reviews: Numbers.
 ///
 /// A replied review leaves both sections.
-@MainActor
 struct StoreReviewsTodayProvider: TodayCardProviding {
 
     enum Priority {

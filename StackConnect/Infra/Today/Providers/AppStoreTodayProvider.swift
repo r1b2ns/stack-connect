@@ -11,7 +11,6 @@ import Foundation
 /// | Downloads, last 7 days | Numbers | Downloads project widget cache (`projectwidget.downloads.*.week`) |
 ///
 /// Reviews of both stores come from `StoreReviewsTodayProvider`.
-@MainActor
 struct AppStoreTodayProvider: TodayCardProviding {
 
     /// A processed build stays Live this long, then moves to Activity.
