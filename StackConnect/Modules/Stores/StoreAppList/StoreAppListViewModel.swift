@@ -289,7 +289,7 @@ final class StoreAppListViewModel: StoreAppListViewModelProtocol {
                     ).load()
                     summary.lines = cache.map(StoreAppRowLines.googlePlay(cache:)) ?? []
                 }
-            case .firebase:
+            case .firebase, .github, .gitlab, .azureDevOps:
                 break
             }
             result[app.id] = summary
@@ -591,7 +591,7 @@ extension StoreRelease {
             // No name: `nil`, as the Play list (the version codes show apart).
             guard let versionName else { return nil }
             return GooglePlayReleaseNaming.shortName(name: versionName, versionCodes: buildNumbers)
-        case .apple, .firebase:
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
             return versionName
         }
     }

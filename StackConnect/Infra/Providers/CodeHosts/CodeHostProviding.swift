@@ -1,0 +1,140 @@
+import Foundation
+
+/// One code host account, read-only (plan `projects.md` §9, phase 5): the
+/// repositories the token reaches and, per repository, its CI, open pull /
+/// merge requests, tags and commits, normalized across hosts. One adapter per
+/// host: `GitHubCodeHostProvider` (REST v3, Actions), `GitLabCodeHostProvider`
+/// (REST v4, pipelines, merge requests), `AzureDevOpsCodeHostProvider` (REST
+/// 7.1, Git repositories, builds). Nothing is ever written to a host.
+///
+/// Every method throws `CodeHostError`.
+protocol CodeHostProviding: Sendable {
+    var host: CodeHostKind { get }
+
+    /// Validates the token: who it belongs to. Fails with `.invalidToken`,
+    /// `.missingScope`, `.organizationNotFound` (Azure DevOps),
+    /// `.instanceNotFound` (GitLab) or a network error.
+    func currentUser() async throws -> CodeHostUser
+
+    /// Every repository the token reaches (all pages), most recently active
+    /// first.
+    func repositories() async throws -> [CodeRepository]
+
+    /// The latest CI run of `branch` (the default branch when `nil`), or
+    /// `nil` when there is none.
+    func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun?
+
+    /// The open pull / merge requests, newest first.
+    func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest]
+
+    /// How many pull / merge requests are open, from one request (rows and
+    /// widgets only show the number): exact when the host says or the page
+    /// isn't full, else a lower bound ("100+").
+    func openPullRequestCount(in repository: CodeRepository) async throws -> CodePullRequestCount
+
+    /// The tags (first pages), as the host orders them.
+    func tags(in repository: CodeRepository) async throws -> [CodeTag]
+
+    /// The commits after `sinceTag` up to `untilTag` (newest first). Without
+    /// `sinceTag`, the latest commits up to `untilTag`; without `untilTag`,
+    /// up to the default branch.
+    func commits(in repository: CodeRepository, since sinceTag: String?, until untilTag: String?) async throws -> [CodeCommit]
+}
+
+// MARK: - Errors
+
+/// What can go wrong talking to a code host, with a message for people.
+enum CodeHostError: Error, Equatable, Sendable {
+    /// 401: the token is wrong, expired or revoked.
+    case invalidToken
+    /// 403: the token works but lacks a permission / scope.
+    case missingScope
+    /// Azure DevOps: the organization doesn't exist (or the token can't see it).
+    case organizationNotFound
+    /// GitLab: nothing answers as GitLab at the instance URL.
+    case instanceNotFound
+    /// 404 on a repository call.
+    case notFound
+    /// 429, or GitHub's 403 with no requests left. `retryAfter` in seconds
+    /// when the host said.
+    case rateLimited(retryAfter: TimeInterval?)
+    case offline
+    /// Any other HTTP failure.
+    case server(statusCode: Int)
+    /// The answer wasn't what the host documents.
+    case invalidResponse
+    /// A transport failure other than offline.
+    case network
+
+    func message(host: CodeHostKind) -> String {
+        let name = host.displayName
+        switch self {
+        case .invalidToken:
+            return String(localized: "\(name) didn't accept this token. Check that it's copied in full and hasn't expired or been revoked.",
+                          comment: "Code host error: 401. The placeholder is GitHub, GitLab or Azure DevOps.")
+        case .missingScope:
+            return String(localized: "This token is missing a permission. Give it read access to repositories, pull requests and CI, then try again.",
+                          comment: "Code host error: 403, the token lacks a scope.")
+        case .organizationNotFound:
+            return String(localized: "No Azure DevOps organization with this name is reachable with this token. Check the name in your dev.azure.com address.",
+                          comment: "Code host error: the Azure DevOps organization was not found.")
+        case .instanceNotFound:
+            return String(localized: "No GitLab instance answered at this address. Check the URL of your GitLab.",
+                          comment: "Code host error: the GitLab instance URL does not answer as GitLab.")
+        case .notFound:
+            return String(localized: "This repository isn't reachable anymore with this token.",
+                          comment: "Code host error: 404 on a repository.")
+        case .rateLimited(let retryAfter):
+            if let retryAfter, retryAfter > 0 {
+                let minutes = max(1, Int((retryAfter / 60).rounded(.up)))
+                return String(localized: "\(name) asked to slow down. Try again in \(minutes) min.",
+                              comment: "Code host error: rate limit. Arguments: GitHub, GitLab or Azure DevOps; minutes to wait.")
+            }
+            return String(localized: "\(name) asked to slow down. Try again in a few minutes.",
+                          comment: "Code host error: rate limit without a known wait. The placeholder is GitHub, GitLab or Azure DevOps.")
+        case .offline:
+            return String(localized: "You're offline. Connect to the internet and try again.",
+                          comment: "Code host error: no internet connection.")
+        case .server(let statusCode):
+            return String(localized: "\(name) answered with an error (\(statusCode)). Try again later.",
+                          comment: "Code host error: other HTTP failure. Arguments: GitHub, GitLab or Azure DevOps; the HTTP status code.")
+        case .invalidResponse:
+            return String(localized: "\(name) sent an answer StackConnect couldn't read.",
+                          comment: "Code host error: undecodable response. The placeholder is GitHub, GitLab or Azure DevOps.")
+        case .network:
+            return String(localized: "Couldn't reach \(name). Try again.",
+                          comment: "Code host error: a network failure. The placeholder is GitHub, GitLab or Azure DevOps.")
+        }
+    }
+
+    /// Fixed, non-identifying value for analytics and logs.
+    var category: String {
+        switch self {
+        case .invalidToken:         return "invalid_token"
+        case .missingScope:         return "missing_scope"
+        case .organizationNotFound: return "organization_not_found"
+        case .instanceNotFound:     return "instance_not_found"
+        case .notFound:             return "not_found"
+        case .rateLimited:          return "rate_limited"
+        case .offline:              return "offline"
+        case .server:               return "server"
+        case .invalidResponse:      return "invalid_response"
+        case .network:              return "network"
+        }
+    }
+
+    /// Maps any error a provider call threw.
+    static func from(_ error: Error) -> CodeHostError {
+        if let error = error as? CodeHostError { return error }
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
+                return .offline
+            default:
+                return .network
+            }
+        }
+        if error is DecodingError { return .invalidResponse }
+        return .network
+    }
+}

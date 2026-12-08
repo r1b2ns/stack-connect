@@ -280,9 +280,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         // Build the per-account connections on MainActor (Keychain isn't Sendable).
         // The connections themselves are Sendable so they're safe to ship to detached work.
-        let prepared: [PreparedAccount] = accounts.map { account in
+        // Code host accounts have nothing to sync in the background: their
+        // repositories refresh when their screen opens.
+        let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
             let key = "credentials.\(account.id)"
             switch account.providerType {
+            case .github, .gitlab, .azureDevOps:
+                return nil
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
                 return .googlePlay(account, creds.map(googlePlayConnectionFactory))
@@ -396,6 +400,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         switch account.providerType {
         case .apple, .googlePlay: return true
         case .firebase: return featureFlags.isEnabled(.accountCategories)
+        case .github, .gitlab, .azureDevOps: return false
         }
     }
 

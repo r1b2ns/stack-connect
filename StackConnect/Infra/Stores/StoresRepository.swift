@@ -215,7 +215,7 @@ struct StoresLegacyStore: Sendable {
                     guard items[index] != before else { return }
                     try await storage.save(items, id: key)
                 }
-            case .firebase:
+            case .firebase, .github, .gitlab, .azureDevOps:
                 return
             }
         } catch {
@@ -237,7 +237,7 @@ struct StoresLegacyStore: Sendable {
             return await appModel(of: app)?.iconUrl.flatMap(URL.init(string:))
         case .googlePlay:
             return await playItems(accountId: app.origin.accountId).first { $0.packageName == app.origin.externalId }?.iconURL
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return nil
         }
     }

@@ -1,0 +1,233 @@
+#if DEBUG
+import Foundation
+
+/// The invented repositories of the fake data mode's code host accounts
+/// (Northwind Labs on GitHub, GitLab and Azure DevOps). One repository per
+/// host carries the name of a fake App Store app (Trailhead), so project
+/// suggestions can match it (plan `projects.md` §9, phase 5b).
+enum FakeCodeHostCatalog {
+
+    struct Repository: Sendable {
+        let repository: CodeRepository
+        let latestRun: CodePipelineRun?
+        let pullRequests: [CodePullRequest]
+        let tags: [CodeTag]
+        let commits: [CodeCommit]
+    }
+
+    /// The token of every fake code host account: a placeholder, never sent.
+    static let placeholderToken = "fake-data-mode-token-not-real"
+    static let gitLabInstance = URL(string: "https://gitlab.fakedata.example")!
+    static let azureOrganization = "northwind"
+
+    static func repositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
+        switch host {
+        case .github:
+            return [
+                make(.github, id: "810001", path: "northwind-labs/trailhead-ios", branch: "main", visibility: .private,
+                     summary: "Trailhead for iPhone and iPad: offline hiking maps & GPS.", activeHoursAgo: 3, clock: clock,
+                     run: (.completed, .succeeded, "CI", 3),
+                     pulls: [("Offline tile cache: evict by region", "mateus-r", false, 1),
+                             ("Bump version to 3.2.0", "avery-j", false, 0.2),
+                             ("WIP: Apple Watch route preview", "lukas-k", true, 6)],
+                     tags: ["v3.1.0", "v3.0.2", "v3.0.0"]),
+                make(.github, id: "810002", path: "northwind-labs/ledger-pocket", branch: "main", visibility: .private,
+                     summary: "Ledger Pocket: budgets and receipts.", activeHoursAgo: 30, clock: clock,
+                     run: (.completed, .failed, "Tests", 30),
+                     pulls: [("Fix currency rounding on export", "avery-j", false, 2)],
+                     tags: ["v2.4.1", "v2.4.0"]),
+                make(.github, id: "810003", path: "northwind-labs/design-tokens", branch: "main", visibility: .public,
+                     summary: "Shared colors, type and spacing.", activeHoursAgo: 200, clock: clock,
+                     run: nil, pulls: [], tags: ["1.8.0"])
+            ]
+        case .gitlab:
+            return [
+                make(.gitlab, id: "42001", path: "northwind/mobile/trailhead-android", branch: "main", visibility: .private,
+                     summary: "Trailhead for Android.", activeHoursAgo: 5, clock: clock,
+                     run: (.running, nil, "pipeline", 0.1),
+                     pulls: [("Material 3 map controls", "mateus-r", false, 2)],
+                     tags: ["v3.1.0", "v3.0.0"]),
+                make(.gitlab, id: "42002", path: "northwind/platform/api-gateway", branch: "develop", visibility: .internal,
+                     summary: "Public API gateway.", activeHoursAgo: 50, clock: clock,
+                     run: (.completed, .succeeded, "pipeline", 50),
+                     pulls: [], tags: ["2026.12.1"])
+            ]
+        case .azureDevOps:
+            return [
+                make(.azureDevOps, id: "8f2b6c1e-0000-4000-8000-000000000001", path: "northwind/Mobile/Trailhead", branch: "main", visibility: .private,
+                     summary: nil, activeHoursAgo: 12, clock: clock,
+                     run: (.completed, .succeeded, "Trailhead-CI", 12),
+                     pulls: [("Release notes for 3.2.0", "Jordan Avery", false, 0.5)],
+                     tags: ["v3.1.0"]),
+                make(.azureDevOps, id: "8f2b6c1e-0000-4000-8000-000000000002", path: "northwind/Mobile/Mosaic Notes", branch: "main", visibility: .private,
+                     summary: nil, activeHoursAgo: 90, clock: clock,
+                     run: (.completed, .cancelled, "Mosaic-CI", 90),
+                     pulls: [], tags: [])
+            ]
+        }
+    }
+
+    // MARK: - Building
+
+    private static func make(
+        _ host: CodeHostKind,
+        id: String,
+        path: String,
+        branch: String,
+        visibility: CodeRepositoryVisibility,
+        summary: String?,
+        activeHoursAgo: Double,
+        clock: FakeClock,
+        run: (CodePipelineState, CodePipelineConclusion?, String, Double)?,
+        pulls: [(String, String, Bool, Double)],
+        tags: [String]
+    ) -> Repository {
+        let name = String(path.split(separator: "/").last ?? "")
+        let web = webURL(host, path: path)
+        let repository = CodeRepository(
+            host: host,
+            externalId: id,
+            fullPath: path,
+            name: name,
+            defaultBranch: branch,
+            webURL: web,
+            visibility: visibility,
+            lastActivityAt: clock.date(hoursAgo: activeHoursAgo),
+            summary: summary
+        )
+        let latestRun = run.map { state, conclusion, runName, hoursAgo in
+            CodePipelineRun(
+                id: "\(id)-run",
+                name: runName,
+                branch: branch,
+                commitSHA: sha(path, 0),
+                state: state,
+                conclusion: conclusion,
+                rawStatus: conclusion?.rawValue ?? state.rawValue,
+                startedAt: clock.date(hoursAgo: hoursAgo + 0.2),
+                finishedAt: state == .completed ? clock.date(hoursAgo: hoursAgo) : nil,
+                webURL: web?.appendingPathComponent(host == .gitlab ? "-/pipelines" : "actions")
+            )
+        }
+        let pullRequests = pulls.enumerated().map { index, pull in
+            let (title, author, isDraft, daysAgo) = pull
+            let number = 40 + pulls.count - index
+            return CodePullRequest(
+                number: number,
+                title: title,
+                author: author,
+                createdAt: clock.date(daysAgo: daysAgo),
+                webURL: web?.appendingPathComponent(host == .gitlab ? "-/merge_requests/\(number)" : "pull/\(number)"),
+                isDraft: isDraft,
+                sourceBranch: "feature/\(number)",
+                targetBranch: branch
+            )
+        }
+        let codeTags = tags.enumerated().map { index, tag in
+            CodeTag(name: tag, commitSHA: sha(path, index + 1), date: host == .gitlab ? clock.date(daysAgo: Double(index + 1) * 20) : nil)
+        }
+        let commits = (0..<5).map { index in
+            CodeCommit(
+                sha: sha(path, index + 10),
+                title: commitTitle(index, host: host),
+                author: "Northwind Bot",
+                date: clock.date(daysAgo: Double(index) * 2),
+                webURL: web?.appendingPathComponent("commit/\(sha(path, index + 10))")
+            )
+        }
+        return Repository(repository: repository, latestRun: latestRun, pullRequests: pullRequests, tags: codeTags, commits: commits)
+    }
+
+    /// Some commits are merged pull requests, titled as each host titles
+    /// them (squash "(#41)" on GitHub, "Merged PR 41:" on Azure DevOps), so
+    /// the release timeline lists them.
+    private static func commitTitle(_ index: Int, host: CodeHostKind) -> String {
+        let titles = ["Update dependencies", "Fix crash on launch", "Polish settings screen", "Add widget", "Refactor sync"]
+        let number = 41 - index
+        guard index % 2 == 1 else { return titles[index] }
+        switch host {
+        case .github:      return "\(titles[index]) (#\(number))"
+        case .azureDevOps: return "Merged PR \(number): \(titles[index])"
+        case .gitlab:      return titles[index]
+        }
+    }
+
+    private static func webURL(_ host: CodeHostKind, path: String) -> URL? {
+        switch host {
+        case .github:
+            return URL(string: "https://github.com/\(path)")
+        case .gitlab:
+            return URL(string: "\(gitLabInstance.absoluteString)/\(path)")
+        case .azureDevOps:
+            let parts = path.split(separator: "/").map(String.init)
+            guard parts.count == 3 else { return nil }
+            let project = parts[1].addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? parts[1]
+            let repo = parts[2].addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? parts[2]
+            return URL(string: "https://dev.azure.com/\(parts[0])/\(project)/_git/\(repo)")
+        }
+    }
+
+    private static func sha(_ seed: String, _ index: Int) -> String {
+        let value = UInt64(bitPattern: Int64(FakeAppStoreConnectCatalog.hash("\(seed)#\(index)")))
+        return String(format: "%016llx%016llx", value, value &* 31).prefix(40).description
+    }
+}
+
+// MARK: - Provider
+
+/// `CodeHostProviderMaking` of the fake data mode: answers from
+/// `FakeCodeHostCatalog`, never the network.
+struct FakeCodeHostProviderFactory: CodeHostProviderMaking {
+    let clock: FakeClock
+
+    func makeProvider(credentials: CodeHostCredentials) -> any CodeHostProviding {
+        FakeCodeHostProvider(host: credentials.host, clock: clock)
+    }
+}
+
+struct FakeCodeHostProvider: CodeHostProviding {
+    let host: CodeHostKind
+    let clock: FakeClock
+
+    private var catalog: [FakeCodeHostCatalog.Repository] {
+        FakeCodeHostCatalog.repositories(for: host, clock: clock)
+    }
+
+    private func entry(_ repository: CodeRepository) throws -> FakeCodeHostCatalog.Repository {
+        guard let entry = catalog.first(where: { $0.repository.id == repository.id }) else { throw CodeHostError.notFound }
+        return entry
+    }
+
+    func currentUser() async throws -> CodeHostUser {
+        switch host {
+        case .github:      return CodeHostUser(login: "northwind-labs", displayName: "Northwind Labs")
+        case .gitlab:      return CodeHostUser(login: "northwind", displayName: "Northwind Labs")
+        case .azureDevOps: return CodeHostUser(login: FakeCodeHostCatalog.azureOrganization, displayName: nil)
+        }
+    }
+
+    func repositories() async throws -> [CodeRepository] {
+        catalog.map(\.repository)
+    }
+
+    func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {
+        try entry(repository).latestRun
+    }
+
+    func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
+        try entry(repository).pullRequests
+    }
+
+    func openPullRequestCount(in repository: CodeRepository) async throws -> CodePullRequestCount {
+        .page(count: try entry(repository).pullRequests.count)
+    }
+
+    func tags(in repository: CodeRepository) async throws -> [CodeTag] {
+        try entry(repository).tags
+    }
+
+    func commits(in repository: CodeRepository, since sinceTag: String?, until untilTag: String?) async throws -> [CodeCommit] {
+        try entry(repository).commits
+    }
+}
+#endif

@@ -20,7 +20,7 @@ enum GoogleLoginReferences {
         case .firebase:
             let credentials: FirebaseCredentials? = keychain.object(forKey: key)
             return credentials?.source.googleLoginId
-        case .apple:
+        case .apple, .github, .gitlab, .azureDevOps:
             return nil
         }
     }

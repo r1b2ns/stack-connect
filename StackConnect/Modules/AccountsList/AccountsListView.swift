@@ -157,6 +157,7 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
         case .apple:      homeCoordinator.navigateToAppList(account)
         case .firebase:   homeCoordinator.navigateToFirebaseProjectList(account)
         case .googlePlay: homeCoordinator.navigateToGooglePlayAppList(account)
+        case .github, .gitlab, .azureDevOps: homeCoordinator.navigateToCodeRepositoryList(account)
         }
     }
 

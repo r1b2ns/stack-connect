@@ -91,6 +91,9 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
     case googleSignIn
     case serviceAccount
     case scexportFile
+    /// A personal access token (GitHub, GitLab, Azure DevOps), with the
+    /// GitLab instance URL or the Azure DevOps organization.
+    case accessToken
 
     var id: String { rawValue }
 
@@ -110,7 +113,7 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
         case .appleIdSignIn:  return .appleIdSignIn
         case .googleSignIn:   return .googleSignIn
         case .serviceAccount: return .serviceAccount
-        case .scexportFile:   return nil
+        case .scexportFile, .accessToken: return nil
         }
     }
 
@@ -130,6 +133,8 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
             return .credentials(twoFactor: true)
         case .googleSignIn:
             return .webSignIn
+        case .accessToken:
+            return .accessToken
         }
     }
 
@@ -145,15 +150,15 @@ enum AccountWizardMethod: String, CaseIterable, Hashable, Identifiable {
     /// The account is a personal sign-in (Apple ID session, Google login).
     var isSignIn: Bool {
         switch authStyle {
-        case .credentials, .webSignIn: return true
-        case .configFile:              return false
+        case .credentials, .webSignIn:    return true
+        case .configFile, .accessToken:   return false
         }
     }
 }
 
 // MARK: - Auth style
 
-/// The three Credentials components the wizard knows.
+/// The Credentials components the wizard knows.
 enum AuthStyle: Equatable {
     /// A configuration file (`.p8`, service account JSON, `.scexport`) plus
     /// the fields that go with it.
@@ -162,6 +167,9 @@ enum AuthStyle: Equatable {
     case credentials(twoFactor: Bool)
     /// The provider's page in `ASWebAuthenticationSession`.
     case webSignIn
+    /// A personal access token, plus the host's own field (GitLab instance
+    /// URL, Azure DevOps organization): `AccountWizardCodeHostCredentialsView`.
+    case accessToken
 
     var usesTwoFactor: Bool {
         if case .credentials(let twoFactor) = self { return twoFactor }
@@ -197,6 +205,8 @@ struct SelectionStep: Equatable {
         case apps
         /// Firebase projects of a Google login.
         case projects
+        /// Repositories a code host token reaches.
+        case repositories
     }
 
     let kind: Kind
@@ -315,6 +325,17 @@ struct AccountWizardConfig: Equatable {
         kinds.filter { $0.kind != .importFile }
     }
 
+    /// The Type step's first section: the stores and Growth services.
+    var serviceKinds: [AccountWizardKindConfig] {
+        providerKinds.filter { $0.kind.provider?.category != .code }
+    }
+
+    /// The Type step's "Code" section: GitHub, GitLab, Azure DevOps (each
+    /// only while its flag is ON).
+    var codeKinds: [AccountWizardKindConfig] {
+        providerKinds.filter { $0.kind.provider?.category == .code }
+    }
+
     var importKind: AccountWizardKindConfig? {
         kindConfig(for: .importFile)
     }
@@ -339,6 +360,8 @@ extension AccountWizardConfig {
         isGoogleSignInConfigured: Bool
     ) -> AccountWizardConfig {
         let appleIdSignIn = featureFlags.isEnabled(.appleIdSignIn)
+        // `githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts` OFF leave
+        // their code host out (`canAddAccounts(of:)`).
         var kinds = featureFlags.providersForNewAccounts
             .sorted { displayOrder($0) < displayOrder($1) }
             .map { provider in
@@ -352,12 +375,16 @@ extension AccountWizardConfig {
         return AccountWizardConfig(entry: entry, kinds: kinds)
     }
 
-    /// App Store Connect, Google Play, Firebase: the order of the lists.
+    /// App Store Connect, Google Play, Firebase, then the code hosts: the
+    /// order of the lists.
     static func displayOrder(_ provider: ProviderType) -> Int {
         switch provider {
-        case .apple:      return 0
-        case .googlePlay: return 1
-        case .firebase:   return 2
+        case .apple:       return 0
+        case .googlePlay:  return 1
+        case .firebase:    return 2
+        case .github:      return 3
+        case .gitlab:      return 4
+        case .azureDevOps: return 5
         }
     }
 
@@ -394,6 +421,15 @@ extension AccountWizardConfig {
                 selection: SelectionStep(kind: .projects, onlyFor: .googleSignIn, allowsMultiple: true),
                 supportsRole: true
             )
+        case .github, .gitlab, .azureDevOps:
+            // Token → repositories (optional scope) → review. One method, so
+            // no Method step.
+            return AccountWizardKindConfig(
+                kind: .provider(provider),
+                methods: [.accessToken],
+                selection: SelectionStep(kind: .repositories, onlyFor: .accessToken, allowsMultiple: true),
+                supportsRole: false
+            )
         }
     }
 
@@ -415,6 +451,8 @@ extension AccountWizardConfig {
         switch account.authMethod {
         case .appleIdSignIn: return .appleIdSignIn
         case .googleSignIn:  return .googleSignIn
+        // A new token for the same account (the old one expired or was revoked).
+        case .accessToken:   return .accessToken
         case .keyFile:       return nil
         }
     }

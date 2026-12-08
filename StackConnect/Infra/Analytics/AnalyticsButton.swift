@@ -74,9 +74,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case widgetReview = "widget_review"
     /// A Firebase Analytics Home widget: opens its project's dashboard.
     case widgetAnalytics = "widget_analytics"
+    /// A project's Releases: a version chip of the timeline's picker.
+    case releaseVersion = "release_version"
+    /// A project's Releases: a timeline row, opening its item's screen.
+    case releaseEvent = "release_event"
     case appleProvider = "apple_provider"
     case firebaseProvider = "firebase_provider"
     case googlePlayProvider = "google_play_provider"
+    case githubProvider = "github_provider"
+    case gitlabProvider = "gitlab_provider"
+    case azureDevOpsProvider = "azure_devops_provider"
 
     // MARK: Settings
     case settings = "settings"
@@ -193,6 +200,21 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case togglePermission = "toggle_permission"
     case selectApps = "select_apps"
     case toggleApp = "toggle_app"
+    /// The account wizard's Repositories step (code hosts): one repository
+    /// ticked or unticked.
+    case toggleRepository = "toggle_repository"
+    /// The account wizard's code host Credentials step: the host's token page.
+    case tokenPage = "token_page"
+
+    // MARK: Code hosts
+    /// A repository row of a code host account.
+    case repository = "repository"
+    /// The latest pipeline run of a repository (opens it on the host).
+    case pipelineRun = "pipeline_run"
+    /// An open pull / merge request (opens it on the host).
+    case pullRequest = "pull_request"
+    /// "Open on GitHub / GitLab / Azure DevOps" of a repository.
+    case openRepository = "open_repository"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"
@@ -399,6 +421,9 @@ extension AnalyticsButton {
         case .apple: return .appleProvider
         case .firebase: return .firebaseProvider
         case .googlePlay: return .googlePlayProvider
+        case .github: return .githubProvider
+        case .gitlab: return .gitlabProvider
+        case .azureDevOps: return .azureDevOpsProvider
         }
     }
 
@@ -408,7 +433,7 @@ extension AnalyticsButton {
         switch method {
         case .teamApiKey:       return .useTeamKey
         case .individualApiKey: return .useIndividualKey
-        case .scexportFile:     return nil
+        case .scexportFile, .accessToken: return nil
         case .appleIdSignIn, .googleSignIn, .serviceAccount:
             return method.connectionMethod.map(connectionMethodButton(for:))
         }

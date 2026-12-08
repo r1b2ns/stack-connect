@@ -177,6 +177,52 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case authenticator = "featureFlag.authenticator"
 
+    /// Gates Projects (plan `projects.md`): the Projects tab of the compact
+    /// tab bar (between Apps and Settings) and everything reached from it —
+    /// the projects list, the new project wizard, a project's home (its
+    /// scoped dashboard and releases) and a project's services.
+    /// A project groups App Store apps, Google Play apps and Firebase
+    /// projects of any account as references only. When OFF, nothing of the
+    /// feature is reachable; projects already saved stay in storage untouched
+    /// (an account deletion still removes its links from them) and show up
+    /// again once the flag is ON.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `projects_enabled` (see `remoteConfigKey`), read ONCE per launch — a
+    /// newly fetched value applies on the next launch, so the tab bar never
+    /// changes under the user mid-session. A stored value (e.g. the launch
+    /// argument `-featureFlag.projects YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case projects = "featureFlag.projects"
+
+    /// Gates adding NEW GitHub accounts (plan `projects.md` §9, phase 5): the
+    /// GitHub kind of the account wizard's Type step (personal access token,
+    /// repositories, review), the "Add" of the Code section in Settings ›
+    /// Accounts and the fake data mode's GitHub account. Accounts already
+    /// stored are never gated: they stay listed (Code section) and their
+    /// repositories keep opening. The single policy is
+    /// `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `github_accounts_enabled` (see `remoteConfigKey`), read ONCE per launch.
+    /// A stored value (e.g. the launch argument `-featureFlag.githubAccounts
+    /// YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case githubAccounts = "featureFlag.githubAccounts"
+
+    /// Gates adding NEW GitLab accounts (gitlab.com or self-managed), exactly
+    /// like `githubAccounts`. Remote Config parameter `gitlab_accounts_enabled`.
+    /// Launch argument `-featureFlag.gitlabAccounts YES`.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case gitlabAccounts = "featureFlag.gitlabAccounts"
+
+    /// Gates adding NEW Azure DevOps accounts (one organization each), exactly
+    /// like `githubAccounts`. Remote Config parameter
+    /// `azure_devops_accounts_enabled`. Launch argument
+    /// `-featureFlag.azureDevOpsAccounts YES`.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case azureDevOpsAccounts = "featureFlag.azureDevOpsAccounts"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -184,7 +230,8 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
+             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -213,6 +260,14 @@ enum FeatureFlag: String, CaseIterable {
             return "account_categories_enabled"
         case .authenticator:
             return "authenticator_enabled"
+        case .projects:
+            return "projects_enabled"
+        case .githubAccounts:
+            return "github_accounts_enabled"
+        case .gitlabAccounts:
+            return "gitlab_accounts_enabled"
+        case .azureDevOpsAccounts:
+            return "azure_devops_accounts_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

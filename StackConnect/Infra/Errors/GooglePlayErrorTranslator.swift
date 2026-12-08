@@ -291,7 +291,7 @@ enum GooglePlayErrorTranslator {
 
         init(authMethod: AccountAuthMethod, email: String?) {
             switch authMethod {
-            case .keyFile, .appleIdSignIn:
+            case .keyFile, .appleIdSignIn, .accessToken:
                 self = .serviceAccount
             case .googleSignIn:
                 let trimmed = email?.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -135,6 +135,8 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case reimport = "reimport"
     /// A Firebase project's Analytics dashboard (Firebase Analytics widgets).
     case analyticsDashboard = "analytics_dashboard"
+    /// A project's home (flag `projects`): Spotlight, the project widget.
+    case project = "project"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -154,6 +156,7 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .review:       self = .review
         case .reimport:     self = .reimport
         case .analyticsDashboard: self = .analyticsDashboard
+        case .project:      self = .project
         }
     }
 }
@@ -243,6 +246,12 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
     case addAccount = "add_account"
     /// The Authenticator (flag `authenticator`): sidebar item or compact tab.
     case authenticator = "authenticator"
+    /// Projects (flag `projects`): the compact tab, or the split view
+    /// sidebar's "All Projects" item.
+    case projects = "projects"
+    /// One project picked in the split view sidebar (flag `projects`). Never
+    /// its name or id.
+    case project = "project"
     case settings = "settings"
 
     init(_ item: RootSidebarItem) {
@@ -254,6 +263,8 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
         case .account(_, let section):         self.init(section)
         case .addAccount:                      self = .addAccount
         case .authenticator:                   self = .authenticator
+        case .projects:                        self = .projects
+        case .project:                         self = .project
         case .settings:                        self = .settings
         }
     }
@@ -326,6 +337,7 @@ extension AccountAuthMethod {
         case .keyFile:      return "key_file"
         case .googleSignIn: return "google_sign_in"
         case .appleIdSignIn: return "apple_id_sign_in"
+        case .accessToken:  return "access_token"
         }
     }
 }

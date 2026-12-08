@@ -3,7 +3,8 @@ import SwiftUI
 // MARK: - Type step
 
 /// Step 1: the stores new accounts may be added to (Google Play only while
-/// `googlePlayAccounts` is ON), then "Other ways" with the import.
+/// `googlePlayAccounts` is ON), the code hosts in a "Code" section (each only
+/// while its own flag is ON), then "Other ways" with the import.
 struct AccountWizardTypeStepView: View {
 
     let config: AccountWizardConfig
@@ -11,8 +12,18 @@ struct AccountWizardTypeStepView: View {
 
     var body: some View {
         Section {
-            ForEach(config.providerKinds) { kind in
+            ForEach(config.serviceKinds) { kind in
                 buildRow(kind)
+            }
+        }
+
+        if !config.codeKinds.isEmpty {
+            Section {
+                ForEach(config.codeKinds) { kind in
+                    buildRow(kind)
+                }
+            } header: {
+                Text(AccountCategory.code.groupTitle ?? "")
             }
         }
 

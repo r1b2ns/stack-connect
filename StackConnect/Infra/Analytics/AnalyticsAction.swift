@@ -38,6 +38,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addWidget = "add_widget"
     case removeWidget = "remove_widget"
     case reorderWidgets = "reorder_widgets"
+    /// A project dashboard widget switched between compact and expanded.
+    case resizeWidget = "resize_widget"
 
     // MARK: Split view (iPad / Mac)
     /// A split view sidebar destination was opened, with `destination`
@@ -61,6 +63,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
 
     // MARK: Accounts
     case createAccount = "create_account"
+    /// A code host token replaced in place (reconnect).
+    case updateToken = "update_token"
     case saveAccount = "save_account"
     case deleteAccount = "delete_account"
     case exportAccount = "export_account"

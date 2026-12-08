@@ -23,16 +23,23 @@ import Foundation
 ///    rotation cursor;
 /// 6. for Google Play, the cached users of the developer account
 ///    (`GooglePlayUsersCache`, `googleplay-users.<accountId>`: e-mail addresses);
+///    for a code host (GitHub, GitLab, Azure DevOps), its cached repository
+///    list and row summaries (`CodeRepositoryListCache`, `coderepos.<accountId>`);
 /// 7. the account's normalized records (`NormalizedStore.deleteAll(accountId:)`,
 ///    every registered category model), its record annotations
 ///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
 ///    the account (`deleteAllRecords(accountId:)`);
-/// 8. the `AccountModel` itself (`account.id`);
-/// 9. the keychain credentials (`"credentials.<accountId>"`);
-/// 10. for an account signed in with Google, its Google login (revoked at
+/// 8. the project widgets' cached answers of the account
+///    (`ProjectWidgetCacheEntry`), then its links in every project
+///    (`ProjectStore.removeLinks(ofAccount:)`): only the links go, the
+///    projects stay, even when left empty;
+/// 9. the `AccountModel` itself (`account.id`);
+/// 10. the keychain credentials (`"credentials.<accountId>"`), a code host's
+///    personal access token included (`CodeHostCredentials`);
+/// 11. for an account signed in with Google, its Google login (revoked at
 ///    Google, best effort, and deleted from the Keychain) once no other
 ///    account uses it (`GoogleLoginReferences`);
-/// 11. for an account signed in with an Apple ID, the Apple ID's shared
+/// 12. for an account signed in with an Apple ID, the Apple ID's shared
 ///    session item (`appleSession.{appleId}`) and its expiry mark once no
 ///    other account uses it (`AppleSessionReferences`).
 ///
@@ -120,6 +127,10 @@ enum AccountCascadeDeleter {
             try? await storage.delete(GooglePlayUsersCache.self, id: GooglePlayUsersCache.cacheKey(accountId: account.id))
         }
 
+        if account.providerType.codeHost != nil {
+            try? await storage.delete(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: account.id))
+        }
+
         // Best effort, like the other child deletions.
         do {
             try await NormalizedStore(storage: storage).deleteAll(accountId: account.id)
@@ -132,6 +143,22 @@ enum AccountCascadeDeleter {
             try await storage.deleteAllRecords(accountId: account.id)
         } catch {
             Log.print.error("[AccountCascadeDeleter] Normalized records cleanup failed: \(error.localizedDescription, privacy: .public)")
+        }
+
+        // Best effort: the project widgets' cached answers of the account
+        // (`ProjectWidgetCacheEntry`, `projectwidget.<key>`).
+        let widgetCaches = ((try? await storage.fetchAll(ProjectWidgetCacheEntry.self)) ?? [])
+            .filter { $0.accountId == account.id }
+        for entry in widgetCaches {
+            try? await storage.delete(ProjectWidgetCacheEntry.self, id: ProjectWidgetCacheEntry.storageId(key: entry.key))
+        }
+
+        // Best effort, like the other child deletions: a project keeps
+        // everything else, and a leftover link shows as unavailable.
+        do {
+            try await ProjectStore.store(for: storage).removeLinks(ofAccount: account.id)
+        } catch {
+            Log.print.error("[AccountCascadeDeleter] Project links cleanup failed: \(error.localizedDescription, privacy: .public)")
         }
 
         try await storage.delete(AccountModel.self, id: account.id)

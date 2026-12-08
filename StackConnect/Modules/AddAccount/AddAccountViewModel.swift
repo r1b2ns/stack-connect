@@ -91,6 +91,7 @@ struct AddAccountUiState {
             return filled(privateKeyID) && filled(privateKey) && (appleKeyType == .individual || filled(issuerID))
         case .firebase:   return filled(firebaseJSON)
         case .googlePlay: return filled(googlePlayJSON)
+        case .github, .gitlab, .azureDevOps: return false
         }
     }
 
@@ -422,6 +423,10 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
                 try await googlePlayConnectionFactory(credentials).validateCredentials()
 
                 keychain.setObject(credentials, forKey: "credentials.\(account.id)")
+
+            case .github, .gitlab, .azureDevOps:
+                // Code hosts connect through `CodeHostConnectionViewModel`.
+                return AnalyticsFailure(category: .validation)
             }
 
             do {
@@ -602,7 +607,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             switch uiState.providerType {
             case .googlePlay: resources = try await googleResources.playApps(loginId: login.loginId)
             case .firebase:   resources = try await googleResources.firebaseProjects(loginId: login.loginId)
-            case .apple:      resources = []
+            case .apple, .github, .gitlab, .azureDevOps:      resources = []
             }
         } catch {
             uiState.google.step = .idle
@@ -708,7 +713,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
                     authMethod: .googleSignIn
                 )
             }
-        case .apple:
+        case .apple, .github, .gitlab, .azureDevOps:
             return (.validation, 0)
         }
 
@@ -748,7 +753,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
             // The key passed the local format checks, so the core's `.Auth`
             // (or a bare 401) means App Store Connect refused it.
             return Self.isAppleKeyRefusal(error) ? Self.appleKeyRefusedMessage(for: uiState.appleKeyType) : error.userFacingMessage
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return error.userFacingMessage
         }
     }
@@ -817,7 +822,7 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
                         return String(localized: "An account with these credentials already exists: \"\(existing.name)\".")
                     }
                 }
-            case .googlePlay:
+            case .googlePlay, .github, .gitlab, .azureDevOps:
                 break // Handled above.
             }
         }

@@ -368,7 +368,7 @@ actor NetworkAuditAccountDirectory: NetworkAuditAccountResolving {
             guard let credentials: GooglePlayCredentials = keychain.object(forKey: key) else { return [] }
             if let login = credentials.googleLoginId { return [login] }
             return (try? GooglePlayServiceAccount(credentials: credentials)).map { [$0.clientEmail] } ?? []
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return []
         }
     }

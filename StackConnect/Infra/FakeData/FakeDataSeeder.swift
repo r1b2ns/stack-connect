@@ -14,7 +14,7 @@ import SwiftData
 enum FakeDataSeeder {
 
     /// Bump to re-seed existing fake stores after the seeded accounts change.
-    static let seedVersion = "v4"
+    static let seedVersion = "v5"
     static let markerTypeName = "FakeDataSeedMarker"
 
     enum AccountID {
@@ -22,6 +22,17 @@ enum FakeDataSeeder {
         static let personalAppStore = "fake.asc.personal"
         static let northwindFirebase = "fake.firebase.northwind"
         static let northwindGooglePlay = "fake.play.northwind"
+        static let northwindGitHub = "fake.github.northwind"
+        static let northwindGitLab = "fake.gitlab.northwind"
+        static let northwindAzureDevOps = "fake.azuredevops.northwind"
+
+        static func codeHost(_ host: CodeHostKind) -> String {
+            switch host {
+            case .github:      return northwindGitHub
+            case .gitlab:      return northwindGitLab
+            case .azureDevOps: return northwindAzureDevOps
+            }
+        }
     }
 
     /// - Parameters:
@@ -30,7 +41,10 @@ enum FakeDataSeeder {
     ///     without Google Play).
     ///   - appleIdSession: the personal App Store Connect account was added
     ///     with email and password (`-StackFakeAppleIdSession YES`).
-    static func accounts(clock: FakeClock, includesGooglePlay: Bool = true, appleIdSession: Bool = false) -> [AccountModel] {
+    ///   - codeHosts: the code hosts whose flag is ON (`githubAccounts`,
+    ///     `gitlabAccounts`, `azureDevOpsAccounts`): one Northwind account each.
+    static func accounts(clock: FakeClock, includesGooglePlay: Bool = true, appleIdSession: Bool = false,
+                         codeHosts: Set<CodeHostKind> = []) -> [AccountModel] {
         let all = [
             AccountModel(id: AccountID.northwindAppStore, name: "Northwind Labs", providerType: .apple,
                          createdAt: clock.date(daysAgo: 420), role: .admin),
@@ -43,7 +57,12 @@ enum FakeDataSeeder {
                          createdAt: clock.date(daysAgo: 90),
                          googlePlayDeveloperId: FakeGooglePlayCatalog.northwindDeveloperId)
         ]
-        return includesGooglePlay ? all : all.filter { $0.providerType != .googlePlay }
+        let stores = includesGooglePlay ? all : all.filter { $0.providerType != .googlePlay }
+        let code = CodeHostKind.allCases.filter(codeHosts.contains).map { host in
+            AccountModel(id: AccountID.codeHost(host), name: "Northwind Labs", providerType: host.providerType,
+                         createdAt: clock.date(daysAgo: 30), authMethod: .accessToken)
+        }
+        return stores + code
     }
 
     static let personalAppStoreName = "Jordan Avery (Personal)"
@@ -52,9 +71,11 @@ enum FakeDataSeeder {
     /// whether the personal account is an Apple ID session, so flipping
     /// `googlePlayAccounts` or `-StackFakeAppleIdSession` between launches
     /// re-seeds the fake store.
-    static func seedMarker(includesGooglePlay: Bool, appleIdSession: Bool = false) -> String {
+    static func seedMarker(includesGooglePlay: Bool, appleIdSession: Bool = false, codeHosts: Set<CodeHostKind> = []) -> String {
         let base = includesGooglePlay ? seedVersion : "\(seedVersion).noPlay"
-        return appleIdSession ? "\(base).appleIdSession" : base
+        let session = appleIdSession ? "\(base).appleIdSession" : base
+        let hosts = CodeHostKind.allCases.filter(codeHosts.contains).map(\.rawValue)
+        return hosts.isEmpty ? session : "\(session).code-\(hosts.joined(separator: "-"))"
     }
 
     // MARK: - SwiftData
@@ -63,15 +84,16 @@ enum FakeDataSeeder {
     /// and the same Google Play choice. Runs synchronously at launch (before
     /// any screen reads the store).
     @MainActor
-    static func seedIfNeeded(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool, appleIdSession: Bool = false) throws {
+    static func seedIfNeeded(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool, appleIdSession: Bool = false,
+                             codeHosts: Set<CodeHostKind> = []) throws {
         let context = ModelContext(container)
         let existing = try context.fetch(FetchDescriptor<PersistedItem>())
-        let marker = seedMarker(includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession)
+        let marker = seedMarker(includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession, codeHosts: codeHosts)
         if existing.contains(where: { $0.typeName == markerTypeName && $0.identifier == marker }) { return }
 
         try context.delete(model: PersistedItem.self)
         let encoder = JSONEncoder()
-        let seeded = accounts(clock: clock, includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession)
+        let seeded = accounts(clock: clock, includesGooglePlay: includesGooglePlay, appleIdSession: appleIdSession, codeHosts: codeHosts)
         for account in seeded {
             context.insert(PersistedItem(typeName: String(describing: AccountModel.self), identifier: account.id,
                                          payload: try encoder.encode(account)))
@@ -80,9 +102,43 @@ enum FakeDataSeeder {
             context.insert(PersistedItem(typeName: String(describing: GooglePlayTracksCache.self), identifier: cache.cacheKey,
                                          payload: try encoder.encode(cache)))
         }
+        for cache in codeRepositoryCaches(clock: clock, codeHosts: codeHosts) {
+            context.insert(PersistedItem(typeName: String(describing: CodeRepositoryListCache.self),
+                                         identifier: CodeRepositoryListCache.storageId(accountId: cache.accountId),
+                                         payload: try encoder.encode(cache)))
+        }
         context.insert(PersistedItem(typeName: markerTypeName, identifier: marker, payload: Data()))
         try context.save()
         Log.print.notice("[FakeData] Seeded \(seeded.count) fake accounts (Google Play: \(includesGooglePlay))")
+    }
+
+    /// The demo project's id (`-StackFakeDataProject YES`), fixed so UI tests
+    /// can open `stackconnect://project/<id>`.
+    static let demoProjectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-00000000C0DE") ?? UUID()
+
+    /// Seeds "Trailhead", linking the Northwind Trailhead App Store app,
+    /// unless it is already stored (the user may have edited it).
+    @MainActor
+    static func seedDemoProject(container: ModelContainer, clock: FakeClock) throws {
+        let context = ModelContext(container)
+        let typeName = String(describing: ProjectModel.self)
+        let identifier = ProjectModel.storageId(for: demoProjectId)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        guard !items.contains(where: { $0.typeName == typeName && $0.identifier == identifier }) else { return }
+        let links: [LinkedItemRef] = [
+            .appStoreApp(accountId: AccountID.northwindAppStore, appId: FakeAppStoreConnectCatalog.trailhead.id)
+        ]
+        let project = ProjectModel(
+            id: demoProjectId,
+            name: "Trailhead",
+            colorKey: .green,
+            links: links.map { ProjectLink(item: $0) },
+            dashboard: ProjectDashboardDefaults.configurations(for: links),
+            createdAt: clock.date(daysAgo: 7)
+        )
+        context.insert(PersistedItem(typeName: typeName, identifier: identifier, payload: try JSONEncoder().encode(project)))
+        try context.save()
+        Log.print.notice("[FakeData] Seeded the demo project")
     }
 
     /// Stores `developerId` verbatim (empty clears it) on the fake Play account,
@@ -99,6 +155,23 @@ enum FakeDataSeeder {
         item.payload = try JSONEncoder().encode(updated)
         try context.save()
         Log.print.notice("[FakeData] Play developer ID forced to \"\(developerId, privacy: .public)\"")
+    }
+
+    /// The repository list of each seeded code host account, synced an hour
+    /// ago with its row extras, as the account wizard leaves it: project
+    /// suggestions and links read it before the account screen is opened.
+    static func codeRepositoryCaches(clock: FakeClock, codeHosts: Set<CodeHostKind>) -> [CodeRepositoryListCache] {
+        CodeHostKind.allCases.filter(codeHosts.contains).map { host in
+            let entries = FakeCodeHostCatalog.repositories(for: host, clock: clock)
+            let fetchedAt = clock.date(hoursAgo: 1)
+            let summaries = Dictionary(entries.map { entry in
+                (entry.repository.id, CodeRepositorySummary(latestRun: entry.latestRun,
+                                                            openPullRequestCount: entry.pullRequests.count,
+                                                            loadedAt: fetchedAt))
+            }, uniquingKeysWith: { first, _ in first })
+            return CodeRepositoryListCache(accountId: AccountID.codeHost(host), repositories: entries.map(\.repository),
+                                           summaries: summaries, fetchedAt: fetchedAt)
+        }
     }
 
     /// The tracks of every fake Play app, read "yesterday".
@@ -123,7 +196,9 @@ enum FakeDataSeeder {
     /// team's issuer ID: the fake core resolves a session account's team by
     /// that ID (`FakeCoreProviderFactory.connectWithAppleSession`), so the
     /// account shows the personal team's apps.
-    static func writeCredentials(into keys: KeyStorable, appleIdSession: Bool = false) {
+    /// Code host accounts get a placeholder token, only for `codeHosts` (the
+    /// hosts whose flag is ON, like their accounts).
+    static func writeCredentials(into keys: KeyStorable, appleIdSession: Bool = false, codeHosts: Set<CodeHostKind> = []) {
         keys.setObject(
             AppleCredentials(issuerID: FakeAppStoreConnectCatalog.northwindIssuerId, privateKeyID: "NWL4B5K3Y7",
                              privateKey: placeholderPEM(label: "Northwind Labs App Store Connect")),
@@ -145,6 +220,15 @@ enum FakeDataSeeder {
             )),
             forKey: "credentials.\(AccountID.northwindGooglePlay)"
         )
+        // Code hosts: a placeholder token (the fake providers never send it).
+        for host in CodeHostKind.allCases where codeHosts.contains(host) {
+            CodeHostCredentials(
+                host: host,
+                token: FakeCodeHostCatalog.placeholderToken,
+                instanceURL: host == .gitlab ? FakeCodeHostCatalog.gitLabInstance : nil,
+                organization: host == .azureDevOps ? FakeCodeHostCatalog.azureOrganization : nil
+            ).save(accountId: AccountID.codeHost(host), keychain: keys)
+        }
         // `FirebaseConfiguration` parses the RSA key eagerly, so Firebase gets a
         // throwaway key generated on device (never sent anywhere).
         if let firebaseKey = generatedRSAPrivateKeyPEM() {

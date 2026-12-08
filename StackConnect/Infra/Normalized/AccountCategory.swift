@@ -9,6 +9,35 @@ enum AccountCategory: String, Codable, CaseIterable, Hashable, Sendable {
     case stores
     /// Firebase (Amplitude later).
     case growth
+    /// Code hosts: GitHub, GitLab, Azure DevOps (read-only).
+    case code
+
+    /// The accounts lists' section of a category that groups its services
+    /// in one section (Code), `nil` for one section per service.
+    var groupTitle: String? {
+        switch self {
+        case .stores, .growth: return nil
+        case .code: return String(localized: "Code", comment: "Accounts lists and account wizard: the section of the code host accounts (GitHub, GitLab, Azure DevOps).")
+        }
+    }
+
+    var groupIconName: String {
+        switch self {
+        case .stores: return "bag.fill"
+        case .growth: return "chart.line.uptrend.xyaxis"
+        case .code:   return "chevron.left.forwardslash.chevron.right"
+        }
+    }
+}
+
+/// One screen or section of the Code category.
+enum CodeCapability: String, CaseIterable, Hashable, Sendable {
+    case repositories
+    /// GitHub Actions, GitLab pipelines, Azure DevOps builds.
+    case pipelines
+    case pullRequests
+    case tags
+    case commits
 }
 
 /// One screen or section of the Stores category: one shared model, one
@@ -41,11 +70,13 @@ enum GrowthCapability: String, CaseIterable, Hashable, Sendable {
 enum ServiceCapabilities: Hashable, Sendable {
     case stores(Set<StoreCapability>)
     case growth(Set<GrowthCapability>)
+    case code(Set<CodeCapability>)
 
     var category: AccountCategory {
         switch self {
         case .stores: return .stores
         case .growth: return .growth
+        case .code:   return .code
         }
     }
 
@@ -56,6 +87,11 @@ enum ServiceCapabilities: Hashable, Sendable {
 
     func supports(_ capability: GrowthCapability) -> Bool {
         guard case .growth(let set) = self else { return false }
+        return set.contains(capability)
+    }
+
+    func supports(_ capability: CodeCapability) -> Bool {
+        guard case .code(let set) = self else { return false }
         return set.contains(capability)
     }
 }

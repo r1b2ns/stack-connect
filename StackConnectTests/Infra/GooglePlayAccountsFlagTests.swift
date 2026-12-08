@@ -114,7 +114,8 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
     }
 
     func testFlagOnOffersEveryProvider() {
-        XCTAssertEqual(FeatureFlags.googlePlayOn.providersForNewAccounts, ProviderType.allCases)
+        // Code hosts have flags of their own (OFF here).
+        XCTAssertEqual(FeatureFlags.googlePlayOn.providersForNewAccounts, [.apple, .firebase, .googlePlay])
     }
 
     /// Regression: with the flag OFF a stored Google Play account keeps its

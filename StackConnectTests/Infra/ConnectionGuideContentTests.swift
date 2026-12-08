@@ -14,9 +14,10 @@ import XCTest
 /// wording checks that must hold in every language read the compiled tables.
 final class ConnectionGuideContentTests: XCTestCase {
 
-    /// Every provider with every combination of its optional method.
+    /// Every provider with every combination of its optional method. Code
+    /// hosts have no connection guide (a token only), so they are left out.
     private var combinations: [(provider: ProviderType, methods: [AccountConnectionMethod])] {
-        ProviderType.allCases.flatMap { provider in
+        ProviderType.allCases.filter { $0.category != .code }.flatMap { provider in
             [true, false].map { optional in
                 (provider: provider,
                  methods: AccountConnectionMethod.available(for: provider, appleIdSignIn: optional, googleSignIn: optional))

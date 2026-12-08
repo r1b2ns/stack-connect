@@ -9,6 +9,12 @@ enum ProviderType: String, Codable, CaseIterable, Hashable {
     case apple
     case firebase
     case googlePlay
+    /// Code hosts (plan `projects.md` §9, phase 5), each behind its own flag
+    /// for new accounts (`githubAccounts`, `gitlabAccounts`,
+    /// `azureDevOpsAccounts`).
+    case github
+    case gitlab
+    case azureDevOps
 
     /// The service's description in the registry.
     var descriptor: ServiceDescriptor {
@@ -30,6 +36,16 @@ enum ProviderType: String, Codable, CaseIterable, Hashable {
 
     var color: Color {
         descriptor.color
+    }
+
+    /// The code host of a Code account, `nil` for the stores and Growth.
+    var codeHost: CodeHostKind? {
+        switch self {
+        case .github:      return .github
+        case .gitlab:      return .gitlab
+        case .azureDevOps: return .azureDevOps
+        case .apple, .firebase, .googlePlay: return nil
+        }
     }
 
     // MARK: - Capabilities

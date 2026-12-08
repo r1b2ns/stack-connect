@@ -40,6 +40,9 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
                 header: String(localized: "Google Play Credentials"),
                 footer: String(localized: "Paste or import the service account's JSON key. Enable the Google Play Developer Reporting API in its Google Cloud project, then invite the service account e-mail in Play Console › Users and permissions with at least \"View app information (read-only)\". Access can take a while to propagate.")
             )
+        case .github, .gitlab, .azureDevOps:
+            // Code hosts use `AccountWizardCodeHostCredentialsView`.
+            EmptyView()
         }
     }
 
@@ -49,6 +52,7 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
         case .apple:      buildAppleTutorialSection()
         case .firebase:   buildFirebaseTutorialSection()
         case .googlePlay: buildGooglePlayTutorialSection()
+        case .github, .gitlab, .azureDevOps: EmptyView()
         }
     }
 

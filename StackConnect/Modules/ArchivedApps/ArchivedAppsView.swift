@@ -12,7 +12,7 @@ struct ArchivedAppsViewFactory {
         switch account.providerType {
         case .googlePlay:
             GooglePlayArchivedAppsEntry(account: account)
-        case .apple, .firebase:
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
             ArchivedAppsEntry(account: account)
         }
     }

@@ -43,10 +43,13 @@ enum AccountWizardCopy {
             case .team?:     return String(localized: "Teams", comment: "Account wizard: short name of the team selection step.")
             case .apps?:     return String(localized: "Apps")
             case .projects?: return String(localized: "Projects")
+            case .repositories?: return String(localized: "Repositories", comment: "Code host: the repositories of an account (step and section title).")
             case nil:        return ""
             }
         case .review:
-            return String(localized: "Review", comment: "Account wizard: short name of the last step.")
+            // Its own key: "Review" is also a customer review (pt-BR
+            // "Avaliação"), which reads wrong as the step that checks the account.
+            return String(localized: "accountWizard.step.review", defaultValue: "Review", comment: "Account wizard: short name of the last step, where the user checks the account before saving it (to review, not a customer review).")
         }
     }
 
@@ -59,6 +62,9 @@ enum AccountWizardCopy {
         case .method:
             return String(localized: "How do you want to connect?", comment: "Account wizard: title of the connection method step.")
         case .credentials:
+            if state.entry.isReconnect, state.method == .accessToken {
+                return String(localized: "New Access Token", comment: "Account wizard: title when replacing the token of a GitHub, GitLab or Azure DevOps account.")
+            }
             if state.entry.isReconnect {
                 return state.method == .scexportFile
                     ? String(localized: "Import Again", comment: "Account wizard: title when re-importing the file of an expired shared account.")
@@ -72,6 +78,7 @@ enum AccountWizardCopy {
             case .googleSignIn?:   return String(localized: "Sign In with Your Google Account", comment: "Account wizard: credentials step title of the Google sign-in.")
             case .serviceAccount?: return String(localized: "Service Account Key", comment: "Account wizard: credentials step title of a Google service account JSON key.")
             case .scexportFile?:   return String(localized: "File and Password", comment: "Account wizard: credentials step title of an import.")
+            case .accessToken?:    return String(localized: "Personal Access Token", comment: "Accounts lists: how a GitHub, GitLab or Azure DevOps account is connected.")
             case nil:              return ""
             }
         case .code:
@@ -81,6 +88,7 @@ enum AccountWizardCopy {
             case .team?:     return String(localized: "Choose Teams")
             case .apps?:     return String(localized: "Choose the Apps", comment: "Account wizard: title of the Google Play app selection step.")
             case .projects?: return String(localized: "Choose the Projects", comment: "Account wizard: title of the Firebase project selection step.")
+            case .repositories?: return String(localized: "Choose the Repositories", comment: "Account wizard: title of the code host repository selection step.")
             case nil:        return ""
             }
         case .review:
@@ -98,6 +106,9 @@ enum AccountWizardCopy {
             if let account = state.reconnectAccount {
                 let name = account.name
                 switch state.method {
+                case .accessToken?:
+                    return String(localized: "Paste a new token for “\(name)”. Its repositories stay as they are.",
+                                  comment: "Account wizard: replacing the token of a code host account. The placeholder is the account name.")
                 case .appleIdSignIn?:
                     return String(localized: "The session of “\(name)” expired. Use the same Apple ID.",
                                   comment: "Account wizard: reconnecting an email and password account. The placeholder is the account name.")
@@ -130,6 +141,9 @@ enum AccountWizardCopy {
             case .scexportFile?:
                 return String(localized: ".scexport files are encrypted with the password set when exporting.",
                               comment: "Account wizard: caption of the import step.")
+            case .accessToken?:
+                return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
+                              comment: "Account wizard: caption of the code host token step.")
             case nil:
                 return nil
             }
@@ -140,6 +154,7 @@ enum AccountWizardCopy {
             case .team?:     return String(localized: "This Apple ID belongs to these App Store Connect teams.", comment: "Account wizard: caption of the team selection step.")
             case .apps?:     return String(localized: "Apps this account can access in Play Console.", comment: "Account wizard: caption of the Google Play app selection step.")
             case .projects?: return String(localized: "Projects this account can access.", comment: "Account wizard: caption of the Firebase project selection step.")
+            case .repositories?: return String(localized: "Repositories this token can read.", comment: "Account wizard: caption of the code host repository selection step.")
             case nil:        return nil
             }
         case .review:
@@ -164,6 +179,12 @@ enum AccountWizardCopy {
             return String(localized: "Apps, releases, reviews and users", comment: "Account wizard: what a Google Play account gives.")
         case .provider(.firebase):
             return String(localized: "Projects, Remote Config and Messaging", comment: "Account wizard: what a Firebase account gives.")
+        case .provider(.github):
+            return String(localized: "Repositories, Actions runs and pull requests", comment: "Account wizard: what a GitHub account gives.")
+        case .provider(.gitlab):
+            return String(localized: "Projects, pipelines and merge requests", comment: "Account wizard: what a GitLab account gives.")
+        case .provider(.azureDevOps):
+            return String(localized: "Repositories, builds and pull requests", comment: "Account wizard: what an Azure DevOps account gives.")
         case .importFile:
             return String(localized: "A StackConnect export file (.scexport) from another device. Not an API key.", comment: "Account wizard: subtitle of the import kind of the Type step.")
         }
@@ -192,6 +213,7 @@ enum AccountWizardCopy {
         case .googleSignIn:   return String(localized: "Google account", comment: "Account wizard: short name of the Google sign-in method.")
         case .serviceAccount: return String(localized: "Service account", comment: "Account wizard: short name of the service account method.")
         case .scexportFile:   return String(localized: ".scexport file", comment: "Account wizard: short name of the import method.")
+        case .accessToken:    return String(localized: "Personal access token", comment: "Account wizard: short name of the code host token method.")
         }
     }
 
@@ -214,7 +236,7 @@ enum AccountWizardCopy {
         case .googleSignIn, .serviceAccount:
             guard let connectionMethod = method.connectionMethod else { return nil }
             return (connectionMethod.title, connectionMethod.summary(for: provider), connectionMethod.systemImage)
-        case .scexportFile:
+        case .scexportFile, .accessToken:
             return nil
         }
     }
@@ -279,6 +301,8 @@ enum AccountWizardCopy {
         switch method {
         case .teamApiKey, .individualApiKey, .serviceAccount, .scexportFile:
             return String(localized: "The key, in this device's Keychain", comment: "Account wizard review: where a key file is stored.")
+        case .accessToken:
+            return String(localized: "The token, in this device's Keychain", comment: "Account wizard review: where a code host token is stored.")
         case .googleSignIn:
             return String(localized: "The sign-in, in this device's Keychain", comment: "Account wizard review: where a Google login is stored.")
         case .appleIdSignIn:
@@ -303,7 +327,8 @@ enum AccountWizardCopy {
         if result.isReconnect {
             return String(localized: "It syncs again now.", comment: "Account wizard done screen: after reconnecting.")
         }
-        let store = result.provider?.displayName ?? ""
+        // Code hosts share one "Code" section of the accounts list.
+        let store = result.provider.map { $0.category.groupTitle ?? $0.displayName } ?? ""
         return result.names.count > 1
             ? String(localized: "They're already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
             : String(localized: "It's already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
