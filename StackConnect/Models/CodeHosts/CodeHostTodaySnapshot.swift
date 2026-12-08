@@ -2,8 +2,9 @@ import Foundation
 
 /// What the sync stored of one watched repository for Today (plan `today.md`
 /// §6.2): its CI runs of the last 24 hours (every branch), its open pull /
-/// merge requests with their requested reviewers and its tags with the time
-/// each was first seen. Saved through `PersistentStorable` under
+/// merge requests with their requested reviewers, its tags with the time
+/// each was first seen and (phase 3) its recent pull request comments and
+/// activity events. Saved through `PersistentStorable` under
 /// `codehost.<accountId>.<repositoryId>.snapshot`; removed by
 /// `AccountCascadeDeleter` and when the repository stops being watched. Holds
 /// no credentials and no logs.
@@ -18,6 +19,16 @@ struct CodeHostRepositorySnapshot: Codable, Equatable, Sendable {
     /// already there at the repository's first sync (not "new").
     var tagsFirstSeenAt: [String: Date]
     var fetchedAt: Date
+    /// Comments on pull / merge requests (phase 3), newest first, at most
+    /// `CodeHostAccountSync.activityCap`. `nil` in snapshots written before
+    /// phase 3 (they still decode) and until the part first succeeds.
+    var comments: [CodeComment]? = nil
+    /// When the comments were last read (the next sync asks from there).
+    var commentsFetchedAt: Date? = nil
+    /// Pushes, merges, opened pull requests, tags and releases (phase 3),
+    /// newest first, at most `CodeHostAccountSync.activityCap`.
+    var events: [CodeActivityEvent]? = nil
+    var eventsFetchedAt: Date? = nil
 
     static func storageId(accountId: String, repositoryId: String) -> String {
         "codehost.\(accountId).\(repositoryId).snapshot"
@@ -33,6 +44,13 @@ struct CodeHostRepositorySnapshot: Codable, Equatable, Sendable {
         if let date = tag.date { return date }
         guard let seen = tagsFirstSeenAt[tag.name], seen != .distantPast else { return nil }
         return seen
+    }
+
+    /// The title of pull / merge request `number`: the stored open ones,
+    /// else an event that named it (a merged one left the open list).
+    func pullRequestTitle(_ number: Int) -> String? {
+        if let pull = pullRequests.first(where: { $0.number == number }) { return pull.title }
+        return events?.first { $0.number == number && !($0.title ?? "").isEmpty }?.title
     }
 
     /// `run` in place of the stored run with its id (the live refresher's

@@ -3,8 +3,9 @@ import Foundation
 /// The code host leg of `SyncService` (plan `today.md` §6.2): for each
 /// repository Today watches (`CodeHostWatchedRepositories`), stores its CI
 /// runs of the last 24 hours (every branch), its open pull / merge requests
-/// with their requested reviewers and its tags, as a
-/// `CodeHostRepositorySnapshot`; and who the token belongs to, in the
+/// with their requested reviewers, its tags and (phase 3) the pull request
+/// comments and activity events since its previous sync (merged with the
+/// stored ones, `activityCap` kept), as a `CodeHostRepositorySnapshot`; and who the token belongs to, in the
 /// account's `CodeHostAccountSnapshot`.
 ///
 /// - Repositories: the account's stored list (`CodeRepositoryListCache`),
@@ -164,6 +165,19 @@ struct CodeHostAccountSync: Sendable {
             let tags = try await part(previous?.tags ?? []) {
                 Array(try await provider.tags(in: repository).prefix(Self.tagLimit))
             }
+            let commentsSince = Self.activitySince(previousFetchedAt: previous?.commentsFetchedAt, now: fetchedAt)
+            let freshComments = try await attempt {
+                try await provider.pullRequestComments(in: repository, since: commentsSince, pullRequests: pulls)
+            }
+            let eventsSince = Self.activitySince(previousFetchedAt: previous?.eventsFetchedAt, now: fetchedAt)
+            let freshEvents = try await attempt {
+                try await provider.activity(in: repository, since: eventsSince)
+            }
+            // Titles GitHub's trimmed payloads lack: the open pull requests,
+            // and those stored before (a merged one left the open list).
+            let knownPulls = pulls + (previous?.pullRequests ?? [])
+            let events = (freshEvents.map { Self.merged($0, previous: previous?.events ?? [], date: \.date) } ?? previous?.events)
+                .map { Self.fillingTitles($0, from: knownPulls) }
             return .success(CodeHostRepositorySnapshot(
                 accountId: account.id,
                 repository: repository,
@@ -171,7 +185,11 @@ struct CodeHostAccountSync: Sendable {
                 pullRequests: pulls,
                 tags: tags,
                 tagsFirstSeenAt: Self.tagsFirstSeen(tags, previous: previous, now: fetchedAt),
-                fetchedAt: fetchedAt
+                fetchedAt: fetchedAt,
+                comments: freshComments.map { Self.merged($0, previous: previous?.comments ?? [], date: \.createdAt) } ?? previous?.comments,
+                commentsFetchedAt: freshComments == nil ? previous?.commentsFetchedAt : fetchedAt,
+                events: events,
+                eventsFetchedAt: freshEvents == nil ? previous?.eventsFetchedAt : fetchedAt
             ))
         } catch {
             return .failure(CodeHostError.from(error))
@@ -181,13 +199,63 @@ struct CodeHostAccountSync: Sendable {
     /// One part of a repository: an account-wide failure is thrown, any
     /// other keeps `previous`.
     private func part<Value>(_ previous: Value, _ fetch: () async throws -> Value) async throws -> Value {
+        try await attempt(fetch) ?? previous
+    }
+
+    /// One part of a repository: an account-wide failure is thrown, any
+    /// other is `nil` (the caller keeps the part's previous data).
+    private func attempt<Value>(_ fetch: () async throws -> Value) async throws -> Value? {
         do {
             return try await fetch()
         } catch {
             let codeHostError = CodeHostError.from(error)
             if Self.failsAccount(codeHostError) { throw codeHostError }
             Log.print.notice("[Sync][CodeHost] A repository part kept its previous data: \(codeHostError.category, privacy: .public)")
-            return previous
+            return nil
+        }
+    }
+
+    // MARK: - Activity (phase 3)
+
+    /// How far back comments and events are read at a repository's first
+    /// sync, and at most afterwards.
+    static let activityWindow: TimeInterval = 3 * 24 * 3600
+    /// Read again before the previous read: GitHub's events arrive "30 s to
+    /// 6 h" late, with their original time.
+    static let activityOverlap: TimeInterval = 6 * 3600
+    /// Comments and events kept per repository (the newest).
+    static let activityCap = 50
+
+    /// Since when a part is read: the previous read (minus the overlap), at
+    /// most `activityWindow` ago; `activityWindow` ago at the first read.
+    static func activitySince(previousFetchedAt: Date?, now: Date) -> Date {
+        let floor = now.addingTimeInterval(-activityWindow)
+        guard let previousFetchedAt else { return floor }
+        return max(floor, previousFetchedAt.addingTimeInterval(-activityOverlap))
+    }
+
+    /// `fresh` over `previous` (by id, the fresh one wins), newest first, at
+    /// most `activityCap`.
+    static func merged<Item: Identifiable>(_ fresh: [Item], previous: [Item], date: (Item) -> Date) -> [Item] where Item.ID == String {
+        let freshIds = Set(fresh.map(\.id))
+        let all = fresh + previous.filter { !freshIds.contains($0.id) }
+        let sorted = all.sorted { lhs, rhs in
+            let left = date(lhs)
+            let right = date(rhs)
+            if left != right { return left > right }
+            return lhs.id > rhs.id
+        }
+        return Array(sorted.prefix(activityCap))
+    }
+
+    /// `events` with the pull request titles they lack taken from `pulls`.
+    static func fillingTitles(_ events: [CodeActivityEvent], from pulls: [CodePullRequest]) -> [CodeActivityEvent] {
+        let titles = Dictionary(pulls.map { ($0.number, $0.title) }, uniquingKeysWith: { first, _ in first })
+        return events.map { event in
+            guard (event.title ?? "").isEmpty, let number = event.number, let title = titles[number] else { return event }
+            var event = event
+            event.title = title
+            return event
         }
     }
 
