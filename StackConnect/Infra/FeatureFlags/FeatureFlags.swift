@@ -223,6 +223,22 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case azureDevOpsAccounts = "featureFlag.azureDevOpsAccounts"
 
+    /// Gates Today (plan `today.md`): the first tab of the compact tab bar
+    /// is titled "Today" (`sun.max`) and its root is the Today feed — what is
+    /// live, what needs attention, the numbers and the new reviews across
+    /// every connected account, built from stored data only — instead of the
+    /// Apps Home. The Apps Home stays, unchanged, as "All apps and accounts",
+    /// pushed from Today. On iPad the split view's Dashboard shows Today.
+    /// When OFF, the tab is "Apps" (`apps.iphone`) and everything is exactly
+    /// as before; the read state (`today.readState`) stays in storage.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `today_enabled` (see `remoteConfigKey`), read ONCE per launch — the
+    /// tab never changes under the user mid-session. A stored value (e.g.
+    /// the launch argument `-featureFlag.today YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case today = "featureFlag.today"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -231,7 +247,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
-             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts:
+             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -268,6 +284,8 @@ enum FeatureFlag: String, CaseIterable {
             return "gitlab_accounts_enabled"
         case .azureDevOpsAccounts:
             return "azure_devops_accounts_enabled"
+        case .today:
+            return "today_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

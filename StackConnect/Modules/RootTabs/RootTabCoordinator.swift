@@ -5,7 +5,9 @@ import StackProtocols
 
 /// The tabs of the compact-width root (`RootTabView`).
 enum RootTab: String, CaseIterable, Hashable {
-    /// The Home stack: banners, the provider mosaic and the widgets.
+    /// The Home stack: banners, the provider mosaic and the widgets; the
+    /// Today feed while flag `today` is ON (the Home is then pushed from it
+    /// as "All apps and accounts").
     case accounts
     /// The projects list (flag `projects`).
     case projects
@@ -14,23 +16,37 @@ enum RootTab: String, CaseIterable, Hashable {
     /// The Settings screen as a tab root.
     case settings
 
-    var title: String {
+    /// The tab's title. The first tab is "Today" while flag `today` is ON
+    /// (its root is the Today feed), "Apps" otherwise; its raw value never
+    /// changes (saved selection, analytics).
+    func title(featureFlags: FeatureFlags) -> String {
         switch self {
-        case .accounts:      return String(localized: "Apps")
+        case .accounts:
+            return featureFlags.isEnabled(.today)
+                ? String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
+                : String(localized: "Apps")
         case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
         case .projects:      return String(localized: "Projects", comment: "Projects tab title and screen title.")
         case .settings:      return String(localized: "Settings")
         }
     }
 
-    var systemImage: String {
+    /// The tab's SF Symbol: `sun.max` for Today (flag `today` ON),
+    /// `apps.iphone` for Apps.
+    func systemImage(featureFlags: FeatureFlags) -> String {
         switch self {
-        case .accounts:      return "apps.iphone"
+        case .accounts:      return featureFlags.isEnabled(.today) ? "sun.max" : "apps.iphone"
         case .authenticator: return "lock.shield"
         case .projects:      return "square.grid.2x2"
         case .settings:      return "gearshape"
         }
     }
+
+    /// `title(featureFlags:)` with the app's flags.
+    var title: String { title(featureFlags: .shared) }
+
+    /// `systemImage(featureFlags:)` with the app's flags.
+    var systemImage: String { systemImage(featureFlags: .shared) }
 
     /// The tabs shown, in `allCases` order (Apps, Projects, Authenticator,
     /// Settings): Projects and the Authenticator only while their flags are ON.
@@ -77,6 +93,9 @@ final class RootTabCoordinator: ObservableObject {
     let settingsCoordinator: HomeCoordinator
     /// The tabs shown (`RootTab.available`), read once: flags don't change mid-session.
     let tabs: [RootTab]
+    /// The first tab is Today (flag `today`), read once like `tabs`.
+    let showsToday: Bool
+    private let featureFlags: FeatureFlags
 
     private let analytics: AnalyticsTracking
 
@@ -93,6 +112,8 @@ final class RootTabCoordinator: ObservableObject {
         self.projectsCoordinator = projectsCoordinator
         self.settingsCoordinator = settingsCoordinator
         self.tabs = RootTab.available(featureFlags: featureFlags)
+        self.showsToday = featureFlags.isEnabled(.today)
+        self.featureFlags = featureFlags
         self.analytics = analytics
         // Deleting an account (Manage Account) or every account (Settings)
         // asks to pop to the root: unwind both stacks, so neither tab keeps
@@ -118,6 +139,16 @@ final class RootTabCoordinator: ObservableObject {
         guard tab != selection, tabs.contains(tab) else { return }
         selection = tab
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
+    }
+
+    /// The tab bar label's title of `tab`, with the flags read at init.
+    func title(for tab: RootTab) -> String {
+        tab.title(featureFlags: featureFlags)
+    }
+
+    /// The tab bar label's SF Symbol of `tab`, with the flags read at init.
+    func systemImage(for tab: RootTab) -> String {
+        tab.systemImage(featureFlags: featureFlags)
     }
 
     private func resetStacks() {

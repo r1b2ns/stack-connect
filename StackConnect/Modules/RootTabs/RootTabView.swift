@@ -54,6 +54,6 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
     }
 
     private func buildLabel(for tab: RootTab) -> some View {
-        Label(tab.title, systemImage: tab.systemImage)
+        Label(coordinator.title(for: tab), systemImage: coordinator.systemImage(for: tab))
     }
 }
