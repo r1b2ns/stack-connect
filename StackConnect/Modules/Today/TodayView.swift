@@ -46,11 +46,13 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     let embedsNavigationStack: Bool
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Today's root is on screen (not covered by a pushed screen or another
     /// tab): live runs are polled only then.
     @State private var isOnScreen = false
 
-    private let metricColumns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
         if embedsNavigationStack {
@@ -76,8 +78,11 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                     TodayAllAppsRow { coordinator.navigateToAllAppsAndAccounts() }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, isRegularWidth ? 24 : 16)
             .padding(.bottom, 24)
+            // Very wide windows: the columns stay readable, centered.
+            .frame(maxWidth: isRegularWidth ? 1180 : .infinity)
+            .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(TodayCopy.title)
@@ -156,9 +161,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             ForEach(feed.loadingAccounts) { account in
                 TodaySkeletonCard(account: account)
             }
-            ForEach(feed.sections) { section in
-                buildSection(section)
-            }
+            buildSections(TodayLayout.columns(feed.sections, isRegularWidth: isRegularWidth))
             if feed.isQuiet {
                 TodayQuietCard()
             }
@@ -169,7 +172,36 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
     }
 
-    private func buildSection(_ section: TodayFeedSection) -> some View {
+    /// One column, or two side by side in regular width. Each column is its
+    /// own accessibility container, so VoiceOver reads the leading column to
+    /// its end before the trailing one (not row by row across both).
+    @ViewBuilder
+    private func buildSections(_ columns: TodayLayout.Columns) -> some View {
+        if columns.isTwoColumns {
+            HStack(alignment: .top, spacing: 20) {
+                buildColumn(columns.leading, columns: columns)
+                    .accessibilityIdentifier("today.column.leading")
+                buildColumn(columns.trailing, columns: columns)
+                    .accessibilityIdentifier("today.column.trailing")
+            }
+        } else {
+            ForEach(columns.leading) { section in
+                buildSection(section, columns: columns)
+            }
+        }
+    }
+
+    private func buildColumn(_ sections: [TodayFeedSection], columns: TodayLayout.Columns) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(sections) { section in
+                buildSection(section, columns: columns)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func buildSection(_ section: TodayFeedSection, columns: TodayLayout.Columns) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             TodaySectionHeader(
                 section: section.section,
@@ -177,9 +209,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             )
             switch section.section {
             case .numbers:
-                buildMetrics(section.cards)
+                buildMetrics(section.cards, columns: columns)
             case .reviews:
-                buildReviewCarousel(section.cards)
+                buildReviewCarousel(section.cards, columns: columns)
             case .live, .attention, .activity:
                 ForEach(section.cards) { item in
                     if case .delivery(let delivery) = item.card.content {
@@ -194,8 +226,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .accessibilityIdentifier(section.section.identifier)
     }
 
-    private func buildMetrics(_ cards: [TodayFeedCard]) -> some View {
-        LazyVGrid(columns: metricColumns, spacing: 12) {
+    private func buildMetrics(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
+        let count = TodayLayout.metricColumnCount(isRegularWidth: isRegularWidth, isTwoColumns: columns.isTwoColumns,
+                                                  isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
             ForEach(cards) { item in
                 if case .metric(let metric) = item.card.content {
                     TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
@@ -204,7 +238,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
     }
 
-    private func buildReviewCarousel(_ cards: [TodayFeedCard]) -> some View {
+    private func buildReviewCarousel(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 ForEach(cards) { item in
@@ -215,7 +249,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             }
             .padding(.vertical, 2)
         }
-        .scrollClipDisabled()
+        // Bleeds past the margins in one column; clipped to its own column
+        // beside another one (it would scroll over the leading column).
+        .scrollClipDisabled(!columns.isTwoColumns)
     }
 
     // MARK: - Toolbar
