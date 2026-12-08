@@ -108,6 +108,12 @@ enum TodayCardContent: Hashable {
     case remoteConfigPublished(TodayRemoteConfigPublish)
     /// One tile of the numbers grid.
     case metric(TodayMetric)
+    /// A CI run of a watched repository: running or queued (Live), the
+    /// latest of its workflow and branch failed (Needs attention) or
+    /// finished (Activity).
+    case pipelineRun(TodayPipelineRun)
+    /// A tag that appeared on a watched repository (Activity).
+    case codeTag(TodayCodeTag)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -117,6 +123,14 @@ enum TodayCardContent: Hashable {
         case .review(let review):        return TodayReviewRules.isLowRating(review.review) ? "low_rating_review" : "review"
         case .remoteConfigPublished:     return "remote_config_published"
         case .metric(let metric):        return metric.kind.rawValue
+        case .pipelineRun(let item):
+            switch item.run.status {
+            case .running:  return "pipeline_running"
+            case .queued:   return "pipeline_queued"
+            case .failed:   return "pipeline_failed"
+            case .succeeded, .cancelled, .skipped, .neutral: return "pipeline_finished"
+            }
+        case .codeTag:                   return "code_tag"
         }
     }
 }
@@ -160,6 +174,20 @@ struct TodayTestFlightBuild: Hashable {
     let state: State
 }
 
+/// A CI run of a watched repository, with what the card and the run detail
+/// need.
+struct TodayPipelineRun: Hashable {
+    let run: CodePipelineRun
+    let repository: CodeRepository
+    let accountId: String
+}
+
+/// A tag that appeared on a watched repository.
+struct TodayCodeTag: Hashable {
+    let tag: CodeTag
+    let repository: CodeRepository
+}
+
 /// A Remote Config publish of one Firebase project.
 struct TodayRemoteConfigPublish: Hashable {
     let projectName: String
@@ -177,6 +205,18 @@ enum TodayMetricKind: String, CaseIterable, Hashable, Sendable {
     case activeNow = "metric_active_now"
     case users = "metric_users"
     case crashFreeUsers = "metric_crash_free_users"
+    /// Open pull / merge requests of the watched repositories.
+    case openPullRequests = "metric_open_pull_requests"
+    /// CI runs of the watched repositories in the last 24 hours.
+    case pipelines = "metric_pipelines_24h"
+}
+
+/// What a number is made of, shown under it.
+enum TodayMetricBreakdown: Hashable {
+    /// Open pull requests asking the token's owner to review.
+    case awaitingReview(Int)
+    /// Runs by outcome.
+    case pipelines(succeeded: Int, failed: Int, running: Int)
 }
 
 struct TodayMetric: Hashable {
@@ -189,6 +229,7 @@ struct TodayMetric: Hashable {
     /// How many items the number is made of (reviews of the average); `nil`
     /// when not meaningful.
     let sampleCount: Int?
+    var breakdown: TodayMetricBreakdown? = nil
 }
 
 // MARK: - Destination
@@ -205,6 +246,10 @@ enum TodayDestination: Hashable {
     case analytics(HomeWidgetFirebaseTarget)
     /// A Firebase project's Remote Config.
     case remoteConfig(HomeWidgetFirebaseTarget)
+    /// A CI run's detail (jobs, failing step).
+    case pipelineRun(run: CodePipelineRun, repository: CodeRepository, accountId: String)
+    /// A repository's detail.
+    case codeRepository(CodeRepository, accountId: String)
     /// Every review of both stores.
     case allReviews
     /// Nothing to open (a total across accounts).

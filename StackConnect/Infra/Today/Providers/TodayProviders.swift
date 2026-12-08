@@ -1,8 +1,8 @@
 import Foundation
 
-/// The providers Today asks, phase 1 (plan `today.md` §10): stores and
-/// Firebase from stored data. Code hosts (phase 2) and deliveries (phase 4)
-/// join this list.
+/// The providers Today asks (plan `today.md` §10): stores and Firebase
+/// (phase 1) and code hosts (phase 2), from stored data. Deliveries (phase
+/// 4) join this list.
 enum TodayProviders {
 
     @MainActor
@@ -11,7 +11,8 @@ enum TodayProviders {
             AppStoreTodayProvider(storage: storage),
             GooglePlayTodayProvider(storage: storage),
             StoreReviewsTodayProvider(storage: storage),
-            FirebaseTodayProvider(storage: storage)
+            FirebaseTodayProvider(storage: storage),
+            CodeHostTodayProvider(storage: storage)
         ]
     }
 

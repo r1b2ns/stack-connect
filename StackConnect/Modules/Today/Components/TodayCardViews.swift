@@ -118,6 +118,8 @@ struct TodayEventCardView: View {
             HomeAppIconView(url: url, size: 40)
         case .symbol(let name, let color):
             StackIconTile(systemName: name, color: color, size: 40, font: .title3)
+        case .codeHost(let host):
+            CodeHostBadge(host: host, size: 40)
         }
     }
 

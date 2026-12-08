@@ -27,6 +27,14 @@ extension HomeCoordinator {
                 let project = FirebaseProjectModel(id: target.projectId, displayName: target.displayName, projectId: target.projectId)
                 self.navigateToRemoteConfig(project: project, account: account)
             }
+        case .pipelineRun(let run, let repository, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToPipelineRunDetail(run: run, repository: repository, account: account)
+            }
+        case .codeRepository(let repository, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToCodeRepositoryDetail(repository: repository, account: account)
+            }
         case .allReviews:
             navigateToAllReviews()
         case .none:

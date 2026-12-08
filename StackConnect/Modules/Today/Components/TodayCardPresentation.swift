@@ -7,6 +7,8 @@ struct TodayCardPresentation {
     enum Leading: Equatable {
         case appIcon(URL?)
         case symbol(String, Color)
+        /// "GH" / "GL" / "Az" on the host's colour.
+        case codeHost(CodeHostKind)
     }
 
     let leading: Leading
@@ -77,6 +79,24 @@ struct TodayCardPresentation {
             tint = .orange
             platform = nil
             progress = nil
+        case .pipelineRun(let item):
+            leading = .codeHost(item.repository.host)
+            title = item.repository.name
+            subtitle = Self.runLine(item.run)
+            detail = [item.run.title, item.run.author].compactMap { $0 }.joined(separator: " · ")
+            tint = item.run.status.color
+            platform = nil
+            progress = nil
+        case .codeTag(let item):
+            leading = .codeHost(item.repository.host)
+            title = item.repository.name
+            let name = item.tag.name
+            subtitle = String(localized: "today.tag.new", defaultValue: "New tag \(name)",
+                              comment: "Today Activity card: a tag appeared on a watched repository. The argument is the tag's name, e.g. v3.2.0.")
+            detail = nil
+            tint = .purple
+            platform = nil
+            progress = nil
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title
@@ -86,6 +106,18 @@ struct TodayCardPresentation {
             platform = nil
             progress = nil
         }
+    }
+
+    /// "Failed · Tests on main": the status, the workflow and the branch.
+    static func runLine(_ run: CodePipelineRun) -> String {
+        let status = run.status.title
+        let workflow = run.name ?? PipelineRunDetailCopy.untitled
+        guard let branch = run.branch else {
+            return String(localized: "today.pipeline.statusNoBranch", defaultValue: "\(status) · \(workflow)",
+                          comment: "Today card of a CI run without a branch. Arguments: the status (Running, Failed, Passed…) and the workflow's name.")
+        }
+        return String(localized: "today.pipeline.status", defaultValue: "\(status) · \(workflow) on \(branch)",
+                      comment: "Today card of a CI run. Arguments: the status (Running, Failed, Passed…), the workflow's name and the branch.")
     }
 
     /// "2.5.0 (412)", or whichever part is known.
@@ -116,6 +148,10 @@ struct TodayMetricPresentation {
             return String(localized: "today.metric.users", defaultValue: "Users", comment: "Today numbers tile: Firebase active users over 7 days.")
         case .crashFreeUsers:
             return String(localized: "today.metric.crashFree", defaultValue: "Crash-free users", comment: "Today numbers tile: share of Firebase users without a crash.")
+        case .openPullRequests:
+            return String(localized: "today.metric.openPullRequests", defaultValue: "Open PRs", comment: "Today numbers tile: open pull / merge requests of the watched repositories (GitHub, GitLab, Azure DevOps). Keep it short.")
+        case .pipelines:
+            return String(localized: "today.metric.pipelines", defaultValue: "Pipelines", comment: "Today numbers tile: CI runs of the watched repositories in the last 24 hours.")
         }
     }
 
@@ -129,6 +165,20 @@ struct TodayMetricPresentation {
             period = String(localized: "today.period.30minutes", defaultValue: "Last 30 minutes", comment: "Today numbers tile caption: the number covers the last 30 minutes.")
         case .crashFreeUsers:
             period = String(localized: "today.period.30days", defaultValue: "Last 30 days", comment: "Today numbers tile caption: the number covers the last 30 days.")
+        case .openPullRequests:
+            if case .awaitingReview(let count)? = metric.breakdown, count > 0 {
+                return String(localized: "today.metric.awaitingReview", defaultValue: "\(count) awaiting your review",
+                              comment: "Today Open PRs tile caption: how many open pull requests ask the user to review. The argument is a number.")
+            }
+            return String(localized: "today.metric.watchedRepositories", defaultValue: "Watched repositories",
+                          comment: "Today Open PRs tile caption: the number covers the repositories Today watches.")
+        case .pipelines:
+            period = String(localized: "today.period.24hours", defaultValue: "Last 24 hours", comment: "Today numbers tile caption: the number covers the last 24 hours.")
+            if case .pipelines(let succeeded, let failed, let running)? = metric.breakdown {
+                let outcomes = String(localized: "today.metric.pipelineBreakdown", defaultValue: "\(succeeded) passed · \(failed) failed · \(running) running",
+                                      comment: "Today Pipelines tile caption: CI runs of the last 24 hours by outcome. Arguments: numbers of passed, failed and running runs.")
+                return "\(outcomes)\n\(period)"
+            }
         case .averageRating:
             period = String(localized: "today.metric.syncedReviews", defaultValue: "From synced reviews", comment: "Today Average rating tile caption: the average comes from the reviews synced to the device, not the store's all-time rating.")
         }
@@ -138,7 +188,7 @@ struct TodayMetricPresentation {
 
     var value: String {
         switch metric.kind {
-        case .downloads, .activeNow, .users:
+        case .downloads, .activeNow, .users, .openPullRequests, .pipelines:
             return Int(metric.value.rounded()).formatted(.number.notation(.compactName))
         case .averageRating:
             return metric.value.formatted(.number.precision(.fractionLength(1)))
@@ -154,6 +204,8 @@ struct TodayMetricPresentation {
         case .activeNow:      return "dot.radiowaves.left.and.right"
         case .users:          return "person.2.fill"
         case .crashFreeUsers: return "checkmark.shield.fill"
+        case .openPullRequests: return "arrow.triangle.pull"
+        case .pipelines:      return "gearshape.2.fill"
         }
     }
 
@@ -164,6 +216,10 @@ struct TodayMetricPresentation {
         case .activeNow:      return .blue
         case .users:          return .purple
         case .crashFreeUsers: return CrashFreeLevel(rate: metric.value) == .critical ? .red : .green
+        case .openPullRequests: return .indigo
+        case .pipelines:
+            if case .pipelines(_, let failed, _)? = metric.breakdown, failed > 0 { return .red }
+            return .green
         }
     }
 }
