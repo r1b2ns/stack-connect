@@ -45,7 +45,23 @@ final class CodeHostRedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        completionHandler(Self.allowedRedirect(request, from: task.originalRequest?.url ?? response.url))
+        let expected = task.originalRequest.map { URLProtocol.property(forKey: Self.expectsRedirectKey, in: $0) != nil } ?? false
+        completionHandler(Self.allowedRedirect(request, from: task.originalRequest?.url ?? response.url, expected: expected))
+    }
+
+    /// The `URLProtocol` property marking a request whose answer may be a
+    /// redirect to another origin on purpose (GitHub job logs: a pre-signed
+    /// download URL). The redirect is refused all the same (the token
+    /// headers never follow it); the caller reads its `Location` and fetches
+    /// it without them (`CodeHostHTTPClient.getLog`). Only the log level
+    /// changes.
+    static let expectsRedirectKey = "StackConnect.CodeHosts.expectsRedirect"
+
+    /// `request` marked with `expectsRedirectKey`.
+    static func markedExpectingRedirect(_ request: URLRequest) -> URLRequest {
+        guard let mutable = (request as NSURLRequest).mutableCopy() as? NSMutableURLRequest else { return request }
+        URLProtocol.setProperty(true, forKey: expectsRedirectKey, in: mutable)
+        return mutable as URLRequest
     }
 
     /// The `URLProtocol` property marking a code host request, so an
@@ -71,10 +87,14 @@ final class CodeHostRedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
 
     /// `request` when it stays on `origin`'s origin, else `nil` (logged with
     /// a category, never the URLs: they name repositories).
-    static func allowedRedirect(_ request: URLRequest, from origin: URL?) -> URLRequest? {
+    static func allowedRedirect(_ request: URLRequest, from origin: URL?, expected: Bool = false) -> URLRequest? {
         guard let origin, let target = request.url, CodeHostOrigin(origin) != nil,
               CodeHostOrigin(origin) == CodeHostOrigin(target) else {
-            Log.print.error("[CodeHosts] Refused a redirect: cross_origin")
+            if expected {
+                Log.print.info("[CodeHosts] Not following a redirect: cross_origin_download")
+            } else {
+                Log.print.error("[CodeHosts] Refused a redirect: cross_origin")
+            }
             return nil
         }
         return request
@@ -118,6 +138,15 @@ struct CodeHostHTTPClient: Sendable {
 
     /// `GET url`: the body of a 2xx answer and its headers.
     func get(_ url: URL) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await send(authenticatedRequest(url))
+        try check(response)
+        return (data, response)
+    }
+
+    /// A GET of `url` with `headers`, marked so an intercepting protocol's
+    /// own session refuses cross-origin redirects too (the token headers go
+    /// with it).
+    private func authenticatedRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 30
@@ -125,22 +154,83 @@ struct CodeHostHTTPClient: Sendable {
         for (name, value) in headers {
             request.setValue(value, forHTTPHeaderField: name)
         }
-        // So an intercepting protocol's own session refuses cross-origin
-        // redirects too (the token headers go with this request).
-        request = CodeHostRedirectGuard.marked(request)
-        let data: Data
-        let response: HTTPURLResponse
+        return CodeHostRedirectGuard.marked(request)
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         do {
-            (data, response) = try await transport.send(request)
+            return try await transport.send(request)
         } catch {
             throw CodeHostError.from(error)
         }
+    }
+
+    /// Throws the error a non-2xx answer means.
+    private func check(_ response: HTTPURLResponse) throws {
         if let error = Self.error(for: response, now: now()) {
             // Never the URL: it names repositories (and the organization).
             Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) request failed: \(error.category, privacy: .public) (\(response.statusCode))")
             throw error
         }
-        return (data, response)
+    }
+
+    // MARK: - Logs
+
+    /// The most of a log kept (its end): a failing step's last lines are all
+    /// Today reads, and a log can be many megabytes.
+    static let maxLogBytes = 1_048_576
+
+    /// `GET url` for a plain-text log, which the host may serve from another
+    /// origin through a redirect (GitHub job and step logs: 302 to a
+    /// pre-signed URL valid for one minute; a GitLab trace behind object
+    /// storage). The authenticated request never follows a cross-origin
+    /// redirect (`CodeHostRedirectGuard`): its `Location` (https only) is
+    /// fetched with a request carrying none of `headers`, so the token never
+    /// reaches that host. Returns at most the last `maxLogBytes`.
+    func getLog(_ url: URL) async throws -> Data {
+        let request = CodeHostRedirectGuard.markedExpectingRedirect(authenticatedRequest(url))
+        let (data, response) = try await send(request)
+        if (300..<400).contains(response.statusCode) {
+            guard let target = Self.redirectTarget(response, from: url) else {
+                Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) log redirect refused: not_https")
+                throw CodeHostError.invalidResponse
+            }
+            return try await downloadPresigned(target)
+        }
+        try check(response)
+        return data.suffix(Self.maxLogBytes)
+    }
+
+    /// The `Location` of a 3xx answer, resolved against `url`, when it is an
+    /// https URL with a host (a pre-signed link is never plain http).
+    static func redirectTarget(_ response: HTTPURLResponse, from url: URL) -> URL? {
+        guard let raw = response.value(forHTTPHeaderField: "Location")?.trimmingCharacters(in: .whitespaces),
+              let target = URL(string: raw, relativeTo: url)?.absoluteURL,
+              target.scheme?.lowercased() == "https",
+              let host = target.host, !host.isEmpty else { return nil }
+        return target
+    }
+
+    /// GET of a pre-signed URL: no `Authorization`, `PRIVATE-TOKEN` or any
+    /// other header of `headers`. An expired link (403, 404, 410) is
+    /// `.notFound`.
+    private func downloadPresigned(_ url: URL) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 30
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.httpShouldHandleCookies = false
+        let (data, response) = try await send(request)
+        switch response.statusCode {
+        case 200..<300:
+            return data.suffix(Self.maxLogBytes)
+        case 403, 404, 410:
+            Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) log download failed: expired (\(response.statusCode))")
+            throw CodeHostError.notFound
+        default:
+            Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) log download failed: server (\(response.statusCode))")
+            throw CodeHostError.server(statusCode: response.statusCode)
+        }
     }
 
     /// `GET url` decoded as `T`.

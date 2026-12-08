@@ -111,6 +111,88 @@ struct GitLabCodeHostProvider: CodeHostProviding {
         return commits.map(Self.map)
     }
 
+    // MARK: - Today
+
+    /// The most pipelines whose details (times, user) a listing reads.
+    static let pipelineDetailLimit = 10
+
+    /// `GET /pipelines?updated_after=<since>` (every ref, newest update
+    /// first): catches a long run started before `since`. The list has no
+    /// start / finish times nor user, so the details of the runs Today shows
+    /// (the live ones and the latest per ref) are read, at most
+    /// `pipelineDetailLimit`; the others keep the list's dates.
+    func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun] {
+        let base = "/projects/\(repository.externalId)/pipelines"
+        let (pipelines, _) = try await client.get([GitLabPipeline].self, from: try url(base, query: [
+            ("updated_after", GitHubCodeHostProvider.isoDate(since)),
+            ("order_by", "updated_at"),
+            ("sort", "desc"),
+            ("per_page", "100")
+        ]))
+        let detailed = Set(Self.pipelinesNeedingDetails(pipelines).map(\.id))
+        var runs: [CodePipelineRun] = []
+        for pipeline in pipelines {
+            guard detailed.contains(pipeline.id) else {
+                runs.append(Self.map(pipeline))
+                continue
+            }
+            do {
+                let (detail, _) = try await client.get(GitLabPipeline.self, from: try url("\(base)/\(pipeline.id)"))
+                runs.append(Self.map(detail))
+            } catch CodeHostError.rateLimited(let retryAfter) {
+                throw CodeHostError.rateLimited(retryAfter: retryAfter)
+            } catch {
+                runs.append(Self.map(pipeline))
+            }
+        }
+        return runs.sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
+    }
+
+    /// The live pipelines and the latest of each ref, at most
+    /// `pipelineDetailLimit`, live ones first. Internal for tests.
+    static func pipelinesNeedingDetails(_ pipelines: [GitLabPipeline]) -> [GitLabPipeline] {
+        var seenRefs = Set<String>()
+        var latestPerRef: [GitLabPipeline] = []
+        for pipeline in pipelines where seenRefs.insert(pipeline.ref ?? "").inserted {
+            latestPerRef.append(pipeline)
+        }
+        let live = pipelines.filter { Self.map($0).isLive }
+        var picked: [GitLabPipeline] = []
+        var pickedIds = Set<Int>()
+        for pipeline in live + latestPerRef where pickedIds.insert(pipeline.id).inserted {
+            picked.append(pipeline)
+        }
+        return Array(picked.prefix(pipelineDetailLimit))
+    }
+
+    func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
+        do {
+            let path = "/projects/\(repository.externalId)/pipelines/\(CodeHostHTTPClient.segment(id))"
+            return Self.map(try await client.get(GitLabPipeline.self, from: try url(path)).0)
+        } catch CodeHostError.notFound {
+            return nil
+        }
+    }
+
+    /// The pipeline's jobs (retried ones left out), in run order, each with
+    /// its stage. Trigger jobs (child pipelines) are not listed.
+    func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
+        let path = "/projects/\(repository.externalId)/pipelines/\(CodeHostHTTPClient.segment(run.id))/jobs"
+        let (jobs, _) = try await client.get([GitLabJob].self, from: try url(path, query: [("per_page", "100")]))
+        return jobs.sorted { $0.id < $1.id }.map { Self.map($0, runId: run.id) }
+    }
+
+    /// The end of the job's trace (GitLab jobs have no steps).
+    func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {
+        let path = "/projects/\(repository.externalId)/jobs/\(CodeHostHTTPClient.segment(job.id))/trace"
+        do {
+            let data = try await client.getLog(try url(path))
+            return CodeHostLogExcerpt.tail(of: CodeHostLogExcerpt.text(from: data))
+        } catch CodeHostError.notFound {
+            return nil
+        }
+    }
+
     // MARK: - Pagination
 
     private func allPages<Item: Decodable>(_ type: [Item].Type, from url: URL) async throws -> [Item] {
@@ -173,25 +255,31 @@ struct GitLabCodeHostProvider: CodeHostProviding {
         )
     }
 
-    static func map(_ pipeline: GitLabPipeline) -> CodePipelineRun {
-        let state: CodePipelineState
-        let conclusion: CodePipelineConclusion?
-        switch pipeline.status {
+    /// A pipeline's or job's `status` as a state and conclusion.
+    static func status(_ raw: String) -> (CodePipelineState, CodePipelineConclusion?) {
+        switch raw {
         case "running":
-            state = .running; conclusion = nil
+            return (.running, nil)
         case "created", "waiting_for_resource", "preparing", "pending", "scheduled":
-            state = .queued; conclusion = nil
+            return (.queued, nil)
         case "success":
-            state = .completed; conclusion = .succeeded
+            return (.completed, .succeeded)
         case "failed":
-            state = .completed; conclusion = .failed
+            return (.completed, .failed)
         case "canceled", "canceling":
-            state = .completed; conclusion = .cancelled
+            return (.completed, .cancelled)
         case "skipped":
-            state = .completed; conclusion = .skipped
+            return (.completed, .skipped)
         default:   // manual
-            state = .completed; conclusion = .neutral
+            return (.completed, .neutral)
         }
+    }
+
+    static func map(_ pipeline: GitLabPipeline) -> CodePipelineRun {
+        let (state, conclusion) = status(pipeline.status)
+        // The list has no finish time: its last update stands for it.
+        let finishedAt = CodeHostDate.parse(pipeline.finishedAt)
+            ?? (state == .completed && pipeline.startedAt == nil ? CodeHostDate.parse(pipeline.updatedAt) : nil)
         return CodePipelineRun(
             id: String(pipeline.id),
             name: pipeline.name,
@@ -201,8 +289,27 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             conclusion: conclusion,
             rawStatus: pipeline.status,
             startedAt: CodeHostDate.parse(pipeline.startedAt) ?? CodeHostDate.parse(pipeline.createdAt),
-            finishedAt: CodeHostDate.parse(pipeline.finishedAt),
-            webURL: CodeHostWebURL.parse(pipeline.webURL)
+            finishedAt: finishedAt,
+            webURL: CodeHostWebURL.parse(pipeline.webURL),
+            author: pipeline.user?.username
+        )
+    }
+
+    static func map(_ job: GitLabJob, runId: String) -> CodePipelineJob {
+        let (state, conclusion) = status(job.status)
+        return CodePipelineJob(
+            id: String(job.id),
+            runId: runId,
+            name: job.name,
+            stage: job.stage,
+            state: state,
+            conclusion: conclusion,
+            rawStatus: job.status,
+            startedAt: CodeHostDate.parse(job.startedAt),
+            finishedAt: CodeHostDate.parse(job.finishedAt),
+            webURL: CodeHostWebURL.parse(job.webURL),
+            steps: [],
+            allowsFailure: job.allowFailure ?? false
         )
     }
 
@@ -215,7 +322,8 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             webURL: CodeHostWebURL.parse(request.webURL),
             isDraft: request.draft ?? request.workInProgress ?? false,
             sourceBranch: request.sourceBranch,
-            targetBranch: request.targetBranch
+            targetBranch: request.targetBranch,
+            requestedReviewers: (request.reviewers ?? []).compactMap(\.username)
         )
     }
 
@@ -257,6 +365,8 @@ struct GitLabProject: Decodable {
 }
 
 struct GitLabPipeline: Decodable {
+    struct User: Decodable { let username: String? }
+
     let id: Int
     let name: String?
     let ref: String?
@@ -266,13 +376,37 @@ struct GitLabPipeline: Decodable {
     let createdAt: String?
     let startedAt: String?
     let finishedAt: String?
+    /// List only (the detail has it too).
+    var updatedAt: String? = nil
+    /// Detail only.
+    var user: User? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, ref, sha, status
+        case id, name, ref, sha, status, user
         case webURL = "web_url"
         case createdAt = "created_at"
         case startedAt = "started_at"
         case finishedAt = "finished_at"
+        case updatedAt = "updated_at"
+    }
+}
+
+struct GitLabJob: Decodable {
+    let id: Int
+    let name: String
+    let stage: String?
+    let status: String
+    let startedAt: String?
+    let finishedAt: String?
+    let webURL: String?
+    let allowFailure: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, stage, status
+        case startedAt = "started_at"
+        case finishedAt = "finished_at"
+        case webURL = "web_url"
+        case allowFailure = "allow_failure"
     }
 }
 
@@ -282,6 +416,9 @@ struct GitLabMergeRequest: Decodable {
     let iid: Int
     let title: String
     let author: Author?
+    /// Who is asked to review (GitLab keeps a reviewer after they review;
+    /// "awaiting" is "a reviewer of an open merge request" for now).
+    var reviewers: [Author]? = nil
     let createdAt: String?
     let webURL: String?
     let draft: Bool?
@@ -290,7 +427,7 @@ struct GitLabMergeRequest: Decodable {
     let targetBranch: String?
 
     enum CodingKeys: String, CodingKey {
-        case iid, title, author, draft
+        case iid, title, author, draft, reviewers
         case createdAt = "created_at"
         case webURL = "web_url"
         case workInProgress = "work_in_progress"

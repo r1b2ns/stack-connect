@@ -92,6 +92,70 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         return commits.map(Self.map)
     }
 
+    // MARK: - Today
+
+    /// `GET /actions/runs?created=>=<since>` (every branch). GitHub filters
+    /// runs by creation only: a run started earlier and still running is
+    /// polled by id (`pipelineRun(id:in:)`).
+    func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun] {
+        let base = try url("/repos/\(repository.fullPath)/actions/runs")
+        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else { throw CodeHostError.invalidResponse }
+        // `>=` encoded in full: `=` inside a value is legal but ambiguous.
+        components.percentEncodedQuery = "created=%3E%3D\(Self.isoDate(since))&per_page=100"
+        guard let url = components.url else { throw CodeHostError.invalidResponse }
+        let (runs, _) = try await client.get(GitHubWorkflowRuns.self, from: url)
+        return runs.workflowRuns.map(Self.map)
+    }
+
+    func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
+        do {
+            let (run, _) = try await client.get(GitHubWorkflowRun.self, from: try url("/repos/\(repository.fullPath)/actions/runs/\(CodeHostHTTPClient.segment(id))"))
+            return Self.map(run)
+        } catch CodeHostError.notFound {
+            return nil
+        }
+    }
+
+    /// The latest attempt's jobs, with their steps.
+    func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
+        let url = try url("/repos/\(repository.fullPath)/actions/runs/\(CodeHostHTTPClient.segment(run.id))/jobs", query: [
+            ("filter", "latest"),
+            ("per_page", "100")
+        ])
+        let (list, _) = try await client.get(GitHubJobs.self, from: url)
+        return list.jobs.map { Self.map($0, runId: run.id) }
+    }
+
+    /// The failing step's own log (`/actions/jobs/{id}/steps/{n}/logs`),
+    /// else, on a host without that endpoint (404) or a job without a failed
+    /// step, the job's log. Both answer 302 to a pre-signed URL on another
+    /// host, fetched without the token (`CodeHostHTTPClient.getLog`).
+    func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {
+        let jobPath = "/repos/\(repository.fullPath)/actions/jobs/\(CodeHostHTTPClient.segment(job.id))"
+        if let step = job.failingStep {
+            do {
+                let data = try await client.getLog(try url("\(jobPath)/steps/\(step.number)/logs"))
+                return CodeHostLogExcerpt.tail(of: CodeHostLogExcerpt.text(from: data))
+            } catch CodeHostError.notFound, CodeHostError.server(statusCode: 410) {
+                // Older GitHub Enterprise Server (or the step's log is
+                // gone): the job log instead.
+            }
+        }
+        do {
+            let data = try await client.getLog(try url("\(jobPath)/logs"))
+            return CodeHostLogExcerpt.tail(of: CodeHostLogExcerpt.text(from: data))
+        } catch CodeHostError.notFound, CodeHostError.server(statusCode: 410) {
+            // Expired with the repository's log retention.
+            return nil
+        }
+    }
+
+    static func isoDate(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.string(from: date)
+    }
+
     // MARK: - URLs
 
     private func url(_ path: String, query: [(String, String)] = []) throws -> URL {
@@ -122,33 +186,67 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         )
     }
 
+    static func state(_ status: String?) -> CodePipelineState {
+        switch status {
+        case "completed"?:   return .completed
+        case "in_progress"?: return .running
+        default:             return .queued   // queued, requested, waiting, pending
+        }
+    }
+
+    static func conclusion(_ raw: String?) -> CodePipelineConclusion? {
+        switch raw {
+        case "success"?:                                   return .succeeded
+        case "failure"?, "timed_out"?, "startup_failure"?: return .failed
+        case "cancelled"?:                                 return .cancelled
+        case "skipped"?, "stale"?:                         return .skipped
+        case nil:                                          return nil
+        default:                                           return .neutral   // neutral, action_required
+        }
+    }
+
     static func map(_ run: GitHubWorkflowRun) -> CodePipelineRun {
-        let state: CodePipelineState
-        switch run.status {
-        case "completed":           state = .completed
-        case "in_progress":         state = .running
-        default:                    state = .queued   // queued, requested, waiting, pending
-        }
-        let conclusion: CodePipelineConclusion?
-        switch run.conclusion {
-        case "success"?:                              conclusion = .succeeded
-        case "failure"?, "timed_out"?, "startup_failure"?: conclusion = .failed
-        case "cancelled"?:                            conclusion = .cancelled
-        case "skipped"?, "stale"?:                    conclusion = .skipped
-        case nil:                                     conclusion = nil
-        default:                                      conclusion = .neutral   // neutral, action_required
-        }
+        let state = Self.state(run.status)
+        let title = run.displayTitle ?? run.headCommit?.message?.firstLine
         return CodePipelineRun(
             id: String(run.id),
             name: run.name,
             branch: run.headBranch,
             commitSHA: run.headSHA,
             state: state,
-            conclusion: state == .completed ? (conclusion ?? .neutral) : nil,
+            conclusion: state == .completed ? (Self.conclusion(run.conclusion) ?? .neutral) : nil,
             rawStatus: run.conclusion ?? run.status,
             startedAt: CodeHostDate.parse(run.runStartedAt) ?? CodeHostDate.parse(run.createdAt),
             finishedAt: state == .completed ? CodeHostDate.parse(run.updatedAt) : nil,
-            webURL: CodeHostWebURL.parse(run.htmlURL)
+            webURL: CodeHostWebURL.parse(run.htmlURL),
+            workflowId: run.workflowId.map(String.init),
+            title: title.flatMap { $0.isEmpty ? nil : $0 },
+            author: run.actor?.login ?? run.triggeringActor?.login
+        )
+    }
+
+    static func map(_ job: GitHubJob, runId: String) -> CodePipelineJob {
+        let state = Self.state(job.status)
+        return CodePipelineJob(
+            id: String(job.id),
+            runId: runId,
+            name: job.name,
+            stage: nil,
+            state: state,
+            conclusion: state == .completed ? (Self.conclusion(job.conclusion) ?? .neutral) : nil,
+            rawStatus: job.conclusion ?? job.status ?? "",
+            startedAt: CodeHostDate.parse(job.startedAt),
+            finishedAt: CodeHostDate.parse(job.completedAt),
+            webURL: CodeHostWebURL.parse(job.htmlURL),
+            steps: (job.steps ?? []).sorted { $0.number < $1.number }.map { step in
+                let stepState = Self.state(step.status)
+                return CodePipelineStep(
+                    number: step.number,
+                    name: step.name,
+                    state: stepState,
+                    conclusion: stepState == .completed ? (Self.conclusion(step.conclusion) ?? .neutral) : nil
+                )
+            }
         )
     }
 
@@ -161,7 +259,8 @@ struct GitHubCodeHostProvider: CodeHostProviding {
             webURL: CodeHostWebURL.parse(pull.htmlURL),
             isDraft: pull.draft ?? false,
             sourceBranch: pull.head?.ref,
-            targetBranch: pull.base?.ref
+            targetBranch: pull.base?.ref,
+            requestedReviewers: (pull.requestedReviewers ?? []).compactMap(\.login)
         )
     }
 
@@ -216,6 +315,9 @@ struct GitHubWorkflowRuns: Decodable {
 }
 
 struct GitHubWorkflowRun: Decodable {
+    struct Actor: Decodable { let login: String? }
+    struct HeadCommit: Decodable { let message: String? }
+
     let id: Int
     let name: String?
     let headBranch: String?
@@ -226,14 +328,52 @@ struct GitHubWorkflowRun: Decodable {
     let createdAt: String?
     let updatedAt: String?
     let htmlURL: String?
+    var workflowId: Int? = nil
+    var displayTitle: String? = nil
+    var actor: Actor? = nil
+    var triggeringActor: Actor? = nil
+    var headCommit: HeadCommit? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, status, conclusion
+        case id, name, status, conclusion, actor
         case headBranch = "head_branch"
         case headSHA = "head_sha"
         case runStartedAt = "run_started_at"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case htmlURL = "html_url"
+        case workflowId = "workflow_id"
+        case displayTitle = "display_title"
+        case triggeringActor = "triggering_actor"
+        case headCommit = "head_commit"
+    }
+}
+
+struct GitHubJobs: Decodable {
+    let jobs: [GitHubJob]
+}
+
+struct GitHubJob: Decodable {
+    struct Step: Decodable {
+        let name: String
+        let status: String?
+        let conclusion: String?
+        let number: Int
+    }
+
+    let id: Int
+    let name: String
+    let status: String?
+    let conclusion: String?
+    let startedAt: String?
+    let completedAt: String?
+    let htmlURL: String?
+    let steps: [Step]?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, status, conclusion, steps
+        case startedAt = "started_at"
+        case completedAt = "completed_at"
         case htmlURL = "html_url"
     }
 }
@@ -250,11 +390,14 @@ struct GitHubPullRequest: Decodable {
     let draft: Bool?
     let head: Ref?
     let base: Ref?
+    /// Users asked to review who haven't yet (teams are left out).
+    var requestedReviewers: [User]? = nil
 
     enum CodingKeys: String, CodingKey {
         case number, title, user, draft, head, base
         case createdAt = "created_at"
         case htmlURL = "html_url"
+        case requestedReviewers = "requested_reviewers"
     }
 }
 

@@ -10,9 +10,15 @@ enum FakeCodeHostCatalog {
     struct Repository: Sendable {
         let repository: CodeRepository
         let latestRun: CodePipelineRun?
-        let pullRequests: [CodePullRequest]
-        let tags: [CodeTag]
+        var pullRequests: [CodePullRequest]
+        var tags: [CodeTag]
         let commits: [CodeCommit]
+        /// The runs of the last 24 hours, every branch (Today).
+        var recentRuns: [CodePipelineRun] = []
+        /// The jobs of a run, by run id (the run detail).
+        var jobs: [String: [CodePipelineJob]] = [:]
+        /// The failing log excerpt of a job, by job id.
+        var excerpts: [String: String] = [:]
     }
 
     /// The token of every fake code host account: a placeholder, never sent.
@@ -21,6 +27,10 @@ enum FakeCodeHostCatalog {
     static let azureOrganization = "northwind"
 
     static func repositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
+        catalogRepositories(for: host, clock: clock).map { addTodayData(to: $0, clock: clock) }
+    }
+
+    private static func catalogRepositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
         switch host {
         case .github:
             return [
@@ -65,6 +75,116 @@ enum FakeCodeHostCatalog {
                      pulls: [], tags: [])
             ]
         }
+    }
+
+    // MARK: - Today
+
+    /// The tag pushed a moment ago on Trailhead for iPhone: Today's "new tag"
+    /// activity (the fake snapshots mark it first seen an hour ago).
+    static let newTag = "v3.2.0-beta.1"
+    /// The run ids Today's UI tests open.
+    static let runningRunId = "810001-run-live"
+    static let failedRunId = "810002-run-failed"
+    static let failedJobId = "810002-job-tests"
+
+    /// Today's data (plan `today.md` §10 phase 2): a run in progress on
+    /// Trailhead for iPhone and on Trailhead for Android, a failed test run
+    /// on Ledger Pocket (jobs, failing step, log excerpt), Azure DevOps'
+    /// finished build, review requests for the fake user and a new tag.
+    private static func addTodayData(to entry: Repository, clock: FakeClock) -> Repository {
+        var entry = entry
+        let repository = entry.repository
+        let web = repository.webURL
+        func run(_ id: String, name: String, workflowId: String?, branch: String, state: CodePipelineState,
+                 conclusion: CodePipelineConclusion?, startedHoursAgo: Double, durationHours: Double?,
+                 title: String, author: String) -> CodePipelineRun {
+            CodePipelineRun(
+                id: id, name: name, branch: branch, commitSHA: sha(repository.fullPath, 40 + id.count),
+                state: state, conclusion: conclusion, rawStatus: conclusion?.rawValue ?? state.rawValue,
+                startedAt: clock.date(hoursAgo: startedHoursAgo),
+                finishedAt: durationHours.map { clock.date(hoursAgo: startedHoursAgo - $0) },
+                webURL: web?.appendingPathComponent(repository.host == .gitlab ? "-/pipelines/\(id)" : "actions/runs/\(id)"),
+                workflowId: workflowId, title: title, author: author
+            )
+        }
+        func step(_ number: Int, _ name: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed) -> CodePipelineStep {
+            CodePipelineStep(number: number, name: name, state: state, conclusion: conclusion)
+        }
+        switch repository.fullPath {
+        case "northwind-labs/trailhead-ios":
+            let live = run(runningRunId, name: "Release", workflowId: "7001", branch: "release/3.2", state: .running, conclusion: nil,
+                           startedHoursAgo: 0.07, durationHours: nil, title: "Bump version to 3.2.0", author: "avery-j")
+            let passed = run("810001-run-ci", name: "CI", workflowId: "7000", branch: "main", state: .completed, conclusion: .succeeded,
+                             startedHoursAgo: 3.2, durationHours: 0.2, title: "Offline tile cache: evict by region", author: "mateus-r")
+            entry.recentRuns = [live, passed]
+            entry.jobs[live.id] = [
+                CodePipelineJob(id: "810001-job-build", runId: live.id, name: "Build", state: .completed, conclusion: .succeeded,
+                                rawStatus: "success", startedAt: clock.date(hoursAgo: 0.07), finishedAt: clock.date(hoursAgo: 0.03),
+                                webURL: live.webURL, steps: [step(1, "Checkout", .succeeded), step(2, "Build", .succeeded)]),
+                CodePipelineJob(id: "810001-job-archive", runId: live.id, name: "Archive and upload", state: .running, conclusion: nil,
+                                rawStatus: "in_progress", startedAt: clock.date(hoursAgo: 0.03), finishedAt: nil, webURL: live.webURL,
+                                steps: [step(1, "Checkout", .succeeded), step(2, "Archive", nil, state: .running), step(3, "Upload to TestFlight", nil, state: .queued)])
+            ]
+            entry.tags.insert(CodeTag(name: newTag, commitSHA: live.commitSHA, date: nil), at: 0)
+            entry.pullRequests = entry.pullRequests.map { pull in
+                var pull = pull
+                pull.requestedReviewers = pull.title.hasPrefix("Bump version") ? ["northwind-labs"] : []
+                return pull
+            }
+        case "northwind-labs/ledger-pocket":
+            let failed = run(failedRunId, name: "Tests", workflowId: "7100", branch: "main", state: .completed, conclusion: .failed,
+                             startedHoursAgo: 1.4, durationHours: 0.15, title: "Fix currency rounding on export", author: "avery-j")
+            entry.recentRuns = [failed]
+            entry.jobs[failed.id] = [
+                CodePipelineJob(id: "810002-job-lint", runId: failed.id, name: "Lint", state: .completed, conclusion: .succeeded,
+                                rawStatus: "success", startedAt: clock.date(hoursAgo: 1.4), finishedAt: clock.date(hoursAgo: 1.38),
+                                webURL: failed.webURL, steps: [step(1, "Checkout", .succeeded), step(2, "SwiftLint", .succeeded)]),
+                CodePipelineJob(id: failedJobId, runId: failed.id, name: "Unit tests", state: .completed, conclusion: .failed,
+                                rawStatus: "failure", startedAt: clock.date(hoursAgo: 1.38), finishedAt: clock.date(hoursAgo: 1.25),
+                                webURL: failed.webURL,
+                                steps: [step(1, "Checkout", .succeeded), step(2, "Select Xcode", .succeeded),
+                                        step(3, "Run tests", .failed), step(4, "Upload results", .skipped)])
+            ]
+            entry.excerpts[failedJobId] = """
+            Test Suite 'LedgerPocketTests' started
+            Test Case '-[CurrencyRoundingTests testExportRoundsHalfEven]' started.
+            CurrencyRoundingTests.swift:42: error: XCTAssertEqual failed: ("12.35") is not equal to ("12.34")
+            Test Case '-[CurrencyRoundingTests testExportRoundsHalfEven]' failed (0.012 seconds).
+            Test Suite 'CurrencyRoundingTests' failed.
+            Executed 214 tests, with 1 failure (0 unexpected) in 8.412 seconds
+            ** TEST FAILED **
+            Process completed with exit code 65.
+            """
+        case "northwind/mobile/trailhead-android":
+            if let latest = entry.latestRun {
+                var live = latest
+                live.title = "Material 3 map controls"
+                live.author = "mateus-r"
+                entry.recentRuns = [live]
+                entry.jobs[live.id] = [
+                    CodePipelineJob(id: "42001-job-build", runId: live.id, name: "assembleRelease", stage: "build", state: .completed,
+                                    conclusion: .succeeded, rawStatus: "success", startedAt: latest.startedAt, finishedAt: clock.date(hoursAgo: 0.05),
+                                    webURL: live.webURL),
+                    CodePipelineJob(id: "42001-job-test", runId: live.id, name: "testReleaseUnitTest", stage: "test", state: .running,
+                                    conclusion: nil, rawStatus: "running", startedAt: clock.date(hoursAgo: 0.05), finishedAt: nil, webURL: live.webURL)
+                ]
+            }
+            entry.pullRequests = entry.pullRequests.map { pull in
+                var pull = pull
+                pull.requestedReviewers = ["northwind"]
+                return pull
+            }
+        case "northwind/Mobile/Trailhead":
+            if let latest = entry.latestRun {
+                var finished = latest
+                finished.title = "Release notes for 3.2.0"
+                finished.author = "Jordan Avery"
+                entry.recentRuns = [finished]
+            }
+        default:
+            break
+        }
+        return entry
     }
 
     // MARK: - Building
@@ -228,6 +348,23 @@ struct FakeCodeHostProvider: CodeHostProviding {
 
     func commits(in repository: CodeRepository, since sinceTag: String?, until untilTag: String?) async throws -> [CodeCommit] {
         try entry(repository).commits
+    }
+
+    func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun] {
+        try entry(repository).recentRuns.filter { ($0.startedAt ?? .distantPast) >= since || $0.isLive }
+    }
+
+    func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
+        let entry = try entry(repository)
+        return (entry.recentRuns + [entry.latestRun].compactMap { $0 }).first { $0.id == id }
+    }
+
+    func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
+        try entry(repository).jobs[run.id] ?? []
+    }
+
+    func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {
+        try entry(repository).excerpts[job.id].flatMap { CodeHostLogExcerpt.tail(of: $0) }
     }
 }
 #endif

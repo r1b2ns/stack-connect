@@ -151,6 +151,49 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
         commitsCalls.append(key)
         return try (commitsByRange[key] ?? .success([])).get()
     }
+
+    // MARK: Today
+
+    /// Keyed by `CodeRepository.id`; missing ⇒ no runs.
+    var recentRuns: [String: Result<[CodePipelineRun], CodeHostError>] = [:]
+    /// Keyed by run id; missing ⇒ `nil` (gone).
+    var runsById: [String: Result<CodePipelineRun?, CodeHostError>] = [:]
+    /// Keyed by run id; missing ⇒ no jobs.
+    var jobsByRun: [String: Result<[CodePipelineJob], CodeHostError>] = [:]
+    /// Keyed by job id; missing ⇒ no log.
+    var excerpts: [String: Result<String?, CodeHostError>] = [:]
+    private var _recentRunsCalls: [String] = []
+    private var _runByIdCalls: [String] = []
+    private var _jobsCalls: [String] = []
+    private var _excerptCalls: [String] = []
+    var recentRunsCalls: [String] { lock.withLock { _recentRunsCalls } }
+    var runByIdCalls: [String] { lock.withLock { _runByIdCalls } }
+    var jobsCalls: [String] { lock.withLock { _jobsCalls } }
+    var excerptCalls: [String] { lock.withLock { _excerptCalls } }
+    private(set) var lastRecentRunsSince: Date?
+
+    func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun] {
+        lock.withLock {
+            _recentRunsCalls.append(repository.id)
+            lastRecentRunsSince = since
+        }
+        return try (recentRuns[repository.id] ?? .success([])).get()
+    }
+
+    func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
+        lock.withLock { _runByIdCalls.append(id) }
+        return try (runsById[id] ?? .success(nil)).get()
+    }
+
+    func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
+        lock.withLock { _jobsCalls.append(run.id) }
+        return try (jobsByRun[run.id] ?? .success([])).get()
+    }
+
+    func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {
+        lock.withLock { _excerptCalls.append(job.id) }
+        return try (excerpts[job.id] ?? .success(nil)).get()
+    }
 }
 
 /// Hands out `provider` and records the credentials it was asked for.

@@ -39,6 +39,28 @@ protocol CodeHostProviding: Sendable {
     /// `sinceTag`, the latest commits up to `untilTag`; without `untilTag`,
     /// up to the default branch.
     func commits(in repository: CodeRepository, since sinceTag: String?, until untilTag: String?) async throws -> [CodeCommit]
+
+    // MARK: Today (plan `today.md` §6.3)
+
+    /// The CI runs of every branch started (GitHub, Azure DevOps) or updated
+    /// (GitLab) since `since`, newest first, one page. GitLab's list lacks
+    /// times and users: the adapter reads the details of the runs Today can
+    /// show (the latest per branch and the live ones), capped.
+    func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun]
+
+    /// One run by id (polling a live run: GitHub lists runs by creation date
+    /// only). `nil` when the host no longer has it.
+    func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun?
+
+    /// The jobs of `run` (latest attempt), in the host's order, with their
+    /// steps (GitHub, Azure DevOps) or stage (GitLab, Azure DevOps).
+    func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob]
+
+    /// The last lines (`CodeHostLogExcerpt.lineCount`) of `job`'s failing
+    /// step (or of the job's log when the host has no steps), cleaned of
+    /// timestamps, colours and markers; `nil` when there is no log. Never
+    /// stored.
+    func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String?
 }
 
 // MARK: - Errors

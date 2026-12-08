@@ -98,27 +98,105 @@ struct CodePipelineRun: Codable, Identifiable, Hashable, Sendable {
     var startedAt: Date?
     var finishedAt: Date?
     var webURL: URL?
+    /// The workflow / definition the run belongs to, stable across runs
+    /// (GitHub `workflow_id`, Azure DevOps definition id; GitLab has none):
+    /// groups runs to tell a failure from one fixed by a later run.
+    var workflowId: String? = nil
+    /// What triggered it, in people's words: the commit's first line (GitHub
+    /// `display_title`, Azure DevOps `triggerInfo.ci.message`), when the
+    /// host gives it.
+    var title: String? = nil
+    /// Who triggered it (GitHub `actor.login`, GitLab `user.username`, Azure
+    /// DevOps `requestedFor.displayName`), when the host gives it.
+    var author: String? = nil
 
     /// The one status a pill shows.
     var status: CodePipelineStatus {
-        switch state {
-        case .queued:  return .queued
-        case .running: return .running
-        case .completed:
-            switch conclusion {
-            case .succeeded?: return .succeeded
-            case .failed?:    return .failed
-            case .cancelled?: return .cancelled
-            case .skipped?:   return .skipped
-            case .neutral?, nil: return .neutral
-            }
-        }
+        CodePipelineStatus(state: state, conclusion: conclusion)
+    }
+
+    /// Queued or running: polled while Today is on screen.
+    var isLive: Bool { state != .completed }
+
+    /// The key runs of the same workflow on the same branch share
+    /// ("<workflow>.<branch>"): the workflow id, else its name.
+    var workflowBranchKey: String {
+        "\(workflowId ?? name ?? "pipeline").\(branch ?? "-")"
     }
 }
 
 /// `CodePipelineRun.status`: state and conclusion folded into one value.
 enum CodePipelineStatus: String, Codable, Hashable, Sendable {
     case queued, running, succeeded, failed, cancelled, skipped, neutral
+
+    init(state: CodePipelineState, conclusion: CodePipelineConclusion?) {
+        switch state {
+        case .queued:  self = .queued
+        case .running: self = .running
+        case .completed:
+            switch conclusion {
+            case .succeeded?: self = .succeeded
+            case .failed?:    self = .failed
+            case .cancelled?: self = .cancelled
+            case .skipped?:   self = .skipped
+            case .neutral?, nil: self = .neutral
+            }
+        }
+    }
+}
+
+// MARK: - Pipeline job
+
+/// One job of a pipeline run: a GitHub Actions job (with its steps), a
+/// GitLab job (with its stage) or an Azure DevOps timeline `Job` record
+/// (with its `Task` records as steps and its stage). Loaded on demand by the
+/// run detail; never part of the sync.
+struct CodePipelineJob: Codable, Identifiable, Hashable, Sendable {
+    /// The host's job id (GitHub, GitLab) or timeline record id (Azure DevOps).
+    let id: String
+    /// The run it belongs to (Azure DevOps reads logs through the build).
+    let runId: String
+    var name: String
+    /// The GitLab stage or Azure DevOps stage it runs in; `nil` on GitHub.
+    var stage: String?
+    var state: CodePipelineState
+    var conclusion: CodePipelineConclusion?
+    var rawStatus: String
+    var startedAt: Date?
+    var finishedAt: Date?
+    var webURL: URL?
+    /// In order; empty on GitLab (a job has no steps there).
+    var steps: [CodePipelineStep] = []
+    /// GitLab `allow_failure`: its failure doesn't fail the run.
+    var allowsFailure: Bool = false
+
+    var status: CodePipelineStatus {
+        CodePipelineStatus(state: state, conclusion: conclusion)
+    }
+
+    /// The first failed step, the one whose log the run detail shows.
+    var failingStep: CodePipelineStep? {
+        steps.first { $0.conclusion == .failed }
+    }
+}
+
+/// One step of a job: a GitHub Actions step or an Azure DevOps `Task`.
+struct CodePipelineStep: Codable, Hashable, Sendable {
+    /// GitHub's step `number` (1-based, what the step log endpoint takes);
+    /// the record's `order` on Azure DevOps.
+    let number: Int
+    var name: String
+    var state: CodePipelineState
+    var conclusion: CodePipelineConclusion?
+    /// Azure DevOps: the step's log id (`log.id`), when it has one.
+    var logId: String? = nil
+    /// Azure DevOps: the step's error messages (`issues[type == error]`),
+    /// which usually already say why it failed.
+    var errorMessages: [String] = []
+
+    var status: CodePipelineStatus {
+        CodePipelineStatus(state: state, conclusion: conclusion)
+    }
 }
 
 // MARK: - Pull / merge request
@@ -136,8 +214,21 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
     var isDraft: Bool
     var sourceBranch: String?
     var targetBranch: String?
+    /// Who is asked to review and hasn't yet: GitHub `requested_reviewers`
+    /// logins, GitLab `reviewers` usernames, Azure DevOps reviewers' identity
+    /// ids without a vote (teams left out). `nil` when the host wasn't asked
+    /// (caches written before it existed).
+    var requestedReviewers: [String]? = nil
 
     var id: Int { number }
+
+    /// `user` is asked to review it (by login, or by identity id on Azure
+    /// DevOps).
+    func awaitsReview(from user: CodeHostUser) -> Bool {
+        guard let reviewers = requestedReviewers else { return false }
+        let keys = Set([user.login.lowercased()] + [user.id?.lowercased()].compactMap { $0 })
+        return reviewers.contains { keys.contains($0.lowercased()) }
+    }
 }
 
 /// How many pull / merge requests are open, read from a single page.
@@ -224,6 +315,9 @@ struct CodeHostUser: Codable, Hashable, Sendable {
     /// The login (GitHub, GitLab) or the organization (Azure DevOps).
     let login: String
     var displayName: String?
+    /// Azure DevOps: the token owner's identity id (`connectionData`), what
+    /// a pull request's reviewers are keyed by. `nil` elsewhere.
+    var id: String? = nil
 
     /// The account name the wizard proposes.
     var suggestedAccountName: String {
