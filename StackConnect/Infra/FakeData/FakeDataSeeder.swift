@@ -208,6 +208,22 @@ enum FakeDataSeeder {
         Log.print.notice("[FakeData] Seeded Today's deliveries (white label: \(includesWhiteLabel), Google Play: \(includesGooglePlay))")
     }
 
+    /// Today's attention signals (`FakeTodaySignalsCatalog`): the project
+    /// "Trailhead Release", unless already stored (the user may have edited
+    /// it).
+    @MainActor
+    static func seedTodaySignals(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool, includesAzureDevOps: Bool) throws {
+        let context = ModelContext(container)
+        let typeName = String(describing: ProjectModel.self)
+        let identifier = ProjectModel.storageId(for: FakeTodaySignalsCatalog.projectId)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        guard !items.contains(where: { $0.typeName == typeName && $0.identifier == identifier }) else { return }
+        let project = FakeTodaySignalsCatalog.project(clock: clock, includesGooglePlay: includesGooglePlay, includesAzureDevOps: includesAzureDevOps)
+        context.insert(PersistedItem(typeName: typeName, identifier: identifier, payload: try JSONEncoder().encode(project)))
+        try context.save()
+        Log.print.notice("[FakeData] Seeded Today's signals project")
+    }
+
     static func todayCacheEntries(clock: FakeClock) throws -> [ProjectWidgetCacheEntry] {
         let encoder = JSONEncoder()
         let account = AccountID.northwindAppStore

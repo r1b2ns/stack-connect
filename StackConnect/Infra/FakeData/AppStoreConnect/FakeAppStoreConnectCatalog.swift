@@ -12,14 +12,20 @@ enum FakeAppStoreConnectCatalog {
     /// Name the fake API key's submissions are attributed to.
     static let apiKeyUserName = "StackConnect API Key"
 
-    /// - Parameter includesWhiteLabel: adds Today's white label apps and
-    ///   their delivered build (`FakeDeliveryCatalog`) to Northwind.
-    static func makeTeams(clock: FakeClock, includesWhiteLabel: Bool = false) -> [FakeAppStoreConnectTeam] {
+    /// - Parameters:
+    ///   - includesWhiteLabel: adds Today's white label apps and their
+    ///     delivered build (`FakeDeliveryCatalog`) to Northwind.
+    ///   - includesTodaySignals: adds Today's expiring certificate, its
+    ///     profiles and a crash review (`FakeTodaySignalsCatalog`) to Northwind.
+    static func makeTeams(clock: FakeClock, includesWhiteLabel: Bool = false, includesTodaySignals: Bool = false) -> [FakeAppStoreConnectTeam] {
         teamSeeds.map { teamSeed in
             let seed = FakeDeliveryCatalog.team(teamSeed, includesWhiteLabel: includesWhiteLabel)
             var state = makeState(team: seed, clock: clock)
             if includesWhiteLabel {
                 FakeDeliveryCatalog.addBuilds(to: &state, clock: clock)
+            }
+            if includesTodaySignals {
+                FakeTodaySignalsCatalog.addSignals(to: &state, issuerId: seed.issuerId, clock: clock)
             }
             return FakeAppStoreConnectTeam(issuerId: seed.issuerId, name: seed.name, clock: clock, state: state)
         }

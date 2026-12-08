@@ -61,6 +61,10 @@ enum FakeDataBootstrap {
             // And the deliveries (push → CI → store).
             try FakeDataSeeder.seedDeliveries(container: container, clock: clock, includesWhiteLabel: includesWhiteLabel,
                                               includesGooglePlay: includesGooglePlay)
+            // And the attention signals' project (crash spike ↔ review,
+            // current release across stores).
+            try FakeDataSeeder.seedTodaySignals(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
+                                                includesAzureDevOps: codeHosts.contains(.azureDevOps))
         }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
@@ -85,7 +89,9 @@ enum FakeDataBootstrap {
             playDevelopers.forEach { $0.state.write { $0.releaseSummariesQuotaExceeded = true } }
         }
         BackendEnvironment.coreProviders = FakeCoreProviderFactory(
-            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(clock: clock, includesWhiteLabel: includesWhiteLabel)),
+            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(
+                clock: clock, includesWhiteLabel: includesWhiteLabel, includesTodaySignals: FeatureFlags.shared.isEnabled(.today)
+            )),
             googlePlay: FakeGooglePlayBackend(clock: clock, developers: playDevelopers)
         )
         BackendEnvironment.firebaseProviders = FakeFirebaseProviderFactory(server: FakeFirebaseServer(clock: clock))
