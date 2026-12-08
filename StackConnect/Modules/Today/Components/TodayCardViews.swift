@@ -92,7 +92,10 @@ struct TodayEventCardView: View {
                         TodayNewBadge()
                     }
                 }
-                HStack(spacing: 6) {
+                // The dot sits on the first line; the text takes the height
+                // its lines need (in a two-column layout it was measured
+                // one line tall and cut short).
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Circle()
                         .fill(presentation.tint)
                         .frame(width: 7, height: 7)
@@ -101,12 +104,14 @@ struct TodayEventCardView: View {
                         .font(.footnote)
                         .foregroundStyle(.primary)
                         .lineLimit(isLarge ? 5 : 2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let detail = presentation.detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(isLarge ? 3 : 1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let progress = presentation.progress {
                     HomeDashboardProgressView(progress: progress)
