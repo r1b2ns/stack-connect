@@ -90,9 +90,6 @@ settings:
     VALIDATE_PRODUCT: YES
 
 packages:
-  netfox:
-    url: https://github.com/rubensmachion/netfox
-    branch: develop
   StackCore:
     path: Packages/StackCore
   StackCoreRust:
@@ -217,8 +214,6 @@ targets:
         SUPPORTS_MACCATALYST: NO
 
     dependencies:
-      - package: netfox
-        product: netfox
       - package: StackCore
       - package: StackCoreRust
         product: StackCoreRust

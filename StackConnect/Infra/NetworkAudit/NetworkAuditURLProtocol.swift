@@ -37,9 +37,8 @@ enum NetworkAuditRequestTag {
 /// private session (`NetworkAuditForwarder`).
 ///
 /// A forwarded request carries `handledKey`, so it is never recorded twice:
-/// not by this protocol on the private session, and not when another
-/// recording protocol (netfox in DEBUG) re-runs it through a session built
-/// from the swizzled default configuration.
+/// not by this protocol on the private session, and not when it runs again
+/// through a session built from the swizzled default configuration.
 final class NetworkAuditURLProtocol: URLProtocol, @unchecked Sendable {
 
     static let handledKey = "StackConnect.NetworkAudit.handled"
@@ -278,7 +277,8 @@ final class NetworkAuditURLProtocol: URLProtocol, @unchecked Sendable {
 /// The private session that runs recorded requests for real. Its
 /// configuration never contains `NetworkAuditURLProtocol` (and the requests
 /// it runs are marked as handled anyway). It keeps the other protocol classes
-/// of the default configuration, so netfox still sees the traffic in DEBUG.
+/// of the default configuration, so any other registered protocol still sees
+/// the traffic.
 ///
 /// Redirects are followed here; the client gets the final response.
 final class NetworkAuditForwarder: NSObject, URLSessionDataDelegate, @unchecked Sendable {

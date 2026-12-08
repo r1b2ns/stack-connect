@@ -1,9 +1,6 @@
 import BackgroundTasks
 import UIKit
 import UserNotifications
-#if DEBUG
-import netfox
-#endif
 
 class AppDelegate: NSObject, UIApplicationDelegate {
 
@@ -23,13 +20,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         #if DEBUG
-        // Fake data mode makes no network calls (netfox would also bypass its
-        // network guard) and shows no permission prompt over demo screens.
+        // Fake data mode (DEBUG only) runs on an in-memory store; see the
+        // Keychain maintenance guard below.
         let isFakeDataMode = FakeDataMode.current.isEnabled
-        if !isFakeDataMode {
-            NFX.sharedInstance().start()
-            Log.print.info("[App] netfox started")
-        }
         #else
         let isFakeDataMode = false
         #endif

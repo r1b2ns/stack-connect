@@ -63,9 +63,9 @@ enum NetworkAuditBootstrap {
 ///   — the app's own (`GoogleOAuthHTTP`, `APIProviderFirebase`'s request
 ///   executor) and the Firebase SDKs' (Analytics, Crashlytics settings,
 ///   Remote Config, Installations) — by swizzling both class getters to
-///   prepend the protocol to `protocolClasses` (the netfox approach). The
-///   swizzles chain: netfox (DEBUG) swizzling the same getters later wraps
-///   ours, and the handled-request marker keeps each exchange recorded once.
+///   prepend the protocol to `protocolClasses`. The swizzles chain: anything
+///   swizzling the same getters later wraps ours, and the handled-request
+///   marker keeps each exchange recorded once.
 ///
 /// Not covered: background `URLSession`s (URLProtocol never runs there —
 /// Crashlytics report uploads may use one), `ASWebAuthenticationSession`
