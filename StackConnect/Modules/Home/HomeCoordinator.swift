@@ -72,6 +72,8 @@ enum HomeRoute: Hashable {
     case archivedCodeRepositories(AccountModel)
     /// One CI run: jobs, failing step excerpt (Today, flag `today`).
     case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
+    /// One delivery: push → CI → store, read only (Today, flag `today`).
+    case deliveryTracker(delivery: Delivery, account: AccountModel)
     /// Every Activity card of Today, grouped by day, with a host filter
     /// (flag `today`).
     case todayActivity(newSince: Date?)

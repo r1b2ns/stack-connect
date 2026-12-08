@@ -179,18 +179,23 @@ final class TodayViewModel: TodayViewModelProtocol {
         }
     }
 
-    /// Polls while Today is visible and a pipeline runs; the refresher ends
-    /// on its own once nothing is live.
+    /// Polls while Today is visible and a pipeline runs, a delivery is in
+    /// progress or a TestFlight build processes; the refresher ends on its
+    /// own once nothing is live.
     private func startLiveRefreshIfNeeded(cards: [TodayCard]) {
-        guard isVisible, !liveRefresher.isRunning, cards.contains(where: Self.isLivePipeline) else { return }
+        guard isVisible, !liveRefresher.isRunning, cards.contains(where: Self.isLive) else { return }
         liveRefresher.start { [weak self] in
             await self?.load()
         }
     }
 
-    private static func isLivePipeline(_ card: TodayCard) -> Bool {
-        if case .pipelineRun(let item) = card.content { return item.run.isLive }
-        return false
+    static func isLive(_ card: TodayCard) -> Bool {
+        switch card.content {
+        case .pipelineRun(let item):     return item.run.isLive
+        case .delivery(let delivery):    return delivery.state.isInProgress
+        case .testFlightBuild(let build): return build.state == .processing
+        default:                         return false
+        }
     }
 
     func refresh() async {

@@ -90,6 +90,10 @@ struct TodayCard: Identifiable, Hashable {
     let dedupeKey: String?
     let content: TodayCardContent
     let destination: TodayDestination
+    /// The dedupe keys of cards this one stands in for, whatever their
+    /// section: a delivery replaces the plain pipeline card of its run and
+    /// the TestFlight build card of its target (§9 rule 6).
+    var supersedes: Set<String> = []
 }
 
 // MARK: - Content
@@ -119,6 +123,8 @@ enum TodayCardContent: Hashable {
     /// A push (one author's pushes to one branch folded), merge, opened
     /// pull request, tag or release of a watched repository (Activity).
     case codeActivity(TodayCodeActivity)
+    /// A CI run followed until its build reaches a store (phase 4, §7).
+    case delivery(Delivery)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -146,6 +152,7 @@ enum TodayCardContent: Hashable {
             case .release:           return "code_release"
             case .comment:           return "pull_request_comments"
             }
+        case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
         }
     }
 }
@@ -308,6 +315,8 @@ enum TodayDestination: Hashable {
     case codeRepository(CodeRepository, accountId: String)
     /// A pull / merge request's comments (read only).
     case pullRequestComments(TodayPullRequestTarget)
+    /// A delivery's tracker (its stages, read only).
+    case delivery(Delivery)
     /// Every Activity card, grouped by day ("See all"). `newSince`: what
     /// happened after it is new (Today's previous opening).
     case allActivity(newSince: Date?)

@@ -15,12 +15,19 @@ protocol TodayLiveRefreshing: AnyObject {
 /// every `interval` (GitHub lists runs by creation only, so a run is
 /// followed by its id) and writes each answer back into its
 /// `CodeHostRepositorySnapshot`, so Today shows it pass or fail without a
-/// full sync. Polls nothing when nothing is live; stops when a host asks to
-/// slow down. Only the accounts the sync covers (`SyncService.isSynced`).
+/// full sync. Polls the TestFlight builds still processing of the apps
+/// deliveries follow (`DeliveryTestFlightBuilds`) every `buildInterval`
+/// (plan §6.4: 2 minutes), so a delivery moves to ready. Polls nothing when
+/// nothing is live; stops when a host asks to slow down. Only the accounts
+/// the sync covers (`SyncService.isSynced`).
 @MainActor
 final class TodayLiveRefresher: TodayLiveRefreshing {
 
     static let interval: Duration = .seconds(30)
+    static let buildInterval: TimeInterval = 120
+    /// A build processing longer than this is not polled (stuck: the sync
+    /// covers it).
+    static let processingMaxAge: TimeInterval = 6 * 3600
 
     /// A live run and where it is stored.
     struct LiveRun: Equatable {
@@ -30,12 +37,26 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         let repository: CodeRepository
     }
 
+    /// A TestFlight build still processing, and its app.
+    struct ProcessingBuild: Equatable {
+        let accountId: String
+        let appId: String
+        let buildId: String
+    }
+
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let providers: (any CodeHostProviderMaking)?
     private let featureFlags: FeatureFlags
     private let interval: Duration
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let builds: (any DeliveryBuildsFetching)?
+    private let buildInterval: TimeInterval
+    private let now: () -> Date
+    private var lastBuildPoll: Date = .distantPast
+    /// Runs after a poll changed stored data (the delivery memory and
+    /// notifications follow it).
+    var afterChange: (@MainActor () async -> Void)?
     private var task: Task<Void, Never>?
     /// Which `start` the running task belongs to (a late end of a stopped
     /// one must not clear a newer one).
@@ -50,6 +71,9 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         providers: (any CodeHostProviderMaking)? = nil,
         featureFlags: FeatureFlags = .shared,
         interval: Duration = TodayLiveRefresher.interval,
+        builds: (any DeliveryBuildsFetching)? = nil,
+        buildInterval: TimeInterval = TodayLiveRefresher.buildInterval,
+        now: @escaping () -> Date = Date.init,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.storage = storage
@@ -58,6 +82,9 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         self.featureFlags = featureFlags
         self.interval = interval
         self.sleep = sleep
+        self.builds = builds ?? DeliveryBuildsService(keychain: keychain)
+        self.buildInterval = buildInterval
+        self.now = now
     }
 
     func start(onChange: @escaping @MainActor () async -> Void) {
@@ -83,18 +110,25 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
     /// cancelled or a host asks to slow down.
     private func loop(onChange: @escaping @MainActor () async -> Void) async {
         while !Task.isCancelled {
-            guard !(await liveRuns()).isEmpty else {
+            let hasLiveRuns = !(await liveRuns()).isEmpty
+            let hasProcessingBuilds = !(await processingBuilds()).isEmpty
+            guard hasLiveRuns || hasProcessingBuilds else {
                 Log.print.info("[Today] Live refresh ended: nothing live")
                 return
             }
             do {
-                try await sleep(interval)
+                try await sleep(hasLiveRuns ? interval : .seconds(buildInterval))
             } catch {
                 return
             }
             guard !Task.isCancelled else { return }
-            let outcome = await poll()
+            var outcome = hasLiveRuns ? await poll() : (changed: false, rateLimited: false)
+            if hasProcessingBuilds, now().timeIntervalSince(lastBuildPoll) >= buildInterval {
+                lastBuildPoll = now()
+                if await pollBuilds() { outcome.changed = true }
+            }
             if outcome.changed {
+                await afterChange?()
                 await onChange()
             }
             if outcome.rateLimited {
@@ -144,6 +178,60 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
             }
         }
         return (changed, false)
+    }
+
+    // MARK: - Processing builds
+
+    /// The stored TestFlight builds of the delivery apps still processing,
+    /// uploaded in the last `processingMaxAge`, of the stored accounts.
+    func processingBuilds() async -> [ProcessingBuild] {
+        let histories = (try? await storage.fetchAll(DeliveryTestFlightBuilds.self)) ?? []
+        guard !histories.isEmpty else { return [] }
+        let accountIds = Set(((try? await storage.fetchAll(AccountModel.self)) ?? []).filter { $0.providerType == .apple }.map(\.id))
+        let floor = now().addingTimeInterval(-Self.processingMaxAge)
+        return histories
+            .filter { accountIds.contains($0.accountId) }
+            .sorted { ($0.accountId, $0.appId) < ($1.accountId, $1.appId) }
+            .flatMap { history in
+                history.builds
+                    .filter { $0.isProcessing && !$0.isExpired && ($0.uploadedDate ?? .distantPast) >= floor }
+                    .map { ProcessingBuild(accountId: history.accountId, appId: history.appId, buildId: $0.id) }
+            }
+    }
+
+    /// Reads again the builds of every app with a processing build (one
+    /// call per app) and stores them. Returns whether anything changed.
+    /// Internal for tests.
+    func pollBuilds() async -> Bool {
+        guard let builds else { return false }
+        var changed = false
+        var done = Set<String>()
+        for item in await processingBuilds() where done.insert("\(item.accountId).\(item.appId)").inserted {
+            guard !Task.isCancelled, var account = try? await storage.fetch(AccountModel.self, id: item.accountId) else { continue }
+            account.fillMissingRules()
+            let app = DeliveryApp(store: .testFlight, accountId: item.accountId, appId: item.appId, name: "")
+            do {
+                let fresh = try await builds.recentBuilds(appId: item.appId, account: account)
+                if await DeliveryTargetsSync.store(fresh, of: app, storage: storage, now: now()) {
+                    changed = true
+                    await updateTestFlightWidget(accountId: item.accountId, appId: item.appId, fresh: fresh)
+                }
+            } catch {
+                Log.print.error("[Today] Live refresh of a TestFlight build failed: \(String(describing: type(of: error)), privacy: .public)")
+            }
+        }
+        return changed
+    }
+
+    /// Keeps the TestFlight card (`projectwidget.testflight.*`) in step when
+    /// its latest build is one just read.
+    private func updateTestFlightWidget(accountId: String, appId: String, fresh: [BuildModel]) async {
+        let cache = ProjectWidgetCache<TestFlightSummary>(storage: storage)
+        let key = "testflight.\(accountId).\(appId)"
+        guard var cached = await cache.load(key: key), let latest = cached.value.latestBuild,
+              let updated = fresh.first(where: { $0.id == latest.id }), updated != latest else { return }
+        cached.value.latestBuild = updated
+        await cache.save(cached.value, key: key, accountId: accountId, at: now())
     }
 
     private func provider(accountId: String) async -> (any CodeHostProviding)? {

@@ -164,8 +164,15 @@ private struct TestFlightWidgetView: View {
     }
 
     static func groupsText(_ summary: TestFlightSummary) -> String {
-        let groups = String(localized: "\(summary.groupCount) beta groups", comment: "TestFlight widget: how many beta groups the app has.")
-        guard let testers = summary.testerCount else { return groups }
+        summary.groupsText
+    }
+}
+
+extension TestFlightSummary {
+    /// "2 beta groups · 24 testers" (the widget, the delivery tracker).
+    var groupsText: String {
+        let groups = String(localized: "\(groupCount) beta groups", comment: "TestFlight widget: how many beta groups the app has.")
+        guard let testers = testerCount else { return groups }
         let testerText = String(localized: "\(testers) testers", comment: "TestFlight widget: testers summed over the beta groups.")
         return "\(groups) · \(testerText)"
     }

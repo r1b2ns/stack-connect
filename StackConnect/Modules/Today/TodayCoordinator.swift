@@ -39,6 +39,10 @@ extension HomeCoordinator {
             withAccount(target.accountId, storage: storage) { account in
                 self.navigateToPullRequestComments(target: target, account: account)
             }
+        case .delivery(let delivery):
+            withAccount(delivery.accountId, storage: storage) { account in
+                self.navigateToDeliveryTracker(delivery: delivery, account: account)
+            }
         case .allActivity(let newSince):
             navigateToTodayActivity(newSince: newSince)
         case .allReviews:

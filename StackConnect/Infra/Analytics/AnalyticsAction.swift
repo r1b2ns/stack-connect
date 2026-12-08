@@ -47,6 +47,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case todayCardOpened = "today_card_opened"
     /// "See all" of a Today section, with `section`.
     case todaySectionSeeAll = "today_section_see_all"
+    /// The delivery tracker was opened, with `kind` (the store of its builds,
+    /// or of its apps before a build matched: `testflight`, `google_play`,
+    /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,
+    /// `failed`).
+    case deliveryOpened = "delivery_opened"
 
     // MARK: Split view (iPad / Mac)
     /// A split view sidebar destination was opened, with `destination`

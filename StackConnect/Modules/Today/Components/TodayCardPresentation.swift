@@ -134,6 +134,15 @@ struct TodayCardPresentation {
             if item.event.kind == .push, item.count > 1 {
                 footerNote = Self.pushes(item.count)
             }
+        case .delivery(let delivery):
+            leading = TodayDeliveryPresentation.leading(delivery)
+            title = TodayDeliveryPresentation.title(delivery)
+            subtitle = TodayDeliveryPresentation.statusLine(delivery, now: card.date)
+            detail = nil
+            tint = TodayDeliveryPresentation.tint(delivery.state)
+            platform = nil
+            progress = nil
+            footerLabel = delivery.repository.name
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title

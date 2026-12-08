@@ -225,6 +225,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pipelineJob = "pipeline_job"
     /// "Open in GitHub / GitLab / Azure DevOps" of a CI run.
     case openPipelineRun = "open_pipeline_run"
+    /// The CI stage of the delivery tracker: opens the run detail.
+    case deliveryRun = "delivery_run"
+    /// "Open in TestFlight" of a ready delivery (the build in the app).
+    case openTestFlightBuild = "open_testflight_build"
+    /// "Open in Firebase" of an App Distribution delivery.
+    case openFirebaseConsole = "open_firebase_console"
     /// "Open in GitHub / GitLab / Azure DevOps" of a pull / merge request
     /// (its comments screen).
     case openPullRequest = "open_pull_request"

@@ -182,7 +182,11 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 buildReviewCarousel(section.cards)
             case .live, .attention, .activity:
                 ForEach(section.cards) { item in
-                    TodayEventCardView(item: item) { open(item) }
+                    if case .delivery(let delivery) = item.card.content {
+                        TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
+                    } else {
+                        TodayEventCardView(item: item) { open(item) }
+                    }
                 }
             }
         }

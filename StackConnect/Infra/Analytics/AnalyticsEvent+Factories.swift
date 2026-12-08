@@ -112,6 +112,8 @@ enum AnalyticsParameterKey {
     static let section = "section"
     /// The account type behind a Today card (`ProviderType` raw value).
     static let provider = "provider"
+    /// A delivery's state (`DeliveryState.analyticsValue`).
+    static let state = "state"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.

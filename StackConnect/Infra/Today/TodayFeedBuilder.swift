@@ -149,7 +149,7 @@ enum TodayFeedBuilder {
             )
         }
 
-        let unique = deduplicated(input.cards)
+        let unique = deduplicated(withoutSuperseded(input.cards))
         var sections: [TodayFeedSection] = []
         var newCount = 0
         for section in TodaySection.allCases {
@@ -187,6 +187,17 @@ enum TodayFeedBuilder {
             if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
             if lhs.date != rhs.date { return lhs.date > rhs.date }
             return lhs.id < rhs.id
+        }
+    }
+
+    /// Rule 6, first: a card another card stands in for (`supersedes`)
+    /// leaves, whatever its section.
+    static func withoutSuperseded(_ cards: [TodayCard]) -> [TodayCard] {
+        let superseded = cards.reduce(into: Set<String>()) { $0.formUnion($1.supersedes) }
+        guard !superseded.isEmpty else { return cards }
+        return cards.filter { card in
+            guard let key = card.dedupeKey else { return true }
+            return !superseded.contains(key)
         }
     }
 
