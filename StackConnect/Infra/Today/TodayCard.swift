@@ -140,6 +140,8 @@ enum TodayCardContent: Hashable {
     /// An app version whose users crash clearly more than the version
     /// before it (Needs attention, phase 5).
     case crashSpike(TodayCrashSpike)
+    /// A project's release in motion across its stores (Live, phase 5).
+    case currentRelease(TodayCurrentRelease)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -170,6 +172,7 @@ enum TodayCardContent: Hashable {
         case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
         case .certificateExpiry(let item): return item.isExpired ? "certificate_expired" : "certificate_expiring"
         case .crashSpike:                return "crash_spike"
+        case .currentRelease:            return "current_release"
         }
     }
 }
@@ -297,6 +300,21 @@ struct TodayCrashSpike: Hashable {
     var platform: DashboardPlatform? { DashboardPlatform(raw: spike.platform) }
 }
 
+/// A project's release across its stores (`CurrentReleaseTodayProvider`):
+/// the Current Release widget's rows and the latest repository tag.
+struct TodayCurrentRelease: Hashable {
+    let projectId: UUID
+    let projectName: String
+    /// The newest version any platform shows.
+    let latestVersion: String?
+    /// Each platform's state: App Store platforms, then Google Play apps.
+    let rows: [ProjectReleaseStatusRow]
+    /// The phased release or staged rollout of the release in motion.
+    let progress: DashboardProgress?
+    /// The newest tag of the project's repositories.
+    let tag: String?
+}
+
 /// The store apps one Firebase project reaches, per store: through the
 /// projects linking it and by bundle ID / package name.
 struct TodayStoreAppLinks: Hashable {
@@ -384,6 +402,8 @@ enum TodayDestination: Hashable {
     case delivery(Delivery)
     /// A certificate's detail (download, revoke).
     case certificate(CertificateModel, accountId: String)
+    /// A project's home (dashboard and releases).
+    case project(UUID)
     /// Every Activity card, grouped by day ("See all"). `newSince`: what
     /// happened after it is new (Today's previous opening).
     case allActivity(newSince: Date?)

@@ -158,6 +158,17 @@ struct TodayCardPresentation {
             tint = urgent ? .red : .orange
             platform = nil
             progress = nil
+        case .currentRelease(let item):
+            leading = .symbol("shippingbox.fill", .blue)
+            title = item.projectName
+            subtitle = Self.currentReleaseLine(item)
+            detail = item.tag.map { tag in
+                String(localized: "today.currentRelease.tag", defaultValue: "Tag \(tag)",
+                       comment: "Today Live card of a project's release: the newest tag of its repositories. The argument is the tag, e.g. v2.6.0.")
+            }
+            tint = .blue
+            platform = nil
+            progress = item.progress
         case .crashSpike(let item):
             leading = .symbol("flame.fill", .red)
             title = item.projectName
@@ -214,6 +225,27 @@ struct TodayCardPresentation {
     static func dependentsLine(_ count: Int) -> String {
         String(localized: "today.certificate.dependents", defaultValue: "\(count) profiles depend on it",
                comment: "Today Needs attention card: how many provisioning profiles are signed with the expiring certificate. The argument is a number (1 or more).")
+    }
+
+    // MARK: Current release
+
+    /// "Releasing 2.6.0 · iOS: In Review · Android: Rolling out 20%".
+    static func currentReleaseLine(_ item: TodayCurrentRelease) -> String {
+        let headline: String
+        if let version = item.latestVersion {
+            headline = String(localized: "today.currentRelease.releasing", defaultValue: "Releasing \(version)",
+                              comment: "Today Live card of a project's release across stores. The argument is the newest version, e.g. 2.6.0.")
+        } else {
+            headline = String(localized: "today.currentRelease.inMotion", defaultValue: "Release in progress",
+                              comment: "Today Live card of a project's release across stores, when no version is known.")
+        }
+        let platforms = item.rows.map { row -> String in
+            let label = row.platform?.displayName ?? row.appName
+            let status = row.statusText
+            return String(localized: "today.currentRelease.platformStatus", defaultValue: "\(label): \(status)",
+                          comment: "Today Live card of a project's release: one platform's state. Arguments: the platform (iOS, Android…) and its state, e.g. In Review.")
+        }
+        return ([headline] + platforms).joined(separator: " · ")
     }
 
     // MARK: Hints

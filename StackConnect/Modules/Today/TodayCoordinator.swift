@@ -47,6 +47,8 @@ extension HomeCoordinator {
             withAccount(accountId, storage: storage) { account in
                 self.navigateToCertificateDetail(certificate: certificate, account: account)
             }
+        case .project(let id):
+            push(HomeRoute.project(id: id))
         case .allActivity(let newSince):
             navigateToTodayActivity(newSince: newSince)
         case .allReviews:
