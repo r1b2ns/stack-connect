@@ -32,8 +32,9 @@ import Foundation
 ///    every registered category model), its record annotations
 ///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
 ///    the account (`deleteAllRecords(accountId:)`);
-/// 8. the project widgets' cached answers of the account
-///    (`ProjectWidgetCacheEntry`), then its links in every project
+/// 8. Today's delivery builds of the account (`DeliveryTestFlightBuilds`,
+///    `DeliveryAppDistributionReleases`), the project widgets' cached answers
+///    of the account (`ProjectWidgetCacheEntry`), then its links in every project
 ///    (`ProjectStore.removeLinks(ofAccount:)`): only the links go, the
 ///    projects stay, even when left empty;
 /// 9. the `AccountModel` itself (`account.id`);
@@ -157,6 +158,15 @@ enum AccountCascadeDeleter {
             try await storage.deleteAllRecords(accountId: account.id)
         } catch {
             Log.print.error("[AccountCascadeDeleter] Normalized records cleanup failed: \(error.localizedDescription, privacy: .public)")
+        }
+
+        // Best effort: Today's delivery builds of the account
+        // (`delivery.testflight.*`, `delivery.appdistribution.*`).
+        for entry in ((try? await storage.fetchAll(DeliveryTestFlightBuilds.self)) ?? []) where entry.accountId == account.id {
+            try? await storage.delete(DeliveryTestFlightBuilds.self, id: entry.storageId)
+        }
+        for entry in ((try? await storage.fetchAll(DeliveryAppDistributionReleases.self)) ?? []) where entry.accountId == account.id {
+            try? await storage.delete(DeliveryAppDistributionReleases.self, id: entry.storageId)
         }
 
         // Best effort: the project widgets' cached answers of the account

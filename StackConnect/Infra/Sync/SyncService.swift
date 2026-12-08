@@ -110,6 +110,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// Which Apple ID sessions expired: their accounts are skipped by the
     /// background refresh (plan `apple-id-sign-in.md` D7).
     private let appleSessionStatus: AppleSessionStatusTracking
+    /// Today's delivery step, after every leg (flag `today`).
+    private let deliveryTargets: any DeliveryTargetsSyncing
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
     /// The run scheduled by `requestFollowUpSync` after `rootTask`.
@@ -128,6 +130,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         analytics: AnalyticsTracking? = nil,
         notificationPermission: NotificationPermissionRequesting? = nil,
         appleSessionStatus: AppleSessionStatusTracking? = nil,
+        deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
@@ -148,6 +151,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.notificationPermission = notificationPermission ?? NotificationPermissionService.shared
         self.featureFlags = featureFlags
         self.appleSessionStatus = appleSessionStatus ?? AppleSessionStatusStore.shared
+        self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(storage: self.storage, keychain: keychain, featureFlags: featureFlags)
     }
 
     /// One account of a sync run with the connection built for it (`nil` when
@@ -389,6 +393,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         }
         await preloadWidgetIcons()
         await widgetSnapshotWriter(storage)
+        // Today's deliveries: the store builds of the apps a watched
+        // repository delivers to (`DeliveryTargetsSync`).
+        await deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
 
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the
