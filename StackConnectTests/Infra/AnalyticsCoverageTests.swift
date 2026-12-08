@@ -401,6 +401,29 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertFalse(buttons.contains(.select), "No generic fallback")
     }
 
+    // MARK: - Tip jar
+
+    /// `purchase_tip` / tip `load` payloads: product ID, outcome and error
+    /// category only — never a price, receipt or transaction identifier.
+    func testTipJarPayloadsCarryOnlyFixedValues() throws {
+        let failure = try XCTUnwrap(FirebaseAnalyticsPayload.make(from: .purchaseTip(
+            productID: TipJarCatalog.Tip.coffee.rawValue, result: .failure, errorCategory: .network
+        )))
+        XCTAssertEqual(Set(failure.parameters.keys), ["action_name", "screen_name", "result", "product_id", "error_category"])
+        XCTAssertEqual(failure.parameters["error_category"] as? String, "network")
+
+        let deferred = try XCTUnwrap(FirebaseAnalyticsPayload.make(from: .purchaseTip(
+            productID: TipJarCatalog.Tip.coffee.rawValue, result: .success, isDeferred: true
+        )))
+        XCTAssertEqual(Set(deferred.parameters.keys), ["action_name", "result", "product_id", "trigger"])
+        XCTAssertEqual(deferred.parameters["trigger"] as? String, "background")
+
+        let load = try XCTUnwrap(FirebaseAnalyticsPayload.make(from: .action(
+            .load, on: .tipJar, result: .failure, parameters: AnalyticsErrorCategory.unknown.parameters
+        )))
+        XCTAssertEqual(Set(load.parameters.keys), ["action_name", "screen_name", "result", "error_category"])
+    }
+
     // MARK: - Notification permission
 
     func testGrantedPromptIsTrackedAndSetsTheUserProperty() async {

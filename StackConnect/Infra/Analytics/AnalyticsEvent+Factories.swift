@@ -42,7 +42,9 @@ enum AnalyticsParameterKey {
     static let errorCategory = "error_category"
     /// How an error was shown: `AnalyticsErrorPresentation` raw value.
     static let presentation = "presentation"
-    /// What started a sync: `SyncTrigger` raw value.
+    /// What started a sync: `SyncTrigger` raw value. Also on `purchase_tip`
+    /// `success`: `background` when the tip completed outside the purchase
+    /// flow (Ask to Buy approval, interrupted purchase finished later).
     static let trigger = "trigger"
     /// How long work took, bucketed: `AnalyticsDurationBucket` raw value.
     static let durationBucket = "duration_bucket"

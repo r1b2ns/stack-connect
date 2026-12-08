@@ -1,5 +1,6 @@
 import FirebaseAnalytics
 import Foundation
+import StoreKit
 import StackProtocols
 
 /// Sends events to Google Analytics for Firebase. Only built by
@@ -35,5 +36,12 @@ struct FirebaseAnalyticsProvider: AnalyticsProvider {
 
     func setCollectionEnabled(_ enabled: Bool) {
         Analytics.setAnalyticsCollectionEnabled(enabled)
+    }
+
+    /// StoreKit 2 purchases are not logged automatically: hand the verified
+    /// transaction to the SDK so GA4 gets `in_app_purchase` and its revenue.
+    func logPurchase(_ purchase: AnalyticsPurchase) {
+        guard let transaction = purchase.storeKitTransaction else { return }
+        Analytics.logTransaction(transaction)
     }
 }
