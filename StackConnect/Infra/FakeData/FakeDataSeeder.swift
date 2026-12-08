@@ -149,7 +149,8 @@ enum FakeDataSeeder {
     /// the clock, so Today always has a fresh build, downloads and a
     /// Remote Config publish to show (plan `today.md` §12).
     @MainActor
-    static func seedTodayCaches(container: ModelContainer, clock: FakeClock) throws {
+    static func seedTodayCaches(container: ModelContainer, clock: FakeClock, codeHosts: Set<CodeHostKind> = []) throws {
+        try seedCodeHostTodaySnapshots(container: container, clock: clock, codeHosts: codeHosts)
         let context = ModelContext(container)
         let typeName = String(describing: ProjectWidgetCacheEntry.self)
         let existing = try context.fetch(FetchDescriptor<PersistedItem>()).filter { $0.typeName == typeName }
@@ -217,6 +218,59 @@ enum FakeDataSeeder {
     /// The repository list of each seeded code host account, synced an hour
     /// ago with its row extras, as the account wizard leaves it: project
     /// suggestions and links read it before the account screen is opened.
+    /// Today's code host data (phase 2), as `CodeHostAccountSync` stores it,
+    /// for the code host accounts whose flag is ON: a run in progress, a
+    /// failed run (its jobs and excerpt come from `FakeCodeHostProvider`),
+    /// open pull requests asking the fake user to review and a tag first
+    /// seen an hour ago. Written at every launch, relative to the clock; the
+    /// sync then refreshes them from the same catalog.
+    @MainActor
+    static func seedCodeHostTodaySnapshots(container: ModelContainer, clock: FakeClock, codeHosts: Set<CodeHostKind>) throws {
+        guard !codeHosts.isEmpty else { return }
+        let context = ModelContext(container)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        let encoder = JSONEncoder()
+        func upsert<Value: Encodable>(_ value: Value, id: String) throws {
+            let typeName = String(describing: Value.self)
+            let payload = try encoder.encode(value)
+            if let item = items.first(where: { $0.typeName == typeName && $0.identifier == id }) {
+                item.payload = payload
+            } else {
+                context.insert(PersistedItem(typeName: typeName, identifier: id, payload: payload))
+            }
+        }
+        for (accountSnapshot, snapshots) in codeHostTodaySnapshots(clock: clock, codeHosts: codeHosts) {
+            for snapshot in snapshots {
+                try upsert(snapshot, id: snapshot.storageId)
+            }
+            try upsert(accountSnapshot, id: CodeHostAccountSnapshot.storageId(accountId: accountSnapshot.accountId))
+        }
+        try context.save()
+        Log.print.notice("[FakeData] Seeded the code host Today snapshots")
+    }
+
+    static func codeHostTodaySnapshots(clock: FakeClock, codeHosts: Set<CodeHostKind>) -> [(CodeHostAccountSnapshot, [CodeHostRepositorySnapshot])] {
+        CodeHostKind.allCases.filter(codeHosts.contains).map { host in
+            let accountId = AccountID.codeHost(host)
+            let entries = FakeCodeHostCatalog.repositories(for: host, clock: clock)
+            let snapshots = entries.map { entry in
+                var firstSeen = Dictionary(entry.tags.map { ($0.name, Date.distantPast) }, uniquingKeysWith: { first, _ in first })
+                if firstSeen[FakeCodeHostCatalog.newTag] != nil {
+                    firstSeen[FakeCodeHostCatalog.newTag] = clock.date(hoursAgo: 1)
+                }
+                return CodeHostRepositorySnapshot(
+                    accountId: accountId, repository: entry.repository, runs: entry.recentRuns,
+                    pullRequests: entry.pullRequests, tags: entry.tags, tagsFirstSeenAt: firstSeen, fetchedAt: clock.now
+                )
+            }
+            let account = CodeHostAccountSnapshot(
+                accountId: accountId, user: FakeCodeHostProvider.user(for: host), userFetchedAt: clock.now,
+                watchedRepositoryIds: entries.map(\.repository.id), syncedAt: clock.now, rateLimitedUntil: nil
+            )
+            return (account, snapshots)
+        }
+    }
+
     static func codeRepositoryCaches(clock: FakeClock, codeHosts: Set<CodeHostKind>) -> [CodeRepositoryListCache] {
         CodeHostKind.allCases.filter(codeHosts.contains).map { host in
             let entries = FakeCodeHostCatalog.repositories(for: host, clock: clock)

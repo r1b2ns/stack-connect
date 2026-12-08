@@ -319,6 +319,10 @@ struct FakeCodeHostProvider: CodeHostProviding {
     }
 
     func currentUser() async throws -> CodeHostUser {
+        Self.user(for: host)
+    }
+
+    static func user(for host: CodeHostKind) -> CodeHostUser {
         switch host {
         case .github:      return CodeHostUser(login: "northwind-labs", displayName: "Northwind Labs")
         case .gitlab:      return CodeHostUser(login: "northwind", displayName: "Northwind Labs")
