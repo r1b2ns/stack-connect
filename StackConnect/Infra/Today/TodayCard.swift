@@ -1,0 +1,212 @@
+import Foundation
+
+// MARK: - Section
+
+/// The sections of Today, in screen order (plan `today.md` §9 rule 1). The
+/// "All apps and accounts" row always closes the feed and is not a section.
+enum TodaySection: Int, CaseIterable, Hashable, Sendable {
+    /// Something moving right now: a version in App Review, a staged
+    /// rollout, a build processing.
+    case live
+    /// Something the user should act on: a rejection, a low rating without
+    /// a reply, a build that failed processing.
+    case attention
+    /// The few numbers each account already gives, in a 2-column grid.
+    case numbers
+    /// What happened recently: a TestFlight build ready, a Remote Config
+    /// publish.
+    case activity
+    /// New customer reviews of both stores (a carousel).
+    case reviews
+
+    /// The most cards the section shows (§9 rule 2).
+    var limit: Int {
+        switch self {
+        case .live:      return 4
+        case .attention: return 4
+        case .numbers:   return 6
+        case .activity:  return 4
+        case .reviews:   return 5
+        }
+    }
+
+    /// Only Activity offers "See all" past its limit (§9 rule 2); the other
+    /// sections are cut silently.
+    var allowsSeeAll: Bool { self == .activity }
+
+    /// Whether a card of the section can be marked "new" (§9 rule 7). Numbers
+    /// are always current, never new.
+    var marksNew: Bool { self != .numbers }
+
+    /// Which card survives when the same event reaches two sections (§9 rule
+    /// 6): Needs attention first, so an item there is never repeated in
+    /// Activity or New reviews. Lower wins.
+    var dedupeRank: Int {
+        switch self {
+        case .attention: return 0
+        case .live:      return 1
+        case .reviews:   return 2
+        case .activity:  return 3
+        case .numbers:   return 4
+        }
+    }
+
+    /// The `section` analytics parameter.
+    var analyticsValue: String {
+        switch self {
+        case .live:      return "live"
+        case .attention: return "attention"
+        case .numbers:   return "numbers"
+        case .activity:  return "activity"
+        case .reviews:   return "reviews"
+        }
+    }
+}
+
+// MARK: - Source
+
+/// Who brought a card: the account type and account, for the provider badge,
+/// the failed-account row and dedupe.
+struct TodaySource: Hashable, Sendable {
+    let provider: ProviderType
+    let accountId: String
+}
+
+// MARK: - Card
+
+/// One card of Today. Built from stored data by a `TodayCardProviding`;
+/// never stored itself (plan `today.md` §4).
+struct TodayCard: Identifiable, Hashable {
+    /// Stable across loads, so "seen" survives relaunches:
+    /// `asc.release.<account>.<app>.<platform>.<version>`, `review.<app>.<id>`…
+    let id: String
+    let section: TodaySection
+    /// Inside the section: higher first, then newer (§9 rule 3).
+    let priority: Int
+    /// When the thing happened (sorting, "new since").
+    let date: Date
+    let source: TodaySource
+    /// The same event seen through two paths shows once (§9 rule 6).
+    let dedupeKey: String?
+    let content: TodayCardContent
+    let destination: TodayDestination
+}
+
+// MARK: - Content
+
+/// What a card says. Semantic data only: the Today module turns it into
+/// titles, icons and colours.
+enum TodayCardContent: Hashable {
+    /// A store release row of either store (`DashboardEntry`, the same rows
+    /// as the Home In Review / Awaiting Release widgets).
+    case release(TodayReleaseKind, DashboardEntry)
+    /// The latest TestFlight build of an App Store app (project widget cache).
+    case testFlightBuild(TodayTestFlightBuild)
+    /// A customer review of either store without a reply.
+    case review(DashboardReview)
+    /// A Firebase project's Remote Config template published recently.
+    case remoteConfigPublished(TodayRemoteConfigPublish)
+    /// One tile of the numbers grid.
+    case metric(TodayMetric)
+
+    /// The `kind` analytics parameter (fixed values, never user data).
+    var analyticsKind: String {
+        switch self {
+        case .release(let kind, _):      return kind.rawValue
+        case .testFlightBuild(let build): return build.state.analyticsKind
+        case .review(let review):        return TodayReviewRules.isLowRating(review.review) ? "low_rating_review" : "review"
+        case .remoteConfigPublished:     return "remote_config_published"
+        case .metric(let metric):        return metric.kind.rawValue
+        }
+    }
+}
+
+/// The store release cards.
+enum TodayReleaseKind: String, Hashable, Sendable {
+    /// Waiting for, or in, the store's review (App Store, Google Play).
+    case inReview = "version_in_review"
+    /// Refused by the store's review: Needs attention.
+    case rejected = "version_rejected"
+    /// Approved, waiting for the developer (or a phased release running).
+    case awaitingRelease = "awaiting_release"
+    /// A Google Play staged rollout in progress (or halted).
+    case rollout = "rollout"
+}
+
+/// The latest TestFlight build of one app, as cached by the TestFlight
+/// project widget.
+struct TodayTestFlightBuild: Hashable {
+    enum State: Hashable {
+        case processing
+        case ready
+        case failed
+
+        var analyticsKind: String {
+            switch self {
+            case .processing: return "testflight_processing"
+            case .ready:      return "testflight_ready"
+            case .failed:     return "testflight_failed"
+            }
+        }
+    }
+
+    let appName: String
+    let iconUrl: String?
+    let platform: DashboardPlatform?
+    /// Marketing version ("2.5.0").
+    let version: String?
+    /// Build number ("412").
+    let buildNumber: String?
+    let state: State
+}
+
+/// A Remote Config publish of one Firebase project.
+struct TodayRemoteConfigPublish: Hashable {
+    let projectName: String
+    let versionNumber: String?
+    let parameterCount: Int
+}
+
+// MARK: - Metric
+
+/// The numbers of the grid (plan `today.md` §5). Downloads are the latest
+/// weekly App Store report ("Last 7 days"): there are no daily numbers yet.
+enum TodayMetricKind: String, CaseIterable, Hashable, Sendable {
+    case downloads = "metric_downloads"
+    case averageRating = "metric_average_rating"
+    case activeNow = "metric_active_now"
+    case users = "metric_users"
+    case crashFreeUsers = "metric_crash_free_users"
+}
+
+struct TodayMetric: Hashable {
+    let kind: TodayMetricKind
+    /// Units, an average rating (1…5) or a ratio (0…1) for crash-free users.
+    let value: Double
+    /// What the number covers: a Firebase project's name; `nil` for totals
+    /// across accounts.
+    let scope: String?
+    /// How many items the number is made of (reviews of the average); `nil`
+    /// when not meaningful.
+    let sampleCount: Int?
+}
+
+// MARK: - Destination
+
+/// Where a card leads: an existing screen, through `HomeCoordinator`.
+enum TodayDestination: Hashable {
+    /// The app's detail in its own store (App Store or Google Play).
+    case app(DashboardTarget, accountId: String, account: AccountModel?)
+    /// Review Detail (reply flow, templates).
+    case review(DashboardReview)
+    /// The app's TestFlight screen.
+    case testFlight(appId: String, accountId: String)
+    /// A Firebase project's Analytics dashboard.
+    case analytics(HomeWidgetFirebaseTarget)
+    /// A Firebase project's Remote Config.
+    case remoteConfig(HomeWidgetFirebaseTarget)
+    /// Every review of both stores.
+    case allReviews
+    /// Nothing to open (a total across accounts).
+    case none
+}
