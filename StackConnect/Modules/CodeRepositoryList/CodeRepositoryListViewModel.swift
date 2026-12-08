@@ -16,6 +16,11 @@ protocol CodeRepositoryListViewModelProtocol: ObservableObject {
     func loadSummaryIfNeeded(for repository: CodeRepository) async
     /// The reconnect wizard closed: re-reads the status, then syncs again.
     func reconnectDidFinish() async
+    /// Favorites / unfavorites a repository (the Favorites section on top).
+    func toggleFavorite(_ repository: CodeRepository) async
+    /// Archives a repository (it leaves the list for the archived screen),
+    /// or unarchives it.
+    func toggleArchive(_ repository: CodeRepository) async
 }
 
 // MARK: - UiState
@@ -36,6 +41,9 @@ struct CodeRepositoryListUiState {
     var accountStatus: AccountStatus?
     /// "Update Token" when the token is gone or no longer accepted.
     var reconnectMethod: AccountWizardMethod?
+    /// The user's favorite / archived flags, keyed by `CodeRepository.id`.
+    var annotations: [String: RecordAnnotation] = [:]
+    var toastMessage: ToastMessage?
 
     init(account: AccountModel) {
         self.account = account
@@ -43,8 +51,47 @@ struct CodeRepositoryListUiState {
 
     var host: CodeHostKind? { account.providerType.codeHost }
 
+    func isFavorite(_ repository: CodeRepository) -> Bool {
+        annotations[repository.id]?.isFavorite ?? false
+    }
+
+    func isArchived(_ repository: CodeRepository) -> Bool {
+        annotations[repository.id]?.isArchived ?? false
+    }
+
+    /// Archived repositories of the list (they show on the archived screen).
+    var archivedCount: Int {
+        repositories.filter(isArchived).count
+    }
+
+    /// Search applied (path or default branch), archived repositories left
+    /// out: what the two sections show.
     var filteredRepositories: [CodeRepository] {
-        let query = searchQuery.trimmingCharacters(in: .whitespaces)
+        CodeRepositorySearch.filter(repositories.filter { !isArchived($0) }, query: searchQuery)
+    }
+
+    /// The Favorites section, on top.
+    var favoriteRepositories: [CodeRepository] {
+        filteredRepositories.filter(isFavorite)
+    }
+
+    /// The repositories section, below the favorites.
+    var regularRepositories: [CodeRepository] {
+        filteredRepositories.filter { !isFavorite($0) }
+    }
+
+    /// Every repository is archived: the empty state offers the archived
+    /// screen (its only way in, with no list to sit under).
+    var isEveryRepositoryArchived: Bool {
+        !repositories.isEmpty && archivedCount == repositories.count
+    }
+}
+
+/// The repository search of the list and the archived screen: the full path
+/// ("owner/name") or the default branch, case insensitive.
+enum CodeRepositorySearch {
+    static func filter(_ repositories: [CodeRepository], query: String) -> [CodeRepository] {
+        let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return repositories }
         return repositories.filter {
             $0.fullPath.localizedCaseInsensitiveContains(query)
@@ -59,7 +106,9 @@ struct CodeRepositoryListUiState {
 /// offline-first from `CodeRepositoryListCache`, refreshed on open with the
 /// sync toast, filtered by the account's scope (`allowsRepository`). Row
 /// extras (latest run on the default branch, open pull request count) load
-/// lazily as rows appear and are cached with the list.
+/// lazily as rows appear and are cached with the list. Favorite and archived
+/// flags live apart from the cache (`CodeRepositoryAnnotationStore`), so a
+/// sync never wipes them.
 @MainActor
 final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
 
@@ -76,6 +125,8 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private let statusProvider: AccountStatusProviding
+    private let annotationStore: CodeRepositoryAnnotationStore
+    private let notificationCenter: NotificationCenter
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
     /// Summary loads holding a slot, and those waiting for one.
@@ -92,6 +143,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         statusProvider: AccountStatusProviding? = nil,
+        notificationCenter: NotificationCenter = .default,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -101,11 +153,22 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        self.annotationStore = CodeRepositoryAnnotationStore(storage: storage)
+        self.notificationCenter = notificationCenter
         self.now = now
         uiState.locationLabel = CodeHostCredentials.load(accountId: account.id, keychain: keychain)?.locationLabel
 
         self.statusProvider.changes
             .sink { [weak self] in self?.reloadAccountStatus() }
+            .store(in: &cancellables)
+        // The archived screen unarchived one: re-read the flags.
+        let accountId = account.id
+        notificationCenter.publisher(for: .codeRepositoryAnnotationsDidChange)
+            .filter { ($0.object as? String) == accountId }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.loadAnnotations() }
+            }
             .store(in: &cancellables)
     }
 
@@ -145,6 +208,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
             uiState.repositories = cached.repositories.filter(account.allowsRepository)
             uiState.summaries = cached.summaries
         }
+        await loadAnnotations()
         uiState.isLoading = uiState.repositories.isEmpty
 
         guard let provider = providers.makeProvider(for: account, keychain: keychain) else {
@@ -183,6 +247,66 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
                 uiState.error = codeHostError.message(host: provider.host)
             }
         }
+    }
+
+    // MARK: - Favorite / archive
+
+    /// Re-reads the favorite and archived flags (kept when the read fails).
+    func loadAnnotations() async {
+        do {
+            uiState.annotations = try await annotationStore.annotations(accountId: uiState.account.id)
+        } catch {
+            Log.print.error("[CodeRepositoryList] Reading the annotations failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func toggleFavorite(_ repository: CodeRepository) async {
+        let value = !uiState.isFavorite(repository)
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        do {
+            guard await accountExists() else { return }
+            uiState.annotations[repository.id] = try await annotationStore.setFavorite(value, repository: repository, accountId: uiState.account.id)
+            uiState.toastMessage = ToastMessage(
+                value ? String(localized: "Added to favorites") : String(localized: "Removed from favorites"),
+                icon: value ? "star.fill" : "star"
+            )
+            notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
+            analytics.track(.action(.toggleFavorite, on: .codeRepositoryList, result: .success, parameters: parameters))
+        } catch {
+            Log.print.error("[CodeRepositoryList] Favorite failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleFavorite, on: .codeRepositoryList, result: .failure, parameters: parameters))
+        }
+    }
+
+    func toggleArchive(_ repository: CodeRepository) async {
+        let value = !uiState.isArchived(repository)
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        do {
+            guard await accountExists() else { return }
+            uiState.annotations[repository.id] = try await annotationStore.setArchived(value, repository: repository, accountId: uiState.account.id)
+            uiState.toastMessage = ToastMessage(
+                value
+                    ? String(localized: "Repository archived", comment: "Code host account: toast after archiving a repository.")
+                    : String(localized: "Repository unarchived", comment: "Code host account: toast after unarchiving a repository."),
+                icon: "archivebox.fill"
+            )
+            notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
+            analytics.track(.action(.toggleArchive, on: .codeRepositoryList, result: .success, parameters: parameters))
+        } catch {
+            Log.print.error("[CodeRepositoryList] Archive failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleArchive, on: .codeRepositoryList, result: .failure, parameters: parameters))
+        }
+    }
+
+    /// `false` once the account was removed (the screen may still be on
+    /// screen): no flag is written for it, so `AccountCascadeDeleter` leaves
+    /// no orphan annotation behind.
+    private func accountExists() async -> Bool {
+        guard (try? await storage.fetch(AccountModel.self, id: uiState.account.id)) != nil else {
+            Log.print.notice("[CodeRepositoryList] Flag not saved: the account is gone")
+            return false
+        }
+        return true
     }
 
     // MARK: - Row extras

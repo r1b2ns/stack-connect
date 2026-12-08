@@ -29,8 +29,10 @@ private struct CodeRepositoryListEntry: View {
 
 // MARK: - View
 
-/// Read-only: search, default branch, last CI run on it and open pull /
-/// merge requests per repository. A row opens the repository's detail.
+/// Search, default branch, last CI run on it and open pull / merge requests
+/// per repository. A row opens the repository's detail. Like an account's
+/// app list: favorites on top, swipe (iPhone) or inline buttons (Mac) to
+/// favorite and archive, and the archived repositories behind the last row.
 struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -56,6 +58,11 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 isPresented: $viewModel.uiState.showSyncToast,
                 message: String(localized: "Syncing repositories…", comment: "Code host account: toast while the repository list refreshes.")
             )
+            .toast(message: $viewModel.uiState.toastMessage)
+    }
+
+    private var isRunningOnMac: Bool {
+        ProcessInfo.processInfo.isiOSAppOnMac
     }
 
     // MARK: - Content
@@ -102,6 +109,19 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .codeRepositoryList) {
                     Task { await viewModel.load() }
                 }
+                if state.archivedCount > 0 {
+                    buildArchivedButton()
+                }
+            }
+        } else if state.isEveryRepositoryArchived {
+            ContentUnavailableView {
+                Label(String(localized: "No Repositories", comment: "Code host account: the token reaches no repository."),
+                      systemImage: "folder")
+            } description: {
+                Text("Every repository of this account is archived.", comment: "Code host account: empty repository list, every repository archived.")
+            } actions: {
+                // With every repository archived this is the only way to reach them.
+                buildArchivedButton()
             }
         } else {
             ContentUnavailableView {
@@ -113,6 +133,17 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         }
     }
 
+    private func buildArchivedButton() -> some View {
+        StackArchivedAppsButton(
+            screen: .codeRepositoryList,
+            title: ArchivedCodeRepositoriesCopy.title,
+            accessibilityIdentifier: ArchivedCodeRepositoriesCopy.accessibilityIdentifier
+        ) {
+            homeCoordinator.navigateToArchivedCodeRepositories(state.account)
+        }
+    }
+
+
     private func buildList() -> some View {
         List {
             StackAccountStatusSection(status: state.accountStatus, action: reconnectAction)
@@ -121,30 +152,129 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 buildErrorSection(error)
             }
 
-            Section {
-                ForEach(state.filteredRepositories) { repository in
-                    StackTrackedButton(.repository, on: .codeRepositoryList) {
-                        homeCoordinator.navigateToCodeRepositoryDetail(repository: repository, account: state.account)
-                    } label: {
-                        CodeRepositoryRow(
-                            repository: repository,
-                            summary: state.summaries[repository.id],
-                            isLoadingSummary: state.loadingSummaryIds.contains(repository.id)
-                        )
+            if !state.favoriteRepositories.isEmpty {
+                Section {
+                    ForEach(state.favoriteRepositories) { repository in
+                        buildRepositoryButton(repository)
                     }
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("codeRepository.\(repository.fullPath)")
-                    .task { await viewModel.loadSummaryIfNeeded(for: repository) }
+                } header: {
+                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                } footer: {
+                    // Every shown repository is a favorite: the host's
+                    // location goes under this section.
+                    if state.regularRepositories.isEmpty, let location = state.locationLabel {
+                        Text(verbatim: location)
+                    }
                 }
-            } header: {
-                Text(AccountWizardCopy.shortTitle(of: .items, kind: .repositories))
-            } footer: {
-                if let location = state.locationLabel {
-                    Text(verbatim: location)
+            }
+
+            if !state.regularRepositories.isEmpty {
+                Section {
+                    ForEach(state.regularRepositories) { repository in
+                        buildRepositoryButton(repository)
+                    }
+                } header: {
+                    Text(AccountWizardCopy.shortTitle(of: .items, kind: .repositories))
+                } footer: {
+                    if let location = state.locationLabel {
+                        Text(verbatim: location)
+                    }
                 }
+            }
+
+            // Last, like the app lists' "Archived Apps" row.
+            StackArchivedAppsSection(
+                screen: .codeRepositoryList,
+                title: ArchivedCodeRepositoriesCopy.title,
+                accessibilityIdentifier: ArchivedCodeRepositoriesCopy.accessibilityIdentifier
+            ) {
+                homeCoordinator.navigateToArchivedCodeRepositories(state.account)
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    private func buildRepositoryButton(_ repository: CodeRepository) -> some View {
+        StackTrackedButton(.repository, on: .codeRepositoryList) {
+            homeCoordinator.navigateToCodeRepositoryDetail(repository: repository, account: state.account)
+        } label: {
+            CodeRepositoryRow(
+                repository: repository,
+                summary: state.summaries[repository.id],
+                isLoadingSummary: state.loadingSummaryIds.contains(repository.id),
+                isArchived: state.isArchived(repository)
+            ) {
+                if isRunningOnMac {
+                    buildInlineArchiveButton(repository)
+                }
+                buildFavoriteStar(repository)
+            }
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("codeRepository.\(repository.fullPath)")
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            buildArchiveButton(repository)
+            buildFavoriteButton(repository)
+        }
+        .contextMenu {
+            buildFavoriteButton(repository)
+            buildArchiveButton(repository)
+        }
+        .task { await viewModel.loadSummaryIfNeeded(for: repository) }
+    }
+
+    // MARK: - Favorite / archive
+
+    /// Star toggle in the row, like the app lists'.
+    private func buildFavoriteStar(_ repository: CodeRepository) -> some View {
+        let isFavorite = state.isFavorite(repository)
+        return StackTrackedButton(.favorite, on: .codeRepositoryList) {
+            Task { await viewModel.toggleFavorite(repository) }
+        } label: {
+            Image(systemName: isFavorite ? "star.fill" : "star")
+                .font(.caption)
+                .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+        }
+        .buttonStyle(.borderless)
+        .help(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .accessibilityLabel(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .accessibilityIdentifier("codeRepository.favorite.\(repository.fullPath)")
+    }
+
+    /// Mac: one-click archive in the row (the iPhone swipe action).
+    private func buildInlineArchiveButton(_ repository: CodeRepository) -> some View {
+        let isArchived = state.isArchived(repository)
+        return StackTrackedButton(isArchived ? .unarchive : .archive, on: .codeRepositoryList) {
+            Task { await viewModel.toggleArchive(repository) }
+        } label: {
+            Image(systemName: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+                .foregroundStyle(.gray)
+        }
+        .buttonStyle(.borderless)
+        .help(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
+        .accessibilityLabel(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
+    }
+
+    private func buildFavoriteButton(_ repository: CodeRepository) -> some View {
+        let isFavorite = state.isFavorite(repository)
+        return StackTrackedButton(.favorite, on: .codeRepositoryList) {
+            Task { await viewModel.toggleFavorite(repository) }
+        } label: {
+            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
+                  systemImage: isFavorite ? "star.slash.fill" : "star.fill")
+        }
+        .tint(.yellow)
+    }
+
+    private func buildArchiveButton(_ repository: CodeRepository) -> some View {
+        let isArchived = state.isArchived(repository)
+        return StackTrackedButton(isArchived ? .unarchive : .archive, on: .codeRepositoryList) {
+            Task { await viewModel.toggleArchive(repository) }
+        } label: {
+            Label(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
+                  systemImage: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+        }
+        .tint(.gray)
     }
 
     /// A failed sync above a cached list (an expired token, a rate limit).
@@ -165,12 +295,30 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
 
 // MARK: - Row
 
-/// `{host tile} {name / namespace · branch} ——— {CI pill} {PR count} {chevron}`.
-struct CodeRepositoryRow: View {
+/// `{host tile} {name / namespace · branch} ——— {CI pill} {PR count}
+/// {archived badge} {accessory} {chevron}`. The accessory holds the list's
+/// inline buttons (favorite star, Mac archive / unarchive).
+struct CodeRepositoryRow<Accessory: View>: View {
 
     let repository: CodeRepository
     let summary: CodeRepositorySummary?
-    var isLoadingSummary = false
+    let isLoadingSummary: Bool
+    let isArchived: Bool
+    private let accessory: Accessory
+
+    init(
+        repository: CodeRepository,
+        summary: CodeRepositorySummary?,
+        isLoadingSummary: Bool = false,
+        isArchived: Bool = false,
+        @ViewBuilder accessory: () -> Accessory
+    ) {
+        self.repository = repository
+        self.summary = summary
+        self.isLoadingSummary = isLoadingSummary
+        self.isArchived = isArchived
+        self.accessory = accessory()
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -199,6 +347,15 @@ struct CodeRepositoryRow: View {
             Spacer(minLength: 8)
 
             buildExtras()
+
+            if isArchived {
+                Image(systemName: "archivebox")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(String(localized: "Archived"))
+            }
+
+            accessory
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -240,6 +397,15 @@ struct CodeRepositoryRow: View {
         } else if isLoadingSummary {
             ProgressView()
                 .controlSize(.small)
+        }
+    }
+}
+
+extension CodeRepositoryRow where Accessory == EmptyView {
+    /// A row without inline buttons.
+    init(repository: CodeRepository, summary: CodeRepositorySummary?, isLoadingSummary: Bool = false, isArchived: Bool = false) {
+        self.init(repository: repository, summary: summary, isLoadingSummary: isLoadingSummary, isArchived: isArchived) {
+            EmptyView()
         }
     }
 }

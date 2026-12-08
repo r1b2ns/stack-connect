@@ -27,6 +27,21 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     /// Stable across hosts and accounts of the same host.
     var id: String { "\(host.rawValue):\(fullPath)" }
 
+    /// The `RecordAnnotation.storageKey` of a repository's favorite and
+    /// archived flags (`CodeRepositoryAnnotationStore`). A repository isn't a
+    /// `NormalizedRecord` (it lives in its account's `CodeRepositoryListCache`),
+    /// but its annotations share the annotation store, apart from the cache,
+    /// so a sync or a cache purge never wipes them. Must never change once
+    /// shipped.
+    static let storageKey = "code.repository"
+
+    /// The annotation's record id: `id` scoped by the account ("<accountId>.
+    /// github:owner/name"), since two accounts of the same host see the same
+    /// `id` and each keeps its own flags.
+    func annotationRecordId(accountId: String) -> String {
+        "\(accountId).\(id)"
+    }
+
     /// "owner" / "group/subgroup" / "organization/project": everything before
     /// the name.
     var namespace: String {

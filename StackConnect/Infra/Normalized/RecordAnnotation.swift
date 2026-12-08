@@ -66,18 +66,30 @@ actor AnnotationStore {
 
     /// The annotation of the `Record` stored under `recordId`, or `nil`.
     func annotation<Record: NormalizedRecord>(for type: Record.Type, recordId: String) async throws -> RecordAnnotation? {
-        let id = RecordAnnotation.id(storageKey: Record.storageKey, recordId: recordId)
+        try await annotation(storageKey: Record.storageKey, recordId: recordId)
+    }
+
+    /// The annotations of `accountId`'s `Record`s, keyed by record id.
+    func annotations<Record: NormalizedRecord>(for type: Record.Type, accountId: String) async throws -> [String: RecordAnnotation] {
+        try await annotations(storageKey: Record.storageKey, accountId: accountId)
+    }
+
+    /// The annotation stored under `storageKey` + `recordId`, or `nil`. For
+    /// records that aren't `NormalizedRecord`s (code repositories, kept in a
+    /// per-account list cache).
+    func annotation(storageKey: String, recordId: String) async throws -> RecordAnnotation? {
+        let id = RecordAnnotation.id(storageKey: storageKey, recordId: recordId)
         guard let row = try await storage.fetchRecord(typeName: RecordAnnotation.storageTypeName, id: id) else {
             return nil
         }
         return decode(row)
     }
 
-    /// The annotations of `accountId`'s `Record`s, keyed by record id.
-    func annotations<Record: NormalizedRecord>(for type: Record.Type, accountId: String) async throws -> [String: RecordAnnotation] {
+    /// The annotations of `accountId` under `storageKey`, keyed by record id.
+    func annotations(storageKey: String, accountId: String) async throws -> [String: RecordAnnotation] {
         let rows = try await storage.fetchRecords(typeName: RecordAnnotation.storageTypeName, accountId: accountId)
         var result: [String: RecordAnnotation] = [:]
-        for annotation in rows.compactMap(decode) where annotation.storageKey == Record.storageKey {
+        for annotation in rows.compactMap(decode) where annotation.storageKey == storageKey {
             result[annotation.recordId] = annotation
         }
         return result
@@ -131,8 +143,21 @@ actor AnnotationStore {
         _ record: Record,
         _ change: @Sendable (inout RecordAnnotation) -> Void
     ) async throws -> RecordAnnotation {
-        var current = try await self.annotation(for: Record.self, recordId: record.id)
-            ?? RecordAnnotation(storageKey: Record.storageKey, recordId: record.id, accountId: record.origin.accountId)
+        try await update(storageKey: Record.storageKey, recordId: record.id, accountId: record.origin.accountId, change)
+    }
+
+    /// Applies `change` to the annotation stored under `storageKey` +
+    /// `recordId` (a blank one of `accountId` when it has none yet) and
+    /// saves it.
+    @discardableResult
+    func update(
+        storageKey: String,
+        recordId: String,
+        accountId: String,
+        _ change: @Sendable (inout RecordAnnotation) -> Void
+    ) async throws -> RecordAnnotation {
+        var current = try await annotation(storageKey: storageKey, recordId: recordId)
+            ?? RecordAnnotation(storageKey: storageKey, recordId: recordId, accountId: accountId)
         change(&current)
         return try await save(current)
     }

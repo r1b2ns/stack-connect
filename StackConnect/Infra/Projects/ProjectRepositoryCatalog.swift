@@ -84,11 +84,22 @@ enum ProjectRepositoryCatalog {
 
     /// The repositories `account` shows (its stored list narrowed to the
     /// account's scope), by name.
-    static func repositories(of account: AccountModel, storage: PersistentStorable) async -> [CodeRepository] {
+    ///
+    /// - Parameter excludingArchived: leaves out the repositories the user
+    ///   archived (`CodeRepositoryAnnotationStore`), as the linking step and
+    ///   the suggestions leave out archived apps.
+    static func repositories(
+        of account: AccountModel,
+        storage: PersistentStorable,
+        excludingArchived: Bool = false
+    ) async -> [CodeRepository] {
         guard account.providerType.codeHost != nil else { return [] }
         let list = await cache(accountId: account.id, storage: storage)?.repositories ?? []
+        let archived = excludingArchived
+            ? await CodeRepositoryAnnotationStore(storage: storage).archivedIds(accountId: account.id)
+            : []
         return list
-            .filter { account.allowsRepository($0) }
+            .filter { account.allowsRepository($0) && !archived.contains($0.id) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 }

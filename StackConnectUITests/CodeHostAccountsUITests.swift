@@ -5,7 +5,8 @@ import XCTest
 /// the GitHub flag ON the accounts list has a Code group and the fake GitHub
 /// account lists its repositories; with the flag OFF the wizard's Type step
 /// has no GitHub row (and with it ON, it has). On each host's Credentials
-/// step, "Copy Link" sits next to the token page link.
+/// step, "Copy Link" sits next to the token page link. Repositories can be
+/// favorited, archived and unarchived like apps.
 final class CodeHostAccountsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -50,6 +51,64 @@ final class CodeHostAccountsUITests: XCTestCase {
         let firebase = app.descendants(matching: .any)["accountGroup.header.firebase"].firstMatch
         XCTAssertTrue(firebase.waitForExistence(timeout: 15), "The list is shown")
         XCTAssertFalse(app.descendants(matching: .any)["accountGroup.header.code"].firstMatch.exists, "No fake code host account")
+    }
+
+    // MARK: - Favorite and archive
+
+    /// Like an app list: favoriting a repository (swipe) moves it to the
+    /// Favorites section; archiving one (swipe) takes it out of the list and
+    /// into "Archived Repositories" (the last row), where unarchiving puts it
+    /// back.
+    func testRepositoriesCanBeFavoritedArchivedAndUnarchived() {
+        app = launch(github: true, empty: false)
+        openGitHubRepositories()
+
+        // Favorite.
+        let ledger = app.buttons["codeRepository.northwind-labs/ledger-pocket"].firstMatch
+        XCTAssertTrue(ledger.waitForExistence(timeout: 15), "The fake repositories are listed")
+        XCTAssertFalse(app.staticTexts["Favorites"].firstMatch.exists, "No Favorites section yet")
+        ledger.swipeLeft()
+        let favorite = swipeAction("Favorite")
+        XCTAssertTrue(favorite.waitForExistence(timeout: 5), "The Favorite swipe action")
+        favorite.tap()
+        XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.waitForExistence(timeout: 5), "The Favorites section")
+        XCTAssertLessThan(ledger.frame.minY, app.buttons["codeRepository.northwind-labs/trailhead-ios"].firstMatch.frame.minY,
+                          "The favorite moves to the top")
+
+        // Archive.
+        let tokens = app.buttons["codeRepository.northwind-labs/design-tokens"].firstMatch
+        XCTAssertTrue(tokens.waitForExistence(timeout: 5))
+        tokens.swipeLeft()
+        let archive = swipeAction("Archive")
+        XCTAssertTrue(archive.waitForExistence(timeout: 5), "The Archive swipe action")
+        archive.tap()
+        XCTAssertTrue(tokens.waitForNonExistence(timeout: 5), "An archived repository leaves the list")
+
+        // The archived screen, from the last row.
+        let archivedRow = app.buttons["codeRepositoryList.archivedRepositories"].firstMatch
+        var swipes = 0
+        while !(archivedRow.exists && archivedRow.isHittable) && swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(archivedRow.waitForExistence(timeout: 5), "The Archived Repositories row")
+        XCTAssertTrue(archivedRow.label.contains("Archived Repositories"))
+        archivedRow.tap()
+
+        let archived = app.buttons["archivedCodeRepository.northwind-labs/design-tokens"].firstMatch
+        XCTAssertTrue(archived.waitForExistence(timeout: 10), "The archived repository is on the archived screen")
+        XCTAssertFalse(app.buttons["archivedCodeRepository.northwind-labs/ledger-pocket"].firstMatch.exists, "Only archived ones")
+
+        // Unarchive.
+        archived.swipeLeft()
+        let unarchive = swipeAction("Unarchive")
+        XCTAssertTrue(unarchive.waitForExistence(timeout: 5), "The Unarchive swipe action")
+        unarchive.tap()
+        XCTAssertTrue(app.staticTexts["No Archived Repositories"].firstMatch.waitForExistence(timeout: 5), "The archived screen is empty")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(tokens.waitForExistence(timeout: 10), "The unarchived repository is back in the list")
+        XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.exists, "The favorite stays")
     }
 
     // MARK: - Wizard
@@ -112,6 +171,22 @@ final class CodeHostAccountsUITests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Home › Accounts › the fake GitHub account's repositories.
+    private func openGitHubRepositories(file: StaticString = #filePath, line: UInt = #line) {
+        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
+        accounts.tap()
+        let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, Personal Access Token")).firstMatch
+        XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake GitHub account", file: file, line: line)
+        account.tap()
+    }
+
+    /// A row's swipe action button (not a row's inline star, which shares
+    /// the "Favorite" label).
+    private func swipeAction(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", label, "codeRepository.")).firstMatch
+    }
 
     private func launch(github: Bool, gitlab: Bool = false, azureDevOps: Bool = false, empty: Bool) -> XCUIApplication {
         let app = XCUIApplication()

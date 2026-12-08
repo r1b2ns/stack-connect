@@ -65,6 +65,8 @@ enum HomeRoute: Hashable {
     case codeRepositoryList(AccountModel)
     /// One repository: latest pipeline run, open pull / merge requests.
     case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
+    /// A code host account's archived repositories (unarchive).
+    case archivedCodeRepositories(AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
@@ -257,6 +259,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToCodeRepositoryDetail(repository: CodeRepository, account: AccountModel) {
         push(HomeRoute.codeRepositoryDetail(repository: repository, account: account))
+    }
+
+    func navigateToArchivedCodeRepositories(_ account: AccountModel) {
+        push(HomeRoute.archivedCodeRepositories(account))
     }
 
     func navigateToFirebaseProjectList(_ account: AccountModel) {

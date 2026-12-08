@@ -194,6 +194,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeRepositoryList = "code_repository_list"
     /// One repository: latest pipeline run and open pull / merge requests.
     case codeRepositoryDetail = "code_repository_detail"
+    /// A code host account's archived repositories (unarchive).
+    case archivedCodeRepositories = "archived_code_repositories"
 
     // MARK: Firebase
     case firebaseProjectList = "firebase_project_list"

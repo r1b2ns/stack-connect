@@ -43,14 +43,15 @@ struct ProjectLinkCandidateSection: Identifiable, Hashable {
 protocol ProjectLinkCandidatesLoading: Sendable {
     /// Every account with its candidates, App Store first, then Google Play,
     /// then Firebase, then GitHub, GitLab and Azure DevOps (one section per
-    /// account); accounts by name. Archived apps are left out.
+    /// account); accounts by name. Archived apps and repositories are left
+    /// out.
     func sections(firebase: FirebaseCatalog) async -> [ProjectLinkCandidateSection]
     /// The stored Firebase accounts (to load their projects live).
     func firebaseAccounts() async -> [AccountModel]
     /// What `ProjectSuggestionEngine` matches over, from storage: the App
     /// Store apps and cached Google Play lists (archived apps left out), the
     /// cached Firebase projects with their apps and the code host accounts'
-    /// repositories. The caller completes the Firebase part live
+    /// repositories (archived ones left out). The caller completes the Firebase part live
     /// (`ProjectSuggestionFirebaseLoader`).
     func suggestionInventory() async -> ProjectSuggestionInventory
 }
@@ -92,7 +93,7 @@ struct ProjectLinkCandidatesLoader: ProjectLinkCandidatesLoading {
             inventory.firebaseProjects += cachedFirebase.projects(of: account.id)
         }
         for account in accounts where account.providerType.codeHost != nil {
-            inventory.repositories += await ProjectRepositoryCatalog.repositories(of: account, storage: storage).map {
+            inventory.repositories += await ProjectRepositoryCatalog.repositories(of: account, storage: storage, excludingArchived: true).map {
                 ProjectSuggestionInventory.Repository(accountId: account.id, host: $0.host, path: $0.fullPath, name: $0.name)
             }
         }
@@ -150,7 +151,7 @@ struct ProjectLinkCandidatesLoader: ProjectLinkCandidatesLoading {
 
             case .github, .gitlab, .azureDevOps:
                 guard let host = account.providerType.codeHost else { continue }
-                let candidates = await ProjectRepositoryCatalog.repositories(of: account, storage: storage)
+                let candidates = await ProjectRepositoryCatalog.repositories(of: account, storage: storage, excludingArchived: true)
                     .map { Self.repositoryCandidate($0, accountId: account.id) }
                 repositorySections[host, default: []].append(
                     ProjectLinkCandidateSection(accountId: account.id, accountName: account.name, service: .repository(host), candidates: candidates)

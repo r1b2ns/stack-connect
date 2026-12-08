@@ -89,6 +89,8 @@ struct HomeRouteView: View {
             CodeRepositoryListViewFactory.build(account: account)
         case .codeRepositoryDetail(let repository, let account):
             CodeRepositoryDetailViewFactory.build(repository: repository, account: account)
+        case .archivedCodeRepositories(let account):
+            ArchivedCodeRepositoriesViewFactory.build(account: account)
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):
