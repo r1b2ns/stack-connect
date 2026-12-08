@@ -1,0 +1,145 @@
+import XCTest
+@testable import StackConnect
+
+/// The run detail (plan `today.md` §8): jobs, the failing job selected with
+/// its excerpt loaded on demand, a live run read again, errors and analytics.
+@MainActor
+final class PipelineRunDetailViewModelTests: XCTestCase {
+
+    private var provider: MockCodeHostProvider!
+    private var analytics: MockAnalyticsTracker!
+    private var keychain: MockKeyStorable!
+
+    private let account = CodeHostFixtures.account(.github, id: "code.1")
+    private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
+
+    override func setUp() async throws {
+        provider = MockCodeHostProvider(host: .github)
+        analytics = MockAnalyticsTracker()
+        keychain = MockKeyStorable()
+        CodeHostCredentials(host: .github, token: "ghp_test").save(accountId: account.id, keychain: keychain)
+    }
+
+    private func makeSUT(run: CodePipelineRun) -> PipelineRunDetailViewModel {
+        PipelineRunDetailViewModel(run: run, repository: repository, account: account, keychain: keychain,
+                                   analytics: analytics, providers: MockCodeHostProviderFactory(provider: provider))
+    }
+
+    private func job(_ id: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed,
+                     allowsFailure: Bool = false) -> CodePipelineJob {
+        CodePipelineJob(id: id, runId: "run-1", name: "Job \(id)", state: state, conclusion: conclusion,
+                        rawStatus: conclusion?.rawValue ?? state.rawValue,
+                        steps: [CodePipelineStep(number: 1, name: "Step", state: .completed, conclusion: conclusion)],
+                        allowsFailure: allowsFailure)
+    }
+
+    func testLoadSelectsTheFailingJobAndShowsItsExcerpt() async {
+        provider.jobsByRun["run-1"] = .success([job("a", .succeeded), job("b", .failed, allowsFailure: true), job("c", .failed)])
+        provider.excerpts["c"] = .success("error: boom")
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.jobs.map(\.id), ["a", "b", "c"])
+        XCTAssertEqual(sut.uiState.selectedJobId, "c", "the job that failed the run")
+        XCTAssertEqual(sut.uiState.excerpt, .loaded("error: boom"))
+        XCTAssertEqual(provider.excerptCalls, ["c"])
+        XCTAssertTrue(provider.runByIdCalls.isEmpty, "a finished run isn't read again")
+    }
+
+    func testSelectingAPassedJobLoadsNoExcerptAndAFailedOneLoadsItOnce() async {
+        provider.jobsByRun["run-1"] = .success([job("a", .succeeded), job("c", .failed)])
+        provider.excerpts["c"] = .success("error: boom")
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+        await sut.load()
+
+        sut.select(job("a", .succeeded))
+        XCTAssertEqual(sut.uiState.selectedJobId, "a")
+        XCTAssertEqual(sut.uiState.excerpt, .idle)
+
+        sut.select(job("c", .failed))
+        await sut.excerptTask?.value
+        XCTAssertEqual(sut.uiState.excerpt, .loaded("error: boom"))
+        XCTAssertEqual(provider.excerptCalls, ["c"], "kept in memory, not read again")
+    }
+
+    func testAJobWithoutLogSaysSo() async {
+        provider.jobsByRun["run-1"] = .success([job("c", .failed)])
+        provider.excerpts["c"] = .success(nil)
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.excerpt, .unavailable)
+    }
+
+    func testAnExcerptErrorShowsTheHostsMessage() async {
+        provider.jobsByRun["run-1"] = .success([job("c", .failed)])
+        provider.excerpts["c"] = .failure(.missingScope)
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.excerpt, .failed(CodeHostError.missingScope.message(host: .github)))
+    }
+
+    func testALiveRunIsReadAgainFirst() async {
+        var finished = CodeHostFixtures.run(.failed)
+        finished.title = "Bump"
+        provider.runsById["run-1"] = .success(finished)
+        let sut = makeSUT(run: CodeHostFixtures.run(nil, state: .running))
+
+        await sut.load()
+
+        XCTAssertEqual(provider.runByIdCalls, ["run-1"])
+        XCTAssertEqual(sut.uiState.run.status, .failed)
+        XCTAssertEqual(sut.uiState.run.title, "Bump")
+    }
+
+    func testJobsErrorKeepsTheHeader() async {
+        provider.jobsByRun["run-1"] = .failure(.rateLimited(retryAfter: nil))
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.jobsError, CodeHostError.rateLimited(retryAfter: nil).message(host: .github))
+        XCTAssertTrue(sut.uiState.hasLoaded)
+        XCTAssertEqual(sut.uiState.run.id, "run-1")
+    }
+
+    func testMissingCredentialsSayIt() async {
+        let sut = PipelineRunDetailViewModel(run: CodeHostFixtures.run(.failed), repository: repository, account: account,
+                                             keychain: MockKeyStorable(), analytics: analytics,
+                                             providers: MockCodeHostProviderFactory(provider: provider))
+
+        await sut.load()
+
+        XCTAssertNotNil(sut.uiState.jobsError)
+        XCTAssertTrue(provider.jobsCalls.isEmpty)
+    }
+
+    func testRefreshIsTrackedOnTheScreen() async {
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.refresh()
+
+        let event = analytics.actions(of: .refresh).first
+        XCTAssertEqual(event?.parameters["screen_name"], .string("pipeline_run_detail"))
+    }
+
+    func testHeaderValues() {
+        var run = CodeHostFixtures.run(.failed)
+        run.commitSHA = "abcdef0123456789"
+        run.startedAt = Date(timeIntervalSince1970: 1_000)
+        run.finishedAt = Date(timeIntervalSince1970: 1_090)
+        var state = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+
+        XCTAssertEqual(state.shortSHA, "abcdef0")
+        XCTAssertEqual(state.duration(now: Date(timeIntervalSince1970: 5_000)), 90)
+        XCTAssertEqual(state.webURL, run.webURL)
+
+        state.run.state = .running
+        state.run.finishedAt = nil
+        XCTAssertEqual(state.duration(now: Date(timeIntervalSince1970: 1_030)), 30, "a live run counts to now")
+    }
+}

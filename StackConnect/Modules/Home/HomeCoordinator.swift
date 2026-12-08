@@ -70,6 +70,8 @@ enum HomeRoute: Hashable {
     case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories(AccountModel)
+    /// One CI run: jobs, failing step excerpt (Today, flag `today`).
+    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
