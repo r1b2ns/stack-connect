@@ -6,12 +6,18 @@ import UIKit
 /// controls inside a List/Form row without hijacking the row's tap.
 struct CopyButton: View {
     let text: String
+    /// Read by VoiceOver: "Copy" unless the caller names what is copied
+    /// (e.g. "Copy Link").
+    var accessibilityLabel: String = String(localized: "Copy")
+    /// Called after `text` is copied, e.g. to report the tap.
+    var onCopy: (() -> Void)?
 
     @State private var copied = false
 
     var body: some View {
         Button {
             UIPasteboard.general.string = text
+            onCopy?()
             withAnimation { copied = true }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(1.5))
@@ -26,6 +32,6 @@ struct CopyButton: View {
         }
         .buttonStyle(.borderless)
         .disabled(text.isEmpty)
-        .accessibilityLabel(String(localized: "Copy"))
+        .accessibilityLabel(accessibilityLabel)
     }
 }

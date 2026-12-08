@@ -4,7 +4,8 @@ import XCTest
 /// `azureDevOpsAccounts`, plan `projects.md` phase 5a) on fake data: with
 /// the GitHub flag ON the accounts list has a Code group and the fake GitHub
 /// account lists its repositories; with the flag OFF the wizard's Type step
-/// has no GitHub row (and with it ON, it has).
+/// has no GitHub row (and with it ON, it has). On each host's Credentials
+/// step, "Copy Link" sits next to the token page link.
 final class CodeHostAccountsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -74,16 +75,52 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.waitForExistence(timeout: 10), "Straight to the token form")
     }
 
+    // MARK: - Copy the token page link
+
+    func testGitHubCredentialsCopyTheTokenPageLinkWithoutLeavingTheApp() {
+        app = launch(github: true, empty: true)
+        openTypeStep()
+        openCredentials(of: "github")
+
+        let copy = revealCopyTokenPageButton()
+        XCTAssertEqual(copy.label, "Copy Link")
+        XCTAssertTrue(app.buttons["Create a Token on GitHub"].firstMatch.exists, "The link stays, next to the copy button")
+
+        copy.tap()
+
+        XCTAssertEqual(app.state, .runningForeground, "Copying doesn't open the browser")
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "Still on the Credentials step")
+        XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.exists, "Still on the Credentials step")
+    }
+
+    func testGitLabCredentialsOfferToCopyTheTokenPageLink() {
+        app = launch(github: false, gitlab: true, empty: true)
+        openTypeStep()
+        openCredentials(of: "gitlab")
+
+        _ = revealCopyTokenPageButton()
+        XCTAssertTrue(app.buttons["Create a Token on GitLab"].firstMatch.exists, "The link stays, next to the copy button")
+    }
+
+    func testAzureDevOpsCredentialsOfferToCopyTheTokenPageLink() {
+        app = launch(github: false, azureDevOps: true, empty: true)
+        openTypeStep()
+        openCredentials(of: "azureDevOps")
+
+        _ = revealCopyTokenPageButton()
+        XCTAssertTrue(app.buttons["Create a Token on Azure DevOps"].firstMatch.exists, "The link stays, next to the copy button")
+    }
+
     // MARK: - Helpers
 
-    private func launch(github: Bool, empty: Bool) -> XCUIApplication {
+    private func launch(github: Bool, gitlab: Bool = false, azureDevOps: Bool = false, empty: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-featureFlag.githubAccounts", github ? "YES" : "NO",
-            "-featureFlag.gitlabAccounts", "NO",
-            "-featureFlag.azureDevOpsAccounts", "NO",
+            "-featureFlag.gitlabAccounts", gitlab ? "YES" : "NO",
+            "-featureFlag.azureDevOpsAccounts", azureDevOps ? "YES" : "NO",
             "-featureFlag.appleIdSignIn", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
@@ -104,5 +141,28 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Home's Add Account", file: file, line: line)
         addAccount.tap()
         XCTAssertTrue(app.buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step", file: file, line: line)
+    }
+
+    /// The Type step › a code host (`github`, `gitlab`, `azureDevOps`) › its
+    /// Credentials step (the token form).
+    private func openCredentials(of kind: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = app.buttons["accountWizard.kind.\(kind)"].firstMatch
+        if !row.exists { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "\(kind) in the Code section", file: file, line: line)
+        row.tap()
+        XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.waitForExistence(timeout: 10), "The token form", file: file, line: line)
+    }
+
+    /// "Copy Link", next to the token page link below the bottom button.
+    private func revealCopyTokenPageButton(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let copy = app.buttons["externalLink.copy"].firstMatch
+        var swipes = 0
+        while !(copy.exists && copy.isHittable) && swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "The token page's copy button", file: file, line: line)
+        XCTAssertTrue(copy.isHittable, "The copy button can be tapped", file: file, line: line)
+        return copy
     }
 }

@@ -38,6 +38,16 @@ enum AccountWizardCodeHostHelp {
         }
     }
 
+    /// The host's token page for what's typed so far: GitLab's instance
+    /// (gitlab.com when blank), Azure DevOps' organization. Opened, or
+    /// copied ("Copy Link"), from the Credentials step.
+    static func tokenPageURL(for host: CodeHostKind, instanceURL: String, organization: String) -> URL? {
+        host.tokenPageURL(
+            instanceURL: CodeHostInput.normalizedInstanceURL(instanceURL),
+            organization: CodeHostInput.normalizedOrganization(organization)
+        )
+    }
+
     static func tokenPageTitle(for host: CodeHostKind) -> String {
         String(localized: "Create a Token on \(host.displayName)",
                comment: "Account wizard: opens the code host's token page. The placeholder is GitHub, GitLab or Azure DevOps.")
@@ -139,16 +149,18 @@ struct AccountWizardCodeHostTokenHelpSection<ViewModel: CodeHostConnectionViewMo
                     systemImage: "safari",
                     destination: url,
                     button: .tokenPage,
-                    screen: .accountWizardCredentials
+                    screen: .accountWizardCredentials,
+                    copyButton: .copyTokenPage
                 )
             }
         }
     }
 
     private var tokenPageURL: URL? {
-        host.tokenPageURL(
-            instanceURL: CodeHostInput.normalizedInstanceURL(viewModel.uiState.instanceURL),
-            organization: CodeHostInput.normalizedOrganization(viewModel.uiState.organization)
+        AccountWizardCodeHostHelp.tokenPageURL(
+            for: host,
+            instanceURL: viewModel.uiState.instanceURL,
+            organization: viewModel.uiState.organization
         )
     }
 }

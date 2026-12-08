@@ -205,6 +205,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case toggleRepository = "toggle_repository"
     /// The account wizard's code host Credentials step: the host's token page.
     case tokenPage = "token_page"
+    /// The account wizard's code host Credentials step: copies the address of
+    /// the host's token page (never sent).
+    case copyTokenPage = "copy_token_page"
 
     // MARK: Code hosts
     /// A repository row of a code host account.

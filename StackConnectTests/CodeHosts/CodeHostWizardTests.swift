@@ -270,4 +270,67 @@ final class CodeHostWizardTests: XCTestCase {
         XCTAssertEqual(CodeHostKind.azureDevOps.tokenPageURL(organization: "northwind")?.absoluteString,
                        "https://dev.azure.com/northwind/_usersSettings/tokens")
     }
+
+    // MARK: - Copy the token page link
+
+    /// "Copy Link" next to "Create a Token on …" copies the same address the
+    /// link opens: GitHub's fixed page, the GitLab instance typed (gitlab.com
+    /// when blank, self-managed otherwise), the Azure DevOps organization.
+    func testCopyTokenPageLinkCopiesTheTokenPageForEachHost() {
+        let cases: [(host: CodeHostKind, instanceURL: String, organization: String, expected: String)] = [
+            (.github, "", "", "https://github.com/settings/personal-access-tokens/new"),
+            (.gitlab, "", "", "https://gitlab.com/-/user_settings/personal_access_tokens"),
+            (.gitlab, " git.example.com/api/v4/ ", "", "https://git.example.com/-/user_settings/personal_access_tokens"),
+            (.gitlab, "https://code.example.org/gitlab", "", "https://code.example.org/gitlab/-/user_settings/personal_access_tokens"),
+            (.azureDevOps, "", "northwind", "https://dev.azure.com/northwind/_usersSettings/tokens"),
+            (.azureDevOps, "", "https://dev.azure.com/northwind/Trailhead", "https://dev.azure.com/northwind/_usersSettings/tokens"),
+            (.azureDevOps, "", "", "https://dev.azure.com")
+        ]
+
+        for item in cases {
+            let url = AccountWizardCodeHostHelp.tokenPageURL(for: item.host, instanceURL: item.instanceURL, organization: item.organization)
+            XCTAssertEqual(url?.absoluteString, item.expected, "\(item.host) \(item.instanceURL) \(item.organization)")
+            guard let url else { continue }
+
+            let link = StackExternalLink(
+                title: AccountWizardCodeHostHelp.tokenPageTitle(for: item.host),
+                systemImage: "safari",
+                destination: url,
+                button: .tokenPage,
+                screen: .accountWizardCredentials,
+                copyButton: .copyTokenPage
+            )
+            XCTAssertEqual(link.copyText, item.expected, "The copied text is the link's address")
+            XCTAssertEqual(link.copyText, item.host.tokenPageURL(
+                instanceURL: CodeHostInput.normalizedInstanceURL(item.instanceURL),
+                organization: CodeHostInput.normalizedOrganization(item.organization)
+            )?.absoluteString)
+        }
+    }
+
+    /// An unusable GitLab address (e.g. `http://`, refused) points the link,
+    /// and the text copied, at gitlab.com's token page.
+    func testAnUnusableGitLabAddressFallsBackToGitLabDotCom() {
+        XCTAssertEqual(AccountWizardCodeHostHelp.tokenPageURL(for: .gitlab, instanceURL: "http://git.example.com", organization: "")?.absoluteString,
+                       "https://gitlab.com/-/user_settings/personal_access_tokens",
+                       "An unusable address falls back to gitlab.com, as the link does")
+    }
+
+    func testCopyTokenPageIsTrackedWithoutTheURL() {
+        StackExternalLink.trackCopy(.copyTokenPage, on: .accountWizardCredentials, with: analytics)
+
+        XCTAssertEqual(analytics.trackedEvents, [.buttonTap(.copyTokenPage, on: .accountWizardCredentials)])
+        XCTAssertEqual(AnalyticsButton.copyTokenPage.rawValue, "copy_token_page")
+    }
+
+    func testTheExternalLinkHasNoCopyButtonByDefault() {
+        let link = StackExternalLink(
+            title: "Privacy Policy",
+            systemImage: "hand.raised.fill",
+            destination: ProjectLinks.privacyPolicy,
+            button: .privacyPolicy,
+            screen: .connectionGuide
+        )
+        XCTAssertNil(link.copyButton)
+    }
 }
