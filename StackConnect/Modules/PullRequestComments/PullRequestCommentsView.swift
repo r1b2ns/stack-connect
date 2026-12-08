@@ -262,8 +262,7 @@ enum PullRequestCommentsCopy {
     static let noComments = String(localized: "today.prComments.none", defaultValue: "No recent comments.",
                                    comment: "PR comments screen: no comment of the last days is stored for this pull request.")
     static let new = String(localized: "New")
-    static let someone = String(localized: "today.activity.someone", defaultValue: "Someone",
-                                comment: "Today: stands for the author of a comment or event when the host doesn't name them.")
+    static var someone: String { TodayCopy.someone }
 
     static func replyOnHost(_ host: CodeHostKind) -> String {
         let name = host.displayName

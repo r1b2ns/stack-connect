@@ -114,6 +114,11 @@ enum TodayCardContent: Hashable {
     case pipelineRun(TodayPipelineRun)
     /// A tag that appeared on a watched repository (Activity).
     case codeTag(TodayCodeTag)
+    /// The recent comments of one pull / merge request, grouped (Activity).
+    case pullRequestComments(TodayPullRequestComments)
+    /// A push (one author's pushes to one branch folded), merge, opened
+    /// pull request, tag or release of a watched repository (Activity).
+    case codeActivity(TodayCodeActivity)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -131,6 +136,16 @@ enum TodayCardContent: Hashable {
             case .succeeded, .cancelled, .skipped, .neutral: return "pipeline_finished"
             }
         case .codeTag:                   return "code_tag"
+        case .pullRequestComments:       return "pull_request_comments"
+        case .codeActivity(let item):
+            switch item.event.kind {
+            case .push:              return "code_push"
+            case .merge:             return "code_merge"
+            case .pullRequestOpened: return "pull_request_opened"
+            case .tag:               return "code_tag"
+            case .release:           return "code_release"
+            case .comment:           return "pull_request_comments"
+            }
         }
     }
 }
@@ -186,6 +201,24 @@ struct TodayPipelineRun: Hashable {
 struct TodayCodeTag: Hashable {
     let tag: CodeTag
     let repository: CodeRepository
+}
+
+/// The recent comments of one pull / merge request.
+struct TodayPullRequestComments: Hashable {
+    let target: TodayPullRequestTarget
+    /// Newest first; never empty.
+    let comments: [CodeComment]
+
+    var latest: CodeComment? { comments.first }
+}
+
+/// One activity event of a watched repository.
+struct TodayCodeActivity: Hashable {
+    /// The newest of the folded ones.
+    let event: CodeActivityEvent
+    let repository: CodeRepository
+    /// Pushes folded into this card (same branch and author); 1 otherwise.
+    let count: Int
 }
 
 /// One pull / merge request of a watched repository, as the PR comments

@@ -125,10 +125,15 @@ struct TodayEventCardView: View {
 
     private func buildFooter(_ presentation: TodayCardPresentation) -> some View {
         HStack(spacing: 4) {
-            Text(presentation.providerName)
+            Text(presentation.footerLabel)
+                .lineLimit(1)
             if let date = presentation.date {
                 Text(verbatim: "·")
                 Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+            }
+            if let note = presentation.footerNote {
+                Text(verbatim: "·")
+                Text(note)
             }
         }
         .font(.caption2)

@@ -22,10 +22,17 @@ struct TodayCardPresentation {
     let providerName: String
     /// `nil` for undated cards (Google Play lists no dates).
     let date: Date?
+    /// What the footer names before the time: the provider, or the
+    /// repository of a comments card.
+    private(set) var footerLabel: String
+    /// What the footer adds after the time ("3 new comments", "4 pushes").
+    private(set) var footerNote: String?
 
     init(card: TodayCard) {
         providerName = card.source.provider.displayName
         date = card.date == .distantPast ? nil : card.date
+        footerLabel = providerName
+        footerNote = nil
         switch card.content {
         case .release(_, let entry):
             leading = .appIcon(entry.iconURL)
@@ -97,6 +104,36 @@ struct TodayCardPresentation {
             tint = .purple
             platform = nil
             progress = nil
+        case .pullRequestComments(let item):
+            let target = item.target
+            leading = .codeHost(target.repository.host)
+            title = Self.commentedLine(author: item.latest?.author, reference: target.repository.host.pullRequestReference(target.number))
+            let excerpt = item.latest.map { Self.singleLine($0.body) }
+            if let pullTitle = target.title, !pullTitle.isEmpty {
+                subtitle = pullTitle
+                detail = excerpt
+            } else {
+                subtitle = excerpt ?? ""
+                detail = nil
+            }
+            tint = .indigo
+            platform = nil
+            progress = nil
+            footerLabel = target.repository.name
+            if item.comments.count > 1 {
+                footerNote = Self.newComments(item.comments.count)
+            }
+        case .codeActivity(let item):
+            leading = .codeHost(item.repository.host)
+            title = item.repository.name
+            subtitle = Self.activityLine(item)
+            detail = item.event.title.flatMap { $0.isEmpty ? nil : Self.singleLine($0) }
+            tint = Self.tint(item.event.kind)
+            platform = nil
+            progress = nil
+            if item.event.kind == .push, item.count > 1 {
+                footerNote = Self.pushes(item.count)
+            }
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title
@@ -118,6 +155,74 @@ struct TodayCardPresentation {
         }
         return String(localized: "today.pipeline.status", defaultValue: "\(status) · \(workflow) on \(branch)",
                       comment: "Today card of a CI run. Arguments: the status (Running, Failed, Passed…), the workflow's name and the branch.")
+    }
+
+    // MARK: Comments and activity
+
+    /// "ana commented on #42".
+    static func commentedLine(author: String?, reference: String) -> String {
+        let author = author ?? TodayCopy.someone
+        return String(localized: "today.comments.title", defaultValue: "\(author) commented on \(reference)",
+                      comment: "Today Activity card: someone commented on a pull / merge request. Arguments: a login or name; the request's number, e.g. #42 or !42.")
+    }
+
+    /// "3 new comments".
+    static func newComments(_ count: Int) -> String {
+        String(localized: "today.comments.newCount", defaultValue: "\(count) new comments",
+               comment: "Today Activity card footer: how many recent comments the pull request has. The argument is a number (2 or more).")
+    }
+
+    /// "4 pushes".
+    static func pushes(_ count: Int) -> String {
+        String(localized: "today.activity.pushes", defaultValue: "\(count) pushes",
+               comment: "Today Activity card footer: how many pushes of the same person to the same branch the card stands for. The argument is a number (2 or more).")
+    }
+
+    /// "ana pushed 3 commits to main", "bo merged #42", "ana published v2.0.0"…
+    static func activityLine(_ item: TodayCodeActivity) -> String {
+        let event = item.event
+        let actor = event.actor ?? TodayCopy.someone
+        let reference = event.number.map(item.repository.host.pullRequestReference) ?? ""
+        let ref = event.ref ?? ""
+        switch event.kind {
+        case .push:
+            if let commits = event.commitCount, commits > 1, item.count == 1 {
+                return String(localized: "today.activity.pushCommits", defaultValue: "\(actor) pushed \(commits) commits to \(ref)",
+                              comment: "Today Activity card: commits pushed to a branch. Arguments: a login or name; the number of commits (2 or more); the branch.")
+            }
+            return String(localized: "today.activity.push", defaultValue: "\(actor) pushed to \(ref)",
+                          comment: "Today Activity card: someone pushed to a branch. Arguments: a login or name; the branch.")
+        case .merge:
+            return String(localized: "today.activity.merge", defaultValue: "\(actor) merged \(reference)",
+                          comment: "Today Activity card: a pull / merge request was merged. Arguments: a login or name; its number, e.g. #42 or !42.")
+        case .pullRequestOpened:
+            return String(localized: "today.activity.opened", defaultValue: "\(actor) opened \(reference)",
+                          comment: "Today Activity card: a pull / merge request was opened. Arguments: a login or name; its number, e.g. #42 or !42.")
+        case .tag:
+            return String(localized: "today.activity.tag", defaultValue: "\(actor) pushed tag \(ref)",
+                          comment: "Today Activity card: a tag was pushed. Arguments: a login or name; the tag, e.g. v3.2.0.")
+        case .release:
+            return String(localized: "today.activity.release", defaultValue: "\(actor) published \(ref)",
+                          comment: "Today Activity card: a release was published. Arguments: a login or name; the release's tag, e.g. v3.2.0.")
+        case .comment:
+            return commentedLine(author: event.actor, reference: reference)
+        }
+    }
+
+    static func tint(_ kind: CodeActivityKind) -> Color {
+        switch kind {
+        case .push:              return .blue
+        case .merge:             return .purple
+        case .pullRequestOpened: return .green
+        case .tag, .release:     return .purple
+        case .comment:           return .indigo
+        }
+    }
+
+    /// `text` on one line (a comment's line breaks become spaces).
+    static func singleLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// "2.5.0 (412)", or whichever part is known.

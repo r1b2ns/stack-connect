@@ -10,6 +10,8 @@ import Foundation
 /// | Pipeline failed | Needs attention | the latest completed run of a workflow on a branch failed (a later success removes it) |
 /// | Pipeline finished | Activity | the latest completed run of a workflow on a branch, not failed |
 /// | New tag | Activity | a tag that appeared in the last `tagWindow` |
+/// | PR comments | Activity | the comments of the last `activityWindow`, one card per pull request |
+/// | Push, merge, opened PR, tag, release | Activity | the events of the last `activityWindow` (pushes of one author to one branch folded) |
 /// | Open pull requests, N awaiting your review | Numbers | open pull requests of the watched repositories |
 /// | Pipelines, last 24 hours | Numbers | runs by outcome |
 ///
@@ -20,6 +22,8 @@ struct CodeHostTodayProvider: TodayCardProviding {
 
     static let runWindow: TimeInterval = CodeHostAccountSync.runWindow
     static let tagWindow: TimeInterval = 3 * 24 * 3600
+    /// Comments and events newer than this show in Activity.
+    static let activityWindow: TimeInterval = CodeHostAccountSync.activityWindow
 
     enum Priority {
         static let failed = 85
@@ -27,8 +31,17 @@ struct CodeHostTodayProvider: TodayCardProviding {
         static let queued = 58
         static let openPullRequests = 68
         static let pipelines = 66
+        /// Comments ask to be read: first among the code host activity.
+        static let comments = 20
+        static let merge = 16
         static let finished = 15
+        /// A release beats its tag (same dedupe key).
+        static let release = 14
+        /// A tag event (with its author) beats the stored tag's card.
+        static let tagEvent = 13
         static let tag = 12
+        static let push = 11
+        static let opened = 10
     }
 
     let storage: PersistentStorable
@@ -57,6 +70,8 @@ struct CodeHostTodayProvider: TodayCardProviding {
         for snapshot in snapshots {
             cards += Self.runCards(snapshot: snapshot, now: context.now)
             cards += Self.tagCards(snapshot: snapshot, now: context.now)
+            cards += Self.commentCards(snapshot: snapshot, now: context.now)
+            cards += Self.activityCards(snapshot: snapshot, now: context.now)
         }
         cards += Self.metricCards(snapshots: snapshots, users: users, now: context.now)
         return cards
@@ -127,6 +142,88 @@ struct CodeHostTodayProvider: TodayCardProviding {
                 destination: .codeRepository(repository, accountId: snapshot.accountId)
             )
         }
+    }
+
+    // MARK: Comments and activity (phase 3)
+
+    /// The recent comments of each pull / merge request, one card per pull
+    /// request (its newest comment's id in the card's, so a new comment makes
+    /// it "new" again). Internal for tests.
+    static func commentCards(snapshot: CodeHostRepositorySnapshot, now: Date) -> [TodayCard] {
+        let repository = snapshot.repository
+        let recent = (snapshot.comments ?? []).filter { now.timeIntervalSince($0.createdAt) < activityWindow }
+        let byPullRequest = Dictionary(grouping: recent, by: \.pullRequestNumber)
+        return byPullRequest.sorted { $0.key < $1.key }.compactMap { number, group in
+            let comments = group.sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+            guard let latest = comments.first else { return nil }
+            let target = TodayPullRequestTarget(repository: repository, accountId: snapshot.accountId, number: number,
+                                                title: snapshot.pullRequestTitle(number))
+            return TodayCard(
+                id: "today.comments.\(snapshot.accountId).\(repository.id).\(number).\(latest.id)",
+                section: .activity,
+                priority: Priority.comments,
+                date: latest.createdAt,
+                source: TodaySource(provider: repository.host.providerType, accountId: snapshot.accountId),
+                dedupeKey: "comments.\(repository.host.rawValue).\(repository.fullPath).\(number)",
+                content: .pullRequestComments(TodayPullRequestComments(target: target, comments: comments)),
+                destination: .pullRequestComments(target)
+            )
+        }
+    }
+
+    /// The recent events, comment events left out (comments come grouped
+    /// from `commentCards`): consecutive pushes of one author to one branch
+    /// fold into one card; a tag and its release share one (the release
+    /// wins). Merges and opened pull requests open the PR comments screen,
+    /// the rest the repository. Internal for tests.
+    static func activityCards(snapshot: CodeHostRepositorySnapshot, now: Date) -> [TodayCard] {
+        let repository = snapshot.repository
+        let prefix = "\(repository.host.rawValue).\(repository.fullPath)"
+        let events = (snapshot.events ?? []).filter { $0.kind != .comment && now.timeIntervalSince($0.date) < activityWindow }
+
+        func card(_ event: CodeActivityEvent, count: Int, priority: Int, dedupeKey: String) -> TodayCard {
+            let destination: TodayDestination
+            if let number = event.number, event.kind == .merge || event.kind == .pullRequestOpened {
+                destination = .pullRequestComments(TodayPullRequestTarget(
+                    repository: repository, accountId: snapshot.accountId, number: number,
+                    title: event.title ?? snapshot.pullRequestTitle(number)
+                ))
+            } else {
+                destination = .codeRepository(repository, accountId: snapshot.accountId)
+            }
+            return TodayCard(
+                id: "today.event.\(snapshot.accountId).\(repository.id).\(event.id)",
+                section: .activity,
+                priority: priority,
+                date: event.date,
+                source: TodaySource(provider: repository.host.providerType, accountId: snapshot.accountId),
+                dedupeKey: dedupeKey,
+                content: .codeActivity(TodayCodeActivity(event: event, repository: repository, count: count)),
+                destination: destination
+            )
+        }
+
+        var cards: [TodayCard] = []
+        let pushes = Dictionary(grouping: events.filter { $0.kind == .push }) { "\($0.ref ?? "-").\($0.actor ?? "-")" }
+        for (key, group) in pushes.sorted(by: { $0.key < $1.key }) {
+            guard let latest = group.max(by: { ($0.date, $0.id) < ($1.date, $1.id) }) else { continue }
+            cards.append(card(latest, count: group.count, priority: Priority.push, dedupeKey: "push.\(prefix).\(key)"))
+        }
+        for event in events where event.kind != .push {
+            switch event.kind {
+            case .merge:
+                cards.append(card(event, count: 1, priority: Priority.merge, dedupeKey: "merge.\(prefix).\(event.number.map(String.init) ?? event.id)"))
+            case .pullRequestOpened:
+                cards.append(card(event, count: 1, priority: Priority.opened, dedupeKey: "opened.\(prefix).\(event.number.map(String.init) ?? event.id)"))
+            case .tag:
+                cards.append(card(event, count: 1, priority: Priority.tagEvent, dedupeKey: "tag.\(prefix).\(event.ref ?? event.id)"))
+            case .release:
+                cards.append(card(event, count: 1, priority: Priority.release, dedupeKey: "tag.\(prefix).\(event.ref ?? event.id)"))
+            case .push, .comment:
+                continue
+            }
+        }
+        return cards
     }
 
     // MARK: Numbers

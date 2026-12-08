@@ -171,6 +171,12 @@ enum TodayCopy {
         String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
     }
 
+    /// Stands for an author the host doesn't name.
+    static var someone: String {
+        String(localized: "today.activity.someone", defaultValue: "Someone",
+               comment: "Today: stands for the author of a comment or event when the host doesn't name them.")
+    }
+
     static var allAppsAndAccounts: String {
         String(localized: "today.allApps.title", defaultValue: "All Apps and Accounts",
                comment: "Today: row, toolbar button and screen title of the Apps Home (every account and the customizable widgets).")
