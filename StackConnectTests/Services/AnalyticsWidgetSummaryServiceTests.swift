@@ -80,6 +80,16 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
         XCTAssertEqual(paths.filter { $0 == "/v1beta/properties/123:runRealtimeReport" }.count, 1)
     }
 
+    func testTheVersionReportIsLeftOutWhenNotAsked() async throws {
+        let (sut, executor) = makeSUT()
+
+        let summary = try await sut.fetchWidgetSummary(projectId: "demo", includesVersionStability: false)
+
+        XCTAssertNil(summary.versionStability)
+        XCTAssertFalse(executor.requests.contains { Self.body($0).contains("appVersion") }, "no per-version report")
+        XCTAssertEqual(executor.requests.count, 4, "lookup, core, realtime, crash-free")
+    }
+
     func testFailingRealtimeAndCrashFreeLeaveThemEmpty() async throws {
         let (sut, _) = makeSUT(crashFree: (400, Self.failureJSON), realtime: (400, Self.failureJSON))
 

@@ -12,6 +12,7 @@ final class MockWidgetSummaryFetcher: AnalyticsWidgetSummaryFetching, @unchecked
     private let lock = NSLock()
     private var _results: [String: Result<AnalyticsWidgetSummary, Error>] = [:]
     private var _calls: [String] = []
+    private var _versionCalls: [String] = []
 
     var results: [String: Result<AnalyticsWidgetSummary, Error>] {
         get { lock.withLock { _results } }
@@ -19,10 +20,13 @@ final class MockWidgetSummaryFetcher: AnalyticsWidgetSummaryFetching, @unchecked
     }
 
     var calls: [String] { lock.withLock { _calls } }
+    /// The calls that asked for the crash-free users by version.
+    var versionCalls: [String] { lock.withLock { _versionCalls } }
 
-    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary {
+    func fetchWidgetSummary(projectId: String, includesVersionStability: Bool) async throws -> AnalyticsWidgetSummary {
         let result = lock.withLock { () -> Result<AnalyticsWidgetSummary, Error> in
             _calls.append(projectId)
+            if includesVersionStability { _versionCalls.append(projectId) }
             return _results[projectId] ?? .success(MockWidgetSummaryFetcher.summary())
         }
         return try result.get()
@@ -274,6 +278,39 @@ final class FirebaseAnalyticsWidgetRefresherTests: XCTestCase {
         XCTAssertEqual(fetcher.calls, ["p1", "p1"])
         XCTAssertEqual(stored()?.project(accountId: service.id, projectId: "p1")?.versionStability, stability,
                        "No per-version report this time: the previous one stays, also through a project list rebuild")
+    }
+
+    func testCrashFreeUsersByVersionAreAskedAtMostEverySixHours() async throws {
+        var summary = MockWidgetSummaryFetcher.summary()
+        summary.versionStability = FirebaseVersionStability(fetchedAt: clock.now, current: [], previous: [])
+        fetcher.results = ["p1": .success(summary)]
+        let sut = makeSUT()
+
+        await sut.refresh(pinned: [target("p1")])
+        XCTAssertEqual(fetcher.versionCalls, ["p1"], "The first refresh asks for it")
+
+        for _ in 0..<4 {
+            clock.advance(minutes: 16)
+            await sut.refresh(pinned: [target("p1")])
+        }
+        XCTAssertEqual(fetcher.calls.count, 5, "The numbers refresh every 15 minutes")
+        XCTAssertEqual(fetcher.versionCalls, ["p1"], "The per-version report waits its own 6 hours")
+
+        clock.advance(minutes: 6 * 60)
+        await sut.refresh(pinned: [target("p1")])
+        XCTAssertEqual(fetcher.versionCalls, ["p1", "p1"], "6 hours later it is asked again")
+    }
+
+    func testAFailedVersionReportWaitsSixHoursToo() async throws {
+        let sut = makeSUT()
+
+        await sut.refresh(pinned: [target("p1")])
+        XCTAssertNil(stored()?.project(accountId: service.id, projectId: "p1")?.versionStability, "The report failed (none in the summary)")
+        clock.advance(minutes: 16)
+        await sut.refresh(pinned: [target("p1")])
+
+        XCTAssertEqual(fetcher.calls, ["p1", "p1"])
+        XCTAssertEqual(fetcher.versionCalls, ["p1"], "No retry of the per-version report on every refresh")
     }
 
     func testAFailedAttemptIsThrottledToo() async {

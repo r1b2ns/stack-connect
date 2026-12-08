@@ -18,7 +18,17 @@ protocol AnalyticsDashboardServicing: Sendable {
 protocol AnalyticsWidgetSummaryFetching: Sendable {
     /// Throws like `fetchDashboard(projectId:)` for the property lookup and
     /// the core report; realtime and crash-free users that fail are `nil`.
-    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary
+    /// - Parameter includesVersionStability: also asks for the crash-free
+    ///   users per version (Today's crash spike card), a heavier report the
+    ///   caller throttles on its own (`FirebaseAnalyticsWidgetRefresher`).
+    func fetchWidgetSummary(projectId: String, includesVersionStability: Bool) async throws -> AnalyticsWidgetSummary
+}
+
+extension AnalyticsWidgetSummaryFetching {
+    /// Every report, the per-version one included.
+    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary {
+        try await fetchWidgetSummary(projectId: projectId, includesVersionStability: true)
+    }
 }
 
 enum AnalyticsDashboardServiceError: Error, Equatable {
@@ -82,16 +92,17 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing, AnalyticsWidgetSu
     }
 
     /// Requests, in parallel once the property is known: the core "active
-    /// users" report, the realtime report, the crash-free users total and
-    /// the crash-free users per version (`AnalyticsVersionStabilityQuery`).
-    func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary {
+    /// users" report, the realtime report, the crash-free users total and,
+    /// when asked, the crash-free users per version
+    /// (`AnalyticsVersionStabilityQuery`).
+    func fetchWidgetSummary(projectId: String, includesVersionStability: Bool) async throws -> AnalyticsWidgetSummary {
         let (propertyId, _) = try await linkedProperty(of: projectId)
         let api = FirebaseAPI.analyticsData(propertyId: propertyId)
 
         async let core = fetchActiveUsers(api)
         async let realtime = fetchRealtime(api)
         async let crashFree = fetchCrashFreeUsersRate(api)
-        async let byVersion = fetchVersionStability(api)
+        async let byVersion = includesVersionStability ? fetchVersionStability(api) : nil
 
         let coreResult = await core
         let (live, rate, stability) = await (realtime, crashFree, byVersion)
