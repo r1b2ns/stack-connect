@@ -188,6 +188,29 @@ struct TodayCodeTag: Hashable {
     let repository: CodeRepository
 }
 
+/// One pull / merge request of a watched repository, as the PR comments
+/// screen opens it (its comments and details are read from the stored
+/// snapshot).
+struct TodayPullRequestTarget: Hashable {
+    let repository: CodeRepository
+    let accountId: String
+    let number: Int
+    /// The title known when the card was built (the stored pull request
+    /// may be gone once merged).
+    let title: String?
+
+    /// The key the screen remembers its last opening under.
+    var readKey: String { "\(accountId).\(repository.id).\(number)" }
+}
+
+extension CodeHostKind {
+    /// "#42" (GitHub, Azure DevOps) or "!42" (GitLab), as each host writes a
+    /// pull / merge request's number.
+    func pullRequestReference(_ number: Int) -> String {
+        self == .gitlab ? "!\(number)" : "#\(number)"
+    }
+}
+
 /// A Remote Config publish of one Firebase project.
 struct TodayRemoteConfigPublish: Hashable {
     let projectName: String
@@ -250,6 +273,8 @@ enum TodayDestination: Hashable {
     case pipelineRun(run: CodePipelineRun, repository: CodeRepository, accountId: String)
     /// A repository's detail.
     case codeRepository(CodeRepository, accountId: String)
+    /// A pull / merge request's comments (read only).
+    case pullRequestComments(TodayPullRequestTarget)
     /// Every review of both stores.
     case allReviews
     /// Nothing to open (a total across accounts).

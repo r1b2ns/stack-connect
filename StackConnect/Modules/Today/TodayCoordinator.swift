@@ -35,6 +35,10 @@ extension HomeCoordinator {
             withAccount(accountId, storage: storage) { account in
                 self.navigateToCodeRepositoryDetail(repository: repository, account: account)
             }
+        case .pullRequestComments(let target):
+            withAccount(target.accountId, storage: storage) { account in
+                self.navigateToPullRequestComments(target: target, account: account)
+            }
         case .allReviews:
             navigateToAllReviews()
         case .none:

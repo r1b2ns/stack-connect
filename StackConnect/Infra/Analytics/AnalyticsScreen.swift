@@ -201,6 +201,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case archivedCodeRepositories = "archived_code_repositories"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
+    /// A pull / merge request's comments opened from Today (read only).
+    case pullRequestComments = "pull_request_comments"
 
     // MARK: Firebase
     case firebaseProjectList = "firebase_project_list"

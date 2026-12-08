@@ -95,6 +95,8 @@ struct HomeRouteView: View {
             ArchivedCodeRepositoriesViewFactory.build(account: account)
         case .pipelineRunDetail(let run, let repository, let account):
             PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account)
+        case .pullRequestComments(let target, let account):
+            PullRequestCommentsViewFactory.build(target: target, account: account)
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):

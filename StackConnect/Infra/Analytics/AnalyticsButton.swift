@@ -225,6 +225,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pipelineJob = "pipeline_job"
     /// "Open in GitHub / GitLab / Azure DevOps" of a CI run.
     case openPipelineRun = "open_pipeline_run"
+    /// "Open in GitHub / GitLab / Azure DevOps" of a pull / merge request
+    /// (its comments screen).
+    case openPullRequest = "open_pull_request"
+    /// The checks row of a pull request's comments screen: its source
+    /// branch's latest CI run.
+    case pullRequestChecks = "pull_request_checks"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"
