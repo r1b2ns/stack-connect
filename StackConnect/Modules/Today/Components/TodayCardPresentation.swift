@@ -375,6 +375,12 @@ struct TodayMetricPresentation {
 
     let metric: TodayMetric
 
+    /// What VoiceOver reads after a tile's title: "1,284, Last 7 days" (a
+    /// caption on two lines reads as one).
+    static func accessibilityValue(value: String, caption: String) -> String {
+        ([value] + caption.split(separator: "\n").map(String.init)).filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     var title: String {
         switch metric.kind {
         case .downloads:

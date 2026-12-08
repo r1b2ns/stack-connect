@@ -112,6 +112,10 @@ struct TodayActivityView<ViewModel: TodayActivityViewModelProtocol>: View {
 struct TodayActivityRow: View {
 
     let item: TodayActivityItem
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Accessibility text sizes wrap what is cut to one line otherwise.
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         let presentation = TodayCardPresentation(card: item.card)
@@ -120,15 +124,15 @@ struct TodayActivityRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(presentation.title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(isLarge ? 3 : 1)
                 Text(presentation.subtitle)
                     .font(.footnote)
-                    .lineLimit(2)
+                    .lineLimit(isLarge ? 5 : 2)
                 if let detail = presentation.detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(isLarge ? 3 : 1)
                 }
                 buildFooter(presentation)
             }
@@ -146,20 +150,21 @@ struct TodayActivityRow: View {
     }
 
     private func buildFooter(_ presentation: TodayCardPresentation) -> some View {
-        HStack(spacing: 4) {
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
             Text(presentation.footerLabel)
-                .lineLimit(1)
+                .lineLimit(isLarge ? 2 : 1)
             if let date = presentation.date {
-                Text(verbatim: "·")
+                if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
                 Text(date, format: .dateTime.hour().minute())
             }
             if let note = presentation.footerNote {
-                Text(verbatim: "·")
+                if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
                 Text(note)
             }
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
     }
 }
 

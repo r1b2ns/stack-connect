@@ -103,6 +103,8 @@ struct DeliveryTrackerView<ViewModel: DeliveryTrackerViewModelProtocol>: View {
                         buildStageRow(stage, showsChevron: true)
                     }
                     .foregroundStyle(.primary)
+                    .accessibilityLabel(Text(stageAccessibilityLabel(stage)))
+                    .accessibilityValue(Text(DeliveryTrackerCopy.status(stage.status)))
                     .accessibilityIdentifier("deliveryTracker.stage.ci")
                 } else {
                     buildStageRow(stage, showsChevron: false)
@@ -127,11 +129,11 @@ struct DeliveryTrackerView<ViewModel: DeliveryTrackerViewModelProtocol>: View {
                     Spacer(minLength: 8)
                     buildStageTime(stage)
                 }
+                // Text colours keep the contrast; the marker carries the
+                // stage's colour.
                 Text(DeliveryTrackerCopy.status(stage.status))
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(stage.status == .notStarted || stage.status == .skipped
-                                     ? Color.secondary : TodayDeliveryPresentation.tint(stage.status, state: delivery.state))
-                    .accessibilityIdentifier("deliveryTracker.stage.\(stage.kind.rawValue).status")
+                    .font(.caption.weight(stage.status == .current || stage.status == .failed ? .semibold : .medium))
+                    .foregroundStyle(stage.status == .notStarted || stage.status == .skipped ? Color.secondary : Color.primary)
                 ForEach(details(of: stage), id: \.self) { line in
                     Text(line)
                         .font(.caption)
@@ -148,7 +150,22 @@ struct DeliveryTrackerView<ViewModel: DeliveryTrackerViewModelProtocol>: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        // The stage and what happened in it as the label; its status
+        // ("Done", "Not started"…) as the value, read on its own.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(stageAccessibilityLabel(stage)))
+        .accessibilityValue(Text(DeliveryTrackerCopy.status(stage.status)))
+    }
+
+    /// "CI, Deploy QA #8123, Job: Archive, 14:02": the stage's name, its
+    /// lines and its start time.
+    private func stageAccessibilityLabel(_ stage: DeliveryStage) -> String {
+        var parts = [TodayDeliveryPresentation.stageTitle(stage.kind)]
+        parts += details(of: stage)
+        if let start = stage.startedAt, stage.status != .notStarted, stage.status != .skipped {
+            parts.append(start.formatted(.dateTime.hour().minute()))
+        }
+        return parts.joined(separator: ", ")
     }
 
     @ViewBuilder

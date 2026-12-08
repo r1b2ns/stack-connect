@@ -65,6 +65,21 @@ enum TodayDeliveryPresentation {
         }
     }
 
+    /// "CI, stage 2 of 5": the current stage (the failed one, the last one
+    /// once ready) and where it sits among the delivery's stages.
+    static func stageProgress(_ delivery: Delivery) -> String {
+        let stages = delivery.stages
+        let current = delivery.currentStage ?? stages.last
+        let kind = current?.kind ?? .ci
+        let position = (stages.firstIndex { $0.kind == kind } ?? 0) + 1
+        return stageProgress(title: stageTitle(kind), position: position, count: stages.count)
+    }
+
+    static func stageProgress(title: String, position: Int, count: Int) -> String {
+        String(localized: "today.delivery.stageProgress", defaultValue: "\(title), stage \(position) of \(count)",
+               comment: "Delivery stage strip, read by VoiceOver and shown at large text sizes: the current stage and its position. Arguments: the stage (CI, Upload, Processing…); its position (1-based); how many stages there are.")
+    }
+
     static func tint(_ state: DeliveryState) -> Color {
         switch state {
         case .running, .waitingForStore: return .blue

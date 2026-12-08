@@ -18,6 +18,9 @@ struct TodaySectionHeader: View {
             if let onSeeAll {
                 Button(String(localized: "See All"), action: onSeeAll)
                     .font(.subheadline)
+                    // A 44 pt target around the short label.
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityIdentifier("\(section.identifier).seeAll")
             }
         }
@@ -55,8 +58,11 @@ struct TodayEventCardView: View {
 
     let item: TodayFeedCard
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayCardPresentation { TodayCardPresentation(card: item.card) }
+    /// Accessibility text sizes wrap what is cut to one line otherwise.
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         Button(action: action) {
@@ -77,7 +83,7 @@ struct TodayEventCardView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(presentation.title)
                         .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(isLarge ? 3 : 1)
                     if let platform = presentation.platform {
                         StackPlatformGlyphView(platform: platform)
                     }
@@ -90,16 +96,17 @@ struct TodayEventCardView: View {
                     Circle()
                         .fill(presentation.tint)
                         .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
                     Text(presentation.subtitle)
                         .font(.footnote)
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(isLarge ? 5 : 2)
                 }
                 if let detail = presentation.detail, !detail.isEmpty {
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(isLarge ? 3 : 1)
                 }
                 if let progress = presentation.progress {
                     HomeDashboardProgressView(progress: progress)
@@ -118,21 +125,24 @@ struct TodayEventCardView: View {
         TodayCardLeadingView(leading: leading, size: 40)
     }
 
+    /// "GitHub · 5 min ago · 3 new comments"; stacked at accessibility
+    /// text sizes, where one line can't hold it.
     private func buildFooter(_ presentation: TodayCardPresentation) -> some View {
-        HStack(spacing: 4) {
+        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
             Text(presentation.footerLabel)
-                .lineLimit(1)
+                .lineLimit(isLarge ? 2 : 1)
             if let date = presentation.date {
-                Text(verbatim: "·")
+                if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
                 Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
             }
             if let note = presentation.footerNote {
-                Text(verbatim: "·")
+                if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
                 Text(note)
             }
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.secondary)
     }
 }
 
@@ -144,11 +154,21 @@ struct TodayHintLabel: View {
     let text: String
 
     var body: some View {
-        Label(text, systemImage: "flame.fill")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(.red)
-            .lineLimit(2)
-            .accessibilityIdentifier("today.card.hint")
+        // The flame carries the colour; the text stays primary so a caption
+        // keeps its contrast (red text on a light card is under 4.5:1).
+        Label {
+            Text(text)
+                .foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+        }
+        .font(.caption.weight(.medium))
+        .lineLimit(3)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(text))
+        .accessibilityIdentifier("today.card.hint")
     }
 }
 
@@ -180,8 +200,10 @@ struct TodayMetricTileView: View {
 
     let metric: TodayMetric
     let action: (() -> Void)?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayMetricPresentation { TodayMetricPresentation(metric: metric) }
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         if let action {
@@ -202,7 +224,7 @@ struct TodayMetricTileView: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .labelStyle(TodaySectionLabelStyle(tint: presentation.tint))
-                .lineLimit(1)
+                .lineLimit(isLarge ? 3 : 1)
             Text(presentation.value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
@@ -210,12 +232,16 @@ struct TodayMetricTileView: View {
                 .minimumScaleFactor(0.7)
             Text(presentation.caption)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .lineLimit(2)
+                .foregroundStyle(.secondary)
+                .lineLimit(isLarge ? nil : 2)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .stackSurface(padding: 12)
-        .accessibilityElement(children: .combine)
+        // "Active users, 1,284, last 7 days": the title, then the number
+        // with its caption as one value.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(presentation.title))
+        .accessibilityValue(Text(TodayMetricPresentation.accessibilityValue(value: presentation.value, caption: presentation.caption)))
     }
 }
 
@@ -227,6 +253,7 @@ struct TodayReviewCardView: View {
     let item: TodayFeedCard
     let review: DashboardReview
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
@@ -235,13 +262,15 @@ struct TodayReviewCardView: View {
                     HomeAppIconView(url: review.iconURL, size: 24)
                     Text(review.appName)
                         .font(.caption.weight(.medium))
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     Spacer(minLength: 0)
                     if item.isNew {
                         TodayNewBadge()
                     }
                 }
                 HomeStarsView(rating: review.review.rating)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(TodayCopy.stars(review.review.rating)))
                 if let title = review.review.title, !title.isEmpty {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
@@ -261,10 +290,13 @@ struct TodayReviewCardView: View {
                 if let date = review.review.createdDate {
                     Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 250, height: 150, alignment: .topLeading)
+            // Accessibility text sizes: a wider card that grows to fit
+            // instead of a fixed height that clips.
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? 300 : 250,
+                   height: dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
             .stackSurface(padding: 12)
         }
         .buttonStyle(.plain)

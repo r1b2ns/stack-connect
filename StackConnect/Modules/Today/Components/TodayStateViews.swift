@@ -48,11 +48,12 @@ struct TodayFailedAccountRow: View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.arrow.circlepath")
                 .foregroundStyle(.orange)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "today.failed.title", defaultValue: "Couldn't update \(account.name)",
                             comment: "Today: discreet row of an account whose last sync failed. The argument is the account's name."))
                     .font(.footnote.weight(.medium))
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(account.provider.displayName)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -61,9 +62,9 @@ struct TodayFailedAccountRow: View {
             StackTrackedButton(.tryAgain, on: .today, action: onRetry) {
                 Text(String(localized: "Try Again"))
                     .font(.footnote.weight(.semibold))
+                    .frame(minHeight: 30)
             }
             .buttonStyle(.bordered)
-            .controlSize(.small)
             .accessibilityIdentifier("today.failed.retry")
         }
         .stackSurface(cornerRadius: 12, padding: 10)
@@ -114,6 +115,7 @@ struct TodayQuietCard: View {
             Image(systemName: "checkmark.circle")
                 .font(.largeTitle)
                 .foregroundStyle(.green)
+                .accessibilityHidden(true)
             Text(String(localized: "today.quiet.title", defaultValue: "Nothing needs you right now",
                         comment: "Today when no card has data: title."))
                 .font(.headline)
@@ -154,6 +156,7 @@ struct TodayAllAppsRow: View {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
             .stackSurface(padding: 12)
         }
@@ -182,6 +185,12 @@ enum TodayCopy {
     static func relatedCrashSpike(appVersion: String) -> String {
         String(localized: "today.review.relatedCrashSpike", defaultValue: "May be related to the \(appVersion) crash spike",
                comment: "Today: under a low customer review written while that app version crashes clearly more than the one before. The argument is the app version, e.g. 2.5.9.")
+    }
+
+    /// "4 stars": a review's rating as VoiceOver reads it.
+    static func stars(_ rating: Int) -> String {
+        String(localized: "today.review.stars", defaultValue: "\(rating) stars",
+               comment: "Today New reviews card, read by VoiceOver: the review's star rating (1 to 5). The argument is the number of stars.")
     }
 
     static var allAppsAndAccounts: String {

@@ -28,6 +28,7 @@ final class TodayDeliveryUITests: XCTestCase {
         let ready = live.descendants(matching: .any)["today.card.delivery_ready"].firstMatch
         XCTAssertTrue(ready.waitForExistence(timeout: 60), "The delivery ready in TestFlight, in Live")
         XCTAssertTrue(ready.label.contains("Amperia QA 3.6.0 (2041)"), "The app and its build: \(ready.label)")
+        XCTAssertTrue(running.label.contains("stage 2 of 5"), "The stage strip reads the current stage and the progress: \(running.label)")
         let attention = element("today.section.attention")
         XCTAssertTrue(attention.waitForExistence(timeout: 30), "Needs attention")
         XCTAssertTrue(attention.descendants(matching: .any)["today.card.delivery_failed"].firstMatch.waitForExistence(timeout: 30),
@@ -45,7 +46,7 @@ final class TodayDeliveryUITests: XCTestCase {
         XCTAssertTrue(element("deliveryTracker.state").label.contains("CI running"), "Its state")
         let push = element("deliveryTracker.stage.push")
         XCTAssertTrue(push.waitForExistence(timeout: 5), "The push stage")
-        XCTAssertTrue(push.label.contains("Done"), push.label)
+        XCTAssertEqual(push.value as? String, "Done", "The status is the row's own value: \(push.label)")
         XCTAssertTrue(element("deliveryTracker.stage.ci").exists, "The CI stage")
         let upload = element("deliveryTracker.stage.upload")
         XCTAssertTrue(scrollTo(upload), "The upload stage")
@@ -66,11 +67,11 @@ final class TodayDeliveryUITests: XCTestCase {
         XCTAssertTrue(element("deliveryTracker.state").label.contains("Failed"), "Its state")
         let ci = element("deliveryTracker.stage.ci")
         XCTAssertTrue(ci.waitForExistence(timeout: 5), "The CI stage")
-        XCTAssertTrue(ci.label.contains("Failed"), ci.label)
+        XCTAssertEqual(ci.value as? String, "Failed", ci.label)
         for stage in ["upload", "processing", "ready"] {
             let row = element("deliveryTracker.stage.\(stage)")
             XCTAssertTrue(scrollTo(row), "The \(stage) stage")
-            XCTAssertTrue(row.label.contains("Not started"), "\(stage): \(row.label)")
+            XCTAssertEqual(row.value as? String, "Not started", "\(stage): \(row.label)")
         }
     }
 
