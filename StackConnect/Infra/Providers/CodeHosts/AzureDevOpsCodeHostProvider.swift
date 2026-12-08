@@ -12,7 +12,7 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
     let organization: String
     /// `https://dev.azure.com/{organization}`.
     private let organizationURL: URL
-    private let client: CodeHostHTTPClient
+    let client: CodeHostHTTPClient
 
     init(token: String, organization: String, baseURL: URL = URL(string: "https://dev.azure.com")!,
          transport: CodeHostHTTPTransport = URLSessionCodeHostTransport()) {
@@ -329,13 +329,13 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
 
     /// `/{project}`, read from the repository's path
     /// ("organization/project/repository").
-    private func projectPath(_ repository: CodeRepository) -> String {
+    func projectPath(_ repository: CodeRepository) -> String {
         let components = repository.fullPath.split(separator: "/", omittingEmptySubsequences: false)
         let project = components.count >= 3 ? String(components[1]) : repository.namespace
         return "/" + CodeHostHTTPClient.segment(project)
     }
 
-    private func url(_ path: String, query: [(String, String)] = []) throws -> URL {
+    func url(_ path: String, query: [(String, String)] = []) throws -> URL {
         guard let url = CodeHostHTTPClient.url(organizationURL, path: path, query: query) else { throw CodeHostError.invalidResponse }
         return url
     }
@@ -395,8 +395,21 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
             webURL: CodeHostWebURL.parse(build.links?.web?.href),
             workflowId: build.definition?.id.map(String.init),
             title: message.flatMap { $0.isEmpty ? nil : $0 },
-            author: build.requestedFor?.displayName
+            author: build.requestedFor?.displayName,
+            runNumber: build.buildNumber,
+            trigger: build.reason.map(Self.trigger)
         )
+    }
+
+    /// A build's `reason` as a trigger.
+    static func trigger(_ reason: String) -> CodePipelineTrigger {
+        switch reason {
+        case "individualCI", "batchedCI": return .push
+        case "pullRequest":               return .pullRequest
+        case "manual":                    return .manual
+        case "schedule":                  return .schedule
+        default:                          return .other
+        }
     }
 
     /// A timeline record's `state` and `result`.
@@ -544,10 +557,12 @@ struct AzureBuild: Decodable {
     var requestedFor: Identity? = nil
     /// CI builds: `ci.message` (the commit's message), `ci.sourceSha`…
     var triggerInfo: AzureStringMap? = nil
+    /// "individualCI", "manual", "schedule", "pullRequest"…
+    var reason: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, buildNumber, status, result, queueTime, startTime, finishTime, sourceBranch, sourceVersion, definition
-        case requestedFor, triggerInfo
+        case requestedFor, triggerInfo, reason
         case links = "_links"
     }
 }
@@ -717,6 +732,8 @@ struct AzureRef: Decodable {
     let name: String
     let objectId: String?
     let peeledObjectId: String?
+    /// A locked branch (read only for everyone): shown as protected.
+    var isLocked: Bool? = nil
 }
 
 struct AzureCommit: Decodable {

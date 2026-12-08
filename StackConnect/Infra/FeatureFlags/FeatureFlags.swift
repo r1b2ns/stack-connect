@@ -239,6 +239,34 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case today = "featureFlag.today"
 
+    /// Gates code navigation (plan `code-navigation.md`): a code host
+    /// repository's screen becomes the repository home (branch picker,
+    /// latest run, recent commits) and gains Branches, Commits, Commit
+    /// detail, Diff and Runs, read through `CodeHostBrowsing`. When OFF, the
+    /// repository detail is exactly as before.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `code_browsing_enabled` (see `remoteConfigKey`), read ONCE per launch.
+    /// A stored value (e.g. the launch argument `-featureFlag.codeBrowsing
+    /// YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case codeBrowsing = "featureFlag.codeBrowsing"
+
+    /// Gates the CI write actions (plan `code-navigation.md`, phase 5):
+    /// restart failed jobs, restart all, cancel and run a workflow /
+    /// pipeline (`CodeHostCIWriting`), on the code navigation screens and on
+    /// the run detail (`PipelineRunDetail`). Only effective with
+    /// `codeBrowsing` ON as well — read it through
+    /// `FeatureFlags.allowsCodeHostCIWrites`, never on its own. When OFF,
+    /// every code host screen is read only.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `code_host_ci_writes_enabled` (see `remoteConfigKey`), read ONCE per
+    /// launch. A stored value (e.g. the launch argument
+    /// `-featureFlag.codeHostCIWrites YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case codeHostCIWrites = "featureFlag.codeHostCIWrites"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -247,7 +275,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
-             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today:
+             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -286,6 +314,10 @@ enum FeatureFlag: String, CaseIterable {
             return "azure_devops_accounts_enabled"
         case .today:
             return "today_enabled"
+        case .codeBrowsing:
+            return "code_browsing_enabled"
+        case .codeHostCIWrites:
+            return "code_host_ci_writes_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

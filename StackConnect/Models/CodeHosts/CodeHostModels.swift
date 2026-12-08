@@ -109,6 +109,13 @@ struct CodePipelineRun: Codable, Identifiable, Hashable, Sendable {
     /// Who triggered it (GitHub `actor.login`, GitLab `user.username`, Azure
     /// DevOps `requestedFor.displayName`), when the host gives it.
     var author: String? = nil
+    /// The number people see ("#812"): GitHub `run_number`, GitLab `iid`,
+    /// Azure DevOps `buildNumber`, when the host gives it (code navigation;
+    /// caches written before it existed decode without it).
+    var runNumber: String? = nil
+    /// What started it (push, pull request, by hand, schedule), when the
+    /// host says.
+    var trigger: CodePipelineTrigger? = nil
 
     /// The one status a pill shows.
     var status: CodePipelineStatus {

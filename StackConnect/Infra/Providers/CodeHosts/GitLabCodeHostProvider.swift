@@ -9,7 +9,7 @@ struct GitLabCodeHostProvider: CodeHostProviding {
     let host: CodeHostKind = .gitlab
     /// `{instance}/api/v4`.
     private let apiURL: URL
-    private let client: CodeHostHTTPClient
+    let client: CodeHostHTTPClient
 
     init(token: String, instanceURL: URL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport()) {
         self.apiURL = instanceURL.appendingPathComponent("api").appendingPathComponent("v4")
@@ -312,7 +312,7 @@ struct GitLabCodeHostProvider: CodeHostProviding {
 
     // MARK: - Pagination
 
-    private func allPages<Item: Decodable>(_ type: [Item].Type, from url: URL) async throws -> [Item] {
+    func allPages<Item: Decodable>(_ type: [Item].Type, from url: URL) async throws -> [Item] {
         try await Self.allPages(type, from: url, client: client)
     }
 
@@ -345,7 +345,7 @@ struct GitLabCodeHostProvider: CodeHostProviding {
 
     // MARK: - URLs
 
-    private func url(_ path: String, query: [(String, String)] = []) throws -> URL {
+    func url(_ path: String, query: [(String, String)] = []) throws -> URL {
         guard let url = CodeHostHTTPClient.url(apiURL, path: path, query: query) else { throw CodeHostError.invalidResponse }
         return url
     }
@@ -408,8 +408,21 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             startedAt: CodeHostDate.parse(pipeline.startedAt) ?? CodeHostDate.parse(pipeline.createdAt),
             finishedAt: finishedAt,
             webURL: CodeHostWebURL.parse(pipeline.webURL),
-            author: pipeline.user?.username
+            author: pipeline.user?.username,
+            runNumber: pipeline.iid.map(String.init),
+            trigger: pipeline.source.map(Self.trigger)
         )
+    }
+
+    /// A pipeline's `source` as a trigger.
+    static func trigger(_ source: String) -> CodePipelineTrigger {
+        switch source {
+        case "push":                                                      return .push
+        case "merge_request_event", "external_pull_request_event":        return .pullRequest
+        case "web":                                                       return .manual
+        case "schedule":                                                  return .schedule
+        default:                                                          return .other
+        }
     }
 
     static func map(_ job: GitLabJob, runId: String) -> CodePipelineJob {
@@ -497,9 +510,12 @@ struct GitLabPipeline: Decodable {
     var updatedAt: String? = nil
     /// Detail only.
     var user: User? = nil
+    var iid: Int? = nil
+    /// "push", "web", "schedule", "merge_request_event"…
+    var source: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, ref, sha, status, user
+        case id, name, ref, sha, status, user, iid, source
         case webURL = "web_url"
         case createdAt = "created_at"
         case startedAt = "started_at"

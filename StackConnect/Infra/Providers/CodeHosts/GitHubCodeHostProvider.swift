@@ -9,7 +9,7 @@ struct GitHubCodeHostProvider: CodeHostProviding {
 
     let host: CodeHostKind = .github
     private let baseURL: URL
-    private let client: CodeHostHTTPClient
+    let client: CodeHostHTTPClient
 
     init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport()) {
         self.baseURL = baseURL
@@ -300,7 +300,7 @@ struct GitHubCodeHostProvider: CodeHostProviding {
 
     // MARK: - URLs
 
-    private func url(_ path: String, query: [(String, String)] = []) throws -> URL {
+    func url(_ path: String, query: [(String, String)] = []) throws -> URL {
         guard let url = CodeHostHTTPClient.url(baseURL, path: path, query: query) else { throw CodeHostError.invalidResponse }
         return url
     }
@@ -363,8 +363,21 @@ struct GitHubCodeHostProvider: CodeHostProviding {
             webURL: CodeHostWebURL.parse(run.htmlURL),
             workflowId: run.workflowId.map(String.init),
             title: title.flatMap { $0.isEmpty ? nil : $0 },
-            author: run.actor?.login ?? run.triggeringActor?.login
+            author: run.actor?.login ?? run.triggeringActor?.login,
+            runNumber: run.runNumber.map(String.init),
+            trigger: run.event.map(Self.trigger)
         )
+    }
+
+    /// A run's `event` as a trigger.
+    static func trigger(_ event: String) -> CodePipelineTrigger {
+        switch event {
+        case "push":                                return .push
+        case "pull_request", "pull_request_target": return .pullRequest
+        case "workflow_dispatch":                   return .manual
+        case "schedule":                            return .schedule
+        default:                                    return .other
+        }
     }
 
     static func map(_ job: GitHubJob, runId: String) -> CodePipelineJob {
@@ -450,9 +463,11 @@ struct GitHubRepository: Decodable {
 
 struct GitHubWorkflowRuns: Decodable {
     let workflowRuns: [GitHubWorkflowRun]
+    var totalCount: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case workflowRuns = "workflow_runs"
+        case totalCount = "total_count"
     }
 }
 
@@ -475,9 +490,12 @@ struct GitHubWorkflowRun: Decodable {
     var actor: Actor? = nil
     var triggeringActor: Actor? = nil
     var headCommit: HeadCommit? = nil
+    var runNumber: Int? = nil
+    var event: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, status, conclusion, actor
+        case id, name, status, conclusion, actor, event
+        case runNumber = "run_number"
         case headBranch = "head_branch"
         case headSHA = "head_sha"
         case runStartedAt = "run_started_at"

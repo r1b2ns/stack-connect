@@ -23,6 +23,9 @@ enum FakeCodeHostCatalog {
         var comments: [CodeComment] = []
         /// Pushes, merges, tags…, newest first (Today, phase 3).
         var events: [CodeActivityEvent] = []
+        /// Branches, commits, details, runs and workflows (code navigation,
+        /// `FakeCodeBrowsingCatalog`).
+        var browsing = FakeCodeBrowsingCatalog.Browsing()
     }
 
     /// The token of every fake code host account: a placeholder, never sent.
@@ -31,7 +34,9 @@ enum FakeCodeHostCatalog {
     static let azureOrganization = "northwind"
 
     static func repositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
-        catalogRepositories(for: host, clock: clock).map { addTodayData(to: $0, clock: clock) }
+        catalogRepositories(for: host, clock: clock).map {
+            FakeCodeBrowsingCatalog.addBrowsingData(to: addTodayData(to: $0, clock: clock), clock: clock)
+        }
     }
 
     private static func catalogRepositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
@@ -352,7 +357,7 @@ enum FakeCodeHostCatalog {
         }
     }
 
-    private static func sha(_ seed: String, _ index: Int) -> String {
+    static func sha(_ seed: String, _ index: Int) -> String {
         let value = UInt64(bitPattern: Int64(FakeAppStoreConnectCatalog.hash("\(seed)#\(index)")))
         return String(format: "%016llx%016llx", value, value &* 31).prefix(40).description
     }
@@ -378,7 +383,7 @@ struct FakeCodeHostProvider: CodeHostProviding {
         FakeCodeHostCatalog.repositories(for: host, clock: clock)
     }
 
-    private func entry(_ repository: CodeRepository) throws -> FakeCodeHostCatalog.Repository {
+    func entry(_ repository: CodeRepository) throws -> FakeCodeHostCatalog.Repository {
         guard let entry = catalog.first(where: { $0.repository.id == repository.id }) else { throw CodeHostError.notFound }
         return entry
     }
@@ -425,7 +430,7 @@ struct FakeCodeHostProvider: CodeHostProviding {
 
     func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
         let entry = try entry(repository)
-        return (entry.recentRuns + [entry.latestRun].compactMap { $0 }).first { $0.id == id }
+        return (entry.recentRuns + [entry.latestRun].compactMap { $0 } + entry.browsing.runs).first { $0.id == id }
     }
 
     func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
