@@ -1,0 +1,224 @@
+import Combine
+import XCTest
+@testable import StackConnect
+
+/// `TodayViewModel`: stored data → feed, read state, sync, analytics.
+@MainActor
+final class TodayViewModelTests: XCTestCase {
+
+    private typealias F = TodayFixtures
+
+    private var storage: MockPersistentStorable!
+    private var sync: MockTodaySync!
+    private var analytics: MockAnalyticsTracker!
+    private var provider: StubTodayProvider!
+
+    override func setUp() async throws {
+        storage = MockPersistentStorable()
+        sync = MockTodaySync()
+        analytics = MockAnalyticsTracker()
+        provider = StubTodayProvider()
+    }
+
+    private func makeSUT(online: Bool = true, now: Date = F.now) -> TodayViewModel {
+        TodayViewModel(
+            storage: storage,
+            providers: [provider],
+            sync: sync,
+            connectivity: MockConnectivityProviding(online: online),
+            analytics: analytics,
+            now: { now }
+        )
+    }
+
+    private func saveAccount(_ account: AccountModel) async throws {
+        try await storage.save(account, id: account.id)
+    }
+
+    // MARK: - Loading
+
+    func testNoAccountShowsTheExplainingCard() async {
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertTrue(sut.uiState.hasLoaded)
+        XCTAssertTrue(sut.uiState.feed.showsNoAccountsCard)
+    }
+
+    func testTheProvidersCardsBuildTheFeed() async throws {
+        try await saveAccount(F.account())
+        provider.cards = [F.card("l", section: .live), F.card("n", section: .numbers)]
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.sections.map(\.section), [.live, .numbers])
+        XCTAssertEqual(provider.lastContext?.accounts.keys.sorted(), ["acc"])
+        XCTAssertEqual(provider.lastContext?.now, F.now)
+    }
+
+    func testAFailedAccountGetsItsRow() async throws {
+        try await saveAccount(F.account())
+        try await storage.save(SyncMetadata(accountId: "acc", lastSyncedAt: F.now, lastError: "401", appsSynced: 0), id: "sync.account.acc")
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.feed.failedAccounts.map(\.id), ["acc"])
+    }
+
+    func testAnAccountSyncingForTheFirstTimeShowsASkeleton() async throws {
+        try await saveAccount(F.account())
+        sync.state.isSyncing = true
+        sync.state.accountsInProgress = ["acc"]
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.feed.loadingAccounts.map(\.id), ["acc"])
+    }
+
+    func testOfflineShowsTheAgeOfTheLastSync() async throws {
+        try await saveAccount(F.account())
+        try await storage.save(SyncMetadata(accountId: "acc", lastSyncedAt: F.now.addingTimeInterval(-600), lastError: nil, appsSynced: 2), id: "sync.account.acc")
+        let sut = makeSUT(online: false)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.feed.freshness, .updated(minutesAgo: 10))
+    }
+
+    func testAFinishedSyncReloadsTheFeed() async throws {
+        try await saveAccount(F.account())
+        let sut = makeSUT()
+        await sut.load()
+        XCTAssertTrue(sut.uiState.feed.isQuiet)
+
+        provider.cards = [F.card("l", section: .live)]
+        sync.state.lastSyncedAt = F.now
+
+        let reloaded = expectation(description: "reloaded")
+        let cancellable = sut.$uiState
+            .first { $0.feed.section(.live) != nil }
+            .sink { _ in reloaded.fulfill() }
+        await fulfillment(of: [reloaded], timeout: 2)
+        cancellable.cancel()
+    }
+
+    // MARK: - Read state
+
+    func testAppearingRecordsTheOpeningAndKeepsTheBaselineForNewMarks() async throws {
+        try await saveAccount(F.account())
+        let previous = F.now.addingTimeInterval(-3600)
+        try await storage.save(TodayReadState(lastOpenedAt: previous), id: TodayReadStateStore.storageId)
+        provider.cards = [F.card("fresh", section: .live, minutesAgo: 5)]
+        let sut = makeSUT()
+
+        await sut.appeared()
+
+        XCTAssertEqual(sut.uiState.feed.section(.live)?.cards.first?.isNew, true, "New since the previous opening")
+        let stored = try await storage.fetch(TodayReadState.self, id: TodayReadStateStore.storageId)
+        XCTAssertEqual(stored?.lastOpenedAt, F.now, "The opening is saved")
+    }
+
+    func testOpeningACardMarksItSeenAndTracksIt() async throws {
+        try await saveAccount(F.account())
+        try await storage.save(TodayReadState(lastOpenedAt: F.now.addingTimeInterval(-3600)), id: TodayReadStateStore.storageId)
+        provider.cards = [F.card("fresh", section: .attention, minutesAgo: 5, provider: .googlePlay)]
+        let sut = makeSUT()
+        await sut.appeared()
+        let item = try XCTUnwrap(sut.uiState.feed.section(.attention)?.cards.first)
+
+        let destination = sut.open(item)
+
+        XCTAssertEqual(destination, .none)
+        XCTAssertEqual(sut.uiState.feed.section(.attention)?.cards.first?.isNew, false)
+        let event = try XCTUnwrap(analytics.actions(of: .todayCardOpened).first)
+        XCTAssertEqual(event.parameters["screen_name"], .string("today"))
+        XCTAssertEqual(event.parameters["kind"], .string("metric_downloads"))
+        XCTAssertEqual(event.parameters["section"], .string("attention"))
+        XCTAssertEqual(event.parameters["provider"], .string("googlePlay"))
+
+        let saved = expectation(description: "seen id saved")
+        Task {
+            for _ in 0..<50 {
+                if let stored = try? await storage.fetch(TodayReadState.self, id: TodayReadStateStore.storageId), stored.hasSeen("fresh") {
+                    saved.fulfill()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }
+        await fulfillment(of: [saved], timeout: 2)
+    }
+
+    // MARK: - See all
+
+    func testSeeAllShowsEveryActivityCardAndTracksIt() async throws {
+        try await saveAccount(F.account())
+        provider.cards = (0..<7).map { F.card("a\($0)", section: .activity) }
+        let sut = makeSUT()
+        await sut.load()
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4)
+
+        sut.seeAll(.activity)
+
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 7)
+        XCTAssertEqual(analytics.actions(of: .todaySectionSeeAll).first?.parameters["section"], .string("activity"))
+
+        await sut.load()
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 7, "Stays expanded across reloads")
+    }
+
+    // MARK: - Sync
+
+    func testPullToRefreshRunsAManualSyncAndTracksIt() async throws {
+        try await saveAccount(F.account())
+        let sut = makeSUT()
+
+        await sut.refresh()
+
+        XCTAssertEqual(sync.triggers, [.manual])
+        XCTAssertEqual(sync.screens, [.today])
+        XCTAssertEqual(analytics.actions(of: .refresh).first?.parameters["screen_name"], .string("today"))
+        XCTAssertFalse(sut.uiState.isRefreshing)
+    }
+
+    func testTryAgainRunsAManualSync() {
+        let sut = makeSUT()
+
+        sut.retry()
+
+        XCTAssertEqual(sync.triggers, [.manual])
+    }
+}
+
+// MARK: - Test doubles
+
+@MainActor
+final class MockTodaySync: TodaySyncControlling {
+    @Published var state = SyncState()
+    private(set) var triggers: [SyncTrigger?] = []
+    private(set) var screens: [AnalyticsScreen?] = []
+
+    var syncState: SyncState { state }
+    var syncStatePublisher: AnyPublisher<SyncState, Never> { $state.eraseToAnyPublisher() }
+
+    func syncAll(mode: SyncMode, trigger: SyncTrigger?, screen: AnalyticsScreen?) -> Task<Void, Never> {
+        triggers.append(trigger)
+        screens.append(screen)
+        return Task {}
+    }
+}
+
+@MainActor
+final class StubTodayProvider: TodayCardProviding {
+    var cards: [TodayCard] = []
+    private(set) var lastContext: TodayContext?
+
+    func cards(context: TodayContext) async -> [TodayCard] {
+        lastContext = context
+        return cards
+    }
+}

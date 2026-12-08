@@ -1,6 +1,9 @@
 import SwiftUI
 
 enum HomeRoute: Hashable {
+    /// The Apps Home (accounts and customizable widgets) pushed from Today
+    /// (flag `today`): "All apps and accounts".
+    case allAppsAndAccounts
     case settingsAccounts
     /// Settings › Accounts › an account (status, info, export, delete).
     case accountDetail(AccountModel)
@@ -162,6 +165,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func dismissAddAccount() {
         addAccountEntry = nil
+    }
+
+    func navigateToAllAppsAndAccounts() {
+        push(HomeRoute.allAppsAndAccounts)
     }
 
     func navigateToSettingsAccounts() {

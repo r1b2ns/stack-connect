@@ -42,6 +42,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Home
     case customizeWidgets = "customize_widgets"
+    /// Today (flag `today`): the "All apps and accounts" row or toolbar
+    /// button, opening the Apps Home.
+    case allAppsAndAccounts = "all_apps_and_accounts"
     case dismissAgreementsBanner = "dismiss_agreements_banner"
     case shareAgreementsRequest = "share_agreements_request"
     case reviewAgreements = "review_agreements"

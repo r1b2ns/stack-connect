@@ -41,6 +41,13 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// A project dashboard widget switched between compact and expanded.
     case resizeWidget = "resize_widget"
 
+    // MARK: Today (flag `today`)
+    /// A Today card was opened, with `kind` (the card kind, a fixed value),
+    /// `section` and `provider` (the account type). Never names or ids.
+    case todayCardOpened = "today_card_opened"
+    /// "See all" of a Today section, with `section`.
+    case todaySectionSeeAll = "today_section_see_all"
+
     // MARK: Split view (iPad / Mac)
     /// A split view sidebar destination was opened, with `destination`
     /// (`AnalyticsSidebarDestination`) and `source` (`AnalyticsNavigationOrigin`:

@@ -30,11 +30,18 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     // MARK: - Rows
 
+    /// "Dashboard", or "Today" while flag `today` is ON (its detail is Today).
     private func buildDashboardRow() -> some View {
-        Label(
-            String(localized: "Dashboard", comment: "Split view sidebar item and title of the iPad Home."),
-            systemImage: "square.grid.2x2"
-        )
+        Group {
+            if viewModel.uiState.showsToday {
+                Label(TodayCopy.title, systemImage: "sun.max")
+            } else {
+                Label(
+                    String(localized: "Dashboard", comment: "Split view sidebar item and title of the iPad Home."),
+                    systemImage: "square.grid.2x2"
+                )
+            }
+        }
         .tag(RootSidebarItem.dashboard)
     }
 

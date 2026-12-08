@@ -108,6 +108,10 @@ enum AnalyticsParameterKey {
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
+    /// The Today section of a card (`TodaySection.analyticsValue`).
+    static let section = "section"
+    /// The account type behind a Today card (`ProviderType` raw value).
+    static let provider = "provider"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.

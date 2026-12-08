@@ -1,0 +1,221 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct TodayViewFactory {
+
+    /// The first tab's root while flag `today` is ON: Today in its own
+    /// `NavigationStack`, driven by the tab's `HomeCoordinator`.
+    static func build<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM, coordinator: HomeCoordinator) -> some View {
+        TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: true)
+            .environmentObject(coordinator)
+    }
+
+    /// The split view's Dashboard while flag `today` is ON: Today as the
+    /// root of the detail column's stack (which brings the coordinator).
+    static func buildDetailRoot<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM) -> some View {
+        TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: false)
+    }
+}
+
+// MARK: - Entry
+
+/// Owns the Today view model. The Home view model (banners, sync, the
+/// account wizard and "All apps and accounts") is the app's, shared.
+private struct TodayEntry<HomeVM: HomeViewModelProtocol>: View {
+
+    @StateObject private var viewModel = TodayViewModel()
+    let homeViewModel: HomeVM
+    let embedsNavigationStack: Bool
+
+    var body: some View {
+        TodayView(viewModel: viewModel, homeViewModel: homeViewModel, embedsNavigationStack: embedsNavigationStack)
+    }
+}
+
+// MARK: - View
+
+/// Today (plan `today.md` §8, prototype board 1): banners, the date and a
+/// summary, then Live, Needs attention, Numbers, Activity and New reviews,
+/// built from stored data, and "All apps and accounts" at the end.
+struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    @ObservedObject var homeViewModel: HomeVM
+    let embedsNavigationStack: Bool
+    @EnvironmentObject private var coordinator: HomeCoordinator
+
+    private let metricColumns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        if embedsNavigationStack {
+            NavigationStack(path: $coordinator.path) {
+                buildScreen()
+                    .homeNavigationDestinations()
+            }
+            .environment(\.homeViewModel, homeViewModel)
+        } else {
+            buildScreen()
+        }
+    }
+
+    // MARK: - Screen
+
+    private func buildScreen() -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                buildHeader()
+                buildBanners()
+                buildContent()
+                if viewModel.uiState.hasLoaded {
+                    TodayAllAppsRow { coordinator.navigateToAllAppsAndAccounts() }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(TodayCopy.title)
+        .trackScreen(.today)
+        .toolbar { buildToolbar() }
+        .refreshable { await viewModel.refresh() }
+        .task {
+            homeViewModel.triggerSync()
+            await viewModel.appeared()
+            // Banners, alerts and the Firebase numbers (throttled), then the
+            // feed again with whatever that refreshed.
+            await homeViewModel.loadDashboard()
+            await viewModel.load()
+        }
+        .homePresentations(viewModel: homeViewModel)
+        .homeAddAccountPresentation(coordinator: coordinator)
+    }
+
+    // MARK: - Header
+
+    private func buildHeader() -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(viewModel.uiState.date.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("today.date")
+            if viewModel.uiState.hasLoaded, !viewModel.uiState.feed.showsNoAccountsCard {
+                Text(TodayCopy.summary(viewModel.uiState.feed.summary))
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("today.summary")
+            }
+            if let freshness = viewModel.uiState.feed.freshness {
+                Label(TodayCopy.freshness(freshness), systemImage: "wifi.slash")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("today.freshness")
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    private func buildBanners() -> some View {
+        HomeReconnectingTip(appleIds: homeViewModel.uiState.reconnectingAppleIds)
+        HomeSyncBanner(syncState: homeViewModel.uiState.syncState)
+        HomeSignInAgainBanner(viewModel: homeViewModel)
+        HomeAgreementsBanners(viewModel: homeViewModel)
+        HomeTipCard(viewModel: homeViewModel) {
+            coordinator.navigateToTipJar()
+        }
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private func buildContent() -> some View {
+        let feed = viewModel.uiState.feed
+        if feed.showsNoAccountsCard {
+            TodayNoAccountsCard { coordinator.presentAddAccount() }
+        } else if viewModel.uiState.hasLoaded {
+            ForEach(feed.failedAccounts) { account in
+                TodayFailedAccountRow(account: account) { viewModel.retry() }
+            }
+            ForEach(feed.loadingAccounts) { account in
+                TodaySkeletonCard(account: account)
+            }
+            ForEach(feed.sections) { section in
+                buildSection(section)
+            }
+            if feed.isQuiet {
+                TodayQuietCard()
+            }
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+        }
+    }
+
+    private func buildSection(_ section: TodayFeedSection) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TodaySectionHeader(
+                section: section.section,
+                onSeeAll: section.canSeeAll ? { viewModel.seeAll(section.section) } : nil
+            )
+            switch section.section {
+            case .numbers:
+                buildMetrics(section.cards)
+            case .reviews:
+                buildReviewCarousel(section.cards)
+            case .live, .attention, .activity:
+                ForEach(section.cards) { item in
+                    TodayEventCardView(item: item) { open(item) }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(section.section.identifier)
+    }
+
+    private func buildMetrics(_ cards: [TodayFeedCard]) -> some View {
+        LazyVGrid(columns: metricColumns, spacing: 12) {
+            ForEach(cards) { item in
+                if case .metric(let metric) = item.card.content {
+                    TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
+                }
+            }
+        }
+    }
+
+    private func buildReviewCarousel(_ cards: [TodayFeedCard]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(cards) { item in
+                    if case .review(let review) = item.card.content {
+                        TodayReviewCardView(item: item, review: review) { open(item) }
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        .scrollClipDisabled()
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            StackTrackedButton(.allAppsAndAccounts, on: .today) {
+                coordinator.navigateToAllAppsAndAccounts()
+            } label: {
+                Label(TodayCopy.allAppsAndAccounts, systemImage: "square.grid.2x2")
+            }
+            .accessibilityIdentifier("today.toolbar.allApps")
+        }
+    }
+
+    // MARK: - Actions
+
+    private func open(_ item: TodayFeedCard) {
+        coordinator.open(viewModel.open(item))
+    }
+}

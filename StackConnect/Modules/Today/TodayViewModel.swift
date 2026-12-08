@@ -1,0 +1,203 @@
+import Combine
+import Foundation
+import StackProtocols
+
+// MARK: - Sync seam
+
+/// What Today needs from the sync: its state (to refresh when a run ends
+/// and to show first loads) and a manual run (pull to refresh, Try again).
+@MainActor
+protocol TodaySyncControlling: AnyObject {
+    var syncState: SyncState { get }
+    var syncStatePublisher: AnyPublisher<SyncState, Never> { get }
+    @discardableResult
+    func syncAll(mode: SyncMode, trigger: SyncTrigger?, screen: AnalyticsScreen?) -> Task<Void, Never>
+}
+
+extension SyncService: TodaySyncControlling {
+    var syncState: SyncState { state }
+    var syncStatePublisher: AnyPublisher<SyncState, Never> { $state.eraseToAnyPublisher() }
+}
+
+// MARK: - Protocol
+
+@MainActor
+protocol TodayViewModelProtocol: ObservableObject {
+    var uiState: TodayUiState { get }
+    /// Today appeared: remembers when it was last opened (for "new"), then
+    /// loads the stored data.
+    func appeared() async
+    /// Rebuilds the feed from stored data (no network).
+    func load() async
+    /// Pull to refresh: a manual sync of every account, then a reload.
+    func refresh() async
+    /// "Try again" of a failed account: a manual sync (all accounts).
+    func retry()
+    /// A card was opened: tracked and marked seen. Returns where it leads;
+    /// navigating is the View's job.
+    @discardableResult
+    func open(_ card: TodayFeedCard) -> TodayDestination
+    /// "See all" of a section: shows every card of it.
+    func seeAll(_ section: TodaySection)
+}
+
+// MARK: - UiState
+
+struct TodayUiState {
+    var feed: TodayFeed = .empty
+    /// The stored data was read at least once (first paint).
+    var hasLoaded = false
+    var isRefreshing = false
+    /// The day the kicker shows.
+    var date = Date()
+}
+
+// MARK: - Implementation
+
+@MainActor
+final class TodayViewModel: TodayViewModelProtocol {
+
+    @Published private(set) var uiState = TodayUiState()
+
+    private let storage: PersistentStorable
+    private let readStateStore: TodayReadStateStoring
+    private let providers: [any TodayCardProviding]
+    private let sync: TodaySyncControlling
+    private let connectivity: ConnectivityProviding
+    private let analytics: AnalyticsTracking
+    private let now: () -> Date
+    private var cancellables = Set<AnyCancellable>()
+
+    /// The read state with `lastOpenedAt` as it was when Today appeared, so
+    /// "new" marks stay while the user looks (the stored one moves to now).
+    private var readState = TodayReadState.empty
+    /// The last input, to rebuild the feed without reading storage again
+    /// (a card opened, "See all").
+    private var lastInput: TodayFeedBuilder.Input?
+
+    init(
+        storage: PersistentStorable? = nil,
+        readStateStore: TodayReadStateStoring? = nil,
+        providers: [any TodayCardProviding]? = nil,
+        sync: TodaySyncControlling? = nil,
+        connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        now: @escaping () -> Date = Date.init
+    ) {
+        let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.storage = storage
+        self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
+        self.providers = providers ?? TodayProviders.live(storage: storage)
+        self.sync = sync ?? SyncService.shared
+        self.connectivity = connectivity
+        self.analytics = analytics
+        self.now = now
+        uiState.date = now()
+
+        // A run starting (first loads), an account finishing and the run's
+        // end all change what Today shows.
+        self.sync.syncStatePublisher
+            .map { SyncProgress(isSyncing: $0.isSyncing, inProgress: $0.accountsInProgress, lastSyncedAt: $0.lastSyncedAt) }
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.load() }
+            }
+            .store(in: &cancellables)
+    }
+
+    private struct SyncProgress: Equatable {
+        let isSyncing: Bool
+        let inProgress: Set<String>
+        let lastSyncedAt: Date?
+    }
+
+    // MARK: Loading
+
+    func appeared() async {
+        let stored = await readStateStore.load()
+        readState = stored
+        var opened = stored
+        opened.lastOpenedAt = now()
+        await readStateStore.save(opened)
+        await load()
+    }
+
+    func load() async {
+        let date = now()
+        let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
+        var metadata: [String: SyncMetadata] = [:]
+        for id in accounts.keys {
+            if let stored = try? await storage.fetch(SyncMetadata.self, id: "sync.account.\(id)") {
+                metadata[id] = stored
+            }
+        }
+        let cards = await TodayProviders.cards(from: providers, context: TodayContext(now: date, accounts: accounts))
+        let state = sync.syncState
+        let input = TodayFeedBuilder.Input(
+            cards: cards,
+            readState: readState,
+            accounts: TodayAccountStateResolver.states(
+                accounts: Array(accounts.values), metadata: metadata, inProgress: state.accountsInProgress
+            ),
+            hasLoadedAccounts: true,
+            isOffline: !connectivity.isCurrentlyOnline(),
+            lastUpdatedAt: metadata.values.map(\.lastSyncedAt).max(),
+            expandedSections: lastInput?.expandedSections ?? [],
+            now: date
+        )
+        lastInput = input
+        uiState.date = date
+        uiState.feed = TodayFeedBuilder.build(input)
+        uiState.hasLoaded = true
+    }
+
+    func refresh() async {
+        uiState.isRefreshing = true
+        await sync.syncAll(mode: .full, trigger: .manual, screen: .today).value
+        await load()
+        uiState.isRefreshing = false
+        let failed = sync.syncState.lastError != nil || !uiState.feed.failedAccounts.isEmpty
+        analytics.track(.action(.refresh, on: .today, result: failed ? .failure : .success))
+    }
+
+    func retry() {
+        sync.syncAll(mode: .full, trigger: .manual, screen: .today)
+    }
+
+    // MARK: Interaction
+
+    @discardableResult
+    func open(_ card: TodayFeedCard) -> TodayDestination {
+        analytics.track(.action(.todayCardOpened, on: .today, parameters: [
+            AnalyticsParameterKey.kind: .string(card.card.content.analyticsKind),
+            AnalyticsParameterKey.section: .string(card.card.section.analyticsValue),
+            AnalyticsParameterKey.provider: .string(card.card.source.provider.rawValue)
+        ]))
+        readState.markSeen(card.id)
+        let seenId = card.id
+        let store = readStateStore
+        Task {
+            var stored = await store.load()
+            stored.markSeen(seenId)
+            await store.save(stored)
+        }
+        rebuild { $0.readState = readState }
+        return card.card.destination
+    }
+
+    func seeAll(_ section: TodaySection) {
+        analytics.track(.action(.todaySectionSeeAll, on: .today, parameters: [
+            AnalyticsParameterKey.section: .string(section.analyticsValue)
+        ]))
+        rebuild { $0.expandedSections.insert(section) }
+    }
+
+    private func rebuild(_ change: (inout TodayFeedBuilder.Input) -> Void) {
+        guard var input = lastInput else { return }
+        change(&input)
+        lastInput = input
+        uiState.feed = TodayFeedBuilder.build(input)
+    }
+}

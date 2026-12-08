@@ -14,7 +14,7 @@ struct RootTabViewFactory {
 
 // MARK: - View
 
-/// Apps (the Home stack), Projects (flag `projects`), Authenticator
+/// Apps (the Home stack; Today with flag `today`), Projects (flag `projects`), Authenticator
 /// (flag `authenticator`) and Settings, in `RootTab.allCases` order.
 /// Each tab has its own `NavigationStack` driven by its own `HomeCoordinator`.
 struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
@@ -24,7 +24,7 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
     var body: some View {
         TabView(selection: buildSelection()) {
-            HomeViewFactory.build(viewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
+            buildFirstTabRoot()
                 .tabItem { buildLabel(for: .accounts) }
                 .tag(RootTab.accounts)
 
@@ -43,6 +43,17 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
             SettingsViewFactory.buildTabRoot(coordinator: coordinator.settingsCoordinator)
                 .tabItem { buildLabel(for: .settings) }
                 .tag(RootTab.settings)
+        }
+    }
+
+    /// Today with flag `today` ON (the Apps Home is pushed from it), the
+    /// Apps Home otherwise.
+    @ViewBuilder
+    private func buildFirstTabRoot() -> some View {
+        if coordinator.showsToday {
+            TodayViewFactory.build(homeViewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
+        } else {
+            HomeViewFactory.build(viewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
         }
     }
 

@@ -140,13 +140,19 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         RootDetailStack(coordinator: coordinator.detailCoordinator) {
             buildDetailRoot()
         }
+        // "All apps and accounts", pushed from Today, shares the Home's view model.
+        .environment(\.homeViewModel, homeViewModel)
     }
 
     @ViewBuilder
     private func buildDetailRoot() -> some View {
         if coordinator.selection == .dashboard {
-            RootDashboardView(viewModel: homeViewModel, sidebarViewModel: sidebarViewModel) { queue in
-                coordinator.select(.releaseQueue(queue), origin: .dashboardTile)
+            if sidebarViewModel.uiState.showsToday {
+                TodayViewFactory.buildDetailRoot(homeViewModel: homeViewModel)
+            } else {
+                RootDashboardView(viewModel: homeViewModel, sidebarViewModel: sidebarViewModel) { queue in
+                    coordinator.select(.releaseQueue(queue), origin: .dashboardTile)
+                }
             }
         } else if let projectId = coordinator.selection.projectId {
             ProjectHomeViewFactory.build(projectId: projectId)

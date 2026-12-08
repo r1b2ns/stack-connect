@@ -12,6 +12,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Home
     case home = "home"
     case customizeWidgets = "customize_widgets"
+    /// The Today feed (flag `today`), root of the first tab and the split
+    /// view's Dashboard.
+    case today = "today"
 
     // MARK: Split view (iPad / Mac)
     /// Middle column of the In Review release queue (`RootReleaseQueue.inReview`).

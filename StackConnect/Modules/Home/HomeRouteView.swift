@@ -11,6 +11,8 @@ struct HomeRouteView: View {
 
     var body: some View {
         switch route {
+        case .allAppsAndAccounts:
+            AllAppsAndAccountsViewFactory.build()
         case .settingsAccounts:
             SettingsAccountsViewFactory.build()
         case .accountDetail(let account):

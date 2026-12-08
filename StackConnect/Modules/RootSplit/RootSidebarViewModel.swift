@@ -51,6 +51,8 @@ struct RootSidebarUiState {
     var showsAuthenticator = false
     /// The Projects section (flag `projects`).
     var showsProjects = false
+    /// The Dashboard item is Today (flag `today`, read once).
+    var showsToday = false
     /// The user's projects, in the projects list's order (empty with the
     /// flag OFF).
     var projects: [RootSidebarProject] = []
@@ -111,6 +113,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
         self.queueCounter = queueCounter ?? Self.entryCount
         uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
         uiState.showsProjects = featureFlags.isEnabled(.projects)
+        uiState.showsToday = featureFlags.isEnabled(.today)
 
         (reloadTrigger ?? Self.syncFinished)
             .receive(on: DispatchQueue.main)
