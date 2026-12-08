@@ -18,13 +18,14 @@ enum TodayProviders {
         ]
     }
 
-    /// Every provider's cards, in provider order.
+    /// Every provider's cards, in provider order, with the low reviews that
+    /// may come from a crash spike marked (`TodayCrashSpikeReviewLinker`).
     @MainActor
     static func cards(from providers: [any TodayCardProviding], context: TodayContext) async -> [TodayCard] {
         var cards: [TodayCard] = []
         for provider in providers {
             cards += await provider.cards(context: context)
         }
-        return cards
+        return TodayCrashSpikeReviewLinker.link(cards)
     }
 }

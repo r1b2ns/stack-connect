@@ -109,7 +109,10 @@ enum HomeRoute: Hashable {
     /// `appId` (the package name for Google Play) lets the detail keep the
     /// store's offline reviews cache in step after a reply; `nil` from screens
     /// that aren't an app's review list.
-    case reviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil)
+    /// `crashSpikeVersion`: Today linked the review to that version's crash
+    /// spike (a banner says so).
+    case reviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil,
+                      crashSpikeVersion: String? = nil)
     case allReviews
     case testFlight(appId: String, account: AccountModel)
     case betaGroupDetail(group: BetaGroupModel, appId: String, account: AccountModel)
@@ -412,10 +415,11 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     /// Opens a dashboard review in Review Detail (Play reviews carry their
     /// package so the detail keeps the Play reviews cache in step).
     @MainActor
-    func open(_ item: DashboardReview, storage: PersistentStorable? = SwiftDataStorable.shared) {
+    func open(_ item: DashboardReview, crashSpikeVersion: String? = nil, storage: PersistentStorable? = SwiftDataStorable.shared) {
         let appId = item.provider == .googlePlay ? item.appId : nil
         if let account = item.account {
-            navigateToReviewDetail(review: item.review, appName: item.appName, account: account, appId: appId)
+            navigateToReviewDetail(review: item.review, appName: item.appName, account: account, appId: appId,
+                                   crashSpikeVersion: crashSpikeVersion)
             return
         }
         Task { @MainActor in
@@ -424,7 +428,8 @@ final class HomeCoordinator: MainCoordinatorProtocol {
                 return
             }
             resolved.fillMissingRules()
-            navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId)
+            navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId,
+                                   crashSpikeVersion: crashSpikeVersion)
         }
     }
 
@@ -529,8 +534,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.ratingsReviews(appId: appId, bundleId: bundleId, appName: appName, account: account))
     }
 
-    func navigateToReviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil) {
-        push(HomeRoute.reviewDetail(review: review, appName: appName, account: account, appId: appId))
+    func navigateToReviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil,
+                                crashSpikeVersion: String? = nil) {
+        push(HomeRoute.reviewDetail(review: review, appName: appName, account: account, appId: appId,
+                                    crashSpikeVersion: crashSpikeVersion))
     }
 
     func navigateToAllReviews() {

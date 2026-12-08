@@ -171,8 +171,9 @@ struct HomeRouteView: View {
             AppAccessibilityViewFactory.build(appId: appId, account: account)
         case .ratingsReviews(let appId, let bundleId, let appName, let account):
             RatingsReviewsViewFactory.build(appId: appId, bundleId: bundleId, appName: appName, account: account)
-        case .reviewDetail(let review, let appName, let account, let appId):
-            ReviewDetailViewFactory.build(review: review, appName: appName, account: account, appId: appId)
+        case .reviewDetail(let review, let appName, let account, let appId, let crashSpikeVersion):
+            ReviewDetailViewFactory.build(review: review, appName: appName, account: account, appId: appId,
+                                          crashSpikeVersion: crashSpikeVersion)
         case .allReviews:
             AllReviewsViewFactory.build()
         case .testFlight(let appId, let account):

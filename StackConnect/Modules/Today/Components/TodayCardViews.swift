@@ -105,6 +105,9 @@ struct TodayEventCardView: View {
                     HomeDashboardProgressView(progress: progress)
                         .padding(.top, 2)
                 }
+                if let hint = presentation.hint {
+                    TodayHintLabel(text: hint)
+                }
                 buildFooter(presentation)
             }
         }
@@ -130,6 +133,22 @@ struct TodayEventCardView: View {
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)
+    }
+}
+
+// MARK: - Hint
+
+/// A card's line about another card's cause (a review that may come from a
+/// crash spike).
+struct TodayHintLabel: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "flame.fill")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.red)
+            .lineLimit(2)
+            .accessibilityIdentifier("today.card.hint")
     }
 }
 
@@ -232,8 +251,11 @@ struct TodayReviewCardView: View {
                     Text(body)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                        .lineLimit(item.card.hint == nil ? 3 : 1)
                         .multilineTextAlignment(.leading)
+                }
+                if let hint = item.card.hint {
+                    TodayHintLabel(text: TodayCardPresentation.hintText(hint))
                 }
                 Spacer(minLength: 0)
                 if let date = review.review.createdDate {

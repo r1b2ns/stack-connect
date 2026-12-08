@@ -5558,6 +5558,95 @@
         }
       }
     },
+    "today.review.relatedCrashSpike" : {
+      "comment" : "Today: under a low customer review written while that app version crashes clearly more than the one before. The argument is the app version, e.g. 2.5.9.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hängt evtl. mit der Absturzspitze in %@ zusammen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May be related to the %@ crash spike"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede estar relacionada con el pico de fallos de la %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede estar relacionada con el pico de fallas de la %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peut être lié au pic de plantages de la %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potrebbe essere legata al picco di crash della %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のクラッシュ急増が原因の可能性"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 비정상 종료 급증과 관련 있을 수 있음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mogelijk gerelateerd aan de crashpiek in %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode estar relacionada ao pico de falhas da %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode estar relacionada com o pico de falhas da %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возможно, связано со всплеском сбоев в %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan hänga ihop med kraschtoppen i %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能與 %@ 的當機激增有關"
+          }
+        }
+      }
+    },
     "today.runDetail.branch" : {
       "comment" : "Run detail: the branch the CI run ran on.",
       "localizations" : {

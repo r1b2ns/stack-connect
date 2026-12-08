@@ -89,11 +89,20 @@ struct TodayCard: Identifiable, Hashable {
     /// The same event seen through two paths shows once (§9 rule 6).
     let dedupeKey: String?
     let content: TodayCardContent
-    let destination: TodayDestination
+    var destination: TodayDestination
     /// The dedupe keys of cards this one stands in for, whatever their
     /// section: a delivery replaces the plain pipeline card of its run and
     /// the TestFlight build card of its target (§9 rule 6).
     var supersedes: Set<String> = []
+    /// A line the card adds about another card's cause: a low review that
+    /// may come from a crash spike (`TodayCrashSpikeReviewLinker`).
+    var hint: TodayCardHint? = nil
+}
+
+/// What a card says about another card's cause.
+enum TodayCardHint: Hashable {
+    /// The review may be about the crash spike of `appVersion`.
+    case relatedCrashSpike(appVersion: String)
 }
 
 // MARK: - Content
@@ -281,8 +290,29 @@ struct TodayCrashSpike: Hashable {
     let spike: CrashSpike
     /// The first day of the window the spike was measured over.
     let windowStart: Date
+    /// The store apps whose low reviews may be about it (review `appId`:
+    /// App Store app ids, Google Play package names), for its platform.
+    var linkedAppIds: Set<String> = []
 
     var platform: DashboardPlatform? { DashboardPlatform(raw: spike.platform) }
+}
+
+/// The store apps one Firebase project reaches, per store: through the
+/// projects linking it and by bundle ID / package name.
+struct TodayStoreAppLinks: Hashable {
+    /// App Store app ids.
+    var appStore: Set<String> = []
+    /// Google Play package names.
+    var googlePlay: Set<String> = []
+
+    /// The apps of a GA4 platform ("iOS", "Android"): none for the web.
+    func appIds(forPlatform platform: String) -> Set<String> {
+        switch DashboardPlatform(raw: platform) {
+        case .android: return googlePlay
+        case nil:      return []
+        default:       return appStore
+        }
+    }
 }
 
 /// A Remote Config publish of one Firebase project.
@@ -335,8 +365,9 @@ struct TodayMetric: Hashable {
 enum TodayDestination: Hashable {
     /// The app's detail in its own store (App Store or Google Play).
     case app(DashboardTarget, accountId: String, account: AccountModel?)
-    /// Review Detail (reply flow, templates).
-    case review(DashboardReview)
+    /// Review Detail (reply flow, templates), with the crash spike the
+    /// review may be about.
+    case review(DashboardReview, crashSpikeVersion: String? = nil)
     /// The app's TestFlight screen.
     case testFlight(appId: String, accountId: String)
     /// A Firebase project's Analytics dashboard.

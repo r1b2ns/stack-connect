@@ -27,12 +27,16 @@ struct TodayCardPresentation {
     private(set) var footerLabel: String
     /// What the footer adds after the time ("3 new comments", "4 pushes").
     private(set) var footerNote: String?
+    /// A line about another card's cause ("May be related to the 2.5.9
+    /// crash spike").
+    let hint: String?
 
     init(card: TodayCard) {
         providerName = card.source.provider.displayName
         date = card.date == .distantPast ? nil : card.date
         footerLabel = providerName
         footerNote = nil
+        hint = card.hint.map(Self.hintText)
         switch card.content {
         case .release(_, let entry):
             leading = .appIcon(entry.iconURL)
@@ -210,6 +214,15 @@ struct TodayCardPresentation {
     static func dependentsLine(_ count: Int) -> String {
         String(localized: "today.certificate.dependents", defaultValue: "\(count) profiles depend on it",
                comment: "Today Needs attention card: how many provisioning profiles are signed with the expiring certificate. The argument is a number (1 or more).")
+    }
+
+    // MARK: Hints
+
+    static func hintText(_ hint: TodayCardHint) -> String {
+        switch hint {
+        case .relatedCrashSpike(let appVersion):
+            return TodayCopy.relatedCrashSpike(appVersion: appVersion)
+        }
     }
 
     // MARK: Crash spikes

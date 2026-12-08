@@ -36,6 +36,9 @@ struct FirebaseTodayProvider: TodayCardProviding {
     let storage: PersistentStorable
     /// The Firebase Analytics widgets' snapshot (a file in the App Group).
     var snapshot: @MainActor () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
+    /// The projects linking Firebase projects to store apps (`nil`: the
+    /// storage's `ProjectStore`).
+    var projects: (any ProjectStoring)?
 
     func cards(context: TodayContext) async -> [TodayCard] {
         guard context.accounts.values.contains(where: { $0.providerType == .firebase }),
@@ -44,9 +47,15 @@ struct FirebaseTodayProvider: TodayCardProviding {
         // The busiest project first: its numbers win the grid's slots.
         let ranked = projects.sorted { ($0.metrics?.dau ?? -1, $1.displayName) > ($1.metrics?.dau ?? -1, $0.displayName) }
         var cards: [TodayCard] = []
+        var links: [String: TodayStoreAppLinks]?
         for (rank, project) in ranked.enumerated() {
             cards += Self.metricCards(project: project, rank: rank, now: context.now)
-            cards += Self.crashSpikeCards(project: project, now: context.now)
+            var spikes = Self.crashSpikeCards(project: project, now: context.now)
+            if !spikes.isEmpty {
+                if links == nil { links = await storeAppLinks() }
+                spikes = Self.linking(spikes, to: links?[project.id] ?? TodayStoreAppLinks())
+            }
+            cards += spikes
         }
         let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
         for project in projects {
@@ -101,6 +110,83 @@ struct FirebaseTodayProvider: TodayCardProviding {
                 destination: .analytics(target)
             )
         }
+    }
+
+    /// `cards` (crash spikes) with the store apps their reviews come from.
+    static func linking(_ cards: [TodayCard], to links: TodayStoreAppLinks) -> [TodayCard] {
+        cards.map { card in
+            guard case .crashSpike(var item) = card.content else { return card }
+            item.linkedAppIds = links.appIds(forPlatform: item.spike.platform)
+            return TodayCard(id: card.id, section: card.section, priority: card.priority, date: card.date, source: card.source,
+                             dedupeKey: card.dedupeKey, content: .crashSpike(item), destination: card.destination)
+        }
+    }
+
+    /// The store apps of every Firebase project, by
+    /// `FirebaseAnalyticsWidgetProject.id`.
+    private func storeAppLinks() async -> [String: TodayStoreAppLinks] {
+        let store = projects ?? ProjectStore.store(for: storage)
+        let linked = (try? await store.projects()) ?? []
+        let apps = (try? await storage.fetchAll(AppModel.self)) ?? []
+        var growth: [GrowthProject] = []
+        let repository = GrowthRepository(storage: storage)
+        // The Firebase apps (bundle IDs, package names) of the accounts
+        // with numbers.
+        for accountId in Set(snapshot()?.projects.map(\.accountId) ?? []) {
+            growth += (try? await repository.projects(accountId: accountId)) ?? []
+        }
+        return Self.storeAppLinks(projects: linked, growthProjects: growth, appStoreApps: apps)
+    }
+
+    /// Which store apps each Firebase project reaches (by
+    /// `FirebaseAnalyticsWidgetProject.id`). Pure, internal for tests.
+    ///
+    /// - A project (Projects) linking the Firebase project, or one of its
+    ///   apps, reaches every App Store and Google Play app it links.
+    /// - A Firebase app reaches the App Store apps with its bundle ID (iOS)
+    ///   and the Google Play app with its package name (Android).
+    static func storeAppLinks(projects: [ProjectModel], growthProjects: [GrowthProject], appStoreApps: [AppModel]) -> [String: TodayStoreAppLinks] {
+        var result: [String: TodayStoreAppLinks] = [:]
+        for project in projects {
+            let items = project.links.map(\.item)
+            let firebase = Set(items.compactMap { item -> String? in
+                switch item {
+                case .firebaseProject(let accountId, let projectId), .firebaseApp(let accountId, let projectId, _):
+                    return FirebaseAnalyticsWidgetProject.id(accountId: accountId, projectId: projectId)
+                default:
+                    return nil
+                }
+            })
+            guard !firebase.isEmpty else { continue }
+            var links = TodayStoreAppLinks()
+            for item in items {
+                switch item {
+                case .appStoreApp(_, let appId):            links.appStore.insert(appId)
+                case .googlePlayApp(_, let packageName):    links.googlePlay.insert(packageName)
+                default:                                    break
+                }
+            }
+            for id in firebase {
+                result[id, default: TodayStoreAppLinks()].appStore.formUnion(links.appStore)
+                result[id, default: TodayStoreAppLinks()].googlePlay.formUnion(links.googlePlay)
+            }
+        }
+        let appIdsByBundle = Dictionary(grouping: appStoreApps, by: { $0.bundleId.lowercased() }).mapValues { Set($0.map(\.id)) }
+        for project in growthProjects where project.origin.provider == .firebase {
+            let id = FirebaseAnalyticsWidgetProject.id(accountId: project.origin.accountId, projectId: project.origin.externalId)
+            for app in project.apps {
+                guard let identifier = app.identifier?.lowercased(), !identifier.isEmpty else { continue }
+                switch app.platform {
+                case .ios:
+                    result[id, default: TodayStoreAppLinks()].appStore.formUnion(appIdsByBundle[identifier] ?? [])
+                case .android:
+                    result[id, default: TodayStoreAppLinks()].googlePlay.insert(identifier)
+                case .web, .unknown:
+                    break
+                }
+            }
+        }
+        return result
     }
 
     /// The Activity card of a recent publish. Internal for tests.

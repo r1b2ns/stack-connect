@@ -14,8 +14,8 @@ extension HomeCoordinator {
         switch destination {
         case .app(let target, let accountId, let account):
             open(target, accountId: accountId, account: account, storage: storage)
-        case .review(let review):
-            open(review, storage: storage)
+        case .review(let review, let crashSpikeVersion):
+            open(review, crashSpikeVersion: crashSpikeVersion, storage: storage)
         case .testFlight(let appId, let accountId):
             withAccount(accountId, storage: storage) { account in
                 self.navigateToTestFlight(appId: appId, account: account)

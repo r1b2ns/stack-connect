@@ -177,6 +177,13 @@ enum TodayCopy {
                comment: "Today: stands for the author of a comment or event when the host doesn't name them.")
     }
 
+    /// "May be related to the 2.5.9 crash spike" (a low review's card and
+    /// its Review Detail).
+    static func relatedCrashSpike(appVersion: String) -> String {
+        String(localized: "today.review.relatedCrashSpike", defaultValue: "May be related to the \(appVersion) crash spike",
+               comment: "Today: under a low customer review written while that app version crashes clearly more than the one before. The argument is the app version, e.g. 2.5.9.")
+    }
+
     static var allAppsAndAccounts: String {
         String(localized: "today.allApps.title", defaultValue: "All Apps and Accounts",
                comment: "Today: row, toolbar button and screen title of the Apps Home (every account and the customizable widgets).")
