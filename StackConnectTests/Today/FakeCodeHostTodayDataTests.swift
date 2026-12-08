@@ -2,9 +2,10 @@
 import XCTest
 @testable import StackConnect
 
-/// The fake data mode's code host Today data (plan `today.md` §10 phase 2):
-/// what the UI tests rely on — a running and a failed run, the failed run's
-/// jobs and excerpt, a review request for the fake user and a new tag.
+/// The fake data mode's code host Today data (plan `today.md` §10 phases 2
+/// and 3): what the UI tests rely on — a running and a failed run, the
+/// failed run's jobs and excerpt, a review request for the fake user, a new
+/// tag, pull request comments and activity events on the three hosts.
 @MainActor
 final class FakeCodeHostTodayDataTests: XCTestCase {
 
@@ -22,6 +23,38 @@ final class FakeCodeHostTodayDataTests: XCTestCase {
         let trailhead = try XCTUnwrap(snapshots.first { $0.repository.fullPath == "northwind-labs/trailhead-ios" })
         XCTAssertEqual(trailhead.tagsFirstSeenAt[FakeCodeHostCatalog.newTag], clock.date(hoursAgo: 1))
         XCTAssertTrue(snapshots.flatMap(\.pullRequests).contains { $0.awaitsReview(from: account.user!) })
+    }
+
+    func testTheSnapshotsHoldCommentsAndEventsForTodaysActivity() throws {
+        let seeded = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github, .gitlab, .azureDevOps])
+        let snapshots = seeded.flatMap(\.1)
+        let trailhead = try XCTUnwrap(snapshots.first { $0.repository.fullPath == "northwind-labs/trailhead-ios" })
+        let comments = try XCTUnwrap(trailhead.comments)
+
+        XCTAssertTrue(comments.contains { $0.pullRequestNumber == FakeCodeHostCatalog.commentedPullRequest && $0.isReviewComment })
+        XCTAssertEqual(trailhead.pullRequestTitle(FakeCodeHostCatalog.commentedPullRequest), "Bump version to 3.2.0")
+        XCTAssertEqual(trailhead.commentsFetchedAt, clock.now)
+        let gitlab = try XCTUnwrap(snapshots.first { $0.repository.host == .gitlab && $0.events?.isEmpty == false })
+        XCTAssertTrue(gitlab.events?.contains { $0.kind == .merge && $0.number == FakeCodeHostCatalog.mergedMergeRequest } ?? false)
+        let azure = snapshots.filter { $0.repository.host == .azureDevOps }.compactMap(\.events).joined()
+        XCTAssertTrue(azure.contains { $0.kind == .merge })
+        XCTAssertTrue(snapshots.flatMap { $0.events ?? [] }.contains { $0.kind == .push })
+
+        let cards = snapshots.flatMap { CodeHostTodayProvider.commentCards(snapshot: $0, now: clock.now)
+            + CodeHostTodayProvider.activityCards(snapshot: $0, now: clock.now) }
+        XCTAssertGreaterThan(cards.count, TodaySection.activity.limit, "enough for See All")
+    }
+
+    func testTheProviderServesCommentsAndEventsSinceTheDate() async throws {
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+        let trailhead = try XCTUnwrap(FakeCodeHostCatalog.repositories(for: .github, clock: clock)
+            .first { $0.repository.fullPath == "northwind-labs/trailhead-ios" })
+
+        let comments = try await provider.pullRequestComments(in: trailhead.repository, since: clock.date(hoursAgo: 2), pullRequests: [])
+        let events = try await provider.activity(in: trailhead.repository, since: clock.date(hoursAgo: 2))
+
+        XCTAssertEqual(comments.map(\.id), ["review.9001", "issue.9002"])
+        XCTAssertEqual(events.map(\.id), ["gh-push-1", "gh-tag-1"])
     }
 
     func testTheProviderServesTheFailedRunsJobsAndExcerpt() async throws {

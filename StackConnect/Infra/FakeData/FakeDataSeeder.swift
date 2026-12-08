@@ -221,8 +221,8 @@ enum FakeDataSeeder {
     /// Today's code host data (phase 2), as `CodeHostAccountSync` stores it,
     /// for the code host accounts whose flag is ON: a run in progress, a
     /// failed run (its jobs and excerpt come from `FakeCodeHostProvider`),
-    /// open pull requests asking the fake user to review and a tag first
-    /// seen an hour ago. Written at every launch, relative to the clock; the
+    /// open pull requests asking the fake user to review, a tag first seen
+    /// an hour ago, and (phase 3) pull request comments and events. Written at every launch, relative to the clock; the
     /// sync then refreshes them from the same catalog.
     @MainActor
     static func seedCodeHostTodaySnapshots(container: ModelContainer, clock: FakeClock, codeHosts: Set<CodeHostKind>) throws {
@@ -260,7 +260,9 @@ enum FakeDataSeeder {
                 }
                 return CodeHostRepositorySnapshot(
                     accountId: accountId, repository: entry.repository, runs: entry.recentRuns,
-                    pullRequests: entry.pullRequests, tags: entry.tags, tagsFirstSeenAt: firstSeen, fetchedAt: clock.now
+                    pullRequests: entry.pullRequests, tags: entry.tags, tagsFirstSeenAt: firstSeen, fetchedAt: clock.now,
+                    comments: entry.comments, commentsFetchedAt: clock.now,
+                    events: entry.events, eventsFetchedAt: clock.now
                 )
             }
             let account = CodeHostAccountSnapshot(

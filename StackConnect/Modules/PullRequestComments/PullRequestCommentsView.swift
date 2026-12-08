@@ -70,7 +70,7 @@ struct PullRequestCommentsView<ViewModel: PullRequestCommentsViewModelProtocol>:
                     buildChips()
                 }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("pullRequestComments.header")
             if let pull = state.pullRequest, let source = pull.sourceBranch, let target = pull.targetBranch {
                 LabeledContent(PullRequestCommentsCopy.branches) {

@@ -90,11 +90,19 @@ enum FakeCodeHostCatalog {
     static let runningRunId = "810001-run-live"
     static let failedRunId = "810002-run-failed"
     static let failedJobId = "810002-job-tests"
+    /// The pull request of Trailhead for iPhone with recent comments
+    /// (phase 3): "Bump version to 3.2.0".
+    static let commentedPullRequest = 42
+    /// The GitLab merge request merged a moment ago (phase 3).
+    static let mergedMergeRequest = 39
 
-    /// Today's data (plan `today.md` §10 phase 2): a run in progress on
-    /// Trailhead for iPhone and on Trailhead for Android, a failed test run
-    /// on Ledger Pocket (jobs, failing step, log excerpt), Azure DevOps'
-    /// finished build, review requests for the fake user and a new tag.
+    /// Today's data (plan `today.md` §10 phases 2 and 3): a run in progress
+    /// on Trailhead for iPhone and on Trailhead for Android, a failed test
+    /// run on Ledger Pocket (jobs, failing step, log excerpt), Azure DevOps'
+    /// finished build, review requests for the fake user, a new tag;
+    /// comments on Trailhead's "Bump version" pull request and on Ledger
+    /// Pocket's, a push, a tag and a merge on GitHub, a merge and a push on
+    /// GitLab, a completed pull request and a push on Azure DevOps.
     private static func addTodayData(to entry: Repository, clock: FakeClock) -> Repository {
         var entry = entry
         let repository = entry.repository
@@ -113,6 +121,17 @@ enum FakeCodeHostCatalog {
         }
         func step(_ number: Int, _ name: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed) -> CodePipelineStep {
             CodePipelineStep(number: number, name: name, state: state, conclusion: conclusion)
+        }
+        func comment(_ id: String, pull: Int, author: String, hoursAgo: Double, body: String,
+                     path: String? = nil, line: Int? = nil) -> CodeComment {
+            let pullPath = repository.host == .gitlab ? "-/merge_requests/\(pull)" : "pull/\(pull)"
+            return CodeComment(id: id, pullRequestNumber: pull, author: author, body: body, filePath: path, line: line,
+                               createdAt: clock.date(hoursAgo: hoursAgo), webURL: web?.appendingPathComponent(pullPath))
+        }
+        func event(_ id: String, _ kind: CodeActivityKind, actor: String, ref: String? = nil, title: String? = nil,
+                   number: Int? = nil, hoursAgo: Double, commits: Int? = nil) -> CodeActivityEvent {
+            CodeActivityEvent(id: id, kind: kind, actor: actor, ref: ref, title: title, number: number,
+                              date: clock.date(hoursAgo: hoursAgo), webURL: web, commitCount: commits)
         }
         switch repository.fullPath {
         case "northwind-labs/trailhead-ios":
@@ -133,8 +152,23 @@ enum FakeCodeHostCatalog {
             entry.pullRequests = entry.pullRequests.map { pull in
                 var pull = pull
                 pull.requestedReviewers = pull.title.hasPrefix("Bump version") ? ["northwind-labs"] : []
+                if pull.number == commentedPullRequest { pull.sourceBranch = "release/3.2" }
                 return pull
             }
+            entry.comments = [
+                comment("review.9001", pull: commentedPullRequest, author: "mateus-r", hoursAgo: 0.4,
+                        body: "CFBundleShortVersionString still says 3.1.1 in the widget extension.",
+                        path: "TrailheadWidget/Info.plist", line: 22),
+                comment("issue.9002", pull: commentedPullRequest, author: "lukas-k", hoursAgo: 1.1,
+                        body: "Release notes are in. Ready once CI is green."),
+                comment("issue.9003", pull: commentedPullRequest, author: "avery-j", hoursAgo: 5,
+                        body: "Bumped the build number too.")
+            ]
+            entry.events = [
+                event("gh-push-1", .push, actor: "avery-j", ref: "release/3.2", hoursAgo: 0.08),
+                event("gh-tag-1", .tag, actor: "avery-j", ref: newTag, hoursAgo: 1),
+                event("gh-merge-1", .merge, actor: "mateus-r", ref: "main", title: "Map style picker", number: 40, hoursAgo: 6)
+            ]
         case "northwind-labs/ledger-pocket":
             let failed = run(failedRunId, name: "Tests", workflowId: "7100", branch: "main", state: .completed, conclusion: .failed,
                              startedHoursAgo: 1.4, durationHours: 0.15, title: "Fix currency rounding on export", author: "avery-j")
@@ -148,6 +182,10 @@ enum FakeCodeHostCatalog {
                                 webURL: failed.webURL,
                                 steps: [step(1, "Checkout", .succeeded), step(2, "Select Xcode", .succeeded),
                                         step(3, "Run tests", .failed), step(4, "Upload results", .skipped)])
+            ]
+            entry.comments = [
+                comment("issue.9101", pull: 41, author: "lukas-k", hoursAgo: 1.6,
+                        body: "Can we add a test for negative amounts while we're here?")
             ]
             entry.excerpts[failedJobId] = """
             Test Suite 'LedgerPocketTests' started
@@ -178,6 +216,12 @@ enum FakeCodeHostCatalog {
                 pull.requestedReviewers = ["northwind"]
                 return pull
             }
+            entry.events = [
+                event("gl-merge-1", .merge, actor: "mateus-r", ref: "main", title: "Offline maps for Android",
+                      number: mergedMergeRequest, hoursAgo: 2),
+                event("gl-push-1", .push, actor: "mateus-r", ref: "main", title: "Merge branch 'offline-maps' into 'main'",
+                      hoursAgo: 2.01, commits: 3)
+            ]
         case "northwind/Mobile/Trailhead":
             if let latest = entry.latestRun {
                 var finished = latest
@@ -185,6 +229,11 @@ enum FakeCodeHostCatalog {
                 finished.author = "Jordan Avery"
                 entry.recentRuns = [finished]
             }
+            entry.events = [
+                event("pr.38.completed", .merge, actor: "Jordan Avery", ref: "main", title: "Crash fix for 3.1.1",
+                      number: 38, hoursAgo: 4),
+                event("push.77.refs/heads/main", .push, actor: "Jordan Avery", ref: "main", hoursAgo: 4.01)
+            ]
         default:
             break
         }
