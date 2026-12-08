@@ -168,6 +168,46 @@ enum FakeDataSeeder {
         Log.print.notice("[FakeData] Seeded the Today caches")
     }
 
+    /// Today's deliveries (`FakeDeliveryCatalog`): with `includesWhiteLabel`
+    /// the white label's project (unless already stored: the user may have
+    /// edited it) and Amperia QA's TestFlight widget cache; with
+    /// `includesGooglePlay` when Trailhead for Android's versionCodes were
+    /// first seen. Written at every launch, relative to the clock.
+    @MainActor
+    static func seedDeliveries(container: ModelContainer, clock: FakeClock, includesWhiteLabel: Bool, includesGooglePlay: Bool) throws {
+        guard includesWhiteLabel || includesGooglePlay else { return }
+        let context = ModelContext(container)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        let encoder = JSONEncoder()
+        func upsert<Value: Encodable>(_ value: Value, id: String) throws {
+            let typeName = String(describing: Value.self)
+            let payload = try encoder.encode(value)
+            if let item = items.first(where: { $0.typeName == typeName && $0.identifier == id }) {
+                item.payload = payload
+            } else {
+                context.insert(PersistedItem(typeName: typeName, identifier: id, payload: payload))
+            }
+        }
+        if includesWhiteLabel {
+            let project = FakeDeliveryCatalog.project(clock: clock)
+            let projectId = ProjectModel.storageId(for: project.id)
+            let projectType = String(describing: ProjectModel.self)
+            if !items.contains(where: { $0.typeName == projectType && $0.identifier == projectId }) {
+                context.insert(PersistedItem(typeName: projectType, identifier: projectId, payload: try encoder.encode(project)))
+            }
+            let testFlight = FakeDeliveryCatalog.testFlightSummary(clock: clock)
+            let entry = ProjectWidgetCacheEntry(accountId: AccountID.northwindAppStore, key: testFlight.key,
+                                                payload: try encoder.encode(testFlight.summary), fetchedAt: clock.now)
+            try upsert(entry, id: ProjectWidgetCacheEntry.storageId(key: entry.key))
+        }
+        if includesGooglePlay {
+            let seen = FakeDeliveryCatalog.trailheadVersionCodesSeen(clock: clock)
+            try upsert(seen, id: seen.cacheKey)
+        }
+        try context.save()
+        Log.print.notice("[FakeData] Seeded Today's deliveries (white label: \(includesWhiteLabel), Google Play: \(includesGooglePlay))")
+    }
+
     static func todayCacheEntries(clock: FakeClock) throws -> [ProjectWidgetCacheEntry] {
         let encoder = JSONEncoder()
         let account = AccountID.northwindAppStore

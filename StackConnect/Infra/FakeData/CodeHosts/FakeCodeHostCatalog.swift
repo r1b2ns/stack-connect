@@ -9,7 +9,7 @@ enum FakeCodeHostCatalog {
 
     struct Repository: Sendable {
         let repository: CodeRepository
-        let latestRun: CodePipelineRun?
+        var latestRun: CodePipelineRun?
         var pullRequests: [CodePullRequest]
         var tags: [CodeTag]
         let commits: [CodeCommit]
@@ -76,7 +76,11 @@ enum FakeCodeHostCatalog {
                 make(.azureDevOps, id: "8f2b6c1e-0000-4000-8000-000000000002", path: "northwind/Mobile/Mosaic Notes", branch: "main", visibility: .private,
                      summary: nil, activeHoursAgo: 90, clock: clock,
                      run: (.completed, .cancelled, "Mosaic-CI", 90),
-                     pulls: [], tags: [])
+                     pulls: [], tags: []),
+                // Today's white label deliveries (`FakeDeliveryCatalog`).
+                make(.azureDevOps, id: FakeDeliveryCatalog.repositoryId, path: FakeDeliveryCatalog.repositoryPath, branch: "main",
+                     visibility: .private, summary: nil, activeHoursAgo: 0.1, clock: clock,
+                     run: nil, pulls: [], tags: ["v3.5.2"])
             ]
         }
     }
@@ -202,7 +206,9 @@ enum FakeCodeHostCatalog {
                 var live = latest
                 live.title = "Material 3 map controls"
                 live.author = "mateus-r"
-                entry.recentRuns = [live]
+                // The deploy that put 4.3.0 (4303) on Google Play's internal
+                // track (`FakeDeliveryCatalog`).
+                entry.recentRuns = [live, FakeDeliveryCatalog.playRun(repository: repository, clock: clock)]
                 entry.jobs[live.id] = [
                     CodePipelineJob(id: "42001-job-build", runId: live.id, name: "assembleRelease", stage: "build", state: .completed,
                                     conclusion: .succeeded, rawStatus: "success", startedAt: latest.startedAt, finishedAt: clock.date(hoursAgo: 0.05),
@@ -222,6 +228,12 @@ enum FakeCodeHostCatalog {
                 event("gl-push-1", .push, actor: "mateus-r", ref: "main", title: "Merge branch 'offline-maps' into 'main'",
                       hoursAgo: 2.01, commits: 3)
             ]
+        case FakeDeliveryCatalog.repositoryPath:
+            let deliveries = FakeDeliveryCatalog.whiteLabelRuns(repository: repository, clock: clock)
+            entry.recentRuns = deliveries.runs
+            entry.latestRun = deliveries.runs.first
+            entry.jobs = deliveries.jobs
+            entry.excerpts = deliveries.excerpts
         case "northwind/Mobile/Trailhead":
             if let latest = entry.latestRun {
                 var finished = latest

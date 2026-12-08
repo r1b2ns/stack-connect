@@ -52,10 +52,15 @@ enum FakeDataBootstrap {
             // open it through its deep link).
             try FakeDataSeeder.seedDemoProject(container: container, clock: clock)
         }
+        // Today's white label deliveries need its Azure DevOps repository.
+        let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
         if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {
             // Today's TestFlight, downloads and Remote Config caches, fresh.
             // And the code host accounts' runs, pull requests and tags.
             try FakeDataSeeder.seedTodayCaches(container: container, clock: clock, codeHosts: codeHosts)
+            // And the deliveries (push → CI → store).
+            try FakeDataSeeder.seedDeliveries(container: container, clock: clock, includesWhiteLabel: includesWhiteLabel,
+                                              includesGooglePlay: includesGooglePlay)
         }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
@@ -80,7 +85,7 @@ enum FakeDataBootstrap {
             playDevelopers.forEach { $0.state.write { $0.releaseSummariesQuotaExceeded = true } }
         }
         BackendEnvironment.coreProviders = FakeCoreProviderFactory(
-            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(clock: clock)),
+            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(clock: clock, includesWhiteLabel: includesWhiteLabel)),
             googlePlay: FakeGooglePlayBackend(clock: clock, developers: playDevelopers)
         )
         BackendEnvironment.firebaseProviders = FakeFirebaseProviderFactory(server: FakeFirebaseServer(clock: clock))
