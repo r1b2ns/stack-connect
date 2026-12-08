@@ -208,6 +208,123 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
         }
     }
 
+    // MARK: - Today, activity
+
+    /// The most pull requests whose threads a listing reads.
+    static let threadPullRequestLimit = 10
+    /// The completed pull requests a listing reads.
+    static let completedPullRequestLimit = 50
+
+    /// Pull requests can't be filtered by update time: the threads of the
+    /// active `pullRequests` (newest first, at most
+    /// `threadPullRequestLimit`); the text comments published since `since`
+    /// (deleted ones and system threads — votes, ref updates — left out). A
+    /// pull request whose threads can't be read is skipped (an account-wide
+    /// failure ends the listing).
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment] {
+        let candidates = pullRequests
+            .sorted { ($0.createdAt ?? .distantPast, $0.number) > ($1.createdAt ?? .distantPast, $1.number) }
+            .prefix(Self.threadPullRequestLimit)
+        var comments: [CodeComment] = []
+        for pull in candidates {
+            let path = projectPath(repository) + "/_apis/git/repositories/\(repository.externalId)/pullRequests/\(pull.number)/threads"
+            do {
+                let (data, response) = try await client.get(try url(path, query: [("api-version", Self.apiVersion)]))
+                try Self.requireJSON(data, response: response)
+                let threads = try CodeHostHTTPClient.decode(AzureList<CodeHostLossy<AzureThread>>.self, from: data).value.compactMap(\.value)
+                comments += Self.comments(from: threads, pullRequest: pull, since: since)
+            } catch {
+                let codeHostError = CodeHostError.from(error)
+                if codeHostError.isAccountWide { throw codeHostError }
+            }
+        }
+        return comments.sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+    }
+
+    /// The text comments of `threads` published since `since`.
+    static func comments(from threads: [AzureThread], pullRequest: CodePullRequest, since: Date) -> [CodeComment] {
+        threads
+            .filter { $0.isDeleted != true && !$0.isSystem }
+            .flatMap { thread in
+                (thread.comments ?? []).compactMap { comment -> CodeComment? in
+                    guard comment.isDeleted != true,
+                          comment.commentType == nil || comment.commentType == "text",
+                          let published = CodeHostDate.parse(comment.publishedDate), published >= since else { return nil }
+                    return CodeComment(
+                        id: "thread.\(pullRequest.number).\(thread.id).\(comment.id)",
+                        pullRequestNumber: pullRequest.number,
+                        author: comment.author?.displayName ?? comment.author?.uniqueName,
+                        body: CodeComment.excerpt(comment.content),
+                        filePath: thread.threadContext?.filePath.map { $0.hasPrefix("/") ? String($0.dropFirst()) : $0 },
+                        line: thread.threadContext?.rightFileStart?.line ?? thread.threadContext?.leftFileStart?.line,
+                        createdAt: published,
+                        webURL: pullRequest.webURL.flatMap { URL(string: "\($0.absoluteString)?discussionId=\(thread.id)") }
+                    )
+                }
+            }
+    }
+
+    /// The pushes since `since` (each branch or tag it updated, deletions
+    /// left out) and the pull requests completed since then (merges).
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent] {
+        let repositoryPath = projectPath(repository) + "/_apis/git/repositories/\(repository.externalId)"
+        let (pushData, pushResponse) = try await client.get(try url(repositoryPath + "/pushes", query: [
+            ("searchCriteria.fromDate", GitHubCodeHostProvider.isoDate(since)),
+            ("searchCriteria.includeRefUpdates", "true"),
+            ("$top", "100"),
+            ("api-version", Self.apiVersion)
+        ]))
+        try Self.requireJSON(pushData, response: pushResponse)
+        let pushes = try CodeHostHTTPClient.decode(AzureList<CodeHostLossy<AzurePush>>.self, from: pushData).value.compactMap(\.value)
+
+        let (pulls, _) = try await client.get(AzureList<CodeHostLossy<AzurePullRequest>>.self, from: try url(repositoryPath + "/pullrequests", query: [
+            ("searchCriteria.status", "completed"),
+            ("searchCriteria.queryTimeRangeType", "closed"),
+            ("searchCriteria.minTime", GitHubCodeHostProvider.isoDate(since)),
+            ("$top", String(Self.completedPullRequestLimit)),
+            ("api-version", Self.apiVersion)
+        ]))
+        let events = pushes.flatMap { Self.events(from: $0, repository: repository) }
+            + pulls.value.compactMap(\.value).compactMap { Self.mergeEvent($0, repository: repository) }
+        return events
+            .filter { $0.date >= since }
+            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+    }
+
+    static func events(from push: AzurePush, repository: CodeRepository) -> [CodeActivityEvent] {
+        guard let date = CodeHostDate.parse(push.date) else { return [] }
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        let actor = push.pushedBy?.displayName ?? push.pushedBy?.uniqueName
+        return (push.refUpdates ?? []).compactMap { update in
+            guard let name = update.name, !(update.newObjectId ?? "").allSatisfy({ $0 == "0" }) else { return nil }
+            let id = "push.\(push.pushId).\(name)"
+            if name.hasPrefix("refs/tags/") {
+                let tag = name.removingPrefix("refs/tags/")
+                return CodeActivityEvent(id: id, kind: .tag, actor: actor, ref: tag, title: nil, number: nil, date: date,
+                                         webURL: web.flatMap { URL(string: "\($0.absoluteString)?version=GT\(CodeHostHTTPClient.segment(tag))") })
+            }
+            guard name.hasPrefix("refs/heads/") else { return nil }
+            let branch = name.removingPrefix("refs/heads/")
+            return CodeActivityEvent(id: id, kind: .push, actor: actor, ref: branch, title: nil, number: nil, date: date,
+                                     webURL: web.flatMap { URL(string: "\($0.absoluteString)?version=GB\(CodeHostHTTPClient.segment(branch))") })
+        }
+    }
+
+    static func mergeEvent(_ pull: AzurePullRequest, repository: CodeRepository) -> CodeActivityEvent? {
+        guard let closed = CodeHostDate.parse(pull.closedDate), pull.status == nil || pull.status == "completed" else { return nil }
+        let mapped = map(pull, repositoryURL: repository.webURL)
+        return CodeActivityEvent(
+            id: "pr.\(pull.pullRequestId).completed",
+            kind: .merge,
+            actor: pull.closedBy?.displayName ?? pull.createdBy?.displayName,
+            ref: mapped.targetBranch,
+            title: pull.title,
+            number: pull.pullRequestId,
+            date: closed,
+            webURL: mapped.webURL
+        )
+    }
+
     // MARK: - URLs
 
     /// `/{project}`, read from the repository's path
@@ -514,6 +631,86 @@ struct AzurePullRequest: Decodable {
     let sourceRefName: String?
     let targetRefName: String?
     var reviewers: [Reviewer]? = nil
+    /// "active", "completed" or "abandoned".
+    var status: String? = nil
+    var closedDate: String? = nil
+    var closedBy: Identity? = nil
+}
+
+/// A pull request thread (`…/pullRequests/{id}/threads`).
+struct AzureThread: Decodable {
+    struct Context: Decodable {
+        struct Position: Decodable { let line: Int? }
+        let filePath: String?
+        let rightFileStart: Position?
+        let leftFileStart: Position?
+    }
+    struct Comment: Decodable {
+        struct Author: Decodable {
+            let displayName: String?
+            let uniqueName: String?
+        }
+        let id: Int
+        let author: Author?
+        let content: String?
+        let publishedDate: String?
+        /// "text", "codeChange", "system" or "unknown".
+        let commentType: String?
+        let isDeleted: Bool?
+    }
+
+    let id: Int
+    let threadContext: Context?
+    let comments: [Comment]?
+    let isDeleted: Bool?
+    /// The property names only: a system thread (vote, ref update, merge
+    /// attempt) carries `CodeReviewThreadType`.
+    var propertyNames: Set<String> = []
+
+    var isSystem: Bool {
+        propertyNames.contains("CodeReviewThreadType")
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, threadContext, comments, isDeleted, properties
+    }
+
+    private struct AnyKey: CodingKey {
+        let stringValue: String
+        var intValue: Int? { nil }
+        init?(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        threadContext = try container.decodeIfPresent(Context.self, forKey: .threadContext)
+        comments = try container.decodeIfPresent([Comment].self, forKey: .comments)
+        isDeleted = try container.decodeIfPresent(Bool.self, forKey: .isDeleted)
+        if let properties = try? container.nestedContainer(keyedBy: AnyKey.self, forKey: .properties) {
+            propertyNames = Set(properties.allKeys.map(\.stringValue))
+        }
+    }
+}
+
+/// A push (`…/pushes?searchCriteria.includeRefUpdates=true`): no commits in
+/// the list.
+struct AzurePush: Decodable {
+    struct Identity: Decodable {
+        let displayName: String?
+        let uniqueName: String?
+    }
+    struct RefUpdate: Decodable {
+        let name: String?
+        let oldObjectId: String?
+        let newObjectId: String?
+    }
+
+    let pushId: Int
+    let date: String?
+    let pushedBy: Identity?
+    let refUpdates: [RefUpdate]?
 }
 
 struct AzureRef: Decodable {

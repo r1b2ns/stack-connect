@@ -194,12 +194,7 @@ struct CodeHostAccountSync: Sendable {
     /// The token, the connection or the host's limits: nothing else of the
     /// account would work either.
     static func failsAccount(_ error: CodeHostError) -> Bool {
-        switch error {
-        case .invalidToken, .rateLimited, .offline, .network, .organizationNotFound, .instanceNotFound:
-            return true
-        case .missingScope, .notFound, .server, .invalidResponse:
-            return false
-        }
+        error.isAccountWide
     }
 
     /// When each tag was first seen: kept from `previous`, `now` for a new

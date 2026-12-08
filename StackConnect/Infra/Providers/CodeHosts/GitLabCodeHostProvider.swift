@@ -193,6 +193,123 @@ struct GitLabCodeHostProvider: CodeHostProviding {
         }
     }
 
+    // MARK: - Today, activity
+
+    /// The most merge requests whose notes a listing reads.
+    static let mergeRequestNotesLimit = 10
+
+    /// Merge requests have no "notes since": the merge requests updated
+    /// since `since` (a new note bumps `updated_at`), at most
+    /// `mergeRequestNotesLimit` with notes, then each one's notes, newest
+    /// update first; the notes created since `since`, system ones left out.
+    /// A merge request whose notes can't be read is skipped (an
+    /// account-wide failure ends the listing).
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment] {
+        let base = "/projects/\(repository.externalId)/merge_requests"
+        let (requests, _) = try await client.get([GitLabMergeRequest].self, from: try url(base, query: [
+            ("updated_after", GitHubCodeHostProvider.isoDate(since)),
+            ("order_by", "updated_at"),
+            ("sort", "desc"),
+            ("state", "all"),
+            ("per_page", "50")
+        ]))
+        let withNotes = requests.filter { ($0.userNotesCount ?? 1) > 0 }.prefix(Self.mergeRequestNotesLimit)
+        var comments: [CodeComment] = []
+        for request in withNotes {
+            do {
+                let (notes, _) = try await client.get([CodeHostLossy<GitLabNote>].self, from: try url("\(base)/\(request.iid)/notes", query: [
+                    ("order_by", "updated_at"),
+                    ("sort", "desc"),
+                    ("per_page", "100")
+                ]))
+                comments += notes.compactMap(\.value).compactMap { Self.map($0, mergeRequest: request) }
+            } catch {
+                let codeHostError = CodeHostError.from(error)
+                if codeHostError.isAccountWide { throw codeHostError }
+            }
+        }
+        return comments
+            .filter { $0.createdAt >= since }
+            .sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+    }
+
+    /// `GET /projects/:id/events?after=<day before since>` (one page of
+    /// 100): `after` takes a date only (UTC) and excludes that day, so the
+    /// day before is asked and the events are filtered by time here.
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent] {
+        let (events, _) = try await client.get([CodeHostLossy<GitLabEvent>].self, from: try url("/projects/\(repository.externalId)/events", query: [
+            ("after", Self.dayBefore(since)),
+            ("sort", "desc"),
+            ("per_page", "100")
+        ]))
+        return events.compactMap(\.value)
+            .compactMap { Self.map($0, repository: repository) }
+            .filter { $0.date >= since }
+            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+    }
+
+    /// "2026-12-06" for any time on 2026-12-07 (UTC).
+    static func dayBefore(_ date: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let previous = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+        let parts = calendar.dateComponents([.year, .month, .day], from: previous)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 1970, parts.month ?? 1, parts.day ?? 1)
+    }
+
+    static func map(_ note: GitLabNote, mergeRequest: GitLabMergeRequest) -> CodeComment? {
+        guard note.system != true, let createdAt = CodeHostDate.parse(note.createdAt) else { return nil }
+        let web = CodeHostWebURL.parse(mergeRequest.webURL)
+        return CodeComment(
+            id: "note.\(note.id)",
+            pullRequestNumber: mergeRequest.iid,
+            author: note.author?.username,
+            body: CodeComment.excerpt(note.body),
+            filePath: note.position?.newPath ?? note.position?.oldPath,
+            line: note.position?.newLine ?? note.position?.oldLine,
+            createdAt: createdAt,
+            webURL: web.flatMap { URL(string: "\($0.absoluteString)#note_\(note.id)") }
+        )
+    }
+
+    /// One project event as activity; `nil` for the kinds Today doesn't
+    /// show (issues, branch deletions, wiki…).
+    static func map(_ event: GitLabEvent, repository: CodeRepository) -> CodeActivityEvent? {
+        guard let date = CodeHostDate.parse(event.createdAt) else { return nil }
+        let id = String(event.id)
+        let actor = event.author?.username ?? event.authorUsername
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        let action = event.actionName ?? ""
+        if let push = event.pushData, action.hasPrefix("pushed") {
+            guard push.action != "removed", let ref = push.ref else { return nil }
+            if push.refType == "tag" {
+                return CodeActivityEvent(id: id, kind: .tag, actor: actor, ref: ref, title: nil, number: nil, date: date,
+                                         webURL: web?.appendingPathComponent("-/tags/\(ref)"))
+            }
+            return CodeActivityEvent(id: id, kind: .push, actor: actor, ref: ref, title: push.commitTitle, number: nil, date: date,
+                                     webURL: web?.appendingPathComponent("-/commits/\(ref)"), commitCount: push.commitCount)
+        }
+        let isMergeRequest = event.targetType == "MergeRequest"
+        func mergeRequestURL(_ iid: Int?) -> URL? {
+            iid.flatMap { web?.appendingPathComponent("-/merge_requests/\($0)") }
+        }
+        switch action {
+        case "accepted" where isMergeRequest:
+            return CodeActivityEvent(id: id, kind: .merge, actor: actor, ref: nil, title: event.targetTitle, number: event.targetIid,
+                                     date: date, webURL: mergeRequestURL(event.targetIid))
+        case "opened" where isMergeRequest:
+            return CodeActivityEvent(id: id, kind: .pullRequestOpened, actor: actor, ref: nil, title: event.targetTitle,
+                                     number: event.targetIid, date: date, webURL: mergeRequestURL(event.targetIid))
+        case "commented on":
+            guard event.note?.noteableType == "MergeRequest", event.note?.system != true else { return nil }
+            let iid = event.note?.noteableIid
+            return CodeActivityEvent(id: id, kind: .comment, actor: actor, ref: nil, title: event.targetTitle, number: iid,
+                                     date: date, webURL: mergeRequestURL(iid))
+        default:
+            return nil
+        }
+    }
+
     // MARK: - Pagination
 
     private func allPages<Item: Decodable>(_ type: [Item].Type, from url: URL) async throws -> [Item] {
@@ -425,6 +542,8 @@ struct GitLabMergeRequest: Decodable {
     let workInProgress: Bool?
     let sourceBranch: String?
     let targetBranch: String?
+    /// Comments on it (system notes left out).
+    var userNotesCount: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case iid, title, author, draft, reviewers
@@ -433,6 +552,92 @@ struct GitLabMergeRequest: Decodable {
         case workInProgress = "work_in_progress"
         case sourceBranch = "source_branch"
         case targetBranch = "target_branch"
+        case userNotesCount = "user_notes_count"
+    }
+}
+
+/// A merge request note (`/merge_requests/:iid/notes`); a `DiffNote` has a
+/// `position`.
+struct GitLabNote: Decodable {
+    struct Author: Decodable { let username: String? }
+    struct Position: Decodable {
+        let newPath: String?
+        let oldPath: String?
+        let newLine: Int?
+        let oldLine: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case newPath = "new_path"
+            case oldPath = "old_path"
+            case newLine = "new_line"
+            case oldLine = "old_line"
+        }
+    }
+
+    let id: Int
+    let body: String?
+    let author: Author?
+    let createdAt: String?
+    let system: Bool?
+    let position: Position?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, author, system, position
+        case createdAt = "created_at"
+    }
+}
+
+/// A project event (`/projects/:id/events`).
+struct GitLabEvent: Decodable {
+    struct Author: Decodable { let username: String? }
+    struct PushData: Decodable {
+        let commitCount: Int?
+        /// "pushed", "created" or "removed".
+        let action: String?
+        /// "branch" or "tag".
+        let refType: String?
+        let ref: String?
+        let commitTitle: String?
+
+        enum CodingKeys: String, CodingKey {
+            case action, ref
+            case commitCount = "commit_count"
+            case refType = "ref_type"
+            case commitTitle = "commit_title"
+        }
+    }
+    struct Note: Decodable {
+        let noteableType: String?
+        let noteableIid: Int?
+        let system: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case system
+            case noteableType = "noteable_type"
+            case noteableIid = "noteable_iid"
+        }
+    }
+
+    let id: Int
+    let actionName: String?
+    let targetType: String?
+    let targetIid: Int?
+    let targetTitle: String?
+    let author: Author?
+    let authorUsername: String?
+    let createdAt: String?
+    let pushData: PushData?
+    let note: Note?
+
+    enum CodingKeys: String, CodingKey {
+        case id, author, note
+        case actionName = "action_name"
+        case targetType = "target_type"
+        case targetIid = "target_iid"
+        case targetTitle = "target_title"
+        case authorUsername = "author_username"
+        case createdAt = "created_at"
+        case pushData = "push_data"
     }
 }
 

@@ -194,6 +194,35 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
         lock.withLock { _excerptCalls.append(job.id) }
         return try (excerpts[job.id] ?? .success(nil)).get()
     }
+
+    // MARK: Today, activity
+
+    /// Keyed by `CodeRepository.id`; missing ⇒ none.
+    var commentsByRepository: [String: Result<[CodeComment], CodeHostError>] = [:]
+    /// Keyed by `CodeRepository.id`; missing ⇒ none.
+    var eventsByRepository: [String: Result<[CodeActivityEvent], CodeHostError>] = [:]
+    private var _commentsSince: [String: Date] = [:]
+    private var _eventsSince: [String: Date] = [:]
+    private var _commentsPullRequests: [String: [Int]] = [:]
+    /// The `since` of the last call, by repository id.
+    var commentsSince: [String: Date] { lock.withLock { _commentsSince } }
+    var eventsSince: [String: Date] { lock.withLock { _eventsSince } }
+    /// The pull request numbers handed to the last comments call, by
+    /// repository id.
+    var commentsPullRequests: [String: [Int]] { lock.withLock { _commentsPullRequests } }
+
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment] {
+        lock.withLock {
+            _commentsSince[repository.id] = since
+            _commentsPullRequests[repository.id] = pullRequests.map(\.number)
+        }
+        return try (commentsByRepository[repository.id] ?? .success([])).get()
+    }
+
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent] {
+        lock.withLock { _eventsSince[repository.id] = since }
+        return try (eventsByRepository[repository.id] ?? .success([])).get()
+    }
 }
 
 /// Hands out `provider` and records the credentials it was asked for.

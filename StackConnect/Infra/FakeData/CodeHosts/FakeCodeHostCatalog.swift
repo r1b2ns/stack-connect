@@ -19,6 +19,10 @@ enum FakeCodeHostCatalog {
         var jobs: [String: [CodePipelineJob]] = [:]
         /// The failing log excerpt of a job, by job id.
         var excerpts: [String: String] = [:]
+        /// Comments on pull / merge requests, newest first (Today, phase 3).
+        var comments: [CodeComment] = []
+        /// Pushes, merges, tags…, newest first (Today, phase 3).
+        var events: [CodeActivityEvent] = []
     }
 
     /// The token of every fake code host account: a placeholder, never sent.
@@ -369,6 +373,14 @@ struct FakeCodeHostProvider: CodeHostProviding {
 
     func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {
         try entry(repository).excerpts[job.id].flatMap { CodeHostLogExcerpt.tail(of: $0) }
+    }
+
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment] {
+        try entry(repository).comments.filter { $0.createdAt >= since }
+    }
+
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent] {
+        try entry(repository).events.filter { $0.date >= since }
     }
 }
 #endif

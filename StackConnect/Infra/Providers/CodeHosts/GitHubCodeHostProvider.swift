@@ -150,6 +150,148 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         }
     }
 
+    // MARK: - Today, activity
+
+    /// Conversation comments (`/issues/comments`, pull requests only: a
+    /// `/pull/` web page or a known pull request number; Issues not granted
+    /// ⇒ none) and review comments (`/pulls/comments`) updated since
+    /// `since`, one page each; those created since `since`, newest first.
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment] {
+        let query = [("since", Self.isoDate(since)), ("sort", "updated"), ("direction", "desc"), ("per_page", "100")]
+        let knownNumbers = Set(pullRequests.map(\.number))
+        var comments: [CodeComment] = []
+        do {
+            let (issueComments, _) = try await client.get([CodeHostLossy<GitHubIssueComment>].self,
+                                                          from: try url("/repos/\(repository.fullPath)/issues/comments", query: query))
+            comments += issueComments.compactMap(\.value).compactMap { Self.map($0, knownPullRequests: knownNumbers) }
+        } catch CodeHostError.missingScope {
+            // A token without Issues: read may be refused the conversation
+            // comments; the review comments still come.
+        }
+        let (reviewComments, _) = try await client.get([CodeHostLossy<GitHubReviewComment>].self,
+                                                       from: try url("/repos/\(repository.fullPath)/pulls/comments", query: query))
+        comments += reviewComments.compactMap(\.value).compactMap(Self.map)
+        return comments
+            .filter { $0.createdAt >= since }
+            .sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+    }
+
+    /// `GET /repos/{o}/{r}/events` (one page of 100, Metadata: read): the
+    /// events created since `since`, newest first.
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent] {
+        let (events, _) = try await client.get([CodeHostLossy<GitHubEvent>].self,
+                                               from: try url("/repos/\(repository.fullPath)/events", query: [("per_page", "100")]))
+        return events.compactMap(\.value)
+            .compactMap { Self.map($0, repository: repository) }
+            .filter { $0.date >= since }
+            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+    }
+
+    /// The pull request number of a conversation comment: from its web page
+    /// (`/pull/{n}#issuecomment-…`), else its issue's number when it is a
+    /// known pull request; `nil` for an issue's comment.
+    static func pullRequestNumber(of comment: GitHubIssueComment, knownPullRequests: Set<Int>) -> Int? {
+        if let number = number(after: "/pull/", in: comment.htmlURL) { return number }
+        if let number = number(after: "/issues/", in: comment.issueURL), knownPullRequests.contains(number) { return number }
+        return nil
+    }
+
+    /// The number right after `marker` in `url` ("…/pull/42#…" → 42).
+    static func number(after marker: String, in url: String?) -> Int? {
+        guard let url, let range = url.range(of: marker, options: .backwards) else { return nil }
+        let digits = url[range.upperBound...].prefix { $0.isNumber }
+        return Int(digits)
+    }
+
+    static func map(_ comment: GitHubIssueComment, knownPullRequests: Set<Int>) -> CodeComment? {
+        guard let number = pullRequestNumber(of: comment, knownPullRequests: knownPullRequests),
+              let createdAt = CodeHostDate.parse(comment.createdAt) else { return nil }
+        return CodeComment(
+            id: "issue.\(comment.id)",
+            pullRequestNumber: number,
+            author: comment.user?.login,
+            body: CodeComment.excerpt(comment.body),
+            filePath: nil,
+            line: nil,
+            createdAt: createdAt,
+            webURL: CodeHostWebURL.parse(comment.htmlURL)
+        )
+    }
+
+    static func map(_ comment: GitHubReviewComment) -> CodeComment? {
+        guard let number = number(after: "/pulls/", in: comment.pullRequestURL) ?? number(after: "/pull/", in: comment.htmlURL),
+              let createdAt = CodeHostDate.parse(comment.createdAt) else { return nil }
+        return CodeComment(
+            id: "review.\(comment.id)",
+            pullRequestNumber: number,
+            author: comment.user?.login,
+            body: CodeComment.excerpt(comment.body),
+            filePath: comment.path,
+            line: comment.line ?? comment.originalLine,
+            createdAt: createdAt,
+            webURL: CodeHostWebURL.parse(comment.htmlURL)
+        )
+    }
+
+    /// One repository event as activity; `nil` for the kinds Today doesn't
+    /// show (stars, forks, branch creation…) or an unreadable one.
+    static func map(_ event: GitHubEvent, repository: CodeRepository) -> CodeActivityEvent? {
+        guard let date = CodeHostDate.parse(event.createdAt) else { return nil }
+        let payload = event.payload
+        let actor = event.actor?.login
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        func pullURL(_ number: Int?) -> URL? {
+            CodeHostWebURL.parse(payload?.pullRequest?.htmlURL) ?? number.flatMap { web?.appendingPathComponent("pull/\($0)") }
+        }
+        switch event.type {
+        case "PushEvent":
+            guard let ref = payload?.ref, ref.hasPrefix("refs/heads/") else { return nil }
+            let branch = ref.removingPrefix("refs/heads/")
+            let compare: URL?
+            if let before = payload?.before, let head = payload?.head, !before.allSatisfy({ $0 == "0" }) {
+                compare = web?.appendingPathComponent("compare/\(before)...\(head)")
+            } else {
+                compare = web?.appendingPathComponent("commits/\(branch)")
+            }
+            return CodeActivityEvent(id: event.id, kind: .push, actor: actor, ref: branch, title: nil, number: nil,
+                                     date: date, webURL: compare, commitCount: payload?.size)
+        case "PullRequestEvent":
+            let number = payload?.number ?? payload?.pullRequest?.number
+            let kind: CodeActivityKind
+            switch payload?.action {
+            case "opened"?, "reopened"?:
+                kind = .pullRequestOpened
+            case "merged"?:
+                kind = .merge
+            case "closed"? where payload?.pullRequest?.merged == true || payload?.pullRequest?.mergedAt != nil:
+                kind = .merge
+            default:
+                return nil
+            }
+            return CodeActivityEvent(id: event.id, kind: kind, actor: actor, ref: payload?.pullRequest?.base?.ref,
+                                     title: payload?.pullRequest?.title, number: number, date: date, webURL: pullURL(number))
+        case "CreateEvent":
+            guard payload?.refType == "tag", let tag = payload?.ref else { return nil }
+            return CodeActivityEvent(id: event.id, kind: .tag, actor: actor, ref: tag, title: nil, number: nil, date: date,
+                                     webURL: web?.appendingPathComponent("releases/tag/\(tag)"))
+        case "ReleaseEvent":
+            guard payload?.action == "published", let release = payload?.release else { return nil }
+            let name = release.name.flatMap { $0.isEmpty ? nil : $0 }
+            return CodeActivityEvent(id: event.id, kind: .release, actor: actor, ref: release.tagName, title: name, number: nil,
+                                     date: date, webURL: CodeHostWebURL.parse(release.htmlURL))
+        case "IssueCommentEvent":
+            guard payload?.issue?.pullRequest != nil, let number = payload?.issue?.number else { return nil }
+            return CodeActivityEvent(id: event.id, kind: .comment, actor: actor, ref: nil, title: payload?.issue?.title,
+                                     number: number, date: date, webURL: CodeHostWebURL.parse(payload?.comment?.htmlURL) ?? pullURL(number))
+        case "PullRequestReviewCommentEvent":
+            let number = payload?.pullRequest?.number ?? payload?.number
+            return CodeActivityEvent(id: event.id, kind: .comment, actor: actor, ref: nil, title: payload?.pullRequest?.title,
+                                     number: number, date: date, webURL: CodeHostWebURL.parse(payload?.comment?.htmlURL) ?? pullURL(number))
+        default:
+            return nil
+        }
+    }
+
     static func isoDate(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
@@ -431,6 +573,133 @@ struct GitHubCommit: Decodable {
 
 struct GitHubComparison: Decodable {
     let commits: [GitHubCommit]
+}
+
+/// A conversation comment (`/issues/comments`): no `pull_request` field,
+/// the pull request is told by its web page or number.
+struct GitHubIssueComment: Decodable {
+    struct User: Decodable { let login: String? }
+
+    let id: Int
+    let htmlURL: String?
+    let issueURL: String?
+    let body: String?
+    let user: User?
+    let createdAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, user
+        case htmlURL = "html_url"
+        case issueURL = "issue_url"
+        case createdAt = "created_at"
+    }
+}
+
+/// A review (diff) comment (`/pulls/comments`).
+struct GitHubReviewComment: Decodable {
+    struct User: Decodable { let login: String? }
+
+    let id: Int
+    let htmlURL: String?
+    let pullRequestURL: String?
+    let body: String?
+    let user: User?
+    let path: String?
+    let line: Int?
+    let originalLine: Int?
+    let createdAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, user, path, line
+        case htmlURL = "html_url"
+        case pullRequestURL = "pull_request_url"
+        case originalLine = "original_line"
+        case createdAt = "created_at"
+    }
+}
+
+/// A repository event (`/repos/{o}/{r}/events`). Payloads were trimmed on
+/// 2025-10-07: every payload field is optional.
+struct GitHubEvent: Decodable {
+    struct Actor: Decodable { let login: String? }
+
+    struct Payload: Decodable {
+        struct PullRequest: Decodable {
+            struct Ref: Decodable { let ref: String? }
+            let number: Int?
+            let title: String?
+            let htmlURL: String?
+            let merged: Bool?
+            let mergedAt: String?
+            let base: Ref?
+
+            enum CodingKeys: String, CodingKey {
+                case number, title, merged, base
+                case htmlURL = "html_url"
+                case mergedAt = "merged_at"
+            }
+        }
+        struct Release: Decodable {
+            let tagName: String?
+            let name: String?
+            let htmlURL: String?
+
+            enum CodingKeys: String, CodingKey {
+                case name
+                case tagName = "tag_name"
+                case htmlURL = "html_url"
+            }
+        }
+        struct Issue: Decodable {
+            /// Present (an object) when the issue is a pull request.
+            struct PullRequestMarker: Decodable {}
+            let number: Int?
+            let title: String?
+            let pullRequest: PullRequestMarker?
+
+            enum CodingKeys: String, CodingKey {
+                case number, title
+                case pullRequest = "pull_request"
+            }
+        }
+        struct Comment: Decodable {
+            let htmlURL: String?
+
+            enum CodingKeys: String, CodingKey {
+                case htmlURL = "html_url"
+            }
+        }
+
+        let action: String?
+        let ref: String?
+        let refType: String?
+        let head: String?
+        let before: String?
+        /// Gone from trimmed push payloads; read when a host still sends it.
+        let size: Int?
+        let number: Int?
+        let pullRequest: PullRequest?
+        let release: Release?
+        let issue: Issue?
+        let comment: Comment?
+
+        enum CodingKeys: String, CodingKey {
+            case action, ref, head, before, size, number, release, issue, comment
+            case refType = "ref_type"
+            case pullRequest = "pull_request"
+        }
+    }
+
+    let id: String
+    let type: String
+    let actor: Actor?
+    let payload: Payload?
+    let createdAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, type, actor, payload
+        case createdAt = "created_at"
+    }
 }
 
 // MARK: - Helpers

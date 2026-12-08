@@ -61,6 +61,24 @@ protocol CodeHostProviding: Sendable {
     /// timestamps, colours and markers; `nil` when there is no log. Never
     /// stored.
     func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String?
+
+    // MARK: Today, activity (plan `today.md` §10 phase 3)
+
+    /// The comments on pull / merge requests created since `since`, newest
+    /// first. GitHub: conversation and review comments of the repository
+    /// (conversation ones on issues left out). GitLab: the notes of the
+    /// merge requests updated since `since` (capped; system notes left
+    /// out). Azure DevOps has no "updated since": the threads of the active
+    /// `pullRequests` (the stored list, capped; system comments left out).
+    func pullRequestComments(in repository: CodeRepository, since: Date, pullRequests: [CodePullRequest]) async throws -> [CodeComment]
+
+    /// What happened on the repository since `since` (pushes, merges, opened
+    /// pull requests, tags, releases), newest first. GitHub: the repository's
+    /// events (trimmed payloads: pushes without a commit count, pull request
+    /// titles often missing). GitLab: the project's events (`after` takes a
+    /// date only; filtered by time here). Azure DevOps: the pushes and the
+    /// pull requests completed since `since`.
+    func activity(in repository: CodeRepository, since: Date) async throws -> [CodeActivityEvent]
 }
 
 // MARK: - Errors
