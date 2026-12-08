@@ -7,10 +7,10 @@ import StackProtocols
 enum RootTab: String, CaseIterable, Hashable {
     /// The Home stack: banners, the provider mosaic and the widgets.
     case accounts
-    /// The Authenticator's codes list (flag `authenticator`).
-    case authenticator
     /// The projects list (flag `projects`).
     case projects
+    /// The Authenticator's codes list (flag `authenticator`).
+    case authenticator
     /// The Settings screen as a tab root.
     case settings
 
@@ -32,8 +32,8 @@ enum RootTab: String, CaseIterable, Hashable {
         }
     }
 
-    /// The tabs shown, in order: the Authenticator and Projects only while
-    /// their flags are ON.
+    /// The tabs shown, in `allCases` order (Apps, Projects, Authenticator,
+    /// Settings): Projects and the Authenticator only while their flags are ON.
     static func available(featureFlags: FeatureFlags = .shared) -> [RootTab] {
         allCases.filter { tab in
             switch tab {

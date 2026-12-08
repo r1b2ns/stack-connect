@@ -38,6 +38,20 @@ final class ProjectsUITests: XCTestCase {
         XCTAssertTrue(element("projects.empty").waitForExistence(timeout: 10), "No project yet")
     }
 
+    func testTheProjectsTabComesRightAfterAppsBeforeTheAuthenticator() {
+        app = launch(projects: true, authenticator: true)
+
+        XCTAssertTrue(app.tabBars.buttons["Apps"].waitForExistence(timeout: 30), "The tab bar")
+        let order = ["Apps", "Projects", "Authenticator", "Settings"]
+        let minXs = order.map { title -> CGFloat in
+            let button = app.tabBars.buttons[title]
+            XCTAssertTrue(button.exists, "The \(title) tab")
+            return button.frame.minX
+        }
+        XCTAssertEqual(minXs, minXs.sorted(), "Tab bar order: \(order.joined(separator: ", "))")
+        XCTAssertEqual(Set(minXs).count, order.count, "Four distinct tabs")
+    }
+
     // MARK: - Lifecycle
 
     func testCreateCustomizeUnlinkAndDeleteAProject() {
@@ -292,12 +306,13 @@ final class ProjectsUITests: XCTestCase {
         )).firstMatch
     }
 
-    private func launch(projects: Bool, github: Bool = false) -> XCUIApplication {
+    private func launch(projects: Bool, github: Bool = false, authenticator: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-featureFlag.projects", projects ? "YES" : "NO",
+            "-featureFlag.authenticator", authenticator ? "YES" : "NO",
             "-featureFlag.githubAccounts", github ? "YES" : "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

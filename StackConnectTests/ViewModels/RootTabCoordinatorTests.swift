@@ -50,7 +50,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testTabsHaveTitlesAndSymbols() {
-        XCTAssertEqual(RootTab.allCases, [.accounts, .authenticator, .projects, .settings])
+        XCTAssertEqual(RootTab.allCases, [.accounts, .projects, .authenticator, .settings])
         XCTAssertEqual(RootTab.authenticator.systemImage, "lock.shield")
         XCTAssertEqual(RootTab.settings.systemImage, "gearshape")
         for tab in RootTab.allCases {
@@ -271,6 +271,15 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true)), [.accounts, .authenticator, .settings])
     }
 
+    func testProjectsComesRightAfterAppsBeforeTheAuthenticatorWhenBothFlagsAreOn() {
+        XCTAssertEqual(
+            RootTab.available(featureFlags: Self.flags(authenticator: true, projects: true)),
+            [.accounts, .projects, .authenticator, .settings]
+        )
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true, projects: true))
+        XCTAssertEqual(sut.tabs, [.accounts, .projects, .authenticator, .settings])
+    }
+
     func testHiddenAuthenticatorTabCannotBeSelected() {
         let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: false))
 
@@ -296,8 +305,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     func testProjectsTabOnlyWithItsFlagBetweenAppsAndSettings() {
         XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: false)), [.accounts, .settings])
         XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: true)), [.accounts, .projects, .settings])
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true, projects: true)), [.accounts, .authenticator, .projects, .settings])
-        XCTAssertEqual(RootTab.projects.systemImage, "square.grid.2x2")
+                XCTAssertEqual(RootTab.projects.systemImage, "square.grid.2x2")
         XCTAssertEqual(RootTab.projects.analyticsDestination, .projects)
     }
 
