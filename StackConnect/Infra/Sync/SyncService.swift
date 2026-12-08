@@ -96,6 +96,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let googlePlayConnectionFactory: GooglePlayConnectionFactory
     private let growthAdapterFactory: GrowthAdapterFactory
     private let storesSyncFactory: StoresSyncFactory
+    /// The code host providers (`nil`: `BackendEnvironment.codeHostProviders`,
+    /// read when a run starts so the fake data mode's swap applies).
+    private let codeHostProviders: (any CodeHostProviderMaking)?
     private let widgetSnapshotWriter: WidgetSnapshotWriting
     private let firstAppsLoaded: FirstAppsLoadedTracker
     private let analytics: AnalyticsTracking
@@ -119,6 +122,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         googlePlayConnectionFactory: GooglePlayConnectionFactory? = nil,
         growthAdapterFactory: GrowthAdapterFactory? = nil,
         storesSyncFactory: StoresSyncFactory? = nil,
+        codeHostProviders: (any CodeHostProviderMaking)? = nil,
         widgetSnapshotWriter: WidgetSnapshotWriting? = nil,
         firstAppsLoaded: FirstAppsLoadedTracker? = nil,
         analytics: AnalyticsTracking? = nil,
@@ -137,6 +141,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.storesSyncFactory = storesSyncFactory ?? { [storage, keychain] account in
             LiveStoresSyncFactory(keychain: keychain, storage: storage).makeSync(for: account)
         }
+        self.codeHostProviders = codeHostProviders
         self.widgetSnapshotWriter = widgetSnapshotWriter ?? { await WidgetDashboardSnapshotWriter.write(storage: $0) }
         self.firstAppsLoaded = firstAppsLoaded ?? .shared
         self.analytics = analytics ?? AnalyticsService.shared
@@ -152,10 +157,14 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         case googlePlay(AccountModel, (any GooglePlaySyncConnecting)?)
         /// A Growth (Firebase) account, synced only while `accountCategories` is ON.
         case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
+        /// A code host account, synced only while Today and its host's flag
+        /// are ON (`isSynced`).
+        case codeHost(AccountModel, (any CodeHostProviding)?, any ProjectStoring)
 
         var account: AccountModel {
             switch self {
-            case .apple(let account, _), .googlePlay(let account, _), .growth(let account, _, _): return account
+            case .apple(let account, _), .googlePlay(let account, _), .growth(let account, _, _), .codeHost(let account, _, _):
+                return account
             }
         }
     }
@@ -280,13 +289,14 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         // Build the per-account connections on MainActor (Keychain isn't Sendable).
         // The connections themselves are Sendable so they're safe to ship to detached work.
-        // Code host accounts have nothing to sync in the background: their
-        // repositories refresh when their screen opens.
+        // Code host accounts sync what Today shows (`CodeHostAccountSync`).
+        let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
+        let projects = ProjectStore.store(for: self.storage)
         let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
             let key = "credentials.\(account.id)"
             switch account.providerType {
             case .github, .gitlab, .azureDevOps:
-                return nil
+                return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain), projects)
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
                 return .googlePlay(account, creds.map(googlePlayConnectionFactory))
@@ -312,7 +322,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         let playCount = accounts.filter { $0.providerType == .googlePlay }.count
         let growthCount = accounts.filter { $0.providerType == .firebase }.count
-        Log.print.notice("[Sync] Starting \(mode == .lightweight ? "lightweight " : "")parallel sync for \(accounts.count - playCount - growthCount) Apple, \(playCount) Google Play and \(growthCount) Growth account(s)")
+        let codeHostCount = accounts.filter { $0.providerType.codeHost != nil }.count
+        Log.print.notice("[Sync] Starting \(mode == .lightweight ? "lightweight " : "")parallel sync for \(accounts.count - playCount - growthCount - codeHostCount) Apple, \(playCount) Google Play, \(growthCount) Growth and \(codeHostCount) code host account(s)")
         #if DEBUG
         await postDebugSyncStartedNotification(mode: mode, accountCount: accounts.count)
         #endif
@@ -347,6 +358,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                             storage: storage,
                             mode: mode
                         ).run()
+                    case let .codeHost(account, provider, projects):
+                        change = await SyncService.runCodeHostSync(account: account, provider: provider, storage: storage, projects: projects)
                     }
                     // Not after a leg that failed on credentials: the
                     // Stores call would fail the same way (and, for an Apple
@@ -395,12 +408,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     /// Which accounts the app sync covers: the stores always, Growth
     /// (Firebase) accounts only while `accountCategories` is ON (their screens
-    /// read the cache then; with the flag OFF they load everything live).
+    /// read the cache then; with the flag OFF they load everything live), code
+    /// host accounts only while `today` and their host's flag
+    /// (`githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts`) are ON:
+    /// only Today reads what their leg stores.
     nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
         switch account.providerType {
         case .apple, .googlePlay: return true
         case .firebase: return featureFlags.isEnabled(.accountCategories)
-        case .github, .gitlab, .azureDevOps: return false
+        case .github, .gitlab, .azureDevOps:
+            return featureFlags.isEnabled(.today) && featureFlags.canAddAccounts(of: account.providerType)
         }
     }
 
@@ -495,6 +512,21 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         } catch {
             Log.print.error("[Sync] Stores apps of \(accountId, privacy: .public) failed, cache kept: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    private nonisolated static func runCodeHostSync(
+        account: AccountModel,
+        provider: (any CodeHostProviding)?,
+        storage: PersistentStorable,
+        projects: any ProjectStoring
+    ) async -> SyncChange {
+        guard let provider else {
+            Log.print.error("[Sync] No credentials for a \(account.providerType.rawValue, privacy: .public) account")
+            await saveMetadata(storage: storage, accountId: account.id, appsSynced: 0,
+                               error: String(localized: "No credentials found for this account."))
+            return .failed(accountId: account.id, category: .invalidCredentials)
+        }
+        return await CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects).run()
     }
 
     private nonisolated static func runGooglePlaySync(

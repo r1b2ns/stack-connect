@@ -1,0 +1,251 @@
+import Foundation
+
+/// The code host leg of `SyncService` (plan `today.md` §6.2): for each
+/// repository Today watches (`CodeHostWatchedRepositories`), stores its CI
+/// runs of the last 24 hours (every branch), its open pull / merge requests
+/// with their requested reviewers and its tags, as a
+/// `CodeHostRepositorySnapshot`; and who the token belongs to, in the
+/// account's `CodeHostAccountSnapshot`.
+///
+/// - Repositories: the account's stored list (`CodeRepositoryListCache`),
+///   fetched again when older than `repositoryListMaxAge` (its row summaries
+///   kept).
+/// - A failure that concerns the whole account (token refused, offline, the
+///   host asking to slow down) fails the leg: `SyncMetadata.lastError` holds
+///   the host's message and the run's `SyncChange.failedAccountIds` the
+///   account; the stored snapshots stay as they were. A rate limit also
+///   pauses the leg until the host's reset (`rateLimitedUntil`): no call
+///   before it.
+/// - A failure of one part of one repository (no CI permission, a deleted
+///   repository) keeps that part's previous data and fails nothing.
+/// - Nothing is written once the account was deleted meanwhile.
+struct CodeHostAccountSync: Sendable {
+
+    /// The runs stored: started (GitHub, Azure DevOps) or updated (GitLab)
+    /// within this window.
+    static let runWindow: TimeInterval = 24 * 3600
+    static let repositoryListMaxAge: TimeInterval = 6 * 3600
+    static let userMaxAge: TimeInterval = 24 * 3600
+    static let maxConcurrentRepositories = 3
+    /// Tags stored per repository (the host's first ones).
+    static let tagLimit = 100
+    /// The pause after a rate limit that named no reset time.
+    static let defaultRateLimitPause: TimeInterval = 15 * 60
+
+    let account: AccountModel
+    let provider: any CodeHostProviding
+    let storage: PersistentStorable
+    let projects: any ProjectStoring
+    let now: @Sendable () -> Date
+
+    init(
+        account: AccountModel,
+        provider: any CodeHostProviding,
+        storage: PersistentStorable,
+        projects: any ProjectStoring,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
+        self.account = account
+        self.provider = provider
+        self.storage = storage
+        self.projects = projects
+        self.now = now
+    }
+
+    func run() async -> SyncChange {
+        let startedAt = now()
+        var accountSnapshot = (try? await storage.fetch(CodeHostAccountSnapshot.self, id: accountSnapshotId))
+            ?? CodeHostAccountSnapshot(accountId: account.id, watchedRepositoryIds: [])
+        if let until = accountSnapshot.rateLimitedUntil, until > startedAt {
+            // The host asked to wait: its previous metadata (the rate limit
+            // message) stays.
+            Log.print.notice("[Sync][CodeHost] \(provider.host.rawValue, privacy: .public) account paused by a rate limit")
+            return .failed(accountId: account.id, category: .unknown)
+        }
+
+        do {
+            let repositories = try await repositoryList()
+            let watched = await CodeHostWatchedRepositories.load(
+                accountId: account.id, repositories: repositories, storage: storage, projects: projects
+            )
+            if accountSnapshot.user == nil
+                || startedAt.timeIntervalSince(accountSnapshot.userFetchedAt ?? .distantPast) > Self.userMaxAge {
+                accountSnapshot.user = try await provider.currentUser()
+                accountSnapshot.userFetchedAt = startedAt
+            }
+
+            let snapshots = try await syncRepositories(watched)
+            guard await accountStillExists() else { return SyncChange() }
+            for snapshot in snapshots {
+                try? await storage.save(snapshot, id: snapshot.storageId)
+            }
+            await deleteSnapshots(notIn: Set(watched.map(\.id)))
+            accountSnapshot.watchedRepositoryIds = watched.map(\.id)
+            accountSnapshot.syncedAt = startedAt
+            accountSnapshot.rateLimitedUntil = nil
+            try? await storage.save(accountSnapshot, id: accountSnapshotId)
+            await saveMetadata(watched: watched.count, error: nil)
+            Log.print.notice("[Sync][CodeHost] \(provider.host.rawValue, privacy: .public): \(watched.count) repositories watched")
+            return SyncChange()
+        } catch {
+            let codeHostError = CodeHostError.from(error)
+            Log.print.error("[Sync][CodeHost] \(provider.host.rawValue, privacy: .public) failed: \(codeHostError.category, privacy: .public)")
+            guard await accountStillExists() else { return SyncChange() }
+            if case .rateLimited(let retryAfter) = codeHostError {
+                accountSnapshot.rateLimitedUntil = startedAt.addingTimeInterval(max(60, retryAfter ?? Self.defaultRateLimitPause))
+                try? await storage.save(accountSnapshot, id: accountSnapshotId)
+            }
+            await saveMetadata(watched: 0, error: codeHostError.message(host: provider.host))
+            return .failed(accountId: account.id, category: Self.category(of: codeHostError))
+        }
+    }
+
+    // MARK: - Repositories
+
+    /// The account's repositories in its scope: the stored list while fresh,
+    /// else the host's (saved back with the row summaries still valid).
+    private func repositoryList() async throws -> [CodeRepository] {
+        let cacheId = CodeRepositoryListCache.storageId(accountId: account.id)
+        let cached = try? await storage.fetch(CodeRepositoryListCache.self, id: cacheId)
+        if let cached, now().timeIntervalSince(cached.fetchedAt) < Self.repositoryListMaxAge {
+            return cached.repositories.filter(account.allowsRepository)
+        }
+        let remote = try await provider.repositories().filter(account.allowsRepository)
+        if await accountStillExists() {
+            let ids = Set(remote.map(\.id))
+            let cache = CodeRepositoryListCache(
+                accountId: account.id,
+                repositories: remote,
+                summaries: (cached?.summaries ?? [:]).filter { ids.contains($0.key) },
+                fetchedAt: now()
+            )
+            try? await storage.save(cache, id: cacheId)
+        }
+        return remote
+    }
+
+    /// The snapshot of every watched repository, `maxConcurrentRepositories`
+    /// at a time. Throws at the first account-wide failure (the remaining
+    /// repositories are not asked).
+    private func syncRepositories(_ repositories: [CodeRepository]) async throws -> [CodeHostRepositorySnapshot] {
+        var snapshots: [CodeHostRepositorySnapshot] = []
+        var pending = repositories[...]
+        while !pending.isEmpty {
+            let batch = pending.prefix(Self.maxConcurrentRepositories)
+            pending = pending.dropFirst(batch.count)
+            let results = await withTaskGroup(of: Result<CodeHostRepositorySnapshot, CodeHostError>.self) { group in
+                for repository in batch {
+                    group.addTask { await syncRepository(repository) }
+                }
+                var results: [Result<CodeHostRepositorySnapshot, CodeHostError>] = []
+                for await result in group { results.append(result) }
+                return results
+            }
+            for result in results {
+                snapshots.append(try result.get())
+            }
+        }
+        return snapshots
+    }
+
+    private func syncRepository(_ repository: CodeRepository) async -> Result<CodeHostRepositorySnapshot, CodeHostError> {
+        let fetchedAt = now()
+        let previous = try? await storage.fetch(
+            CodeHostRepositorySnapshot.self,
+            id: CodeHostRepositorySnapshot.storageId(accountId: account.id, repositoryId: repository.id)
+        )
+        do {
+            let runs = try await part(previous?.runs ?? []) {
+                try await provider.recentPipelineRuns(in: repository, since: fetchedAt.addingTimeInterval(-Self.runWindow))
+            }
+            let pulls = try await part(previous?.pullRequests ?? []) {
+                try await provider.openPullRequests(in: repository)
+            }
+            let tags = try await part(previous?.tags ?? []) {
+                Array(try await provider.tags(in: repository).prefix(Self.tagLimit))
+            }
+            return .success(CodeHostRepositorySnapshot(
+                accountId: account.id,
+                repository: repository,
+                runs: runs.sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) },
+                pullRequests: pulls,
+                tags: tags,
+                tagsFirstSeenAt: Self.tagsFirstSeen(tags, previous: previous, now: fetchedAt),
+                fetchedAt: fetchedAt
+            ))
+        } catch {
+            return .failure(CodeHostError.from(error))
+        }
+    }
+
+    /// One part of a repository: an account-wide failure is thrown, any
+    /// other keeps `previous`.
+    private func part<Value>(_ previous: Value, _ fetch: () async throws -> Value) async throws -> Value {
+        do {
+            return try await fetch()
+        } catch {
+            let codeHostError = CodeHostError.from(error)
+            if Self.failsAccount(codeHostError) { throw codeHostError }
+            Log.print.notice("[Sync][CodeHost] A repository part kept its previous data: \(codeHostError.category, privacy: .public)")
+            return previous
+        }
+    }
+
+    /// The token, the connection or the host's limits: nothing else of the
+    /// account would work either.
+    static func failsAccount(_ error: CodeHostError) -> Bool {
+        switch error {
+        case .invalidToken, .rateLimited, .offline, .network, .organizationNotFound, .instanceNotFound:
+            return true
+        case .missingScope, .notFound, .server, .invalidResponse:
+            return false
+        }
+    }
+
+    /// When each tag was first seen: kept from `previous`, `now` for a new
+    /// one, `distantPast` for every tag of a first sync (they are not news).
+    static func tagsFirstSeen(_ tags: [CodeTag], previous: CodeHostRepositorySnapshot?, now: Date) -> [String: Date] {
+        var result: [String: Date] = [:]
+        for tag in tags {
+            if let previous {
+                result[tag.name] = previous.tagsFirstSeenAt[tag.name] ?? now
+            } else {
+                result[tag.name] = .distantPast
+            }
+        }
+        return result
+    }
+
+    static func category(of error: CodeHostError) -> AnalyticsErrorCategory {
+        switch error {
+        case .invalidToken:                                    return .invalidCredentials
+        case .missingScope:                                    return .forbidden
+        case .offline, .network:                               return .network
+        case .server, .invalidResponse:                        return .server
+        case .rateLimited, .notFound, .organizationNotFound, .instanceNotFound: return .unknown
+        }
+    }
+
+    // MARK: - Storage
+
+    private var accountSnapshotId: String {
+        CodeHostAccountSnapshot.storageId(accountId: account.id)
+    }
+
+    /// A late answer must not recreate data `AccountCascadeDeleter` removed.
+    private func accountStillExists() async -> Bool {
+        ((try? await storage.fetch(AccountModel.self, id: account.id)) ?? nil) != nil
+    }
+
+    private func deleteSnapshots(notIn watchedIds: Set<String>) async {
+        let stored = (try? await storage.fetchAll(CodeHostRepositorySnapshot.self)) ?? []
+        for snapshot in stored where snapshot.accountId == account.id && !watchedIds.contains(snapshot.repository.id) {
+            try? await storage.delete(CodeHostRepositorySnapshot.self, id: snapshot.storageId)
+        }
+    }
+
+    private func saveMetadata(watched: Int, error: String?) async {
+        let metadata = SyncMetadata(accountId: account.id, lastSyncedAt: now(), lastError: error, appsSynced: watched)
+        try? await storage.save(metadata, id: "sync.account.\(account.id)")
+    }
+}

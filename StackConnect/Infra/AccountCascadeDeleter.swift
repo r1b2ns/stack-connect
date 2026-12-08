@@ -24,7 +24,9 @@ import Foundation
 /// 6. for Google Play, the cached users of the developer account
 ///    (`GooglePlayUsersCache`, `googleplay-users.<accountId>`: e-mail addresses);
 ///    for a code host (GitHub, GitLab, Azure DevOps), its cached repository
-///    list and row summaries (`CodeRepositoryListCache`, `coderepos.<accountId>`);
+///    list and row summaries (`CodeRepositoryListCache`, `coderepos.<accountId>`)
+///    and Today's snapshots (`CodeHostRepositorySnapshot`,
+///    `CodeHostAccountSnapshot`, `codehost.<accountId>.*`);
 /// 7. the account's normalized records (`NormalizedStore.deleteAll(accountId:)`,
 ///    every registered category model), its record annotations
 ///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
@@ -85,6 +87,12 @@ enum AccountCascadeDeleter {
         let accountTemplates = try await storage.fetchAll(ReplyTemplateModel.self)
             .filter { $0.accountId == account.id }
 
+        // Today's code host snapshots (`codehost.<accountId>.*`).
+        let codeHostSnapshotIds: [String] = account.providerType.codeHost == nil ? [] :
+            try await storage.fetchAll(CodeHostRepositorySnapshot.self)
+                .filter { $0.accountId == account.id }
+                .map(\.storageId)
+
         // Only Google Play accounts own per-app Play caches.
         let googlePlayCacheDeletions: [() async -> Void]
         if account.providerType == .googlePlay {
@@ -129,6 +137,10 @@ enum AccountCascadeDeleter {
 
         if account.providerType.codeHost != nil {
             try? await storage.delete(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: account.id))
+            for id in codeHostSnapshotIds {
+                try? await storage.delete(CodeHostRepositorySnapshot.self, id: id)
+            }
+            try? await storage.delete(CodeHostAccountSnapshot.self, id: CodeHostAccountSnapshot.storageId(accountId: account.id))
         }
 
         // Best effort, like the other child deletions.
