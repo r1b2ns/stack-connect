@@ -67,7 +67,11 @@ struct DeliveryTrackerUiState {
     }
 
     /// Play Console: the developer's app list when its id is known, else
-    /// the console's home.
+    /// the console's home. An app's own page
+    /// (`…/developers/{developerId}/app/{appId}/app-dashboard`) needs the
+    /// console's internal numeric app id, which neither the Android
+    /// Publisher API nor anything the app stores carries (only the package
+    /// name), so the app list is as close as a link can get.
     var playConsoleURL: URL? {
         guard let target = delivery.targets.first(where: { $0.store == .googlePlay }) else { return nil }
         if let developerId = targetAccounts[target.app.accountId]?.googlePlayDeveloperId, !developerId.isEmpty,
