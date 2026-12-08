@@ -16,7 +16,8 @@ import Foundation
 /// 3. the account's cached Google Play app list
 ///    (`GooglePlayAppItem.cacheKey(accountId:)`, a no-op for other providers);
 /// 4. the account's per-app Google Play caches — app details, store listings,
-///    tracks and reviews (`GooglePlayAppScopedCache`), found by `accountId` so
+///    tracks, reviews, release summaries and when each versionCode was first
+///    seen (`GooglePlayAppScopedCache`), found by `accountId` so
 ///    apps that left the cached list are covered too;
 /// 5. for Google Play, the reviews the Home sync cached for the account's apps
 ///    (kept when another Play account still lists the package) and the review
@@ -102,6 +103,7 @@ enum AccountCascadeDeleter {
                 + scopedCacheDeletions(GooglePlayTracksCache.self, accountId: account.id, storage: storage)
                 + scopedCacheDeletions(GooglePlayReviewsCache.self, accountId: account.id, storage: storage)
                 + scopedCacheDeletions(GooglePlayReleaseSummariesCache.self, accountId: account.id, storage: storage)
+                + scopedCacheDeletions(GooglePlayVersionCodesSeenCache.self, accountId: account.id, storage: storage)
         } else {
             googlePlayCacheDeletions = []
         }

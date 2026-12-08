@@ -158,6 +158,39 @@ final class GooglePlayAccountSyncTests: XCTestCase {
         XCTAssertEqual(changed.statusChanges.first?.status.color, .yellow)
     }
 
+    // MARK: - First-seen versionCodes (Today deliveries)
+
+    func testSyncRecordsWhenEachVersionCodeFirstAppearedOnItsTrack() async throws {
+        connection.fetchAppsHandler = { [playApp("com.a")] }
+        let codes = LockedValue<[String]>(["2040"])
+        connection.fetchReleaseSummariesHandler = { _, track in
+            track == "internal" ? [GooglePlayReleaseSummaryModel(track: track, name: "3.6.0 (\(codes.value[0]))", lifecycleState: .published,
+                                                                 versionCodes: codes.value)] : []
+        }
+        let firstCheck = clock.value
+
+        _ = await sync()
+        let id = GooglePlayVersionCodesSeenCache.cacheKey(accountId: account.id, packageName: "com.a")
+        let baseline = try await storage.fetch(GooglePlayVersionCodesSeenCache.self, id: id)
+        XCTAssertEqual(baseline?.tracks["internal"]?.map(\.versionCode), ["2040"])
+        XCTAssertEqual(baseline?.tracks["internal"]?.first?.isBaseline, true, "already there at the first record: not news")
+        XCTAssertTrue(baseline?.newSightings.isEmpty ?? false)
+
+        codes.value = ["2041"]
+        clock.value += GooglePlayReleaseSummariesRefresher.minimumAutomaticInterval + 60
+        let secondCheck = clock.value
+        _ = await sync()
+
+        let record = try await storage.fetch(GooglePlayVersionCodesSeenCache.self, id: id)
+        let new = try XCTUnwrap(record?.newSightings.first)
+        XCTAssertEqual(new.track, "internal")
+        XCTAssertEqual(new.sighting.versionCode, "2041")
+        XCTAssertEqual(new.sighting.firstSeenAt, secondCheck)
+        XCTAssertEqual(new.sighting.notSeenAt, firstCheck, "absent at the previous check")
+        XCTAssertEqual(new.sighting.versionName, "3.6.0")
+        XCTAssertEqual(record?.lastCheckedAt, secondCheck)
+    }
+
     // MARK: - Google Play quota
 
     func testSyncStopsAtTheFirstQuotaHitAndStartsTheCooldown() async throws {
