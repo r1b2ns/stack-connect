@@ -52,6 +52,10 @@ enum FakeDataBootstrap {
             // open it through its deep link).
             try FakeDataSeeder.seedDemoProject(container: container, clock: clock)
         }
+        if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {
+            // Today's TestFlight, downloads and Remote Config caches, fresh.
+            try FakeDataSeeder.seedTodayCaches(container: container, clock: clock)
+        }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
         }

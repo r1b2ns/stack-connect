@@ -141,6 +141,63 @@ enum FakeDataSeeder {
         Log.print.notice("[FakeData] Seeded the demo project")
     }
 
+    // MARK: - Today
+
+    /// The caches Today reads that only a screen fills (flag `today`): the
+    /// TestFlight, Downloads and Remote Config project widget caches, as if
+    /// those widgets had just loaded. Written at every launch, relative to
+    /// the clock, so Today always has a fresh build, downloads and a
+    /// Remote Config publish to show (plan `today.md` §12).
+    @MainActor
+    static func seedTodayCaches(container: ModelContainer, clock: FakeClock) throws {
+        let context = ModelContext(container)
+        let typeName = String(describing: ProjectWidgetCacheEntry.self)
+        let existing = try context.fetch(FetchDescriptor<PersistedItem>()).filter { $0.typeName == typeName }
+        let encoder = JSONEncoder()
+        for entry in try todayCacheEntries(clock: clock) {
+            let identifier = ProjectWidgetCacheEntry.storageId(key: entry.key)
+            let payload = try encoder.encode(entry)
+            if let item = existing.first(where: { $0.identifier == identifier }) {
+                item.payload = payload
+            } else {
+                context.insert(PersistedItem(typeName: typeName, identifier: identifier, payload: payload))
+            }
+        }
+        try context.save()
+        Log.print.notice("[FakeData] Seeded the Today caches")
+    }
+
+    static func todayCacheEntries(clock: FakeClock) throws -> [ProjectWidgetCacheEntry] {
+        let encoder = JSONEncoder()
+        let account = AccountID.northwindAppStore
+        let trailhead = FakeAppStoreConnectCatalog.trailhead
+        let ledger = FakeAppStoreConnectCatalog.ledger
+        func entry<Value: Encodable>(_ value: Value, key: String, accountId: String) throws -> ProjectWidgetCacheEntry {
+            ProjectWidgetCacheEntry(accountId: accountId, key: key, payload: try encoder.encode(value), fetchedAt: clock.now)
+        }
+        // Keys as the widgets build them (`TestFlightWidget.cacheKey`, …).
+        let readyBuild = TestFlightSummary(
+            latestBuild: BuildModel(id: "build-today-trailhead", version: "4312", marketingVersion: "4.3.0",
+                                    processingState: "VALID", uploadedDate: clock.date(hoursAgo: 0.4), platform: "IOS"),
+            groupCount: 2, externalGroupCount: 1, testerCount: 24
+        )
+        let processingBuild = TestFlightSummary(
+            latestBuild: BuildModel(id: "build-today-ledger", version: "2711", marketingVersion: "2.7.1",
+                                    processingState: "PROCESSING", uploadedDate: clock.date(hoursAgo: 0.1), platform: "IOS"),
+            groupCount: 1, externalGroupCount: 0, testerCount: 6
+        )
+        let remoteConfig = RemoteConfigSummary(versionNumber: "37", updateTime: clock.date(hoursAgo: 2),
+                                               updatedBy: nil, parameterCount: 14, conditionCount: 3)
+        return [
+            try entry(readyBuild, key: "testflight.\(account).\(trailhead.id)", accountId: account),
+            try entry(processingBuild, key: "testflight.\(account).\(ledger.id)", accountId: account),
+            try entry(AppStoreDownloadsResult.units(1_284, processingDate: nil), key: "downloads.\(account).\(trailhead.id).week", accountId: account),
+            try entry(AppStoreDownloadsResult.units(312, processingDate: nil), key: "downloads.\(account).\(ledger.id).week", accountId: account),
+            try entry(remoteConfig, key: "remoteconfig.\(AccountID.northwindFirebase).\(FakeFirebaseCatalog.trailhead.projectId)",
+                      accountId: AccountID.northwindFirebase)
+        ]
+    }
+
     /// Stores `developerId` verbatim (empty clears it) on the fake Play account,
     /// bypassing `GooglePlayDeveloperId.normalized` — `-StackFakePlayDeveloperId`.
     @MainActor

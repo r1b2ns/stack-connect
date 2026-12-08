@@ -67,6 +67,7 @@ struct TodayFailedAccountRow: View {
             .accessibilityIdentifier("today.failed.retry")
         }
         .stackSurface(cornerRadius: 12, padding: 10)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today.failed")
     }
 }
@@ -99,6 +100,7 @@ struct TodayNoAccountsCard: View {
             .accessibilityIdentifier("today.empty.connect")
         }
         .stackSurface(padding: 18)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("today.empty")
     }
 }
