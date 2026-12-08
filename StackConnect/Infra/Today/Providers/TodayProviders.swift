@@ -9,6 +9,7 @@ enum TodayProviders {
     static func live(storage: PersistentStorable) -> [any TodayCardProviding] {
         [
             AppStoreTodayProvider(storage: storage),
+            CertificatesTodayProvider(storage: storage),
             GooglePlayTodayProvider(storage: storage),
             StoreReviewsTodayProvider(storage: storage),
             FirebaseTodayProvider(storage: storage),

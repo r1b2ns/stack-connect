@@ -125,6 +125,9 @@ enum TodayCardContent: Hashable {
     case codeActivity(TodayCodeActivity)
     /// A CI run followed until its build reaches a store (phase 4, §7).
     case delivery(Delivery)
+    /// An App Store Connect certificate expiring soon, or expired while
+    /// profiles still reference it (Needs attention, phase 5).
+    case certificateExpiry(TodayCertificateExpiry)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -153,6 +156,7 @@ enum TodayCardContent: Hashable {
             case .comment:           return "pull_request_comments"
             }
         case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
+        case .certificateExpiry(let item): return item.isExpired ? "certificate_expired" : "certificate_expiring"
         }
     }
 }
@@ -251,6 +255,21 @@ extension CodeHostKind {
     }
 }
 
+/// An App Store Connect certificate about to expire (or expired) and the
+/// provisioning profiles that depend on it.
+struct TodayCertificateExpiry: Hashable {
+    let certificate: CertificateModel
+    let expiresAt: Date
+    let isExpired: Bool
+    /// Calendar days from the card's build to the expiration: 0 today,
+    /// negative for the days since it expired.
+    let daysLeft: Int
+    /// The profiles that depend on it (`AppleSigningDependency`), by name.
+    let dependentProfileNames: [String]
+
+    var dependentProfiles: Int { dependentProfileNames.count }
+}
+
 /// A Remote Config publish of one Firebase project.
 struct TodayRemoteConfigPublish: Hashable {
     let projectName: String
@@ -317,6 +336,8 @@ enum TodayDestination: Hashable {
     case pullRequestComments(TodayPullRequestTarget)
     /// A delivery's tracker (its stages, read only).
     case delivery(Delivery)
+    /// A certificate's detail (download, revoke).
+    case certificate(CertificateModel, accountId: String)
     /// Every Activity card, grouped by day ("See all"). `newSince`: what
     /// happened after it is new (Today's previous opening).
     case allActivity(newSince: Date?)

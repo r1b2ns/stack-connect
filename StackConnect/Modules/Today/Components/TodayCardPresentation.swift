@@ -143,6 +143,17 @@ struct TodayCardPresentation {
             platform = nil
             progress = nil
             footerLabel = delivery.repository.name
+        case .certificateExpiry(let item):
+            let urgent = item.isExpired || item.daysLeft <= CertificatesTodayProvider.urgentDays
+            leading = .symbol("checkmark.seal.fill", urgent ? .red : .orange)
+            title = item.certificate.displayName.isEmpty ? item.certificate.name : item.certificate.displayName
+            subtitle = [Self.expiryLine(item), item.dependentProfiles > 0 ? Self.dependentsLine(item.dependentProfiles) : nil]
+                .compactMap { $0 }.joined(separator: " · ")
+            detail = item.dependentProfileNames.isEmpty ? item.certificate.typeDisplayName
+                : item.dependentProfileNames.prefix(3).joined(separator: ", ")
+            tint = urgent ? .red : .orange
+            platform = nil
+            progress = nil
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title
@@ -164,6 +175,33 @@ struct TodayCardPresentation {
         }
         return String(localized: "today.pipeline.status", defaultValue: "\(status) · \(workflow) on \(branch)",
                       comment: "Today card of a CI run. Arguments: the status (Running, Failed, Passed…), the workflow's name and the branch.")
+    }
+
+    // MARK: Certificates
+
+    /// "Expires in 9 days", "Expires today", "Expired 3 days ago".
+    static func expiryLine(_ item: TodayCertificateExpiry) -> String {
+        let days = abs(item.daysLeft)
+        if item.isExpired {
+            if days == 0 {
+                return String(localized: "today.certificate.expiredToday", defaultValue: "Expired today",
+                              comment: "Today Needs attention card: an App Store Connect certificate expired today.")
+            }
+            return String(localized: "today.certificate.expiredAgo", defaultValue: "Expired \(days) days ago",
+                          comment: "Today Needs attention card: an App Store Connect certificate expired. The argument is a number of days (1 or more).")
+        }
+        if days == 0 {
+            return String(localized: "today.certificate.expiresToday", defaultValue: "Expires today",
+                          comment: "Today Needs attention card: an App Store Connect certificate expires today.")
+        }
+        return String(localized: "today.certificate.expiresIn", defaultValue: "Expires in \(days) days",
+                      comment: "Today Needs attention card: an App Store Connect certificate expires soon. The argument is a number of days (1 or more).")
+    }
+
+    /// "2 profiles depend on it".
+    static func dependentsLine(_ count: Int) -> String {
+        String(localized: "today.certificate.dependents", defaultValue: "\(count) profiles depend on it",
+               comment: "Today Needs attention card: how many provisioning profiles are signed with the expiring certificate. The argument is a number (1 or more).")
     }
 
     // MARK: Comments and activity

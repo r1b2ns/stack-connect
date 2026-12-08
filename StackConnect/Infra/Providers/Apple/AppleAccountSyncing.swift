@@ -3,8 +3,10 @@ import StackProtocols
 import StackCoreRust    // BlobStore
 
 /// Subset of `AppleAccountConnection` used by `SyncService`. Carved out so the
-/// service can be unit-tested with a mock connection.
-protocol AppleAccountSyncing: Sendable {
+/// service can be unit-tested with a mock connection. Includes the
+/// certificates and profiles calls of Today's signing step
+/// (`AppleSigningAssetsSync`).
+protocol AppleAccountSyncing: AppleSigningAssetsFetching {
     /// Validates credentials once up front so the underlying connection seeds its
     /// `self.provider`. Calling this before the parallel enrichment task group
     /// prevents the concurrent Swift-only fetch methods from each lazily

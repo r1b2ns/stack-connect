@@ -43,6 +43,10 @@ extension HomeCoordinator {
             withAccount(delivery.accountId, storage: storage) { account in
                 self.navigateToDeliveryTracker(delivery: delivery, account: account)
             }
+        case .certificate(let certificate, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToCertificateDetail(certificate: certificate, account: account)
+            }
         case .allActivity(let newSince):
             navigateToTodayActivity(newSince: newSince)
         case .allReviews:

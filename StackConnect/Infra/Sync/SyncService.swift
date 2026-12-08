@@ -335,6 +335,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         await postDebugSyncStartedNotification(mode: mode, accountCount: accounts.count)
         #endif
         let storage = self.storage
+        // Today's signing step (certificates and profiles) runs with each
+        // App Store Connect leg while `today` is ON.
+        let syncsSigningAssets = featureFlags.isEnabled(.today)
 
         let changes = await withTaskGroup(of: SyncChange.self) { group -> SyncChange in
             for item in prepared {
@@ -348,7 +351,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                             account: account,
                             connection: connection,
                             storage: storage,
-                            mode: mode
+                            mode: mode,
+                            syncsSigningAssets: syncsSigningAssets
                         )
                     case let .googlePlay(account, connection):
                         change = await SyncService.runGooglePlaySync(
@@ -557,7 +561,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         account: AccountModel,
         connection: (any AppleAccountSyncing)?,
         storage: PersistentStorable,
-        mode: SyncMode
+        mode: SyncMode,
+        syncsSigningAssets: Bool = false
     ) async -> SyncChange {
         guard let connection else {
             Log.print.error("[Sync] No credentials for \(account.name)")
@@ -674,6 +679,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             // Self-heal: a fully successful sync proves the agreements are no
             // longer blocking, so clear any previously detected flag.
             await setPendingAgreements(false, storage: storage, accountId: account.id)
+            // Today: the certificates and profiles, throttled; a failure
+            // keeps the stored ones and never fails the leg.
+            var rules = account
+            rules.fillMissingRules()
+            if syncsSigningAssets, rules.canView(.provisioning) {
+                await AppleSigningAssetsSync(accountId: account.id, fetcher: connection, storage: storage).run()
+            }
             let modeLabel = mode == .lightweight ? "lightweight" : "full"
             Log.print.notice("[Sync] \(account.name): \(finalApps.count) apps, \(reviewResult.saved) reviews, \(phasedSaved) phased (\(modeLabel))")
             return change

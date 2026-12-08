@@ -33,7 +33,8 @@ import Foundation
 ///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
 ///    the account (`deleteAllRecords(accountId:)`);
 /// 8. Today's delivery builds of the account (`DeliveryTestFlightBuilds`,
-///    `DeliveryAppDistributionReleases`), the project widgets' cached answers
+///    `DeliveryAppDistributionReleases`), its certificates and profiles
+///    (`AppleSigningAssetsSnapshot`), the project widgets' cached answers
 ///    of the account (`ProjectWidgetCacheEntry`), then its links in every project
 ///    (`ProjectStore.removeLinks(ofAccount:)`): only the links go, the
 ///    projects stay, even when left empty;
@@ -167,6 +168,10 @@ enum AccountCascadeDeleter {
         }
         for entry in ((try? await storage.fetchAll(DeliveryAppDistributionReleases.self)) ?? []) where entry.accountId == account.id {
             try? await storage.delete(DeliveryAppDistributionReleases.self, id: entry.storageId)
+        }
+        // Best effort: Today's certificates and profiles (`today.signing.<accountId>`).
+        if account.providerType == .apple {
+            try? await storage.delete(AppleSigningAssetsSnapshot.self, id: AppleSigningAssetsSnapshot.storageId(accountId: account.id))
         }
 
         // Best effort: the project widgets' cached answers of the account
