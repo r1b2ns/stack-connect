@@ -59,6 +59,11 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
             buildPrivacySection()
             buildAboutSection()
+            #if DEBUG
+            if StackAuditBootstrap.isRunning {
+                buildDeveloperToolsSection()
+            }
+            #endif
             buildFooterSection()
         }
         .navigationTitle(String(localized: "Settings"))
@@ -271,6 +276,42 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             .foregroundStyle(.primary)
         }
     }
+
+    #if DEBUG
+    /// DEBUG builds only, while StackAudit runs (not in fake data mode): opens
+    /// the StackAudit inspector without shaking the device.
+    private func buildDeveloperToolsSection() -> some View {
+        Section {
+            Button {
+                StackAuditBootstrap.show()
+            } label: {
+                HStack {
+                    Image(systemName: "ladybug.fill")
+                        .foregroundStyle(.orange)
+                        .frame(width: 28)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Open StackAudit", comment: "Settings › Developer Tools (debug builds only): row that opens the StackAudit debug inspector. StackAudit is a product name."))
+                            .foregroundStyle(.primary)
+                        Text(String(localized: "Requests, analytics and feature flags of this debug build. Shaking the device opens it too.", comment: "Settings › Developer Tools (debug builds only): subtitle of the Open StackAudit row."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.stackAudit")
+        } header: {
+            Text(String(localized: "Developer Tools"))
+        }
+    }
+    #endif
 
     private func buildFooterSection() -> some View {
         Section {

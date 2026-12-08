@@ -219,8 +219,11 @@ final class AnalyticsServiceTests: XCTestCase {
     func testBootstrapFallsBackToLogProviderOnly() {
         let providers = AnalyticsBootstrap.makeDefaultProviders(bundle: Bundle(for: Self.self))
 
-        XCTAssertEqual(providers.count, 1)
+        // DEBUG (the test configuration) adds the StackAudit inspector's
+        // provider, which records nothing until StackAudit is started.
+        XCTAssertEqual(providers.count, 2)
         XCTAssertTrue(providers.first is LogAnalyticsProvider)
+        XCTAssertTrue(providers.last is StackAuditAnalyticsProvider)
     }
 
     // MARK: - Standard parameters

@@ -223,6 +223,15 @@ enum FeatureFlag: String, CaseIterable {
 /// when the parameter is absent from the activated config (or the remote
 /// source is unavailable), so the flag falls back to its default. Kept free of
 /// Firebase types so `FeatureFlags` stays testable.
+#if DEBUG
+/// DEBUG-only hook on every flag read (`FeatureFlags.readAuditor`): shows the
+/// resolved value in a debug inspector and may replace it with an override
+/// set there (`StackAuditFeatureFlagAuditor`).
+protocol FeatureFlagReadAuditing: Sendable {
+    func audit(_ flag: FeatureFlag, resolved: Bool) -> Bool
+}
+#endif
+
 protocol RemoteFeatureValueProviding: Sendable {
     func boolValue(forKey key: String) -> Bool?
 }
@@ -250,6 +259,12 @@ struct FeatureFlags: @unchecked Sendable {
     /// data mode turns `googlePlayReleaseWrites` ON this way.
     nonisolated(unsafe) static var sessionDefaults: [FeatureFlag: Bool] = [:]
 
+    #if DEBUG
+    /// Sees every read and may override it (DEBUG only; set once at launch by
+    /// `StackAuditBootstrap`, `nil` in unit-test hosts and fake data mode).
+    nonisolated(unsafe) static var readAuditor: (any FeatureFlagReadAuditing)?
+    #endif
+
     /// - Parameter remoteValues: the remote source to use. When omitted, the
     ///   values frozen at launch (`launchRemoteValues`) are read.
     init(defaults: UserDefaults = .standard, remoteValues: (any RemoteFeatureValueProviding)? = nil) {
@@ -266,6 +281,16 @@ struct FeatureFlags: @unchecked Sendable {
     /// here too) > the remote value activated at launch (flags with a
     /// `remoteConfigKey`) > the session default > the compiled-in default.
     func isEnabled(_ flag: FeatureFlag) -> Bool {
+        let resolved = resolvedValue(of: flag)
+        #if DEBUG
+        if let auditor = Self.readAuditor {
+            return auditor.audit(flag, resolved: resolved)
+        }
+        #endif
+        return resolved
+    }
+
+    private func resolvedValue(of flag: FeatureFlag) -> Bool {
         if defaults.object(forKey: flag.rawValue) != nil {
             return defaults.bool(forKey: flag.rawValue)
         }

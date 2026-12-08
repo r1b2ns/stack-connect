@@ -85,6 +85,9 @@ enum AnalyticsBootstrap {
 
         #if DEBUG
         providers.append(LogAnalyticsProvider())
+        // The StackAudit inspector (Requests › Analytics); records only once
+        // `StackAuditBootstrap` started it.
+        providers.append(StackAuditAnalyticsProvider())
         #else
         if providers.isEmpty {
             providers.append(LogAnalyticsProvider())

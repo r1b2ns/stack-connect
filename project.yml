@@ -88,6 +88,12 @@ settings:
     ENABLE_NS_ASSERTIONS: NO
     SWIFT_COMPILATION_MODE: wholemodule
     VALIDATE_PRODUCT: YES
+  configs:
+    Debug:
+      # StackAudit's StackAuditKit.xcframework (Kotlin/Native) ships an
+      # arm64-only simulator slice, and Debug links it (see the app target):
+      # no x86_64 (Intel) simulator in Debug. Release never links it.
+      EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
 
 packages:
   StackCore:
@@ -104,6 +110,11 @@ packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
     exactVersion: 13.1.1
+  # On-device debug inspector (network, analytics, feature flags, storage).
+  # DEBUG builds only: see the StackAudit dependency of the app target.
+  StackAudit:
+    url: https://github.com/r1b2ns/stack-audit
+    from: 0.4.3
 
 # Files shown in the project navigator without belonging to any target.
 # TipJar.storekit is the local StoreKit configuration used by the StackConnect
@@ -212,6 +223,21 @@ targets:
         # Not Mac Catalyst.
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
+      configs:
+        Debug:
+          # StackAudit (debug inspector) is linked in Debug only. Xcode links a
+          # package product in every configuration, so the dependency below is
+          # `link: false` (the package is still built, for `import StackAudit`
+          # inside `#if DEBUG`) and Debug links what Xcode would have linked:
+          # the product's object file, its Kotlin/Native static framework and
+          # their system libraries. Release carries none of it.
+          OTHER_LDFLAGS:
+            - "$(inherited)"
+            - "$(BUILT_PRODUCTS_DIR)/StackAudit.o"
+            - "-framework"
+            - "StackAuditKit"
+            - "-lsqlite3"
+            - "-lc++"
 
     dependencies:
       - package: StackCore
@@ -226,6 +252,10 @@ targets:
       # Remote feature flags (`RemoteFeatureFlagsBootstrap`). App target only.
       - package: Firebase
         product: FirebaseRemoteConfig
+      # DEBUG only: not linked here, see OTHER_LDFLAGS (Debug) above.
+      - package: StackAudit
+        product: StackAudit
+        link: false
       - target: StackConnectWidgetExtension
         embed: true
 

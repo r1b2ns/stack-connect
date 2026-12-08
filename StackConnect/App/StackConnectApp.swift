@@ -28,6 +28,16 @@ struct StackConnectApp: App {
         #endif
         NetworkAuditBootstrap.install(isUnitTestHost: Self.isUnitTestHost, isFakeDataMode: isFakeDataMode)
 
+        #if DEBUG
+        // The StackAudit debug inspector (shake to open), right after the
+        // network audit (it wraps its configuration getters: StackAudit first,
+        // then the network audit) and before Firebase, Remote Config or any
+        // later flag read, so those sessions and reads are captured too. Not in
+        // fake data mode (it would bypass the fake network guard) nor in a
+        // unit-test host.
+        StackAuditBootstrap.start(isFakeDataMode: isFakeDataMode, isUnitTestHost: Self.isUnitTestHost)
+        #endif
+
         // The core's diagnostic log sink goes in before anything can `connect`
         // (fake data mode included: the fakes just never produce core lines).
         CoreLoggerInstaller.shared.install()
