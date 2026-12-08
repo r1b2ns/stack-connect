@@ -37,8 +37,10 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// navigating is the View's job.
     @discardableResult
     func open(_ card: TodayFeedCard) -> TodayDestination
-    /// "See all" of a section: shows every card of it.
-    func seeAll(_ section: TodaySection)
+    /// "See all" of a section (Activity): tracked. Returns where it leads
+    /// (All activity); navigating is the View's job.
+    @discardableResult
+    func seeAll(_ section: TodaySection) -> TodayDestination
     /// Today is on screen with the app active (or not): live runs are polled
     /// only then (plan `today.md` §6.4).
     func setVisible(_ visible: Bool)
@@ -53,6 +55,9 @@ struct TodayUiState {
     var isRefreshing = false
     /// The day the kicker shows.
     var date = Date()
+    /// Today's previous opening: what happened after it is "new" (All
+    /// activity takes it along).
+    var newSince: Date?
 }
 
 // MARK: - Implementation
@@ -126,6 +131,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         isVisible = true
         let stored = await readStateStore.load()
         readState = stored
+        uiState.newSince = stored.lastOpenedAt
         var opened = stored
         opened.lastOpenedAt = now()
         await readStateStore.save(opened)
@@ -221,11 +227,13 @@ final class TodayViewModel: TodayViewModelProtocol {
         return card.card.destination
     }
 
-    func seeAll(_ section: TodaySection) {
+    @discardableResult
+    func seeAll(_ section: TodaySection) -> TodayDestination {
         analytics.track(.action(.todaySectionSeeAll, on: .today, parameters: [
             AnalyticsParameterKey.section: .string(section.analyticsValue)
         ]))
-        rebuild { $0.expandedSections.insert(section) }
+        guard section == .activity else { return .none }
+        return .allActivity(newSince: readState.lastOpenedAt)
     }
 
     private func rebuild(_ change: (inout TodayFeedBuilder.Input) -> Void) {

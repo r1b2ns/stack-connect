@@ -173,7 +173,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         VStack(alignment: .leading, spacing: 10) {
             TodaySectionHeader(
                 section: section.section,
-                onSeeAll: section.canSeeAll ? { viewModel.seeAll(section.section) } : nil
+                onSeeAll: section.canSeeAll ? { coordinator.open(viewModel.seeAll(section.section)) } : nil
             )
             switch section.section {
             case .numbers:

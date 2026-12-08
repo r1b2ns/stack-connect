@@ -72,6 +72,9 @@ enum HomeRoute: Hashable {
     case archivedCodeRepositories(AccountModel)
     /// One CI run: jobs, failing step excerpt (Today, flag `today`).
     case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
+    /// Every Activity card of Today, grouped by day, with a host filter
+    /// (flag `today`).
+    case todayActivity(newSince: Date?)
     /// A pull / merge request's comments, read only (Today, flag `today`).
     case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)

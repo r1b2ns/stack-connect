@@ -39,6 +39,8 @@ extension HomeCoordinator {
             withAccount(target.accountId, storage: storage) { account in
                 self.navigateToPullRequestComments(target: target, account: account)
             }
+        case .allActivity(let newSince):
+            navigateToTodayActivity(newSince: newSince)
         case .allReviews:
             navigateToAllReviews()
         case .none:

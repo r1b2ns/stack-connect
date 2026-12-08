@@ -111,16 +111,8 @@ struct TodayEventCardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
     private func buildLeading(_ leading: TodayCardPresentation.Leading) -> some View {
-        switch leading {
-        case .appIcon(let url):
-            HomeAppIconView(url: url, size: 40)
-        case .symbol(let name, let color):
-            StackIconTile(systemName: name, color: color, size: 40, font: .title3)
-        case .codeHost(let host):
-            CodeHostBadge(host: host, size: 40)
-        }
+        TodayCardLeadingView(leading: leading, size: 40)
     }
 
     private func buildFooter(_ presentation: TodayCardPresentation) -> some View {
@@ -138,6 +130,27 @@ struct TodayEventCardView: View {
         }
         .font(.caption2)
         .foregroundStyle(.tertiary)
+    }
+}
+
+// MARK: - Leading
+
+/// A card's leading glyph: the app icon, a symbol tile or the code host's
+/// badge (Today's cards and All activity's rows).
+struct TodayCardLeadingView: View {
+
+    let leading: TodayCardPresentation.Leading
+    var size: CGFloat = 40
+
+    var body: some View {
+        switch leading {
+        case .appIcon(let url):
+            HomeAppIconView(url: url, size: size)
+        case .symbol(let name, let color):
+            StackIconTile(systemName: name, color: color, size: size, font: size >= 40 ? .title3 : .body)
+        case .codeHost(let host):
+            CodeHostBadge(host: host, size: size)
+        }
     }
 }
 

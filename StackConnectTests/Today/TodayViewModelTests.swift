@@ -155,20 +155,22 @@ final class TodayViewModelTests: XCTestCase {
 
     // MARK: - See all
 
-    func testSeeAllShowsEveryActivityCardAndTracksIt() async throws {
+    func testSeeAllOpensAllActivityWithTheNewMarkAndTracksIt() async throws {
         try await saveAccount(F.account())
+        let previous = F.now.addingTimeInterval(-3600)
+        try await storage.save(TodayReadState(lastOpenedAt: previous), id: TodayReadStateStore.storageId)
         provider.cards = (0..<7).map { F.card("a\($0)", section: .activity) }
         let sut = makeSUT()
-        await sut.load()
+        await sut.appeared()
         XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4)
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.canSeeAll, true)
 
-        sut.seeAll(.activity)
+        let destination = sut.seeAll(.activity)
 
-        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 7)
+        XCTAssertEqual(destination, .allActivity(newSince: previous), "what is new there is what Today marks new")
+        XCTAssertEqual(sut.uiState.newSince, previous)
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4, "Today itself stays cut")
         XCTAssertEqual(analytics.actions(of: .todaySectionSeeAll).first?.parameters["section"], .string("activity"))
-
-        await sut.load()
-        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 7, "Stays expanded across reloads")
     }
 
     // MARK: - Sync

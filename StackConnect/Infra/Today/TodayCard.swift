@@ -308,6 +308,9 @@ enum TodayDestination: Hashable {
     case codeRepository(CodeRepository, accountId: String)
     /// A pull / merge request's comments (read only).
     case pullRequestComments(TodayPullRequestTarget)
+    /// Every Activity card, grouped by day ("See all"). `newSince`: what
+    /// happened after it is new (Today's previous opening).
+    case allActivity(newSince: Date?)
     /// Every review of both stores.
     case allReviews
     /// Nothing to open (a total across accounts).

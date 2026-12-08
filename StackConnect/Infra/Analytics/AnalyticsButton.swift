@@ -228,6 +228,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// "Open in GitHub / GitLab / Azure DevOps" of a pull / merge request
     /// (its comments screen).
     case openPullRequest = "open_pull_request"
+    /// The host filter of All activity (All, GitHub, GitLab, Azure DevOps),
+    /// with `provider` (the account type, or `all`).
+    case activityHostFilter = "activity_host_filter"
     /// The checks row of a pull request's comments screen: its source
     /// branch's latest CI run.
     case pullRequestChecks = "pull_request_checks"
