@@ -151,7 +151,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.notificationPermission = notificationPermission ?? NotificationPermissionService.shared
         self.featureFlags = featureFlags
         self.appleSessionStatus = appleSessionStatus ?? AppleSessionStatusStore.shared
-        self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(storage: self.storage, keychain: keychain, featureFlags: featureFlags)
+        self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(
+            storage: self.storage, keychain: keychain, featureFlags: featureFlags,
+            recorder: DeliveryRecorder(storage: self.storage, featureFlags: featureFlags)
+        )
     }
 
     /// One account of a sync run with the connection built for it (`nil` when

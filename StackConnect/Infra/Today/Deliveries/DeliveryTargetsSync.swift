@@ -44,8 +44,8 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
     private let featureFlags: FeatureFlags
     private let projects: (any ProjectStoring)?
     private let now: () -> Date
-    /// Runs after the builds are stored (memory, notifications).
-    var afterRun: (@MainActor (_ notifies: Bool) async -> Void)?
+    /// Records deliveries once the builds are stored (memory, notifications).
+    private let recorder: (any DeliveryRecording)?
 
     init(
         storage: PersistentStorable,
@@ -54,6 +54,7 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
         appDistribution: (any AppDistributionReleasesFetching)? = nil,
         featureFlags: FeatureFlags = .shared,
         projects: (any ProjectStoring)? = nil,
+        recorder: (any DeliveryRecording)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.storage = storage
@@ -61,6 +62,7 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
         self.appDistribution = appDistribution ?? AppDistributionReleasesService(keychain: keychain)
         self.featureFlags = featureFlags
         self.projects = projects
+        self.recorder = recorder
         self.now = now
     }
 
@@ -77,7 +79,7 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
             guard let account = context.accounts[app.accountId] else { continue }
             await refreshAppDistribution(app, account: account)
         }
-        await afterRun?(notifies)
+        await recorder?.record(notifies: notifies)
     }
 
     // MARK: Scope

@@ -102,7 +102,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.sync = sync ?? SyncService.shared
         self.connectivity = connectivity
         self.analytics = analytics
-        self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage)
+        self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage, recorder: DeliveryRecorder(storage: storage))
         self.now = now
         uiState.date = now()
 

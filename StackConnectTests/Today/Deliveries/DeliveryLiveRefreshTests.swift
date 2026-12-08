@@ -17,10 +17,11 @@ final class DeliveryLiveRefreshTests: XCTestCase {
         clock = world.now
     }
 
-    private func makeSUT(sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in await Task.yield() }) -> TodayLiveRefresher {
+    private func makeSUT(recorder: (any DeliveryRecording)? = nil,
+                         sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in await Task.yield() }) -> TodayLiveRefresher {
         TodayLiveRefresher(storage: world.storage, keychain: MockKeyStorable(),
                            providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .azureDevOps)),
-                           featureFlags: world.flags, builds: builds, now: { [unowned self] in self.clock }, sleep: sleep)
+                           featureFlags: world.flags, builds: builds, recorder: recorder, now: { [unowned self] in self.clock }, sleep: sleep)
     }
 
     private func stored() async throws -> DeliveryTestFlightBuilds? {
@@ -86,7 +87,8 @@ final class DeliveryLiveRefreshTests: XCTestCase {
         try await world.storeBuilds([world.build("b2", state: "PROCESSING", uploadedMinutesAgo: 5)])
         builds.answers["a2"] = [world.build("b2", state: "VALID", uploadedMinutesAgo: 5)]
         let slept = SleepLog()
-        let sut = makeSUT(sleep: { duration in
+        let recorder = SpyDeliveryRecorder()
+        let sut = makeSUT(recorder: recorder, sleep: { duration in
             slept.append(duration)
             await Task.yield()
         })
@@ -99,6 +101,7 @@ final class DeliveryLiveRefreshTests: XCTestCase {
         XCTAssertFalse(sut.isRunning, "nothing processing any more")
         XCTAssertEqual(builds.calls, ["a2"])
         XCTAssertEqual(slept.durations, [Duration.seconds(120)], "no running pipeline: the build interval")
+        XCTAssertEqual(recorder.calls, [false], "recorded after the change, never notified (Today is on screen)")
     }
 }
 

@@ -8,6 +8,8 @@ enum LocalNotificationService {
 
     /// Max lines listed in a grouped notification body before collapsing the rest.
     private static let maxLines = 5
+    /// Max delivery notifications posted by one record.
+    static let maxDeliveries = 3
 
     // Permission: asked by `NotificationPermissionPrompter` once the user has
     // an account, through `NotificationPermissionService` (tracked).
@@ -72,6 +74,24 @@ enum LocalNotificationService {
         await post(title: title, body: body, deepLink: link, category: "reviews")
     }
 
+    /// One notification per delivery that ended (ready or failed) since the
+    /// last record (`DeliveryRecorder`): "Amperia QA 3.6.0 (2041) ready in
+    /// TestFlight", "Ready after 18:40 · push by avery on deploy/qa/amperia".
+    /// At most `maxDeliveries`; the rest stay in Today. Identified by the
+    /// delivery, so the system never shows one twice.
+    static func scheduleDeliveries(_ deliveries: [Delivery]) async {
+        guard !deliveries.isEmpty, await isAuthorized() else { return }
+        for delivery in deliveries.prefix(maxDeliveries) {
+            await post(
+                title: TodayDeliveryPresentation.title(delivery),
+                body: TodayDeliveryPresentation.statusLine(delivery, now: delivery.endedAt ?? .now),
+                deepLink: .home,
+                category: "delivery",
+                identifier: "delivery.\(delivery.id)"
+            )
+        }
+    }
+
     // MARK: - Helpers
 
     private static func collapsedBody(_ lines: [String]) -> String {
@@ -91,7 +111,7 @@ enum LocalNotificationService {
         }
     }
 
-    private static func post(title: String, body: String, deepLink: DeepLink, category: String) async {
+    private static func post(title: String, body: String, deepLink: DeepLink, category: String, identifier: String? = nil) async {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -99,7 +119,7 @@ enum LocalNotificationService {
         content.userInfo = ["deeplink": deepLink.url.absoluteString]
 
         let request = UNNotificationRequest(
-            identifier: "\(category).\(UUID().uuidString)",
+            identifier: identifier ?? "\(category).\(UUID().uuidString)",
             content: content,
             trigger: nil
         )

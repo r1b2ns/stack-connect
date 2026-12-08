@@ -54,9 +54,9 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
     private let buildInterval: TimeInterval
     private let now: () -> Date
     private var lastBuildPoll: Date = .distantPast
-    /// Runs after a poll changed stored data (the delivery memory and
-    /// notifications follow it).
-    var afterChange: (@MainActor () async -> Void)?
+    /// Records deliveries after a poll changed stored data (the memory; no
+    /// notification: Today is on screen).
+    private let recorder: (any DeliveryRecording)?
     private var task: Task<Void, Never>?
     /// Which `start` the running task belongs to (a late end of a stopped
     /// one must not clear a newer one).
@@ -73,6 +73,7 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         interval: Duration = TodayLiveRefresher.interval,
         builds: (any DeliveryBuildsFetching)? = nil,
         buildInterval: TimeInterval = TodayLiveRefresher.buildInterval,
+        recorder: (any DeliveryRecording)? = nil,
         now: @escaping () -> Date = Date.init,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
@@ -84,6 +85,7 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         self.sleep = sleep
         self.builds = builds ?? DeliveryBuildsService(keychain: keychain)
         self.buildInterval = buildInterval
+        self.recorder = recorder
         self.now = now
     }
 
@@ -128,7 +130,7 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
                 if await pollBuilds() { outcome.changed = true }
             }
             if outcome.changed {
-                await afterChange?()
+                await recorder?.record(notifies: false)
                 await onChange()
             }
             if outcome.rateLimited {

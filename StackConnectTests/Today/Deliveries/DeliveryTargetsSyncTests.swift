@@ -46,9 +46,9 @@ final class DeliveryTargetsSyncTests: XCTestCase {
         try await storage.save(snapshot, id: snapshot.storageId)
     }
 
-    private func makeSUT(flags: FeatureFlags? = nil) -> DeliveryTargetsSync {
+    private func makeSUT(flags: FeatureFlags? = nil, recorder: (any DeliveryRecording)? = nil) -> DeliveryTargetsSync {
         DeliveryTargetsSync(storage: storage, keychain: MockKeyStorable(), builds: builds, appDistribution: appDistribution,
-                            featureFlags: flags ?? self.flags, projects: projects, now: { [unowned self] in self.clock })
+                            featureFlags: flags ?? self.flags, projects: projects, recorder: recorder, now: { [unowned self] in self.clock })
     }
 
     private func linkWhiteLabel(_ appIds: [String], firebaseAppId: String? = nil) async throws {
@@ -119,6 +119,15 @@ final class DeliveryTargetsSyncTests: XCTestCase {
         await makeSUT().run(failedAccountIds: [asc.id], notifies: false)
 
         XCTAssertTrue(builds.calls.isEmpty)
+    }
+
+    func testDeliveriesAreRecordedAfterTheBuildsNotifyingOnlyWhenAsked() async throws {
+        let recorder = SpyDeliveryRecorder()
+
+        await makeSUT(recorder: recorder).run(failedAccountIds: [], notifies: true)
+        await makeSUT(recorder: recorder).run(failedAccountIds: [], notifies: false)
+
+        XCTAssertEqual(recorder.calls, [true, false])
     }
 
     func testFlagOffReadsNothing() async throws {
