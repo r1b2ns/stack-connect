@@ -343,6 +343,10 @@ struct CodeRepositoryRow<Accessory: View>: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            // The trailing CI pill and PR count are `Label`s, and SwiftUI
+            // aligns the list separator to a Label's title by default, which
+            // started it under the pill. Pin it under the repository name.
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
 
             Spacer(minLength: 8)
 
