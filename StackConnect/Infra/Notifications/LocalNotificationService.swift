@@ -85,11 +85,16 @@ enum LocalNotificationService {
             await post(
                 title: TodayDeliveryPresentation.title(delivery),
                 body: TodayDeliveryPresentation.statusLine(delivery, now: delivery.endedAt ?? .now),
-                deepLink: .home,
+                deepLink: deepLink(for: delivery),
                 category: "delivery",
                 identifier: "delivery.\(delivery.id)"
             )
         }
+    }
+
+    /// A delivery notification opens the delivery's tracker.
+    static func deepLink(for delivery: Delivery) -> DeepLink {
+        .delivery(accountId: delivery.accountId, repositoryId: delivery.repository.id, runId: delivery.run.id)
     }
 
     // MARK: - Helpers

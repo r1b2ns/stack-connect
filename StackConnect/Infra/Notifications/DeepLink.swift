@@ -24,6 +24,15 @@ import Foundation
 /// - `project`      → `stackconnect://project/{uuid}` (a project's home, flag
 ///   `projects`; Spotlight and the project home-screen widget. Ignored, the
 ///   Home opens, while the flag is OFF)
+/// - `today`        → `stackconnect://today` (Today, flag `today`: the first
+///   tab's root, the split view's dashboard. The Home while the flag is OFF,
+///   which is the same root)
+/// - `delivery`     → `stackconnect://delivery/{accountId}/{repositoryId}/{runId}`
+///   (a delivery's tracker, flag `today`; the delivery notification. Today
+///   when the delivery left the stored data, the Home while the flag is OFF)
+/// - `pipelineRun`  → `stackconnect://run/{accountId}/{repositoryId}/{runId}`
+///   (a CI run's detail, flag `today`. Today when the run is no longer
+///   stored, the Home while the flag is OFF)
 enum DeepLink: Equatable {
     case home
     case reviews
@@ -36,6 +45,9 @@ enum DeepLink: Equatable {
     case reimport(accountId: String)
     case analyticsDashboard(accountId: String, projectId: String)
     case project(id: UUID)
+    case today
+    case delivery(accountId: String, repositoryId: String, runId: String)
+    case pipelineRun(accountId: String, repositoryId: String, runId: String)
 
     static let scheme = "stackconnect"
 
@@ -70,6 +82,14 @@ enum DeepLink: Equatable {
         case let .project(id):
             components.host = "project"
             components.path = "/" + id.uuidString
+        case .today:
+            components.host = "today"
+        case let .delivery(accountId, repositoryId, runId):
+            components.host = "delivery"
+            components.path = "/" + [accountId, repositoryId, runId].map(Self.encode).joined(separator: "/")
+        case let .pipelineRun(accountId, repositoryId, runId):
+            components.host = "run"
+            components.path = "/" + [accountId, repositoryId, runId].map(Self.encode).joined(separator: "/")
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -103,6 +123,12 @@ enum DeepLink: Equatable {
         case "project" where segments.count >= 1:
             guard let id = UUID(uuidString: segments[0]) else { return nil }
             self = .project(id: id)
+        case "today":
+            self = .today
+        case "delivery" where segments.count >= 3:
+            self = .delivery(accountId: segments[0], repositoryId: segments[1], runId: segments[2])
+        case "run" where segments.count >= 3:
+            self = .pipelineRun(accountId: segments[0], repositoryId: segments[1], runId: segments[2])
         default:
             return nil
         }

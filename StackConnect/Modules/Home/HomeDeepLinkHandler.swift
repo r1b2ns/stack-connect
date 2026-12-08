@@ -103,10 +103,13 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `projects` gates project links the same way.
+    /// `projects` gates project links the same way, and `today` the
+    /// delivery and CI run links.
     var featureFlags: FeatureFlags = .shared
     /// Where "project not found" is told to the projects list.
     var projectsNotices: ProjectsListNoticeRouter = .shared
+    /// The clock deliveries are built with (`TodayDeepLinkResolver`).
+    var now: () -> Date = Date.init
 
     func handle(_ url: URL) {
         guard let link = DeepLink(url: url) else { return }
@@ -133,7 +136,30 @@ struct HomeDeepLinkHandler {
                 return
             }
             Task { await openProject(id: id) }
+        case .today:
+            // Today is the root while its flag is ON (the first tab, the
+            // split view's dashboard), the Home otherwise: the same root.
+            navigator.showHome()
+        case .delivery, .pipelineRun:
+            guard featureFlags.isEnabled(.today) else {
+                navigator.showHome()
+                return
+            }
+            Task { await openToday(link) }
         }
+    }
+
+    /// Opens a delivery's tracker or a CI run's detail over Today, or Today
+    /// itself when it left the stored data. Callers check the `today` flag.
+    func openToday(_ link: DeepLink) async {
+        guard let storage,
+              let route = await TodayDeepLinkResolver(storage: storage, featureFlags: featureFlags, now: now).route(for: link)
+        else {
+            Log.print.info("[DeepLink] Today link to something no longer stored: opening Today")
+            navigator.showHome()
+            return
+        }
+        navigator.show(route)
     }
 
     /// Opens the project's home, or the projects list with a short notice

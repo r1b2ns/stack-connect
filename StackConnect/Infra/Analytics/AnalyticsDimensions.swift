@@ -137,6 +137,12 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case analyticsDashboard = "analytics_dashboard"
     /// A project's home (flag `projects`): Spotlight, the project widget.
     case project = "project"
+    /// Today (flag `today`).
+    case today = "today"
+    /// A delivery's tracker (flag `today`): the delivery notification.
+    case delivery = "delivery"
+    /// A CI run's detail (flag `today`).
+    case pipelineRun = "pipeline_run"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -157,6 +163,9 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .reimport:     self = .reimport
         case .analyticsDashboard: self = .analyticsDashboard
         case .project:      self = .project
+        case .today:        self = .today
+        case .delivery:     self = .delivery
+        case .pipelineRun:  self = .pipelineRun
         }
     }
 }
