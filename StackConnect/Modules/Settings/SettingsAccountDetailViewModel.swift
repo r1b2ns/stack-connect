@@ -12,7 +12,9 @@ protocol SettingsAccountDetailViewModelProtocol: ObservableObject {
     func load() async
     /// - Returns: whether the account is gone.
     func deleteAccount() async -> Bool
-    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL?
+    /// Builds the export file, reading the projects and the scoped apps
+    /// itself (`AccountExportScope.projectInputs`).
+    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL?
     func appsForExport() async -> [ExportableApp]
 }
 
@@ -63,6 +65,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private let keychain: KeyStorable
     private let exporter: AccountExporting
     private let analytics: AnalyticsTracking
+    private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private var cancellables = Set<AnyCancellable>()
 
@@ -72,6 +75,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         keychain: KeyStorable = KeychainStorable.shared,
         exporter: AccountExporting? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
@@ -81,6 +85,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         self.keychain = keychain
         self.exporter = exporter ?? AccountExporter(keychain: keychain)
         self.analytics = analytics
+        self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         refreshStatus()
 
@@ -127,8 +132,10 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         }
     }
 
-    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
+    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL? {
         guard uiState.account.isExportable else { return nil }
+        let inputs = await AccountExportScope.projectInputs(for: uiState.account, appsBundles: appsBundles,
+                                                            storage: storage, featureFlags: featureFlags)
         let url: URL?
         do {
             url = try exporter.export(AccountExportRequest(
@@ -137,7 +144,9 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
                 rules: rules,
                 password: password,
                 expirationDate: expirationDate,
-                appsBundles: appsBundles
+                appsBundles: appsBundles,
+                projects: inputs.projects,
+                scopedAppIdentifiers: inputs.scopedAppIdentifiers
             ))
         } catch {
             Log.print.error("[AccountDetail] Export failed: \(String(describing: error))")

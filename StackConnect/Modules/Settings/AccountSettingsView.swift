@@ -34,7 +34,9 @@ protocol AccountSettingsViewModelProtocol: ObservableObject {
     var uiState: AccountSettingsUiState { get set }
     func save() async
     func saveDeveloperId() async
-    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL?
+    /// Builds the export file, reading the projects and the scoped apps
+    /// itself (`AccountExportScope.projectInputs`).
+    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL?
     func appsForExport() async -> [ExportableApp]
 }
 
@@ -59,13 +61,15 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
     private let storage: PersistentStorable
     private let exporter: AccountExporting
     private let analytics: AnalyticsTracking
+    private let featureFlags: FeatureFlags
 
     init(
         account: AccountModel,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         exporter: AccountExporting? = nil,
-        analytics: AnalyticsTracking = AnalyticsService.shared
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.uiState = AccountSettingsUiState(
             account: account,
@@ -75,6 +79,7 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
         self.storage = storage ?? SwiftDataStorable.shared
         self.exporter = exporter ?? AccountExporter(keychain: keychain)
         self.analytics = analytics
+        self.featureFlags = featureFlags
     }
 
     func save() async {
@@ -124,8 +129,10 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
         }
     }
 
-    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
-        let url = makeExportFile(exportName: exportName, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
+    func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL? {
+        let inputs = await AccountExportScope.projectInputs(for: uiState.account, appsBundles: appsBundles,
+                                                            storage: storage, featureFlags: featureFlags)
+        let url = makeExportFile(inputs: inputs, exportName: exportName, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
         analytics.track(.action(
             .exportAccount,
             on: .exportAccount,
@@ -135,7 +142,7 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
         return url
     }
 
-    private func makeExportFile(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
+    private func makeExportFile(inputs: (projects: [ProjectModel], scopedAppIdentifiers: Set<String>?), exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
         do {
             return try exporter.export(AccountExportRequest(
                 account: uiState.account,
@@ -143,7 +150,9 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
                 rules: rules,
                 password: password,
                 expirationDate: expirationDate,
-                appsBundles: appsBundles
+                appsBundles: appsBundles,
+                projects: inputs.projects,
+                scopedAppIdentifiers: inputs.scopedAppIdentifiers
             ))
         } catch {
             Log.print.error("[AccountSettings] Export failed: \(String(describing: error))")
@@ -196,7 +205,7 @@ struct AccountSettingsView<ViewModel: AccountSettingsViewModelProtocol>: View {
                 account: viewModel.uiState.account,
                 loadApps: { await viewModel.appsForExport() },
                 onExport: { name, rules, password, expirationDate, appsBundles in
-                    let url = viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
+                    let url = await viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
                     showExport = false
                     if let url {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {

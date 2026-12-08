@@ -32,6 +32,13 @@ struct RootSidebarProviderSection: Identifiable, Equatable {
     var id: ProviderType { provider }
 }
 
+/// A project row of the sidebar's Projects section (flag `projects`).
+struct RootSidebarProject: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let color: ProjectColor
+}
+
 struct RootSidebarUiState {
     /// One section per store, in sidebar order, accounts sorted by name.
     var providerSections: [RootSidebarProviderSection] = RootSidebarViewModel.sections(from: [])
@@ -42,6 +49,11 @@ struct RootSidebarUiState {
     var hasLoaded = false
     /// The Authenticator item (flag `authenticator`).
     var showsAuthenticator = false
+    /// The Projects section (flag `projects`).
+    var showsProjects = false
+    /// The user's projects, in the projects list's order (empty with the
+    /// flag OFF).
+    var projects: [RootSidebarProject] = []
 }
 
 // MARK: - Implementation
@@ -52,8 +64,9 @@ struct RootSidebarUiState {
 @MainActor
 final class RootSidebarViewModel: RootSidebarViewModelProtocol {
 
-    /// Store order of the sidebar (App Store Connect, Google Play, Firebase).
-    nonisolated static let providerOrder: [ProviderType] = [.apple, .googlePlay, .firebase]
+    /// Store order of the sidebar (App Store Connect, Google Play, Firebase,
+    /// then the code hosts, each shown only with its flag ON or an account).
+    nonisolated static let providerOrder: [ProviderType] = [.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps]
 
 
     @Published private(set) var uiState = RootSidebarUiState()
@@ -64,6 +77,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
+    private let projectStore: ProjectStoring
     private var cancellables = Set<AnyCancellable>()
 
     /// - Parameters:
@@ -76,9 +90,12 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
         queueCounter: ((any HomeWidget) -> Int)? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
-        statusProvider: AccountStatusProviding? = nil
+        statusProvider: AccountStatusProviding? = nil,
+        projectStore: ProjectStoring? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.projectStore = projectStore ?? ProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.storage = storage
         self.analytics = analytics
         self.featureFlags = featureFlags
@@ -93,6 +110,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
         })
         self.queueCounter = queueCounter ?? Self.entryCount
         uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
+        uiState.showsProjects = featureFlags.isEnabled(.projects)
 
         (reloadTrigger ?? Self.syncFinished)
             .receive(on: DispatchQueue.main)
@@ -110,6 +128,17 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
                 Task { await self.load() }
             }
             .store(in: &cancellables)
+
+        // A project created, renamed, recolored, reordered or deleted.
+        if uiState.showsProjects {
+            notificationCenter.publisher(for: .projectsDidChange)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    guard let self else { return }
+                    Task { await self.loadProjects() }
+                }
+                .store(in: &cancellables)
+        }
     }
 
     @discardableResult
@@ -132,8 +161,22 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             counts[queue] = queueCounter(widget)
         }
         uiState.queueCounts = counts
+        await loadProjects()
         uiState.hasLoaded = true
         return succeeded
+    }
+
+    /// The Projects section's rows (none with the flag OFF). A failed read
+    /// keeps the rows already shown.
+    func loadProjects() async {
+        guard uiState.showsProjects else { return }
+        do {
+            uiState.projects = try await projectStore.projects().map {
+                RootSidebarProject(id: $0.id, name: $0.name, color: $0.colorKey)
+            }
+        } catch {
+            Log.print.error("[RootSidebar] Failed to load projects: \(error.localizedDescription)")
+        }
     }
 
     func refresh(_ queue: RootReleaseQueue) async {

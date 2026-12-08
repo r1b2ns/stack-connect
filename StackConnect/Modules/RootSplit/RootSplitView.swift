@@ -61,6 +61,15 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         .onChange(of: coordinator.accountsRevision) {
             Task { await sidebarViewModel.load() }
         }
+        // A selected project deleted meanwhile: back to the projects list.
+        .onChange(of: sidebarViewModel.uiState.projects) { _, projects in
+            coordinator.projectsDidReload(ids: Set(projects.map(\.id)))
+        }
+        .sheet(isPresented: $coordinator.isPresentingProjectWizard) {
+            ProjectWizardViewFactory.build(mode: .create) { createdId in
+                coordinator.projectWizardDidFinish(createdId: createdId)
+            }
+        }
         .homeDeepLinks(coordinator)
     }
 
@@ -74,7 +83,8 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
                 set: { item in
                     if let item { coordinator.select(item, origin: .sidebar) }
                 }
-            )
+            ),
+            onCreateProject: { coordinator.presentProjectWizard() }
         )
         .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
     }
@@ -92,7 +102,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
     @ViewBuilder
     private func buildContent(for item: RootSidebarItem) -> some View {
         switch item {
-        case .dashboard:
+        case .dashboard, .project:
             // Two-column layout: no content column.
             EmptyView()
         case .releaseQueue(let queue):
@@ -117,6 +127,8 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
             AccountsListViewFactory.build(initialEntry: .kind(.provider(provider)))
         case .authenticator:
             AuthenticatorListViewFactory.build()
+        case .projects:
+            ProjectsListViewFactory.build()
         case .settings:
             SettingsViewFactory.build()
         }
@@ -136,6 +148,9 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
             RootDashboardView(viewModel: homeViewModel, sidebarViewModel: sidebarViewModel) { queue in
                 coordinator.select(.releaseQueue(queue), origin: .dashboardTile)
             }
+        } else if let projectId = coordinator.selection.projectId {
+            ProjectHomeViewFactory.build(projectId: projectId)
+                .id(projectId)
         } else if case let .account(id, .users) = coordinator.selection {
             if let account = sidebarViewModel.account(id: id) {
                 UserAccessTableViewFactory.build(account: account)

@@ -1,14 +1,16 @@
 import SwiftUI
 
 /// The split view sidebar: Dashboard, the release queues, the accounts of each
-/// store (the selected account expands into its team tools), the
-/// Authenticator (flag `authenticator`) and Settings.
+/// store (the selected account expands into its team tools), the projects
+/// (flag `projects`), the Authenticator (flag `authenticator`) and Settings.
 /// A `List(selection:)` with `.sidebar` style, so it gets the native selection
 /// highlight, keyboard navigation and pointer hover on iPad and Mac.
 struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @Binding var selection: RootSidebarItem?
+    /// The Projects section's "+": the new project wizard.
+    var onCreateProject: () -> Void = {}
 
     var body: some View {
         List(selection: $selection) {
@@ -16,6 +18,9 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
             buildReleasesSection()
             ForEach(viewModel.uiState.providerSections) { section in
                 buildProviderSection(section)
+            }
+            if viewModel.uiState.showsProjects {
+                buildProjectsSection()
             }
             buildSettingsSection()
         }
@@ -113,6 +118,51 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
                 .padding(.leading, 20)
                 .tag(RootSidebarItem.account(id: account.id, section: section))
         }
+    }
+
+    // MARK: - Projects
+
+    /// "All Projects" (the list, in the middle column), then one row per
+    /// project (its home, in the detail column).
+    private func buildProjectsSection() -> some View {
+        Section {
+            Label(
+                String(localized: "All Projects", comment: "Split view sidebar: the item that lists every project."),
+                systemImage: RootTab.projects.systemImage
+            )
+            .tag(RootSidebarItem.projects)
+            .accessibilityIdentifier("sidebar.projects")
+            ForEach(viewModel.uiState.projects) { project in
+                buildProjectRow(project)
+            }
+        } header: {
+            buildProjectsHeader()
+        }
+    }
+
+    private func buildProjectsHeader() -> some View {
+        HStack {
+            Label(RootTab.projects.title, systemImage: RootTab.projects.systemImage)
+            Spacer()
+            Button(action: onCreateProject) {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(String(localized: "Create Project", comment: "Projects: button that opens the new project wizard."))
+            .help(String(localized: "Create Project", comment: "Projects: button that opens the new project wizard."))
+            .accessibilityIdentifier("sidebar.createProject")
+        }
+    }
+
+    private func buildProjectRow(_ project: RootSidebarProject) -> some View {
+        Label {
+            Text(project.name)
+                .lineLimit(1)
+        } icon: {
+            ProjectIconView(name: project.name, color: project.color, size: 22)
+        }
+        .tag(RootSidebarItem.project(id: project.id))
+        .accessibilityIdentifier("sidebar.project")
     }
 
     private func buildSettingsSection() -> some View {

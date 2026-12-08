@@ -208,7 +208,7 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
             account: account,
             loadApps: { await viewModel.appsForExport() },
             onExport: { name, rules, password, expirationDate, appsBundles in
-                let url = viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
+                let url = await viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
                 coordinator.dismissExport()
                 if let url {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
