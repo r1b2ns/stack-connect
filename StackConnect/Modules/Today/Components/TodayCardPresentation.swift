@@ -154,6 +154,14 @@ struct TodayCardPresentation {
             tint = urgent ? .red : .orange
             platform = nil
             progress = nil
+        case .crashSpike(let item):
+            leading = .symbol("flame.fill", .red)
+            title = item.projectName
+            subtitle = Self.crashSpikeLine(item.spike)
+            detail = Self.crashSpikeDetail(item.spike)
+            tint = .red
+            platform = item.platform
+            progress = nil
         case .metric(let metric):
             leading = .symbol(TodayMetricPresentation(metric: metric).systemImage, .accentColor)
             title = TodayMetricPresentation(metric: metric).title
@@ -202,6 +210,40 @@ struct TodayCardPresentation {
     static func dependentsLine(_ count: Int) -> String {
         String(localized: "today.certificate.dependents", defaultValue: "\(count) profiles depend on it",
                comment: "Today Needs attention card: how many provisioning profiles are signed with the expiring certificate. The argument is a number (1 or more).")
+    }
+
+    // MARK: Crash spikes
+
+    /// "Crashes 3× higher in 2.5.9 · 120 users affected".
+    static func crashSpikeLine(_ spike: CrashSpike) -> String {
+        let version = spike.appVersion
+        let headline: String
+        if let ratio = spike.ratio {
+            // "3×", "2.5×": one decimal below 3.
+            let rounded = (ratio * 10).rounded() / 10
+            let times = rounded.formatted(.number.precision(.fractionLength(rounded >= 3 ? 0 : 1)))
+            headline = String(localized: "today.crashSpike.higher", defaultValue: "Crashes \(times)× higher in \(version)",
+                              comment: "Today Needs attention card: users of an app version crash more than on the version before. Arguments: how many times more (e.g. 3 or 2.5); the app version, e.g. 2.5.9.")
+        } else {
+            headline = String(localized: "today.crashSpike.started", defaultValue: "Crash spike in \(version)",
+                              comment: "Today Needs attention card: users of an app version crash while the version before had no crash. The argument is the app version, e.g. 2.5.9.")
+        }
+        let affected = spike.affectedUsers
+        let users = String(localized: "today.crashSpike.affected", defaultValue: "\(affected) users affected",
+                           comment: "Today crash spike card: how many users of the version crashed in the last 7 days. The argument is a number.")
+        return "\(headline) · \(users)"
+    }
+
+    /// "Crash-free users 96.1 %, 99.4 % in 2.5.8".
+    static func crashSpikeDetail(_ spike: CrashSpike) -> String {
+        let rate = spike.crashFreeRate.formatted(.percent.precision(.fractionLength(0...1)))
+        let baseline = spike.baselineCrashFreeRate.formatted(.percent.precision(.fractionLength(0...1)))
+        if let version = spike.baselineVersion {
+            return String(localized: "today.crashSpike.detailVersion", defaultValue: "Crash-free users \(rate), \(baseline) in \(version)",
+                          comment: "Today crash spike card: the version's crash-free users, then the previous version's. Arguments: two percentages and the previous version, e.g. 2.5.8.")
+        }
+        return String(localized: "today.crashSpike.detailOthers", defaultValue: "Crash-free users \(rate), \(baseline) on other versions",
+                      comment: "Today crash spike card: the version's crash-free users, then the other versions' together. Arguments: two percentages.")
     }
 
     // MARK: Comments and activity

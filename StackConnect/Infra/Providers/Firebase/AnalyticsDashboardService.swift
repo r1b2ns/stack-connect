@@ -1,5 +1,6 @@
 import Foundation
 import APIProviderFirebase
+import StackCore
 
 // MARK: - Protocol
 
@@ -81,7 +82,8 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing, AnalyticsWidgetSu
     }
 
     /// Requests, in parallel once the property is known: the core "active
-    /// users" report, the realtime report and the crash-free users total.
+    /// users" report, the realtime report, the crash-free users total and
+    /// the crash-free users per version (`AnalyticsVersionStabilityQuery`).
     func fetchWidgetSummary(projectId: String) async throws -> AnalyticsWidgetSummary {
         let (propertyId, _) = try await linkedProperty(of: projectId)
         let api = FirebaseAPI.analyticsData(propertyId: propertyId)
@@ -89,10 +91,12 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing, AnalyticsWidgetSu
         async let core = fetchActiveUsers(api)
         async let realtime = fetchRealtime(api)
         async let crashFree = fetchCrashFreeUsersRate(api)
+        async let byVersion = fetchVersionStability(api)
 
         let coreResult = await core
-        let (live, rate) = await (realtime, crashFree)
-        let summary = AnalyticsWidgetSummary(activeUsers: try coreResult.get(), realtime: live, crashFreeUsersRate: rate)
+        let (live, rate, stability) = await (realtime, crashFree, byVersion)
+        let summary = AnalyticsWidgetSummary(activeUsers: try coreResult.get(), realtime: live, crashFreeUsersRate: rate,
+                                             versionStability: stability)
         Log.print.info("[Analytics] Loaded widget summary for property \(propertyId, privacy: .public)")
         return summary
     }
@@ -116,6 +120,16 @@ struct AnalyticsDashboardService: AnalyticsDashboardServicing, AnalyticsWidgetSu
             return AnalyticsDashboardMapper.total("crashFreeUsersRate", in: report)
         } catch {
             Log.print.error("[Analytics] Crash-free users failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    private func fetchVersionStability(_ api: AnalyticsDataProperty) async -> FirebaseVersionStability? {
+        do {
+            let report = try await provider.request(api.runReport(AnalyticsVersionStabilityQuery.request))
+            return AnalyticsVersionStabilityMapper.stability(report, fetchedAt: now())
+        } catch {
+            Log.print.error("[Analytics] Crash-free users by version failed: \(error.localizedDescription)")
             return nil
         }
     }

@@ -253,6 +253,29 @@ final class FirebaseAnalyticsWidgetRefresherTests: XCTestCase {
         XCTAssertNil(snapshot.project(accountId: service.id, projectId: "failing")?.needsAccess, "a plain failure is no access problem")
     }
 
+    func testCrashFreeUsersByVersionAreStoredAndAFailedReportKeepsThePreviousOnes() async throws {
+        let stability = FirebaseVersionStability(
+            fetchedAt: clock.now,
+            current: [FirebaseVersionStabilityRow(appVersion: "2.5.9", platform: "iOS", activeUsers: 400, crashFreeRate: 0.96)],
+            previous: []
+        )
+        var summary = MockWidgetSummaryFetcher.summary()
+        summary.versionStability = stability
+        fetcher.results = ["p1": .success(summary)]
+        let sut = makeSUT()
+
+        await sut.refresh(pinned: [target("p1")])
+        XCTAssertEqual(stored()?.project(accountId: service.id, projectId: "p1")?.versionStability, stability)
+
+        fetcher.results = ["p1": .success(MockWidgetSummaryFetcher.summary())]
+        clock.advance(minutes: 16)
+        await sut.refresh(pinned: [target("p1")])
+        await sut.syncProjects(pinned: [target("p1")])
+        XCTAssertEqual(fetcher.calls, ["p1", "p1"])
+        XCTAssertEqual(stored()?.project(accountId: service.id, projectId: "p1")?.versionStability, stability,
+                       "No per-version report this time: the previous one stays, also through a project list rebuild")
+    }
+
     func testAFailedAttemptIsThrottledToo() async {
         fetcher.results = ["p1": .failure(MockWidgetSummaryFetcher.Failure())]
         let sut = makeSUT()

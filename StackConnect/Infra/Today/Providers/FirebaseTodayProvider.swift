@@ -8,6 +8,7 @@ import Foundation
 /// | Users, 7 days | Numbers | same (`wau`) |
 /// | Crash-free users | Numbers | same |
 /// | Remote Config published | Activity | Remote Config project widget cache (`projectwidget.remoteconfig.*`) |
+/// | Crash spike by version | Needs attention | same snapshot (`versionStability`, `CrashSpikeDetector`) |
 ///
 /// The snapshot holds the numbers of the projects the app fetched (pinned
 /// Home widgets, opened dashboards); projects without numbers add nothing.
@@ -18,12 +19,18 @@ struct FirebaseTodayProvider: TodayCardProviding {
     static let metricsMaxAge: TimeInterval = 7 * 24 * 3600
     /// A Remote Config publish older than this leaves Activity.
     static let remoteConfigWindow: TimeInterval = 3 * 24 * 3600
+    /// Crash-free users by version read longer ago are too old to flag.
+    static let crashSpikeMaxAge: TimeInterval = 2 * 24 * 3600
+    /// The most crash spikes one project shows (the most users affected).
+    static let crashSpikesPerProject = 2
 
     enum Priority {
         static let activeNow = 70
         static let users = 60
         static let crashFree = 50
         static let remoteConfig = 20
+        /// Above a failed pipeline (85), below a failed TestFlight build (90).
+        static let crashSpike = 87
     }
 
     let storage: PersistentStorable
@@ -39,6 +46,7 @@ struct FirebaseTodayProvider: TodayCardProviding {
         var cards: [TodayCard] = []
         for (rank, project) in ranked.enumerated() {
             cards += Self.metricCards(project: project, rank: rank, now: context.now)
+            cards += Self.crashSpikeCards(project: project, now: context.now)
         }
         let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
         for project in projects {
@@ -70,6 +78,26 @@ struct FirebaseTodayProvider: TodayCardProviding {
                 source: TodaySource(provider: .firebase, accountId: project.accountId),
                 dedupeKey: nil,
                 content: .metric(TodayMetric(kind: kind, value: value, scope: project.displayName, sampleCount: nil)),
+                destination: .analytics(target)
+            )
+        }
+    }
+
+    /// The Needs attention cards of a project's crash spikes (at most
+    /// `crashSpikesPerProject`). Internal for tests.
+    static func crashSpikeCards(project: FirebaseAnalyticsWidgetProject, now: Date) -> [TodayCard] {
+        guard let stability = project.versionStability, now.timeIntervalSince(stability.fetchedAt) < crashSpikeMaxAge else { return [] }
+        let target = HomeWidgetFirebaseTarget(project)
+        return CrashSpikeDetector.spikes(in: stability).prefix(crashSpikesPerProject).map { spike in
+            let key = "\(project.projectId).\(spike.platform).\(spike.appVersion)"
+            return TodayCard(
+                id: "today.crashspike.\(project.accountId).\(key)",
+                section: .attention,
+                priority: Priority.crashSpike,
+                date: stability.fetchedAt,
+                source: TodaySource(provider: .firebase, accountId: project.accountId),
+                dedupeKey: "crashspike.\(key)",
+                content: .crashSpike(TodayCrashSpike(projectName: project.displayName, spike: spike, windowStart: stability.windowStart)),
                 destination: .analytics(target)
             )
         }

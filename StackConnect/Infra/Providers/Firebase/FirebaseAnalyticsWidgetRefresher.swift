@@ -172,6 +172,7 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
                 add(project.projectId, name: project.displayName)
                 byId[project.projectId]?.metrics = project.metrics
                 byId[project.projectId]?.needsAccess = project.needsAccess
+                byId[project.projectId]?.versionStability = project.versionStability
             }
             let growth = (try? await repository.projects(accountId: account.id)) ?? []
             for project in growth where project.origin.provider == .firebase {
@@ -266,6 +267,10 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
                 case .success(let summary):
                     snapshot.projects[index].metrics = FirebaseAnalyticsWidgetMetrics(summary: summary, updatedAt: now())
                     snapshot.projects[index].needsAccess = nil
+                    // A per-version report that failed keeps the previous one.
+                    if let stability = summary.versionStability {
+                        snapshot.projects[index].versionStability = stability
+                    }
                 case .failure(let error):
                     if Self.isAccessError(error) {
                         snapshot.projects[index].needsAccess = true
@@ -321,6 +326,9 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
         entry.displayName = displayName
         entry.metrics = FirebaseAnalyticsWidgetMetrics(summary: summary, updatedAt: now())
         entry.needsAccess = nil
+        if let stability = summary.versionStability {
+            entry.versionStability = stability
+        }
         snapshot.projects.removeAll { $0.id == id }
         snapshot.projects = Self.sorted(snapshot.projects + [finished(entry, account: account)])
         lastAttempts[id] = now()

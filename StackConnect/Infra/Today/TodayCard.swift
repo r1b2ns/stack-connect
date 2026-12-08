@@ -128,6 +128,9 @@ enum TodayCardContent: Hashable {
     /// An App Store Connect certificate expiring soon, or expired while
     /// profiles still reference it (Needs attention, phase 5).
     case certificateExpiry(TodayCertificateExpiry)
+    /// An app version whose users crash clearly more than the version
+    /// before it (Needs attention, phase 5).
+    case crashSpike(TodayCrashSpike)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -157,6 +160,7 @@ enum TodayCardContent: Hashable {
             }
         case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
         case .certificateExpiry(let item): return item.isExpired ? "certificate_expired" : "certificate_expiring"
+        case .crashSpike:                return "crash_spike"
         }
     }
 }
@@ -268,6 +272,17 @@ struct TodayCertificateExpiry: Hashable {
     let dependentProfileNames: [String]
 
     var dependentProfiles: Int { dependentProfileNames.count }
+}
+
+/// A crash spike of one Firebase project's app version
+/// (`CrashSpikeDetector`).
+struct TodayCrashSpike: Hashable {
+    let projectName: String
+    let spike: CrashSpike
+    /// The first day of the window the spike was measured over.
+    let windowStart: Date
+
+    var platform: DashboardPlatform? { DashboardPlatform(raw: spike.platform) }
 }
 
 /// A Remote Config publish of one Firebase project.
