@@ -27,6 +27,10 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// Today appeared: remembers when it was last opened (for "new"), then
     /// loads the stored data.
     func appeared() async
+    /// Today is on screen again after a pushed screen or another tab: the
+    /// cards opened meanwhile (All activity, a card's screen) are no longer
+    /// "new"; when Today was last opened stays as it was.
+    func reappeared() async
     /// Rebuilds the feed from stored data (no network).
     func load() async
     /// Pull to refresh: a manual sync of every account, then a reload.
@@ -136,6 +140,14 @@ final class TodayViewModel: TodayViewModelProtocol {
         opened.lastOpenedAt = now()
         await readStateStore.save(opened)
         await load()
+    }
+
+    func reappeared() async {
+        let stored = await readStateStore.load()
+        // Seen ids from the store, the opening kept: "new" still means after
+        // Today's previous opening.
+        readState = TodayReadState(lastOpenedAt: readState.lastOpenedAt, seenCardIds: stored.seenCardIds)
+        rebuild { $0.readState = readState }
     }
 
     func load() async {

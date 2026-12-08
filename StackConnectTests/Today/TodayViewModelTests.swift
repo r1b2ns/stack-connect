@@ -153,6 +153,29 @@ final class TodayViewModelTests: XCTestCase {
         await fulfillment(of: [saved], timeout: 2)
     }
 
+    func testComingBackReReadsTheCardsOpenedElsewhereAndKeepsTheOpening() async throws {
+        try await saveAccount(F.account())
+        let previous = F.now.addingTimeInterval(-3600)
+        try await storage.save(TodayReadState(lastOpenedAt: previous), id: TodayReadStateStore.storageId)
+        provider.cards = [F.card("fresh", section: .activity, minutesAgo: 5), F.card("other", section: .activity, minutesAgo: 6)]
+        let sut = makeSUT()
+        await sut.appeared()
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.map(\.isNew), [true, true])
+
+        // All activity (or any pushed screen) opened "fresh" and saved it.
+        var stored = await TodayReadStateStore(storage: storage).load()
+        stored.markSeen("fresh")
+        await TodayReadStateStore(storage: storage).save(stored)
+        await sut.reappeared()
+
+        let cards = try XCTUnwrap(sut.uiState.feed.section(.activity)?.cards)
+        XCTAssertEqual(cards.first { $0.id == "fresh" }?.isNew, false, "Opened in All activity: no longer new")
+        XCTAssertEqual(cards.first { $0.id == "other" }?.isNew, true, "The opening is kept: the rest stays new")
+        XCTAssertEqual(sut.uiState.newSince, previous)
+        let saved = try await storage.fetch(TodayReadState.self, id: TodayReadStateStore.storageId)
+        XCTAssertEqual(saved?.lastOpenedAt, F.now, "Coming back is not a new opening")
+    }
+
     // MARK: - See all
 
     func testSeeAllOpensAllActivityWithTheNewMarkAndTracksIt() async throws {

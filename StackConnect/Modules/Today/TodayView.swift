@@ -51,6 +51,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// Today's root is on screen (not covered by a pushed screen or another
     /// tab): live runs are polled only then.
     @State private var isOnScreen = false
+    /// Today appeared once already: later appearances (back from a pushed
+    /// screen, another tab) only re-read what was opened meanwhile.
+    @State private var hasAppeared = false
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
 
@@ -89,17 +92,24 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .trackScreen(.today)
         .toolbar { buildToolbar() }
         .refreshable { await viewModel.refresh() }
-        .task {
-            homeViewModel.triggerSync()
-            await viewModel.appeared()
-            // Banners, alerts and the Firebase numbers (throttled), then the
-            // feed again with whatever that refreshed.
-            await homeViewModel.loadDashboard()
-            await viewModel.load()
-        }
         .onAppear {
             isOnScreen = true
             viewModel.setVisible(scenePhase == .active)
+            if hasAppeared {
+                Task { await viewModel.reappeared() }
+            } else {
+                hasAppeared = true
+                // Not a `.task`: pushing a screen must not cancel the first
+                // load, and coming back must not count as a new opening.
+                Task {
+                    homeViewModel.triggerSync()
+                    await viewModel.appeared()
+                    // Banners, alerts and the Firebase numbers (throttled),
+                    // then the feed again with whatever that refreshed.
+                    await homeViewModel.loadDashboard()
+                    await viewModel.load()
+                }
+            }
         }
         .onDisappear {
             isOnScreen = false
