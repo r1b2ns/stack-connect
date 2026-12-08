@@ -39,6 +39,9 @@ protocol TodayViewModelProtocol: ObservableObject {
     func open(_ card: TodayFeedCard) -> TodayDestination
     /// "See all" of a section: shows every card of it.
     func seeAll(_ section: TodaySection)
+    /// Today is on screen with the app active (or not): live runs are polled
+    /// only then (plan `today.md` §6.4).
+    func setVisible(_ visible: Bool)
 }
 
 // MARK: - UiState
@@ -65,8 +68,10 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let sync: TodaySyncControlling
     private let connectivity: ConnectivityProviding
     private let analytics: AnalyticsTracking
+    private let liveRefresher: TodayLiveRefreshing
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
+    private var isVisible = false
 
     /// The read state with `lastOpenedAt` as it was when Today appeared, so
     /// "new" marks stay while the user looks (the stored one moves to now).
@@ -82,6 +87,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         sync: TodaySyncControlling? = nil,
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        liveRefresher: TodayLiveRefreshing? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -91,6 +97,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.sync = sync ?? SyncService.shared
         self.connectivity = connectivity
         self.analytics = analytics
+        self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage)
         self.now = now
         uiState.date = now()
 
@@ -116,6 +123,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     // MARK: Loading
 
     func appeared() async {
+        isVisible = true
         let stored = await readStateStore.load()
         readState = stored
         var opened = stored
@@ -151,6 +159,32 @@ final class TodayViewModel: TodayViewModelProtocol {
         uiState.date = date
         uiState.feed = TodayFeedBuilder.build(input)
         uiState.hasLoaded = true
+        startLiveRefreshIfNeeded(cards: cards)
+    }
+
+    // MARK: Live refresh
+
+    func setVisible(_ visible: Bool) {
+        isVisible = visible
+        if visible {
+            if let cards = lastInput?.cards { startLiveRefreshIfNeeded(cards: cards) }
+        } else {
+            liveRefresher.stop()
+        }
+    }
+
+    /// Polls while Today is visible and a pipeline runs; the refresher ends
+    /// on its own once nothing is live.
+    private func startLiveRefreshIfNeeded(cards: [TodayCard]) {
+        guard isVisible, !liveRefresher.isRunning, cards.contains(where: Self.isLivePipeline) else { return }
+        liveRefresher.start { [weak self] in
+            await self?.load()
+        }
+    }
+
+    private static func isLivePipeline(_ card: TodayCard) -> Bool {
+        if case .pipelineRun(let item) = card.content { return item.run.isLive }
+        return false
     }
 
     func refresh() async {

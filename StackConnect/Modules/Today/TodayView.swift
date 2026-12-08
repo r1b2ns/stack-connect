@@ -45,6 +45,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @ObservedObject var homeViewModel: HomeVM
     let embedsNavigationStack: Bool
     @EnvironmentObject private var coordinator: HomeCoordinator
+    @Environment(\.scenePhase) private var scenePhase
+    /// Today's root is on screen (not covered by a pushed screen or another
+    /// tab): live runs are polled only then.
+    @State private var isOnScreen = false
 
     private let metricColumns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -87,6 +91,17 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             // feed again with whatever that refreshed.
             await homeViewModel.loadDashboard()
             await viewModel.load()
+        }
+        .onAppear {
+            isOnScreen = true
+            viewModel.setVisible(scenePhase == .active)
+        }
+        .onDisappear {
+            isOnScreen = false
+            viewModel.setVisible(false)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            viewModel.setVisible(isOnScreen && phase == .active)
         }
         .homePresentations(viewModel: homeViewModel)
         .homeAddAccountPresentation(coordinator: coordinator)
