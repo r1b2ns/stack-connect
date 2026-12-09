@@ -156,8 +156,14 @@ enum CodePullRequestCopy {
     static let team = String(localized: "code.pr.reviewer.team", defaultValue: "Team",
                              comment: "Pull request detail: under a reviewer that is a team or a group.")
 
-    static func verdict(_ verdict: CodeReviewVerdict) -> (title: String, color: Color) {
+    /// A reviewer's verdict as a badge, in the host's words: Azure DevOps
+    /// calls the −10 vote "Rejected" (the review sheet's Reject), the
+    /// others "Changes Requested".
+    static func verdict(_ verdict: CodeReviewVerdict, host: CodeHostKind) -> (title: String, color: Color) {
         switch verdict {
+        case .changesRequested where host == .azureDevOps:
+            return (String(localized: "code.pr.verdict.rejected", defaultValue: "Rejected",
+                           comment: "Pull request reviewer / review badge, Azure DevOps: the reviewer voted Reject (−10). The pull request stays open."), .red)
         case .approved:
             return (String(localized: "code.pr.verdict.approved", defaultValue: "Approved",
                            comment: "Pull request reviewer / review badge: approved."), .green)
@@ -180,9 +186,14 @@ enum CodePullRequestCopy {
     }
 
     /// A review without a summary, in the conversation: its verdict as a
-    /// sentence with a symbol ("Requested changes").
-    static func verdictLine(_ verdict: CodeReviewVerdict) -> (text: String, systemImage: String, color: Color) {
+    /// sentence with a symbol ("Requested changes"; Azure DevOps
+    /// "Rejected", as its vote is named).
+    static func verdictLine(_ verdict: CodeReviewVerdict, host: CodeHostKind) -> (text: String, systemImage: String, color: Color) {
         switch verdict {
+        case .changesRequested where host == .azureDevOps:
+            return (String(localized: "code.pr.verdictLine.rejected", defaultValue: "Rejected",
+                           comment: "Pull request conversation, Azure DevOps: a Reject vote (−10) with no comment. The pull request stays open."),
+                    "exclamationmark.circle.fill", .red)
         case .approved:
             return (String(localized: "code.pr.verdictLine.approved", defaultValue: "Approved these changes",
                            comment: "Pull request conversation: a review sent with Approve and no comment."), "checkmark.circle.fill", .green)
@@ -192,7 +203,7 @@ enum CodePullRequestCopy {
                     "checkmark.circle.fill", .green)
         case .changesRequested:
             return (String(localized: "code.pr.verdictLine.changesRequested", defaultValue: "Requested changes",
-                           comment: "Pull request conversation: a review sent with Request Changes (Azure DevOps: Reject) and no comment."),
+                           comment: "Pull request conversation: a review sent with Request Changes and no comment (GitHub, GitLab)."),
                     "exclamationmark.circle.fill", .red)
         case .waitingForAuthor:
             return (String(localized: "code.pr.verdictLine.waitingForAuthor", defaultValue: "Waiting for the author",

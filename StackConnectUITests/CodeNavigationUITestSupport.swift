@@ -23,17 +23,17 @@ enum CodeNavigationUITest {
     static let richCommitTitle = "fix(projects): one column on iPhone"
 
     /// Launches on fresh fake data with one code host account: GitHub, or
-    /// GitLab when `gitlab`. `language` other than English only for the
-    /// tests that need a longer copy.
-    static func launch(codeBrowsing: Bool, ciWrites: Bool = false, gitlab: Bool = false,
+    /// GitLab when `gitlab`, or Azure DevOps when `azureDevOps`. `language`
+    /// other than English only for the tests that need a longer copy.
+    static func launch(codeBrowsing: Bool, ciWrites: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
                        language: String = "en", locale: String = "en_US") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.githubAccounts", gitlab ? "NO" : "YES",
+            "-featureFlag.githubAccounts", gitlab || azureDevOps ? "NO" : "YES",
             "-featureFlag.gitlabAccounts", gitlab ? "YES" : "NO",
-            "-featureFlag.azureDevOpsAccounts", "NO",
+            "-featureFlag.azureDevOpsAccounts", azureDevOps ? "YES" : "NO",
             "-featureFlag.codeBrowsing", codeBrowsing ? "YES" : "NO",
             "-featureFlag.codeHostCIWrites", ciWrites ? "YES" : "NO",
             "-featureFlag.today", "NO",

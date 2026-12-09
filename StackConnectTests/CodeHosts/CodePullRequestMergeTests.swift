@@ -498,9 +498,9 @@ final class CodePullRequestReviewFixesTests: XCTestCase {
         XCTAssertEqual(CodeReviewCommentView.verdictLine(verdict: .approved, body: "  \n"), .approved)
         XCTAssertNil(CodeReviewCommentView.verdictLine(verdict: .changesRequested, body: "Please page"), "A body keeps the badge")
         XCTAssertNil(CodeReviewCommentView.verdictLine(verdict: nil, body: ""))
-        XCTAssertEqual(CodePullRequestCopy.verdictLine(.changesRequested).text, "Requested changes")
-        XCTAssertEqual(CodePullRequestCopy.verdictLine(.changesRequested).systemImage, "exclamationmark.circle.fill")
-        XCTAssertEqual(CodePullRequestCopy.verdictLine(.approved).text, "Approved these changes")
+        XCTAssertEqual(CodePullRequestCopy.verdictLine(.changesRequested, host: .github).text, "Requested changes")
+        XCTAssertEqual(CodePullRequestCopy.verdictLine(.changesRequested, host: .github).systemImage, "exclamationmark.circle.fill")
+        XCTAssertEqual(CodePullRequestCopy.verdictLine(.approved, host: .github).text, "Approved these changes")
     }
 
     func testTheSentStateMatchesTheVerdict() {

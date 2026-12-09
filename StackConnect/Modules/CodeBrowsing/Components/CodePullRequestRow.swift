@@ -7,6 +7,8 @@ import SwiftUI
 struct CodePullRequestRow: View {
 
     let pull: CodePullRequest
+    /// The host, for its number form ("#42" or "!42").
+    let host: CodeHostKind
     /// The screen the tap is reported on.
     let screen: AnalyticsScreen
 
@@ -16,15 +18,17 @@ struct CodePullRequestRow: View {
         StackTrackedButton(.pullRequest, on: screen) {
             if let url = CodeHostWebURL.sanitized(pull.webURL) { openURL(url) }
         } label: {
-            CodePullRequestRowLabel(pull: pull, accessory: .external)
+            CodePullRequestRowLabel(pull: pull, host: host, accessory: .external)
         }
         .foregroundStyle(.primary)
         .disabled(CodeHostWebURL.sanitized(pull.webURL) == nil)
+        .accessibilityIdentifier("codeRepositoryDetail.pullRequest.\(pull.number)")
     }
 
-    /// "#42 · octocat · 2 days ago".
-    static func detail(_ pull: CodePullRequest) -> String {
-        var parts = ["#\(pull.number)"]
+    /// "#42 · octocat · 2 days ago" ("!42" on GitLab: the host's own form,
+    /// as the detail's header writes it).
+    static func detail(_ pull: CodePullRequest, host: CodeHostKind) -> String {
+        var parts = [host.pullRequestReference(pull.number)]
         if let author = pull.author { parts.append(author) }
         if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named))) }
         return parts.joined(separator: " · ")
@@ -66,7 +70,7 @@ struct CodePullRequestButton: View {
                 break
             }
         } label: {
-            CodePullRequestRowLabel(pull: pull, review: review, ci: ci, badgesBelow: true,
+            CodePullRequestRowLabel(pull: pull, host: repository.host, review: review, ci: ci, badgesBelow: true,
                                     accessory: action == .detail ? .chevron : .external)
         }
         .foregroundStyle(.primary)
@@ -88,6 +92,8 @@ struct CodePullRequestRowLabel: View {
     }
 
     let pull: CodePullRequest
+    /// The host, for its number form ("#42" or "!42").
+    let host: CodeHostKind
     var review: CodePullRequestReviewSummary.State?
     /// `nil`: no CI slot. `.unknown` keeps the slot empty (aligned with
     /// the rows that have a dot).
@@ -113,7 +119,7 @@ struct CodePullRequestRowLabel: View {
                         buildDraftBadge()
                     }
                 }
-                Text(CodePullRequestRow.detail(pull))
+                Text(CodePullRequestRow.detail(pull, host: host))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

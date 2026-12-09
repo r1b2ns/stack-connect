@@ -21,12 +21,16 @@ struct CodeMergeReadinessItem: Hashable, Identifiable {
         case blocking
         /// The host hasn't said yet.
         case unknown
+        /// Nothing to check: neither done nor holding the merge.
+        case neutral
     }
 
     enum Kind: Hashable {
         /// No required check holds the merge; the head's combined status
         /// when the detail read it (a failed one isn't required).
         case checks(CodePipelineStatus?)
+        /// The host answered and the pull request has no check at all.
+        case noChecks
         case checksFailing
         case checksPending
         /// `approvers`: who approved, the viewer as "You".
@@ -53,8 +57,9 @@ struct CodeMergeReadinessItem: Hashable, Identifiable {
     /// The list for `detail` (open), `checks` and `reviewers` as the detail
     /// read them: the four usual lines, each marked by the host's blocks,
     /// then the blocks without a line of their own. An unknown mergeability
-    /// is one line saying the host decides.
-    static func items(detail: CodePullRequestDetail, checks: CodeCommitChecks?,
+    /// is one line saying the host decides. `hasNoChecks`: the host answered
+    /// that the pull request has no check (the Checks line says so, neutral).
+    static func items(detail: CodePullRequestDetail, checks: CodeCommitChecks?, hasNoChecks: Bool,
                       reviewers: [CodePullRequestReviewer]?) -> [CodeMergeReadinessItem] {
         let mergeability = detail.mergeability
         let blocks = mergeability.blocks.filter { $0 != .notOpen }
@@ -69,6 +74,8 @@ struct CodeMergeReadinessItem: Hashable, Identifiable {
             items.append(CodeMergeReadinessItem(kind: .checksFailing, mark: .blocking))
         } else if blocks.contains(.checksPending) {
             items.append(CodeMergeReadinessItem(kind: .checksPending, mark: .warning))
+        } else if checks == nil && hasNoChecks {
+            items.append(CodeMergeReadinessItem(kind: .noChecks, mark: .neutral))
         } else {
             let status = checks?.status
             items.append(CodeMergeReadinessItem(kind: .checks(status), mark: status == .failed ? .warning : .ok))
@@ -213,6 +220,8 @@ struct CodePullRequestMergeUiState {
     var detail: CodePullRequestDetail
     /// The detail's checks and reviewers (readiness lines).
     var checks: CodeCommitChecks?
+    /// The host answered and the pull request has no check.
+    var hasNoChecks = false
     var reviewers: [CodePullRequestReviewer]?
     /// The token is known to only read: the sheet says so, Merge stays on
     /// and opens "This token only reads".
@@ -255,7 +264,7 @@ struct CodePullRequestMergeUiState {
     var isBlocked: Bool { !blocks.isEmpty }
 
     var readiness: [CodeMergeReadinessItem] {
-        CodeMergeReadinessItem.items(detail: detail, checks: checks, reviewers: reviewers)
+        CodeMergeReadinessItem.items(detail: detail, checks: checks, hasNoChecks: hasNoChecks, reviewers: reviewers)
     }
 
     /// GitHub takes a commit title (merge and squash).

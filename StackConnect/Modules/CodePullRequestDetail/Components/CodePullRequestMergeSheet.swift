@@ -121,8 +121,10 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
         }
         .disabled(sheet.isMerging)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { buildMergeBar() }
+        // Before the bar: set after it, the identifier would replace the
+        // Merge button's and the reason's.
         .accessibilityIdentifier("codeMerge.sheet")
+        .safeAreaInset(edge: .bottom) { buildMergeBar() }
     }
 
     private func buildReadinessSection() -> some View {
@@ -266,12 +268,14 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
         case .warning:  return .attention
         case .blocking: return .blocking
         case .unknown:  return .unknown
+        case .neutral:  return .neutral
         }
     }
 
     static func identifier(of kind: CodeMergeReadinessItem.Kind) -> String {
         switch kind {
         case .checks:            return "checks"
+        case .noChecks:          return "noChecks"
         case .checksFailing:     return "checksFailing"
         case .checksPending:     return "checksPending"
         case .approvals:         return "approvals"

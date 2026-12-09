@@ -135,6 +135,9 @@ enum CodeMergeCopy {
         case .unknown:
             return String(localized: "code.merge.mark.unknown", defaultValue: "Not known yet",
                           comment: "Pull request merge sheet, VoiceOver: the host hasn't said whether the pull request can be merged.")
+        case .neutral:
+            return String(localized: "code.merge.mark.neutral", defaultValue: "Nothing to check",
+                          comment: "Pull request merge sheet, VoiceOver: a readiness line with nothing to check (e.g. the pull request has no CI checks).")
         }
     }
 
@@ -143,6 +146,8 @@ enum CodeMergeCopy {
         switch item.kind {
         case .checks(let status):
             return (checksTitle, checksDetail(status))
+        case .noChecks:
+            return (checksTitle, noChecks(host: host))
         case .checksFailing:
             return (checksTitle, String(localized: "code.merge.ready.checks.failing", defaultValue: "A required check failed.",
                                         comment: "Pull request merge sheet, Checks line: a required CI check failed."))
@@ -214,6 +219,16 @@ enum CodeMergeCopy {
     private static func upToDateTitle(_ target: String) -> String {
         String(localized: "code.merge.ready.upToDate", defaultValue: "Up to Date with \(target)",
                comment: "Pull request merge sheet: title of the line about updating the branch with the target. The placeholder is the target branch, e.g. main.")
+    }
+
+    /// "No checks on this pull request" ("merge request" on GitLab).
+    private static func noChecks(host: CodeHostKind) -> String {
+        if host == .gitlab {
+            return String(localized: "code.merge.ready.checks.noneOnMergeRequest", defaultValue: "No checks on this merge request.",
+                          comment: "Pull request merge sheet, GitLab, Checks line: the merge request has no CI pipeline or check at all.")
+        }
+        return String(localized: "code.merge.ready.checks.noneOnPullRequest", defaultValue: "No checks on this pull request.",
+                      comment: "Pull request merge sheet, Checks line: the pull request has no CI run or check at all (GitHub, Azure DevOps).")
     }
 
     private static func checksDetail(_ status: CodePipelineStatus?) -> String {

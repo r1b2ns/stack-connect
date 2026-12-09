@@ -170,6 +170,30 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
                 Task { await self?.loadAnnotations() }
             }
             .store(in: &cancellables)
+        // A pull request merged from its detail: one less open on its row
+        // (as on the repository home).
+        notificationCenter.publisher(for: .codePullRequestMerged)
+            .compactMap(CodePullRequestMergedEvent.init)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] event in
+                Task { @MainActor [weak self] in
+                    await self?.didMerge(event)
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    /// `event`'s repository row counts one open pull request less, and the
+    /// cache keeps it (the next opening shows it too). A lower bound like
+    /// "100+" stays as it is, as does an unknown or zero count.
+    func didMerge(_ event: CodePullRequestMergedEvent) async {
+        guard event.accountId == uiState.account.id,
+              var summary = uiState.summaries[event.repositoryId],
+              let count = summary.openPullRequestCount, count > 0,
+              summary.openPullRequestCountIsLowerBound != true else { return }
+        summary.openPullRequestCount = count - 1
+        uiState.summaries[event.repositoryId] = summary
+        await saveCache()
     }
 
     // MARK: - Load

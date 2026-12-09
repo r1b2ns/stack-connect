@@ -340,14 +340,16 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
                     buildReviewerRow(reviewer)
                 }
             } header: {
+                // On the header: on the section it would replace each
+                // reviewer row's identifier.
                 Text(CodePullRequestCopy.reviewers)
+                    .accessibilityIdentifier("codePullRequestDetail.reviewers")
             }
-            .accessibilityIdentifier("codePullRequestDetail.reviewers")
         }
     }
 
     private func buildReviewerRow(_ reviewer: CodePullRequestReviewer) -> some View {
-        let verdict = CodePullRequestCopy.verdict(reviewer.verdict)
+        let verdict = CodePullRequestCopy.verdict(reviewer.verdict, host: state.repository.host)
         let notes = [reviewer.isRequired ? CodePullRequestCopy.required : nil, reviewer.isTeam ? CodePullRequestCopy.team : nil]
             .compactMap { $0 }
         return StackPersonRow(
@@ -419,7 +421,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
             let firstNew = state.firstNewItemId
             ForEach(state.conversation) { item in
                 Section {
-                    CodePullRequestCommentRow(item: item)
+                    CodePullRequestCommentRow(item: item, host: state.repository.host)
                 } header: {
                     if item.id == firstNew {
                         CodePullRequestNewDivider()
@@ -438,6 +440,8 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
 struct CodePullRequestCommentRow: View {
 
     let item: CodePullRequestConversationItem
+    /// The host, for the verdict's words (Azure DevOps "Rejected").
+    let host: CodeHostKind
 
     var body: some View {
         CodeReviewCommentView(
@@ -447,7 +451,8 @@ struct CodePullRequestCommentRow: View {
             badges: badges,
             location: item.fileName.map { CodePullRequestCopy.location(file: $0, line: item.position?.line) },
             markdown: item.comment.body,
-            verdictLine: verdictLine
+            verdictLine: verdictLine,
+            host: host
         )
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -464,7 +469,7 @@ struct CodePullRequestCommentRow: View {
         var badges: [CodeReviewCommentView.Badge] = []
         if item.isOutdated && !item.isReply { badges.append(.outdated) }
         if item.isResolved { badges.append(.resolved) }
-        if let verdict = item.verdict, verdictLine == nil { badges.append(.verdict(verdict)) }
+        if let verdict = item.verdict, verdictLine == nil { badges.append(.verdict(verdict, host: host)) }
         return badges
     }
 }

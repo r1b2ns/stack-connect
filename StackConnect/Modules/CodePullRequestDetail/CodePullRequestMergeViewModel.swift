@@ -119,9 +119,11 @@ final class CodePullRequestMergeViewModel: CodePullRequestMergeViewModelProtocol
         }
     }
 
-    /// The detail's checks and reviewers (readiness lines).
-    func update(checks: CodeCommitChecks?, reviewers: [CodePullRequestReviewer]?) {
+    /// The detail's checks and reviewers (readiness lines). `hasNoChecks`:
+    /// the host answered that the pull request has no check.
+    func update(checks: CodeCommitChecks?, hasNoChecks: Bool, reviewers: [CodePullRequestReviewer]?) {
         uiState.checks = checks
+        uiState.hasNoChecks = hasNoChecks
         uiState.reviewers = reviewers
     }
 

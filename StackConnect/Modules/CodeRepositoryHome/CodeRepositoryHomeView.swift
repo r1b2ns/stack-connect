@@ -251,6 +251,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .contentShape(Rectangle())
             }
             .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.pullRequests")
         case .runs:
             StackTrackedButton(.codeRuns, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeRuns(repository: repository, account: state.account)

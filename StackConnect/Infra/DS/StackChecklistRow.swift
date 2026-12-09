@@ -17,6 +17,8 @@ struct StackChecklistRow: View {
         case blocking
         /// Grey question mark: not known yet.
         case unknown
+        /// Grey dash: nothing to check (neither done nor holding anything).
+        case neutral
 
         var systemImage: String {
             switch self {
@@ -24,6 +26,7 @@ struct StackChecklistRow: View {
             case .attention: return "exclamationmark.triangle.fill"
             case .blocking:  return "xmark.octagon.fill"
             case .unknown:   return "questionmark.circle.fill"
+            case .neutral:   return "minus.circle.fill"
             }
         }
 
@@ -32,7 +35,7 @@ struct StackChecklistRow: View {
             case .done:      return .green
             case .attention: return .orange
             case .blocking:  return .red
-            case .unknown:   return Color(.systemGray)
+            case .unknown, .neutral: return Color(.systemGray)
             }
         }
     }

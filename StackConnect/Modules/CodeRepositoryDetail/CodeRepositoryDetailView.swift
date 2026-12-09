@@ -192,7 +192,7 @@ struct CodeRepositoryDetailView<ViewModel: CodeRepositoryDetailViewModelProtocol
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(state.pullRequests) { pull in
-                    CodePullRequestRow(pull: pull, screen: .codeRepositoryDetail)
+                    CodePullRequestRow(pull: pull, host: repository.host, screen: .codeRepositoryDetail)
                 }
             }
         } header: {

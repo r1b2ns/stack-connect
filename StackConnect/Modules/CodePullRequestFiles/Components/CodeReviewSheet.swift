@@ -156,8 +156,10 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
         }
         .disabled(submit.isSubmitting)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { buildSubmitBar() }
+        // Before the bar: set after it, the identifier would replace the
+        // Submit button's.
         .accessibilityIdentifier("codeReview.sheet")
+        .safeAreaInset(edge: .bottom) { buildSubmitBar() }
     }
 
     @ViewBuilder

@@ -21,6 +21,8 @@ struct CodeReviewCommentView: View {
     /// A review without a body: its verdict as one line ("Requested
     /// changes") where the body goes.
     var verdictLine: CodeReviewVerdict? = nil
+    /// The host, for the verdict line's words (Azure DevOps "Rejected").
+    var host: CodeHostKind = .github
 
     /// "You" for the token's user (as in the reviewers card), else the
     /// author, else "Someone".
@@ -81,7 +83,7 @@ struct CodeReviewCommentView: View {
                 StackMarkdownText(markdown: markdown)
                     .textSelection(.enabled)
             } else if let verdictLine {
-                let line = CodePullRequestCopy.verdictLine(verdictLine)
+                let line = CodePullRequestCopy.verdictLine(verdictLine, host: host)
                 Label {
                     Text(line.text)
                         .foregroundStyle(.secondary)
@@ -102,8 +104,8 @@ extension CodeReviewCommentView.Badge {
     static var resolved: Self { Self(title: CodePullRequestCopy.resolved, color: .purple) }
     static var pending: Self { Self(title: CodeReviewCopy.pending, color: .orange) }
 
-    static func verdict(_ verdict: CodeReviewVerdict) -> Self {
-        let badge = CodePullRequestCopy.verdict(verdict)
+    static func verdict(_ verdict: CodeReviewVerdict, host: CodeHostKind) -> Self {
+        let badge = CodePullRequestCopy.verdict(verdict, host: host)
         return Self(title: badge.title, color: badge.color)
     }
 }

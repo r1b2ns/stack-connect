@@ -84,6 +84,23 @@ struct CodePullRequestConversationItem: Identifiable, Hashable {
     }
 }
 
+// MARK: - Checks
+
+/// What reading a pull request's checks found.
+enum CodePullRequestChecksRead: Equatable {
+    case checks(CodeCommitChecks)
+    /// Every lookup answered and found nothing: the pull request has no
+    /// check at all.
+    case empty
+    /// A lookup failed (or there was nothing to look up with).
+    case unknown
+
+    var checks: CodeCommitChecks? {
+        if case .checks(let checks) = self { return checks }
+        return nil
+    }
+}
+
 // MARK: - UiState
 
 struct CodePullRequestDetailUiState {
@@ -101,6 +118,9 @@ struct CodePullRequestDetailUiState {
     var conversationError: String?
     /// `nil` while unknown (not looked up, no run, lookup failed): no card.
     var checks: CodeCommitChecks?
+    /// The host answered and the pull request has no check at all (the
+    /// merge sheet says so instead of "no required check is failing").
+    var hasNoChecks = false
     var tab: CodePullRequestDetailTab = .overview
     /// When the pull request was opened before this time (the detail or
     /// Today's comments screen); `nil` the first time (no divider then).
@@ -279,11 +299,13 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         async let reviewers = Self.reviewers(of: detail, in: repository, viewer: viewer, reader: reader)
         async let conversation = Self.conversation(of: detail, in: repository, viewer: viewer, reader: reader)
 
-        uiState.checks = await checks
+        let checksRead = await checks
+        uiState.checks = checksRead.checks
+        uiState.hasNoChecks = checksRead == .empty
         if let reviewers = await reviewers {
             uiState.reviewers = reviewers
         }
-        merge?.update(checks: uiState.checks, reviewers: uiState.reviewers)
+        merge?.update(checks: uiState.checks, hasNoChecks: uiState.hasNoChecks, reviewers: uiState.reviewers)
         switch await conversation {
         case .success(let threads):
             uiState.threads = threads
@@ -357,21 +379,26 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
 
     /// The pull request's checks, best effort: the latest run of each
     /// workflow (by name); without a run, the head commit's combined status
-    /// alone; `nil` when neither answers.
+    /// alone; `.empty` when every lookup answered and found nothing,
+    /// `.unknown` when one failed (or there was nothing to look up with).
     nonisolated static func checks(of detail: CodePullRequestDetail, in repository: CodeRepository,
-                                   reader: any CodePullRequestReading, browser: (any CodeHostBrowsing)?) async -> CodeCommitChecks? {
-        if let runs = try? await reader.checks(of: detail, in: repository), !runs.isEmpty {
+                                   reader: any CodePullRequestReading, browser: (any CodeHostBrowsing)?) async -> CodePullRequestChecksRead {
+        let runs = try? await reader.checks(of: detail, in: repository)
+        if let runs, !runs.isEmpty {
             let sorted = runs.sorted { ($0.name ?? "").localizedStandardCompare($1.name ?? "") == .orderedAscending }
             if let status = CodePipelineStatus.combined(sorted.map(\.status)) {
-                return CodeCommitChecks(runs: sorted, status: status)
+                return .checks(CodeCommitChecks(runs: sorted, status: status))
             }
         }
         guard let sha = detail.headSHA, let browser,
-              let statuses = try? await browser.commitStatuses(for: [sha], branch: nil, in: repository),
-              let status = statuses[sha] else {
-            return nil
+              let statuses = try? await browser.commitStatuses(for: [sha], branch: nil, in: repository) else {
+            return .unknown
         }
-        return CodeCommitChecks(runs: [], status: status)
+        if let status = statuses[sha] {
+            return .checks(CodeCommitChecks(runs: [], status: status))
+        }
+        // Both answered: no run and no status on the head.
+        return runs?.isEmpty == true ? .empty : .unknown
     }
 
     /// Viewer first; `nil` when they couldn't be read.
