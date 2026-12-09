@@ -41,15 +41,6 @@ private struct TodaySectionLabelStyle: LabelStyle {
     }
 }
 
-// MARK: - New badge
-
-/// "New": the card happened after Today was last opened.
-struct TodayNewBadge: View {
-    var body: some View {
-        StackCapsuleBadge(title: String(localized: "New"), color: .accentColor)
-    }
-}
-
 // MARK: - Event card
 
 /// A Live, Needs attention or Activity card: icon, title, status, time and
@@ -89,7 +80,7 @@ struct TodayEventCardView: View {
                     }
                     Spacer(minLength: 0)
                     if item.isNew {
-                        TodayNewBadge()
+                        StackNewBadge()
                     }
                 }
                 // The dot sits on the first line; the text takes the height
@@ -270,7 +261,7 @@ struct TodayReviewCardView: View {
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     Spacer(minLength: 0)
                     if item.isNew {
-                        TodayNewBadge()
+                        StackNewBadge()
                     }
                 }
                 HomeStarsView(rating: review.review.rating)

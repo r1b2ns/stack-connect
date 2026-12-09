@@ -27,8 +27,9 @@ private struct TestFlightFeedbackEntryView: View {
 
 /// The testers' crash or screenshot feedback of an app, newest first, like
 /// App Store Connect's TestFlight "Crashes" / "Screenshots". Search, pull to
-/// refresh, swipe to delete; a row opens the feedback detail through
-/// `HomeCoordinator`.
+/// refresh, swipe to delete or share (zip like App Store Connect's
+/// "Download", also in the row's context menu); a row opens the feedback
+/// detail through `HomeCoordinator`.
 struct TestFlightFeedbackView<ViewModel: TestFlightFeedbackViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -60,6 +61,14 @@ struct TestFlightFeedbackView<ViewModel: TestFlightFeedbackViewModelProtocol>: V
                 }
             }
             .toast(message: $viewModel.uiState.toastMessage)
+            .stackFeedbackShare(
+                item: viewModel.uiState.shareItem,
+                shareError: $viewModel.uiState.shareError,
+                isPreparing: viewModel.uiState.isPreparingShare,
+                on: screen
+            ) {
+                viewModel.shareDidFinish()
+            }
             .stackDeleteFeedbackAlerts(
                 confirmFeedback: $viewModel.uiState.confirmDelete,
                 deleteError: $viewModel.uiState.deleteError,
@@ -158,6 +167,16 @@ struct TestFlightFeedbackView<ViewModel: TestFlightFeedbackViewModelProtocol>: V
             StackBetaFeedbackRow(feedback: feedback)
         }
         .stackDataRow()
+        .swipeActions(edge: .leading) {
+            if canShare(feedback) {
+                Button {
+                    share(feedback)
+                } label: {
+                    Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
+                }
+                .tint(.blue)
+            }
+        }
         .swipeActions(edge: .trailing) {
             if viewModel.uiState.canDelete {
                 StackTrackedButton(.delete, on: screen) {
@@ -168,5 +187,35 @@ struct TestFlightFeedbackView<ViewModel: TestFlightFeedbackViewModelProtocol>: V
                 .tint(.red)
             }
         }
+        .contextMenu {
+            if canShare(feedback) {
+                Button {
+                    share(feedback)
+                } label: {
+                    Label(
+                        feedback.kind == .crash
+                            ? String(localized: "Share Logs (.zip)", comment: "TestFlight feedback: shares the crash log and the feedback details as a zip file.")
+                            : String(localized: "Share All (.zip)", comment: "TestFlight feedback: shares every screenshot and the feedback details as a zip file."),
+                        systemImage: "doc.zipper"
+                    )
+                }
+            }
+            if viewModel.uiState.canDelete {
+                StackTrackedButton(.delete, on: screen, role: .destructive) {
+                    viewModel.uiState.confirmDelete = feedback
+                } label: {
+                    Label(String(localized: "Delete"), systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    /// A screenshot feedback without screenshots has nothing to share.
+    private func canShare(_ feedback: BetaFeedbackModel) -> Bool {
+        feedback.kind == .crash || !feedback.screenshots.isEmpty
+    }
+
+    private func share(_ feedback: BetaFeedbackModel) {
+        Task { await viewModel.shareFeedback(feedback) }
     }
 }

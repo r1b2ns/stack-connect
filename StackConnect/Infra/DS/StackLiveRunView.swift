@@ -79,7 +79,7 @@ struct StackLiveRunView: View {
                 StackCapsuleBadge(title: TodayRunPresentation.stateTitle(phase), color: TodayRunPresentation.tint(phase))
                     .accessibilityIdentifier("\(identifierPrefix).state")
                 if isNew {
-                    TodayNewBadge()
+                    StackNewBadge()
                 }
             }
         }

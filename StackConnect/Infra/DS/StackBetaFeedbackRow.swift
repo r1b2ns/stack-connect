@@ -180,3 +180,76 @@ extension View {
             }
     }
 }
+
+// MARK: - Share
+
+extension View {
+
+    /// The share flow of a TestFlight feedback export: the share sheet for
+    /// `item` (its temp files are deleted through `onFinish` when it closes),
+    /// the failure alert, and a "Preparing…" overlay while the export is
+    /// built. Shared by the feedback list (swipe / context menu) and the
+    /// feedback detail (toolbar, gallery).
+    ///
+    /// - Parameter showsErrorAlert: `false` while another presentation (the
+    ///   full-screen screenshot viewer) shows the error itself.
+    func stackFeedbackShare(
+        item: BetaFeedbackShareItem?,
+        shareError: Binding<String?>,
+        isPreparing: Bool,
+        showsErrorAlert: Bool = true,
+        on screen: AnalyticsScreen,
+        onFinish: @escaping () -> Void
+    ) -> some View {
+        self
+            .stackShareSheet(item: Binding(
+                get: { item },
+                set: { if $0 == nil { onFinish() } }
+            )) { item in
+                [item.fileURL]
+            }
+            .stackFeedbackShareErrorAlert(shareError: shareError, isEnabled: showsErrorAlert, on: screen)
+            .overlay {
+                if isPreparing {
+                    StackFeedbackSharePreparingView()
+                }
+            }
+    }
+
+    /// The "Share Failed" alert of a TestFlight feedback export.
+    func stackFeedbackShareErrorAlert(
+        shareError: Binding<String?>,
+        isEnabled: Bool = true,
+        on screen: AnalyticsScreen
+    ) -> some View {
+        alert(
+            String(localized: "Share Failed", comment: "TestFlight feedback: title of the alert shown when preparing a share (zip or screenshot) failed."),
+            isPresented: Binding(
+                get: { isEnabled && shareError.wrappedValue != nil },
+                set: { if !$0 { shareError.wrappedValue = nil } }
+            )
+        ) {
+            StackTrackedButton(String(localized: "OK"), button: .ok, on: screen, role: .cancel) {}
+        } message: {
+            if let message = shareError.wrappedValue {
+                Text(message)
+            }
+        }
+    }
+}
+
+/// "Preparing…" with a spinner in a material card, over the screen while a
+/// feedback export is downloaded and zipped.
+struct StackFeedbackSharePreparingView: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            ProgressView()
+            Text(String(localized: "Preparing…", comment: "TestFlight feedback: shown while the files to share are downloaded and zipped."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(20)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+}

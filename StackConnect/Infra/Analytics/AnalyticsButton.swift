@@ -469,6 +469,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case feedbackItem = "feedback_item"
     /// "Load Crash Log" on a crash feedback.
     case loadCrashLog = "load_crash_log"
+    /// "Share Logs (.zip)" on a crash feedback (detail menu, list row).
+    case shareLogs = "share_logs"
+    /// "Share All (.zip)" on a screenshot feedback (detail menu, list row).
+    case shareAll = "share_all"
+    /// Share the screenshot on screen (feedback gallery, full-screen viewer).
+    case shareScreenshot = "share_screenshot"
     case expire = "expire"
     case confirmExpire = "confirm_expire"
     case addBuild = "add_build"

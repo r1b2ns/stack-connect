@@ -171,7 +171,7 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                     account: viewModel.uiState.account
                 )
             } label: {
-                StackListRow(icon: "square.stack.3d.up.fill", iconColor: .blue, title: String(localized: "All Builds"))
+                StackListRow(icon: "square.stack.3d.up.fill", iconColor: .blue, title: String(localized: "All Builds"), isNew: true)
             }
             .foregroundStyle(.primary)
         }
@@ -191,7 +191,7 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                         account: viewModel.uiState.account
                     )
                 } label: {
-                    StackListRow(icon: kind.icon, iconColor: kind == .crash ? .red : .blue, title: kind.title)
+                    StackListRow(icon: kind.icon, iconColor: kind == .crash ? .red : .blue, title: kind.title, isNew: true)
                 }
                 .foregroundStyle(.primary)
             }
