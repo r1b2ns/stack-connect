@@ -155,7 +155,7 @@ struct CertificatesListView<ViewModel: CertificatesListViewModelProtocol>: View 
                                 .font(.caption)
                                 .foregroundStyle(.red)
                         } else {
-                            Text(String(localized: "Expires \(expirationDate.formatted(date: .abbreviated, time: .omitted))"))
+                            Text(String(localized: "Expires \(expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

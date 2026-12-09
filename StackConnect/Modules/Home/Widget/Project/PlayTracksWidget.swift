@@ -59,7 +59,7 @@ private struct PlayTracksWidgetView: View {
                 }
                 if !isCompact, let asOf = widget.apps.compactMap(\.rolloutAsOf).max(), widget.apps.contains(where: \.hasRollout) {
                     HomeWidgetFootnote(text: String(
-                        localized: "Rollout as of \(asOf.formatted(.dateTime.month(.abbreviated).day()))",
+                        localized: "Rollout as of \(asOf.formatted(.dateTime.month(.abbreviated).day().locale(.app)))",
                         comment: "Caption under a Google Play staged rollout bar on the Home: when the percentage was last read."
                     ))
                 }

@@ -412,7 +412,7 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
                     if let expiration = profile.expirationDate {
                         summaryRow(
                             label: String(localized: "Expiration"),
-                            value: expiration.formatted(date: .abbreviated, time: .shortened)
+                            value: expiration.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
                         )
                     }
                     summaryRow(label: String(localized: "ID"), value: profile.id)
@@ -457,8 +457,8 @@ struct CreateProfileView<ViewModel: CreateProfileViewModelProtocol>: View {
     private func certificateRow(cert: CertificateModel, isSelected: Bool) -> some View {
         let expirationText: String? = cert.expirationDate.map {
             cert.isExpired
-                ? String(localized: "Expired \($0.formatted(date: .abbreviated, time: .omitted))")
-                : String(localized: "Expires \($0.formatted(date: .abbreviated, time: .omitted))")
+                ? String(localized: "Expired \($0.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))")
+                : String(localized: "Expires \($0.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))")
         }
 
         return HStack(spacing: 12) {

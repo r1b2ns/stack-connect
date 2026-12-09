@@ -190,6 +190,7 @@ struct AvailableBuildsForPlatformView<ViewModel: AvailableBuildsForPlatformViewM
 
     private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

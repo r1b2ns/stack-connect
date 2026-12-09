@@ -175,7 +175,7 @@ struct TeamMemberDetailView: View {
                     StackCapsuleBadge(title: member.state.displayName, color: member.state.color)
                 }
                 StoreDetailRow(title: String(localized: "Access", comment: "Stores team member detail: which apps the member reaches."), value: TeamMemberText.access(member.appAccess))
-                StoreDetailRow(title: String(localized: "Expires", comment: "Stores team member detail: when the invitation or access ends."), value: member.expirationDate?.formatted(date: .abbreviated, time: .omitted))
+                StoreDetailRow(title: String(localized: "Expires", comment: "Stores team member detail: when the invitation or access ends."), value: member.expirationDate?.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))
             }
 
             if !member.roles.isEmpty {

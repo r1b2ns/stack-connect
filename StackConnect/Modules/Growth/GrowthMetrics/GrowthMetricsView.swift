@@ -186,7 +186,7 @@ struct GrowthMetricsView<ViewModel: GrowthMetricsViewModelProtocol>: View {
             AxisMarks(values: .stride(by: .day, count: 7)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(Color(.separator))
-                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day().locale(.app))
                     .font(.caption2)
             }
         }

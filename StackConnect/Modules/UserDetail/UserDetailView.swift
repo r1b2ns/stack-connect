@@ -255,7 +255,7 @@ struct UserDetailView<ViewModel: UserDetailViewModelProtocol>: View {
                     Spacer()
 
                     if let expirationDate = user.expirationDate {
-                        Text(expirationDate.formatted(date: .abbreviated, time: .shortened))
+                        Text(expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
                             .foregroundStyle(.secondary)
                     } else {
                         Text("—")

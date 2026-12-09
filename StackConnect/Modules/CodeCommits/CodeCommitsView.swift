@@ -146,8 +146,8 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
     private func time(of commit: CodeCommit) -> String? {
         guard let date = commit.date else { return nil }
         if state.calendar.isDateInToday(date) {
-            return date.formatted(.relative(presentation: .named))
+            return date.formatted(.relative(presentation: .named).locale(.app))
         }
-        return date.formatted(date: .omitted, time: .shortened)
+        return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app))
     }
 }

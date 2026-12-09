@@ -139,13 +139,13 @@ struct ProfileDetailView<ViewModel: ProfileDetailViewModelProtocol>: View {
             if let createdDate = profile.createdDate {
                 buildRow(
                     label: String(localized: "Created"),
-                    value: createdDate.formatted(date: .abbreviated, time: .shortened)
+                    value: createdDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
                 )
             }
             if let expiration = profile.expirationDate {
                 buildRow(
                     label: String(localized: "Expiration"),
-                    value: expiration.formatted(date: .abbreviated, time: .shortened),
+                    value: expiration.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)),
                     valueColor: profile.isExpired ? .red : .primary
                 )
             }

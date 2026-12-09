@@ -348,7 +348,7 @@ struct HomeDashboardProgressView: View {
             case let .rollout(_, _, asOf):
                 if let asOf {
                     Text(String(
-                        localized: "Rollout as of \(asOf.formatted(.dateTime.month(.abbreviated).day()))",
+                        localized: "Rollout as of \(asOf.formatted(.dateTime.month(.abbreviated).day().locale(.app)))",
                         comment: "Caption under a Google Play staged rollout bar on the Home: when the percentage was last read."
                     ))
                     .font(.caption2)
@@ -393,7 +393,7 @@ struct HomeReviewRowView: View {
 
                     if let date = item.review.createdDate {
                         // "2 hr. ago", "yesterday" (prototype: "2h ago").
-                        Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                        Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }

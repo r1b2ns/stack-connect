@@ -42,7 +42,7 @@ struct AccountWizardAppleReview<ViewModel: AppleIdSignInViewModelProtocol>: View
             .init(title: String(localized: "Type", comment: "Account wizard review: the account type."), value: AccountWizardCopy.title(of: kind.kind)),
             .init(title: String(localized: "Connection", comment: "Account wizard review: how the account connects."), value: AccountWizardCopy.label(of: .appleIdSignIn)),
             .init(title: String(localized: "Teams", comment: "Account wizard: short name of the team selection step."),
-                  value: teams.isEmpty ? String(localized: "Renew the sign-in", comment: "Account wizard review: every team was already added; saving renews their session.") : teams.formatted(.list(type: .and))),
+                  value: teams.isEmpty ? String(localized: "Renew the sign-in", comment: "Account wizard review: every team was already added; saving renews their session.") : teams.formatted(.list(type: .and).locale(.app))),
             .init(title: String(localized: "Role"), value: String(localized: "Read from App Store Connect", comment: "Account wizard review: the role of an email and password account comes from the team.")),
             .init(title: String(localized: "Stored", comment: "Account wizard review: where the credentials are kept."),
                   value: AccountWizardCopy.storage(of: .appleIdSignIn, savesPassword: viewModel.uiState.savesPassword))

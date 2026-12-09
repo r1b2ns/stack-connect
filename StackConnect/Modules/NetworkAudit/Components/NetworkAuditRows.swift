@@ -180,7 +180,7 @@ struct NetworkAuditEventRow: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(summary.date.formatted(date: .omitted, time: .shortened))
+                    Text(summary.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app)))
                         .font(.system(size: isCompact ? 12 : 13))
                         .foregroundStyle(secondaryStyle)
                         .monospacedDigit()

@@ -149,7 +149,7 @@ private struct RemoteConfigWidgetView: View {
                 .foregroundStyle(.secondary)
         case .loaded(let summary, _):
             if let time = summary.updateTime {
-                Text(String(localized: "Published \(time.formatted(.relative(presentation: .named)))", comment: "Release timeline and Remote Config widget: when a Remote Config template was published (relative date, e.g. \"2 days ago\")."))
+                Text(String(localized: "Published \(time.formatted(.relative(presentation: .named).locale(.app)))", comment: "Release timeline and Remote Config widget: when a Remote Config template was published (relative date, e.g. \"2 days ago\")."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

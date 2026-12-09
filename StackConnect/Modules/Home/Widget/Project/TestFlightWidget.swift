@@ -148,7 +148,7 @@ private struct TestFlightWidgetView: View {
             if let build = summary.latestBuild {
                 StackStatusLine(color: build.processingStateColor.color, text: build.processingStateLabel, detail: build.spacedDisplayVersion)
                 if !isCompact, let uploaded = build.uploadedDate {
-                    Text(String(localized: "Build uploaded \(uploaded.formatted(.relative(presentation: .named)))", comment: "Release timeline and TestFlight widget: when a build was uploaded (relative date, e.g. \"2 days ago\")."))
+                    Text(String(localized: "Build uploaded \(uploaded.formatted(.relative(presentation: .named).locale(.app)))", comment: "Release timeline and TestFlight widget: when a build was uploaded (relative date, e.g. \"2 days ago\")."))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }

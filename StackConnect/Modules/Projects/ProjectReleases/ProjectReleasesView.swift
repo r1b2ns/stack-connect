@@ -185,7 +185,7 @@ struct ProjectReleaseEventRow: View {
     }
 
     static func dateText(_ date: Date, kind: ProjectReleaseEventDateKind) -> String {
-        let relative = date.formatted(.relative(presentation: .named))
+        let relative = date.formatted(.relative(presentation: .named).locale(.app))
         switch kind {
         case .created:
             return String(localized: "Version created \(relative)", comment: "Release timeline: when an App Store version was created (relative date, e.g. \"2 days ago\").")

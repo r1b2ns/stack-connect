@@ -160,7 +160,7 @@ struct AppHistoryView<ViewModel: AppHistoryViewModelProtocol>: View {
 
     private func formatDate(_ date: Date) -> String {
         // Locale-aware, same style as the Submissions list and other date rows.
-        date.formatted(date: .abbreviated, time: .shortened)
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
     }
 
     private func stateColor(_ color: AppStoreStateColor) -> Color {

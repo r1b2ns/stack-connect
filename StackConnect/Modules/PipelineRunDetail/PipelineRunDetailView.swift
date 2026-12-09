@@ -117,14 +117,14 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 if let duration = state.duration(now: context.date) {
                     LabeledContent(PipelineRunDetailCopy.duration) {
-                        Text(Duration.seconds(duration.rounded()).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
+                        Text(Duration.seconds(duration.rounded()).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated).locale(.app)))
                             .monospacedDigit()
                     }
                 }
             }
             if let started = run.startedAt {
                 LabeledContent(PipelineRunDetailCopy.started) {
-                    Text(started.formatted(.relative(presentation: .named)))
+                    Text(started.formatted(.relative(presentation: .named).locale(.app)))
                 }
             }
         }
@@ -309,7 +309,7 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
         let end = job.finishedAt ?? (job.state == .running ? Date() : nil)
         guard let end else { return nil }
         let seconds = max(0, end.timeIntervalSince(start)).rounded()
-        return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow))
+        return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow).locale(.app))
     }
 
     // MARK: - Selected job
@@ -486,7 +486,7 @@ enum PipelineRunDetailCopy {
             break
         }
         if !overview.notRunStages.isEmpty {
-            let stages = overview.notRunStages.formatted(.list(type: .and))
+            let stages = overview.notRunStages.formatted(.list(type: .and).locale(.app))
             parts.append(String(localized: "code.run.stagesNotRun", defaultValue: "\(stages) not run",
                                 comment: "Run detail: the stages of a finished CI run that never ran. The placeholder is one or more stage names, e.g. Deploy."))
         }

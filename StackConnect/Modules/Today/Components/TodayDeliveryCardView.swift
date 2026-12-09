@@ -63,7 +63,7 @@ struct TodayDeliveryCardView: View {
                 .lineLimit(isLarge ? 2 : 1)
             if !delivery.state.isInProgress {
                 if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
-                Text(item.card.date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                Text(item.card.date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
             }
         }
         .font(.caption2)

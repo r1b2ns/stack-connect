@@ -132,7 +132,7 @@ struct DeviceDetailView<ViewModel: DeviceDetailViewModelProtocol>: View {
             if let addedDate = device.addedDate {
                 buildRow(
                     label: String(localized: "Registered"),
-                    value: addedDate.formatted(date: .abbreviated, time: .omitted)
+                    value: addedDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))
                 )
             }
             buildRow(label: String(localized: "ID"), value: device.id)

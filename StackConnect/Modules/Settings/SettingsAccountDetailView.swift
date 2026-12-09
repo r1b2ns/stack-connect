@@ -144,9 +144,9 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                                value: role.displayName)
             }
             LabeledContent(String(localized: "Origin"), value: account.origin == .created ? String(localized: "Created") : String(localized: "Imported"))
-            LabeledContent(String(localized: "Created"), value: account.createdAt.formatted(date: .abbreviated, time: .shortened))
+            LabeledContent(String(localized: "Created"), value: account.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
             if let expirationDate = account.expirationDate {
-                LabeledContent(String(localized: "Expiration Date"), value: expirationDate.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent(String(localized: "Expiration Date"), value: expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
             }
             if account.providerType == .googlePlay {
                 LabeledContent(String(localized: "Developer ID"), value: account.googlePlayDeveloperId ?? String(localized: "Not set"))

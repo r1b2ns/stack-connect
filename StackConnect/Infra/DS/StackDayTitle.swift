@@ -14,6 +14,6 @@ enum StackDayTitle {
             return String(localized: "today.allActivity.day.yesterday", defaultValue: "Yesterday",
                           comment: "A list grouped by day (All activity, commits): header of yesterday's items.")
         }
-        return day.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        return day.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.app))
     }
 }

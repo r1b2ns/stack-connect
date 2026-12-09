@@ -41,6 +41,7 @@ enum AnalyticsAwaitingCopy {
     static func expectedBy(requestedAt: Date) -> String {
         let expected = requestedAt.addingTimeInterval(window)
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return String(localized: "Expected by \(formatter.string(from: expected))")
@@ -50,6 +51,7 @@ enum AnalyticsAwaitingCopy {
     /// ago".
     private static func relativeString(for date: Date, now: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = .app
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: now)
     }

@@ -106,7 +106,7 @@ struct CodeRepositoryDetailView<ViewModel: CodeRepositoryDetailViewModelProtocol
                 LabeledContent(String(localized: "Last Activity", comment: "Code host repository: when it last changed.")) {
                     // A relative date ("3 hours ago"), as the run and pull
                     // request rows; `style: .relative` reads as a duration.
-                    Text(date.formatted(.relative(presentation: .named)))
+                    Text(date.formatted(.relative(presentation: .named).locale(.app)))
                 }
             }
         }
@@ -170,7 +170,7 @@ struct CodeRepositoryDetailView<ViewModel: CodeRepositoryDetailViewModelProtocol
         var parts: [String] = []
         if let branch = run.branch { parts.append(branch) }
         if let date = run.finishedAt ?? run.startedAt {
-            parts.append(date.formatted(.relative(presentation: .named)))
+            parts.append(date.formatted(.relative(presentation: .named).locale(.app)))
         }
         return parts.joined(separator: " · ")
     }

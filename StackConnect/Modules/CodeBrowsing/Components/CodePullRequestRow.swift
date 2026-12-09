@@ -30,7 +30,7 @@ struct CodePullRequestRow: View {
     static func detail(_ pull: CodePullRequest, host: CodeHostKind) -> String {
         var parts = [host.pullRequestReference(pull.number)]
         if let author = pull.author { parts.append(author) }
-        if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named))) }
+        if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named).locale(.app))) }
         return parts.joined(separator: " · ")
     }
 }

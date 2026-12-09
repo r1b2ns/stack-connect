@@ -143,7 +143,7 @@ private struct CrashesByReleaseWidgetView: View {
                         }
                         Spacer(minLength: 0)
                         if let date = marker.date {
-                            Text(date, format: .dateTime.month(.abbreviated).day())
+                            Text(date, format: .dateTime.month(.abbreviated).day().locale(.app))
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }

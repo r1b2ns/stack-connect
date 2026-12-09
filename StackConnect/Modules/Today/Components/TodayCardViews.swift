@@ -139,7 +139,7 @@ struct TodayEventCardView: View {
                 .lineLimit(isLarge ? 2 : 1)
             if let date = presentation.date {
                 if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
-                Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
             }
             if let note = presentation.footerNote {
                 if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
@@ -293,7 +293,7 @@ struct TodayReviewCardView: View {
                 }
                 Spacer(minLength: 0)
                 if let date = review.review.createdDate {
-                    Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                    Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

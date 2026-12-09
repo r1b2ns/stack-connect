@@ -65,7 +65,7 @@ struct GooglePlayReviewChecklist: Equatable {
         if tooLong {
             notesDetail = String(localized: "Longer than \(GooglePlayReleaseDetailUiState.releaseNotesLimit) characters in some languages")
         } else if !missing.isEmpty {
-            let names = missing.map { GooglePlayLanguage.displayName(for: $0) }.formatted(.list(type: .and))
+            let names = missing.map { GooglePlayLanguage.displayName(for: $0) }.formatted(.list(type: .and).locale(.app))
             notesDetail = String(localized: "Missing in \(names)", comment: "Google Play checklist. Argument: list of languages.")
         }
         items.append(Item(

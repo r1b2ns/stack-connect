@@ -441,7 +441,7 @@ struct AppReviewDetailView<ViewModel: AppReviewDetailViewModelProtocol>: View {
 
     private func formatDate(_ date: Date?) -> String {
         guard let date else { return "–" }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
     }
 
     private func stateColor(_ color: AppStoreStateColor) -> Color {

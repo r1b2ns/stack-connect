@@ -249,8 +249,8 @@ struct CodeCommitDetailView<ViewModel: CodeCommitDetailViewModelProtocol>: View 
     /// Today: "30 min ago"; earlier: "Dec 6, 2026 at 18:42".
     private static func formatted(_ date: Date) -> String {
         if Calendar.current.isDateInToday(date) {
-            return date.formatted(.relative(presentation: .named))
+            return date.formatted(.relative(presentation: .named).locale(.app))
         }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
     }
 }

@@ -35,7 +35,7 @@ struct CodeRunRow: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(run.status.color)
                 if let date = run.startedAt {
-                    Text(date.formatted(.relative(presentation: .named)))
+                    Text(date.formatted(.relative(presentation: .named).locale(.app)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

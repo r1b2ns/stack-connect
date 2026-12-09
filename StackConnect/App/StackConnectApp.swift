@@ -169,6 +169,10 @@ struct StackConnectApp: App {
                 Color.clear
             } else {
                 buildRoot()
+                    // Dates, durations and lists rendered by SwiftUI (Text with
+                    // a format, DatePicker, Charts axes) follow the language the
+                    // app shows, keeping the user's region. See `AppLocale`.
+                    .environment(\.locale, .app)
             }
         }
         // Menu bar (Mac) and hardware keyboard shortcuts (iPad), driven by
