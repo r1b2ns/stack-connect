@@ -31,6 +31,10 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
 
         let add = app.buttons["customizeWidgets.add.runningPipelines"].firstMatch
         XCTAssertTrue(scrollTo(add), "Running Pipelines offered in Customize Widgets")
+        // The gallery is grouped by account category: the widget sits in Code.
+        let codeSection = element("customizeWidgets.section.code")
+        XCTAssertTrue(codeSection.exists, "The gallery's Code section")
+        XCTAssertLessThanOrEqual(codeSection.frame.maxY, add.frame.minY, "Running Pipelines listed under the Code header")
         add.tap()
         XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Added to the active widgets")
         app.buttons["Close"].firstMatch.tap()

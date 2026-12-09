@@ -63,14 +63,14 @@ struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
         }
     }
 
+    /// The gallery: one section per account category (Stores, Analytics,
+    /// Code), empty ones hidden. The Firebase project kinds open the project
+    /// picker; the others are added straight away.
     @ViewBuilder
     private func buildAvailableSection() -> some View {
-        let available = viewModel.availableWidgetKinds()
-        let simple = available.filter { !$0.requiresFirebaseProject }
-        let firebase = available.filter(\.requiresFirebaseProject)
-        if !simple.isEmpty {
+        ForEach(WidgetGallery.sections(for: viewModel.availableWidgetKinds())) { section in
             Section {
-                ForEach(simple) { kind in
+                ForEach(section.simpleKinds) { kind in
                     Button {
                         viewModel.addWidget(kind)
                     } label: {
@@ -79,13 +79,7 @@ struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("customizeWidgets.add.\(kind.rawValue)")
                 }
-            } header: {
-                Text(String(localized: "Add Widgets"))
-            }
-        }
-        if !firebase.isEmpty {
-            Section {
-                ForEach(firebase) { kind in
+                ForEach(section.firebaseProjectKinds) { kind in
                     Button {
                         pickingFirebaseKind = kind
                     } label: {
@@ -96,9 +90,10 @@ struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
                     .accessibilityIdentifier("customizeWidgets.add.\(kind.rawValue)")
                 }
             } header: {
-                Text(String(localized: "Firebase Analytics", comment: "Customize Widgets: section of the widgets that pin a Firebase project."))
+                Label(section.category.widgetGalleryTitle, systemImage: section.category.groupIconName)
+                    .accessibilityIdentifier("customizeWidgets.section.\(section.category.rawValue)")
             } footer: {
-                if let hint = firebaseHint {
+                if !section.firebaseProjectKinds.isEmpty, let hint = firebaseHint {
                     Text(hint)
                 }
             }
