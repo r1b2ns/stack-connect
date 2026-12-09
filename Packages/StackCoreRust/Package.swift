@@ -31,8 +31,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "StackCoreFFI",
-            url: "https://github.com/r1b2ns/stack-connect-core/releases/download/1.3.0/StackCoreFFI.xcframework.zip",
-            checksum: "1810360a2b9cd4eb5adc6fe58310f90fb61fbd98807b83d499b6d352b8ba3564"
+            url: "https://github.com/r1b2ns/stack-connect-core/releases/download/1.4.0/StackCoreFFI.xcframework.zip",
+            checksum: "c241531b51c2e70d64ba0e45e5df9f54226e8485b56b7f82c2435c062cda1168"
         ),
         .target(
             name: "StackCoreRust",
