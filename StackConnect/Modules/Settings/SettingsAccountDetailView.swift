@@ -72,22 +72,6 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
             )
             .presentationDetents([.medium])
         }
-        .confirmationDialog(
-            String(localized: "Delete Account"),
-            isPresented: $viewModel.uiState.showDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(String(localized: "Delete"), role: .destructive) {
-                Task {
-                    if await viewModel.deleteAccount() {
-                        homeCoordinator.popToRoot()
-                    }
-                }
-            }
-            StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .accountDetail, role: .cancel) {}
-        } message: {
-            Text("Are you sure you want to delete \"\(account.name)\"? This action cannot be undone.")
-        }
     }
 
     // MARK: - Status
@@ -256,6 +240,24 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                 viewModel.uiState.showDeleteConfirmation = true
             } label: {
                 Label(String(localized: "Delete Account"), systemImage: "trash")
+            }
+            // Anchored to the button: on iOS 26 the dialog is a popover
+            // pointing at the view it is attached to.
+            .confirmationDialog(
+                String(localized: "Delete Account"),
+                isPresented: $viewModel.uiState.showDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button(String(localized: "Delete"), role: .destructive) {
+                    Task {
+                        if await viewModel.deleteAccount() {
+                            homeCoordinator.popToRoot()
+                        }
+                    }
+                }
+                StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .accountDetail, role: .cancel) {}
+            } message: {
+                Text("Are you sure you want to delete \"\(account.name)\"? This action cannot be undone.")
             }
         } footer: {
             Text(String(localized: "Remove this account and all its data"))

@@ -76,6 +76,40 @@ final class CodeCIActionsUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(of: row, containing: "Passed", timeout: 15), "The Runs list reads it again: \(row.label)")
     }
 
+    /// Regression (iOS 26): the confirmation is a popover anchored to the
+    /// tapped Restart Failed, not to the run's header card at the top of
+    /// the screen. On iOS 17–18 it is an action sheet at the bottom.
+    func testTheRestartFailedConfirmationIsAnchoredToTheTappedButton() {
+        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true)
+        app.openCodeRepository(CodeNavigationUITest.githubRepository)
+        app.openRuns()
+        let row = app.runRow(CodeNavigationUITest.githubFailedRun)
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.tap()
+
+        let restart = app.buttons["pipelineRunDetail.restartFailed"].firstMatch
+        XCTAssertTrue(restart.waitForExistence(timeout: 15), "Restart Failed")
+        XCTAssertTrue(app.element("pipelineRunDetail.stage.Build").waitForExistence(timeout: 15), "The jobs are loaded")
+        let header = app.element("pipelineRunDetail.status")
+        XCTAssertTrue(header.exists, "The header card")
+        let restartFrame = restart.frame
+        restart.tap()
+
+        let confirm = app.buttons["codeCI.confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "The confirmation")
+        let confirmFrame = confirm.frame
+        let screen = app.windows.firstMatch.frame
+        let summary = "confirm \(confirmFrame), Restart Failed \(restartFrame), header \(header.frame), screen \(screen)"
+        if #available(iOS 26, *) {
+            // The popover sits right below (or above) the tapped button.
+            let distance = min(abs(confirmFrame.minY - restartFrame.maxY), abs(restartFrame.minY - confirmFrame.maxY))
+            XCTAssertLessThan(distance, screen.height * 0.25, "Next to the tapped button: \(summary)")
+        } else {
+            XCTAssertGreaterThan(confirmFrame.midY, screen.midY, "The action sheet at the bottom: \(summary)")
+        }
+
+    }
+
     func testRunningReleaseTestFlightOnTheWhiteLabelBranchAddsTheRunOnTop() {
         app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true)
         app.openCodeRepository(CodeNavigationUITest.githubRepository)

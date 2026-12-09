@@ -119,3 +119,26 @@ struct AuthenticatorCodeRow: View {
         .accessibilityIdentifier("authenticator.row.copy.\(account.displayTitle)")
     }
 }
+
+// MARK: - Delete confirmation
+
+/// The "Delete this code?" confirmation, shared by the list (anchored to
+/// the row) and the detail (anchored to Delete Code).
+enum AuthenticatorDeleteCopy {
+    static let confirm = String(localized: "Delete Code", comment: "Authenticator: destructive button that deletes a code.")
+
+    static func message(_ title: String) -> String {
+        String(localized: "You won't be able to sign in to \(title) with this code anymore. Make sure two-factor authentication is turned off there or set up elsewhere.", comment: "Authenticator: delete confirmation message.")
+    }
+
+    /// The confirmation of deleting the code titled `title`.
+    static func confirmation(_ title: String) -> StackConfirmation {
+        StackConfirmation(
+            title: String(localized: "Delete this code?", comment: "Authenticator: delete confirmation title."),
+            message: message(title),
+            confirmTitle: confirm,
+            isDestructive: true,
+            confirmIdentifier: "authenticator.confirmDelete"
+        )
+    }
+}

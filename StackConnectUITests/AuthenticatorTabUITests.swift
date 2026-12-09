@@ -215,6 +215,44 @@ final class AuthenticatorTabUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub").firstMatch.exists)
     }
 
+    /// Regression (iOS 26): the delete confirmation is a popover anchored to
+    /// the swiped row, not to the whole list (it showed at the top of the
+    /// screen). On iOS 17–18 it is an action sheet at the bottom.
+    func testSwipeDeleteConfirmationIsAnchoredToTheRow() {
+        let app = launch(authenticator: true)
+
+        let tab = app.tabBars.buttons["Authenticator"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
+        tab.tap()
+        XCTAssertTrue(app.navigationBars["Authenticator"].waitForExistence(timeout: 10))
+
+        let cell = app.cells.containing(.any, identifier: "authenticator.row.AWS").firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The AWS cell")
+        let cellFrame = cell.frame
+        cell.swipeLeft()
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "Delete in the swipe actions")
+        delete.tap()
+
+        let confirm = app.buttons["authenticator.confirmDelete"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "The confirmation")
+        let confirmFrame = confirm.frame
+        let screen = app.windows.firstMatch.frame
+        let summary = "confirm \(confirmFrame), row \(cellFrame), screen \(screen)"
+        if #available(iOS 26, *) {
+            let distance = min(abs(confirmFrame.minY - cellFrame.maxY), abs(cellFrame.minY - confirmFrame.maxY))
+            XCTAssertLessThan(distance, screen.height * 0.25, "Next to the swiped row: \(summary)")
+        } else {
+            XCTAssertGreaterThan(confirmFrame.midY, screen.midY, "The action sheet at the bottom: \(summary)")
+        }
+
+        confirm.tap()
+        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.AWS").firstMatch
+        let gone = NSPredicate(format: "exists == false")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: row)], timeout: 10), .completed,
+                       "The code is deleted")
+    }
+
     /// Regression: the Bitwarden import preview showed the system Back
     /// chevron and a Cancel button side by side, squeezing the title. It is a
     /// pushed step: Back only. The sample export replaces the file picker

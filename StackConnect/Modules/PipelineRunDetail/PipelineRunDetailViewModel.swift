@@ -28,7 +28,8 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     // MARK: CI write actions (flag `codeHostCIWrites`)
 
     /// Confirmation, read-only sheet, token update, errors and toasts of the
-    /// write actions (`.codeCIActions(_:)`).
+    /// write actions (`.codeCIActions(_:)`; the confirmation is anchored to
+    /// each button with `.codeCIConfirmation(_:for:)`).
     var ciActions: CodeCIActionCenter { get }
     /// "Restart Failed": its confirmation (or the read-only sheet).
     func requestRestartFailed()

@@ -59,22 +59,6 @@ struct AuthenticatorDetailView<ViewModel: AuthenticatorDetailViewModelProtocol>:
                     }
                 }
             }
-            .confirmationDialog(
-                String(localized: "Delete this code?", comment: "Authenticator: delete confirmation title."),
-                isPresented: $viewModel.uiState.isConfirmingDelete,
-                titleVisibility: .visible
-            ) {
-                Button(String(localized: "Delete Code", comment: "Authenticator: destructive button that deletes a code."), role: .destructive) {
-                    Task {
-                        if await viewModel.delete() {
-                            dismiss()
-                        }
-                    }
-                }
-                Button(String(localized: "Cancel"), role: .cancel) {}
-            } message: {
-                buildDeleteMessage()
-            }
             .toast(message: $viewModel.uiState.toastMessage, duration: 2)
             .task { await viewModel.load() }
             .onAppear { ticker.start() }
@@ -174,11 +158,6 @@ struct AuthenticatorDetailView<ViewModel: AuthenticatorDetailViewModelProtocol>:
         }
     }
 
-    private func buildDeleteMessage() -> Text {
-        let title = viewModel.uiState.account?.displayTitle ?? ""
-        return Text(String(localized: "You won't be able to sign in to \(title) with this code anymore. Make sure two-factor authentication is turned off there or set up elsewhere.", comment: "Authenticator: delete confirmation message."))
-    }
-
     private func buildDeleteSection() -> some View {
         Section {
             Button(role: .destructive) {
@@ -187,6 +166,19 @@ struct AuthenticatorDetailView<ViewModel: AuthenticatorDetailViewModelProtocol>:
                 Text(String(localized: "Delete Code", comment: "Authenticator: destructive button that deletes a code."))
                     .frame(maxWidth: .infinity)
             }
+            // Anchored to the button: on iOS 26 the dialog is a popover
+            // pointing at the view it is attached to.
+            .stackConfirmationDialog(
+                AuthenticatorDeleteCopy.confirmation(viewModel.uiState.account?.displayTitle ?? ""),
+                isPresented: $viewModel.uiState.isConfirmingDelete,
+                onConfirm: {
+                    Task {
+                        if await viewModel.delete() {
+                            dismiss()
+                        }
+                    }
+                }
+            )
         }
     }
 }
