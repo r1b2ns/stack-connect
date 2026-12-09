@@ -21,7 +21,8 @@ import Foundation
 ///   approval), "Release TestFlight" run by hand with its `white_label`
 ///   input, a scheduled "Nightly"…;
 /// - write access: GitHub can write, GitLab only reads (the "This token
-///   only reads" sheet), Azure DevOps can't tell.
+///   only reads" sheet), Azure DevOps can't tell;
+/// - a repository without CI in the catalog (design-tokens) has no run.
 ///
 /// Azure DevOps files come without a patch, like the real host: their diff
 /// is computed on device (`CodeLineDiff`) from the contents before and after
@@ -36,13 +37,21 @@ enum FakeCodeBrowsingCatalog {
         var details: [String: CodeCommitDetail] = [:]
         /// The first parent of every commit, by SHA.
         var parents: [String: String] = [:]
-        /// Every run, every branch, newest first (Today's runs included).
+        /// Every run, every branch, newest first (Today's runs included):
+        /// the one source of the Runs list, the latest run of a branch and
+        /// the commits' CI.
         var runs: [CodePipelineRun] = []
         var workflows: [CodeWorkflow] = []
         var writeAccess: CodeHostWriteAccess = .unknown
         /// Azure DevOps: a file's contents before / after a commit, by
         /// `contentKey(sha:path:side:)`.
         var contents: [String: String] = [:]
+
+        /// The newest run of `branch` (the repository home's card and the
+        /// repository list's latest run); `nil` when it has no CI.
+        func latestRun(on branch: String?) -> CodePipelineRun? {
+            runs.first { $0.branch == branch }
+        }
 
         /// Every commit known, by SHA.
         var commitsBySHA: [String: CodeCommit] {
@@ -183,8 +192,14 @@ enum FakeCodeBrowsingCatalog {
             run(810, "Lint", workflowId: "wf-lint", branch: defaultBranch, sha: tip(defaultBranch)?.sha, status: .succeeded,
                 trigger: .push, author: "avery-j", startedHoursAgo: 0.43, minutes: 2, title: tip(defaultBranch)?.title)
         ]
+        // One set of runs per repository: Today's (numbered, with their
+        // jobs) and the story's. The catalog's headline run (`latestRun`)
+        // only stands for the newest run of the default branch, so it isn't
+        // listed on its own; a repository without CI (no headline, no
+        // Today run: design-tokens) has no run at all.
+        let hasCI = entry.latestRun != nil || !entry.recentRuns.isEmpty
         var seen = Set<String>()
-        browsing.runs = (entry.recentRuns + [entry.latestRun].compactMap { $0 } + browsingRuns)
+        browsing.runs = (entry.recentRuns + (hasCI ? browsingRuns : []))
             .filter { seen.insert($0.id).inserted }
             .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
 

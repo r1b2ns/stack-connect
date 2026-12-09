@@ -88,6 +88,27 @@ final class CodeCommitsViewModelTests: XCTestCase {
         XCTAssertEqual(browser.commitsCalls, [key(nil)])
     }
 
+    /// Regression (phase 6): a branch's own commits older than the base
+    /// commits listed after them (fake `feature/projects`: own commits of
+    /// yesterday, then the default branch's of today) made two "Today"
+    /// groups with one id, and the list showed only one of them.
+    func testADayThatComesBackIsAGroupOfItsOwn() async {
+        let commits = [
+            CodeBrowsingFixtures.commit(0, date: noon),
+            CodeBrowsingFixtures.commit(1, date: noon.addingTimeInterval(-24 * 3600)),
+            CodeBrowsingFixtures.commit(2, date: noon.addingTimeInterval(-3600))
+        ]
+        browser.commitPages[key(nil)] = .success(CodePage(items: commits, nextCursor: nil))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        let days = sut.uiState.days
+        XCTAssertEqual(days.map { $0.commits.map(\.sha) }, [[commits[0].sha], [commits[1].sha], [commits[2].sha]])
+        XCTAssertEqual(days[0].day, days[2].day)
+        XCTAssertEqual(Set(days.map(\.id)).count, days.count, "Every group has its own id")
+    }
+
     func testEachPageCIIsLookedUpForTheBranch() async {
         browser.commitPages[key(nil)] = page(0..<3, next: "2", date: noon)
         let first = CodeBrowsingFixtures.commits(0..<3)

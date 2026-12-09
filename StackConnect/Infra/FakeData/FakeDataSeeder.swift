@@ -334,7 +334,7 @@ enum FakeDataSeeder {
             let entries = FakeCodeHostCatalog.repositories(for: host, clock: clock)
             let fetchedAt = clock.date(hoursAgo: 1)
             let summaries = Dictionary(entries.map { entry in
-                (entry.repository.id, CodeRepositorySummary(latestRun: entry.latestRun,
+                (entry.repository.id, CodeRepositorySummary(latestRun: entry.browsing.latestRun(on: entry.repository.defaultBranch),
                                                             openPullRequestCount: entry.pullRequests.count,
                                                             loadedAt: fetchedAt))
             }, uniquingKeysWith: { first, _ in first })

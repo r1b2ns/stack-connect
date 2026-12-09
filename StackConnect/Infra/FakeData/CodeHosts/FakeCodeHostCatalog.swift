@@ -9,6 +9,10 @@ enum FakeCodeHostCatalog {
 
     struct Repository: Sendable {
         let repository: CodeRepository
+        /// The catalog's headline run: whether the repository has CI, the
+        /// seed of Today's runs. Not listed: the provider and the repository
+        /// list cache answer the newest browsing run of the default branch
+        /// (`browsing.latestRun(on:)`).
         var latestRun: CodePipelineRun?
         var pullRequests: [CodePullRequest]
         var tags: [CodeTag]
@@ -116,7 +120,9 @@ enum FakeCodeHostCatalog {
         var entry = entry
         let repository = entry.repository
         let web = repository.webURL
-        func run(_ id: String, name: String, workflowId: String?, branch: String, state: CodePipelineState,
+        // Numbered like the browsing runs (`FakeCodeBrowsingCatalog`): the
+        // Runs list and the run detail show "Tests #808".
+        func run(_ id: String, number: Int, name: String, workflowId: String?, branch: String, state: CodePipelineState,
                  conclusion: CodePipelineConclusion?, startedHoursAgo: Double, durationHours: Double?,
                  title: String, author: String) -> CodePipelineRun {
             CodePipelineRun(
@@ -125,8 +131,17 @@ enum FakeCodeHostCatalog {
                 startedAt: clock.date(hoursAgo: startedHoursAgo),
                 finishedAt: durationHours.map { clock.date(hoursAgo: startedHoursAgo - $0) },
                 webURL: web?.appendingPathComponent(repository.host == .gitlab ? "-/pipelines/\(id)" : "actions/runs/\(id)"),
-                workflowId: workflowId, title: title, author: author
+                workflowId: workflowId, title: title, author: author, runNumber: String(number), trigger: .push
             )
+        }
+        /// A run of the catalog (`make`) as Today shows it, numbered.
+        func numbered(_ run: CodePipelineRun, _ number: Int, title: String, author: String) -> CodePipelineRun {
+            var run = run
+            run.title = title
+            run.author = author
+            run.runNumber = String(number)
+            run.trigger = .push
+            return run
         }
         func step(_ number: Int, _ name: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed) -> CodePipelineStep {
             CodePipelineStep(number: number, name: name, state: state, conclusion: conclusion)
@@ -144,9 +159,9 @@ enum FakeCodeHostCatalog {
         }
         switch repository.fullPath {
         case "northwind-labs/trailhead-ios":
-            let live = run(runningRunId, name: "Release", workflowId: "7001", branch: "release/3.2", state: .running, conclusion: nil,
+            let live = run(runningRunId, number: 808, name: "Release", workflowId: "7001", branch: "release/3.2", state: .running, conclusion: nil,
                            startedHoursAgo: 0.07, durationHours: nil, title: "Bump version to 3.2.0", author: "avery-j")
-            let passed = run("810001-run-ci", name: "CI", workflowId: "7000", branch: "main", state: .completed, conclusion: .succeeded,
+            let passed = run("810001-run-ci", number: 807, name: "CI", workflowId: "7000", branch: "main", state: .completed, conclusion: .succeeded,
                              startedHoursAgo: 3.2, durationHours: 0.2, title: "Offline tile cache: evict by region", author: "mateus-r")
             entry.recentRuns = [live, passed]
             entry.jobs[live.id] = [
@@ -179,7 +194,7 @@ enum FakeCodeHostCatalog {
                 event("gh-merge-1", .merge, actor: "mateus-r", ref: "main", title: "Map style picker", number: 40, hoursAgo: 6)
             ]
         case "northwind-labs/ledger-pocket":
-            let failed = run(failedRunId, name: "Tests", workflowId: "7100", branch: "main", state: .completed, conclusion: .failed,
+            let failed = run(failedRunId, number: 808, name: "Tests", workflowId: "7100", branch: "main", state: .completed, conclusion: .failed,
                              startedHoursAgo: 1.4, durationHours: 0.15, title: "Fix currency rounding on export", author: "avery-j")
             entry.recentRuns = [failed]
             entry.jobs[failed.id] = [
@@ -208,9 +223,7 @@ enum FakeCodeHostCatalog {
             """
         case "northwind/mobile/trailhead-android":
             if let latest = entry.latestRun {
-                var live = latest
-                live.title = "Material 3 map controls"
-                live.author = "mateus-r"
+                let live = numbered(latest, 808, title: "Material 3 map controls", author: "mateus-r")
                 // The deploy that put 4.3.0 (4303) on Google Play's internal
                 // track (`FakeDeliveryCatalog`).
                 entry.recentRuns = [live, FakeDeliveryCatalog.playRun(repository: repository, clock: clock)]
@@ -241,10 +254,7 @@ enum FakeCodeHostCatalog {
             entry.excerpts = deliveries.excerpts
         case "northwind/Mobile/Trailhead":
             if let latest = entry.latestRun {
-                var finished = latest
-                finished.title = "Release notes for 3.2.0"
-                finished.author = "Jordan Avery"
-                entry.recentRuns = [finished]
+                entry.recentRuns = [numbered(latest, 807, title: "Release notes for 3.2.0", author: "Jordan Avery")]
             }
             entry.events = [
                 event("pr.38.completed", .merge, actor: "Jordan Avery", ref: "main", title: "Crash fix for 3.1.1",
@@ -404,21 +414,19 @@ struct FakeCodeHostProvider: CodeHostProviding {
         catalog.map(\.repository)
     }
 
-    /// The default branch's run of the catalog; another branch's latest run
-    /// from its browsing runs (code navigation's repository home).
+    /// The newest run of the branch (the default one when `nil`) among the
+    /// runs the Runs list shows (`pipelineRuns`): the browsing runs and this
+    /// session's CI writes (`FakeCIWriteStore`), so the repository list, the
+    /// repository home's card and the Runs list agree.
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {
-        let entry = try entry(repository)
-        let latest: CodePipelineRun?
-        if let branch, branch != repository.defaultBranch {
-            latest = entry.browsing.runs.first { $0.branch == branch }
-        } else {
-            latest = entry.latestRun
-        }
-        // The CI write actions of this session (`FakeCIWriteStore`).
         let shownBranch = branch ?? repository.defaultBranch
-        let added = await addedRuns(in: repository).filter { $0.branch == shownBranch }
-        guard let newest = (added + [latest].compactMap { $0 }).max(by: { ($0.startedAt ?? .distantPast) < ($1.startedAt ?? .distantPast) })
-        else { return nil }
+        let runs = try entry(repository).browsing.runs + (await addedRuns(in: repository))
+        var current: [CodePipelineRun] = []
+        for run in runs where run.branch == shownBranch {
+            // A restart moves a run's start: sort on the runs as they stand.
+            current.append(await currentWrites(run))
+        }
+        guard let newest = current.max(by: { ($0.startedAt ?? .distantPast) < ($1.startedAt ?? .distantPast) }) else { return nil }
         return await observeWrites(newest)
     }
 

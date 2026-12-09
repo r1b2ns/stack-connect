@@ -230,6 +230,88 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         XCTAssertFalse(recent.contains { $0.id == FakeCodeBrowsingCatalog.failedUITestsRunId(repository) })
     }
 
+    // MARK: - One set of runs (phase 6)
+
+    /// Regression: the repository home's card read the catalog's headline
+    /// run ("Tests · Failed yesterday" on Ledger Pocket) while the Runs list
+    /// showed UI Tests #811 on top. Every repository's latest run is now the
+    /// newest run the Runs list shows on that branch.
+    func testTheLatestRunIsTheNewestListedRunOfTheBranch() async throws {
+        await FakeCIWriteStore.shared.reset()
+        for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
+            let provider = FakeCodeHostProvider(host: host, clock: clock)
+            for entry in FakeCodeHostCatalog.repositories(for: host, clock: clock) {
+                let repository = entry.repository
+                let listed = try await provider.pipelineRuns(in: repository, filter: CodeRunFilter(branch: repository.defaultBranch),
+                                                             cursor: nil).items
+
+                let latest = try await provider.latestPipelineRun(in: repository, branch: nil)
+                let sameBranch = try await provider.latestPipelineRun(in: repository, branch: repository.defaultBranch)
+
+                XCTAssertEqual(latest?.id, listed.first?.id, repository.fullPath)
+                XCTAssertEqual(sameBranch?.id, latest?.id, repository.fullPath)
+            }
+        }
+        let ledger = try XCTUnwrap(FakeCodeHostCatalog.repositories(for: .github, clock: clock)
+            .first { $0.repository.fullPath == "northwind-labs/ledger-pocket" }?.repository)
+        let found = try await FakeCodeHostProvider(host: .github, clock: clock).latestPipelineRun(in: ledger, branch: nil)
+        let latest = try XCTUnwrap(found)
+        XCTAssertEqual(latest.id, FakeCodeBrowsingCatalog.failedUITestsRunId(ledger))
+        XCTAssertEqual(latest.name, "UI Tests")
+        XCTAssertEqual(latest.runNumber, "811")
+    }
+
+    /// Regression: Today's unnumbered runs ("Tests", "CI", "Release") showed
+    /// up among the numbered browsing runs, and the catalog's headline run
+    /// was listed as an extra run. Every listed run is numbered, Today's are
+    /// among them, the headline is not listed on its own.
+    func testEveryListedRunIsNumberedAndTodaysRunsAreAmongThem() async throws {
+        await FakeCIWriteStore.shared.reset()
+        for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
+            let provider = FakeCodeHostProvider(host: host, clock: clock)
+            for entry in FakeCodeHostCatalog.repositories(for: host, clock: clock) {
+                let path = entry.repository.fullPath
+                let page = try await provider.pipelineRuns(in: entry.repository, filter: .all, cursor: nil)
+                XCTAssertNil(page.nextCursor, path)
+
+                XCTAssertTrue(page.items.allSatisfy { $0.runNumber != nil && $0.trigger != nil }, path)
+                for run in entry.recentRuns {
+                    XCTAssertTrue(page.items.contains { $0.id == run.id }, "\(path): Today's \(run.id)")
+                    XCTAssertNotNil(run.runNumber, "\(path): Today's \(run.id) is numbered for Today too")
+                }
+                if let headline = entry.latestRun, !entry.recentRuns.contains(where: { $0.id == headline.id }) {
+                    XCTAssertFalse(page.items.contains { $0.id == headline.id }, "\(path): the headline run isn't listed")
+                }
+            }
+        }
+    }
+
+    func testARepositoryWithoutCIHasNoRuns() async throws {
+        let entry = try XCTUnwrap(FakeCodeHostCatalog.repositories(for: .github, clock: clock)
+            .first { $0.repository.fullPath == "northwind-labs/design-tokens" })
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+
+        let runs = try await provider.pipelineRuns(in: entry.repository, filter: .all, cursor: nil).items
+        let latest = try await provider.latestPipelineRun(in: entry.repository, branch: nil)
+
+        XCTAssertNil(entry.latestRun, "No CI in the catalog")
+        XCTAssertTrue(runs.isEmpty)
+        XCTAssertNil(latest)
+    }
+
+    /// The repository list's seeded cache shows the same latest run as the
+    /// repository home.
+    func testTheSeededRepositoryListShowsTheSameLatestRun() async throws {
+        await FakeCIWriteStore.shared.reset()
+        let cache = try XCTUnwrap(FakeDataSeeder.codeRepositoryCaches(clock: clock, codeHosts: [.github]).first)
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+
+        for repository in cache.repositories {
+            let latest = try await provider.latestPipelineRun(in: repository, branch: nil)
+            XCTAssertEqual(cache.summaries[repository.id]?.latestRun?.id, latest?.id, repository.fullPath)
+        }
+    }
+
     func testCommitStatusesOfTheBranchTips() async throws {
         let repository = try repository(.github)
         let provider = FakeCodeHostProvider(host: .github, clock: clock)

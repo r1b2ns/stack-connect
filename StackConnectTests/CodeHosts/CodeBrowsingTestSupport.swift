@@ -23,6 +23,8 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     var runsResult: Result<CodePage<CodePipelineRun>, CodeHostError> = .success(.empty)
     /// Keyed by `runsKey(filter:cursor:)`; missing ⇒ `runsResult`.
     var runPages: [String: Result<CodePage<CodePipelineRun>, CodeHostError>] = [:]
+    /// Each `pipelineRuns` call waits this long first (loading state tests).
+    var runsDelayNanoseconds: UInt64 = 0
 
     private let lock = NSLock()
     private var _branchesCalls = 0
@@ -86,6 +88,9 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
         lock.withLock {
             _runsCalls.append(filter)
             _runsCursors.append(cursor)
+        }
+        if runsDelayNanoseconds > 0 {
+            try? await Task.sleep(nanoseconds: runsDelayNanoseconds)
         }
         return try (runPages[Self.runsKey(status: filter.status, cursor: cursor)] ?? runsResult).get()
     }

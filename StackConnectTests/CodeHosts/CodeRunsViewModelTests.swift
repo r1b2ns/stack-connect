@@ -102,6 +102,86 @@ final class CodeRunsViewModelTests: XCTestCase {
         XCTAssertTrue(browser.runsCalls.isEmpty)
     }
 
+    // MARK: - Coming back (phase 6)
+
+    /// Regression: back from a run detail, the list kept the old statuses
+    /// until a pull to refresh. Every appearance after the first reads the
+    /// first page again, merged: updated and new runs on top, the pages
+    /// loaded past it kept, nothing tracked.
+    func testComingBackReadsTheFirstPageAgainAndKeepsTheLaterPages() async {
+        let page1 = runs(0..<3, status: .failed)
+        browser.runPages[MockCodeHostBrowser.runsKey()] = .success(CodePage(items: page1, nextCursor: "3"))
+        browser.runPages[MockCodeHostBrowser.runsKey(cursor: "3")] = .success(CodePage(items: runs(3..<5), nextCursor: nil))
+        let sut = makeSUT()
+        await sut.appear()
+        await sut.loadMore()
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r0", "r1", "r2", "r3", "r4"])
+
+        // r0 was restarted (running now), r9 is new: r2 moved to page 2.
+        let restarted = CodeBrowsingFixtures.run("r0", name: "CI", workflow: "ci", sha: "sha0", status: nil, state: .running)
+        let new = CodeBrowsingFixtures.run("r9", name: "CI", workflow: "ci", sha: "sha9", status: nil, state: .queued)
+        browser.runPages[MockCodeHostBrowser.runsKey()] = .success(CodePage(items: [new, restarted, page1[1]], nextCursor: "3"))
+        await sut.appear()
+
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r9", "r0", "r1", "r2", "r3", "r4"])
+        XCTAssertEqual(sut.uiState.runs[1].status, .running)
+        XCTAssertNil(sut.uiState.nextCursor, "The pages already read stay read")
+        XCTAssertEqual(browser.runsCursors, [nil, "3", nil])
+        XCTAssertTrue(analytics.actions(of: .refresh).isEmpty, "Not a pull to refresh")
+    }
+
+    func testComingBackShowsNoLoadingStateAndKeepsTheRunsMeanwhile() async throws {
+        browser.runsResult = .success(CodePage(items: runs(0..<2), nextCursor: nil))
+        let sut = makeSUT()
+        await sut.appear()
+        browser.runsDelayNanoseconds = 300_000_000
+
+        let reload = Task { await sut.appear() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+
+        XCTAssertFalse(sut.uiState.isLoading)
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r0", "r1"])
+        await reload.value
+        XCTAssertEqual(browser.runsCalls.count, 2)
+    }
+
+    func testComingBackDropsTheRunsThatLeftTheFilter() async {
+        browser.runPages[MockCodeHostBrowser.runsKey(status: .failed)] = .success(CodePage(items: runs(5..<7, status: .failed), nextCursor: nil))
+        let sut = makeSUT()
+        await sut.appear()
+        await sut.setFilter(.failed)
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r5", "r6"])
+
+        // r5 was restarted: no longer failed.
+        browser.runPages[MockCodeHostBrowser.runsKey(status: .failed)] = .success(CodePage(items: runs(6..<7, status: .failed), nextCursor: nil))
+        await sut.appear()
+
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r6"])
+    }
+
+    func testComingBackKeepsTheListWhenTheReadFails() async {
+        browser.runsResult = .success(CodePage(items: runs(0..<2), nextCursor: nil))
+        let sut = makeSUT()
+        await sut.appear()
+
+        browser.runsResult = .failure(.rateLimited(retryAfter: nil))
+        await sut.appear()
+
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r0", "r1"])
+        XCTAssertNil(sut.uiState.error)
+    }
+
+    func testTheFirstAppearanceLoads() async {
+        browser.runsResult = .success(CodePage(items: runs(0..<2), nextCursor: nil))
+        let sut = makeSUT()
+
+        await sut.appear()
+
+        XCTAssertEqual(sut.uiState.runs.map(\.id), ["r0", "r1"])
+        XCTAssertTrue(sut.uiState.hasLoaded)
+        XCTAssertEqual(browser.runsCalls.count, 1)
+    }
+
     // MARK: - Filters
 
     func testFailedAndRunningFiltersAskTheHostAndAreTracked() async {

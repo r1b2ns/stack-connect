@@ -24,7 +24,11 @@ struct CodeCommitDay: Identifiable, Hashable {
     let day: Date?
     var commits: [CodeCommit]
 
-    var id: String { day.map { "\($0.timeIntervalSince1970)" } ?? "undated" }
+    /// The day and its first commit: history order isn't date order (a
+    /// branch's own commits can be older than the base commits after them),
+    /// so one day can come back as a second group further down. Two groups
+    /// with one id made the list drop one of them.
+    var id: String { "\(day.map { "\($0.timeIntervalSince1970)" } ?? "undated")|\(commits.first?.sha ?? "")" }
 }
 
 struct CodeCommitsUiState {

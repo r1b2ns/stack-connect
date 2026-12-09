@@ -9,6 +9,10 @@ protocol CodeRunsViewModelProtocol: ObservableObject {
     var uiState: CodeRunsUiState { get }
     /// First appearance only: the first page.
     func load() async
+    /// Every appearance: the first page on the first one (`load()`), then
+    /// the first page again, silently, merged into what's shown (coming
+    /// back from a run detail).
+    func appear() async
     /// Pull to refresh (and Retry): the first page again, tracked.
     func refresh() async
     /// A filter chip was picked (tracked): the first page of that filter.
@@ -176,6 +180,14 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         await access
     }
 
+    func appear() async {
+        guard uiState.hasLoaded else {
+            await load()
+            return
+        }
+        await reloadFirstPageSilently()
+    }
+
     // MARK: - Run sheet
 
     func requestRunWorkflow() {
@@ -302,6 +314,46 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
             uiState.nextCursor = nil
             uiState.error = codeHostError.message(host: repository.host)
         }
+    }
+
+    /// The first page again without a loading state (coming back from a run
+    /// detail): its runs replace the shown ones they cover, newer runs go on
+    /// top, runs that no longer match the filter leave, and the pages loaded
+    /// past it stay (with their cursor). A failure keeps what's shown.
+    private func reloadFirstPageSilently() async {
+        guard !uiState.isLoading, !uiState.isLoadingMore, uiState.error == nil,
+              let filter = uiState.runFilter, let browser = makeBrowser() else { return }
+        let repository = uiState.repository
+        let generation = generation
+        do {
+            let page = try await browser.pipelineRuns(in: repository, filter: filter, cursor: nil)
+            // A refresh, another filter or a next page meanwhile.
+            guard generation == self.generation, !uiState.isLoadingMore else { return }
+            let merged = Self.merge(firstPage: page.items, isLastPage: page.nextCursor == nil, into: uiState.runs)
+            uiState.runs = merged.runs
+            if !merged.keepsLaterPages {
+                uiState.nextCursor = page.nextCursor
+            }
+        } catch {
+            guard !(error is CancellationError) else { return }
+            Log.print.error("[CodeRuns] Silent reload failed: \(CodeHostError.from(error).category, privacy: .public)")
+        }
+    }
+
+    /// `firstPage` read again, laid over `shown`: the shown runs up to the
+    /// last one the new page still has are replaced by the page (so the
+    /// ones that left the filter go), the shown runs after it are kept
+    /// (`keepsLaterPages`: the cursor of the next page stays valid, a
+    /// repeated run is dropped when it comes). A first page that is also the
+    /// last one is the whole list.
+    static func merge(firstPage: [CodePipelineRun], isLastPage: Bool,
+                      into shown: [CodePipelineRun]) -> (runs: [CodePipelineRun], keepsLaterPages: Bool) {
+        let ids = Set(firstPage.map(\.id))
+        guard !isLastPage, let lastShared = shown.lastIndex(where: { ids.contains($0.id) }) else {
+            return (firstPage, false)
+        }
+        let later = shown[(lastShared + 1)...].filter { !ids.contains($0.id) }
+        return (firstPage + later, !later.isEmpty)
     }
 
     /// Stored by the sync (`CodeHostAccountSnapshot`), else asked to the

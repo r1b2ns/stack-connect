@@ -57,7 +57,9 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.codeRuns)
-        .task { await viewModel.load() }
+        // Every appearance: back from a run detail, the statuses are read
+        // again without a loading state.
+        .task { await viewModel.appear() }
         .refreshable { await viewModel.refresh() }
         .toolbar { buildToolbar() }
         .sheet(isPresented: Binding(

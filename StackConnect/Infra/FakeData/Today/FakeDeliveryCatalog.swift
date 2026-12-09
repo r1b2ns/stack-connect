@@ -108,7 +108,9 @@ enum FakeDeliveryCatalog {
                 rawStatus: conclusion?.rawValue ?? "inProgress",
                 startedAt: clock.date(hoursAgo: startedHoursAgo), finishedAt: finished,
                 webURL: URL(string: "https://dev.azure.com/\(FakeCodeHostCatalog.azureOrganization)/Mobile/_build/results?buildId=\(id)"),
-                workflowId: workflowId, title: title, author: author
+                workflowId: workflowId, title: title, author: author,
+                // Azure DevOps numbers a run with its build id.
+                runNumber: id, trigger: .push
             )
         }
         func job(_ id: String, run: CodePipelineRun, name: String, conclusion: CodePipelineConclusion?,
@@ -173,7 +175,7 @@ enum FakeDeliveryCatalog {
             state: .completed, conclusion: .succeeded, rawStatus: "success",
             startedAt: clock.date(hoursAgo: 1.25), finishedAt: clock.date(hoursAgo: 0.9),
             webURL: repository.webURL?.appendingPathComponent("-/pipelines/\(playRunId)"),
-            title: "Internal build 4.3.0 (4303)", author: "mateus-r"
+            title: "Internal build 4.3.0 (4303)", author: "mateus-r", runNumber: "807", trigger: .push
         )
     }
 
