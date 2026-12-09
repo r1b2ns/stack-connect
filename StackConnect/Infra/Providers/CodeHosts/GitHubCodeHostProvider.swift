@@ -475,7 +475,8 @@ struct GitHubCodeHostProvider: CodeHostProviding {
             isDraft: pull.draft ?? false,
             sourceBranch: pull.head?.ref,
             targetBranch: pull.base?.ref,
-            requestedReviewers: (pull.requestedReviewers ?? []).compactMap(\.login)
+            requestedReviewers: (pull.requestedReviewers ?? []).compactMap(\.login),
+            headSHA: pull.head?.sha
         )
     }
 
@@ -627,7 +628,10 @@ struct GitHubJob: Decodable {
 }
 
 struct GitHubPullRequest: Decodable {
-    struct Ref: Decodable { let ref: String? }
+    struct Ref: Decodable {
+        let ref: String?
+        var sha: String? = nil
+    }
     struct User: Decodable { let login: String? }
 
     let number: Int

@@ -17,6 +17,13 @@ protocol CodeHostProviderMaking: Sendable {
     /// none. Default: the provider itself when it conforms to
     /// `CodeHostCIWriting` (the three adapters and the fake provider do).
     func makeCIWriter(credentials: CodeHostCredentials) -> (any CodeHostCIWriting)?
+
+    /// The pull request reading / writing sides of the account (plan
+    /// `pull-request-reviews.md`), or `nil` when its provider has none.
+    /// Default: the provider itself when it conforms
+    /// (`CodePullRequestReviewing.swift`).
+    func makePullRequestReader(credentials: CodeHostCredentials) -> (any CodePullRequestReading)?
+    func makePullRequestWriter(credentials: CodeHostCredentials) -> (any CodePullRequestWriting)?
 }
 
 extension CodeHostProviderMaking {

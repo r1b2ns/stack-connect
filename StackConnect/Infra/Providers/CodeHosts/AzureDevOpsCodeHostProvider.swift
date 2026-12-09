@@ -50,7 +50,7 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
 
     /// The token owner's identity id (`_apis/connectionData`), what pull
     /// request reviewers are keyed by. Best effort: `nil` when unreadable.
-    private func authenticatedUserId() async -> String? {
+    func authenticatedUserId() async -> String? {
         guard let url = try? url("/_apis/connectionData"),
               let answer = try? await client.get(AzureConnectionData.self, from: url) else { return nil }
         return answer.0.authenticatedUser?.id
@@ -589,7 +589,8 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
             // Without a vote yet, not declined; teams and groups left out.
             requestedReviewers: (pull.reviewers ?? [])
                 .filter { ($0.vote ?? 0) == 0 && $0.hasDeclined != true && $0.isContainer != true }
-                .compactMap(\.id)
+                .compactMap(\.id),
+            headSHA: pull.lastMergeSourceCommit?.commitId
         )
     }
 
@@ -748,6 +749,13 @@ struct AzurePullRequest: Decodable {
     var status: String? = nil
     var closedDate: String? = nil
     var closedBy: Identity? = nil
+    /// The source branch's commit the pull request was last merged from.
+    var lastMergeSourceCommit: CommitRef? = nil
+    /// "succeeded", "conflicts", "rejectedByPolicy", "failure", "queued",
+    /// "notSet".
+    var mergeStatus: String? = nil
+
+    struct CommitRef: Decodable { let commitId: String? }
 }
 
 /// A pull request thread (`…/pullRequests/{id}/threads`).
@@ -762,6 +770,8 @@ struct AzureThread: Decodable {
         struct Author: Decodable {
             let displayName: String?
             let uniqueName: String?
+            /// The identity id (pull request reviews: "You").
+            var id: String? = nil
         }
         let id: Int
         let author: Author?
@@ -770,12 +780,17 @@ struct AzureThread: Decodable {
         /// "text", "codeChange", "system" or "unknown".
         let commentType: String?
         let isDeleted: Bool?
+        /// 0 for a thread's first comment.
+        var parentCommentId: Int? = nil
     }
 
     let id: Int
     let threadContext: Context?
     let comments: [Comment]?
     let isDeleted: Bool?
+    /// "active", "pending", "fixed", "wontFix", "closed", "byDesign",
+    /// "unknown" (pull request reviews: resolved or not).
+    var status: String? = nil
     /// The property names only: a system thread (vote, ref update, merge
     /// attempt) carries `CodeReviewThreadType`.
     var propertyNames: Set<String> = []
@@ -785,7 +800,7 @@ struct AzureThread: Decodable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, threadContext, comments, isDeleted, properties
+        case id, threadContext, comments, isDeleted, properties, status
     }
 
     private struct AnyKey: CodingKey {
@@ -801,6 +816,7 @@ struct AzureThread: Decodable {
         threadContext = try container.decodeIfPresent(Context.self, forKey: .threadContext)
         comments = try container.decodeIfPresent([Comment].self, forKey: .comments)
         isDeleted = try container.decodeIfPresent(Bool.self, forKey: .isDeleted)
+        status = try? container.decodeIfPresent(String.self, forKey: .status)
         if let properties = try? container.nestedContainer(keyedBy: AnyKey.self, forKey: .properties) {
             propertyNames = Set(properties.allKeys.map(\.stringValue))
         }

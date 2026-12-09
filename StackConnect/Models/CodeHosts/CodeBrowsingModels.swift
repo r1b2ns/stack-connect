@@ -187,6 +187,10 @@ struct CodeFileChange: Codable, Identifiable, Hashable, Sendable {
     /// contents the diff is computed from.
     var objectId: String?
     var previousObjectId: String?
+    /// Azure DevOps pull request files only: the change's
+    /// `changeTrackingId` in the pull request's iterations, what a line
+    /// comment's thread context refers to (`CodePullRequestReading`).
+    var changeTrackingId: Int? = nil
 
     var id: String { path }
 

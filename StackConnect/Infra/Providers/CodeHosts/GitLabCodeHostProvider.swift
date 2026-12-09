@@ -536,7 +536,8 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             isDraft: request.draft ?? request.workInProgress ?? false,
             sourceBranch: request.sourceBranch,
             targetBranch: request.targetBranch,
-            requestedReviewers: (request.reviewers ?? []).compactMap(\.username)
+            requestedReviewers: (request.reviewers ?? []).compactMap(\.username),
+            headSHA: request.sha
         )
     }
 
@@ -676,9 +677,14 @@ struct GitLabMergeRequest: Decodable {
     let targetBranch: String?
     /// Comments on it (system notes left out).
     var userNotesCount: Int? = nil
+    /// The source branch's head commit.
+    var sha: String? = nil
+    /// The list says whether it conflicts with the target.
+    var hasConflicts: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
-        case iid, title, author, draft, reviewers
+        case iid, title, author, draft, reviewers, sha
+        case hasConflicts = "has_conflicts"
         case createdAt = "created_at"
         case webURL = "web_url"
         case workInProgress = "work_in_progress"

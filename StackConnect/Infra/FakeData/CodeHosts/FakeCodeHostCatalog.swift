@@ -30,6 +30,10 @@ enum FakeCodeHostCatalog {
         /// Branches, commits, details, runs and workflows (code navigation,
         /// `FakeCodeBrowsingCatalog`).
         var browsing = FakeCodeBrowsingCatalog.Browsing()
+        /// Each pull request's detail, reviewers, conversation, files and
+        /// checks, by number (pull request reviews,
+        /// `FakeCodePullRequestCatalog`).
+        var reviews: [Int: FakeCodePullRequestCatalog.PullRequest] = [:]
     }
 
     /// The token of every fake code host account: a placeholder, never sent.
@@ -39,7 +43,10 @@ enum FakeCodeHostCatalog {
 
     static func repositories(for host: CodeHostKind, clock: FakeClock) -> [Repository] {
         catalogRepositories(for: host, clock: clock).map {
-            FakeCodeBrowsingCatalog.addBrowsingData(to: addTodayData(to: $0, clock: clock), clock: clock)
+            FakeCodePullRequestCatalog.addReviewData(
+                to: FakeCodeBrowsingCatalog.addBrowsingData(to: addTodayData(to: $0, clock: clock), clock: clock),
+                clock: clock
+            )
         }
     }
 
@@ -430,12 +437,14 @@ struct FakeCodeHostProvider: CodeHostProviding {
         return await observeWrites(newest)
     }
 
+    /// The catalog's, without the ones merged this session
+    /// (`FakeReviewStore`).
     func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
-        try entry(repository).pullRequests
+        try await openPulls(in: repository)
     }
 
     func openPullRequestCount(in repository: CodeRepository) async throws -> CodePullRequestCount {
-        .page(count: try entry(repository).pullRequests.count)
+        .page(count: try await openPulls(in: repository).count)
     }
 
     func tags(in repository: CodeRepository) async throws -> [CodeTag] {

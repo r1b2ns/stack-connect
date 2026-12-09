@@ -285,6 +285,10 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
     /// ids without a vote (teams left out). `nil` when the host wasn't asked
     /// (caches written before it existed).
     var requestedReviewers: [String]? = nil
+    /// The source branch's head commit (GitHub `head.sha`, GitLab `sha`,
+    /// Azure DevOps `lastMergeSourceCommit`), for the list's CI dot. `nil`
+    /// when unknown (caches written before it existed).
+    var headSHA: String? = nil
 
     var id: Int { number }
 

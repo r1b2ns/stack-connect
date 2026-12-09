@@ -126,7 +126,9 @@ struct CodeHostOrigin: Equatable, Sendable {
 /// The HTTP layer the three adapters share: authentication headers, status
 /// mapping (`CodeHostError`), rate limits and pagination helpers. Reads are
 /// GETs; the only writes are the CI actions (`CodeHostCIWriting`: POST /
-/// PATCH with a JSON body, `write(_:_:body:)`).
+/// PATCH with a JSON body, `write(_:_:body:)`) and the pull request reviews
+/// and merges (`CodePullRequestWriting`: POST / PUT / PATCH / DELETE,
+/// `pullRequestWrite(_:_:body:rules:)`).
 struct CodeHostHTTPClient: Sendable {
 
     let host: CodeHostKind
@@ -145,11 +147,13 @@ struct CodeHostHTTPClient: Sendable {
         return (data, response)
     }
 
-    // MARK: - Writes (CI actions only)
+    // MARK: - Writes (CI actions, pull request reviews and merges)
 
     enum WriteMethod: String, Sendable {
         case post = "POST"
         case patch = "PATCH"
+        case put = "PUT"
+        case delete = "DELETE"
     }
 
     /// `method url` with `body` encoded as JSON (none when `nil`): the body of
@@ -184,6 +188,101 @@ struct CodeHostHTTPClient: Sendable {
     func write<T: Decodable>(_ method: WriteMethod, _ url: URL, body: (some Encodable)?, as type: T.Type) async throws -> T {
         let (data, _) = try await write(method, url, body: body)
         return try Self.decode(type, from: data)
+    }
+
+    // MARK: - Pull request writes
+
+    /// What a pull request write does with a refusal.
+    struct RejectionRules: Sendable {
+        /// A 409 means the head moved (a merge with an expected SHA):
+        /// `CodePullRequestWriteError.headChanged`.
+        var conflictIsHeadChange = false
+        /// A 401 means the user may not do it (GitLab: approve or merge
+        /// without the right), not a bad token: `.actionRejected`.
+        var unauthorizedIsRejection = false
+
+        static let standard = RejectionRules()
+    }
+
+    /// `method url` with `body` as JSON for a pull request review, comment or
+    /// merge: mapped like `write`, except that a refusal (400, 405, 406, 409,
+    /// 422) is `CodePullRequestWriteError.actionRejected` with the host's
+    /// message when it sent one (`hostMessage(in:)`), and `rules` may read a
+    /// 409 or a 401 differently. Never logs the URL, the body or the message.
+    func pullRequestWrite(_ method: WriteMethod, _ url: URL, body: (some Encodable)?,
+                          rules: RejectionRules = .standard) async throws -> (Data, HTTPURLResponse) {
+        var request = authenticatedRequest(url)
+        request.httpMethod = method.rawValue
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            do {
+                request.httpBody = try JSONEncoder().encode(body)
+            } catch {
+                throw CodeHostError.invalidResponse
+            }
+        }
+        let (data, response) = try await send(request)
+        if let error = Self.pullRequestWriteError(for: response, data: data, rules: rules, now: now()) {
+            let category = (error as? CodePullRequestWriteError)?.category ?? (error as? CodeHostError)?.category ?? "unknown"
+            Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) \(method.rawValue, privacy: .public) review write failed: \(category, privacy: .public) (\(response.statusCode))")
+            throw error
+        }
+        return (data, response)
+    }
+
+    /// `pullRequestWrite` without a body.
+    func pullRequestWrite(_ method: WriteMethod, _ url: URL, rules: RejectionRules = .standard) async throws -> (Data, HTTPURLResponse) {
+        try await pullRequestWrite(method, url, body: Optional<CodeHostEmptyBody>.none, rules: rules)
+    }
+
+    /// The error a pull request write's answer means, `nil` for a 2xx.
+    static func pullRequestWriteError(for response: HTTPURLResponse, data: Data, rules: RejectionRules, now: Date) -> Error? {
+        switch response.statusCode {
+        case 409 where rules.conflictIsHeadChange:
+            return CodePullRequestWriteError.headChanged
+        case 401 where rules.unauthorizedIsRejection:
+            return CodePullRequestWriteError.actionRejected(hostMessage: hostMessage(in: data))
+        case 400, 405, 406, 409, 422:
+            return CodePullRequestWriteError.actionRejected(hostMessage: hostMessage(in: data))
+        default:
+            return error(for: response, now: now)
+        }
+    }
+
+    /// The host's reason in an error answer: GitHub `message` (+ each
+    /// `errors[].message`), GitLab `message` (a string, a list or a field →
+    /// messages object) or `error`, Azure DevOps `message`. One line, at most
+    /// `CodePullRequestReviewLimits.hostMessageLength` characters; `nil` when
+    /// there is none.
+    static func hostMessage(in data: Data) -> String? {
+        guard !data.isEmpty, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        func texts(_ value: Any?) -> [String] {
+            switch value {
+            case let text as String:
+                return [text]
+            case let list as [Any]:
+                return list.flatMap { texts($0) }
+            case let map as [String: Any]:
+                if let message = map["message"] as? String { return [message] }
+                return map.keys.sorted().flatMap { key in texts(map[key]).map { "\(key) \($0)" } }
+            default:
+                return []
+            }
+        }
+        var parts = texts(object["message"])
+        if parts.isEmpty { parts = texts(object["error"]) }
+        if let errors = object["errors"] as? [Any] {
+            parts += errors.compactMap { item -> String? in
+                if let text = item as? String { return text }
+                return (item as? [String: Any])?["message"] as? String
+            }
+        }
+        let text = parts
+            .map { $0.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !text.isEmpty else { return nil }
+        return String(text.prefix(CodePullRequestReviewLimits.hostMessageLength))
     }
 
     /// The error a write's answer means: a read's (`error(for:now:)`), with

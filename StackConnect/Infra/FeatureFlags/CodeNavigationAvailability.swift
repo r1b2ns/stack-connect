@@ -17,4 +17,14 @@ extension FeatureFlags {
     var allowsCodeHostCIWrites: Bool {
         isEnabled(.codeBrowsing) && isEnabled(.codeHostCIWrites)
     }
+
+    /// Pull request reviews (plan `pull-request-reviews.md`): the pull
+    /// request detail, files and diffs, review and merge. No flag of its
+    /// own: the same as `codeBrowsing` (it ships with code navigation).
+    /// Review and merge writes don't depend on `codeHostCIWrites`; only the
+    /// token's permission limits them
+    /// (`CodePullRequestWriting.writeAccess(to:)`, `.missingScope`).
+    var allowsCodePullRequestReviews: Bool {
+        allowsCodeBrowsing
+    }
 }
