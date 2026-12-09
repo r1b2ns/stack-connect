@@ -139,7 +139,7 @@ final class ArchivedAppsViewModel: ArchivedAppsViewModelProtocol {
             // Refresh widgets so the unarchived app's reviews reappear immediately.
             WidgetCenter.shared.reloadAllTimelines()
             uiState.apps.removeAll { $0.id == updated.id }
-            uiState.toastMessage = ToastMessage(String(localized: "App unarchived"), icon: "archivebox.fill")
+            uiState.toastMessage = ToastMessage(StackHideAction.appToast(isHidden: false), icon: StackHideAction.toastSystemImage(isHidden: false))
             Log.print.info("[ArchivedApps] Unarchived \(updated.name)")
             analytics.track(.action(.toggleArchive, on: .archivedApps, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(false)]))
         } catch {

@@ -40,17 +40,18 @@ final class AccountSettingsViewModelTests: XCTestCase {
 
     // MARK: - Export
 
-    func testExportGooglePlayAccountWritesTheServiceAccountJSON() throws {
+    func testExportGooglePlayAccountWritesTheServiceAccountJSON() async throws {
         let json = GooglePlayTestFixtures.serviceAccountJSON()
         let sut = makeSUT(makeGooglePlayAccount(json: json))
 
-        let url = try XCTUnwrap(sut.exportAccountWithRules(
+        let exported = await sut.exportAccountWithRules(
             exportName: "Shared",
             rules: AccountRules(apps: [.view]),
             password: password,
             expirationDate: nil,
             appsBundles: ["com.example.one"]
-        ))
+        )
+        let url = try XCTUnwrap(exported)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
 
         let dict = try decryptPayload(at: url)
@@ -59,7 +60,7 @@ final class AccountSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(dict["appsBundles"] as? [String], ["com.example.one"])
     }
 
-    func testExportAppleAccountKeepsItsCredentialKeys() throws {
+    func testExportAppleAccountKeepsItsCredentialKeys() async throws {
         let account = AccountModel(name: "Team", providerType: .apple)
         keychain.setObject(
             AppleCredentials(issuerID: "issuer", privateKeyID: "kid", privateKey: "pk"),
@@ -67,13 +68,14 @@ final class AccountSettingsViewModelTests: XCTestCase {
         )
         let sut = makeSUT(account)
 
-        let url = try XCTUnwrap(sut.exportAccountWithRules(
+        let exported = await sut.exportAccountWithRules(
             exportName: "Team",
             rules: .allPermissions,
             password: password,
             expirationDate: nil,
             appsBundles: nil
-        ))
+        )
+        let url = try XCTUnwrap(exported)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
 
         let dict = try decryptPayload(at: url)
@@ -82,6 +84,27 @@ final class AccountSettingsViewModelTests: XCTestCase {
             ["issuerID": "issuer", "privateKeyID": "kid", "privateKey": "pk"]
         )
         XCTAssertNil(dict["appsBundles"])
+    }
+
+    /// A scoped export carries the project links of the scoped apps even when
+    /// the sheet never loaded the app list (`appsForExport()` not called).
+    func testAScopedExportLoadsProjectsAndAppsItself() async throws {
+        let account = makeGooglePlayAccount()
+        try await storage.save(
+            [GooglePlayAppItem(id: "com.b", packageName: "com.b", title: nil, isManuallyAdded: true)],
+            id: GooglePlayAppItem.cacheKey(accountId: account.id)
+        )
+        let project = ProjectModel(name: "Suite", links: [ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.b"))])
+        try await storage.save(project, id: project.storageId)
+        let sut = AccountSettingsViewModel(account: account, storage: storage, keychain: keychain, featureFlags: .testing([.projects: true]))
+
+        let exported = await sut.exportAccountWithRules(exportName: "Shared", rules: AccountRules(apps: [.view]), password: password,
+                                                        expirationDate: nil, appsBundles: ["com.b"])
+
+        let url = try XCTUnwrap(exported)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let projects = AccountProjectsTransfer.projects(fromJSONObject: try decryptPayload(at: url)[AccountProjectsTransfer.payloadKey])
+        XCTAssertEqual(projects.first?.links.map(\.item), [.googlePlayApp(accountId: account.id, packageName: "com.b")])
     }
 
     func testAppsForExportOfAGooglePlayAccountReadsItsCachedAppList() async throws {

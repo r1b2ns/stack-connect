@@ -18,7 +18,7 @@ struct GooglePlayArchivedAppsEntry: View {
 // MARK: - View
 
 /// The Google Play counterpart of `ArchivedAppsView`: same title, search,
-/// empty state and "Unarchive" swipe action, with the Play app rows.
+/// empty state and "Show" swipe action, with the Play app rows.
 struct GooglePlayArchivedAppsView<ViewModel: GooglePlayArchivedAppsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -26,7 +26,7 @@ struct GooglePlayArchivedAppsView<ViewModel: GooglePlayArchivedAppsViewModelProt
 
     var body: some View {
         buildContent()
-            .navigationTitle(String(localized: "Archived Apps"))
+            .navigationTitle(StackHideAction.hiddenAppsTitle)
             .trackScreen(.googlePlayArchivedApps)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
@@ -61,9 +61,10 @@ struct GooglePlayArchivedAppsView<ViewModel: GooglePlayArchivedAppsViewModelProt
             ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
         } else {
             ContentUnavailableView {
-                Label(String(localized: "No Archived Apps"), systemImage: "archivebox")
+                Label(String(localized: "No Hidden Apps", comment: "The hidden apps screen is empty."),
+                      systemImage: StackHideAction.hiddenSystemImage)
             } description: {
-                Text("Archived apps will appear here.")
+                Text("Hidden apps will appear here.", comment: "The hidden apps screen is empty.")
             }
         }
     }
@@ -76,19 +77,19 @@ struct GooglePlayArchivedAppsView<ViewModel: GooglePlayArchivedAppsViewModelProt
                 buildAppRow(app)
             }
             .foregroundStyle(.primary)
-            .contextMenu { buildUnarchiveButton(app) }
+            .contextMenu { buildShowButton(app) }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                buildUnarchiveButton(app)
+                buildShowButton(app)
                     .tint(.blue)
             }
         }
     }
 
-    private func buildUnarchiveButton(_ app: GooglePlayAppItem) -> some View {
+    private func buildShowButton(_ app: GooglePlayAppItem) -> some View {
         Button {
             Task { await viewModel.unarchive(app: app) }
         } label: {
-            Label(String(localized: "Unarchive"), systemImage: "arrow.uturn.backward")
+            Label(StackHideAction.showTitle, systemImage: StackHideAction.showSystemImage)
         }
     }
 

@@ -6,7 +6,8 @@ struct ExportAccountView: View {
     let account: AccountModel
     /// Loads the apps belonging to this account (used to build the per-app scope picker).
     let loadApps: () async -> [ExportableApp]
-    let onExport: (String, AccountRules, String, Date?, [String]?) -> URL?
+    /// Builds the file (it reads what the projects need itself).
+    let onExport: @MainActor (String, AccountRules, String, Date?, [String]?) async -> URL?
     let onDismiss: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +20,8 @@ struct ExportAccountView: View {
     @State private var generateConfirmed = false
     @State private var copyConfirmed = false
     @State private var enableExpiration = false
+    /// The file is being built: Export is off meanwhile.
+    @State private var isExporting = false
 
     private let minPasswordLength = 12
     @State private var expirationDate = Calendar.current.date(byAdding: .day, value: 30, to: Date()) ?? Date()
@@ -343,7 +346,7 @@ struct ExportAccountView: View {
             StackTrackedButton(String(localized: "Export"), button: .export, on: .exportAccount) {
                 performExport()
             }
-            .disabled(!isExportEnabled)
+            .disabled(!isExportEnabled || isExporting)
         }
     }
 
@@ -399,7 +402,12 @@ struct ExportAccountView: View {
         // Empty selection ⇒ nil ⇒ all apps (no restriction). Only a non-empty
         // subset restricts (backward-compat contract).
         let scopedBundles: [String]? = selectedBundleIds.isEmpty ? nil : Array(selectedBundleIds)
-        _ = onExport(exportName, rules, password, enableExpiration ? expirationDate : nil, scopedBundles)
+        let expiration = enableExpiration ? expirationDate : nil
+        isExporting = true
+        Task { @MainActor in
+            _ = await onExport(exportName, rules, password, expiration, scopedBundles)
+            isExporting = false
+        }
     }
 }
 

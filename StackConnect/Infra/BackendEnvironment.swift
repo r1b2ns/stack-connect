@@ -18,4 +18,7 @@ enum BackendEnvironment {
 
     /// App Store rating summary shown above an app's reviews (public iTunes Lookup API).
     nonisolated(unsafe) static var ratingSummaryFetcher: any AppStoreRatingSummaryFetching = ITunesRatingSummaryFetcher()
+
+    /// GitHub, GitLab and Azure DevOps REST APIs (code host accounts).
+    nonisolated(unsafe) static var codeHostProviders: any CodeHostProviderMaking = LiveCodeHostProviderFactory()
 }

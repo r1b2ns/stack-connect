@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One row of a multi-selection list:
-/// `[leading] {title / subtitle} ——— {◉ / ○ | note}`.
+/// `[leading] {title / subtitle / caption} ——— {◉ / ○ | note}`.
 ///
 /// Render it as the `label` of a `Button` (usually `StackTrackedButton`); the
 /// toggle belongs to the caller. When `note` is set (e.g. "Already added") it
@@ -12,6 +12,8 @@ struct StackSelectableRow<Leading: View>: View {
 
     let title: String
     var subtitle: String? = nil
+    /// A third line, e.g. why the row is suggested.
+    var caption: String? = nil
     let isSelected: Bool
     var note: String? = nil
     @ViewBuilder let leading: () -> Leading
@@ -29,6 +31,13 @@ struct StackSelectableRow<Leading: View>: View {
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                if let caption {
+                    Text(caption)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .italic()
                 }
             }
 
@@ -56,8 +65,8 @@ struct StackSelectableRow<Leading: View>: View {
 
 extension StackSelectableRow where Leading == EmptyView {
     /// A row without a leading view.
-    init(title: String, subtitle: String? = nil, isSelected: Bool, note: String? = nil) {
-        self.init(title: title, subtitle: subtitle, isSelected: isSelected, note: note, leading: { EmptyView() })
+    init(title: String, subtitle: String? = nil, caption: String? = nil, isSelected: Bool, note: String? = nil) {
+        self.init(title: title, subtitle: subtitle, caption: caption, isSelected: isSelected, note: note, leading: { EmptyView() })
     }
 }
 

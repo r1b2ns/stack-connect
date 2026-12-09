@@ -142,7 +142,7 @@ enum GoogleScopeFeature: String, CaseIterable, Sendable {
         switch provider {
         case .firebase:   return [.firebaseProjects, .cloudMessaging]
         case .googlePlay: return [.playApps, .playContent]
-        case .apple:      return []
+        case .apple, .github, .gitlab, .azureDevOps:      return []
         }
     }
 
@@ -152,7 +152,7 @@ enum GoogleScopeFeature: String, CaseIterable, Sendable {
         switch provider {
         case .firebase:   return [GoogleOAuthScope.firebase]
         case .googlePlay: return [GoogleOAuthScope.playDeveloperReporting]
-        case .apple:      return []
+        case .apple, .github, .gitlab, .azureDevOps:      return []
         }
     }
 }

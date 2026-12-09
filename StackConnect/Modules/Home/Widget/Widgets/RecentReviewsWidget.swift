@@ -16,11 +16,19 @@ final class RecentReviewsWidget: HomeWidget, ObservableObject {
         reviews.contains { $0.provider == .googlePlay }
     }
 
+    /// What the widget reads: every account, or one project's apps.
+    let scope: WidgetScope
+
+    /// "See more" opens All Reviews, which lists every account: only on the
+    /// global Home.
+    var showsSeeMore: Bool { scope == .everything }
+
     private let storage: PersistentStorable
 
-    init(configuration: HomeWidgetConfiguration, storage: PersistentStorable) {
+    init(configuration: HomeWidgetConfiguration, storage: PersistentStorable, scope: WidgetScope = .everything) {
         self.configuration = configuration
         self.storage = storage
+        self.scope = scope
     }
 
     func load() async {
@@ -33,13 +41,13 @@ final class RecentReviewsWidget: HomeWidget, ObservableObject {
             let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
             let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
             // Exclude archived apps so their reviews never appear in the widget.
-            let active = HomeWidgetDataLoader.filterKnownAccounts(
+            let active = scope.filterAppStoreApps(HomeWidgetDataLoader.filterKnownAccounts(
                 allApps.filter { !$0.isArchived },
                 accountsMap: accounts
-            )
-            let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
+            ))
+            let googlePlay = scope.filterGooglePlaySources(await HomeWidgetDataLoader.loadGooglePlaySources(
                 storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false
-            )
+            ))
             let allReviews: [CustomerReviewModel] = try await storage.fetchAll(CustomerReviewModel.self)
             reviews = DashboardEntryBuilder.reviews(
                 allReviews,
@@ -95,21 +103,23 @@ private struct RecentReviewsWidgetView: View {
                     }
                 }
 
-                StackTrackedButton(.seeMore, onCurrentScreenOr: .home) {
-                    coordinator.navigateToAllReviews()
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(String(localized: "See more"))
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2)
-                        Spacer()
+                if widget.showsSeeMore {
+                    StackTrackedButton(.seeMore, onCurrentScreenOr: .home) {
+                        coordinator.navigateToAllReviews()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(String(localized: "See more"))
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2)
+                            Spacer()
+                        }
+                        .foregroundStyle(.blue)
                     }
-                    .foregroundStyle(.blue)
+                    .buttonStyle(.borderless)
+                    .padding(.top, 4)
                 }
-                .buttonStyle(.borderless)
-                .padding(.top, 4)
 
                 if widget.showsGooglePlayFootnote {
                     HomeWidgetFootnote(text: String(

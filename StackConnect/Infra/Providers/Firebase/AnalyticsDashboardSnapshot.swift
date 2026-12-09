@@ -1,4 +1,5 @@
 import Foundation
+import StackCore
 
 // MARK: - Active users
 
@@ -100,6 +101,9 @@ struct AnalyticsWidgetSummary: Equatable, Sendable {
     var realtime: AnalyticsRealtime?
     /// Ratio 0…1; `nil` = no data.
     var crashFreeUsersRate: Double?
+    /// Crash-free users per version (Today's crash spike card); `nil` when
+    /// not asked or the report failed.
+    var versionStability: FirebaseVersionStability? = nil
 }
 
 extension AnalyticsDashboardSnapshot {

@@ -1,0 +1,241 @@
+import Foundation
+
+// MARK: - Account state
+
+/// How one account's data stands for Today: ready (its stored data shows),
+/// loading for the first time (skeleton) or failed at its last sync
+/// (discreet "Try again" row).
+struct TodayAccountState: Identifiable, Hashable, Sendable {
+    enum Status: Hashable, Sendable {
+        case ready
+        /// Never synced and syncing now: skeleton cards (prototype board 6).
+        case firstLoad
+        /// Its last sync failed (`SyncMetadata.lastError`).
+        case failed
+    }
+
+    let id: String
+    let name: String
+    let provider: ProviderType
+    let status: Status
+}
+
+/// Decides `TodayAccountState.Status` from what the sync stored and what
+/// it is doing now. Pure.
+enum TodayAccountStateResolver {
+
+    /// - Parameters:
+    ///   - metadata: the accounts' `SyncMetadata` (`sync.account.<id>`), by id.
+    ///   - inProgress: the accounts the running sync is on.
+    static func states(
+        accounts: [AccountModel],
+        metadata: [String: SyncMetadata],
+        inProgress: Set<String>
+    ) -> [TodayAccountState] {
+        accounts
+            .sorted { $0.createdAt < $1.createdAt }
+            .map { account in
+                let stored = metadata[account.id]
+                let status: TodayAccountState.Status
+                if stored == nil, inProgress.contains(account.id) {
+                    status = .firstLoad
+                } else if stored?.lastError != nil, !inProgress.contains(account.id) {
+                    status = .failed
+                } else {
+                    status = .ready
+                }
+                return TodayAccountState(id: account.id, name: account.name, provider: account.providerType, status: status)
+            }
+    }
+}
+
+// MARK: - Feed
+
+/// One card on screen, with its "new" mark.
+struct TodayFeedCard: Identifiable, Hashable {
+    let card: TodayCard
+    /// Happened after Today was last opened and never opened (§9 rule 7).
+    let isNew: Bool
+
+    var id: String { card.id }
+}
+
+/// One section on screen.
+struct TodayFeedSection: Identifiable, Hashable {
+    let section: TodaySection
+    let cards: [TodayFeedCard]
+    /// Cards past the limit (not shown).
+    let hiddenCount: Int
+
+    var id: Int { section.rawValue }
+    /// "See all" (Activity only, when cards were cut).
+    var canSeeAll: Bool { section.allowsSeeAll && hiddenCount > 0 }
+}
+
+/// How fresh the stored data is, shown under the title.
+enum TodayFreshness: Hashable {
+    /// Offline: the data is as of the last sync, `minutes` ago.
+    case updated(minutesAgo: Int)
+}
+
+/// The summary line under the title.
+struct TodaySummary: Hashable {
+    let liveCount: Int
+    let attentionCount: Int
+    let newCount: Int
+
+    var isQuiet: Bool { liveCount == 0 && attentionCount == 0 }
+}
+
+/// Today as the screen shows it. Built by `TodayFeedBuilder`.
+struct TodayFeed: Hashable {
+    /// Non-empty sections, in screen order.
+    var sections: [TodayFeedSection]
+    /// No account at all: one card that explains Today and opens the
+    /// account wizard (§9 rule 8).
+    var showsNoAccountsCard: Bool
+    /// Accounts loading for the first time (skeleton cards).
+    var loadingAccounts: [TodayAccountState]
+    /// Accounts whose sync failed (§9 rule 9).
+    var failedAccounts: [TodayAccountState]
+    /// Offline: "Updated N min ago" (§9 rule 10).
+    var freshness: TodayFreshness?
+    var summary: TodaySummary
+
+    static let empty = TodayFeed(
+        sections: [], showsNoAccountsCard: false, loadingAccounts: [], failedAccounts: [],
+        freshness: nil, summary: TodaySummary(liveCount: 0, attentionCount: 0, newCount: 0)
+    )
+
+    /// Accounts exist and nothing is loading, but no card has data: the
+    /// "all quiet" state.
+    var isQuiet: Bool {
+        !showsNoAccountsCard && sections.isEmpty && loadingAccounts.isEmpty
+    }
+
+    func section(_ section: TodaySection) -> TodayFeedSection? {
+        sections.first { $0.section == section }
+    }
+}
+
+// MARK: - Builder
+
+/// Assembles Today from the providers' cards (plan `today.md` §9). A pure
+/// function: same input, same feed.
+enum TodayFeedBuilder {
+
+    struct Input {
+        var cards: [TodayCard]
+        var readState: TodayReadState
+        /// Every stored account's state; empty means no account.
+        var accounts: [TodayAccountState]
+        /// The accounts could be read at least once (keeps the no-accounts
+        /// card from flashing before the first load).
+        var hasLoadedAccounts: Bool = true
+        var isOffline: Bool = false
+        /// The last finished sync of any account.
+        var lastUpdatedAt: Date?
+        /// Sections opened with "See all": no limit.
+        var expandedSections: Set<TodaySection> = []
+        var now: Date
+    }
+
+    static func build(_ input: Input) -> TodayFeed {
+        // Rule 8: no account, one card.
+        if input.hasLoadedAccounts && input.accounts.isEmpty {
+            return TodayFeed(
+                sections: [], showsNoAccountsCard: true, loadingAccounts: [], failedAccounts: [],
+                freshness: nil, summary: TodaySummary(liveCount: 0, attentionCount: 0, newCount: 0)
+            )
+        }
+
+        let unique = deduplicated(withoutSuperseded(input.cards))
+        var sections: [TodayFeedSection] = []
+        var newCount = 0
+        for section in TodaySection.allCases {
+            let cards = sorted(unique.filter { $0.section == section })
+            // Rule 4: an empty section is not shown.
+            guard !cards.isEmpty else { continue }
+            let limit = input.expandedSections.contains(section) && section.allowsSeeAll ? cards.count : section.limit
+            let shown = cards.prefix(limit).map { card in
+                TodayFeedCard(card: card, isNew: isNew(card, readState: input.readState))
+            }
+            newCount += shown.filter(\.isNew).count
+            sections.append(TodayFeedSection(section: section, cards: Array(shown), hiddenCount: cards.count - shown.count))
+        }
+
+        let summary = TodaySummary(
+            liveCount: unique.filter { $0.section == .live }.count,
+            attentionCount: unique.filter { $0.section == .attention }.count,
+            newCount: newCount
+        )
+        return TodayFeed(
+            sections: sections,
+            showsNoAccountsCard: false,
+            loadingAccounts: input.accounts.filter { $0.status == .firstLoad },
+            failedAccounts: input.accounts.filter { $0.status == .failed },
+            freshness: freshness(isOffline: input.isOffline, lastUpdatedAt: input.lastUpdatedAt, now: input.now),
+            summary: summary
+        )
+    }
+
+    // MARK: Rules
+
+    /// Rule 3: priority, then newest, then id (stable).
+    static func sorted(_ cards: [TodayCard]) -> [TodayCard] {
+        cards.sorted { lhs, rhs in
+            if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
+            if lhs.date != rhs.date { return lhs.date > rhs.date }
+            return lhs.id < rhs.id
+        }
+    }
+
+    /// Rule 6, first: a card another card stands in for (`supersedes`)
+    /// leaves, whatever its section.
+    static func withoutSuperseded(_ cards: [TodayCard]) -> [TodayCard] {
+        let superseded = cards.reduce(into: Set<String>()) { $0.formUnion($1.supersedes) }
+        guard !superseded.isEmpty else { return cards }
+        return cards.filter { card in
+            guard let key = card.dedupeKey else { return true }
+            return !superseded.contains(key)
+        }
+    }
+
+    /// Rule 6: one card per id, and one per `dedupeKey`: the card of the
+    /// section with the best `dedupeRank` stays (Needs attention beats
+    /// Activity and New reviews), then the higher priority, then the newer.
+    static func deduplicated(_ cards: [TodayCard]) -> [TodayCard] {
+        var bestByKey: [String: TodayCard] = [:]
+        for card in cards {
+            let key = card.dedupeKey.map { "key:\($0)" } ?? "id:\(card.id)"
+            guard let current = bestByKey[key] else {
+                bestByKey[key] = card
+                continue
+            }
+            if isPreferred(card, over: current) { bestByKey[key] = card }
+        }
+        // A card id seen twice under different keys: keep the first kept.
+        var seenIds = Set<String>()
+        return sorted(Array(bestByKey.values)).filter { seenIds.insert($0.id).inserted }
+    }
+
+    private static func isPreferred(_ card: TodayCard, over other: TodayCard) -> Bool {
+        if card.section.dedupeRank != other.section.dedupeRank { return card.section.dedupeRank < other.section.dedupeRank }
+        if card.priority != other.priority { return card.priority > other.priority }
+        if card.date != other.date { return card.date > other.date }
+        return card.id < other.id
+    }
+
+    /// Rule 7: after the last opening and never opened. Before the first
+    /// opening nothing is "new" (a first visit would otherwise mark it all).
+    static func isNew(_ card: TodayCard, readState: TodayReadState) -> Bool {
+        guard card.section.marksNew, let lastOpenedAt = readState.lastOpenedAt else { return false }
+        return card.date > lastOpenedAt && !readState.hasSeen(card.id)
+    }
+
+    /// Rule 10: offline, the age of the stored data.
+    static func freshness(isOffline: Bool, lastUpdatedAt: Date?, now: Date) -> TodayFreshness? {
+        guard isOffline, let lastUpdatedAt else { return nil }
+        return .updated(minutesAgo: max(0, Int(now.timeIntervalSince(lastUpdatedAt) / 60)))
+    }
+}

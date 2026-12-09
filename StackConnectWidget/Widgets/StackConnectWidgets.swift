@@ -134,5 +134,6 @@ struct StackConnectWidgetBundle: WidgetBundle {
         FirebaseRealtimeWidget()
         FirebaseActiveUsersWidget()
         FirebaseStabilityWidget()
+        ProjectHomeScreenWidget()
     }
 }

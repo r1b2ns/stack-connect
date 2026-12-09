@@ -27,6 +27,11 @@ struct StackListRow: View {
     /// A secondary line under the title (e.g. Add Account's "How It Works"
     /// entry). `nil` keeps the single-line row.
     var subtitle: String? = nil
+    /// A short trailing value before the badge and chevron, in secondary
+    /// text ("6 open", the action of a picker row). `nil`: none.
+    var value: String? = nil
+    /// Opens a page outside the app: `↗` instead of the chevron.
+    var opensExternally = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -50,6 +55,13 @@ struct StackListRow: View {
 
             Spacer()
 
+            if let value {
+                Text(value)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
             if case .exclamation = badge {
                 Image(systemName: "exclamationmark.circle.fill")
                     .foregroundStyle(.orange)
@@ -57,9 +69,10 @@ struct StackListRow: View {
             }
 
             if isEnabled {
-                Image(systemName: "chevron.right")
+                Image(systemName: opensExternally ? "arrow.up.right.square" : "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(opensExternally)
             }
         }
     }

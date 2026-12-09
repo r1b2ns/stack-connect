@@ -28,6 +28,18 @@ enum AnalyticsParameterKey {
     static let failedCount = "failed_count"
     static let enabled = "enabled"
     static let kind = "kind"
+    /// The segment picked on a screen with tabs (the pull request detail's
+    /// `overview` / `conversation`).
+    static let tab = "tab"
+    /// Pull request reviews: a changed file was marked viewed (`true`) or
+    /// not (`false`).
+    static let viewed = "viewed"
+    /// Pull request reviews: the review's verdict (`comment`, `approve`,
+    /// `request_changes`).
+    static let verdict = "verdict"
+    /// Pull request reviews: the merge method (`merge`, `squash`, `rebase`,
+    /// `rebase_merge`, `fast_forward`).
+    static let method = "method"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     static let hasAccountHolder = "has_account_holder"
@@ -42,7 +54,9 @@ enum AnalyticsParameterKey {
     static let errorCategory = "error_category"
     /// How an error was shown: `AnalyticsErrorPresentation` raw value.
     static let presentation = "presentation"
-    /// What started a sync: `SyncTrigger` raw value.
+    /// What started a sync: `SyncTrigger` raw value. Also on `purchase_tip`
+    /// `success`: `background` when the tip completed outside the purchase
+    /// flow (Ask to Buy approval, interrupted purchase finished later).
     static let trigger = "trigger"
     /// How long work took, bucketed: `AnalyticsDurationBucket` raw value.
     static let durationBucket = "duration_bucket"
@@ -106,6 +120,12 @@ enum AnalyticsParameterKey {
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
+    /// The Today section of a card (`TodaySection.analyticsValue`).
+    static let section = "section"
+    /// The account type behind a Today card (`ProviderType` raw value).
+    static let provider = "provider"
+    /// A delivery's state (`DeliveryState.analyticsValue`).
+    static let state = "state"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.

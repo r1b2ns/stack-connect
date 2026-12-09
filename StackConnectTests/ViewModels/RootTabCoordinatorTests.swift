@@ -50,7 +50,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testTabsHaveTitlesAndSymbols() {
-        XCTAssertEqual(RootTab.allCases, [.accounts, .authenticator, .settings])
+        XCTAssertEqual(RootTab.allCases, [.accounts, .projects, .authenticator, .settings])
         XCTAssertEqual(RootTab.authenticator.systemImage, "lock.shield")
         XCTAssertEqual(RootTab.settings.systemImage, "gearshape")
         for tab in RootTab.allCases {
@@ -271,6 +271,15 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true)), [.accounts, .authenticator, .settings])
     }
 
+    func testProjectsComesRightAfterAppsBeforeTheAuthenticatorWhenBothFlagsAreOn() {
+        XCTAssertEqual(
+            RootTab.available(featureFlags: Self.flags(authenticator: true, projects: true)),
+            [.accounts, .projects, .authenticator, .settings]
+        )
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true, projects: true))
+        XCTAssertEqual(sut.tabs, [.accounts, .projects, .authenticator, .settings])
+    }
+
     func testHiddenAuthenticatorTabCannotBeSelected() {
         let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: false))
 
@@ -291,11 +300,52 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootTab.authenticator.analyticsDestination, .authenticator)
     }
 
-    private static func flags(authenticator: Bool) -> FeatureFlags {
+    // MARK: - Projects (flag)
+
+    func testProjectsTabOnlyWithItsFlagBetweenAppsAndSettings() {
+        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: false)), [.accounts, .settings])
+        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: true)), [.accounts, .projects, .settings])
+                XCTAssertEqual(RootTab.projects.systemImage, "square.grid.2x2")
+        XCTAssertEqual(RootTab.projects.analyticsDestination, .projects)
+    }
+
+    func testProjectsFlagIsRemoteAndOffByDefault() {
+        XCTAssertFalse(FeatureFlag.projects.defaultValue)
+        XCTAssertEqual(FeatureFlag.projects.rawValue, "featureFlag.projects")
+        XCTAssertEqual(FeatureFlag.projects.remoteConfigKey, "projects_enabled")
+
+        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        XCTAssertFalse(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues()).isEnabled(.projects))
+        XCTAssertTrue(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["projects_enabled": true])).isEnabled(.projects))
+    }
+
+    func testHiddenProjectsTabCannotBeSelected() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(projects: false))
+
+        sut.select(.projects)
+
+        XCTAssertEqual(sut.selection, .accounts)
+    }
+
+    func testProjectsTabKeepsItsOwnStack() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(projects: true))
+
+        sut.select(.projects)
+        sut.projectsCoordinator.navigateToProjects(.project(id: UUID()))
+
+        XCTAssertEqual(sut.selection, .projects)
+        XCTAssertEqual(sut.projectsCoordinator.path.count, 1)
+        XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
+    }
+
+    private static func flags(authenticator: Bool = false, projects: Bool = false) -> FeatureFlags {
         let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.removePersistentDomain(forName: suite)
         defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
+        defaults.set(projects, forKey: FeatureFlag.projects.rawValue)
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 }

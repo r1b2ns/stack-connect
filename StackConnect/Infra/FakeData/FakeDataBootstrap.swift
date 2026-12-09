@@ -17,9 +17,11 @@ import SwiftData
 /// | App Store Connect / Google Play | Rust core | `FakeCoreProviderFactory` |
 /// | Firebase REST APIs | URLSession + OAuth | `FakeFirebaseServer` |
 /// | App Store rating summary | iTunes Lookup | `FakeRatingSummaryFetcher` |
+/// | GitHub / GitLab / Azure DevOps | REST APIs | `FakeCodeHostProviderFactory` (`FakeCodeHostCatalog`) |
 /// | Widget icon cache | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | WidgetKit snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | Firebase Analytics widgets snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
+/// | Project widget snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | `URLSession.shared` | network | `FakeNetworkURLProtocol` (fake images, everything else refused) |
 enum FakeDataBootstrap {
 
@@ -38,17 +40,38 @@ enum FakeDataBootstrap {
         // argument): this mode is used to capture App Store screenshots. The
         // flag is deliberately NOT turned on through `sessionDefaults`.
         let includesGooglePlay = FeatureFlags.shared.isEnabled(.googlePlayAccounts)
+        // One Northwind account per code host whose flag is ON.
+        let codeHosts = Set(CodeHostKind.allCases.filter { FeatureFlags.shared.canAddAccounts(of: $0.providerType) })
         if !mode.startsEmpty {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
-                                            appleIdSession: mode.seedsAppleIdSession)
+                                            appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
+        }
+        if mode.seedsDemoProject, !mode.startsEmpty, FeatureFlags.shared.isEnabled(.projects) {
+            // `-StackFakeDataProject YES`: a project with a known id (UI tests
+            // open it through its deep link).
+            try FakeDataSeeder.seedDemoProject(container: container, clock: clock)
+        }
+        // Today's white label deliveries need its Azure DevOps repository.
+        let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
+        if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {
+            // Today's TestFlight, downloads and Remote Config caches, fresh.
+            // And the code host accounts' runs, pull requests and tags.
+            try FakeDataSeeder.seedTodayCaches(container: container, clock: clock, codeHosts: codeHosts)
+            // And the deliveries (push → CI → store).
+            try FakeDataSeeder.seedDeliveries(container: container, clock: clock, includesWhiteLabel: includesWhiteLabel,
+                                              includesGooglePlay: includesGooglePlay)
+            // And the attention signals' project (crash spike ↔ review,
+            // current release across stores).
+            try FakeDataSeeder.seedTodaySignals(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
+                                                includesAzureDevOps: codeHosts.contains(.azureDevOps))
         }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
         }
 
         let keys = FakeKeyStorable()
-        FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession)
+        FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
         KeychainStorable.shared = keys
         // Authenticator codes: in memory, seeded each launch (`-StackFakeDataEmpty YES`: none).
         AuthenticatorStore.shared = InMemoryAuthenticatorStore(
@@ -66,11 +89,14 @@ enum FakeDataBootstrap {
             playDevelopers.forEach { $0.state.write { $0.releaseSummariesQuotaExceeded = true } }
         }
         BackendEnvironment.coreProviders = FakeCoreProviderFactory(
-            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(clock: clock)),
+            appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(
+                clock: clock, includesWhiteLabel: includesWhiteLabel, includesTodaySignals: FeatureFlags.shared.isEnabled(.today)
+            )),
             googlePlay: FakeGooglePlayBackend(clock: clock, developers: playDevelopers)
         )
         BackendEnvironment.firebaseProviders = FakeFirebaseProviderFactory(server: FakeFirebaseServer(clock: clock))
         BackendEnvironment.ratingSummaryFetcher = FakeRatingSummaryFetcher()
+        BackendEnvironment.codeHostProviders = FakeCodeHostProviderFactory(clock: clock)
 
         // Release writes run against the in-memory Play backend (plan R6).
         FeatureFlags.sessionDefaults[.googlePlayReleaseWrites] = true
@@ -82,10 +108,12 @@ enum FakeDataBootstrap {
             WidgetIconCache.directoryOverride = nil
             WidgetDashboardSnapshotStore.directoryOverride = nil
             FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = nil
+            ProjectWidgetSnapshotStore.directoryOverride = nil
         } else {
             WidgetIconCache.directoryOverride = directory.appendingPathComponent("WidgetIcons", isDirectory: true)
             WidgetDashboardSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
             FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
+            ProjectWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
         }
         if !mode.startsEmpty {
             seedFirebaseWidgetProjects()
@@ -103,13 +131,13 @@ enum FakeDataBootstrap {
         guard preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil else { return }
         let trailhead = firebaseWidgetTarget(FakeFirebaseCatalog.trailhead)
         let mosaic = firebaseWidgetTarget(FakeFirebaseCatalog.mosaic)
-        let widgets = HomeWidgetKind.allCases.map { kind -> HomeWidgetConfiguration in
+        let widgets = HomeWidgetKind.allCases.filter { !$0.isProjectOnly }.map { kind -> HomeWidgetConfiguration in
             switch kind {
             case .firebaseRealtime, .firebaseActiveUsers:
                 return HomeWidgetConfiguration(kind: kind, firebaseProject: trailhead)
             case .firebaseStability:
                 return HomeWidgetConfiguration(kind: kind, firebaseProject: mosaic)
-            case .inReview, .awaitingRelease, .recentReviews:
+            default:
                 return HomeWidgetConfiguration(kind: kind)
             }
         }

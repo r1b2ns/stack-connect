@@ -243,7 +243,7 @@ struct TeamMemberDetailView: View {
         switch member.origin.provider {
         case .apple: return .userDetail(user: UserModel(store: member), account: account)
         case .googlePlay: return .googlePlayUserDetail(user: GooglePlayUserModel(store: member), account: account)
-        case .firebase: return nil
+        case .firebase, .github, .gitlab, .azureDevOps: return nil
         }
     }
 }

@@ -149,6 +149,13 @@ final class HomeViewModelWidgetTests: XCTestCase {
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }
-        XCTAssertEqual(Set(sut.availableWidgetKinds()), Set(HomeWidgetKind.allCases))
+        XCTAssertEqual(Set(sut.availableWidgetKinds()), Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly }))
+        XCTAssertFalse(sut.availableWidgetKinds().contains(.currentRelease), "Project-only kinds stay off the global Home")
+    }
+
+    func testAddWidgetIgnoresProjectOnlyKinds() {
+        let before = sut.uiState.widgets.count
+        sut.addWidget(.projectApps)
+        XCTAssertEqual(sut.uiState.widgets.count, before)
     }
 }

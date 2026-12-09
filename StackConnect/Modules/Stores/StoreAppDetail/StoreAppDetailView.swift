@@ -193,8 +193,8 @@ struct StoreAppDetailView<ViewModel: StoreAppDetailViewModelProtocol>: View {
                 StackTrackedButton(viewModel.uiState.isArchived ? .unarchive : .archive, on: .storeAppDetail) {
                     Task { await viewModel.toggleArchive() }
                 } label: {
-                    Label(viewModel.uiState.isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
-                          systemImage: viewModel.uiState.isArchived ? "tray.and.arrow.up" : "archivebox")
+                    Label(StackHideAction.title(isHidden: viewModel.uiState.isArchived),
+                          systemImage: StackHideAction.systemImage(isHidden: viewModel.uiState.isArchived))
                 }
             } label: {
                 Image(systemName: viewModel.uiState.isFavorite ? "star.fill" : "ellipsis.circle")

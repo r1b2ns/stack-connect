@@ -22,4 +22,18 @@ public enum SharedFeatureFlags {
     public static func setGooglePlayAccountsEnabled(_ enabled: Bool, defaults: UserDefaults? = appGroupDefaults) {
         defaults?.set(enabled, forKey: googlePlayAccountsKey)
     }
+
+    /// Whether the project home-screen widget is offered: the app's
+    /// `FeatureFlag.projects` resolved at launch.
+    public static let projectsKey = "sharedFeatureFlag.projects"
+
+    /// Whether the widget gallery offers the project widget. `false` until
+    /// the app wrote a value.
+    public static func isProjectsEnabled(defaults: UserDefaults? = appGroupDefaults) -> Bool {
+        defaults?.bool(forKey: projectsKey) ?? false
+    }
+
+    public static func setProjectsEnabled(_ enabled: Bool, defaults: UserDefaults? = appGroupDefaults) {
+        defaults?.set(enabled, forKey: projectsKey)
+    }
 }

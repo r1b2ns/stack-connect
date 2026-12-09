@@ -25,6 +25,8 @@ struct RootAccountContentView: View {
                 StoresScreens.buildAppList(account: account, showsUsersTab: false)
             case .firebase:
                 GrowthScreens.buildProjectList(account: account)
+            case .github, .gitlab, .azureDevOps:
+                CodeRepositoryListViewFactory.build(account: account)
             }
         case .users:
             UserAccessViewFactory.build(account: account)

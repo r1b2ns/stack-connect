@@ -254,10 +254,10 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
             Spacer()
 
             if viewModel.uiState.isArchived(app) {
-                Image(systemName: "archivebox")
+                Image(systemName: StackHideAction.hiddenSystemImage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel(String(localized: "Archived"))
+                    .accessibilityLabel(StackHideAction.hiddenTitle)
             }
 
             if ProcessInfo.processInfo.isiOSAppOnMac {
@@ -310,18 +310,18 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
         .accessibilityLabel(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
     }
 
-    /// Mac: one-click archive in the row (the iPhone swipe action).
+    /// Mac: one-click hide / show in the row (the iPhone swipe action).
     private func buildInlineArchiveButton(_ app: StoreApp) -> some View {
         let isArchived = viewModel.uiState.isArchived(app)
         return StackTrackedButton(isArchived ? .unarchive : .archive, on: .storeAppList) {
             Task { await viewModel.toggleArchive(app) }
         } label: {
-            Image(systemName: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+            Image(systemName: StackHideAction.systemImage(isHidden: isArchived))
                 .foregroundStyle(.gray)
         }
         .buttonStyle(.borderless)
-        .help(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
-        .accessibilityLabel(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
+        .help(StackHideAction.title(isHidden: isArchived))
+        .accessibilityLabel(StackHideAction.title(isHidden: isArchived))
     }
 
     // MARK: - Actions
@@ -342,8 +342,8 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
         return StackTrackedButton(isArchived ? .unarchive : .archive, on: .storeAppList) {
             Task { await viewModel.toggleArchive(app) }
         } label: {
-            Label(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
-                  systemImage: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+            Label(StackHideAction.title(isHidden: isArchived),
+                  systemImage: StackHideAction.systemImage(isHidden: isArchived))
         }
         .tint(.gray)
     }
@@ -363,12 +363,12 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
                 .accessibilityLabel(String(localized: "Add App"))
             }
             Spacer()
-            // Always there, like the per-store lists: the archived apps
-            // screen (unarchive), which reads the same legacy flags.
+            // Always there, like the per-store lists: the hidden apps
+            // screen (show), which reads the same legacy flags.
             StackTrackedButton(.archivedApps, on: .storeAppList) {
                 homeCoordinator.navigateToArchivedApps(account: viewModel.uiState.account)
             } label: {
-                Label(String(localized: "Archived"), systemImage: "archivebox")
+                Label(StackHideAction.hiddenAppsTitle, systemImage: StackHideAction.hiddenSystemImage)
             }
         }
     }

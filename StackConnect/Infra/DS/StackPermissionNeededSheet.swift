@@ -1,0 +1,72 @@
+import SwiftUI
+
+/// A sheet saying an action needs a permission the account lacks, with the
+/// permission's name highlighted, a primary button that fixes it and a
+/// secondary one that closes. Size it with `.presentationDetents` where it's
+/// presented.
+struct StackPermissionNeededSheet: View {
+
+    let systemImage: String
+    let tint: Color
+    let title: String
+    let message: String
+    /// The permission's own name (as the service writes it), highlighted.
+    let permission: String?
+    let primaryTitle: String
+    let secondaryTitle: String
+    let primaryButton: AnalyticsButton
+    let secondaryButton: AnalyticsButton
+    let screen: AnalyticsScreen
+    let onPrimary: () -> Void
+    let onSecondary: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                StackIconTile(systemName: systemImage, color: tint, size: 52, font: .title2)
+                    .accessibilityHidden(true)
+                    .padding(.top, 28)
+                Text(title)
+                    .font(.title3.bold())
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let permission {
+                    Text(verbatim: permission)
+                        .font(.subheadline.weight(.semibold).monospaced())
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(tint.opacity(0.12), in: Capsule())
+                        .foregroundStyle(tint)
+                        .accessibilityIdentifier("permissionNeeded.permission")
+                }
+                VStack(spacing: 8) {
+                    StackTrackedButton(primaryButton, on: screen, action: onPrimary) {
+                        Text(primaryTitle)
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("permissionNeeded.primary")
+                    StackTrackedButton(secondaryButton, on: screen, action: onSecondary) {
+                        Text(secondaryTitle)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderless)
+                    .controlSize(.large)
+                    .accessibilityIdentifier("permissionNeeded.secondary")
+                }
+                .padding(.top, 8)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .trackScreen(screen)
+    }
+}

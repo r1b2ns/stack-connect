@@ -148,7 +148,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.visibleApps.isEmpty {
             // No apps, or every app archived (still reachable from the
-            // empty state's "Archived Apps").
+            // empty state's "Hidden Apps").
             buildEmptyState()
                 .stackAccountStatusInset(viewModel.uiState.accountStatus, action: reconnectAction)
         } else if viewModel.uiState.filteredApps.isEmpty {
@@ -173,7 +173,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
         }
     }
 
-    /// No add button: this list doesn't add apps. "Archived Apps" stays so
+    /// No add button: this list doesn't add apps. "Hidden Apps" stays so
     /// archived apps are reachable.
     private func buildEmptyState() -> some View {
         ContentUnavailableView {
@@ -185,7 +185,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
         }
     }
 
-    /// "Archived Apps" in the empty state: with every app archived it is
+    /// "Hidden Apps" in the empty state: with every app hidden it is
     /// the only way to reach them.
     private func buildArchivedAppsButton() -> some View {
         StackArchivedAppsButton(screen: .googlePlayAppList) {
@@ -252,7 +252,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             Button {
                 Task { await viewModel.toggleArchive(app: app) }
             } label: {
-                Label(String(localized: "Archive"), systemImage: "archivebox.fill")
+                Label(StackHideAction.hideTitle, systemImage: StackHideAction.hideSystemImage)
             }
             .tint(.gray)
 
@@ -314,17 +314,17 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
         }
     }
 
-    /// Mac: one-click archive in the row (the iPhone swipe action).
+    /// Mac: one-click hide in the row (the iPhone swipe action).
     private func buildInlineArchiveButton(_ app: GooglePlayAppItem) -> some View {
         Button {
             Task { await viewModel.toggleArchive(app: app) }
         } label: {
-            Image(systemName: "archivebox.fill")
+            Image(systemName: StackHideAction.hideSystemImage)
                 .foregroundStyle(.gray)
         }
         .buttonStyle(.borderless)
-        .help(String(localized: "Archive"))
-        .accessibilityLabel(String(localized: "Archive"))
+        .help(StackHideAction.hideTitle)
+        .accessibilityLabel(StackHideAction.hideTitle)
     }
 
     /// Star toggle, like the App Store list's.
@@ -381,7 +381,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
         Button {
             Task { await viewModel.toggleArchive(app: app) }
         } label: {
-            Label(String(localized: "Archive"), systemImage: "archivebox.fill")
+            Label(StackHideAction.hideTitle, systemImage: StackHideAction.hideSystemImage)
         }
         if app.isManuallyAdded && viewModel.uiState.canDeleteApps {
             Button(role: .destructive) {

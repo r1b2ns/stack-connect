@@ -8,6 +8,7 @@ import StackProtocols
 protocol AccountWizardViewModelProtocol: ObservableObject {
     associatedtype Connection: AddAccountViewModelProtocol
     associatedtype AppleSignIn: AppleIdSignInViewModelProtocol
+    associatedtype CodeHost: CodeHostConnectionViewModelProtocol
 
     var uiState: AccountWizardUiState { get set }
     /// The key file / Google sign-in engine of the chosen store (API key,
@@ -16,6 +17,9 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// The email and password sign-in (App Store Connect), once on its
     /// Credentials step.
     var appleSignIn: AppleSignIn? { get }
+    /// The personal access token engine (GitHub, GitLab, Azure DevOps), once
+    /// on its Credentials step.
+    var codeHost: CodeHost? { get }
 
     /// The bottom button of the current step, `nil` when the step has none
     /// (Type: a row tap goes on).
@@ -233,6 +237,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     typealias ConnectionFactory = @MainActor (ProviderType, AddAccountCredentialMode) -> AddAccountViewModel
     typealias AppleSignInFactory = @MainActor (AppleIdSignInMode) -> AppleIdSignInViewModel
+    /// The code host engine of a host; the account when reconnecting.
+    typealias CodeHostFactory = @MainActor (CodeHostKind, AccountModel?) -> CodeHostConnectionViewModel
     /// Decrypts a `.scexport` file. - Returns: the account name it holds.
     typealias ImportPreviewer = (URL, String) throws -> String
 
@@ -241,6 +247,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     }
     @Published private(set) var connection: AddAccountViewModel?
     @Published private(set) var appleSignIn: AppleIdSignInViewModel?
+    @Published private(set) var codeHost: CodeHostConnectionViewModel?
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
@@ -249,6 +256,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private let connectionGuide: any ConnectionGuideStoring
     private let makeConnection: ConnectionFactory
     private let makeAppleSignIn: AppleSignInFactory
+    private let makeCodeHost: CodeHostFactory
     private let previewImport: ImportPreviewer
     private let importer: AccountImporter
     private let requestSync: () -> Void
@@ -257,6 +265,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private var connections: [AccountWizardMethod: AddAccountViewModel] = [:]
     private var connectionCancellables = Set<AnyCancellable>()
     private var appleCancellables = Set<AnyCancellable>()
+    private var codeHostCancellables = Set<AnyCancellable>()
     /// What `account_wizard_finished` reports when the wizard closes.
     private var session = AccountWizardSession()
     /// The entry the wizard opened with ("Add Another Account" resets it).
@@ -274,6 +283,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         connectionGuide: any ConnectionGuideStoring = ConnectionGuideStore(),
         makeConnection: ConnectionFactory? = nil,
         makeAppleSignIn: AppleSignInFactory? = nil,
+        makeCodeHost: CodeHostFactory? = nil,
         previewImport: ImportPreviewer? = nil,
         requestSync: (() -> Void)? = nil
     ) {
@@ -317,6 +327,15 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 featureFlags: featureFlags
             )
         }
+        self.makeCodeHost = makeCodeHost ?? { host, account in
+            CodeHostConnectionViewModel(
+                host: host,
+                reconnectAccount: account,
+                storage: storage,
+                keychain: keychain,
+                analytics: analytics
+            )
+        }
         self.previewImport = previewImport ?? Self.previewImportFile
         self.requestSync = requestSync ?? { _ = SyncService.shared.syncAll(trigger: .foreground, screen: nil) }
 
@@ -358,6 +377,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             return isReconnect
                 ? String(localized: "Import Again", comment: "Account wizard: re-imports the file of an expired shared account.")
                 : String(localized: "Continue")
+        case .accessToken?:
+            return isReconnect ? AccountWizardMethod.accessToken.reconnectTitle : String(localized: "Continue")
         default:
             return String(localized: "Continue")
         }
@@ -394,6 +415,9 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             return appleSignIn?.uiState.canSignIn ?? false
         case .scexportFile?:
             return uiState.importFile.canDecrypt
+        case .accessToken?:
+            guard let codeHost else { return false }
+            return codeHost.uiState.canValidate && !codeHost.uiState.isBusy
         case nil:
             return false
         }
@@ -406,6 +430,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         case .googleSignIn?:
             guard let google = connection?.uiState.google else { return false }
             return google.step == .picking && !google.selectedIds.isEmpty
+        case .accessToken?:
+            return codeHost?.uiState.hasSelection ?? false
         default:
             return false
         }
@@ -422,6 +448,9 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         case .scexportFile?:
             return uiState.importFile.isDecrypted
                 && !uiState.importFile.accountName.trimmingCharacters(in: .whitespaces).isEmpty
+        case .accessToken?:
+            guard let codeHost else { return false }
+            return codeHost.uiState.canSave && !codeHost.uiState.isBusy
         case nil:
             return false
         }
@@ -549,6 +578,15 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             observe(connection)
         case .appleIdSignIn:
             if appleSignIn == nil { replaceAppleSignIn() }
+        case .accessToken:
+            guard codeHost == nil, let host = (uiState.reconnectAccount?.providerType ?? uiState.kind?.kind.provider)?.codeHost else { return }
+            let engine = makeCodeHost(host, uiState.reconnectAccount)
+            engine.onAttempt = { [weak self] failure in self?.session.record(failure) }
+            codeHost = engine
+            codeHostCancellables.removeAll()
+            engine.objectWillChange
+                .sink { [weak self] in self?.objectWillChange.send() }
+                .store(in: &codeHostCancellables)
         case .scexportFile:
             break
         }
@@ -621,14 +659,15 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     func credentialsStepDidAppear() {
         guard uiState.step == .credentials, uiState.isConnectionGuideEnabled, !uiState.entry.isReconnect,
-              uiState.provider != nil, uiState.kind?.kind != .importFile,
+              let provider = uiState.provider, provider.category != .code, uiState.kind?.kind != .importFile,
               !connectionGuide.hasShownGuide else { return }
         connectionGuide.markGuideShown()
         uiState.guide = .firstConnection
     }
 
     func showConnectionGuide() {
-        guard uiState.isConnectionGuideEnabled, uiState.guide == nil, uiState.provider != nil else { return }
+        guard uiState.isConnectionGuideEnabled, uiState.guide == nil,
+              let provider = uiState.provider, provider.category != .code else { return }
         analytics.track(.buttonTap(.howItWorks, on: uiState.step.analyticsScreen))
         uiState.guide = .reopened
     }
@@ -661,6 +700,13 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             await appleSignIn?.signIn()
         case .scexportFile?:
             await decryptImportFile()
+        case .accessToken?:
+            guard let codeHost else { return }
+            if uiState.reconnectAccount != nil {
+                if await codeHost.reconnect() { finish() }
+            } else if await codeHost.validate() {
+                advance()
+            }
         case nil:
             return
         }
@@ -825,6 +871,13 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
             await appleSignIn?.save()
         case .scexportFile?:
             await performImport(customName: uiState.importFile.accountName, replacing: nil)
+        case .accessToken?:
+            guard let codeHost else { return }
+            let name = codeHost.uiState.accountName.trimmingCharacters(in: .whitespaces)
+            await codeHost.save()
+            if codeHost.uiState.isSaved {
+                uiState.result = AccountWizardResult(provider: codeHost.uiState.host.providerType, names: [name], isReconnect: false)
+            }
         case nil:
             return
         }
@@ -943,6 +996,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     var hasInput: Bool {
         connections.values.contains { $0.uiState.hasCredentialInput }
             || appleSignIn?.uiState.hasCredentialInput == true
+            || codeHost?.uiState.hasCredentialInput == true
             || uiState.importFile.hasInput
     }
 
@@ -960,6 +1014,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private func resetEngines() {
         connectionCancellables.removeAll()
         appleCancellables.removeAll()
+        codeHostCancellables.removeAll()
+        codeHost = nil
         let engines = Array(connections.values)
         connections = [:]
         connection = nil

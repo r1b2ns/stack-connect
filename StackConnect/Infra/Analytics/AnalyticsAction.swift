@@ -38,6 +38,20 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addWidget = "add_widget"
     case removeWidget = "remove_widget"
     case reorderWidgets = "reorder_widgets"
+    /// A project dashboard widget switched between compact and expanded.
+    case resizeWidget = "resize_widget"
+
+    // MARK: Today (flag `today`)
+    /// A Today card was opened, with `kind` (the card kind, a fixed value),
+    /// `section` and `provider` (the account type). Never names or ids.
+    case todayCardOpened = "today_card_opened"
+    /// "See all" of a Today section, with `section`.
+    case todaySectionSeeAll = "today_section_see_all"
+    /// The delivery tracker was opened, with `kind` (the store of its builds,
+    /// or of its apps before a build matched: `testflight`, `google_play`,
+    /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,
+    /// `failed`).
+    case deliveryOpened = "delivery_opened"
 
     // MARK: Split view (iPad / Mac)
     /// A split view sidebar destination was opened, with `destination`
@@ -61,6 +75,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
 
     // MARK: Accounts
     case createAccount = "create_account"
+    /// A code host token replaced in place (reconnect).
+    case updateToken = "update_token"
     case saveAccount = "save_account"
     case deleteAccount = "delete_account"
     case exportAccount = "export_account"
@@ -281,6 +297,48 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `kind` (`AuthenticatorImportSource` raw value), or `failure` with
     /// `error_category` `storage`. Never an issuer, account or secret.
     case importAuthenticatorCodes = "import_authenticator_codes"
+
+    // MARK: Code host CI writes (flag `codeHostCIWrites`)
+    /// Restart the failed jobs (GitHub, GitLab) or failed stages (Azure
+    /// DevOps) of a CI run, after its confirmation. `success`, or `failure`
+    /// with `error_category` (`forbidden` when the token only reads, with
+    /// `error_code` `read_only` when that was known before the call). Always
+    /// with `kind` (the host). Never a repository, run or branch name.
+    case restartFailedJobs = "restart_failed_jobs"
+    /// Restart every job of a CI run (same parameters).
+    case restartAllJobs = "restart_all_jobs"
+    /// Cancel a live CI run (same parameters).
+    case cancelRun = "cancel_run"
+    /// Run a workflow / pipeline by hand from the Runs sheet (same
+    /// parameters, plus `count`: the inputs and variables sent). Never an
+    /// input name or value.
+    case runWorkflow = "run_workflow"
+
+    // MARK: Pull request reviews (on with `codeBrowsing`)
+    /// A single line comment sent at once ("Send Now, Without a Review").
+    /// `success`, or `failure` with `error_category` (`forbidden` when the
+    /// token only reads, `error_code` `read_only` when known before the
+    /// call; `validation` with `error_code` `action_rejected` /
+    /// `head_changed` when the host refused). Always with `kind` (the host).
+    /// Never a repository, path or comment text.
+    case sendReviewComment = "send_review_comment"
+    /// A reply to a conversation thread (same parameters).
+    case replyReviewThread = "reply_review_thread"
+    /// A review sent from the review sheet (same parameters, plus `verdict`
+    /// (`comment`, `approve`, `request_changes`) and `count`: the pending
+    /// comments sent with it). `validation` with `error_code`
+    /// `own_pull_request` when Approve / Request changes hit your own pull
+    /// request. Never the summary or a comment.
+    case submitReview = "submit_review"
+    /// A comment on the pull request itself, from the conversation's
+    /// composer (same parameters as `send_review_comment`).
+    case postGeneralComment = "post_general_comment"
+    /// A pull request merged from the merge sheet (same parameters as
+    /// `send_review_comment`, plus `method`: the merge method). `validation`
+    /// with `error_code` `action_rejected` / `head_changed` when the host
+    /// refused (blocked, a method not allowed, new commits). Never a branch
+    /// name or the commit message.
+    case mergePullRequest = "merge_pull_request"
 
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),

@@ -58,6 +58,10 @@ public struct FirebaseAnalyticsWidgetProject: Codable, Hashable, Sendable, Ident
     /// The account's Google sign-in hasn't granted Analytics, or expired: the
     /// app couldn't refresh the numbers in the background. `nil` = no.
     public var needsAccess: Bool?
+    /// Crash-free users per version (Today's crash spike card); `nil` until
+    /// fetched once, and in files written before it existed. Only the app
+    /// reads it.
+    public var versionStability: FirebaseVersionStability?
 
     /// Stable across launches: the widget configuration stores it.
     public var id: String { Self.id(accountId: accountId, projectId: projectId) }
@@ -73,7 +77,8 @@ public struct FirebaseAnalyticsWidgetProject: Codable, Hashable, Sendable, Ident
         accountName: String? = nil,
         deepLink: String? = nil,
         metrics: FirebaseAnalyticsWidgetMetrics? = nil,
-        needsAccess: Bool? = nil
+        needsAccess: Bool? = nil,
+        versionStability: FirebaseVersionStability? = nil
     ) {
         self.accountId = accountId
         self.projectId = projectId
@@ -82,6 +87,7 @@ public struct FirebaseAnalyticsWidgetProject: Codable, Hashable, Sendable, Ident
         self.deepLink = deepLink
         self.metrics = metrics
         self.needsAccess = needsAccess
+        self.versionStability = versionStability
     }
 }
 

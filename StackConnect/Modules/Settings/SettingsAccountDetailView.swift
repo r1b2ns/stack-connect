@@ -136,6 +136,16 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                     Label(method.reconnectTitle, systemImage: method.reconnectSystemImage)
                 }
             }
+
+            if viewModel.uiState.canUpdateToken {
+                StackTrackedButton(.updateToken, on: .accountDetail) {
+                    coordinator.presentReconnect(account)
+                } label: {
+                    Label(AccountWizardMethod.accessToken.reconnectTitle,
+                          systemImage: AccountWizardMethod.accessToken.reconnectSystemImage)
+                }
+                .accessibilityIdentifier("accountDetail.updateToken")
+            }
         }
     }
 
@@ -208,7 +218,7 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
             account: account,
             loadApps: { await viewModel.appsForExport() },
             onExport: { name, rules, password, expirationDate, appsBundles in
-                let url = viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
+                let url = await viewModel.exportAccountWithRules(exportName: name, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
                 coordinator.dismissExport()
                 if let url {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {

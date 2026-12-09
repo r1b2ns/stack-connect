@@ -37,6 +37,8 @@ enum StoresScreens {
             GrowthScreens.buildProjectList(account: account, featureFlags: featureFlags)
         case (.perStore, .apple):
             AppListViewFactory.build(account: account, showsUsersTab: showsUsersTab)
+        case (_, .github), (_, .gitlab), (_, .azureDevOps):
+            CodeRepositoryListViewFactory.build(account: account)
         }
     }
 }
@@ -174,7 +176,7 @@ enum StoreLink: String, CaseIterable, Identifiable, Hashable {
             if account.canView(.version) { links.append(.tracks) }
             links.append(.appDetails)
             return links
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return []
         }
     }

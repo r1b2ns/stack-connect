@@ -106,14 +106,19 @@ enum WidgetDashboardSnapshotWriter {
     /// failure keeps the previous snapshot (logged).
     /// - Parameter sharedDefaults: where the widgets' Google Play switch is
     ///   mirrored (`SharedFeatureFlags`); `nil` writes none.
+    /// - Parameter projectsURL: where the project widget's snapshot goes
+    ///   (`ProjectWidgetSnapshotWriter`, rewritten from the same lists).
     static func write(
         storage: PersistentStorable,
         to url: URL? = WidgetDashboardSnapshotStore.fileURL(),
-        sharedDefaults: UserDefaults? = SharedFeatureFlags.appGroupDefaults
+        sharedDefaults: UserDefaults? = SharedFeatureFlags.appGroupDefaults,
+        projectsURL: URL? = ProjectWidgetSnapshotStore.fileURL()
     ) async {
         do {
             let lists = try await loadLists(storage: storage)
             try WidgetDashboardSnapshotStore.save(snapshot(from: lists), to: url)
+            // The project widget's status comes from the same lists.
+            await ProjectWidgetSnapshotWriter.write(storage: storage, lists: lists, to: projectsURL, reloadsTimelines: false)
             // The extension can't read storage nor `FeatureFlags`: tell it
             // whether Google Play shows (flag ON, or a stored account).
             if let showsGooglePlay = lists.showsGooglePlay {

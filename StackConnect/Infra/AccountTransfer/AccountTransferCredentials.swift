@@ -48,7 +48,7 @@ enum AccountTransferCredentials {
             guard case .serviceAccount(let json) = credentials.source else { return nil }
             return [Key.serviceAccountJSON: json]
 
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return nil
         }
     }

@@ -19,6 +19,12 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
      "totals": [{"dimensionValues": [{"value": "RESERVED_TOTAL"}], "metricValues": [{"value": "8"}]}]}
     """#
     private static let failureJSON = #"{"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "bad"}}"#
+    private static let byVersionJSON = #"""
+    {"dimensionHeaders": [{"name": "appVersion"}, {"name": "platform"}, {"name": "dateRange"}],
+     "metricHeaders": [{"name": "activeUsers"}, {"name": "crashFreeUsersRate"}],
+     "rows": [{"dimensionValues": [{"value": "2.5.9"}, {"value": "iOS"}, {"value": "current"}],
+               "metricValues": [{"value": "400"}, {"value": "0.96"}]}]}
+    """#
 
     private static func body(_ request: URLRequest) -> String {
         request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
@@ -28,14 +34,17 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
         details: (Int, String) = (200, detailsJSON),
         core: (Int, String) = (200, coreJSON),
         crashFree: (Int, String) = (200, crashFreeJSON),
-        realtime: (Int, String) = (200, realtimeJSON)
+        realtime: (Int, String) = (200, realtimeJSON),
+        byVersion: (Int, String) = (200, byVersionJSON)
     ) -> (AnalyticsDashboardService, ScriptedFirebaseExecutor) {
         let executor = ScriptedFirebaseExecutor { request in
             let url = request.url?.absoluteString ?? ""
             if url.contains("analyticsDetails") { return details }
             if url.contains(":runRealtimeReport") { return realtime }
             if url.contains(":runReport") {
-                return Self.body(request).contains("crashFreeUsersRate") ? crashFree : core
+                let body = Self.body(request)
+                if body.contains("appVersion") { return byVersion }
+                return body.contains("crashFreeUsersRate") ? crashFree : core
             }
             return (404, "{}")
         }
@@ -53,6 +62,7 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
         XCTAssertEqual(summary.activeUsers.currentMAU, 91)
         XCTAssertEqual(summary.realtime?.totalUsers, 8)
         XCTAssertEqual(try XCTUnwrap(summary.crashFreeUsersRate), 0.9934, accuracy: 0.00001)
+        XCTAssertEqual(summary.versionStability?.current.map(\.appVersion), ["2.5.9"], "Crash-free users per version")
     }
 
     func testOnlyTheWidgetsRequestsAreSent() async throws {
@@ -61,13 +71,23 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
         _ = try await sut.fetchWidgetSummary(projectId: "demo")
 
         let urls = executor.requests.compactMap { $0.url?.absoluteString }
-        XCTAssertEqual(urls.count, 4, "lookup, core, realtime, crash-free")
+        XCTAssertEqual(urls.count, 5, "lookup, core, realtime, crash-free, crash-free by version")
         XCTAssertFalse(urls.contains { $0.contains(":batchRunReports") }, "no dashboard batch")
         XCTAssertFalse(executor.requests.contains { Self.body($0).contains("cohortSpec") }, "no retention")
         let paths = executor.requests.compactMap { $0.url?.path }
         XCTAssertEqual(paths.first, "/v1beta1/projects/demo/analyticsDetails")
-        XCTAssertEqual(paths.filter { $0 == "/v1beta/properties/123:runReport" }.count, 2, "core + crash-free")
+        XCTAssertEqual(paths.filter { $0 == "/v1beta/properties/123:runReport" }.count, 3, "core + crash-free + by version")
         XCTAssertEqual(paths.filter { $0 == "/v1beta/properties/123:runRealtimeReport" }.count, 1)
+    }
+
+    func testTheVersionReportIsLeftOutWhenNotAsked() async throws {
+        let (sut, executor) = makeSUT()
+
+        let summary = try await sut.fetchWidgetSummary(projectId: "demo", includesVersionStability: false)
+
+        XCTAssertNil(summary.versionStability)
+        XCTAssertFalse(executor.requests.contains { Self.body($0).contains("appVersion") }, "no per-version report")
+        XCTAssertEqual(executor.requests.count, 4, "lookup, core, realtime, crash-free")
     }
 
     func testFailingRealtimeAndCrashFreeLeaveThemEmpty() async throws {
@@ -77,6 +97,15 @@ final class AnalyticsWidgetSummaryServiceTests: XCTestCase {
 
         XCTAssertNil(summary.realtime)
         XCTAssertNil(summary.crashFreeUsersRate)
+        XCTAssertEqual(summary.activeUsers.currentDAU, 12)
+    }
+
+    func testAFailingVersionReportLeavesItEmpty() async throws {
+        let (sut, _) = makeSUT(byVersion: (400, Self.failureJSON))
+
+        let summary = try await sut.fetchWidgetSummary(projectId: "demo")
+
+        XCTAssertNil(summary.versionStability)
         XCTAssertEqual(summary.activeUsers.currentDAU, 12)
     }
 

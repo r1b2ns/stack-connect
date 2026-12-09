@@ -17,6 +17,18 @@ extension FeatureFlags {
     static var googlePlayOn: FeatureFlags { testing(googlePlayAccounts: true) }
     static var googlePlayOff: FeatureFlags { testing(googlePlayAccounts: false) }
 
+    /// Flags on a fresh, private suite with each flag of `values` set as
+    /// asked (the code host flags, for example) and no remote value.
+    static func testing(_ values: [FeatureFlag: Bool]) -> FeatureFlags {
+        let suite = "FeatureFlagsTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        for (flag, value) in values {
+            defaults.set(value, forKey: flag.rawValue)
+        }
+        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
+    }
+
     /// Flags on a fresh, private suite with `networkAudit` set as asked.
     static func testing(networkAudit: Bool) -> FeatureFlags {
         let suite = "FeatureFlagsTests.\(UUID().uuidString)"

@@ -706,10 +706,8 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
                     Task { await viewModel.toggleArchive() }
                 } label: {
                     Label(
-                        viewModel.uiState.app.isArchived
-                            ? String(localized: "Unarchive")
-                            : String(localized: "Archive"),
-                        systemImage: viewModel.uiState.app.isArchived ? "archivebox.fill" : "archivebox"
+                        StackHideAction.title(isHidden: viewModel.uiState.app.isArchived),
+                        systemImage: StackHideAction.systemImage(isHidden: viewModel.uiState.app.isArchived)
                     )
                 }
             } label: {

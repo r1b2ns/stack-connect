@@ -20,11 +20,18 @@ protocol TipJarServiceProtocol: Sendable {
 actor StoreKitTipJarService: TipJarServiceProtocol {
 
     private let productIDs: [String]
+    private let revenueReporter: any TipRevenueReporting
     /// Products from the last load, reused by `purchase` to avoid a round trip.
     private var productsByID: [String: Product] = [:]
 
-    init(productIDs: [String] = TipJarCatalog.productIDs) {
+    /// - Parameter revenueReporter: Logs each verified purchase's revenue to
+    ///   analytics once (shared with `TipJarTransactionObserver`).
+    init(
+        productIDs: [String] = TipJarCatalog.productIDs,
+        revenueReporter: any TipRevenueReporting = TipRevenueReporter.shared
+    ) {
         self.productIDs = productIDs
+        self.revenueReporter = revenueReporter
     }
 
     func loadProducts() async throws -> [TipProduct] {
@@ -59,26 +66,37 @@ actor StoreKitTipJarService: TipJarServiceProtocol {
         return product
     }
 
-    /// Finishes verified transactions only. An unverified one stays
-    /// unfinished, so StoreKit can deliver it again for a later check.
+    /// Reports the revenue of, then finishes, verified transactions only. An
+    /// unverified one stays unfinished, so StoreKit can deliver it again for a
+    /// later check. A pending one is reported by `TipJarTransactionObserver`
+    /// once it completes.
     private func resolve(_ result: Product.PurchaseResult) async -> TipPurchaseOutcome {
+        let storeResult: TipPurchaseOutcomeMapper.StoreResult
+        var verified: Transaction?
         switch result {
         case .success(let verification):
             switch verification {
             case .verified(let transaction):
-                await transaction.finish()
-                return TipPurchaseOutcomeMapper.outcome(for: .verified)
+                storeResult = .verified
+                verified = transaction
             case .unverified(_, let error):
                 Log.print.error("[TipJar] Unverified transaction: \(error.localizedDescription, privacy: .public)")
-                return TipPurchaseOutcomeMapper.outcome(for: .unverified)
+                storeResult = .unverified
             }
         case .userCancelled:
-            return TipPurchaseOutcomeMapper.outcome(for: .userCancelled)
+            storeResult = .userCancelled
         case .pending:
-            return TipPurchaseOutcomeMapper.outcome(for: .pending)
+            storeResult = .pending
         @unknown default:
-            return TipPurchaseOutcomeMapper.outcome(for: .unknown)
+            storeResult = .unknown
         }
+        let transaction = verified
+        return await TipTransactionCompletion.completePurchase(
+            storeResult,
+            transaction: transaction.map(TipTransaction.init),
+            reporter: revenueReporter,
+            finish: { await transaction?.finish() }
+        )
     }
 }
 

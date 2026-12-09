@@ -47,6 +47,7 @@ extension NetworkAuditCategory {
         case .google: return "Google"
         case .telemetry: return String(localized: "Telemetry", comment: "Network audit filter chip: analytics, crash reports and remote configuration.")
         case .local: return String(localized: "On Device", comment: "Network audit filter chip: events that never left the device.")
+        case .code: return String(localized: "Code Hosts", comment: "Network audit: category of GitHub, GitLab and Azure DevOps.")
         case .other: return String(localized: "Other", comment: "Network audit: category of a host outside Apple, Google and telemetry.")
         }
     }
@@ -57,6 +58,7 @@ extension NetworkAuditCategory {
         case .google: return NetworkAuditPalette.orangeFill
         case .telemetry: return NetworkAuditPalette.purpleFill
         case .local: return NetworkAuditPalette.greenFill
+        case .code: return NetworkAuditPalette.indigo.opacity(0.15)
         case .other: return NetworkAuditPalette.grayFill
         }
     }
@@ -67,6 +69,7 @@ extension NetworkAuditCategory {
         case .google: return NetworkAuditPalette.orangeText
         case .telemetry: return NetworkAuditPalette.purpleText
         case .local: return NetworkAuditPalette.greenText
+        case .code: return NetworkAuditPalette.indigo
         case .other: return NetworkAuditPalette.grayText
         }
     }

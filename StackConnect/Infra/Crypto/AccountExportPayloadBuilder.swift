@@ -23,7 +23,8 @@ enum AccountExportPayloadBuilder {
         rules: AccountRules,
         expirationDate: Date?,
         appsBundles: [String]?,
-        credentials: [String: String]?
+        credentials: [String: String]?,
+        projects: [ProjectModel] = []
     ) -> String? {
         var exportDict: [String: Any] = [
             "id": account.id,
@@ -62,6 +63,12 @@ enum AccountExportPayloadBuilder {
 
         if let credentials, !credentials.isEmpty {
             exportDict["credentials"] = credentials
+        }
+
+        // Projects (flag `projects`): written only when some project links
+        // this account. Older importers ignore the key.
+        if let projectsObject = AccountProjectsTransfer.jsonObject(for: projects) {
+            exportDict[AccountProjectsTransfer.payloadKey] = projectsObject
         }
 
         guard let data = try? JSONSerialization.data(withJSONObject: exportDict, options: .prettyPrinted),

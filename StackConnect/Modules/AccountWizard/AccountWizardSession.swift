@@ -66,6 +66,7 @@ struct AccountWizardSession: Equatable {
         case .googleSignIn:            return AccountAuthMethod.googleSignIn.analyticsValue
         case .appleIdSignIn:           return AccountAuthMethod.appleIdSignIn.analyticsValue
         case .scexportFile:            return "import"
+        case .accessToken:             return AccountAuthMethod.accessToken.analyticsValue
         }
     }
 

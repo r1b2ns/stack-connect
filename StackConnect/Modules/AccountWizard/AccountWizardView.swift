@@ -116,6 +116,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 // Email and password: same idea, the fields and Continue
                 // above the fold, then the trust panel and How It Works.
                 buildEmailAndPasswordCredentials(apple)
+            } else if let codeHost = codeHostCredentials {
+                // A personal access token: the fields and Continue, then
+                // what the token needs and the host's token page.
+                buildCodeHostCredentials(codeHost)
             } else {
                 buildContent()
                 buildErrorSection()
@@ -157,7 +161,11 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Clear of the row's rounded corners: the row still clips to
+            // them, and with 4 pt a caption's last line could lose its first
+            // letter's left edge and descender.
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
             .listRowBackground(Color.clear)
         }
     }
@@ -236,6 +244,31 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         }
     }
 
+    /// The code host engine on the wizard's Credentials step, `nil` on any
+    /// other step.
+    private var codeHostCredentials: ViewModel.CodeHost? {
+        guard state.step == .credentials, state.method == .accessToken else { return nil }
+        return viewModel.codeHost
+    }
+
+    /// Code host token: [host field], token, error, Continue, then the
+    /// permissions it needs and the host's token page (not when replacing
+    /// the token of an account: the help is the same, kept short).
+    @ViewBuilder
+    private func buildCodeHostCredentials(_ codeHost: ViewModel.CodeHost) -> some View {
+        if let account = state.reconnectAccount {
+            Section {
+                StackAccountRow(account: account, showsChevron: false)
+            } header: {
+                Text("Account", comment: "Account wizard: the account being reconnected.")
+            }
+        }
+        AccountWizardCodeHostCredentialsView(viewModel: codeHost)
+        buildErrorSection()
+        buildPrimaryButtonSection()
+        AccountWizardCodeHostTokenHelpSection(viewModel: codeHost)
+    }
+
     /// "No computer nearby? Use email and password" (flag `appleIdSignIn`
     /// ON, App Store Connect API key only).
     private func buildSwitchToEmailAndPasswordSection() -> some View {
@@ -275,6 +308,9 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
             if let apple = viewModel.appleSignIn {
                 AppleIdSignInSections(viewModel: apple, showsActionButtons: false)
             }
+        case .accessToken?:
+            // Laid out by `buildCodeHostCredentials(_:)`.
+            EmptyView()
         case .scexportFile?:
             AccountWizardImportCredentialsView(
                 importFile: $viewModel.uiState.importFile,
@@ -315,8 +351,9 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
     /// The credentials explainer of PR #109 (flag `accountConnectionGuide`):
     /// for the store kinds, not when reconnecting.
     private var showsHowItWorks: Bool {
-        state.isConnectionGuideEnabled && !state.entry.isReconnect
-            && state.kind?.kind.provider != nil
+        guard let provider = state.kind?.kind.provider else { return false }
+        // Code hosts explain their token on the step itself.
+        return state.isConnectionGuideEnabled && !state.entry.isReconnect && provider.category != .code
     }
 
     // MARK: Items
@@ -331,6 +368,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         case .googleSignIn?:
             if let connection = viewModel.connection {
                 AccountWizardGooglePickerView(viewModel: connection)
+            }
+        case .accessToken?:
+            if let codeHost = viewModel.codeHost {
+                AccountWizardCodeHostPickerView(viewModel: codeHost)
             }
         default:
             EmptyView()
@@ -353,6 +394,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 }
             case .scexportFile:
                 AccountWizardImportReview(importFile: $viewModel.uiState.importFile)
+            case .accessToken:
+                if let codeHost = viewModel.codeHost {
+                    AccountWizardCodeHostReview(viewModel: codeHost, kind: kind)
+                }
             }
         }
     }
@@ -401,6 +446,7 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         state.isWorking
             || viewModel.connection?.uiState.isBusy == true
             || viewModel.appleSignIn?.uiState.isWorking == true
+            || viewModel.codeHost?.uiState.isBusy == true
     }
 
     private var tint: Color {

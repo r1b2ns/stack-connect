@@ -30,12 +30,29 @@ struct StackActionBar<Content: View>: View {
 }
 
 /// Label of an action bar button: icon + title, full width, 12 pt corners.
-/// `.filled` is white on `color`; `.outlined` is `color` on a 2 pt border.
+/// `.filled` is white on `color`; `.outlined` is `color` on a 2 pt border;
+/// `.disabled` is a dark grey title on a light grey fill (readable, 4.5:1
+/// or more in light and dark, unlike a faded `.filled`), for a button that
+/// stays visible while it can't be used.
 struct StackActionButtonLabel: View {
 
     enum Style {
         case filled
         case outlined
+        case disabled
+    }
+
+    /// `.disabled`'s fill and title: #E5E5EA / #545458 in light (5.9:1),
+    /// #3A3A3C / #C7C7CC in dark (6.8:1).
+    static let disabledFill = dynamic(light: 0xE5E5EA, dark: 0x3A3A3C)
+    static let disabledTitle = dynamic(light: 0x545458, dark: 0xC7C7CC)
+
+    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+        Color(UIColor { traits in
+            let rgb = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
+                           blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
+        })
     }
 
     let title: String
@@ -55,8 +72,8 @@ struct StackActionButtonLabel: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .foregroundStyle(style == .filled ? Color.white : color)
-        .background(style == .filled ? color : Color.clear)
+        .foregroundStyle(titleColor)
+        .background(fillColor)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay {
             if style == .outlined {
@@ -65,6 +82,34 @@ struct StackActionButtonLabel: View {
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var titleColor: Color {
+        switch style {
+        case .filled:   return .white
+        case .outlined: return color
+        case .disabled: return Self.disabledTitle
+        }
+    }
+
+    private var fillColor: Color {
+        switch style {
+        case .filled:   return color
+        case .outlined: return .clear
+        case .disabled: return Self.disabledFill
+        }
+    }
+}
+
+/// Button style for a `StackActionButtonLabel`: dims only while pressed.
+/// `.plain` also fades a disabled button (about half opacity), which turns the
+/// `.disabled` label's 5.9:1 grey into about 2.3:1; a custom style is not
+/// faded, so the label alone shows the off state.
+struct StackActionButtonStyle: ButtonStyle {
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 

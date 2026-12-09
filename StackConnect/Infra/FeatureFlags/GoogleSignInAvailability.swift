@@ -26,7 +26,7 @@ extension FeatureFlags {
     func isGoogleSignInOffered(for provider: ProviderType, isConfigured: Bool) -> Bool {
         guard isConfigured, isEnabled(.googleSignIn) else { return false }
         switch provider {
-        case .apple:      return false
+        case .apple, .github, .gitlab, .azureDevOps:      return false
         case .firebase:   return true
         case .googlePlay: return isEnabled(.googlePlaySignIn)
         }

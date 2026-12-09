@@ -292,7 +292,7 @@ enum StoreSectionViewModels {
                     return .betaGroupDetail(group: BetaGroupModel(store: group), appId: appId, account: account)
                 case .googlePlay:
                     return .googlePlayTracks(app: await legacy.playItemForLinks(of: app), account: account)
-                case .firebase:
+                case .firebase, .github, .gitlab, .azureDevOps:
                     return nil
                 }
             },

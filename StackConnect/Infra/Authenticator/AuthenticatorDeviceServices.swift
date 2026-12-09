@@ -196,6 +196,9 @@ private extension ProviderType {
         case .apple:      return 0
         case .googlePlay: return 1
         case .firebase:   return 2
+        case .github:     return 3
+        case .gitlab:     return 4
+        case .azureDevOps: return 5
         }
     }
 }
@@ -212,6 +215,7 @@ extension AccountModel {
         switch providerType {
         case .apple:                return "Apple ID"
         case .googlePlay, .firebase: return "Google"
+        case .github, .gitlab, .azureDevOps: return providerType.displayName
         }
     }
 }

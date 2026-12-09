@@ -42,8 +42,23 @@ enum NetworkAuditHostCatalog {
             return Entry(category: .telemetry, purpose: String(localized: "Firebase installation ID used by analytics and remote configuration.", comment: "Network audit: purpose of firebaseinstallations.googleapis.com."))
         case "firebaseremoteconfigrealtime.googleapis.com":
             return telemetryRemoteConfig
+        case "api.github.com":
+            return Entry(category: .code, purpose: String(localized: "GitHub API: your repositories, Actions runs and pull requests, read-only.", comment: "Network audit: purpose of api.github.com."))
+        case "gitlab.com":
+            return gitLab
+        case "dev.azure.com":
+            return azureDevOps
         default:
             break
+        }
+
+        // Azure DevOps organizations on the older `{organization}.visualstudio.com`.
+        if host.hasSuffix(".visualstudio.com") {
+            return azureDevOps
+        }
+        // A self-managed GitLab: any host answering the GitLab REST v4 API.
+        if path.hasPrefix("/api/v4/") || path.contains("/api/v4/") {
+            return gitLab
         }
 
         // Google Analytics for Firebase: `app-measurement.com` and
@@ -69,6 +84,14 @@ enum NetworkAuditHostCatalog {
 
     private static func matches(_ host: String, domain: String) -> Bool {
         host == domain || host.hasSuffix("." + domain)
+    }
+
+    private static var gitLab: Entry {
+        Entry(category: .code, purpose: String(localized: "GitLab API: your projects, pipelines and merge requests, read-only.", comment: "Network audit: purpose of gitlab.com and self-managed GitLab instances."))
+    }
+
+    private static var azureDevOps: Entry {
+        Entry(category: .code, purpose: String(localized: "Azure DevOps API: your repositories, builds and pull requests, read-only.", comment: "Network audit: purpose of dev.azure.com."))
     }
 
     private static var analytics: Entry {

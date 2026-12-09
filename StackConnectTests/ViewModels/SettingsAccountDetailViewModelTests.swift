@@ -145,46 +145,50 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         XCTAssertNotNil(SettingsAccountDetailUiState.exportUnavailableReason(for: firebase))
     }
 
-    func testExportWritesAppsBundlesWhenNonEmpty() throws {
+    func testExportWritesAppsBundlesWhenNonEmpty() async throws {
         let sut = makeSUT(makeAppleAccount())
 
-        let url = try XCTUnwrap(sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: ["com.a", "com.b"]))
+        let exported = await sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: ["com.a", "com.b"])
+        let url = try XCTUnwrap(exported)
 
         let bundles = try XCTUnwrap(try decryptPayload(at: url)["appsBundles"] as? [String])
         XCTAssertEqual(Set(bundles), ["com.a", "com.b"])
     }
 
-    func testExportOmitsAppsBundlesWhenNilOrEmpty() throws {
+    func testExportOmitsAppsBundlesWhenNilOrEmpty() async throws {
         let sut = makeSUT(makeAppleAccount())
 
         for scope in [nil, [String]()] {
-            let url = try XCTUnwrap(sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: scope))
+            let exported = await sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: scope)
+            let url = try XCTUnwrap(exported)
             XCTAssertNil(try decryptPayload(at: url)["appsBundles"])
         }
     }
 
-    func testExportGooglePlayAccountWritesTheServiceAccountJSON() throws {
+    func testExportGooglePlayAccountWritesTheServiceAccountJSON() async throws {
         let json = GooglePlayTestFixtures.serviceAccountJSON()
         let sut = makeSUT(makeGooglePlayAccount(json: json))
 
-        let url = try XCTUnwrap(sut.exportAccountWithRules(exportName: "Play Team", rules: AccountRules(apps: [.view]), password: password, expirationDate: nil, appsBundles: ["com.example.one"]))
+        let exported = await sut.exportAccountWithRules(exportName: "Play Team", rules: AccountRules(apps: [.view]), password: password, expirationDate: nil, appsBundles: ["com.example.one"])
+        let url = try XCTUnwrap(exported)
 
         let dict = try decryptPayload(at: url)
         XCTAssertEqual(dict["credentials"] as? [String: String], ["serviceAccountJSON": json])
         XCTAssertEqual(dict["appsBundles"] as? [String], ["com.example.one"])
     }
 
-    func testExportFirebaseAccountProducesNoFile() {
+    func testExportFirebaseAccountProducesNoFile() async {
         let account = AccountModel(name: "Firebase", providerType: .firebase)
         keychain.setObject(FirebaseCredentials(serviceAccountJSON: "{}"), forKey: "credentials.\(account.id)")
 
-        XCTAssertNil(makeSUT(account).exportAccountWithRules(exportName: "Firebase", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: nil))
+        let exported = await makeSUT(account).exportAccountWithRules(exportName: "Firebase", rules: .allPermissions, password: password, expirationDate: nil, appsBundles: nil)
+        XCTAssertNil(exported)
     }
 
-    func testExportTracksSuccessWithShapeOnly() {
+    func testExportTracksSuccessWithShapeOnly() async {
         let sut = makeSUT(makeAppleAccount())
 
-        _ = sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: .now, appsBundles: ["com.a"])
+        _ = await sut.exportAccountWithRules(exportName: "Team", rules: .allPermissions, password: password, expirationDate: .now, appsBundles: ["com.a"])
 
         XCTAssertEqual(analytics.actions(of: .exportAccount), [
             .action(.exportAccount, on: .exportAccount, result: .success, parameters: [
@@ -192,6 +196,35 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
                 AnalyticsParameterKey.scoped: .bool(true)
             ])
         ])
+    }
+
+    /// A scoped export carries the project links of the scoped apps even when
+    /// the sheet never loaded the app list (`appsForExport()` not called).
+    func testAScopedExportLoadsProjectsAndAppsItself() async throws {
+        let account = makeGooglePlayAccount()
+        try await storage.save(
+            [GooglePlayAppItem(id: "com.example.one", packageName: "com.example.one", title: "One", isManuallyAdded: false),
+             GooglePlayAppItem(id: "com.example.two", packageName: "com.example.two", title: "Two", isManuallyAdded: false)],
+            id: GooglePlayAppItem.cacheKey(accountId: account.id)
+        )
+        let project = ProjectModel(name: "Suite", links: [
+            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.one")),
+            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.two"))
+        ])
+        try await storage.save(project, id: project.storageId)
+        let sut = SettingsAccountDetailViewModel(
+            account: account, storage: storage, keychain: keychain, analytics: analytics,
+            featureFlags: .testing([.projects: true]), statusProvider: statuses, notificationCenter: NotificationCenter()
+        )
+
+        let exported = await sut.exportAccountWithRules(exportName: "Play", rules: AccountRules(apps: [.view]), password: password,
+                                                        expirationDate: nil, appsBundles: ["com.example.one"])
+
+        let url = try XCTUnwrap(exported)
+        let projects = AccountProjectsTransfer.projects(fromJSONObject: try decryptPayload(at: url)[AccountProjectsTransfer.payloadKey])
+        XCTAssertEqual(projects.map(\.name), ["Suite"], "the project isn't dropped")
+        XCTAssertEqual(projects.first?.links.map(\.item), [.googlePlayApp(accountId: account.id, packageName: "com.example.one")],
+                       "only the scoped app's link travels")
     }
 
     func testAppsForExportOfAGooglePlayAccountReadsItsCachedAppList() async throws {

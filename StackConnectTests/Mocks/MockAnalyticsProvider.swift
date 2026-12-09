@@ -15,6 +15,7 @@ final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendable {
         case setCollectionEnabled(Bool)
         case setUserProperty(name: String, value: String?)
         case recordNonFatal(domain: String, code: Int)
+        case logPurchase(productID: String)
     }
 
     private let lock = NSLock()
@@ -70,5 +71,9 @@ final class MockAnalyticsProvider: AnalyticsProvider, @unchecked Sendable {
 
     func setUserProperty(_ value: String?, forName name: String) {
         lock.withLock { _calls.append(.setUserProperty(name: name, value: value)) }
+    }
+
+    func logPurchase(_ purchase: AnalyticsPurchase) {
+        lock.withLock { _calls.append(.logPurchase(productID: purchase.productID)) }
     }
 }

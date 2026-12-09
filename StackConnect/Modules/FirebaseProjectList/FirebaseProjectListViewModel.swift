@@ -168,37 +168,8 @@ final class FirebaseProjectListViewModel: FirebaseProjectListViewModelProtocol {
                 return
             }
 
-            var allProjects: [FirebaseProjectModel] = []
-            var pageToken: String?
-
-            repeat {
-                let response = try await provider.request(
-                    FirebaseAPI.v1beta1.projects.get(pageSize: 100, pageToken: pageToken)
-                )
-
-                let mapped = (response.results ?? []).map { project in
-                    FirebaseProjectModel(
-                        id: project.projectId ?? project.id,
-                        displayName: project.displayName ?? project.projectId ?? "–",
-                        projectId: project.projectId ?? "–",
-                        projectNumber: project.projectNumber,
-                        state: project.state?.rawValue,
-                        hostingSite: project.resources?.hostingSite,
-                        storageBucket: project.resources?.storageBucket,
-                        realtimeDatabaseInstance: project.resources?.realtimeDatabaseInstance,
-                        locationId: project.resources?.locationId
-                    )
-                }
-
-                // A Google sign-in account is scoped to the project(s) picked in
-                // Add Account (`appsBundles` holds their project IDs; nil/empty
-                // ⇒ every project, as for service-account accounts).
-                allProjects.append(contentsOf: mapped.filter { uiState.account.allowsApp(bundleId: $0.projectId) })
-                pageToken = response.nextPageToken
-            } while pageToken != nil
-
-            uiState.projects = allProjects.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
-            Log.print.info("[Firebase] Loaded \(allProjects.count) projects")
+            uiState.projects = try await FirebaseProjectsService.fetchAll(provider: provider, account: uiState.account)
+            Log.print.info("[Firebase] Loaded \(self.uiState.projects.count) projects")
             await widgetRecorder.recordProjects(uiState.projects, account: uiState.account)
         } catch {
             if let prompt = googleAccess.prompt(for: error) {

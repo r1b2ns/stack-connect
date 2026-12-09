@@ -1,35 +1,120 @@
-import Foundation
+import SwiftUI
 
 // MARK: - Group
 
 /// The accounts of one store, as one section of the unified accounts lists
-/// (Home › Accounts and Settings › Accounts).
+/// (Home › Accounts and Settings › Accounts). The code hosts (GitHub, GitLab,
+/// Azure DevOps) share one "Code" section instead.
 struct AccountProviderGroup: Identifiable, Hashable {
-    let provider: ProviderType
-    /// In name order.
+
+    enum Kind: Hashable {
+        /// One store's (or Growth service's) accounts.
+        case provider(ProviderType)
+        /// Every service of a category in one section (Code).
+        case category(AccountCategory)
+    }
+
+    let kind: Kind
+    /// In name order (by store, then name, in a category section).
     let accounts: [AccountModel]
 
-    var id: String { provider.rawValue }
+    init(provider: ProviderType, accounts: [AccountModel]) {
+        self.kind = .provider(provider)
+        self.accounts = accounts
+    }
+
+    init(kind: Kind, accounts: [AccountModel]) {
+        self.kind = kind
+        self.accounts = accounts
+    }
+
+    /// The collapse key (`AccountGroupCollapseStoring`): the store's raw
+    /// value, or the category's ("code").
+    var id: String {
+        switch kind {
+        case .provider(let provider): return provider.rawValue
+        case .category(let category): return category.rawValue
+        }
+    }
+
+    /// The store of a single-store section, `nil` for a category section.
+    var provider: ProviderType? {
+        if case .provider(let provider) = kind { return provider }
+        return nil
+    }
+
+    /// The stores the section holds accounts of (its "Add" choices).
+    var providers: [ProviderType] {
+        switch kind {
+        case .provider(let provider):
+            return [provider]
+        case .category(let category):
+            return ProviderType.allCases
+                .filter { $0.category == category }
+                .sorted { AccountWizardConfig.displayOrder($0) < AccountWizardConfig.displayOrder($1) }
+        }
+    }
+
+    var title: String {
+        switch kind {
+        case .provider(let provider): return provider.displayName
+        case .category(let category): return category.groupTitle ?? ""
+        }
+    }
+
+    var iconName: String {
+        switch kind {
+        case .provider(let provider): return provider.iconName
+        case .category(let category): return category.groupIconName
+        }
+    }
+
+    var color: Color {
+        switch kind {
+        case .provider(let provider): return provider.color
+        case .category: return .indigo
+        }
+    }
 }
 
 // MARK: - Listing
 
 /// The single rule of the unified accounts lists: one group per store with
-/// accounts, in the order App Store Connect, Google Play, Firebase, and the
-/// search that filters them (plan `unified-accounts.md` §2). Every stored
-/// account is listed: feature flags only gate adding new accounts.
+/// accounts, in the order App Store Connect, Google Play, Firebase, then one
+/// "Code" group for GitHub, GitLab and Azure DevOps, and the search that
+/// filters them (plan `unified-accounts.md` §2). Every stored account is
+/// listed: feature flags only gate adding new accounts.
 enum AccountsListing {
 
-    /// Groups `accounts` by store, skipping stores without accounts.
+    /// Groups `accounts` by store (the code hosts together, by host then
+    /// name), skipping groups without accounts.
     static func groups(of accounts: [AccountModel]) -> [AccountProviderGroup] {
-        ProviderType.allCases
+        let ordered = ProviderType.allCases
             .sorted { AccountWizardConfig.displayOrder($0) < AccountWizardConfig.displayOrder($1) }
-            .compactMap { provider in
-                let matching = accounts
-                    .filter { $0.providerType == provider }
-                    .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-                return matching.isEmpty ? nil : AccountProviderGroup(provider: provider, accounts: matching)
+        var groups: [AccountProviderGroup] = []
+        var categoryGroups: Set<AccountCategory> = []
+        for provider in ordered {
+            if provider.category.groupTitle != nil {
+                let category = provider.category
+                guard categoryGroups.insert(category).inserted else { continue }
+                let matching = ordered
+                    .filter { $0.category == category }
+                    .flatMap { host in sortedByName(accounts.filter { $0.providerType == host }) }
+                if !matching.isEmpty {
+                    groups.append(AccountProviderGroup(kind: .category(category), accounts: matching))
+                }
+                continue
             }
+            let matching = sortedByName(accounts.filter { $0.providerType == provider })
+            if !matching.isEmpty {
+                groups.append(AccountProviderGroup(provider: provider, accounts: matching))
+            }
+        }
+        return groups
+    }
+
+    private static func sortedByName(_ accounts: [AccountModel]) -> [AccountModel] {
+        accounts.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// `groups` narrowed to the accounts matching `query`; groups left empty
@@ -39,7 +124,7 @@ enum AccountsListing {
         guard !needle.isEmpty else { return groups }
         return groups.compactMap { group in
             let matching = group.accounts.filter { matches($0, needle: needle) }
-            return matching.isEmpty ? nil : AccountProviderGroup(provider: group.provider, accounts: matching)
+            return matching.isEmpty ? nil : AccountProviderGroup(kind: group.kind, accounts: matching)
         }
     }
 
@@ -54,6 +139,7 @@ enum AccountsListing {
         let haystack = [
             account.name,
             account.providerType.displayName,
+            account.providerType.category.groupTitle ?? "",
             account.connection.title
         ]
         return haystack.contains { normalized($0).contains(needle) }
@@ -100,7 +186,13 @@ struct AccountsSummary: Equatable {
         let shown = groups.flatMap(\.accounts)
         self.total = shown.count
         self.needsAttention = shown.filter { statuses[$0.id] != nil }.count
-        self.providers = groups.map { ProviderCount(provider: $0.provider, count: $0.accounts.count) }
+        // One chip per store, the code hosts each with their own.
+        self.providers = groups.flatMap { group in
+            group.providers.compactMap { provider in
+                let count = group.accounts.filter { $0.providerType == provider }.count
+                return count > 0 ? ProviderCount(provider: provider, count: count) : nil
+            }
+        }
     }
 }
 

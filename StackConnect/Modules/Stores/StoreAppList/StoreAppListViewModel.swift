@@ -289,7 +289,7 @@ final class StoreAppListViewModel: StoreAppListViewModelProtocol {
                     ).load()
                     summary.lines = cache.map(StoreAppRowLines.googlePlay(cache:)) ?? []
                 }
-            case .firebase:
+            case .firebase, .github, .gitlab, .azureDevOps:
                 break
             }
             result[app.id] = summary
@@ -337,8 +337,8 @@ final class StoreAppListViewModel: StoreAppListViewModelProtocol {
             // Archived apps leave the widgets, as on the per-store lists.
             reloadWidgets()
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "App archived") : String(localized: "App unarchived"),
-                icon: "archivebox.fill"
+                StackHideAction.appToast(isHidden: value),
+                icon: StackHideAction.toastSystemImage(isHidden: value)
             )
             analytics.track(.action(.toggleArchive, on: .storeAppList, result: .success, parameters: parameters))
         } catch {
@@ -591,7 +591,7 @@ extension StoreRelease {
             // No name: `nil`, as the Play list (the version codes show apart).
             guard let versionName else { return nil }
             return GooglePlayReleaseNaming.shortName(name: versionName, versionCodes: buildNumbers)
-        case .apple, .firebase:
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
             return versionName
         }
     }

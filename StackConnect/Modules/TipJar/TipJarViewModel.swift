@@ -77,6 +77,12 @@ final class TipJarViewModel: TipJarViewModelProtocol {
             uiState.phase = uiState.tips.isEmpty ? .empty : .loaded
         } catch {
             Log.print.error("[TipJar] Failed to load products: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(
+                .load,
+                on: .tipJar,
+                result: .failure,
+                parameters: AnalyticsErrorCategory(tipLoadError: error).parameters
+            ))
             // A failed reload keeps the tips already on screen.
             uiState.phase = uiState.tips.isEmpty ? .failed : .loaded
         }
@@ -108,7 +114,7 @@ final class TipJarViewModel: TipJarViewModelProtocol {
             track(tip, result: .pending)
         case .failed(let failure):
             uiState.errorMessage = Self.message(for: failure)
-            track(tip, result: .failure)
+            track(tip, result: .failure, errorCategory: AnalyticsErrorCategory(tipFailure: failure))
         }
     }
 
@@ -122,13 +128,8 @@ final class TipJarViewModel: TipJarViewModelProtocol {
 
     // MARK: - Private
 
-    private func track(_ tip: TipProduct, result: AnalyticsResult) {
-        analytics.track(.action(
-            .purchaseTip,
-            on: .tipJar,
-            result: result,
-            parameters: [AnalyticsParameterKey.productId: .string(tip.id)]
-        ))
+    private func track(_ tip: TipProduct, result: AnalyticsResult, errorCategory: AnalyticsErrorCategory? = nil) {
+        analytics.track(.purchaseTip(productID: tip.id, result: result, errorCategory: errorCategory))
     }
 
     static func message(for failure: TipPurchaseFailure) -> String {

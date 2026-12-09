@@ -25,6 +25,10 @@ struct ServiceDescriptor {
     func supports(_ capability: GrowthCapability) -> Bool {
         capabilities.supports(capability)
     }
+
+    func supports(_ capability: CodeCapability) -> Bool {
+        capabilities.supports(capability)
+    }
 }
 
 /// The registry of services. The single `switch` over `ProviderType` that
@@ -77,7 +81,39 @@ enum ServiceRegistry {
                 supportsAccountRole: true,
                 capabilities: .growth([.projects, .flags, .audiences, .metrics, .messaging])
             )
+        case .github, .gitlab, .azureDevOps:
+            return codeHostDescriptor(for: provider)
         }
+    }
+
+    /// GitHub, GitLab and Azure DevOps: read-only, token-based, never
+    /// exported (the token is personal), no role.
+    private static func codeHostDescriptor(for provider: ProviderType) -> ServiceDescriptor {
+        // Brand-like tints under a white glyph (SF Symbols has no brand logos).
+        let color: Color
+        let iconName: String
+        switch provider {
+        case .gitlab:
+            color = Color(red: 0.89, green: 0.26, blue: 0.15)
+            iconName = "arrow.triangle.branch"
+        case .azureDevOps:
+            color = Color(red: 0.0, green: 0.47, blue: 0.84)
+            iconName = "infinity"
+        default:
+            color = Color(red: 0.14, green: 0.16, blue: 0.18)
+            iconName = "chevron.left.forwardslash.chevron.right"
+        }
+        return ServiceDescriptor(
+            provider: provider,
+            category: .code,
+            displayName: provider.codeHost?.displayName ?? "",
+            iconName: iconName,
+            color: color,
+            supportsExport: false,
+            supportsImport: false,
+            supportsAccountRole: false,
+            capabilities: .code(Set(CodeCapability.allCases))
+        )
     }
 
     /// Every service, in `ProviderType.allCases` order.

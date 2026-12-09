@@ -5,7 +5,7 @@ import StackProtocols
 /// In-memory `AnalyticsTracking` for ViewModel and view-helper tests.
 /// Mirrors the real gate: `track` and `setUserProperties` only record while enabled.
 @MainActor
-final class MockAnalyticsTracker: AnalyticsTracking, AnalyticsUserPropertySetting, NonFatalErrorRecording {
+final class MockAnalyticsTracker: AnalyticsTracking, AnalyticsUserPropertySetting, NonFatalErrorRecording, AnalyticsRevenueLogging {
 
     private(set) var isEnabled: Bool
     private(set) var trackedEvents: [AnalyticsEvent] = []
@@ -15,6 +15,9 @@ final class MockAnalyticsTracker: AnalyticsTracking, AnalyticsUserPropertySettin
 
     /// Every `recordNonFatal` call recorded while enabled, in order.
     private(set) var nonFatals: [(error: Error, category: AnalyticsErrorCategory)] = []
+
+    /// Every `logPurchase` call recorded while enabled, in order.
+    private(set) var loggedPurchases: [AnalyticsPurchase] = []
 
     init(isEnabled: Bool = true) {
         self.isEnabled = isEnabled
@@ -35,6 +38,12 @@ final class MockAnalyticsTracker: AnalyticsTracking, AnalyticsUserPropertySettin
     func recordNonFatal(_ error: Error, category: AnalyticsErrorCategory) {
         guard isEnabled, category.isReportableAsNonFatal else { return }
         nonFatals.append((error, category))
+    }
+
+    /// Mirrors `AnalyticsService`: only while enabled.
+    func logPurchase(_ purchase: AnalyticsPurchase) {
+        guard isEnabled else { return }
+        loggedPurchases.append(purchase)
     }
 
     func setEnabled(_ enabled: Bool) {

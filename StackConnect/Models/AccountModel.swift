@@ -37,7 +37,7 @@ enum AccountRuleResource: String, Codable, CaseIterable, Hashable {
         switch provider {
         case .apple:      return [.apps, .version, .review, .testFlight, .analytics, .users, .provisioning]
         case .googlePlay: return [.apps, .version, .review, .users]
-        case .firebase:   return []
+        case .firebase, .github, .gitlab, .azureDevOps: return []
         }
     }
 }
@@ -142,6 +142,8 @@ enum AccountAuthMethod: String, Codable, Hashable {
     /// "Sign in with Apple ID" (App Store Connect, plan `apple-id-sign-in.md`):
     /// the Apple ID web session, shared by every team account of that Apple ID.
     case appleIdSignIn
+    /// A personal access token (GitHub, GitLab, Azure DevOps).
+    case accessToken
 }
 
 // MARK: - Connection Kind
@@ -172,6 +174,8 @@ struct AccountConnection: Hashable {
             return String(localized: "Service Account Key")
         case (.firebase, .signIn), (.googlePlay, .signIn):
             return String(localized: "Google Account")
+        case (.github, _), (.gitlab, _), (.azureDevOps, _):
+            return String(localized: "Personal Access Token", comment: "Accounts lists: how a GitHub, GitLab or Azure DevOps account is connected.")
         }
     }
 
@@ -313,7 +317,7 @@ struct AccountModel: Codable, Identifiable, Hashable {
     /// accounts lists. Read from `authMethod`, so no Keychain access is needed.
     var connectionKind: AccountConnectionKind {
         switch authMethod {
-        case .keyFile:                       return .keyFile
+        case .keyFile, .accessToken:         return .keyFile
         case .googleSignIn, .appleIdSignIn:  return .signIn
         }
     }

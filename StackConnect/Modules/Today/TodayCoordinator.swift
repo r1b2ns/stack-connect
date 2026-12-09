@@ -1,0 +1,75 @@
+import SwiftUI
+
+// MARK: - Navigation
+
+/// Today navigates through the first tab's `HomeCoordinator` (plan `today.md`
+/// §8): every card opens an existing screen; "All apps and accounts" pushes
+/// the Apps Home (`HomeRoute.allAppsAndAccounts`).
+extension HomeCoordinator {
+
+    /// Opens a Today card's destination. A destination naming only an
+    /// account id resolves it from storage first (nothing when it's gone).
+    @MainActor
+    func open(_ destination: TodayDestination, storage: PersistentStorable? = SwiftDataStorable.shared,
+              featureFlags: FeatureFlags = .shared) {
+        switch destination {
+        case .app(let target, let accountId, let account):
+            open(target, accountId: accountId, account: account, storage: storage)
+        case .review(let review, let crashSpikeVersion):
+            open(review, crashSpikeVersion: crashSpikeVersion, storage: storage)
+        case .testFlight(let appId, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToTestFlight(appId: appId, account: account)
+            }
+        case .analytics(let target):
+            openAnalyticsDashboard(target, storage: storage)
+        case .remoteConfig(let target):
+            withAccount(target.accountId, storage: storage) { account in
+                let project = FirebaseProjectModel(id: target.projectId, displayName: target.displayName, projectId: target.projectId)
+                self.navigateToRemoteConfig(project: project, account: account)
+            }
+        case .pipelineRun(let run, let repository, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToPipelineRunDetail(run: run, repository: repository, account: account)
+            }
+        case .codeRepository(let repository, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToCodeRepositoryDetail(repository: repository, account: account)
+            }
+        case .pullRequestComments(let target):
+            withAccount(target.accountId, storage: storage) { account in
+                // With code navigation the pull request detail, else the
+                // read-only comments screen (`HomeRoute.pullRequest`).
+                self.navigateToPullRequest(target: target, account: account, featureFlags: featureFlags)
+            }
+        case .delivery(let delivery):
+            withAccount(delivery.accountId, storage: storage) { account in
+                self.navigateToDeliveryTracker(delivery: delivery, account: account)
+            }
+        case .certificate(let certificate, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToCertificateDetail(certificate: certificate, account: account)
+            }
+        case .project(let id):
+            push(HomeRoute.project(id: id))
+        case .allActivity(let newSince):
+            navigateToTodayActivity(newSince: newSince)
+        case .allReviews:
+            navigateToAllReviews()
+        case .none:
+            break
+        }
+    }
+
+    @MainActor
+    private func withAccount(_ accountId: String, storage: PersistentStorable?, then open: @escaping @MainActor (AccountModel) -> Void) {
+        Task { @MainActor in
+            guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
+                Log.print.notice("[Today] Card references unknown account \(accountId, privacy: .public)")
+                return
+            }
+            account.fillMissingRules()
+            open(account)
+        }
+    }
+}

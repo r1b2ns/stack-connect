@@ -117,7 +117,7 @@ struct LiveStoresSyncFactory: StoresSyncMaking {
         case .googlePlay:
             guard let credentials: GooglePlayCredentials = keychain.object(forKey: key) else { return nil }
             connection = GooglePlayAccountConnection(credentials: credentials)
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return nil
         }
         return CoreStoresSync(account: account, connection: connection, storage: storage)

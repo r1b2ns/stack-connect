@@ -30,11 +30,18 @@ protocol AnalyticsProvider: Sendable {
     /// original `userInfo` or message (`AnalyticsService.recordNonFatal`).
     /// Like `send`, only called while enabled. Default: ignored.
     func recordNonFatal(_ error: NSError)
+
+    /// Records the revenue of a verified, completed StoreKit 2 purchase
+    /// (`AnalyticsService.logPurchase`). Like `send`, only called while
+    /// enabled. Default: ignored (only the Firebase Analytics provider
+    /// forwards it).
+    func logPurchase(_ purchase: AnalyticsPurchase)
 }
 
 extension AnalyticsProvider {
     func setCollectionEnabled(_ enabled: Bool) {}
     func recordNonFatal(_ error: NSError) {}
+    func logPurchase(_ purchase: AnalyticsPurchase) {}
 }
 
 /// Provider that only writes events to the unified log. Used until a vendor is
@@ -51,6 +58,10 @@ struct LogAnalyticsProvider: AnalyticsProvider {
 
     func setUserProperty(_ value: String?, forName name: String) {
         Log.print.info("[Analytics] \(Self.formatUserProperty(name: name, value: value))")
+    }
+
+    func logPurchase(_ purchase: AnalyticsPurchase) {
+        Log.print.info("[Analytics] in_app_purchase {product_id=\(purchase.productID)}")
     }
 
     /// `user_property name=value` (`<nil>` when cleared).

@@ -2,7 +2,9 @@ import Foundation
 
 /// The single policy deciding which stores the UI offers and shows (App Review
 /// guideline 2.3.10). `FeatureFlag.googlePlayAccounts` gates only NEW Google
-/// Play accounts; App Store Connect and Firebase are always offered.
+/// Play accounts; App Store Connect and Firebase are always offered. The code
+/// hosts follow the same rule, each with its own flag (`githubAccounts`,
+/// `gitlabAccounts`, `azureDevOpsAccounts`).
 ///
 /// - Adding: the provider pickers, the wizard's Type step, the "Add" buttons
 ///   of the per-store sections and the import of a new account ask
@@ -24,6 +26,9 @@ extension FeatureFlags {
         switch provider {
         case .apple, .firebase: return true
         case .googlePlay:       return isEnabled(.googlePlayAccounts)
+        case .github:           return isEnabled(.githubAccounts)
+        case .gitlab:           return isEnabled(.gitlabAccounts)
+        case .azureDevOps:      return isEnabled(.azureDevOpsAccounts)
         }
     }
 

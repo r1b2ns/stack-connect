@@ -11,6 +11,14 @@ struct AccountExportRequest {
     let expirationDate: Date?
     /// Per-app scope. nil/empty ⇒ all apps (the key is left out of the payload).
     let appsBundles: [String]?
+    /// The user's projects (flag `projects`; empty while OFF). Only those
+    /// linking this account travel, narrowed to its links
+    /// (`AccountProjectsTransfer.exportable`).
+    var projects: [ProjectModel] = []
+    /// The apps of the account the per-app scope keeps, as App Store app ids
+    /// and Google Play package names; `nil` = every app. Project links to
+    /// other apps of the account are left out of the file.
+    var scopedAppIdentifiers: Set<String>? = nil
 }
 
 // MARK: - Errors
@@ -75,7 +83,12 @@ struct AccountExporter: AccountExporting {
             rules: request.rules,
             expirationDate: request.expirationDate,
             appsBundles: request.appsBundles,
-            credentials: credentials
+            credentials: credentials,
+            projects: AccountProjectsTransfer.exportable(
+                request.projects,
+                accountId: account.id,
+                appIdentifiers: request.scopedAppIdentifiers
+            )
         ) else {
             throw AccountExportError.serializationFailed
         }

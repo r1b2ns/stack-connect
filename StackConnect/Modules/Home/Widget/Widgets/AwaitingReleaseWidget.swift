@@ -25,6 +25,9 @@ final class AwaitingReleaseWidget: HomeWidget, ObservableObject {
         }
     }
 
+    /// What the widget reads: every account, or one project's apps.
+    let scope: WidgetScope
+
     private let storage: PersistentStorable
     private let statusResolver: AccountStatusResolving
     /// The accounts of the last `load()`, to resolve their statuses again
@@ -39,11 +42,13 @@ final class AwaitingReleaseWidget: HomeWidget, ObservableObject {
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
+        scope: WidgetScope = .everything,
         statusResolver: AccountStatusResolving? = nil,
         statusChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.configuration = configuration
         self.storage = storage
+        self.scope = scope
         self.statusResolver = statusResolver ?? AccountStatusResolver(keychain: KeychainStorable.shared)
 
         (statusChanges ?? AccountStatusService.keychainMayBeReadable())
@@ -69,14 +74,14 @@ final class AwaitingReleaseWidget: HomeWidget, ObservableObject {
             loadedAccounts = Array(accounts.values)
             accountStatuses = statusResolver.statuses(for: loadedAccounts)
             let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
-            let active = HomeWidgetDataLoader.filterKnownAccounts(
+            let active = scope.filterAppStoreApps(HomeWidgetDataLoader.filterKnownAccounts(
                 allApps.filter { !$0.isArchived },
                 accountsMap: accounts
-            )
+            ))
             let phased = await HomeWidgetDataLoader.loadPhasedReleases(for: active, storage: storage)
-            let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
+            let googlePlay = scope.filterGooglePlaySources(await HomeWidgetDataLoader.loadGooglePlaySources(
                 storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true
-            )
+            ))
             entries = DashboardEntryBuilder.merged(
                 appStore: DashboardEntryBuilder.appStoreAwaitingRelease(active, phasedByVersionId: phased, accounts: accounts),
                 googlePlay: DashboardEntryBuilder.googlePlayAwaitingRelease(googlePlay)

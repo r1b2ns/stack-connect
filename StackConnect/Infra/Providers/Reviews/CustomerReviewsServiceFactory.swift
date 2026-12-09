@@ -23,7 +23,7 @@ enum CustomerReviewsServiceFactory {
                 connection: GooglePlayAccountConnection(credentials: credentials),
                 authMethod: account.authMethod
             )
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return nil
         }
     }

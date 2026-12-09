@@ -14,7 +14,8 @@ struct RootTabViewFactory {
 
 // MARK: - View
 
-/// Apps (the Home stack), Authenticator (flag `authenticator`) and Settings.
+/// Apps (the Home stack; Today with flag `today`), Projects (flag `projects`), Authenticator
+/// (flag `authenticator`) and Settings, in `RootTab.allCases` order.
 /// Each tab has its own `NavigationStack` driven by its own `HomeCoordinator`.
 struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
@@ -23,9 +24,15 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
     var body: some View {
         TabView(selection: buildSelection()) {
-            HomeViewFactory.build(viewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
+            buildFirstTabRoot()
                 .tabItem { buildLabel(for: .accounts) }
                 .tag(RootTab.accounts)
+
+            if coordinator.tabs.contains(.projects) {
+                ProjectsListViewFactory.buildTabRoot(coordinator: coordinator.projectsCoordinator)
+                    .tabItem { buildLabel(for: .projects) }
+                    .tag(RootTab.projects)
+            }
 
             if coordinator.tabs.contains(.authenticator) {
                 AuthenticatorListViewFactory.buildTabRoot(coordinator: coordinator.authenticatorCoordinator)
@@ -39,6 +46,17 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
         }
     }
 
+    /// Today with flag `today` ON (the Apps Home is pushed from it), the
+    /// Apps Home otherwise.
+    @ViewBuilder
+    private func buildFirstTabRoot() -> some View {
+        if coordinator.showsToday {
+            TodayViewFactory.build(homeViewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
+        } else {
+            HomeViewFactory.build(viewModel: homeViewModel, coordinator: coordinator.accountsCoordinator)
+        }
+    }
+
     private func buildSelection() -> Binding<RootTab> {
         Binding(
             get: { coordinator.selection },
@@ -47,6 +65,6 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
     }
 
     private func buildLabel(for tab: RootTab) -> some View {
-        Label(tab.title, systemImage: tab.systemImage)
+        Label(coordinator.title(for: tab), systemImage: coordinator.systemImage(for: tab))
     }
 }

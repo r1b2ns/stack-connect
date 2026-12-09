@@ -59,6 +59,8 @@ struct StackConnectApp: App {
             // then widens it to "flag ON or a stored Google Play account"
             // (`WidgetDashboardSnapshotWriter.write`): stored accounts always show.
             SharedFeatureFlags.setGooglePlayAccountsEnabled(FeatureFlags.shared.isEnabled(.googlePlayAccounts))
+            // The project widget is offered in the gallery only while ON.
+            SharedFeatureFlags.setProjectsEnabled(FeatureFlags.shared.isEnabled(.projects))
         }
 
         // Listen to `Transaction.updates` as early as possible, so a tip
@@ -102,6 +104,17 @@ struct StackConnectApp: App {
             // ID whose session expired (foreground only, once per expiry).
             AppleSessionAutoReauthenticator.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
+            // The project home-screen widget's snapshot (flag `projects`),
+            // rewritten on project and account changes. While OFF it only
+            // starts to delete a snapshot an earlier launch left (never in
+            // the fake data mode).
+            if ProjectWidgetSnapshotRefresher.shouldStart(
+                projectsEnabled: FeatureFlags.shared.isEnabled(.projects),
+                isFakeDataMode: isFakeDataMode,
+                hasSnapshot: ProjectWidgetSnapshotStore.hasSnapshotFile()
+            ) {
+                ProjectWidgetSnapshotRefresher.shared.start()
+            }
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.
             if !isFakeDataMode {

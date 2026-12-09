@@ -558,10 +558,10 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
             try await storage.save(uiState.app, id: "\(uiState.account.id).\(uiState.app.id)")
             // Refresh widgets so archived apps' reviews disappear immediately.
             WidgetCenter.shared.reloadAllTimelines()
-            let text = uiState.app.isArchived
-                ? String(localized: "Archived")
-                : String(localized: "Unarchived")
-            uiState.toastMessage = ToastMessage(text, icon: uiState.app.isArchived ? "archivebox.fill" : "archivebox")
+            uiState.toastMessage = ToastMessage(
+                StackHideAction.stateToast(isHidden: uiState.app.isArchived),
+                icon: StackHideAction.toastSystemImage(isHidden: uiState.app.isArchived)
+            )
             Log.print.info("[AppDetail] Toggled archive for \(self.uiState.app.name): \(self.uiState.app.isArchived)")
             track(.toggleArchive, .success, parameters: [AnalyticsParameterKey.enabled: .bool(uiState.app.isArchived)])
         } catch {

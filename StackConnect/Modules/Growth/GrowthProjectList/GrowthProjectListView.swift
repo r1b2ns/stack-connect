@@ -168,10 +168,10 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
             Spacer()
 
             if viewModel.uiState.isArchived(project) {
-                Image(systemName: "archivebox")
+                Image(systemName: StackHideAction.hiddenSystemImage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel(String(localized: "Archived"))
+                    .accessibilityLabel(StackHideAction.hiddenTitle)
             }
             buildStateBadge(project.firebaseState)
 
@@ -220,8 +220,8 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
         return StackTrackedButton(isArchived ? .unarchive : .archive, on: .growthProjectList) {
             Task { await viewModel.toggleArchive(project) }
         } label: {
-            Label(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
-                  systemImage: isArchived ? "tray.and.arrow.up" : "archivebox")
+            Label(StackHideAction.title(isHidden: isArchived),
+                  systemImage: StackHideAction.systemImage(isHidden: isArchived))
         }
         .tint(.gray)
     }
@@ -234,11 +234,12 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
                 StackTrackedButton(showsArchived ? .hideArchived : .showArchived, on: .growthProjectList) {
                     viewModel.uiState.showsArchived.toggle()
                 } label: {
-                    Image(systemName: showsArchived ? "archivebox.fill" : "archivebox")
+                    // The icon is the action, like the rows' Hide / Show.
+                    Image(systemName: showsArchived ? StackHideAction.hideSystemImage : StackHideAction.showSystemImage)
                 }
                 .accessibilityLabel(showsArchived
-                                    ? String(localized: "Hide Archived", comment: "Growth project list toolbar: hides the archived projects.")
-                                    : String(localized: "Show Archived", comment: "Growth project list toolbar: lists the archived projects too."))
+                                    ? String(localized: "Hide Hidden Projects", comment: "Growth project list toolbar: takes the hidden projects out of the list again.")
+                                    : String(localized: "Show Hidden Projects", comment: "Growth project list toolbar: lists the hidden projects too."))
             }
         }
     }

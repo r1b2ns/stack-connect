@@ -148,6 +148,9 @@ enum ConnectionGuideContent {
                                text: String(localized: "Manage users and their permissions",
                                             comment: "Connection guide, page 1 fact: what the app does with Google Play."))
             ]
+        case .github, .gitlab, .azureDevOps:
+            // Code hosts have no connection guide (the wizard explains the token).
+            return []
         }
     }
 
@@ -249,7 +252,7 @@ enum ConnectionGuideContent {
             case .googlePlay:
                 return String(localized: "About 10 minutes in Google Cloud and Play Console, usually on a computer.",
                               comment: "Connection guide, last page: what connecting Google Play with a service account key takes (create the key in Google Cloud, invite it in Play Console).")
-            case .firebase, .apple:
+            case .firebase, .apple, .github, .gitlab, .azureDevOps:
                 return String(localized: "About 5 minutes in the Firebase console, usually on a computer.",
                               comment: "Connection guide, last page: what connecting Firebase with a service account key takes.")
             }

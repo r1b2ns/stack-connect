@@ -158,7 +158,8 @@ final class GooglePlayAppListFavoriteArchiveTests: XCTestCase {
         let cached = try await cachedApps()
         XCTAssertEqual(cached?.first { $0.packageName == "com.a" }?.isArchived, true)
         XCTAssertEqual(dashboardRefreshes, 1)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "App archived"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackHideAction.appToast(isHidden: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "eye.slash")
         XCTAssertEqual(analytics.taps(of: .archive), [.buttonTap(.archive, on: .googlePlayAppList)])
         XCTAssertEqual(analytics.actions(of: .toggleArchive), [
             .action(.toggleArchive, on: .googlePlayAppList, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(true)])
