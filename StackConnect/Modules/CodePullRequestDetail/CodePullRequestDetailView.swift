@@ -35,6 +35,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     /// This screen presents the review sheet it opened.
     @State private var presenterId = UUID()
     /// The conversation composer's text (kept after a failure).
@@ -64,14 +65,18 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         .navigationTitle(Text(verbatim: state.reference))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { buildToolbar() }
-        .safeAreaInset(edge: .bottom) { buildActionsBar() }
-        .codeReviewSheet(review: viewModel.review, presenterId: presenterId) { comment in
-            openFile(of: comment)
-        }
+        // Before the bar: the toast sits above it, not over it.
         .toast(message: Binding(
             get: { reviewState?.toast },
             set: { if $0 == nil { viewModel.review?.dismissToast() } }
         ))
+        .safeAreaInset(edge: .bottom) { buildActionsBar() }
+        .codeReviewSheet(review: viewModel.review, presenterId: presenterId) { comment in
+            openFile(of: comment)
+        }
+        .codeMergeSheet(merge: viewModel.merge) {
+            dismiss()
+        }
         .alert(
             CodeReviewCopy.errorTitle,
             isPresented: Binding(
@@ -144,14 +149,18 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
     }
 
     /// PR detail board's bottom bar, for an open pull request: Review with
-    /// the pending comments count (the review sheet); phase 5 adds Merge
-    /// beside it (`CodePullRequestActionsBar`). Hidden once merged or
-    /// closed, and until the detail is read.
+    /// the pending comments count (the review sheet) and Merge (the merge
+    /// sheet) (`CodePullRequestActionsBar`). Hidden once merged or closed,
+    /// and until the detail is read.
     @ViewBuilder
     private func buildActionsBar() -> some View {
-        if let review = viewModel.review, let reviewState, reviewState.canReview {
-            CodePullRequestActionsBar(pendingCount: reviewState.pendingCount) {
-                review.presentReview(from: presenterId, on: .codePullRequestDetail)
+        let showsReview = reviewState?.canReview == true
+        let showsMerge = viewModel.merge?.uiState.canShowMerge == true
+        if showsReview || showsMerge {
+            CodePullRequestActionsBar(pendingCount: reviewState?.pendingCount ?? 0, showsReview: showsReview, showsMerge: showsMerge) {
+                viewModel.review?.presentReview(from: presenterId, on: .codePullRequestDetail)
+            } onMerge: {
+                Task { await viewModel.merge?.present() }
             }
         }
     }
@@ -379,7 +388,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         buildComments()
         if state.threads != nil, let review = viewModel.review, let reviewState {
             Section {
-                CodePullRequestCommentComposer(text: $generalComment, isSending: reviewState.generalComment.isSending) {
+                CodePullRequestCommentComposer(text: $generalComment, isSending: reviewState.generalComment.isSending, host: repository.host) {
                     let text = generalComment
                     Task {
                         if await review.sendGeneralComment(text) {
@@ -432,23 +441,30 @@ struct CodePullRequestCommentRow: View {
 
     var body: some View {
         CodeReviewCommentView(
-            author: item.comment.author ?? CodePullRequestCopy.someone,
+            author: CodeReviewCommentView.authorName(of: item.comment),
             date: item.comment.createdAt,
             isReply: item.isReply,
             badges: badges,
             location: item.fileName.map { CodePullRequestCopy.location(file: $0, line: item.position?.line) },
-            markdown: item.comment.body
+            markdown: item.comment.body,
+            verdictLine: verdictLine
         )
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("codePullRequestDetail.comment.\(item.comment.id)")
     }
 
+    /// A review sent without a summary: its verdict as the body ("Requested
+    /// changes") instead of an empty card.
+    private var verdictLine: CodeReviewVerdict? {
+        CodeReviewCommentView.verdictLine(verdict: item.verdict, body: item.comment.body)
+    }
+
     private var badges: [CodeReviewCommentView.Badge] {
         var badges: [CodeReviewCommentView.Badge] = []
         if item.isOutdated && !item.isReply { badges.append(.outdated) }
         if item.isResolved { badges.append(.resolved) }
-        if let verdict = item.verdict { badges.append(.verdict(verdict)) }
+        if let verdict = item.verdict, verdictLine == nil { badges.append(.verdict(verdict)) }
         return badges
     }
 }

@@ -1,21 +1,53 @@
 import SwiftUI
 
 /// The pull request detail's bottom bar (PR detail board), for open pull
-/// requests: Review with the pending comments count, opening the review
-/// sheet. Phase 5 puts Merge (outlined) beside it in the same row. Attach
-/// with `.safeAreaInset(edge: .bottom)`.
+/// requests: Review with the pending comments count (the review sheet) and
+/// Merge, outlined, the same width (the merge sheet; it stays on while the
+/// merge is blocked and explains why there). Attach with
+/// `.safeAreaInset(edge: .bottom)`.
 struct CodePullRequestActionsBar: View {
 
     let pendingCount: Int
+    var showsReview = true
+    var showsMerge = false
     let onReview: () -> Void
+    var onMerge: () -> Void = {}
 
     var body: some View {
         StackActionBar {
             HStack(spacing: 12) {
-                buildReviewButton()
-                // Phase 5: the Merge button goes here, the same width.
+                if showsReview {
+                    buildReviewButton()
+                }
+                if showsMerge {
+                    buildMergeButton()
+                }
             }
         }
+    }
+
+    private func buildMergeButton() -> some View {
+        // Built like Review's label (same height), outlined.
+        Button(action: onMerge) {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.merge")
+                    .accessibilityHidden(true)
+                Text(CodeMergeCopy.mergeButton)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 24)
+            .padding(.vertical, 12)
+            .foregroundStyle(Color.accentColor)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Color(.separator), lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("codePullRequestDetail.merge")
     }
 
     private func buildReviewButton() -> some View {
@@ -55,13 +87,14 @@ struct CodePullRequestCommentComposer: View {
 
     @Binding var text: String
     let isSending: Bool
+    let host: CodeHostKind
     let onSend: () -> Void
 
     private var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField(CodeReviewCopy.generalCommentPlaceholder, text: $text, axis: .vertical)
+            TextField(CodeReviewCopy.generalCommentPlaceholder(host), text: $text, axis: .vertical)
                 .lineLimit(1...6)
                 .disabled(isSending)
                 .accessibilityIdentifier("codePullRequestDetail.commentField")

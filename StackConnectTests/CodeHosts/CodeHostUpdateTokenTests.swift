@@ -107,12 +107,16 @@ final class CodeHostUpdateTokenTests: XCTestCase {
 
     // MARK: - Account detail
 
-    func testTheAccountDetailOffersUpdateTokenOnlyWithTheFlag() {
+    func testTheAccountDetailOffersUpdateTokenWithCIWritesOrPullRequestReviews() {
         let token = CodeHostFixtures.account(.github, id: "gh-1")
         let on = CodeCIFixtures.writesOn
-        let off = CodeCIFixtures.writesOff
+        // Pull request reviews (on with codeBrowsing) write without CI writes.
+        let reviewsOnly = CodeCIFixtures.writesOff
+        let off = FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: false])
 
         XCTAssertTrue(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: on))
+        XCTAssertTrue(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: reviewsOnly),
+                      "Reviews and merges need the write scope too")
         XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: off))
         XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: .accessToken, featureFlags: on),
                        "Already offered as the fix of a broken token")

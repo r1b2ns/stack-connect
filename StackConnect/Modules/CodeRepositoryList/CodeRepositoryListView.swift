@@ -305,6 +305,22 @@ struct CodeRepositoryRow<Accessory: View>: View {
     let isLoadingSummary: Bool
     let isArchived: Bool
     private let accessory: Accessory
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Where the CI pill and the pull request count go.
+    enum ExtrasPlacement: Equatable {
+        /// After the name, never squeezed: the name and subtitle truncate.
+        case trailing
+        /// Under the subtitle (accessibility text sizes: beside the name
+        /// they'd leave it no room).
+        case below
+
+        static func placement(for size: DynamicTypeSize) -> ExtrasPlacement {
+            size.isAccessibilitySize ? .below : .trailing
+        }
+    }
+
+    private var extrasPlacement: ExtrasPlacement { .placement(for: dynamicTypeSize) }
 
     init(
         repository: CodeRepository,
@@ -342,6 +358,10 @@ struct CodeRepositoryRow<Accessory: View>: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                if extrasPlacement == .below {
+                    buildExtras(alignment: .leading)
+                        .padding(.top, 2)
+                }
             }
             // The trailing CI pill and PR count are `Label`s, and SwiftUI
             // aligns the list separator to a Label's title by default, which
@@ -350,7 +370,11 @@ struct CodeRepositoryRow<Accessory: View>: View {
 
             Spacer(minLength: 8)
 
-            buildExtras()
+            if extrasPlacement == .trailing {
+                buildExtras(alignment: .trailing)
+                    .fixedSize()
+                    .layoutPriority(1)
+            }
 
             if isArchived {
                 Image(systemName: "archivebox")
@@ -378,17 +402,19 @@ struct CodeRepositoryRow<Accessory: View>: View {
     }
 
     @ViewBuilder
-    private func buildExtras() -> some View {
+    private func buildExtras(alignment: HorizontalAlignment) -> some View {
         if let summary {
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: alignment, spacing: 4) {
                 if let run = summary.latestRun {
                     StackPipelineStatusPill(status: run.status)
                 }
                 if let count = summary.openPullRequestCount, count > 0, let text = summary.openPullRequestCountText {
-                    Label {
-                        Text(verbatim: text)
-                    } icon: {
+                    // An HStack, not a Label (a List row spreads a Label's
+                    // icon and title apart).
+                    HStack(spacing: 3) {
                         Image(systemName: "arrow.triangle.pull")
+                        Text(verbatim: text)
+                            .lineLimit(1)
                     }
                     .font(.caption2)
                     .foregroundStyle(.secondary)

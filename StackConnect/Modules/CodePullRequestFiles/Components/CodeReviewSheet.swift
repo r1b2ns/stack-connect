@@ -43,6 +43,16 @@ enum CodeReviewPalette {
         }
     }
 
+    /// The Sent state's symbol: Approve a check, Comment a speech bubble,
+    /// Request Changes / Reject an exclamation mark (never a green check).
+    static func sentSymbol(_ verdict: CodeReviewSubmissionVerdict) -> String {
+        switch verdict {
+        case .comment:        return "text.bubble.fill"
+        case .approve:        return "checkmark"
+        case .requestChanges: return "exclamationmark"
+        }
+    }
+
     static func fill(_ verdict: CodeReviewSubmissionVerdict) -> Color {
         switch verdict {
         case .comment:        return .accentColor
@@ -212,7 +222,7 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
 
     private func buildSummarySection() -> some View {
         Section {
-            TextField(CodeReviewCopy.summaryPlaceholder, text: $summary, axis: .vertical)
+            TextField(CodeReviewCopy.summaryPlaceholder(host), text: $summary, axis: .vertical)
                 .lineLimit(3...8)
                 .focused($isSummaryFocused)
                 .onChange(of: summary) { _, text in viewModel.setSummary(text) }
@@ -255,7 +265,9 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
                 isSummaryFocused = false
                 Task { await viewModel.submitReview() }
             } label: {
-                StackActionButtonLabel(title: CodeReviewCopy.submitTitle(verdict, host: host), color: CodeReviewPalette.fill(verdict))
+                // Off: a readable grey (not a faded fill), as Merge.
+                StackActionButtonLabel(title: CodeReviewCopy.submitTitle(verdict, host: host), color: CodeReviewPalette.fill(verdict),
+                                       style: state.canSubmit || submit.isSubmitting ? .filled : .disabled)
                     .opacity(submit.isSubmitting ? 0 : 1)
                     .overlay {
                         if submit.isSubmitting {
@@ -263,53 +275,29 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
                                 .tint(.white)
                         }
                     }
-                    .background(CodeReviewPalette.fill(verdict), in: RoundedRectangle(cornerRadius: 12))
+                    .background(submit.isSubmitting ? CodeReviewPalette.fill(verdict) : .clear, in: RoundedRectangle(cornerRadius: 12))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StackActionButtonStyle())
             .disabled(!state.canSubmit)
-            .opacity(state.canSubmit || submit.isSubmitting ? 1 : 0.4)
             .accessibilityIdentifier("codeReview.sheet.submit")
         }
     }
 
     // MARK: - Sent
 
+    /// "Review Sent" with the verdict's symbol and colour (a check for
+    /// Approve, a speech bubble for Comment, an exclamation mark for Request
+    /// Changes / Reject).
     private func buildSent(_ result: CodeReviewSubmitResult) -> some View {
-        VStack(spacing: 14) {
-            Spacer()
-            Image(systemName: "checkmark")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(StackDiffPalette.addedText)
-                .frame(width: 56, height: 56)
-                .background(StackDiffPalette.addedBackground, in: Circle())
-                .accessibilityHidden(true)
-            Text(CodeReviewCopy.sentTitle)
-                .font(.title3.bold())
-                .accessibilityAddTraits(.isHeader)
-            Text(CodeReviewCopy.sentMessage(result))
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("codeReview.sheet.sentMessage")
-            Button {
-                viewModel.dismissReview()
-            } label: {
-                Text(CodeReviewCopy.done)
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .padding(.top, 8)
-            .accessibilityIdentifier("codeReview.sheet.done")
-            Spacer()
-            Spacer()
+        StackDoneState(
+            systemImage: CodeReviewPalette.sentSymbol(result.verdict),
+            tint: CodeReviewPalette.tint(result.verdict),
+            title: CodeReviewCopy.sentTitle,
+            message: CodeReviewCopy.sentMessage(result),
+            buttonTitle: CodeReviewCopy.done,
+            identifier: "codeReview.sheet.sent"
+        ) {
+            viewModel.dismissReview()
         }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("codeReview.sheet.sent")
     }
 }

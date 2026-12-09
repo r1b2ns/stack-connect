@@ -137,7 +137,8 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         featureFlags: FeatureFlags = .shared,
-        accessCache: CodeHostWriteAccessCache? = nil
+        accessCache: CodeHostWriteAccessCache? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         let state = CodeRepositoryHomeUiState(repository: repository, account: account)
         self.uiState = state
@@ -156,6 +157,22 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         ciActions.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        // A pull request merged from its detail: one less open.
+        notificationCenter.publisher(for: .codePullRequestMerged)
+            .compactMap(CodePullRequestMergedEvent.init)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] event in
+                MainActor.assumeIsolated { self?.didMerge(event) }
+            }
+            .store(in: &cancellables)
+    }
+
+    /// `event`'s pull request, if it's this repository's, no longer counts
+    /// as open (a lower bound like "100+" stays as it is).
+    func didMerge(_ event: CodePullRequestMergedEvent) {
+        guard event.accountId == uiState.account.id, event.repositoryId == uiState.repository.id,
+              let count = uiState.pullRequestCount, !count.isLowerBound, count.count > 0 else { return }
+        uiState.pullRequestCount = CodePullRequestCount(count: count.count - 1, isLowerBound: false)
     }
 
     func load() async {

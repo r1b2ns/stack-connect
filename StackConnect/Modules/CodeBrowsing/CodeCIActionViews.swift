@@ -75,6 +75,9 @@ enum CodeWritePurpose: Equatable {
     case pullRequests
     /// Send a review (the review sheet): also says nothing was lost.
     case review
+    /// Merge a pull request (the merge sheet): the merge's permissions,
+    /// and that nothing was merged.
+    case merge
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -82,12 +85,17 @@ enum CodeWritePurpose: Equatable {
         case .ci:           return CodeCIActionsCopy.readOnlyMessage(host)
         case .pullRequests: return CodeReviewCopy.readOnlyMessage(host)
         case .review:       return CodeReviewCopy.readOnlyMessage(host) + "\n\n" + CodeReviewCopy.reviewNotSent
+        case .merge:        return CodeMergeCopy.readOnlyMessage(host)
         }
     }
 
     /// The permission's own name on `host`.
     func writePermission(_ host: CodeHostKind) -> String {
-        self == .ci ? CodeCIActionsCopy.writePermission(host) : CodeReviewCopy.writePermission(host)
+        switch self {
+        case .ci:                    return CodeCIActionsCopy.writePermission(host)
+        case .pullRequests, .review: return CodeReviewCopy.writePermission(host)
+        case .merge:                 return CodeMergeCopy.writePermission(host)
+        }
     }
 }
 

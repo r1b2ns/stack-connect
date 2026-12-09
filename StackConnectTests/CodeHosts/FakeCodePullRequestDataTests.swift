@@ -305,6 +305,40 @@ final class FakeCodePullRequestDataTests: XCTestCase {
         XCTAssertEqual(count.count, pulls.count)
     }
 
+    /// Every Trailhead carries the same story (#48 blocked, #47 green…), so
+    /// the hosts look alike at first; what one host's session does stays on
+    /// that host and repository.
+    func testAReviewOrAMergeStaysOnItsHostAndRepository() async throws {
+        let github = try trailhead(.github)
+        let azure = try trailhead(.azureDevOps)
+        let gitlab = try trailhead(.gitlab)
+        let githubProvider = provider(.github)
+        let azureProvider = provider(.azureDevOps)
+        let gitlabProvider = provider(.gitlab)
+        let reviewed = try await githubProvider.pullRequestDetail(number: 46, in: github.repository, viewer: nil)
+        let merged = try await githubProvider.pullRequestDetail(number: 47, in: github.repository, viewer: nil)
+
+        try await githubProvider.submitReview(CodeReviewSubmission(verdict: .approve, summary: "Ship it"), on: reviewed, in: github.repository)
+        try await githubProvider.merge(merged, options: CodeMergeOptions(method: .squash, deleteSourceBranch: false,
+                                                                          expectedHeadSHA: merged.headSHA), in: github.repository)
+
+        let githubReviewers = try await githubProvider.reviewers(of: reviewed, in: github.repository, viewer: nil)
+        XCTAssertEqual(githubReviewers.first { $0.isViewer }?.verdict, .approved)
+        for (provider, entry) in [(azureProvider, azure), (gitlabProvider, gitlab)] {
+            let other46 = try await provider.pullRequestDetail(number: 46, in: entry.repository, viewer: nil)
+            let reviewers = try await provider.reviewers(of: other46, in: entry.repository, viewer: nil)
+            let threads = try await provider.conversation(of: other46, in: entry.repository, viewer: nil)
+            let other47 = try await provider.pullRequestDetail(number: 47, in: entry.repository, viewer: nil)
+            let open = try await provider.openPullRequests(in: entry.repository)
+            XCTAssertNotEqual(reviewers.first { $0.isViewer }?.verdict, .approved, "\(entry.repository.host)")
+            XCTAssertFalse(threads.contains { $0.root?.body == "Ship it" }, "\(entry.repository.host)")
+            XCTAssertEqual(other47.state, .open, "\(entry.repository.host)")
+            XCTAssertTrue(open.contains { $0.number == 47 }, "\(entry.repository.host)")
+        }
+        let githubOpen = try await githubProvider.openPullRequests(in: github.repository)
+        XCTAssertFalse(githubOpen.contains { $0.number == 47 })
+    }
+
     func testMergeRefusals() async throws {
         let entry = try trailhead(.github)
         let sut = provider(.github)

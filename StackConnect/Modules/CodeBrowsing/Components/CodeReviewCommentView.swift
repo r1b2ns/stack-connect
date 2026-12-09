@@ -18,6 +18,24 @@ struct CodeReviewCommentView: View {
     /// "CodeTagsView.swift · line 42".
     var location: String?
     let markdown: String
+    /// A review without a body: its verdict as one line ("Requested
+    /// changes") where the body goes.
+    var verdictLine: CodeReviewVerdict? = nil
+
+    /// "You" for the token's user (as in the reviewers card), else the
+    /// author, else "Someone".
+    static func authorName(of comment: CodeReviewComment) -> String {
+        if comment.isViewer { return CodePullRequestCopy.you }
+        return comment.author ?? CodePullRequestCopy.someone
+    }
+
+    /// The verdict shown as the body ("Requested changes") of a review sent
+    /// without a summary, instead of an empty card; `nil` when there's a
+    /// body (the verdict is a badge then) or no verdict.
+    static func verdictLine(verdict: CodeReviewVerdict?, body: String) -> CodeReviewVerdict? {
+        guard let verdict, body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return verdict
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -62,6 +80,18 @@ struct CodeReviewCommentView: View {
             if !markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 StackMarkdownText(markdown: markdown)
                     .textSelection(.enabled)
+            } else if let verdictLine {
+                let line = CodePullRequestCopy.verdictLine(verdictLine)
+                Label {
+                    Text(line.text)
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: line.systemImage)
+                        .foregroundStyle(line.color)
+                        .accessibilityHidden(true)
+                }
+                .font(.subheadline)
+                .accessibilityIdentifier("codeReview.comment.verdictLine")
             }
         }
     }

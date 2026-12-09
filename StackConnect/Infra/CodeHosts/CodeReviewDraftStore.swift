@@ -104,13 +104,19 @@ protocol CodeReviewDraftStoring: Sendable {
 
 /// `CodeReviewDraftState` and `CodeReviewViewedFilesState` in
 /// `PersistentStorable` (the pattern of `PullRequestCommentsReadStore`): one
-/// record each. An actor, so quick edits (add then remove) never race. A
-/// failed read is an empty state; a failed write is logged (never the
-/// comments).
+/// record each. Every read and read-modify-write runs one at a time on one
+/// queue shared by every instance (`AsyncSerialQueue`): the actor alone is
+/// reentrant at each storage `await`, so two overlapping edits (add then
+/// remove, the summary while a comment is added) could both read the old
+/// record and one would be lost. A failed read is an empty state; a failed
+/// write is logged (never the comments).
 actor CodeReviewDraftStore: CodeReviewDraftStoring {
 
     static let draftsStorageId = "code.pullRequestReviews.drafts"
     static let viewedStorageId = "code.pullRequestReviews.viewedFiles"
+
+    /// One queue for every instance: they all edit the same two records.
+    private static let queue = AsyncSerialQueue()
 
     private let storage: PersistentStorable
     private let now: @Sendable () -> Date
@@ -123,7 +129,7 @@ actor CodeReviewDraftStore: CodeReviewDraftStoring {
     // MARK: - Pending review
 
     func draft(for key: CodePullRequestKey) async -> CodeReviewDraft {
-        await loadDrafts().drafts[key.storageKey] ?? .empty
+        await Self.queue.run { await self.loadDrafts().drafts[key.storageKey] ?? .empty }
     }
 
     @discardableResult
@@ -150,43 +156,54 @@ actor CodeReviewDraftStore: CodeReviewDraftStoring {
     }
 
     func clear(_ key: CodePullRequestKey) async {
-        var state = await loadDrafts()
-        state.set(.empty, for: key.storageKey)
-        await save(state, id: Self.draftsStorageId)
+        await Self.queue.run {
+            var state = await self.loadDrafts()
+            state.set(.empty, for: key.storageKey)
+            await self.save(state, id: Self.draftsStorageId)
+        }
     }
 
-    private func change(_ key: CodePullRequestKey, _ edit: (inout CodeReviewDraft) -> Void) async -> CodeReviewDraft {
-        var state = await loadDrafts()
-        var draft = state.drafts[key.storageKey] ?? .empty
-        edit(&draft)
-        draft.updatedAt = now()
-        state.set(draft, for: key.storageKey)
-        await save(state, id: Self.draftsStorageId)
-        return draft.isEmpty ? .empty : draft
+    /// Reads, edits and writes the drafts as one step of the queue.
+    private func change(_ key: CodePullRequestKey, _ edit: @escaping @Sendable (inout CodeReviewDraft) -> Void) async -> CodeReviewDraft {
+        let clock = self.now
+        return await Self.queue.run {
+            var state = await self.loadDrafts()
+            var draft = state.drafts[key.storageKey] ?? .empty
+            edit(&draft)
+            draft.updatedAt = clock()
+            state.set(draft, for: key.storageKey)
+            await self.save(state, id: Self.draftsStorageId)
+            return draft.isEmpty ? .empty : draft
+        }
     }
 
     // MARK: - Viewed files
 
     func viewedFiles(for key: CodePullRequestKey, headSHA: String?) async -> Set<String> {
-        await loadViewed().paths(for: key.storageKey, headSHA: headSHA)
+        await Self.queue.run { await self.loadViewed().paths(for: key.storageKey, headSHA: headSHA) }
     }
 
     func setViewed(_ path: String, viewed: Bool, for key: CodePullRequestKey, headSHA: String?) async {
-        var state = await loadViewed()
-        state.set(path, viewed: viewed, for: key.storageKey, headSHA: headSHA, at: now())
-        await save(state, id: Self.viewedStorageId)
+        let clock = self.now
+        await Self.queue.run {
+            var state = await self.loadViewed()
+            state.set(path, viewed: viewed, for: key.storageKey, headSHA: headSHA, at: clock())
+            await self.save(state, id: Self.viewedStorageId)
+        }
     }
 
     // MARK: - Account removal
 
     func removeAll(accountId: String) async {
         let prefix = "\(accountId)|"
-        var drafts = await loadDrafts()
-        drafts.removeAll { $0.hasPrefix(prefix) }
-        await save(drafts, id: Self.draftsStorageId)
-        var viewed = await loadViewed()
-        viewed.removeAll { $0.hasPrefix(prefix) }
-        await save(viewed, id: Self.viewedStorageId)
+        await Self.queue.run {
+            var drafts = await self.loadDrafts()
+            drafts.removeAll { $0.hasPrefix(prefix) }
+            await self.save(drafts, id: Self.draftsStorageId)
+            var viewed = await self.loadViewed()
+            viewed.removeAll { $0.hasPrefix(prefix) }
+            await self.save(viewed, id: Self.viewedStorageId)
+        }
     }
 
     // MARK: - Storage

@@ -20,6 +20,10 @@ protocol CodePullRequestDetailViewModelProtocol: ObservableObject {
     /// and diff screens; `nil` until the detail is read. Its changes are
     /// this view model's (the detail's Review bar, sheet and composer).
     var review: CodePullRequestReviewViewModel? { get }
+    /// The merge sheet's state (phase 5), kept current with the detail,
+    /// its checks and reviewers; `nil` until the detail is read. Its
+    /// changes are this view model's (the Merge button and sheet).
+    var merge: CodePullRequestMergeViewModel? { get }
 }
 
 // MARK: - Tabs
@@ -162,8 +166,9 @@ struct CodePullRequestDetailUiState {
 /// files, viewed marks, pending comments and line comments to the files and
 /// diff screens, and sends its threads back here; it also sends the review
 /// (phase 4), after which the pull request is read again here (your
-/// verdict, the new threads). Merging comes in phase 5 (the Review bar's
-/// second button). Loaded on demand, in memory only (the last opening is
+/// verdict, the new threads). Its `merge` (phase 5) is the merge sheet;
+/// once merged the pull request is read again here (Merged, no bar).
+/// Loaded on demand, in memory only (the last opening is
 /// remembered with `PullRequestCommentsReadStore`, shared with Today's
 /// comments screen).
 @MainActor
@@ -187,6 +192,9 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
     /// The review state's changes, forwarded to this view model's
     /// observers.
     private var reviewChanges: AnyCancellable?
+    private(set) var merge: CodePullRequestMergeViewModel?
+    private var mergeChanges: AnyCancellable?
+    private let notificationCenter: NotificationCenter
 
     init(
         pull: CodePullRequest,
@@ -199,6 +207,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         readStore: PullRequestCommentsReadStoring? = nil,
         draftStore: CodeReviewDraftStoring? = nil,
         accessCache: CodeHostWriteAccessCache? = nil,
+        notificationCenter: NotificationCenter = .default,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -210,6 +219,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         self.readStore = readStore ?? PullRequestCommentsReadStore(storage: storage)
         self.draftStore = draftStore ?? CodeReviewDraftStore(storage: storage)
         self.accessCache = accessCache
+        self.notificationCenter = notificationCenter
         self.now = now
     }
 
@@ -259,6 +269,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         }
         // The review state first: the Files row needs it once the detail shows.
         await updateReview(with: detail)
+        updateMerge(with: detail)
         uiState.detail = detail
         uiState.error = nil
 
@@ -272,6 +283,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         if let reviewers = await reviewers {
             uiState.reviewers = reviewers
         }
+        merge?.update(checks: uiState.checks, reviewers: uiState.reviewers)
         switch await conversation {
         case .success(let threads):
             uiState.threads = threads
@@ -310,6 +322,27 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         // The Review button counts the pending comments before the files
         // are read.
         await review.loadPendingReview()
+    }
+
+    /// The merge sheet's state of `detail`: made on the first read, updated
+    /// after (blocks, head, methods).
+    private func updateMerge(with detail: CodePullRequestDetail) {
+        if let merge {
+            merge.update(detail: detail)
+            return
+        }
+        let merge = CodePullRequestMergeViewModel(
+            detail: detail, repository: uiState.repository, account: uiState.account, keychain: keychain, analytics: analytics,
+            providers: providers, accessCache: accessCache, notificationCenter: notificationCenter
+        )
+        // Merged (or the head moved): the pull request read again.
+        merge.onReloadPullRequest = { [weak self] in
+            await self?.performLoad()
+        }
+        mergeChanges = merge.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        self.merge = merge
     }
 
     /// Remembers this opening once, keeping the previous one for the "New"

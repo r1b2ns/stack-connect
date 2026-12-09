@@ -75,7 +75,7 @@ enum AccountWizardCodeHostHelp {
                                text: featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews
                                    ? String(localized: "code.write.wizard.gitlabReads",
                                             defaultValue: "It reads projects, pipelines and merge requests.",
-                                            comment: "Account wizard, GitLab token help: what the read scope is used for (CI actions available).")
+                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes — CI actions, reviews, merges — need the optional write scope).")
                                    : String(localized: "It reads projects, pipelines and merge requests. Nothing is ever changed.",
                                             comment: "Account wizard, GitLab token help: what the scope is used for."))
             ]

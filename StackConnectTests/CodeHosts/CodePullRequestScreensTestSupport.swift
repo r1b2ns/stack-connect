@@ -93,6 +93,7 @@ final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendab
         case reply(String, threadId: String)
         case submitReview(CodeReviewSubmission)
         case generalComment(String)
+        case merge(CodeMergeOptions)
     }
 
     let host: CodeHostKind
@@ -145,6 +146,7 @@ final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendab
     }
 
     func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
+        lock.withLock { _calls.append(.merge(options)) }
         if let error { throw error }
     }
 }

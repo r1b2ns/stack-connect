@@ -304,6 +304,18 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case reviewVerdict = "review_verdict"
     /// Pull request reviews: the conversation composer's Send.
     case sendGeneralComment = "send_general_comment"
+    /// Pull request reviews: the pull request detail's Merge (opens the
+    /// merge sheet).
+    case merge = "merge"
+    /// Pull request reviews: a merge method picked in the merge sheet, with
+    /// `method` (`merge`, `squash`, `rebase`, `rebase_merge`,
+    /// `fast_forward`).
+    case mergeMethod = "merge_method"
+    /// Pull request reviews: the merge sheet's "Delete Branch" switch, with
+    /// `enabled`.
+    case deleteBranch = "delete_branch"
+    /// Pull request reviews: the merge sheet's Merge, with `method`.
+    case confirmMerge = "confirm_merge"
     /// Code navigation: the commit detail's SHA button (copies the full
     /// SHA, never sent).
     case copySha = "copy_sha"

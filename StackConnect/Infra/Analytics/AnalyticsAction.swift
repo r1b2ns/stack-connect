@@ -333,6 +333,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// A comment on the pull request itself, from the conversation's
     /// composer (same parameters as `send_review_comment`).
     case postGeneralComment = "post_general_comment"
+    /// A pull request merged from the merge sheet (same parameters as
+    /// `send_review_comment`, plus `method`: the merge method). `validation`
+    /// with `error_code` `action_rejected` / `head_changed` when the host
+    /// refused (blocked, a method not allowed, new commits). Never a branch
+    /// name or the commit message.
+    case mergePullRequest = "merge_pull_request"
 
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),

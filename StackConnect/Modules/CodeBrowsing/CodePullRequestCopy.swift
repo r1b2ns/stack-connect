@@ -179,6 +179,32 @@ enum CodePullRequestCopy {
         }
     }
 
+    /// A review without a summary, in the conversation: its verdict as a
+    /// sentence with a symbol ("Requested changes").
+    static func verdictLine(_ verdict: CodeReviewVerdict) -> (text: String, systemImage: String, color: Color) {
+        switch verdict {
+        case .approved:
+            return (String(localized: "code.pr.verdictLine.approved", defaultValue: "Approved these changes",
+                           comment: "Pull request conversation: a review sent with Approve and no comment."), "checkmark.circle.fill", .green)
+        case .approvedWithSuggestions:
+            return (String(localized: "code.pr.verdictLine.approvedWithSuggestions", defaultValue: "Approved with suggestions",
+                           comment: "Pull request conversation, Azure DevOps: a vote “approved with suggestions” with no comment."),
+                    "checkmark.circle.fill", .green)
+        case .changesRequested:
+            return (String(localized: "code.pr.verdictLine.changesRequested", defaultValue: "Requested changes",
+                           comment: "Pull request conversation: a review sent with Request Changes (Azure DevOps: Reject) and no comment."),
+                    "exclamationmark.circle.fill", .red)
+        case .waitingForAuthor:
+            return (String(localized: "code.pr.verdictLine.waitingForAuthor", defaultValue: "Waiting for the author",
+                           comment: "Pull request conversation, Azure DevOps: a vote “waiting for author” with no comment."),
+                    "clock.fill", .orange)
+        case .commented, .pending:
+            return (String(localized: "code.pr.verdictLine.commented", defaultValue: "Reviewed",
+                           comment: "Pull request conversation: a review sent without a verdict and with no comment."),
+                    "text.bubble.fill", .blue)
+        }
+    }
+
     // MARK: Description and conversation
 
     static let description = String(localized: "code.pr.description", defaultValue: "Description",

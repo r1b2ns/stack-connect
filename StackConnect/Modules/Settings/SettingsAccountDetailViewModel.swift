@@ -116,9 +116,11 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     }
 
     /// A code host account (token) whose reconnect isn't already offered,
-    /// with `codeHostCIWrites` ON.
+    /// when a write needs a new token: CI writes (`codeHostCIWrites`) or
+    /// pull request reviews and merges (on with `codeBrowsing`).
     static func canUpdateToken(_ account: AccountModel, reconnectMethod: AccountWizardMethod?, featureFlags: FeatureFlags) -> Bool {
-        featureFlags.allowsCodeHostCIWrites
+        (featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews)
+            && account.providerType.codeHost != nil
             && account.authMethod == .accessToken
             && account.origin != .imported
             && reconnectMethod == nil

@@ -68,6 +68,11 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
                                      onPrevious: { diff.showPreviousFile() }, onNext: { diff.showNextFile() })
             }
         }
+        // Before the bar: the toast sits above it, not over it.
+        .toast(message: Binding(
+            get: { reviewState.toast },
+            set: { if $0 == nil { review.dismissToast() } }
+        ))
         .safeAreaInset(edge: .bottom) {
             CodeReviewPendingBar(pendingCount: reviewState.pendingCount,
                                  onReview: reviewState.canReview
@@ -93,10 +98,6 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
             CodeReviewComposerSheet(viewModel: review, composer: composer)
                 .presentationDetents([.large])
         }
-        .toast(message: Binding(
-            get: { reviewState.toast },
-            set: { if $0 == nil { review.dismissToast() } }
-        ))
         .trackScreen(.codePullRequestFileDiff)
         .task(id: state.file?.path) { await diff.load() }
         .task {

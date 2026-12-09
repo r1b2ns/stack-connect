@@ -48,7 +48,7 @@ struct CodeReviewThreadCard: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(thread.comments.enumerated()), id: \.element.id) { index, comment in
                 CodeReviewCommentView(
-                    author: comment.author ?? CodePullRequestCopy.someone,
+                    author: CodeReviewCommentView.authorName(of: comment),
                     date: comment.createdAt,
                     isReply: index > 0,
                     badges: index == 0 ? rootBadges : [],

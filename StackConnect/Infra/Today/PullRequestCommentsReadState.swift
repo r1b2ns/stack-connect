@@ -21,6 +21,10 @@ struct PullRequestCommentsReadState: Codable, Hashable, Sendable {
         let oldest = lastOpenedAt.sorted { ($0.value, $0.key) < ($1.value, $1.key) }.prefix(lastOpenedAt.count - Self.cap)
         for (key, _) in oldest { lastOpenedAt.removeValue(forKey: key) }
     }
+
+    mutating func removeAll(where shouldRemove: (String) -> Bool) {
+        for key in lastOpenedAt.keys where shouldRemove(key) { lastOpenedAt.removeValue(forKey: key) }
+    }
 }
 
 /// Reads and writes `PullRequestCommentsReadState`.
@@ -28,6 +32,8 @@ protocol PullRequestCommentsReadStoring: Sendable {
     /// When the screen of `key` was last opened, `nil` if never.
     func lastOpened(_ key: String) async -> Date?
     func markOpened(_ key: String, at date: Date) async
+    /// Forgets every pull request of an account (its deletion).
+    func removeAll(accountId: String) async
 }
 
 /// `PullRequestCommentsReadState` in `PersistentStorable`. A failed read is
@@ -45,6 +51,18 @@ struct PullRequestCommentsReadStore: PullRequestCommentsReadStoring {
     func markOpened(_ key: String, at date: Date) async {
         var state = await load()
         state.markOpened(key, at: date)
+        await save(state)
+    }
+
+    /// Keys start with the account id (`TodayPullRequestTarget.readKey`).
+    func removeAll(accountId: String) async {
+        let prefix = "\(accountId)."
+        var state = await load()
+        state.removeAll { $0.hasPrefix(prefix) }
+        await save(state)
+    }
+
+    private func save(_ state: PullRequestCommentsReadState) async {
         do {
             try await storage.save(state, id: Self.storageId)
         } catch {

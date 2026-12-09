@@ -37,6 +37,9 @@ enum AnalyticsParameterKey {
     /// Pull request reviews: the review's verdict (`comment`, `approve`,
     /// `request_changes`).
     static let verdict = "verdict"
+    /// Pull request reviews: the merge method (`merge`, `squash`, `rebase`,
+    /// `rebase_merge`, `fast_forward`).
+    static let method = "method"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     static let hasAccountHolder = "has_account_holder"

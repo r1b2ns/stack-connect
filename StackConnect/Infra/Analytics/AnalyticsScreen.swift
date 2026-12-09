@@ -223,6 +223,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Pull request reviews: the review sheet (pending comments, summary,
     /// verdict, Submit).
     case codePullRequestReview = "code_pull_request_review"
+    /// Pull request reviews: the merge sheet (readiness, method, commit
+    /// message, delete branch, Merge).
+    case codePullRequestMerge = "code_pull_request_merge"
     /// Code navigation: one commit (message, checks, changed files).
     case codeCommitDetail = "code_commit_detail"
     /// Code navigation: the diff of one changed file of a commit.

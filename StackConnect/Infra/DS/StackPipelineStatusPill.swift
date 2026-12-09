@@ -8,8 +8,16 @@ struct StackPipelineStatusPill: View {
     let status: CodePipelineStatus
 
     var body: some View {
-        Label(status.title, systemImage: status.systemImage)
-            .labelStyle(.titleAndIcon)
+        // An HStack, not a Label: inside a List row a Label takes the row's
+        // icon column (the glyph drifted away from the title), and the pill
+        // never wraps (“Em execução” went to two lines): the row's other
+        // text truncates instead.
+        HStack(spacing: 3) {
+            Image(systemName: status.systemImage)
+            Text(status.title)
+                .lineLimit(1)
+        }
+            .fixedSize()
             .font(.caption2)
             .fontWeight(.semibold)
             .foregroundStyle(status.color)

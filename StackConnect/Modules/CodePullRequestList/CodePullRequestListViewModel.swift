@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -130,6 +131,7 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
+    private var mergedObserver: AnyCancellable?
 
     init(
         repository: CodeRepository,
@@ -138,7 +140,8 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        notificationCenter: NotificationCenter = .default
     ) {
         self.uiState = CodePullRequestListUiState(repository: repository, account: account,
                                                   reviewsEnabled: featureFlags.allowsCodePullRequestReviews)
@@ -146,6 +149,20 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
+        // A pull request merged from its detail leaves the list at once.
+        mergedObserver = notificationCenter.publisher(for: .codePullRequestMerged)
+            .compactMap(CodePullRequestMergedEvent.init)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] event in
+                MainActor.assumeIsolated { self?.didMerge(event) }
+            }
+    }
+
+    /// `event`'s pull request, if it's this list's, is no longer open.
+    func didMerge(_ event: CodePullRequestMergedEvent) {
+        guard event.accountId == uiState.account.id, event.repositoryId == uiState.repository.id else { return }
+        uiState.pullRequests.removeAll { $0.number == event.number }
+        uiState.reviewSummaries[event.number] = nil
     }
 
     func load() async {

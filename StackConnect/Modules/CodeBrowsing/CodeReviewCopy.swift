@@ -123,9 +123,16 @@ enum CodeReviewCopy {
                                   comment: "Pull request review sheet: no line comment is pending. Files Changed is the pull request's changed files screen.")
     static let summaryHeader = String(localized: "code.review.sheet.summary", defaultValue: "Summary (Optional)",
                                       comment: "Pull request review sheet: header of the review's general comment.")
-    static let summaryPlaceholder = String(localized: "code.review.sheet.summaryPlaceholder",
-                                           defaultValue: "Leave a general comment on the pull request",
-                                           comment: "Pull request review sheet: placeholder of the review's general comment.")
+    /// The summary's placeholder, in the host's term (GitLab: merge
+    /// request).
+    static func summaryPlaceholder(_ host: CodeHostKind) -> String {
+        if host == .gitlab {
+            return String(localized: "code.review.sheet.summaryPlaceholder.gitlab", defaultValue: "Leave a general comment on the merge request",
+                          comment: "Pull request review sheet, GitLab: placeholder of the review's general comment.")
+        }
+        return String(localized: "code.review.sheet.summaryPlaceholder", defaultValue: "Leave a general comment on the pull request",
+                      comment: "Pull request review sheet: placeholder of the review's general comment.")
+    }
     static let verdictHeader = String(localized: "code.review.sheet.verdict", defaultValue: "Verdict",
                                       comment: "Pull request review sheet: header of the choice Comment / Approve / Request Changes.")
 
@@ -166,6 +173,10 @@ enum CodeReviewCopy {
                           comment: "Pull request review sheet: help under the Comment verdict.")
         case .approve:
             if !isAvailable {
+                if host == .gitlab {
+                    return String(localized: "code.review.verdict.approve.own.gitlab", defaultValue: "You can't approve your own merge request.",
+                                  comment: "Pull request review sheet, GitLab: why Approve is off on a merge request the user opened.")
+                }
                 return String(localized: "code.review.verdict.approve.own", defaultValue: "You can't approve your own pull request.",
                               comment: "Pull request review sheet: why Approve is off on a pull request the user opened.")
             }
@@ -177,8 +188,16 @@ enum CodeReviewCopy {
                     return String(localized: "code.review.verdict.reject.own", defaultValue: "You can't reject your own pull request.",
                                   comment: "Pull request review sheet, Azure DevOps: why Reject is off on a pull request the user opened.")
                 }
+                if host == .gitlab {
+                    return String(localized: "code.review.verdict.requestChanges.own.gitlab", defaultValue: "You can't request changes on your own merge request.",
+                                  comment: "Pull request review sheet, GitLab: why Request Changes is off on a merge request the user opened.")
+                }
                 return String(localized: "code.review.verdict.requestChanges.own", defaultValue: "You can't request changes on your own pull request.",
                               comment: "Pull request review sheet: why Request Changes is off on a pull request the user opened.")
+            }
+            if host == .gitlab {
+                return String(localized: "code.review.verdict.requestChanges.help.gitlab", defaultValue: "The merge request stays open until the author responds.",
+                              comment: "Pull request review sheet, GitLab: help under the Request Changes verdict.")
             }
             return String(localized: "code.review.verdict.requestChanges.help", defaultValue: "The pull request stays open until the author responds.",
                           comment: "Pull request review sheet: help under the Request Changes (Azure DevOps: Reject) verdict.")
@@ -227,6 +246,14 @@ enum CodeReviewCopy {
             return String(localized: "code.review.sent.comment", defaultValue: "\(count) comments sent.",
                           comment: "Pull request review sheet: the review's line comments were sent without a verdict. The placeholder is their count.")
         case .approve:
+            if result.host == .gitlab {
+                if count == 0 {
+                    return String(localized: "code.review.sent.approve.none.gitlab", defaultValue: "You approved the merge request.",
+                                  comment: "Pull request review sheet, GitLab: the approval was sent.")
+                }
+                return String(localized: "code.review.sent.approve.gitlab", defaultValue: "You approved the merge request with \(count) comments.",
+                              comment: "Pull request review sheet, GitLab: the approval was sent with line comments. The placeholder is their count.")
+            }
             if count == 0 {
                 return String(localized: "code.review.sent.approve.none", defaultValue: "You approved the pull request.",
                               comment: "Pull request review sheet: the approval was sent.")
@@ -260,8 +287,15 @@ enum CodeReviewCopy {
 
     // MARK: General comment
 
-    static let generalCommentPlaceholder = String(localized: "code.review.general.placeholder", defaultValue: "Comment on the pull request",
-                                                  comment: "Pull request detail, Conversation: placeholder of the field sending a comment on the pull request itself.")
+    /// The conversation composer's placeholder, in the host's term.
+    static func generalCommentPlaceholder(_ host: CodeHostKind) -> String {
+        if host == .gitlab {
+            return String(localized: "code.review.general.placeholder.gitlab", defaultValue: "Comment on the merge request",
+                          comment: "Merge request detail (GitLab), Conversation: placeholder of the field sending a comment on the merge request itself.")
+        }
+        return String(localized: "code.review.general.placeholder", defaultValue: "Comment on the pull request",
+                      comment: "Pull request detail, Conversation: placeholder of the field sending a comment on the pull request itself.")
+    }
     static let send = String(localized: "Send")
 
     // MARK: Errors
