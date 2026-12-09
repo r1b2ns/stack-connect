@@ -72,7 +72,8 @@ final class AuthenticatorTabUITests: XCTestCase {
         row.tap()
 
         XCTAssertTrue(app.navigationBars["Authenticator Settings"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.switches["authenticator.settings.requireFaceID"].waitForExistence(timeout: 10), "Require Face ID")
+        XCTAssertTrue(app.switches["authenticator.settings.hideCodes"].waitForExistence(timeout: 10), "Hide Codes Until Tapped")
+        XCTAssertFalse(app.switches["authenticator.settings.requireFaceID"].exists, "No lock of its own: the app lock (Settings › Security) covers the codes")
     }
 
     /// Regression: the Key row of "Enter Setup Key" put its field on the line

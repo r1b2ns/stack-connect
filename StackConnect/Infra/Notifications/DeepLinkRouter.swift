@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -26,5 +27,17 @@ final class DeepLinkRouter: ObservableObject {
             analytics.track(.appOpened(from: source, destination: AnalyticsDeepLinkDestination(url: url)))
         }
         pending = url
+    }
+
+    /// `pending`, only while `lock` is unlocked: a link opened behind the
+    /// lock screen (notification, widget, Spotlight, URL) waits and is
+    /// performed once unlocked. Both sides are combined (not the link alone),
+    /// so a link handled and cleared never comes back when the app locks and
+    /// unlocks again.
+    func pendingWhenUnlocked(_ lock: AppLocking) -> AnyPublisher<URL, Never> {
+        $pending
+            .combineLatest(lock.lockStatePublisher)
+            .compactMap { url, isLocked in isLocked ? nil : url }
+            .eraseToAnyPublisher()
     }
 }

@@ -274,7 +274,9 @@ private struct HomeDeepLinksModifier: ViewModifier {
                 guard let url = AppSpotlightIndexer.deepLinkURL(from: activity.userInfo) else { return }
                 DeepLinkRouter.shared.open(url, source: .spotlight)
             }
-            .onReceive(DeepLinkRouter.shared.$pending.compactMap { $0 }) { url in
+            // Held while the app lock is locked, performed once unlocked:
+            // nothing opens behind the lock screen.
+            .onReceive(DeepLinkRouter.shared.pendingWhenUnlocked(AppLockController.shared)) { url in
                 handler.handle(url)
                 DeepLinkRouter.shared.pending = nil
             }

@@ -8,7 +8,7 @@ final class AuthenticatorListViewModelTests: XCTestCase {
 
     private var store: MockAuthenticatorStore!
     private var pasteboard: MockAuthenticatorPasteboard!
-    private var lock: MockAuthenticatorLock!
+    private var lock: MockAppLock!
     private var preferences: AuthenticatorPreferences!
     private var now = Date(timeIntervalSince1970: 1_111_111_100)
 
@@ -21,7 +21,7 @@ final class AuthenticatorListViewModelTests: XCTestCase {
             AuthenticatorFixtures.account("Expo", account: "dana", order: 3, link: "deleted.account")
         ])
         pasteboard = MockAuthenticatorPasteboard()
-        lock = MockAuthenticatorLock()
+        lock = MockAppLock()
         preferences = AuthenticatorFixtures.preferences()
     }
 
@@ -290,16 +290,20 @@ final class AuthenticatorListViewModelTests: XCTestCase {
         XCTAssertFalse(sut.isMasked(sut.uiState.accounts[0], at: now))
     }
 
-    // MARK: - Lock
+    // MARK: - App lock
 
-    func testUnlockGoesThroughTheLock() async {
-        lock.isLocked = true
+    /// The Authenticator has no lock of its own: it follows the app lock,
+    /// whose lock screen does the unlocking.
+    func testFollowsTheAppLock() async {
         let sut = await makeSUT()
-
-        await sut.unlock()
-
-        XCTAssertEqual(lock.unlockCallCount, 1)
         XCTAssertFalse(sut.uiState.isLocked)
+
+        lock.isLocked = true
+        XCTAssertTrue(sut.uiState.isLocked)
+
+        lock.isLocked = false
+        XCTAssertFalse(sut.uiState.isLocked)
+        XCTAssertEqual(lock.unlockCallCount, 0, "The list never prompts on its own")
     }
 
     func testLockingClearsRevealedCodes() async {

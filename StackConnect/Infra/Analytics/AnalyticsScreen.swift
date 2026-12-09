@@ -47,6 +47,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountWizardReview = "account_wizard_review"
     case accountWizardDone = "account_wizard_done"
 
+    // MARK: App lock
+    /// The app lock screen (Settings › Security › Require Face ID).
+    case appLock = "app_lock"
+
     // MARK: Authenticator (flag `authenticator`)
     /// The codes list (Authenticator tab / sidebar item).
     case authenticator = "authenticator"

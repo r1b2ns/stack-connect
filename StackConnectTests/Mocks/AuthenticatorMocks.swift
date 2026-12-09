@@ -45,21 +45,6 @@ final class MockAuthenticatorStore: AuthenticatorStoring, @unchecked Sendable {
     }
 }
 
-/// Face ID / passcode stand-in with a scripted answer.
-final class MockAuthenticatorOwnerAuthenticator: AuthenticatorOwnerAuthenticating, @unchecked Sendable {
-    var succeeds: Bool
-    private(set) var reasons: [String] = []
-
-    init(succeeds: Bool = true) {
-        self.succeeds = succeeds
-    }
-
-    func authenticate(reason: String) async -> Bool {
-        reasons.append(reason)
-        return succeeds
-    }
-}
-
 final class MockAuthenticatorPasteboard: AuthenticatorPasteboardWriting, @unchecked Sendable {
     private(set) var copiedCodes: [String] = []
 
@@ -73,32 +58,6 @@ struct MockAuthenticatorLinkableAccounts: AuthenticatorLinkableAccountsProviding
 
     func linkableAccounts() async -> [AccountModel] {
         accounts
-    }
-}
-
-@MainActor
-final class MockAuthenticatorLock: AuthenticatorLocking {
-    @Published var isLocked: Bool
-    var unlockSucceeds = true
-    private(set) var unlockCallCount = 0
-    private(set) var requireFaceIDChangeCount = 0
-
-    init(isLocked: Bool = false) {
-        self.isLocked = isLocked
-    }
-
-    var lockStatePublisher: AnyPublisher<Bool, Never> {
-        $isLocked.removeDuplicates().eraseToAnyPublisher()
-    }
-
-    func unlock() async -> Bool {
-        unlockCallCount += 1
-        if unlockSucceeds { isLocked = false }
-        return unlockSucceeds
-    }
-
-    func requireFaceIDDidChange() {
-        requireFaceIDChangeCount += 1
     }
 }
 
