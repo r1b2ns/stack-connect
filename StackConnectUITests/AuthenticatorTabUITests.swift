@@ -59,10 +59,9 @@ final class AuthenticatorTabUITests: XCTestCase {
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 30), "The Settings tab")
         settingsTab.tap()
 
-        let iCloudSync = app.switches["settings.iCloudSync"]
-        XCTAssertTrue(iCloudSync.waitForExistence(timeout: 10), "The iCloud Sync row")
-        XCTAssertFalse(iCloudSync.isEnabled, "iCloud Sync is disabled (coming soon)")
-        XCTAssertEqual(iCloudSync.value as? String, "0", "iCloud Sync is off")
+        // Regression: the iCloud Sync preview row is hidden in every build.
+        XCTAssertTrue(app.buttons["settings.accounts"].firstMatch.waitForExistence(timeout: 10), "The Accounts row")
+        XCTAssertFalse(app.switches["settings.iCloudSync"].exists, "No iCloud Sync row")
 
         let row = app.buttons["settings.authenticator"]
         for _ in 0..<3 where !row.exists {

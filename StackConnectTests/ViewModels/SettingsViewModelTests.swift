@@ -160,13 +160,29 @@ final class SettingsViewModelTests: XCTestCase {
 
     // MARK: - iCloud Sync (coming soon)
 
-    func testICloudSyncRowIsShownOffInDebugBuilds() {
+    /// Regression: the iCloud Sync preview row showed in Debug builds. It must
+    /// stay hidden in every build until the feature ships.
+    func testICloudSyncRowIsHiddenByDefaultInEveryBuild() {
         let (sut, _, defaults, suite) = makeSUT()
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertTrue(SettingsViewModel.isICloudSyncPreviewBuild, "Tests run a DEBUG build")
-        XCTAssertTrue(sut.uiState.showsICloudSync)
+        XCTAssertFalse(SettingsViewModel.isICloudSyncPreviewBuild, "Hidden even in DEBUG builds")
+        XCTAssertFalse(sut.uiState.showsICloudSync)
+        XCTAssertFalse(SettingsUiState().showsICloudSync, "The default UI state hides it")
         XCTAssertFalse(sut.uiState.iCloudSyncEnabled, "Nothing syncs through iCloud yet")
+    }
+
+    func testICloudSyncRowCanStillBeShownWhenInjected() {
+        let sut = SettingsViewModel(
+            storage: MockPersistentStorable(),
+            keychain: MockKeyStorable(),
+            analytics: MockAnalyticsTracker(),
+            notificationCenter: NotificationCenter(),
+            showsICloudSync: true
+        )
+
+        XCTAssertTrue(sut.uiState.showsICloudSync)
+        XCTAssertFalse(sut.uiState.iCloudSyncEnabled, "Shown as a preview, always OFF")
     }
 
     func testICloudSyncRowCanBeHidden() {
