@@ -30,7 +30,7 @@ final class AuthenticatorTabUITests: XCTestCase {
         tab.tap()
 
         XCTAssertTrue(app.navigationBars["Authenticator"].waitForExistence(timeout: 10))
-        for issuer in ["Apple ID", "GitHub", "AWS"] {
+        for issuer in ["Northwind ID", "Repovale", "Basalt Cloud"] {
             let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.\(issuer)").firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), "The \(issuer) row")
         }
@@ -165,27 +165,27 @@ final class AuthenticatorTabUITests: XCTestCase {
         XCTAssertTrue(listBar.waitForExistence(timeout: 10))
 
         // Copy button: toast, still on the list.
-        let copy = app.buttons["authenticator.row.copy.GitHub"]
-        XCTAssertTrue(copy.waitForExistence(timeout: 10), "The GitHub copy button")
+        let copy = app.buttons["authenticator.row.copy.Repovale"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10), "The Repovale copy button")
         XCTAssertTrue(copy.label.hasPrefix("Copy Code"), copy.label)
         XCTAssertGreaterThanOrEqual(copy.frame.width, 44)
         XCTAssertGreaterThanOrEqual(copy.frame.height, 44)
         copy.tap()
         XCTAssertTrue(app.staticTexts["Code copied"].waitForExistence(timeout: 5), "The Code copied toast")
         XCTAssertTrue(listBar.exists, "Copying stays on the list")
-        XCTAssertFalse(app.navigationBars["GitHub"].exists, "Copying doesn't open the detail")
+        XCTAssertFalse(app.navigationBars["Repovale"].exists, "Copying doesn't open the detail")
 
         // Row tap: the detail.
-        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub").firstMatch
-        XCTAssertTrue(row.exists, "The GitHub row")
+        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.Repovale").firstMatch
+        XCTAssertTrue(row.exists, "The Repovale row")
         row.tap()
-        XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 10), "The row opens the detail")
-        app.navigationBars["GitHub"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Repovale"].waitForExistence(timeout: 10), "The row opens the detail")
+        app.navigationBars["Repovale"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(listBar.waitForExistence(timeout: 10), "Back on the list")
 
         // Swipe: Rename and Delete.
-        let cell = app.cells.containing(.any, identifier: "authenticator.row.GitHub").firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The GitHub cell")
+        let cell = app.cells.containing(.any, identifier: "authenticator.row.Repovale").firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The Repovale cell")
         cell.swipeLeft()
         let rename = app.buttons["Rename"]
         XCTAssertTrue(rename.waitForExistence(timeout: 5), "Rename in the swipe actions")
@@ -198,22 +198,22 @@ final class AuthenticatorTabUITests: XCTestCase {
         // Alert fields don't expose their identifiers: Service, then Account.
         let service = alert.textFields.element(boundBy: 0)
         XCTAssertTrue(service.waitForExistence(timeout: 5), "The Service field")
-        XCTAssertEqual(service.value as? String, "GitHub", "Prefilled")
+        XCTAssertEqual(service.value as? String, "Repovale", "Prefilled")
         XCTAssertEqual(alert.textFields.count, 2, "Service and Account fields")
         XCTAssertEqual(alert.textFields.element(boundBy: 1).value as? String, "northwind-dana", "Account prefilled")
-        // The field is focused with the cursor after "GitHub": erase it.
+        // The field is focused with the cursor after "Repovale": erase it.
         service.tap()
         service.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12))
         XCTAssertEqual(service.value as? String ?? "", service.placeholderValue ?? "", "Service emptied")
         let save = app.alerts.buttons["Save"]
         XCTAssertFalse(save.isEnabled, "Save is disabled without a service")
-        service.typeText("GitHub Enterprise")
+        service.typeText("Repovale Enterprise")
         XCTAssertTrue(save.isEnabled)
         save.tap()
 
-        let renamed = app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub Enterprise").firstMatch
+        let renamed = app.descendants(matching: .any).matching(identifier: "authenticator.row.Repovale Enterprise").firstMatch
         XCTAssertTrue(renamed.waitForExistence(timeout: 10), "The list shows the new service name")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "authenticator.row.GitHub").firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "authenticator.row.Repovale").firstMatch.exists)
     }
 
     /// Regression (iOS 26): the delete confirmation is a popover anchored to
@@ -227,8 +227,8 @@ final class AuthenticatorTabUITests: XCTestCase {
         tab.tap()
         XCTAssertTrue(app.navigationBars["Authenticator"].waitForExistence(timeout: 10))
 
-        let cell = app.cells.containing(.any, identifier: "authenticator.row.AWS").firstMatch
-        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The AWS cell")
+        let cell = app.cells.containing(.any, identifier: "authenticator.row.Driftwood Deploy").firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "The Driftwood Deploy cell")
         let cellFrame = cell.frame
         cell.swipeLeft()
         let delete = app.buttons["Delete"].firstMatch
@@ -248,7 +248,7 @@ final class AuthenticatorTabUITests: XCTestCase {
         }
 
         confirm.tap()
-        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.AWS").firstMatch
+        let row = app.descendants(matching: .any).matching(identifier: "authenticator.row.Driftwood Deploy").firstMatch
         let gone = NSPredicate(format: "exists == false")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: row)], timeout: 10), .completed,
                        "The code is deleted")
