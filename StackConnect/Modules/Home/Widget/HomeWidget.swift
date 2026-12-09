@@ -47,6 +47,22 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
         }
     }
 
+    /// The account category whose data the widget shows: Customize Widgets
+    /// groups its gallery by it (`WidgetGallery`).
+    var category: AccountCategory {
+        switch self {
+        case .inReview, .awaitingRelease, .recentReviews,
+             .currentRelease, .ratingAllStores, .downloads, .playTracks,
+             .testFlight, .projectApps:
+            return .stores
+        case .firebaseRealtime, .firebaseActiveUsers, .firebaseStability,
+             .crashesByRelease, .remoteConfig:
+            return .growth
+        case .codeCI, .runningPipelines:
+            return .code
+        }
+    }
+
     /// The sizes Customize Widgets offers (the first is the default of a
     /// new widget only when `.expanded` is not offered).
     var supportedSizes: [HomeWidgetSize] {
