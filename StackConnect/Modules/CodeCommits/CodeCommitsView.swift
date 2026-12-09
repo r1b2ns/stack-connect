@@ -70,7 +70,7 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
             ForEach(state.days) { day in
                 Section {
                     ForEach(day.commits) { commit in
-                        CodeCommitButton(commit: commit, repository: state.repository, account: state.account,
+                        CodeCommitButton(commit: commit, repository: state.repository, account: state.account, branch: state.branch,
                                          ci: state.ci(of: commit), time: time(of: commit), screen: .codeCommits)
                             .task { await viewModel.loadMoreIfNeeded(after: commit) }
                     }

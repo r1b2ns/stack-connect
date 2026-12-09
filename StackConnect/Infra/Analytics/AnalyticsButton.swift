@@ -264,6 +264,24 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Branches segment, with `kind` (`yours`,
     /// `active`, `all`).
     case branchFilter = "branch_filter"
+    /// Code navigation: the commit detail's SHA button (copies the full
+    /// SHA, never sent).
+    case copySha = "copy_sha"
+    /// Code navigation: the commit detail's checks card (the run detail
+    /// when there is one run, else the commit on its host).
+    case commitChecks = "commit_checks"
+    /// Code navigation: "Open on GitHub / GitLab / Azure DevOps" of a commit
+    /// (commit detail toolbar, a diff the app can't show).
+    case openCommit = "open_commit"
+    /// Code navigation: a changed file of the commit detail (opens its diff).
+    case openFile = "open_file"
+    /// Code navigation: the diff's next / previous file (wrapping around).
+    case nextFile = "next_file"
+    case previousFile = "previous_file"
+    /// Code navigation: the diff's "Wrap Lines" toggle, with `enabled`.
+    case wrapLines = "wrap_lines"
+    /// Code navigation: the diff's "Only Changes" toggle, with `enabled`.
+    case onlyChanges = "only_changes"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"

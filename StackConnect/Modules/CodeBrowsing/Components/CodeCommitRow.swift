@@ -63,7 +63,7 @@ struct CodeCommitRow: View {
     // MARK: - Formatting
 
     /// The first 7 characters, as every host shows a commit.
-    static func shortSHA(_ sha: String) -> String {
+    nonisolated static func shortSHA(_ sha: String) -> String {
         String(sha.prefix(7))
     }
 
@@ -85,28 +85,43 @@ struct CodeCommitRow: View {
 }
 
 /// A commit row as a button: the one place a commit tap is handled, on the
-/// repository home and on Commits. Opens the commit on its host until the
-/// commit detail exists (plan `code-navigation.md`, phase 3), which pushes
-/// it with `repository` and `account` instead.
+/// repository home and on Commits. With `codeBrowsing` ON it pushes the
+/// commit detail (with `branch`, the branch the row was listed under); OFF
+/// it opens the commit on its host, as before (`CodeCommitTapAction`).
 struct CodeCommitButton: View {
 
     let commit: CodeCommit
     let repository: CodeRepository
     let account: AccountModel
+    /// The branch the commit is listed under, when known.
+    let branch: String?
     let ci: CodeCommitCIState
     let time: String?
     /// The screen the tap is reported on.
     let screen: AnalyticsScreen
+    var featureFlags: FeatureFlags = .shared
 
+    @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.openURL) private var openURL
+
+    private var action: CodeCommitTapAction {
+        CodeCommitTapAction(commit: commit, featureFlags: featureFlags)
+    }
 
     var body: some View {
         StackTrackedButton(.codeCommit, on: screen) {
-            if let url = CodeHostWebURL.sanitized(commit.webURL) { openURL(url) }
+            switch action {
+            case .detail:
+                coordinator.navigateToCodeCommitDetail(commit: commit, repository: repository, account: account, branch: branch)
+            case .web(let url):
+                openURL(url)
+            case .none:
+                break
+            }
         } label: {
             CodeCommitRow(commit: commit, ci: ci, time: time)
         }
         .foregroundStyle(.primary)
-        .disabled(CodeHostWebURL.sanitized(commit.webURL) == nil)
+        .disabled(action == .none)
     }
 }

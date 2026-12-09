@@ -255,7 +255,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(state.recentCommits) { commit in
-                        CodeCommitButton(commit: commit, repository: repository, account: state.account,
+                        CodeCommitButton(commit: commit, repository: repository, account: state.account, branch: branch,
                                          ci: state.ci(of: commit),
                                          time: commit.date?.formatted(.relative(presentation: .named)),
                                          screen: .codeRepositoryHome)

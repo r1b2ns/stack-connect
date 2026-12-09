@@ -15,16 +15,30 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     var statusesResult: Result<[String: CodePipelineStatus], CodeHostError> = .success([:])
     /// Each `commits` call waits this long first (race tests).
     var commitsDelayNanoseconds: UInt64 = 0
+    /// The answer of every `commitDetail` call.
+    var detailResult: Result<CodeCommitDetail, CodeHostError> = .failure(.notFound)
+    /// Keyed by file path; missing ⇒ `.notFound`.
+    var diffResults: [String: Result<CodeDiff, CodeHostError>] = [:]
+    /// The answer of every `pipelineRuns` call.
+    var runsResult: Result<CodePage<CodePipelineRun>, CodeHostError> = .success(.empty)
 
     private let lock = NSLock()
     private var _branchesCalls = 0
     private var _commitsCalls: [String] = []
     private var _statusCalls: [(shas: [String], branch: String?)] = []
+    private var _detailCalls: [String] = []
+    private var _diffCalls: [String] = []
+    private var _runsCalls: [CodeRunFilter] = []
 
     var branchesCalls: Int { lock.withLock { _branchesCalls } }
     /// `pageKey`s asked, in order.
     var commitsCalls: [String] { lock.withLock { _commitsCalls } }
     var statusCalls: [(shas: [String], branch: String?)] { lock.withLock { _statusCalls } }
+    /// SHAs asked, in order.
+    var detailCalls: [String] { lock.withLock { _detailCalls } }
+    /// File paths asked, in order.
+    var diffCalls: [String] { lock.withLock { _diffCalls } }
+    var runsCalls: [CodeRunFilter] { lock.withLock { _runsCalls } }
 
     init(host: CodeHostKind = .github) {
         self.host = host
@@ -49,15 +63,18 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     }
 
     func commitDetail(sha: String, in repository: CodeRepository) async throws -> CodeCommitDetail {
-        throw CodeHostError.notFound
+        lock.withLock { _detailCalls.append(sha) }
+        return try detailResult.get()
     }
 
     func fileDiff(of file: CodeFileChange, in commit: CodeCommitDetail, repository: CodeRepository) async throws -> CodeDiff {
-        throw CodeHostError.notFound
+        lock.withLock { _diffCalls.append(file.path) }
+        return try (diffResults[file.path] ?? .failure(.notFound)).get()
     }
 
     func pipelineRuns(in repository: CodeRepository, filter: CodeRunFilter, cursor: String?) async throws -> CodePage<CodePipelineRun> {
-        .empty
+        lock.withLock { _runsCalls.append(filter) }
+        return try runsResult.get()
     }
 
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
@@ -105,5 +122,56 @@ enum CodeBrowsingFixtures {
         CodeBranch(name: name, commitSHA: sha ?? "sha-\(name)", isDefault: isDefault, isProtected: isProtected,
                    lastCommitAuthor: author, lastCommitAuthorLogin: login, lastCommitDate: date,
                    lastCommitTitle: nil, aheadCount: nil, behindCount: nil, webURL: nil)
+    }
+}
+
+// MARK: - Pasteboard
+
+final class MockCodePasteboard: CodePasteboardWriting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _copied: [String] = []
+
+    /// Every text copied, in order.
+    var copied: [String] { lock.withLock { _copied } }
+
+    func copy(_ text: String) {
+        lock.withLock { _copied.append(text) }
+    }
+}
+
+// MARK: - Commit detail fixtures
+
+extension CodeBrowsingFixtures {
+
+    static let patch = """
+    @@ -1,4 +1,5 @@ struct App
+     import Foundation
+    -let columns = 2
+    +let columns = 1
+    +let rows = 3
+     
+     struct App {}
+    """
+
+    static func file(_ path: String, kind: CodeFileChangeKind = .modified, additions: Int? = 2, deletions: Int? = 1,
+                     previousPath: String? = nil) -> CodeFileChange {
+        CodeFileChange(path: path, previousPath: previousPath, kind: kind, additions: additions, deletions: deletions,
+                       patch: additions == nil ? nil : patch)
+    }
+
+    static func detail(sha: String = String(format: "%040d", 7), files: [CodeFileChange]? = nil,
+                       parents: [String] = [String(format: "%040d", 6)]) -> CodeCommitDetail {
+        let commit = CodeCommit(sha: sha, title: "fix(app): one column", author: "Octo Cat", date: nil,
+                                webURL: URL(string: "https://example.com/commit/\(sha)"))
+        return CodeCommitDetail(commit: commit, message: "fix(app): one column\n\nThe grid used two columns.\n",
+                                authorLogin: "octocat", authorEmail: nil, parentSHAs: parents,
+                                files: files ?? [file("Sources/App.swift"), file("Sources/View.swift"), file("README.md")])
+    }
+
+    static func run(_ id: String, name: String, workflow: String, sha: String?, status: CodePipelineConclusion?,
+                    state: CodePipelineState = .completed, startedAt: Date? = nil) -> CodePipelineRun {
+        CodePipelineRun(id: id, name: name, branch: "main", commitSHA: sha, state: state, conclusion: status,
+                        rawStatus: status?.rawValue ?? state.rawValue, startedAt: startedAt, finishedAt: nil,
+                        webURL: URL(string: "https://example.com/run/\(id)"), workflowId: workflow)
     }
 }

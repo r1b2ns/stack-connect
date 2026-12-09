@@ -23,4 +23,59 @@ extension HomeCoordinator {
     func navigateToCodePullRequests(repository: CodeRepository, account: AccountModel) {
         push(HomeRoute.codePullRequests(repository: repository, account: account))
     }
+
+    /// A commit's message, checks and changed files. `branch` is the branch
+    /// it was reached from (a chip, and where its CI runs are looked for).
+    func navigateToCodeCommitDetail(commit: CodeCommit, repository: CodeRepository, account: AccountModel, branch: String?) {
+        push(HomeRoute.codeCommitDetail(commit: commit, repository: repository, account: account, branch: branch))
+    }
+
+    /// The diff of `file`, one of `commit`'s files (previous / next cycle
+    /// through the others without popping).
+    func navigateToCodeFileDiff(commit: CodeCommitDetail, file: CodeFileChange, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeFileDiff(commit: CodeLoadedCommit(commit), path: file.path, repository: repository, account: account))
+    }
+}
+
+// MARK: - Route payload
+
+/// A commit already read by the commit detail, handed to the diff route
+/// with its files (and their patches, which can be thousands of lines).
+/// Compared and hashed by SHA only, so the navigation path never hashes the
+/// patches.
+struct CodeLoadedCommit: Hashable, Sendable {
+    let detail: CodeCommitDetail
+
+    init(_ detail: CodeCommitDetail) {
+        self.detail = detail
+    }
+
+    static func == (lhs: CodeLoadedCommit, rhs: CodeLoadedCommit) -> Bool {
+        lhs.detail.sha == rhs.detail.sha
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(detail.sha)
+    }
+}
+
+// MARK: - Commit tap
+
+/// What a commit row does when tapped (`CodeCommitButton`): with
+/// `codeBrowsing` ON the commit detail, OFF the commit on its host (as
+/// before phase 3); nothing without a safe web page.
+enum CodeCommitTapAction: Equatable {
+    case detail
+    case web(URL)
+    case none
+
+    init(commit: CodeCommit, featureFlags: FeatureFlags) {
+        if featureFlags.allowsCodeBrowsing {
+            self = .detail
+        } else if let url = CodeHostWebURL.sanitized(commit.webURL) {
+            self = .web(url)
+        } else {
+            self = .none
+        }
+    }
 }

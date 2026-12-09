@@ -92,3 +92,93 @@ enum CodeBrowsingCopy {
 
     static let noCredentials = String(localized: "No credentials found for this account.")
 }
+
+// MARK: - Commit detail and diff (phase 3)
+
+extension CodeBrowsingCopy {
+
+    static let copied = String(localized: "Copied")
+    static let copySHA = String(localized: "code.commit.copySHA", defaultValue: "Copy Commit SHA",
+                                comment: "Commit detail, VoiceOver: the button showing the short SHA, which copies the full SHA.")
+    static let checks = String(localized: "code.commit.checks", defaultValue: "Checks",
+                               comment: "Commit detail: title of the card summarizing the CI runs of the commit.")
+    static let noFiles = String(localized: "code.commit.noFiles", defaultValue: "This commit changed no files.",
+                                comment: "Commit detail: the commit has no changed file (e.g. an empty merge).")
+
+    /// "parent 5b0d3f1".
+    static func parent(_ shortSHA: String) -> String {
+        String(localized: "code.commit.parent", defaultValue: "parent \(shortSHA)",
+               comment: "Commit detail: chip with a parent commit. The placeholder is a short SHA, e.g. 5b0d3f1.")
+    }
+
+    /// VoiceOver for the branch chip.
+    static func branch(_ name: String) -> String {
+        String(localized: "code.commit.branch", defaultValue: "Branch: \(name)",
+               comment: "Commit detail, VoiceOver: the branch chip. The placeholder is a branch name, e.g. main.")
+    }
+
+    /// "4 files changed" (plural variations in the catalog).
+    static func filesChanged(_ count: Int) -> String {
+        String(localized: "code.commit.filesChanged", defaultValue: "\(count) files changed",
+               comment: "Commit detail: header of the changed files list. The placeholder is the number of files.")
+    }
+
+    static func filesTruncated(_ host: CodeHostKind) -> String {
+        String(localized: "code.commit.filesTruncated", defaultValue: "This commit changed more files than shown here. See them all on \(host.displayName).",
+               comment: "Commit detail: under the files list when the host sent only part of them. The placeholder is GitHub, GitLab or Azure DevOps.")
+    }
+
+    // MARK: Diff
+
+    static let previousFile = String(localized: "code.diff.previousFile", defaultValue: "Previous File",
+                                     comment: "Diff, VoiceOver: shows the previous changed file of the commit.")
+    static let nextFile = String(localized: "code.diff.nextFile", defaultValue: "Next File",
+                                 comment: "Diff, VoiceOver: shows the next changed file of the commit.")
+    static let wrapLines = String(localized: "code.diff.wrapLines", defaultValue: "Wrap Lines",
+                                  comment: "Diff: toggle that wraps long code lines instead of scrolling sideways.")
+    static let onlyChanges = String(localized: "code.diff.onlyChanges", defaultValue: "Only Changes",
+                                    comment: "Diff: toggle that hides the unchanged lines around the changes.")
+    static let binary = String(localized: "code.diff.binary", defaultValue: "This is a binary file, so there are no lines to show.",
+                               comment: "Diff: the file is binary (an image, an archive).")
+    static let tooLarge = String(localized: "code.diff.tooLarge", defaultValue: "This diff is too large to show here.",
+                                 comment: "Diff: the file's diff is over the size the app shows.")
+    static let noChanges = String(localized: "code.diff.noChanges", defaultValue: "No line changes to show for this file.",
+                                  comment: "Diff: the file has no changed line (an empty file, a permission change).")
+    static let contentUnchanged = String(localized: "code.diff.contentUnchanged", defaultValue: "Its content didn't change.",
+                                         comment: "Diff: under “Renamed from …” when a renamed file has no changed line.")
+    static let blankLine = String(localized: "code.diff.blankLine", defaultValue: "blank",
+                                  comment: "Diff, VoiceOver: read instead of the text of an empty code line.")
+
+    /// "1 of 4".
+    static func position(_ position: Int, of total: Int) -> String {
+        String(localized: "code.diff.position", defaultValue: "\(position) of \(total)",
+               comment: "Diff: which changed file of the commit is shown. Arguments: the file's position, the number of files.")
+    }
+
+    /// "Renamed from Old.swift".
+    static func renamedFrom(_ path: String) -> String {
+        String(localized: "code.diff.renamedFrom", defaultValue: "Renamed from \(path)",
+               comment: "Diff: the file's path before the commit renamed it. The placeholder is a file path.")
+    }
+
+    /// VoiceOver for "@@ -41,12 +41,20 @@".
+    static func hunk(from line: Int) -> String {
+        String(localized: "code.diff.hunk", defaultValue: "Changes from line \(line)",
+               comment: "Diff, VoiceOver: a hunk header (@@ … @@). The placeholder is the first line number of the hunk.")
+    }
+
+    /// VoiceOver for one code line.
+    static func line(_ kind: CodeDiffLine.Kind, number: Int, text: String) -> String {
+        switch kind {
+        case .added:
+            return String(localized: "code.diff.line.added", defaultValue: "Added, line \(number): \(text)",
+                          comment: "Diff, VoiceOver: an added code line. Arguments: the line number, the code.")
+        case .removed:
+            return String(localized: "code.diff.line.removed", defaultValue: "Removed, line \(number): \(text)",
+                          comment: "Diff, VoiceOver: a removed code line. Arguments: the line number, the code.")
+        case .context:
+            return String(localized: "code.diff.line.unchanged", defaultValue: "Unchanged, line \(number): \(text)",
+                          comment: "Diff, VoiceOver: an unchanged code line around a change. Arguments: the line number, the code.")
+        }
+    }
+}

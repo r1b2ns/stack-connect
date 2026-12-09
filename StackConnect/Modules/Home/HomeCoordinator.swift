@@ -77,6 +77,12 @@ enum HomeRoute: Hashable {
     case codeCommits(repository: CodeRepository, account: AccountModel, branch: String)
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests(repository: CodeRepository, account: AccountModel)
+    /// Code navigation: one commit (message, checks, changed files);
+    /// `branch` is the branch it was reached from, when known.
+    case codeCommitDetail(commit: CodeCommit, repository: CodeRepository, account: AccountModel, branch: String?)
+    /// Code navigation: the diff of one file of a loaded commit (`path`),
+    /// cycling through the commit's other files.
+    case codeFileDiff(commit: CodeLoadedCommit, path: String, repository: CodeRepository, account: AccountModel)
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories(AccountModel)
     /// One CI run: jobs, failing step excerpt (Today, flag `today`).
