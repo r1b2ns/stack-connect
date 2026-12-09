@@ -153,6 +153,54 @@ final class StoresScreensTests: XCTestCase {
         guard case .googlePlayTracks = await resolver.route(for: release, app: app, account: F.account(provider: .googlePlay)) else { return XCTFail() }
     }
 
+    // MARK: - Release detail
+
+    /// Regression: an App Store release opened the version screen ("Manage in
+    /// App Store Connect"); it now opens the app's App Store Connect page, like
+    /// `StoreLink.appStoreConnectPage` in the app detail.
+    func testAppStoreReleaseOpensTheAppStoreConnectPage() async throws {
+        let storage = MockPersistentStorable()
+        let app = F.app("123", identifier: "com.acme.app")
+        try await storage.save(AppModel(id: "123", name: "Legacy", bundleId: "com.acme.app", accountId: F.accountId, iconUrl: "https://icon"), id: app.id)
+        // A cached version must not win over the app page.
+        try await storage.save(AppStoreVersionModel(id: "v1", platform: .ios, appStoreState: .readyForSale, versionString: "1.0", appId: "123"), id: "version.v1")
+        var rules = AccountRules.allPermissions
+        rules.version = []
+        let account = F.account(rules: rules)
+        let sut = StoreReleaseDetailViewModel(release: F.release("v1", app: "123"), app: app, account: account, storage: storage)
+
+        XCTAssertEqual(sut.uiState.manageTitle, StoreLink.appStoreConnectPage.title)
+        XCTAssertEqual(sut.uiState.manageTitle, "App Store Connect Page")
+        XCTAssertEqual(sut.uiState.manageIcon, StoreLink.appStoreConnectPage.icon)
+        XCTAssertEqual(sut.uiState.manageButton, .storePage)
+        XCTAssertTrue(sut.uiState.canManage, "The app page is offered to every App Store account, like the app detail")
+
+        guard case .appDetail(let model, let routed) = await sut.manageRoute() else { return XCTFail("Expected the App Store Connect page") }
+        XCTAssertEqual(model.id, "123")
+        XCTAssertEqual(model.iconUrl, "https://icon", "The stored AppModel, with its enrichment")
+        XCTAssertEqual(routed, account)
+    }
+
+    func testPlayReleaseStillOpensTheGooglePlayReleaseScreen() async {
+        let app = F.app("com.acme.app", provider: .googlePlay)
+        var release = F.release("com.acme.app/production/1", app: "com.acme.app", provider: .googlePlay)
+        release.details = .googlePlay(StoreReleaseGooglePlayDetails(track: "production"))
+        let account = F.account(provider: .googlePlay)
+        let sut = StoreReleaseDetailViewModel(release: release, app: app, account: account, storage: MockPersistentStorable())
+
+        XCTAssertEqual(sut.uiState.manageTitle, "Manage in Google Play")
+        XCTAssertEqual(sut.uiState.manageIcon, "arrow.up.forward.app")
+        XCTAssertEqual(sut.uiState.manageButton, .manageRelease)
+        XCTAssertTrue(sut.uiState.canManage)
+        guard case .googlePlayTracks(let item, _) = await sut.manageRoute() else { return XCTFail("Expected the Google Play screens") }
+        XCTAssertEqual(item.packageName, "com.acme.app")
+
+        var rules = AccountRules.allPermissions
+        rules.version = []
+        let restricted = StoreReleaseDetailViewModel(release: release, app: app, account: F.account(provider: .googlePlay, rules: rules), storage: MockPersistentStorable())
+        XCTAssertFalse(restricted.uiState.canManage, "Google Play's release screen still needs the version rule")
+    }
+
     // MARK: - Fake data normalization (contract mapping)
 
     func testFakeStatusMappingFollowsTheContract() {
