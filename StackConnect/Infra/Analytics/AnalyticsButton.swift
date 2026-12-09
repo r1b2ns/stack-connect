@@ -295,6 +295,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case deletePendingComment = "delete_pending_comment"
     /// Pull request reviews: a changed file's Viewed toggle, with `viewed`.
     case fileViewed = "file_viewed"
+    /// Pull request reviews: the review sheet's Submit, with `verdict`
+    /// (`comment`, `approve`, `request_changes`). (The sheet opens with
+    /// `review`, tracked on the detail, files or diff screen.)
+    case submitReview = "submit_review"
+    /// Pull request reviews: a verdict picked in the review sheet, with
+    /// `verdict`.
+    case reviewVerdict = "review_verdict"
+    /// Pull request reviews: the conversation composer's Send.
+    case sendGeneralComment = "send_general_comment"
     /// Code navigation: the commit detail's SHA button (copies the full
     /// SHA, never sent).
     case copySha = "copy_sha"

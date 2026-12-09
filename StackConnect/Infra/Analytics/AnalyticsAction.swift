@@ -324,6 +324,15 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case sendReviewComment = "send_review_comment"
     /// A reply to a conversation thread (same parameters).
     case replyReviewThread = "reply_review_thread"
+    /// A review sent from the review sheet (same parameters, plus `verdict`
+    /// (`comment`, `approve`, `request_changes`) and `count`: the pending
+    /// comments sent with it). `validation` with `error_code`
+    /// `own_pull_request` when Approve / Request changes hit your own pull
+    /// request. Never the summary or a comment.
+    case submitReview = "submit_review"
+    /// A comment on the pull request itself, from the conversation's
+    /// composer (same parameters as `send_review_comment`).
+    case postGeneralComment = "post_general_comment"
 
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),

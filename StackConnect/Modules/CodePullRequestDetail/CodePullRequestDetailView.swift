@@ -35,9 +35,15 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.openURL) private var openURL
+    /// This screen presents the review sheet it opened.
+    @State private var presenterId = UUID()
+    /// The conversation composer's text (kept after a failure).
+    @State private var generalComment = ""
 
     private var state: CodePullRequestDetailUiState { viewModel.uiState }
     private var repository: CodeRepository { state.repository }
+    /// The review state, once the detail is read.
+    private var reviewState: CodePullRequestReviewUiState? { viewModel.review?.uiState }
 
     private var errorReportContext: ErrorReportContext {
         ErrorReportContext(screen: state.reference, account: state.account, appName: repository.fullPath)
@@ -59,8 +65,48 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { buildToolbar() }
         .safeAreaInset(edge: .bottom) { buildActionsBar() }
+        .codeReviewSheet(review: viewModel.review, presenterId: presenterId) { comment in
+            openFile(of: comment)
+        }
+        .toast(message: Binding(
+            get: { reviewState?.toast },
+            set: { if $0 == nil { viewModel.review?.dismissToast() } }
+        ))
+        .alert(
+            CodeReviewCopy.errorTitle,
+            isPresented: Binding(
+                get: { reviewState?.generalComment.errorMessage != nil },
+                set: { if !$0 { viewModel.review?.dismissGeneralCommentError() } }
+            ),
+            presenting: reviewState?.generalComment.errorMessage
+        ) { _ in
+            Button(String(localized: "OK")) { viewModel.review?.dismissGeneralCommentError() }
+        } message: { message in
+            Text(message)
+        }
+        .codeReadOnlyTokenFlow(
+            reviewState?.generalComment.tokenFlow ?? CodeReadOnlyTokenFlow(), host: repository.host, purpose: .pullRequests,
+            account: state.account,
+            onCloseSheet: { viewModel.review?.closeReadOnlySheet(.generalComment, updateToken: $0) },
+            onSheetDismiss: { viewModel.review?.readOnlySheetDidDismiss(.generalComment) },
+            onTokenUpdateFinished: { Task { await viewModel.review?.tokenUpdateDidFinish(.generalComment) } }
+        )
         .trackScreen(.codePullRequestDetail)
         .task { await viewModel.load() }
+    }
+
+    /// A pending comment tapped in the review sheet: its file's diff (the
+    /// files list when the file isn't found).
+    private func openFile(of comment: CodeReviewDraftComment) {
+        guard let review = viewModel.review else { return }
+        let path = comment.position.path
+        Task {
+            if await review.prepareFile(path) {
+                coordinator.navigateToCodePullRequestFileDiff(review: review, path: path)
+            } else {
+                coordinator.navigateToCodePullRequestFiles(review: review)
+            }
+        }
     }
 
     private func buildList() -> some View {
@@ -97,12 +143,17 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         }
     }
 
-    /// Phases 4 and 5 put the Review and Merge buttons here (PR detail
-    /// board's bottom bar: Review with the pending comments count, Merge),
-    /// presenting their sheets. Nothing yet.
+    /// PR detail board's bottom bar, for an open pull request: Review with
+    /// the pending comments count (the review sheet); phase 5 adds Merge
+    /// beside it (`CodePullRequestActionsBar`). Hidden once merged or
+    /// closed, and until the detail is read.
     @ViewBuilder
     private func buildActionsBar() -> some View {
-        EmptyView()
+        if let review = viewModel.review, let reviewState, reviewState.canReview {
+            CodePullRequestActionsBar(pendingCount: reviewState.pendingCount) {
+                review.presentReview(from: presenterId, on: .codePullRequestDetail)
+            }
+        }
     }
 
     // MARK: - Header
@@ -322,10 +373,26 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
 
     // MARK: - Conversation
 
-    /// Phase 4 adds the composer ("Comment on the pull request") under the
-    /// last comment.
+    /// The comments, then the composer ("Comment on the pull request").
     @ViewBuilder
     private func buildConversation() -> some View {
+        buildComments()
+        if state.threads != nil, let review = viewModel.review, let reviewState {
+            Section {
+                CodePullRequestCommentComposer(text: $generalComment, isSending: reviewState.generalComment.isSending) {
+                    let text = generalComment
+                    Task {
+                        if await review.sendGeneralComment(text) {
+                            generalComment = ""
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildComments() -> some View {
         if let error = state.conversationError, state.threads == nil {
             StackInlineErrorSection(message: error, reportContext: errorReportContext)
         } else if state.threads == nil {

@@ -30,12 +30,16 @@ private struct CodePullRequestFilesEntry: View {
 /// A pull request's changed files (Files board), 100 at a time: kind, name,
 /// comment threads and pending comments, +/−, the viewed mark (a swipe
 /// toggles it) and "1 of 4 viewed". A file opens its diff; the bottom bar
-/// counts the pending comments.
+/// counts the pending comments and opens the review sheet (open pull
+/// requests).
 struct CodePullRequestFilesView<ViewModel: CodePullRequestReviewViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     /// A file was tapped: its diff (by path).
     let onOpenFile: (String) -> Void
+
+    /// This screen presents the review sheet it opened.
+    @State private var presenterId = UUID()
 
     private var state: CodePullRequestReviewUiState { viewModel.uiState }
 
@@ -58,7 +62,15 @@ struct CodePullRequestFilesView<ViewModel: CodePullRequestReviewViewModelProtoco
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             CodeReviewPendingBar(pendingCount: state.pendingCount,
-                                 onReview: CodePullRequestReviewUiState.isReviewAvailable ? { viewModel.presentReview() } : nil)
+                                 onReview: state.canReview
+                                     ? { viewModel.presentReview(from: presenterId, on: .codePullRequestFiles) }
+                                     : nil)
+        }
+        .codeReviewSheet(review: viewModel, presenterId: presenterId) { comment in
+            let path = comment.position.path
+            Task {
+                if await viewModel.prepareFile(path) { onOpenFile(path) }
+            }
         }
         .trackScreen(.codePullRequestFiles)
         .task { await viewModel.load() }

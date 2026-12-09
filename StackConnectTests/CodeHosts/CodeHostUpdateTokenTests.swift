@@ -124,27 +124,45 @@ final class CodeHostUpdateTokenTests: XCTestCase {
 
     // MARK: - Wizard copy
 
-    func testTheWizardCaptionFollowsTheFlag() {
-        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOff),
+    /// Code navigation and CI writes both OFF: nothing writes.
+    private let readOnlyFlags = FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: false])
+
+    func testTheWizardCaptionFollowsTheFlags() {
+        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: readOnlyFlags),
                        String(localized: "Read-only: StackConnect never changes anything on your repositories."))
-        let on = AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOn)
-        XCTAssertEqual(on, "Read-only by default. Add CI write access only if you want to restart or run pipelines from the app.")
+        // `codeBrowsing` ON turns pull request reviews on (no flag of their own).
+        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOff),
+                       "Read-only by default. Add write access only if you want to review or merge pull requests from the app.")
+        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOn),
+                       "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.")
     }
 
-    func testTheTokenHelpAddsTheOptionalWritePermissionWithTheFlag() {
+    func testTheTokenHelpAddsTheOptionalWritePermissionsWithTheFlags() {
         for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
-            let off = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOff)
-            let on = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOn)
-            XCTAssertEqual(on.count, off.count + 1, "\(host)")
-            XCTAssertEqual(on.last?.text, AccountWizardCodeHostHelp.optionalWritePermission(for: host), "\(host)")
-            XCTAssertFalse(off.contains { $0.text == AccountWizardCodeHostHelp.optionalWritePermission(for: host) }, "\(host)")
+            let none = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: readOnlyFlags)
+            let reviews = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOff)
+            let all = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOn)
+            let ciText = AccountWizardCodeHostHelp.optionalWritePermission(for: host)
+            let reviewText = AccountWizardCodeHostHelp.optionalReviewPermission(for: host)
+            XCTAssertEqual(reviews.count, none.count + 1, "\(host)")
+            XCTAssertEqual(all.count, none.count + 2, "\(host)")
+            XCTAssertEqual(reviews.last?.text, reviewText, "\(host)")
+            XCTAssertEqual(all.suffix(2).map(\.text), [ciText, reviewText], "\(host)")
+            XCTAssertFalse(none.contains { $0.text == ciText || $0.text == reviewText }, "\(host)")
+            XCTAssertFalse(reviews.contains { $0.text == ciText }, "\(host): no CI without its flag")
         }
-        let gitlabOff = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: CodeCIFixtures.writesOff)
-        XCTAssertTrue(gitlabOff.contains { $0.text.contains("Nothing is ever changed") }, "OFF keeps the old copy")
-        let gitlabOn = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: CodeCIFixtures.writesOn)
-        XCTAssertFalse(gitlabOn.contains { $0.text.contains("Nothing is ever changed") })
+        let gitlabNone = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: readOnlyFlags)
+        XCTAssertTrue(gitlabNone.contains { $0.text.contains("Nothing is ever changed") }, "Read-only keeps the old copy")
+        for flags in [CodeCIFixtures.writesOff, CodeCIFixtures.writesOn] {
+            let gitlab = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: flags)
+            XCTAssertFalse(gitlab.contains { $0.text.contains("Nothing is ever changed") })
+        }
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalWritePermission(for: .github).contains("repo"))
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalWritePermission(for: .gitlab).contains("api"))
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalWritePermission(for: .azureDevOps).contains("Read & execute"))
+        let github = AccountWizardCodeHostHelp.optionalReviewPermission(for: .github)
+        XCTAssertTrue(github.contains("Pull requests") && github.contains("Contents") && github.contains("repo"))
+        XCTAssertTrue(AccountWizardCodeHostHelp.optionalReviewPermission(for: .gitlab).contains("api"))
+        XCTAssertTrue(AccountWizardCodeHostHelp.optionalReviewPermission(for: .azureDevOps).contains("Code with Read & write"))
     }
 }

@@ -19,6 +19,10 @@ protocol CodeFileDiffViewModelProtocol: ObservableObject {
     /// A pull request's next page of files arrived: the same file stays
     /// shown (a commit's files never change).
     func setFiles(_ files: [CodeFileChange])
+    /// Shows the file at `path` when it's one of the files (a pending
+    /// comment tapped in the review sheet); `false` when it isn't.
+    @discardableResult
+    func showFile(path: String) -> Bool
 }
 
 // MARK: - Subject
@@ -212,6 +216,13 @@ final class CodeFileDiffViewModel: CodeFileDiffViewModelProtocol {
         guard uiState.canSwitchFiles else { return }
         uiState.index = (uiState.index - 1 + uiState.files.count) % uiState.files.count
         analytics.track(.buttonTap(.previousFile, on: screen))
+    }
+
+    @discardableResult
+    func showFile(path: String) -> Bool {
+        guard let index = uiState.files.firstIndex(where: { $0.path == path }) else { return false }
+        uiState.index = index
+        return true
     }
 
     func setWrapsLines(_ wraps: Bool) {

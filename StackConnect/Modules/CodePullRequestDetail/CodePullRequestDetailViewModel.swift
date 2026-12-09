@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -14,9 +15,10 @@ protocol CodePullRequestDetailViewModelProtocol: ObservableObject {
     func refresh() async
     /// A segment was picked (tracked).
     func selectTab(_ tab: CodePullRequestDetailTab)
-    /// The review state (files, viewed marks, pending comments, threads)
-    /// shared with the files and diff screens; `nil` until the detail is
-    /// read.
+    /// The review state (files, viewed marks, pending comments, threads,
+    /// the review sheet, the conversation's composer) shared with the files
+    /// and diff screens; `nil` until the detail is read. Its changes are
+    /// this view model's (the detail's Review bar, sheet and composer).
     var review: CodePullRequestReviewViewModel? { get }
 }
 
@@ -158,8 +160,10 @@ struct CodePullRequestDetailUiState {
 /// comments, review summaries and line threads, oldest first, with a "New
 /// since your last visit" divider). Its `review` (phase 3) carries the
 /// files, viewed marks, pending comments and line comments to the files and
-/// diff screens, and sends its threads back here; reviewing and merging
-/// come in phases 4 and 5. Loaded on demand, in memory only (the last opening is
+/// diff screens, and sends its threads back here; it also sends the review
+/// (phase 4), after which the pull request is read again here (your
+/// verdict, the new threads). Merging comes in phase 5 (the Review bar's
+/// second button). Loaded on demand, in memory only (the last opening is
 /// remembered with `PullRequestCommentsReadStore`, shared with Today's
 /// comments screen).
 @MainActor
@@ -180,6 +184,9 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
     /// The previous opening, read once (a reload keeps the same "new").
     private var hasMarkedOpening = false
     private(set) var review: CodePullRequestReviewViewModel?
+    /// The review state's changes, forwarded to this view model's
+    /// observers.
+    private var reviewChanges: AnyCancellable?
 
     init(
         pull: CodePullRequest,
@@ -291,7 +298,18 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
             self?.uiState.threads = threads
             self?.uiState.conversationError = nil
         }
+        // A review sent (or a moved head): the pull request, its reviewers
+        // (your verdict) and its conversation again.
+        review.onReviewSubmitted = { [weak self] in
+            await self?.performLoad()
+        }
+        reviewChanges = review.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
         self.review = review
+        // The Review button counts the pending comments before the files
+        // are read.
+        await review.loadPendingReview()
     }
 
     /// Remembers this opening once, keeping the previous one for the "New"

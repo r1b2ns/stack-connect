@@ -12,10 +12,11 @@ import SwiftUI
 /// (`CodePullRequestFilesCoordinator.swift`, phase 3), carrying the
 /// detail's review state.
 ///
-/// Hooks of the next phases: phases 4 and 5 (review, merge) are sheets
-/// presented by the detail itself (`CodePullRequestDetailView.buildActionsBar()`,
-/// with `CodeReviewPendingBar` and `CodePullRequestReviewViewModel.presentReview()`),
-/// no route.
+/// The review (phase 4) and the merge (phase 5) are sheets, no route: the
+/// review sheet is presented by the screen whose Review button opened it
+/// (the detail's `CodePullRequestActionsBar`, the files' and diff's
+/// `CodeReviewPendingBar`; `View.codeReviewSheet(review:presenterId:onOpenComment:)`);
+/// a pending comment tapped in it opens its file's diff.
 extension HomeCoordinator {
 
     /// The pull / merge request detail: header, checks, reviewers,

@@ -5,14 +5,36 @@ import SwiftUI
 /// What the token must allow, per host, and where to create it.
 enum AccountWizardCodeHostHelp {
 
-    /// The read-only permissions the token needs and, with
-    /// `codeHostCIWrites`, the optional CI write permission.
+    /// The read-only permissions the token needs and the optional write
+    /// permissions: CI with `codeHostCIWrites`, pull request reviews and
+    /// merges with `codeBrowsing`.
     static func permissions(for host: CodeHostKind, featureFlags: FeatureFlags = .shared) -> [StackTrustItem] {
         var items = readPermissions(for: host, featureFlags: featureFlags)
         if featureFlags.allowsCodeHostCIWrites {
             items.append(StackTrustItem(systemImage: "arrow.clockwise.circle", text: optionalWritePermission(for: host)))
         }
+        if featureFlags.allowsCodePullRequestReviews {
+            items.append(StackTrustItem(systemImage: "checkmark.bubble", text: optionalReviewPermission(for: host)))
+        }
         return items
+    }
+
+    /// The optional permission to review and merge pull requests.
+    static func optionalReviewPermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.review.wizard.github",
+                          defaultValue: "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return String(localized: "code.review.wizard.gitlab",
+                          defaultValue: "Optional, to review or merge merge requests from the app: the api scope instead of read_api, and the Developer role in the project.",
+                          comment: "Account wizard, GitLab token help: the optional scope for merge request reviews and merges. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+        case .azureDevOps:
+            return String(localized: "code.review.wizard.azure",
+                          defaultValue: "Optional, to review or complete pull requests from the app: Code with Read & write.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for pull request reviews and completion (merge). Code and Read & write are Azure DevOps' scope names.")
+        }
     }
 
     /// The optional permission to restart, cancel and run CI.
@@ -50,7 +72,7 @@ enum AccountWizardCodeHostHelp {
                                text: String(localized: "A personal access token with the read_api scope.",
                                             comment: "Account wizard, GitLab token help: which token to create. read_api is GitLab's scope name.")),
                 StackTrustItem(systemImage: "checkmark.shield",
-                               text: featureFlags.allowsCodeHostCIWrites
+                               text: featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews
                                    ? String(localized: "code.write.wizard.gitlabReads",
                                             defaultValue: "It reads projects, pipelines and merge requests.",
                                             comment: "Account wizard, GitLab token help: what the read scope is used for (CI actions available).")

@@ -202,7 +202,7 @@ final class CodePullRequestReviewViewModelTests: XCTestCase {
         await reopened.load()
         XCTAssertEqual(reopened.uiState.draft.comments.map(\.body), ["Use lineLimit(2)"], "Kept on the device")
 
-        await reopened.deletePending(reopened.uiState.draft.comments[0])
+        await reopened.deletePending(reopened.uiState.draft.comments[0], on: .codePullRequestFileDiff)
         XCTAssertEqual(reopened.uiState.pendingCount, 0)
         XCTAssertEqual(analytics.taps(of: .deletePendingComment).count, 1)
     }
@@ -456,9 +456,5 @@ final class CodePullRequestReviewViewModelTests: XCTestCase {
         sut.cancelComposer()
 
         XCTAssertNil(sut.uiState.composer)
-    }
-
-    func testReviewButtonWaitsForPhaseFour() {
-        XCTAssertFalse(CodePullRequestReviewUiState.isReviewAvailable)
     }
 }

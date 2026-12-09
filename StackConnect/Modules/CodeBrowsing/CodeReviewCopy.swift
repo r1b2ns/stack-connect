@@ -104,6 +104,166 @@ enum CodeReviewCopy {
     static let replySent = String(localized: "code.review.toast.replied", defaultValue: "Reply sent",
                                   comment: "Pull request diff: toast after a reply to a thread was sent.")
 
+    // MARK: Review sheet
+
+    /// "Review · #48".
+    static func sheetTitle(_ reference: String) -> String {
+        String(localized: "code.review.sheet.title", defaultValue: "Review · \(reference)",
+               comment: "Pull request review sheet: title. The placeholder is the pull request's reference, e.g. #48 or !48.")
+    }
+
+    /// "Pending Comments · 2".
+    static func pendingHeader(_ count: Int) -> String {
+        String(localized: "code.review.sheet.pendingHeader", defaultValue: "Pending Comments · \(count)",
+               comment: "Pull request review sheet: header of the comments kept on this device, sent with the review. The placeholder is their count.")
+    }
+
+    static let noPending = String(localized: "code.review.sheet.noPending",
+                                  defaultValue: "No pending comments. Tap a line in Files Changed to add one.",
+                                  comment: "Pull request review sheet: no line comment is pending. Files Changed is the pull request's changed files screen.")
+    static let summaryHeader = String(localized: "code.review.sheet.summary", defaultValue: "Summary (Optional)",
+                                      comment: "Pull request review sheet: header of the review's general comment.")
+    static let summaryPlaceholder = String(localized: "code.review.sheet.summaryPlaceholder",
+                                           defaultValue: "Leave a general comment on the pull request",
+                                           comment: "Pull request review sheet: placeholder of the review's general comment.")
+    static let verdictHeader = String(localized: "code.review.sheet.verdict", defaultValue: "Verdict",
+                                      comment: "Pull request review sheet: header of the choice Comment / Approve / Request Changes.")
+
+    /// "CodeTagsView.swift · Line 40".
+    static func pendingLocation(_ position: CodeReviewLinePosition) -> String {
+        let file = (position.path as NSString).lastPathComponent
+        guard let line = position.line else { return file }
+        return String(localized: "code.review.sheet.location", defaultValue: "\(file) · Line \(line)",
+                      comment: "Pull request review sheet: where a pending comment sits. Arguments: a file name, a line number.")
+    }
+
+    /// The verdict's name: Comment, Approve, Request Changes (Azure DevOps:
+    /// Reject, its vote −10).
+    static func verdictTitle(_ verdict: CodeReviewSubmissionVerdict, host: CodeHostKind) -> String {
+        switch verdict {
+        case .comment:
+            return String(localized: "code.review.verdict.comment", defaultValue: "Comment",
+                          comment: "Pull request review sheet: verdict sending the comments without approving or asking for changes.")
+        case .approve:
+            return String(localized: "code.review.verdict.approve", defaultValue: "Approve",
+                          comment: "Pull request review sheet: verdict approving the pull request.")
+        case .requestChanges:
+            if host == .azureDevOps {
+                return String(localized: "code.review.verdict.reject", defaultValue: "Reject",
+                              comment: "Pull request review sheet, Azure DevOps: verdict voting Reject (−10). The pull request stays open; it is not closed.")
+            }
+            return String(localized: "code.review.verdict.requestChanges", defaultValue: "Request Changes",
+                          comment: "Pull request review sheet: verdict asking the author for changes. The pull request stays open.")
+        }
+    }
+
+    /// The help line under a verdict; on your own pull request, why it's
+    /// off.
+    static func verdictHelp(_ verdict: CodeReviewSubmissionVerdict, host: CodeHostKind, isAvailable: Bool) -> String {
+        switch verdict {
+        case .comment:
+            return String(localized: "code.review.verdict.comment.help", defaultValue: "Sends your comments without a verdict.",
+                          comment: "Pull request review sheet: help under the Comment verdict.")
+        case .approve:
+            if !isAvailable {
+                return String(localized: "code.review.verdict.approve.own", defaultValue: "You can't approve your own pull request.",
+                              comment: "Pull request review sheet: why Approve is off on a pull request the user opened.")
+            }
+            return String(localized: "code.review.verdict.approve.help", defaultValue: "Your comments are sent with the approval.",
+                          comment: "Pull request review sheet: help under the Approve verdict.")
+        case .requestChanges:
+            if !isAvailable {
+                if host == .azureDevOps {
+                    return String(localized: "code.review.verdict.reject.own", defaultValue: "You can't reject your own pull request.",
+                                  comment: "Pull request review sheet, Azure DevOps: why Reject is off on a pull request the user opened.")
+                }
+                return String(localized: "code.review.verdict.requestChanges.own", defaultValue: "You can't request changes on your own pull request.",
+                              comment: "Pull request review sheet: why Request Changes is off on a pull request the user opened.")
+            }
+            return String(localized: "code.review.verdict.requestChanges.help", defaultValue: "The pull request stays open until the author responds.",
+                          comment: "Pull request review sheet: help under the Request Changes (Azure DevOps: Reject) verdict.")
+        }
+    }
+
+    /// What the host does with the verdict, under the choice: GitLab can't
+    /// set Request changes through its API; Azure DevOps turns it into a
+    /// vote. `nil`: nothing to say.
+    static func hostNote(_ host: CodeHostKind, verdict: CodeReviewSubmissionVerdict) -> String? {
+        switch host {
+        case .github:
+            return nil
+        case .gitlab:
+            guard verdict == .requestChanges else { return nil }
+            return String(localized: "code.review.note.gitlab",
+                          defaultValue: "GitLab can't mark Request Changes through its API: the app removes your approval, if any, and sends the summary saying you requested changes.",
+                          comment: "Pull request review sheet, GitLab: what Request Changes does there. Request Changes is the verdict's name in the app.")
+        case .azureDevOps:
+            return String(localized: "code.review.note.azure",
+                          defaultValue: "On Azure DevOps your verdict becomes your vote on the pull request: Approve (10), Reject (−10). Comment doesn't change your vote.",
+                          comment: "Pull request review sheet, Azure DevOps: how the verdict maps to the vote. Approve, Reject and Comment are the verdicts' names in the app; 10 and −10 are Azure DevOps vote values.")
+        }
+    }
+
+    /// Submit's title: "Send Comments", "Approve", "Request Changes" /
+    /// "Reject".
+    static func submitTitle(_ verdict: CodeReviewSubmissionVerdict, host: CodeHostKind) -> String {
+        guard verdict == .comment else { return verdictTitle(verdict, host: host) }
+        return String(localized: "code.review.submit.comment", defaultValue: "Send Comments",
+                      comment: "Pull request review sheet: Submit with the Comment verdict.")
+    }
+
+    static let sentTitle = String(localized: "code.review.sent.title", defaultValue: "Review Sent",
+                                  comment: "Pull request review sheet: title once the review was sent.")
+
+    /// "You approved the pull request with 2 comments."
+    static func sentMessage(_ result: CodeReviewSubmitResult) -> String {
+        let count = result.commentCount
+        switch result.verdict {
+        case .comment:
+            if count == 0 {
+                return String(localized: "code.review.sent.comment.none", defaultValue: "Your comment was sent.",
+                              comment: "Pull request review sheet: the review with only a summary (no verdict) was sent.")
+            }
+            return String(localized: "code.review.sent.comment", defaultValue: "\(count) comments sent.",
+                          comment: "Pull request review sheet: the review's line comments were sent without a verdict. The placeholder is their count.")
+        case .approve:
+            if count == 0 {
+                return String(localized: "code.review.sent.approve.none", defaultValue: "You approved the pull request.",
+                              comment: "Pull request review sheet: the approval was sent.")
+            }
+            return String(localized: "code.review.sent.approve", defaultValue: "You approved the pull request with \(count) comments.",
+                          comment: "Pull request review sheet: the approval was sent with line comments. The placeholder is their count.")
+        case .requestChanges:
+            if result.host == .azureDevOps {
+                if count == 0 {
+                    return String(localized: "code.review.sent.reject.none", defaultValue: "You rejected the pull request.",
+                                  comment: "Pull request review sheet, Azure DevOps: the Reject vote was sent. The pull request stays open.")
+                }
+                return String(localized: "code.review.sent.reject", defaultValue: "You rejected the pull request with \(count) comments.",
+                              comment: "Pull request review sheet, Azure DevOps: the Reject vote was sent with line comments. The placeholder is their count.")
+            }
+            if count == 0 {
+                return String(localized: "code.review.sent.requestChanges.none", defaultValue: "You requested changes.",
+                              comment: "Pull request review sheet: the change request was sent.")
+            }
+            return String(localized: "code.review.sent.requestChanges", defaultValue: "You requested changes with \(count) comments.",
+                          comment: "Pull request review sheet: the change request was sent with line comments. The placeholder is their count.")
+        }
+    }
+
+    static let done = String(localized: "Done")
+    static let reload = String(localized: "code.review.reload", defaultValue: "Reload",
+                               comment: "Pull request reviews: alert button reading the pull request again after new commits were pushed.")
+    static let reviewNotSent = String(localized: "code.review.readOnly.notSent",
+                                      defaultValue: "Your review wasn't sent; pending comments are kept.",
+                                      comment: "Pull request review sheet, read-only token sheet: nothing was lost.")
+
+    // MARK: General comment
+
+    static let generalCommentPlaceholder = String(localized: "code.review.general.placeholder", defaultValue: "Comment on the pull request",
+                                                  comment: "Pull request detail, Conversation: placeholder of the field sending a comment on the pull request itself.")
+    static let send = String(localized: "Send")
+
     // MARK: Errors
 
     static let errorTitle = String(localized: "code.review.error.title", defaultValue: "Couldn't Send",

@@ -162,12 +162,19 @@ enum AccountWizardCopy {
     }
 
     /// The code host token step's caption: read only, or read only by
-    /// default with optional CI write access (`codeHostCIWrites`).
+    /// default with optional write access, for CI actions
+    /// (`codeHostCIWrites`) and pull request reviews and merges (on with
+    /// `codeBrowsing`).
     static func accessTokenCaption(featureFlags: FeatureFlags = .shared) -> String {
         if featureFlags.allowsCodeHostCIWrites {
             return String(localized: "code.write.wizard.caption",
-                          defaultValue: "Read-only by default. Add CI write access only if you want to restart or run pipelines from the app.",
-                          comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) are available.")
+                          defaultValue: "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.",
+                          comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) and pull request reviews and merges are available.")
+        }
+        if featureFlags.allowsCodePullRequestReviews {
+            return String(localized: "code.review.wizard.caption",
+                          defaultValue: "Read-only by default. Add write access only if you want to review or merge pull requests from the app.",
+                          comment: "Account wizard: caption of the code host token step when pull request reviews and merges are available (CI actions aren't).")
         }
         return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
                       comment: "Account wizard: caption of the code host token step.")

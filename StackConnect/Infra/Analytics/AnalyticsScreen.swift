@@ -220,6 +220,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Pull request reviews: the diff of one changed file of a pull request,
     /// with its line comments.
     case codePullRequestFileDiff = "code_pull_request_file_diff"
+    /// Pull request reviews: the review sheet (pending comments, summary,
+    /// verdict, Submit).
+    case codePullRequestReview = "code_pull_request_review"
     /// Code navigation: one commit (message, checks, changed files).
     case codeCommitDetail = "code_commit_detail"
     /// Code navigation: the diff of one changed file of a commit.

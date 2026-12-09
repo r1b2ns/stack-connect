@@ -40,6 +40,8 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
     @ObservedObject var diff: Diff
     @ObservedObject var review: Review
     @Environment(\.openURL) private var openURL
+    /// This screen presents the review sheet it opened.
+    @State private var presenterId = UUID()
 
     private var state: CodeFileDiffUiState { diff.uiState }
     private var reviewState: CodePullRequestReviewUiState { review.uiState }
@@ -68,7 +70,20 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
         }
         .safeAreaInset(edge: .bottom) {
             CodeReviewPendingBar(pendingCount: reviewState.pendingCount,
-                                 onReview: CodePullRequestReviewUiState.isReviewAvailable ? { review.presentReview() } : nil)
+                                 onReview: reviewState.canReview
+                                     ? { review.presentReview(from: presenterId, on: .codePullRequestFileDiff) }
+                                     : nil)
+        }
+        .codeReviewSheet(review: review, presenterId: presenterId) { comment in
+            // Another file of the pull request: shown here, without pushing.
+            let path = comment.position.path
+            guard state.file?.path != path else { return }
+            Task {
+                if await review.prepareFile(path) {
+                    diff.setFiles(review.uiState.files)
+                    diff.showFile(path: path)
+                }
+            }
         }
         .sheet(item: Binding(
             get: { reviewState.composer },
@@ -202,7 +217,7 @@ struct CodePullRequestFileDiffView<Diff: CodeFileDiffViewModelProtocol, Review: 
             showsLocation: showsLocation,
             onReply: { review.startReply(to: $0, row: row) },
             onEdit: { review.startEditing($0, row: row) },
-            onDelete: { comment in Task { await review.deletePending(comment) } }
+            onDelete: { comment in Task { await review.deletePending(comment, on: .codePullRequestFileDiff) } }
         )
     }
 }

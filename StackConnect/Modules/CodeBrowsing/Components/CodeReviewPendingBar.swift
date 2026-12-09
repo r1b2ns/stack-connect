@@ -1,14 +1,14 @@
 import SwiftUI
 
 /// The bottom bar of a pull request's files and diffs (Files board): "2
-/// pending comments" and, once the review sheet exists (phase 4), Review.
-/// Shown only when there is something pending or a Review button. Attach
-/// with `.safeAreaInset(edge: .bottom)`; phase 4 also puts it on the
-/// detail.
+/// pending comments" and Review (the review sheet). Shown only when there
+/// is something pending or a Review button. Attach with
+/// `.safeAreaInset(edge: .bottom)`. (The detail has its own bar,
+/// `CodePullRequestActionsBar`.)
 struct CodeReviewPendingBar: View {
 
     let pendingCount: Int
-    /// `nil`: no Review button (phase 3).
+    /// `nil`: no Review button (a merged or closed pull request).
     let onReview: (() -> Void)?
 
     var body: some View {

@@ -73,6 +73,22 @@ enum CodeWritePurpose: Equatable {
     case ci
     /// Comment on, review or merge pull requests.
     case pullRequests
+    /// Send a review (the review sheet): also says nothing was lost.
+    case review
+
+    /// The read-only sheet's message for `host`.
+    func readOnlyMessage(_ host: CodeHostKind) -> String {
+        switch self {
+        case .ci:           return CodeCIActionsCopy.readOnlyMessage(host)
+        case .pullRequests: return CodeReviewCopy.readOnlyMessage(host)
+        case .review:       return CodeReviewCopy.readOnlyMessage(host) + "\n\n" + CodeReviewCopy.reviewNotSent
+        }
+    }
+
+    /// The permission's own name on `host`.
+    func writePermission(_ host: CodeHostKind) -> String {
+        self == .ci ? CodeCIActionsCopy.writePermission(host) : CodeReviewCopy.writePermission(host)
+    }
 }
 
 extension View {
@@ -128,8 +144,8 @@ struct CodeReadOnlyTokenSheet: View {
             systemImage: "lock.fill",
             tint: host.providerType.color,
             title: CodeCIActionsCopy.readOnlyTitle,
-            message: purpose == .ci ? CodeCIActionsCopy.readOnlyMessage(host) : CodeReviewCopy.readOnlyMessage(host),
-            permission: purpose == .ci ? CodeCIActionsCopy.writePermission(host) : CodeReviewCopy.writePermission(host),
+            message: purpose.readOnlyMessage(host),
+            permission: purpose.writePermission(host),
             primaryTitle: CodeCIActionsCopy.updateToken,
             secondaryTitle: CodeCIActionsCopy.notNow,
             primaryButton: .updateToken,

@@ -91,6 +91,8 @@ final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendab
     enum Call: Equatable {
         case addComment(String, CodeReviewLinePosition)
         case reply(String, threadId: String)
+        case submitReview(CodeReviewSubmission)
+        case generalComment(String)
     }
 
     let host: CodeHostKind
@@ -116,6 +118,7 @@ final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendab
     }
 
     func submitReview(_ submission: CodeReviewSubmission, on pullRequest: CodePullRequestDetail, in repository: CodeRepository) async throws {
+        lock.withLock { _calls.append(.submitReview(submission)) }
         if let error { throw error }
     }
 
@@ -136,6 +139,7 @@ final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendab
     }
 
     func postGeneralComment(_ body: String, on pullRequest: CodePullRequestDetail, in repository: CodeRepository) async throws -> CodeReviewComment {
+        lock.withLock { _calls.append(.generalComment(body)) }
         if let error { throw error }
         return CodeReviewComment(id: "general", author: "me", body: body, createdAt: nil, isViewer: true)
     }

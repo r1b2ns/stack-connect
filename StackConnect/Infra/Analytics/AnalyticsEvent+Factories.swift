@@ -34,6 +34,9 @@ enum AnalyticsParameterKey {
     /// Pull request reviews: a changed file was marked viewed (`true`) or
     /// not (`false`).
     static let viewed = "viewed"
+    /// Pull request reviews: the review's verdict (`comment`, `approve`,
+    /// `request_changes`).
+    static let verdict = "verdict"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     static let hasAccountHolder = "has_account_holder"

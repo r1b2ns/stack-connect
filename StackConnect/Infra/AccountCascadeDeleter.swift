@@ -27,7 +27,8 @@ import Foundation
 ///    for a code host (GitHub, GitLab, Azure DevOps), its cached repository
 ///    list and row summaries (`CodeRepositoryListCache`, `coderepos.<accountId>`)
 ///    and Today's snapshots (`CodeHostRepositorySnapshot`,
-///    `CodeHostAccountSnapshot`, `codehost.<accountId>.*`);
+///    `CodeHostAccountSnapshot`, `codehost.<accountId>.*`), and its pending
+///    pull request reviews and viewed files (`CodeReviewDraftStore`);
 /// 7. the account's normalized records (`NormalizedStore.deleteAll(accountId:)`,
 ///    every registered category model), its record annotations
 ///    (`AnnotationStore.deleteAll(accountId:)`) and any other row tagged with
@@ -145,6 +146,9 @@ enum AccountCascadeDeleter {
                 try? await storage.delete(CodeHostRepositorySnapshot.self, id: id)
             }
             try? await storage.delete(CodeHostAccountSnapshot.self, id: CodeHostAccountSnapshot.storageId(accountId: account.id))
+            // Pull request reviews: the pending reviews (comments, summary)
+            // and the viewed files of the account's pull requests.
+            await CodeReviewDraftStore(storage: storage).removeAll(accountId: account.id)
         }
 
         // Best effort, like the other child deletions.
