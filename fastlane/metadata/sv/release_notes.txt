@@ -1,6 +1,5 @@
-• Enklare Kontokonfiguration — StackConnect kontrollerar nu dina uppgifter medan du fyller i dem och visar exakt vilket fält som behöver rättas innan du ansluter
-• Anslut utan Admin-roll — teammedlemmar som inte är Admin kan nu ansluta sin egen åtkomst till App Store Connect
-• Tydligare Hjälp när en Anslutning Nekas — en kort checklista visar vad du ska kontrollera
-• Filimport Åtgärdad — att välja en fil när du lägger till ett konto öppnar Filer igen
-• Importera från Annan Enhet — alternativet för att flytta ett konto från en annan enhet är nu tydligt märkt
-• Buggfixar och stabilitetsförbättringar
+• Autentiserare — skapa tvåfaktorskoderna för dina konton direkt i StackConnect
+• Nya widgetar — användare i realtid, aktiva användare och stabilitet från Firebase Analytics på din Hem-vy och iOS hemskärm, plus en widget för pipelines som körs
+• CI/CD-uppföljning — följ pipelines i GitHub, GitLab och Azure DevOps live, med steg, förfluten tid och gren
+• Sök i alla listor – hitta byggen, testare, recensioner och versioner snabbare
+• Buggfixar och förbättrad stabilitet

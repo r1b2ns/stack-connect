@@ -2,14 +2,22 @@ import XCTest
 @testable import StackConnect
 
 /// The What's New sheet (`release_notes`): a highlight with a `featureFlag`
-/// shows only while that flag is ON. 2.6.0's email and password item is gated
-/// by `appleIdSignIn` (plan `account-connection-conversion.md` §2.5.5).
+/// shows only while that flag is ON. 2.6.0 gates Authenticator (`authenticator`),
+/// CI/CD Tracking (`githubAccounts`) and the email and password item
+/// (`appleIdSignIn`, plan `account-connection-conversion.md` §2.5.5).
 final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
-    private func flags(appleIdSignIn: Bool) -> FeatureFlags {
+    /// The bundled 2.6.0 notes, in order, gate these flags.
+    private let bundledGatedFlags = ["authenticator", "githubAccounts", "appleIdSignIn"]
+
+    /// Every flag the bundled notes gate is pinned, so the result never depends
+    /// on a build-configuration or Remote Config default.
+    private func flags(appleIdSignIn: Bool, authenticator: Bool = false, githubAccounts: Bool = false) -> FeatureFlags {
         let suite = "ReleaseNotesFeatureFlagTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.set(appleIdSignIn, forKey: FeatureFlag.appleIdSignIn.rawValue)
+        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
+        defaults.set(githubAccounts, forKey: FeatureFlag.githubAccounts.rawValue)
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
@@ -64,33 +72,55 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     func testFlagCaseNamesResolve() {
         XCTAssertEqual(FeatureFlag(caseName: "appleIdSignIn"), .appleIdSignIn)
+        XCTAssertEqual(FeatureFlag(caseName: "authenticator"), .authenticator)
+        XCTAssertEqual(FeatureFlag(caseName: "githubAccounts"), .githubAccounts)
         XCTAssertNil(FeatureFlag(caseName: "featureFlag.appleIdSignIn"), "The case name, not the UserDefaults key")
         XCTAssertNil(FeatureFlag(caseName: "noSuchFlag"))
     }
 
     // MARK: - Bundled notes
 
-    func testBundledNotesAreForTheCurrentVersionAndGateEmailAndPassword() throws {
+    func testBundledNotesAreForTheCurrentVersionAndGateTheirFlaggedHighlights() throws {
         let notes = try XCTUnwrap(ReleaseNotes.load(), "ReleaseNotes.json in the app bundle")
         XCTAssertEqual(notes.version, ReleaseNotesPresenter.appVersion, "The notes describe the version that shows them")
 
-        let gated = notes.highlights.filter { $0.featureFlag != nil }
-        XCTAssertEqual(gated.map(\.featureFlag), ["appleIdSignIn"])
-        let onTitles = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true))).highlights.map(\.title)
-        let offTitles = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false))).highlights.map(\.title)
-        XCTAssertEqual(onTitles.count, offTitles.count + 1)
-        XCTAssertFalse(offTitles.joined().localizedCaseInsensitiveContains("password"))
+        let gated = notes.highlights.compactMap(\.featureFlag)
+        XCTAssertEqual(gated, bundledGatedFlags)
+        for flag in gated {
+            XCTAssertNotNil(FeatureFlag(caseName: flag), "\(flag) must be a FeatureFlag case name, or its highlight never shows")
+        }
+
+        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, authenticator: true, githubAccounts: true)))
+        XCTAssertEqual(allOn.highlights.count, notes.highlights.count, "Every highlight shows with its flag ON")
+
+        let allOff = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false)), "Ungated highlights keep the sheet")
+        XCTAssertEqual(allOff.highlights.count, notes.highlights.count - gated.count)
+        XCTAssertTrue(allOff.highlights.allSatisfy { $0.featureFlag == nil })
+
         XCTAssertFalse(notes.highlights.map(\.description).joined().contains("iPhone"), "The app runs on iPad too")
     }
 
-    func testEveryLocalizedNotesFileGatesTheSameHighlight() throws {
+    func testBundledEmailAndPasswordHighlightIsGatedByAppleIdSignIn() throws {
+        let notes = try XCTUnwrap(ReleaseNotes.load(), "ReleaseNotes.json in the app bundle")
+
+        let passwordHighlights = notes.highlights.filter { $0.description.localizedCaseInsensitiveContains("password") }
+        XCTAssertEqual(passwordHighlights.map(\.featureFlag), ["appleIdSignIn"])
+
+        // Only appleIdSignIn changes: the email and password item appears and disappears with it alone.
+        let on = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, authenticator: true, githubAccounts: true))).highlights
+        let off = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false, authenticator: true, githubAccounts: true))).highlights
+        XCTAssertEqual(on.count, off.count + 1)
+        XCTAssertFalse(off.map { $0.title + $0.description }.joined().localizedCaseInsensitiveContains("password"))
+    }
+
+    func testEveryLocalizedNotesFileGatesTheSameFlagsInTheSameOrder() throws {
         let bundle = Bundle(for: AppDelegate.self)
         var checked = 0
         for localization in bundle.localizations where localization != "Base" {
             guard let url = bundle.url(forResource: "ReleaseNotes", withExtension: "json", subdirectory: nil, localization: localization) else { continue }
             let notes = try ReleaseNotes.decode(from: Data(contentsOf: url))
             XCTAssertEqual(notes.version, ReleaseNotesPresenter.appVersion, localization)
-            XCTAssertEqual(notes.highlights.compactMap(\.featureFlag), ["appleIdSignIn"], localization)
+            XCTAssertEqual(notes.highlights.compactMap(\.featureFlag), bundledGatedFlags, localization)
             checked += 1
         }
         XCTAssertGreaterThanOrEqual(checked, 14, "en plus the 13 translations")

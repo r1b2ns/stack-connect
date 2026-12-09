@@ -3,6 +3,26 @@
   "title": "새로운 기능",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "인증기",
+      "description": "계정의 2단계 인증 코드를 StackConnect 안에서 바로 생성하세요.",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "새로운 위젯",
+      "description": "Firebase Analytics 수치(실시간 사용자, 활성 사용자, 안정성)를 홈과 iOS 홈 화면에 고정하고, 실행 중인 파이프라인도 확인하세요."
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "CI/CD 추적",
+      "description": "GitHub, GitLab, Azure DevOps 파이프라인을 단계, 경과 시간, 브랜치와 함께 실행 중에 확인하세요.",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "약 1분 만에 연결",

@@ -3,6 +3,26 @@
   "title": "Nyheter",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "Autentiserare",
+      "description": "Skapa tvåfaktorskoderna för dina konton direkt i StackConnect.",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "Nya widgetar",
+      "description": "Fäst siffror från Firebase Analytics – användare i realtid, aktiva användare och stabilitet – på din Hem-vy och iOS hemskärm, och följ pipelines som körs."
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "CI/CD-uppföljning",
+      "description": "Följ pipelines i GitHub, GitLab och Azure DevOps medan de körs, med steg, förfluten tid och gren.",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "Anslut på ungefär en minut",

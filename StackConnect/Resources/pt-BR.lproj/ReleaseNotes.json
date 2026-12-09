@@ -3,6 +3,26 @@
   "title": "Novidades",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "Autenticador",
+      "description": "Gere os códigos de verificação em duas etapas das suas contas direto no StackConnect.",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "Novos Widgets",
+      "description": "Fixe números do Firebase Analytics — usuários em tempo real, usuários ativos e estabilidade — na sua Home e na tela de início do iOS, e acompanhe pipelines em execução."
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "Acompanhamento de CI/CD",
+      "description": "Acompanhe pipelines do GitHub, GitLab e Azure DevOps enquanto rodam, com etapas, tempo decorrido e branch.",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "Conecte em Cerca de um Minuto",

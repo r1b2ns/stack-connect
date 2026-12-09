@@ -3,6 +3,26 @@
   "title": "新功能",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "驗證器",
+      "description": "直接在 StackConnect 中產生你帳號的雙重認證碼。",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "全新小工具",
+      "description": "將 Firebase Analytics 數據（即時使用者、活躍使用者與穩定性）釘選到首頁與 iOS 主畫面，並追蹤執行中的流水線。"
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "CI/CD 追蹤",
+      "description": "即時追蹤 GitHub、GitLab 與 Azure DevOps 流水線，查看階段、經過時間與分支。",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "約一分鐘完成連接",
