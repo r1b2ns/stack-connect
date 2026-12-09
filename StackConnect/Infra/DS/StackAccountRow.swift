@@ -264,13 +264,14 @@ struct StackAccountsSummaryView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 12))
         HStack(spacing: 12) {
+            // The details take the row's whole width (not a share split with
+            // a Spacer), so the chips wrap against the real width.
             layout {
                 StackIconTile(systemName: "person.2.fill", color: .blue)
                     .accessibilityHidden(true)
                 buildDetails()
             }
-
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -323,24 +324,39 @@ struct StackAccountsSummaryView: View {
         }
     }
 
+    /// One chip per store, each at its full size (the count is never cut),
+    /// wrapping onto two lines at most; the stores that don't fit become a
+    /// "+N" chip.
     private func buildChips() -> some View {
-        HStack(spacing: 6) {
-            ForEach(summary.providers) { item in
-                HStack(spacing: 4) {
-                    Image(systemName: item.provider.iconName)
-                        .foregroundStyle(item.provider.color)
-                    Text(verbatim: "\(item.count)")
-                        .foregroundStyle(.primary)
-                }
-                .font(.caption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(item.provider.color.opacity(0.12), in: Capsule())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("\(item.provider.displayName): \(item.count)",
-                                         comment: "VoiceOver label of a store chip of the accounts summary. Arguments: the store, then its account count."))
+        StackOverflowFlow(data: summary.providers, id: \.id, maxLines: 2) { item in
+            HStack(spacing: 4) {
+                Image(systemName: item.provider.iconName)
+                    .foregroundStyle(item.provider.color)
+                Text(verbatim: "\(item.count)")
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
             }
+            .font(.caption)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(item.provider.color.opacity(0.12), in: Capsule())
+        } overflow: { hidden in
+            StackOverflowCountChip(hiddenCount: hidden)
         }
+        // Every store, the hidden ones included: VoiceOver isn't limited to
+        // what fits on two lines.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Self.chipsAccessibilityLabel(summary.providers)))
+    }
+
+    /// "Apple: 7, Firebase: 4, ...".
+    static func chipsAccessibilityLabel(_ providers: [AccountsSummary.ProviderCount]) -> String {
+        providers
+            .map { item in
+                String(localized: "\(item.provider.displayName): \(item.count)",
+                       comment: "VoiceOver label of a store chip of the accounts summary. Arguments: the store, then its account count.")
+            }
+            .formatted(.list(type: .and, width: .narrow))
     }
 }
 
