@@ -25,7 +25,8 @@ struct SettingsUiState {
     /// Settings › Authenticator Settings (flag `authenticator`).
     var showsAuthenticator: Bool = false
     /// The app-wide iCloud Sync row: a "coming soon" preview, shown OFF and
-    /// disabled. DEBUG builds only, so App Review never sees a placeholder.
+    /// disabled. Hidden in every build until the iCloud sync feature lands
+    /// (see `SettingsViewModel.isICloudSyncPreviewBuild`).
     var showsICloudSync: Bool = false
     /// Always OFF: nothing syncs through iCloud yet.
     var iCloudSyncEnabled: Bool = false
@@ -82,14 +83,10 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             .store(in: &cancellables)
     }
 
-    /// The iCloud Sync preview row ships in DEBUG builds only.
-    static var isICloudSyncPreviewBuild: Bool {
-        #if DEBUG
-        return true
-        #else
-        return false
-        #endif
-    }
+    /// The iCloud Sync preview row is hidden in every build (Debug included)
+    /// while the feature is still being built on its own branch. Flip this
+    /// back on (e.g. `#if DEBUG` → `true`) to bring the preview row back.
+    static var isICloudSyncPreviewBuild: Bool { false }
 
     func loadAccountsSummary() async {
         do {

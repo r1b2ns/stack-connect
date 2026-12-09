@@ -92,7 +92,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
     }
 
     /// App-wide iCloud Sync: a preview, OFF and disabled, with nothing behind
-    /// it yet (DEBUG builds only, see `SettingsUiState.showsICloudSync`).
+    /// it yet (hidden in every build for now, see `SettingsUiState.showsICloudSync`).
     private func buildICloudSyncSection() -> some View {
         Section {
             Toggle(isOn: .constant(viewModel.uiState.iCloudSyncEnabled)) {
