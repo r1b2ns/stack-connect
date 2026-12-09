@@ -124,7 +124,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty, "an archived favorite leaves the Favorites section too")
         XCTAssertEqual(sut.uiState.archivedCount, 1)
         XCTAssertEqual(sut.uiState.repositories, [one, two], "still in the account's list, for the archived screen")
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Repository archived"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackHideAction.repositoryToast(isHidden: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "eye.slash")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[one.id]?.isArchived, true)
         XCTAssertEqual(analytics.actions(of: .toggleArchive), [
@@ -141,7 +142,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.filteredRepositories, [one, two])
         XCTAssertEqual(sut.uiState.archivedCount, 0)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Repository unarchived"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackHideAction.repositoryToast(isHidden: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "eye")
     }
 
     func testEveryRepositoryArchivedIsAnEmptyListWithTheArchivedButton() async throws {
@@ -323,7 +325,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
 
         await fulfillment(of: [posted], timeout: 2)
         XCTAssertTrue(sut.uiState.repositories.isEmpty)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Repository unarchived"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackHideAction.repositoryToast(isHidden: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "eye")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[one.id]?.isArchived, false)
         XCTAssertEqual(analytics.actions(of: .toggleArchive).last,

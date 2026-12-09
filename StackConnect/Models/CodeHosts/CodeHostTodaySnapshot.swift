@@ -29,6 +29,12 @@ struct CodeHostRepositorySnapshot: Codable, Equatable, Sendable {
     /// newest first, at most `CodeHostAccountSync.activityCap`.
     var events: [CodeActivityEvent]? = nil
     var eventsFetchedAt: Date? = nil
+    /// The stages (or jobs) of the runs still queued or running, by run id
+    /// (Today's live run card): read by the sync for at most
+    /// `CodeHostAccountSync.runProgressCap` live runs of the account, kept
+    /// while the run is live and dropped once it ended. `nil` in snapshots
+    /// written before it existed (they still decode).
+    var runProgress: [String: CodePipelineRunProgress]? = nil
 
     static func storageId(accountId: String, repositoryId: String) -> String {
         "codehost.\(accountId).\(repositoryId).snapshot"
@@ -51,6 +57,13 @@ struct CodeHostRepositorySnapshot: Codable, Equatable, Sendable {
     func pullRequestTitle(_ number: Int) -> String? {
         if let pull = pullRequests.first(where: { $0.number == number }) { return pull.title }
         return events?.first { $0.number == number && !($0.title ?? "").isEmpty }?.title
+    }
+
+    /// The stored stages of `run` while it is live; `nil` once it ended or
+    /// when the sync could not read them.
+    func progress(of run: CodePipelineRun) -> CodePipelineRunProgress? {
+        guard run.isLive else { return nil }
+        return runProgress?[run.id]
     }
 
     /// `run` in place of the stored run with its id (the live refresher's

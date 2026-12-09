@@ -56,9 +56,8 @@ final class CodeHostAccountsUITests: XCTestCase {
     // MARK: - Favorite and archive
 
     /// Like an app list: favoriting a repository (swipe) moves it to the
-    /// Favorites section; archiving one (swipe) takes it out of the list and
-    /// into "Archived Repositories" (the last row), where unarchiving puts it
-    /// back.
+    /// Favorites section; hiding one (swipe) takes it out of the list and
+    /// into "Hidden Repositories" (the last row), where Show puts it back.
     func testRepositoriesCanBeFavoritedArchivedAndUnarchived() {
         app = launch(github: true, empty: false)
         openGitHubRepositories()
@@ -75,39 +74,39 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertLessThan(ledger.frame.minY, app.buttons["codeRepository.northwind-labs/trailhead-ios"].firstMatch.frame.minY,
                           "The favorite moves to the top")
 
-        // Archive.
+        // Hide.
         let tokens = app.buttons["codeRepository.northwind-labs/design-tokens"].firstMatch
         XCTAssertTrue(tokens.waitForExistence(timeout: 5))
         tokens.swipeLeft()
-        let archive = swipeAction("Archive")
-        XCTAssertTrue(archive.waitForExistence(timeout: 5), "The Archive swipe action")
-        archive.tap()
-        XCTAssertTrue(tokens.waitForNonExistence(timeout: 5), "An archived repository leaves the list")
+        let hide = swipeAction("Hide")
+        XCTAssertTrue(hide.waitForExistence(timeout: 5), "The Hide swipe action")
+        hide.tap()
+        XCTAssertTrue(tokens.waitForNonExistence(timeout: 5), "A hidden repository leaves the list")
 
-        // The archived screen, from the last row.
+        // The hidden screen, from the last row.
         let archivedRow = app.buttons["codeRepositoryList.archivedRepositories"].firstMatch
         var swipes = 0
         while !(archivedRow.exists && archivedRow.isHittable) && swipes < 4 {
             app.swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(archivedRow.waitForExistence(timeout: 5), "The Archived Repositories row")
-        XCTAssertTrue(archivedRow.label.contains("Archived Repositories"))
+        XCTAssertTrue(archivedRow.waitForExistence(timeout: 5), "The Hidden Repositories row")
+        XCTAssertTrue(archivedRow.label.contains("Hidden Repositories"))
         archivedRow.tap()
 
         let archived = app.buttons["archivedCodeRepository.northwind-labs/design-tokens"].firstMatch
-        XCTAssertTrue(archived.waitForExistence(timeout: 10), "The archived repository is on the archived screen")
-        XCTAssertFalse(app.buttons["archivedCodeRepository.northwind-labs/ledger-pocket"].firstMatch.exists, "Only archived ones")
+        XCTAssertTrue(archived.waitForExistence(timeout: 10), "The hidden repository is on the hidden screen")
+        XCTAssertFalse(app.buttons["archivedCodeRepository.northwind-labs/ledger-pocket"].firstMatch.exists, "Only hidden ones")
 
-        // Unarchive.
+        // Show.
         archived.swipeLeft()
-        let unarchive = swipeAction("Unarchive")
-        XCTAssertTrue(unarchive.waitForExistence(timeout: 5), "The Unarchive swipe action")
-        unarchive.tap()
-        XCTAssertTrue(app.staticTexts["No Archived Repositories"].firstMatch.waitForExistence(timeout: 5), "The archived screen is empty")
+        let show = swipeAction("Show")
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "The Show swipe action")
+        show.tap()
+        XCTAssertTrue(app.staticTexts["No Hidden Repositories"].firstMatch.waitForExistence(timeout: 5), "The hidden screen is empty")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(tokens.waitForExistence(timeout: 10), "The unarchived repository is back in the list")
+        XCTAssertTrue(tokens.waitForExistence(timeout: 10), "The shown repository is back in the list")
         XCTAssertTrue(app.staticTexts["Favorites"].firstMatch.exists, "The favorite stays")
     }
 

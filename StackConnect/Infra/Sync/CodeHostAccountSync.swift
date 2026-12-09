@@ -19,6 +19,10 @@ import Foundation
 ///   before it.
 /// - A failure of one part of one repository (no CI permission, a deleted
 ///   repository) keeps that part's previous data and fails nothing.
+/// - Live runs (queued or running): the stages (or jobs) of at most
+///   `runProgressCap` of them per account and sync (one `pipelineJobs` read
+///   each), stored compact in the snapshot (`runProgress`) for Today's live
+///   run card and dropped once the run ended. A failed read is silent.
 /// - Nothing is written once the account was deleted meanwhile.
 struct CodeHostAccountSync: Sendable {
 
@@ -75,7 +79,8 @@ struct CodeHostAccountSync: Sendable {
                 accountSnapshot.userFetchedAt = startedAt
             }
 
-            let snapshots = try await syncRepositories(watched)
+            let synced = try await syncRepositories(watched)
+            let snapshots = await withRunProgress(synced, now: startedAt)
             guard await accountStillExists() else { return SyncChange() }
             for snapshot in snapshots {
                 try? await storage.save(snapshot, id: snapshot.storageId)
@@ -189,7 +194,8 @@ struct CodeHostAccountSync: Sendable {
                 comments: freshComments.map { Self.merged($0, previous: previous?.comments ?? [], date: \.createdAt) } ?? previous?.comments,
                 commentsFetchedAt: freshComments == nil ? previous?.commentsFetchedAt : fetchedAt,
                 events: events,
-                eventsFetchedAt: freshEvents == nil ? previous?.eventsFetchedAt : fetchedAt
+                eventsFetchedAt: freshEvents == nil ? previous?.eventsFetchedAt : fetchedAt,
+                runProgress: Self.keptProgress(previous?.runProgress, runs: runs)
             ))
         } catch {
             return .failure(CodeHostError.from(error))
@@ -213,6 +219,61 @@ struct CodeHostAccountSync: Sendable {
             Log.print.notice("[Sync][CodeHost] A repository part kept its previous data: \(codeHostError.category, privacy: .public)")
             return nil
         }
+    }
+
+    // MARK: - Live run stages
+
+    /// The live runs whose stages one sync reads, across the account's
+    /// repositories (one `pipelineJobs` read each).
+    static let runProgressCap = 5
+
+    /// The live runs whose stages this sync reads: running before queued,
+    /// the newest first, at most `runProgressCap` across the account; by
+    /// the index of their snapshot.
+    static func runsForProgress(in snapshots: [CodeHostRepositorySnapshot]) -> [(snapshot: Int, run: CodePipelineRun)] {
+        let live = snapshots.enumerated().flatMap { index, snapshot in
+            snapshot.runs.filter(\.isLive).map { (snapshot: index, run: $0) }
+        }
+        let sorted = live.sorted { lhs, rhs in
+            let left = lhs.run.state == .running ? 0 : 1
+            let right = rhs.run.state == .running ? 0 : 1
+            if left != right { return left < right }
+            let leftStart = lhs.run.startedAt ?? .distantPast
+            let rightStart = rhs.run.startedAt ?? .distantPast
+            if leftStart != rightStart { return leftStart > rightStart }
+            return lhs.run.id < rhs.run.id
+        }
+        return Array(sorted.prefix(runProgressCap))
+    }
+
+    /// The stored stages still worth keeping: those of the runs still live
+    /// (a run that ended drops its own); `nil` when none is left.
+    static func keptProgress(_ previous: [String: CodePipelineRunProgress]?, runs: [CodePipelineRun]) -> [String: CodePipelineRunProgress]? {
+        guard let previous else { return nil }
+        let live = Set(runs.filter(\.isLive).map(\.id))
+        let kept = previous.filter { live.contains($0.key) }
+        return kept.isEmpty ? nil : kept
+    }
+
+    /// `snapshots` with the stages of their live runs read again
+    /// (`runsForProgress`). Silent on failure: the run keeps the stages a
+    /// previous sync read, if any (the card falls back to an indeterminate
+    /// strip without them); an account-wide failure stops the reads.
+    private func withRunProgress(_ snapshots: [CodeHostRepositorySnapshot], now: Date) async -> [CodeHostRepositorySnapshot] {
+        var result = snapshots
+        for (index, run) in Self.runsForProgress(in: snapshots) {
+            do {
+                let jobs = try await provider.pipelineJobs(of: run, in: snapshots[index].repository)
+                var progress = result[index].runProgress ?? [:]
+                progress[run.id] = CodePipelineRunProgress(run: run, jobs: jobs, fetchedAt: now)
+                result[index].runProgress = progress
+            } catch {
+                let codeHostError = CodeHostError.from(error)
+                Log.print.notice("[Sync][CodeHost] A live run's stages kept their previous data: \(codeHostError.category, privacy: .public)")
+                if Self.failsAccount(codeHostError) { break }
+            }
+        }
+        return result
     }
 
     // MARK: - Activity (phase 3)

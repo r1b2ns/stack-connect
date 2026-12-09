@@ -1,14 +1,19 @@
 import Foundation
 
-/// Deliveries (plan `today.md` §7): one CI run followed until its build
-/// reaches a store, from stored data only (`DeliveryDataLoader`,
-/// `DeliveryCorrelator`).
+/// Deliveries (plan `today.md` §7): a CI run's build followed in the store,
+/// from stored data only (`DeliveryDataLoader`, `DeliveryCorrelator`). The
+/// store part only: while CI runs, and once it passed until a build shows
+/// up, the run's own card says it (`CodeHostTodayProvider`: the live run
+/// card with its stages, then the finished run in Activity); a run whose CI
+/// failed is a failed run card.
 ///
-/// | State | Section |
-/// |---|---|
-/// | CI running, waiting for the store, processing | Live |
-/// | Ready | Live for `readyLiveWindow`, then Activity |
-/// | Failed | Needs attention until its card is opened, then Activity |
+/// | State | Card | Section |
+/// |---|---|---|
+/// | CI running, waiting for the store | none (the run's card) | |
+/// | Processing | delivery | Live |
+/// | Ready | delivery | Live for `readyLiveWindow`, then Activity |
+/// | Failed processing | delivery | Needs attention until opened, then Activity |
+/// | CI failed | none (the run's failed card) | |
 ///
 /// A delivery card stands in for the plain pipeline card of the same run
 /// and for the TestFlight build card of its target (`TodayCard.supersedes`),
@@ -22,10 +27,8 @@ struct DeliveryTodayProvider: TodayCardProviding {
     enum Priority {
         /// Above a failed pipeline (85) and a failed TestFlight build (90).
         static let failed = 95
-        static let processing = 82
         /// Above a running pipeline (75).
-        static let running = 80
-        static let waiting = 79
+        static let processing = 82
         static let readyLive = 70
         /// Above a finished pipeline (15).
         static let activity = 30
@@ -66,9 +69,21 @@ struct DeliveryTodayProvider: TodayCardProviding {
 
     // MARK: Card
 
-    /// The card of `delivery`, or `nil` once it left Today. Internal for
-    /// tests.
+    /// Whether `delivery` has a card: only once a store build showed up
+    /// (processing, ready, failed processing). CI running, CI done without a
+    /// build yet and CI failed are the run's own cards.
+    static func hasCard(_ delivery: Delivery) -> Bool {
+        switch delivery.state {
+        case .running, .waitingForStore: return false
+        case .processing, .ready:        return true
+        case .failed:                    return delivery.run.status != .failed
+        }
+    }
+
+    /// The card of `delivery`, or `nil` when the run's own card says it
+    /// (`hasCard`) or once it left Today. Internal for tests.
     static func card(for delivery: Delivery, readState: TodayReadState, runs: [CodePipelineRun], now: Date) -> TodayCard? {
+        guard hasCard(delivery) else { return nil }
         let base = "today.delivery.\(delivery.id)"
         let id: String
         let section: TodaySection
@@ -78,11 +93,7 @@ struct DeliveryTodayProvider: TodayCardProviding {
         case .running, .waitingForStore, .processing:
             id = base
             section = .live
-            switch delivery.state {
-            case .processing:      priority = Priority.processing
-            case .waitingForStore: priority = Priority.waiting
-            default:               priority = Priority.running
-            }
+            priority = Priority.processing
             date = delivery.startedAt
         case .ready:
             let ended = delivery.endedAt ?? delivery.startedAt

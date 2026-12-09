@@ -104,7 +104,7 @@ final class GooglePlayArchivedAppsViewModel: GooglePlayArchivedAppsViewModelProt
             try await storage.save(all, id: storageKey)
             await dashboardDidChange(storage)
             uiState.apps.removeAll { $0.packageName == app.packageName }
-            uiState.toastMessage = ToastMessage(String(localized: "App unarchived"), icon: "archivebox.fill")
+            uiState.toastMessage = ToastMessage(StackHideAction.appToast(isHidden: false), icon: StackHideAction.toastSystemImage(isHidden: false))
             Log.print.info("[GooglePlayArchivedApps] Unarchived \(app.packageName)")
             analytics.track(.action(.toggleArchive, on: .googlePlayArchivedApps, result: .success, parameters: parameters))
         } catch {

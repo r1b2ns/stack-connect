@@ -92,14 +92,20 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
             }
             if let branch = run.branch {
                 LabeledContent(PipelineRunDetailCopy.branch) {
-                    Text(branch).lineLimit(1)
+                    StackCopyPillButton(value: branch, copiedTitle: CodeBrowsingCopy.copied, isCopied: state.isBranchCopied,
+                                        accessibilityLabel: PipelineRunDetailCopy.copyBranch, truncatesMiddle: true) {
+                        viewModel.copyBranch()
+                    }
+                    .accessibilityIdentifier("pipelineRunDetail.copyBranch")
                 }
             }
             if let sha = state.shortSHA {
                 LabeledContent(PipelineRunDetailCopy.commit) {
-                    Text(sha)
-                        .font(.body.monospaced())
-                        .textSelection(.enabled)
+                    StackCopyPillButton(value: sha, copiedTitle: CodeBrowsingCopy.copied, isCopied: state.isSHACopied,
+                                        accessibilityLabel: CodeBrowsingCopy.copySHA) {
+                        viewModel.copySHA()
+                    }
+                    .accessibilityIdentifier("pipelineRunDetail.copySHA")
                 }
             }
             if let author = run.author {
@@ -437,6 +443,8 @@ enum PipelineRunDetailCopy {
                                comment: "Run detail: the branch the CI run ran on.")
     static let commit = String(localized: "today.runDetail.commit", defaultValue: "Commit",
                                comment: "Run detail: the commit (short SHA) the CI run built.")
+    static let copyBranch = String(localized: "today.runDetail.copyBranch", defaultValue: "Copy Branch",
+                                   comment: "Run detail, VoiceOver: the button showing the run's branch, which copies its name.")
     static let triggeredBy = String(localized: "today.runDetail.triggeredBy", defaultValue: "Triggered By",
                                     comment: "Run detail: who started the CI run (a login or a name).")
     static let duration = String(localized: "today.runDetail.duration", defaultValue: "Duration",

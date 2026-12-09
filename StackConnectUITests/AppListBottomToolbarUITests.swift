@@ -4,7 +4,7 @@ import XCTest
 /// Detail used a bottom toolbar (`.bottomBar`) inside the Apps tab, and on
 /// iOS 26 its Liquid Glass buttons were drawn over the tab bar. Their actions
 /// now live in the navigation bar (the gear, favorite, the actions menu) or in
-/// the list ("Archived Apps ›" as the last row); the Google Play list has no
+/// the list ("Hidden Apps ›" as the last row); the Google Play list has no
 /// "+" in the navigation bar (apps are added from its empty/error states). These screens are pushed, so
 /// the tab bar is hidden on them (`StackPushedScreen.swift`); no button may
 /// sit in the bottom strip where it was. Runs on fake data with the Google
@@ -31,7 +31,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         app.assertNoBottomToolbar()
         let archived = app.revealArchivedAppsRow()
         archived.tap()
-        XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
+        XCTAssertTrue(app.navigationBars["Hidden Apps"].waitForExistence(timeout: 10), "The row opens Hidden Apps")
     }
 
     func testGooglePlayAppListHasNoAddInTheNavigationBarAndArchivedAppsAsTheLastRow() {
@@ -47,12 +47,12 @@ final class AppListBottomToolbarUITests: XCTestCase {
         app.assertNoBottomToolbar()
         let archived = app.revealArchivedAppsRow()
         archived.tap()
-        XCTAssertTrue(app.navigationBars["Archived Apps"].waitForExistence(timeout: 10), "The row opens Archived Apps")
+        XCTAssertTrue(app.navigationBars["Hidden Apps"].waitForExistence(timeout: 10), "The row opens Hidden Apps")
     }
 
     /// Regression: the empty state no longer offers "Add App" (apps are
-    /// added from the error state's "Add Manually" only); "Archived Apps"
-    /// stays. Reached by archiving every fake Play app.
+    /// added from the error state's "Add Manually" only); "Hidden Apps"
+    /// stays. Reached by hiding every fake Play app.
     func testGooglePlayAppListEmptyStateHasNoAddButton() {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
@@ -62,18 +62,18 @@ final class AppListBottomToolbarUITests: XCTestCase {
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(name)\" row")
             row.swipeLeft()
-            let archive = app.buttons["Archive"].firstMatch
-            XCTAssertTrue(archive.waitForExistence(timeout: 10), "Archive swipe action for \"\(name)\"")
-            archive.tap()
-            XCTAssertTrue(row.waitForNonExistence(timeout: 10), "\"\(name)\" is archived")
+            let hide = app.buttons["Hide"].firstMatch
+            XCTAssertTrue(hide.waitForExistence(timeout: 10), "Hide swipe action for \"\(name)\"")
+            hide.tap()
+            XCTAssertTrue(row.waitForNonExistence(timeout: 10), "\"\(name)\" is hidden")
         }
 
         XCTAssertTrue(app.staticTexts["No Apps"].waitForExistence(timeout: 10), "The empty state")
         XCTAssertTrue(app.staticTexts["No apps found for this account."].exists)
         XCTAssertFalse(app.buttons["Add App"].exists, "No \"Add App\" in the empty state")
         XCTAssertFalse(app.navigationBars.buttons["googlePlayAppList.addApp"].exists)
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Archived Apps")).firstMatch.exists,
-                      "\"Archived Apps\" stays in the empty state")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Hidden Apps")).firstMatch.exists,
+                      "\"Hidden Apps\" stays in the empty state")
     }
 
     func testAppDetailShowsFavoriteAndArchiveInTheNavigationBar() {
@@ -99,7 +99,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         app.assertNoBottomToolbar()
 
         actions.tap()
-        XCTAssertTrue(app.buttons["Archive"].waitForExistence(timeout: 10), "Archive is in the actions menu")
+        XCTAssertTrue(app.buttons["Hide"].waitForExistence(timeout: 10), "Hide is in the actions menu")
     }
 }
 
@@ -169,7 +169,7 @@ private extension XCUIApplication {
         }
     }
 
-    /// The "Archived Apps" row, scrolled into view above the bottom strip.
+    /// The "Hidden Apps" row, scrolled into view above the bottom strip.
     func revealArchivedAppsRow(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let row = buttons["appList.archivedApps"].firstMatch
         let bottomLimit = windows.firstMatch.frame.maxY - Self.bottomStripHeight
@@ -178,10 +178,10 @@ private extension XCUIApplication {
             swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "The Archived Apps row", file: file, line: line)
-        XCTAssertTrue(row.isHittable, "The Archived Apps row can be tapped", file: file, line: line)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The Hidden Apps row", file: file, line: line)
+        XCTAssertTrue(row.isHittable, "The Hidden Apps row can be tapped", file: file, line: line)
         XCTAssertLessThanOrEqual(row.frame.maxY, bottomLimit, "The row scrolls clear of the bottom strip", file: file, line: line)
-        XCTAssertTrue(row.label.contains("Archived Apps"), file: file, line: line)
+        XCTAssertTrue(row.label.contains("Hidden Apps"), file: file, line: line)
         return row
     }
 }

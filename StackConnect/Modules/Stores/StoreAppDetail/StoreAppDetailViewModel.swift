@@ -170,8 +170,8 @@ final class StoreAppDetailViewModel: StoreAppDetailViewModelProtocol {
             uiState.annotation = try await repository.setArchived(value, app: uiState.app)
             reloadWidgets()
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "App archived") : String(localized: "App unarchived"),
-                icon: "archivebox.fill"
+                StackHideAction.appToast(isHidden: value),
+                icon: StackHideAction.toastSystemImage(isHidden: value)
             )
             analytics.track(.action(.toggleArchive, on: .storeAppDetail, result: .success, parameters: parameters))
         } catch {

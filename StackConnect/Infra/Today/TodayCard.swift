@@ -121,9 +121,9 @@ enum TodayCardContent: Hashable {
     case remoteConfigPublished(TodayRemoteConfigPublish)
     /// One tile of the numbers grid.
     case metric(TodayMetric)
-    /// A CI run of a watched repository: running or queued (Live), the
-    /// latest of its workflow and branch failed (Needs attention) or
-    /// finished (Activity).
+    /// A CI run of a watched repository: running or queued (Live, with its
+    /// stages, whether or not it delivers to a store), the latest of its
+    /// workflow and branch failed (Needs attention) or finished (Activity).
     case pipelineRun(TodayPipelineRun)
     /// A tag that appeared on a watched repository (Activity).
     case codeTag(TodayCodeTag)
@@ -132,7 +132,8 @@ enum TodayCardContent: Hashable {
     /// A push (one author's pushes to one branch folded), merge, opened
     /// pull request, tag or release of a watched repository (Activity).
     case codeActivity(TodayCodeActivity)
-    /// A CI run followed until its build reaches a store (phase 4, §7).
+    /// A CI run's build in a store (phase 4, §7): processing, ready, or
+    /// failed processing. While CI runs, the run's own card shows it.
     case delivery(Delivery)
     /// An App Store Connect certificate expiring soon, or expired while
     /// profiles still reference it (Needs attention, phase 5).
@@ -222,6 +223,9 @@ struct TodayPipelineRun: Hashable {
     let run: CodePipelineRun
     let repository: CodeRepository
     let accountId: String
+    /// A live run's stages (or jobs) as the sync stored them; `nil` for a
+    /// finished run or when unknown (the card's strip is indeterminate).
+    var progress: CodePipelineRunProgress? = nil
 }
 
 /// A tag that appeared on a watched repository.

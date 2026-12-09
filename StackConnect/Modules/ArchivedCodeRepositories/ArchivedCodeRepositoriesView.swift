@@ -15,13 +15,13 @@ struct ArchivedCodeRepositoriesViewFactory {
 
 /// What the repository list and the archived screen share.
 enum ArchivedCodeRepositoriesCopy {
-    /// "Archived Repositories": the list's last row, its empty state's button
+    /// "Hidden Repositories": the list's last row, its empty state's button
     /// and this screen's title.
     static var title: String {
-        String(localized: "Archived Repositories", comment: "Code host account: the screen (and the row leading to it) listing the archived repositories.")
+        String(localized: "Hidden Repositories", comment: "Code host account: the screen (and the row leading to it) listing the repositories the user hid from the account's list.")
     }
 
-    /// UI test hook of the list's "Archived Repositories" row and button.
+    /// UI test hook of the list's "Hidden Repositories" row and button.
     static let accessibilityIdentifier = "codeRepositoryList.archivedRepositories"
 }
 
@@ -90,10 +90,10 @@ struct ArchivedCodeRepositoriesView<ViewModel: ArchivedCodeRepositoriesViewModel
             ContentUnavailableView.search(text: state.searchQuery)
         } else {
             ContentUnavailableView {
-                Label(String(localized: "No Archived Repositories", comment: "Code host account: the archived repositories screen is empty."),
-                      systemImage: "archivebox")
+                Label(String(localized: "No Hidden Repositories", comment: "Code host account: the hidden repositories screen is empty."),
+                      systemImage: StackHideAction.hiddenSystemImage)
             } description: {
-                Text("Archived repositories will appear here.", comment: "Code host account: empty archived repositories screen.")
+                Text("Hidden repositories will appear here.", comment: "Code host account: empty hidden repositories screen.")
             }
         }
     }
@@ -105,41 +105,41 @@ struct ArchivedCodeRepositoriesView<ViewModel: ArchivedCodeRepositoriesViewModel
             } label: {
                 CodeRepositoryRow(repository: repository, summary: state.summaries[repository.id], isArchived: true) {
                     if isRunningOnMac {
-                        buildInlineUnarchiveButton(repository)
+                        buildInlineShowButton(repository)
                     }
                 }
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("archivedCodeRepository.\(repository.fullPath)")
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                buildUnarchiveButton(repository)
+                buildShowButton(repository)
             }
             .contextMenu {
-                buildUnarchiveButton(repository)
+                buildShowButton(repository)
             }
         }
         .listStyle(.insetGrouped)
     }
 
-    private func buildUnarchiveButton(_ repository: CodeRepository) -> some View {
+    private func buildShowButton(_ repository: CodeRepository) -> some View {
         StackTrackedButton(.unarchive, on: .archivedCodeRepositories) {
             Task { await viewModel.unarchive(repository) }
         } label: {
-            Label(String(localized: "Unarchive"), systemImage: "arrow.uturn.backward")
+            Label(StackHideAction.showTitle, systemImage: StackHideAction.showSystemImage)
         }
         .tint(.blue)
     }
 
-    /// Mac: one-click unarchive in the row (the iPhone swipe action).
-    private func buildInlineUnarchiveButton(_ repository: CodeRepository) -> some View {
+    /// Mac: one-click show in the row (the iPhone swipe action).
+    private func buildInlineShowButton(_ repository: CodeRepository) -> some View {
         StackTrackedButton(.unarchive, on: .archivedCodeRepositories) {
             Task { await viewModel.unarchive(repository) }
         } label: {
-            Image(systemName: "tray.and.arrow.up")
+            Image(systemName: StackHideAction.showSystemImage)
                 .foregroundStyle(.gray)
         }
         .buttonStyle(.borderless)
-        .help(String(localized: "Unarchive"))
-        .accessibilityLabel(String(localized: "Unarchive"))
+        .help(StackHideAction.showTitle)
+        .accessibilityLabel(StackHideAction.showTitle)
     }
 }

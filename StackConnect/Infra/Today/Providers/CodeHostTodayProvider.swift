@@ -6,7 +6,7 @@ import Foundation
 ///
 /// | Card | Section | Rule |
 /// |---|---|---|
-/// | Pipeline running / queued | Live | a stored run not completed |
+/// | Pipeline running / queued | Live | a stored run not completed, with its stored stages (also a delivery's run while CI runs) |
 /// | Pipeline failed | Needs attention | the latest completed run of a workflow on a branch failed (a later success removes it) |
 /// | Pipeline finished | Activity | the latest completed run of a workflow on a branch, not failed |
 /// | New tag | Activity | a tag that appeared in the last `tagWindow` |
@@ -118,7 +118,8 @@ struct CodeHostTodayProvider: TodayCardProviding {
             date: date,
             source: TodaySource(provider: repository.host.providerType, accountId: snapshot.accountId),
             dedupeKey: dedupeKey,
-            content: .pipelineRun(TodayPipelineRun(run: run, repository: repository, accountId: snapshot.accountId)),
+            content: .pipelineRun(TodayPipelineRun(run: run, repository: repository, accountId: snapshot.accountId,
+                                                   progress: snapshot.progress(of: run))),
             destination: .pipelineRun(run: run, repository: repository, accountId: snapshot.accountId)
         )
     }

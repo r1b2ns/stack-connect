@@ -9,7 +9,7 @@ struct AppListSwipeActionsTip: Tip {
     }
 
     var message: Text? {
-        Text("Swipe left on any app to archive it or mark it as favorite.")
+        Text("Swipe left on any app to hide it or mark it as favorite.")
     }
 
     var image: Image? {
@@ -264,14 +264,14 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
             Button {
                 Task { await viewModel.toggleArchive(app: app) }
             } label: {
-                Label(String(localized: "Archive"), systemImage: "archivebox.fill")
+                Label(StackHideAction.hideTitle, systemImage: StackHideAction.hideSystemImage)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button {
                 Task { await viewModel.toggleArchive(app: app) }
             } label: {
-                Label(String(localized: "Archive"), systemImage: "archivebox.fill")
+                Label(StackHideAction.hideTitle, systemImage: StackHideAction.hideSystemImage)
             }
             .tint(.gray)
 
@@ -323,12 +323,12 @@ struct AppListView<ViewModel: AppListViewModelProtocol>: View {
             Button {
                 Task { await viewModel.toggleArchive(app: app) }
             } label: {
-                Image(systemName: "archivebox.fill")
+                Image(systemName: StackHideAction.hideSystemImage)
                     .foregroundStyle(.gray)
             }
             .buttonStyle(.borderless)
-            .help(String(localized: "Archive"))
-            .accessibilityLabel(String(localized: "Archive"))
+            .help(StackHideAction.hideTitle)
+            .accessibilityLabel(StackHideAction.hideTitle)
         }
     }
 

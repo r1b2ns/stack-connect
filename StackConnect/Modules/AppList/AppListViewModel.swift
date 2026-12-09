@@ -250,10 +250,10 @@ final class AppListViewModel: AppListViewModelProtocol {
             try await storage.save(updated, id: "\(uiState.account.id).\(updated.id)")
             // Refresh widgets so archived apps' reviews disappear immediately.
             WidgetCenter.shared.reloadAllTimelines()
-            let text = updated.isArchived
-                ? String(localized: "App archived")
-                : String(localized: "App unarchived")
-            uiState.toastMessage = ToastMessage(text, icon: "archivebox.fill")
+            uiState.toastMessage = ToastMessage(
+                StackHideAction.appToast(isHidden: updated.isArchived),
+                icon: StackHideAction.toastSystemImage(isHidden: updated.isArchived)
+            )
             Log.print.info("[AppList] Toggled archive for \(updated.name): \(updated.isArchived)")
             analytics.track(.action(.toggleArchive, on: .appList, result: .success, parameters: parameters))
         } catch {

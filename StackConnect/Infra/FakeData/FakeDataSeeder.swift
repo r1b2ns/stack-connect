@@ -314,11 +314,17 @@ enum FakeDataSeeder {
                 if firstSeen[FakeCodeHostCatalog.newTag] != nil {
                     firstSeen[FakeCodeHostCatalog.newTag] = clock.date(hoursAgo: 1)
                 }
+                // What the sync reads for the live runs: their stages (or jobs).
+                let progress = Dictionary(entry.recentRuns.filter(\.isLive).compactMap { run -> (String, CodePipelineRunProgress)? in
+                    guard let jobs = entry.jobs[run.id], !jobs.isEmpty else { return nil }
+                    return (run.id, CodePipelineRunProgress(run: run, jobs: jobs, fetchedAt: clock.now))
+                }, uniquingKeysWith: { first, _ in first })
                 return CodeHostRepositorySnapshot(
                     accountId: accountId, repository: entry.repository, runs: entry.recentRuns,
                     pullRequests: entry.pullRequests, tags: entry.tags, tagsFirstSeenAt: firstSeen, fetchedAt: clock.now,
                     comments: entry.comments, commentsFetchedAt: clock.now,
-                    events: entry.events, eventsFetchedAt: clock.now
+                    events: entry.events, eventsFetchedAt: clock.now,
+                    runProgress: progress.isEmpty ? nil : progress
                 )
             }
             let account = CodeHostAccountSnapshot(
