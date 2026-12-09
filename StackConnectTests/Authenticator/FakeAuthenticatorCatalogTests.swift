@@ -16,20 +16,20 @@ final class FakeAuthenticatorCatalogTests: XCTestCase {
         let links = links(includesGooglePlay: true)
 
         XCTAssertEqual(links.count, 6)
-        XCTAssertEqual(links["Apple ID"], FakeDataSeeder.AccountID.northwindAppStore)
-        XCTAssertEqual(links["Google"], FakeDataSeeder.AccountID.northwindGooglePlay)
-        XCTAssertEqual(links["Firebase"], FakeDataSeeder.AccountID.northwindFirebase)
-        for issuer in ["GitHub", "Expo", "AWS"] {
+        XCTAssertEqual(links["Northwind ID"], FakeDataSeeder.AccountID.northwindAppStore)
+        XCTAssertEqual(links["Kestrel Console"], FakeDataSeeder.AccountID.northwindGooglePlay)
+        XCTAssertEqual(links["Sparkhollow"], FakeDataSeeder.AccountID.northwindFirebase)
+        for issuer in ["Repovale", "Driftwood Deploy", "Basalt Cloud"] {
             XCTAssertEqual(links[issuer], .some(nil), "\(issuer) is not linked")
         }
     }
 
-    func testGoogleIsUnlinkedWithoutTheGooglePlayAccount() {
+    func testStoreConsoleCodeIsUnlinkedWithoutTheGooglePlayAccount() {
         let links = links(includesGooglePlay: false)
 
-        XCTAssertEqual(links["Google"], .some(nil))
-        XCTAssertEqual(links["Firebase"], FakeDataSeeder.AccountID.northwindFirebase)
-        XCTAssertEqual(links["Apple ID"], FakeDataSeeder.AccountID.northwindAppStore)
+        XCTAssertEqual(links["Kestrel Console"], .some(nil))
+        XCTAssertEqual(links["Sparkhollow"], FakeDataSeeder.AccountID.northwindFirebase)
+        XCTAssertEqual(links["Northwind ID"], FakeDataSeeder.AccountID.northwindAppStore)
     }
 
     func testEveryLinkPointsAtASeededAccount() {
@@ -39,6 +39,19 @@ final class FakeAuthenticatorCatalogTests: XCTestCase {
                 .compactMap(\.linkedAccountId)
             XCTAssertTrue(Set(linked).isSubset(of: seeded), "Google Play seeded: \(includesGooglePlay)")
         }
+    }
+
+    /// The codes appear in App Store screenshots: no real brand may show up,
+    /// so no issuer may hit `StackIssuerColor.known` (the brand-color list).
+    func testIssuersAreFictionalWithDistinctColorsAndInitials() {
+        let issuers = FakeAuthenticatorCatalog.accounts(clock: clock, includesGooglePlay: true).map(\.issuer)
+        let brandColors = Set(StackIssuerColor.known.map(\.hex))
+
+        for issuer in issuers {
+            XCTAssertFalse(brandColors.contains(StackIssuerColor.hex(for: issuer)), "\(issuer) matches a real brand")
+        }
+        XCTAssertEqual(Set(issuers.map { StackIssuerColor.hex(for: $0) }).count, issuers.count, "One color per code")
+        XCTAssertEqual(Set(issuers.compactMap(\.first)).count, issuers.count, "One initial per code")
     }
 }
 #endif
