@@ -127,8 +127,8 @@ enum FakeDataBootstrap {
     /// A fresh fake session opens on a full dashboard (every Home widget):
     /// the Firebase Analytics widgets pin Trailhead (realtime, active users)
     /// and Mosaic Notes (stability), so the Home refreshes both projects.
-    /// Running Pipelines is left out (behind the code host flags; App Store
-    /// screenshots keep their dashboard): Customize Widgets adds it.
+    /// Running Pipelines is left out (App Store screenshots keep their
+    /// dashboard): Customize Widgets adds it.
     private static func seedDashboardIfNeeded(_ preferences: KeyStorable) {
         guard preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil else { return }
         let trailhead = firebaseWidgetTarget(FakeFirebaseCatalog.trailhead)

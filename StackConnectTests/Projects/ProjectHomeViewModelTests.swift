@@ -241,9 +241,10 @@ final class ProjectHomeViewModelTests: XCTestCase {
         XCTAssertEqual(firebaseOnly.availableWidgetKinds(), [.firebaseRealtime, .firebaseActiveUsers, .firebaseStability, .remoteConfig])
     }
 
-    /// Running Pipelines reads what the code host sync stores: offered for a
-    /// project with a repository only with flag `today` and a code host flag ON.
-    func testTheGalleryOffersRunningPipelinesForRepositoriesWithTheFlagsOn() async {
+    /// Running Pipelines is offered for a project with a repository
+    /// whatever the feature flags say (regression: it needed flag `today`
+    /// and a code host flag).
+    func testTheGalleryOffersRunningPipelinesForRepositoriesWhateverTheFlags() async {
         let repository = LinkedItemRef.repository(accountId: "gh", host: .github, path: "octo/app")
 
         let on = await makeSUT(makeProject([repository], dashboard: []),
@@ -255,9 +256,9 @@ final class ProjectHomeViewModelTests: XCTestCase {
 
         let off = await makeSUT(makeProject([repository], dashboard: []), featureFlags: .testing([:]))
         await off.load()
-        XCTAssertEqual(off.availableWidgetKinds(), [.codeCI])
+        XCTAssertEqual(off.availableWidgetKinds(), [.codeCI, .runningPipelines], "no flag at all")
         off.addWidget(.runningPipelines)
-        XCTAssertTrue(off.uiState.widgets.isEmpty)
+        XCTAssertEqual(off.uiState.widgets.map(\.kind), [.runningPipelines])
     }
 
     func testTheGalleryHidesStoreKindsAlreadyOnTheDashboardButKeepsFirebaseOnes() async {

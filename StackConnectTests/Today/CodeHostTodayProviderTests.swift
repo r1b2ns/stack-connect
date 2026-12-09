@@ -197,11 +197,20 @@ final class CodeHostTodayProviderTests: XCTestCase {
 
         let noAccount = try await cards(stored, accounts: [F.account("apple")])
         let flagOff = try await cards(stored, flags: .testing([.today: true, .githubAccounts: false]))
-        let todayOff = try await cards(stored, flags: .testing([.today: false, .githubAccounts: true]))
 
         XCTAssertTrue(noAccount.isEmpty)
         XCTAssertTrue(flagOff.isEmpty)
-        XCTAssertTrue(todayOff.isEmpty)
+    }
+
+    /// The provider follows the sync (`SyncService.isSynced`: the host's
+    /// flag only). Flag `today` gates the Today screen that asks it, not
+    /// the data: the Running Pipelines widget reads the same runs.
+    func testTheHostFlagAloneDecidesWhateverToday() async throws {
+        let stored = [snapshot(runs: [run("live", nil, state: .running, minutesAgo: 3)])]
+
+        let todayOff = try await cards(stored, flags: .testing([.today: false, .githubAccounts: true]))
+
+        XCTAssertFalse(todayOff.isEmpty)
     }
 
     func testAnotherAccountsSnapshotsAreIgnored() async throws {

@@ -39,6 +39,24 @@ final class DeliveryLiveRefreshTests: XCTestCase {
         XCTAssertEqual(processing, [TodayLiveRefresher.ProcessingBuild(accountId: "asc", appId: "a2", buildId: "b2")])
     }
 
+    /// The Running Pipelines widget runs the refresher with Today OFF: it
+    /// polls CI runs only, never the deliveries' builds.
+    func testNoBuildIsPolledWithTodayOff() async throws {
+        try await world.storeBuilds([world.build("b2", number: "2042", state: "PROCESSING", uploadedMinutesAgo: 5)])
+        builds.answers["a2"] = [world.build("b2", number: "2042", state: "VALID", uploadedMinutesAgo: 5)]
+        let sut = TodayLiveRefresher(storage: world.storage, keychain: MockKeyStorable(),
+                                     providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .azureDevOps)),
+                                     featureFlags: .testing([.today: false, .azureDevOpsAccounts: true]), builds: builds,
+                                     now: { [unowned self] in self.clock }, sleep: { _ in await Task.yield() })
+
+        let processing = await sut.processingBuilds()
+        let changed = await sut.pollBuilds()
+
+        XCTAssertTrue(processing.isEmpty)
+        XCTAssertFalse(changed)
+        XCTAssertTrue(builds.calls.isEmpty)
+    }
+
     func testAStuckBuildIsNotPolled() async throws {
         try await world.storeBuilds([world.build("b2", state: "PROCESSING", uploadedMinutesAgo: 60 * 7)])
 

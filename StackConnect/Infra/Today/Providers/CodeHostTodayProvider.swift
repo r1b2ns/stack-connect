@@ -2,7 +2,7 @@ import Foundation
 
 /// GitHub, GitLab and Azure DevOps cards (plan `today.md` §5), from what
 /// `CodeHostAccountSync` stored (`CodeHostRepositorySnapshot`), only for the
-/// accounts the sync covers (`today` and the host's flag ON):
+/// accounts the sync covers (the host's flag ON, `SyncService.isSynced`):
 ///
 /// | Card | Section | Rule |
 /// |---|---|---|
