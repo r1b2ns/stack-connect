@@ -70,6 +70,20 @@ enum WidgetScope: Hashable, Sendable {
         return kind.canBeFed(by: scope.services)
     }
 
+    /// Whether the widgets show `repository`: every
+    /// repository for `.everything`, else the project's repository links,
+    /// by host and path (the same repository reached through another
+    /// account of the host counts).
+    func includesRepository(_ repository: CodeRepository) -> Bool {
+        guard case .project(let scope) = self else { return true }
+        return scope.items.contains { item in
+            if case .repository(_, let host, let path) = item {
+                return host == repository.host && path == repository.fullPath
+            }
+            return false
+        }
+    }
+
     /// The project, `nil` for `.everything`.
     var projectScope: ProjectScope? {
         if case .project(let scope) = self { return scope }
@@ -152,7 +166,7 @@ extension HomeWidgetKind {
             return [.appStore]
         case .playTracks:
             return [.googlePlay]
-        case .codeCI:
+        case .codeCI, .runningPipelines:
             return Set(CodeHostKind.allCases.map(ProjectLinkService.repository))
         }
     }

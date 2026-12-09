@@ -634,10 +634,11 @@ final class HomeViewModel: HomeViewModelProtocol {
     func addWidget(_ kind: HomeWidgetKind) {
         guard !kind.requiresFirebaseProject,
               !kind.isProjectOnly,
+              kind.isAvailable(featureFlags: featureFlags),
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
-        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
+        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         uiState.widgets.append(widget)
         saveWidgetConfigurations()
         Task { await widget.load() }
@@ -649,7 +650,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind, firebaseProject: project)
-        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
+        let widget = HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         uiState.widgets.append(widget)
         saveWidgetConfigurations()
         Log.print.info("[Home] Added \(kind.rawValue, privacy: .public) widget for a Firebase project")
@@ -697,7 +698,7 @@ final class HomeViewModel: HomeViewModelProtocol {
               uiState.widgets[index].configuration.size != size else { return }
         var configuration = uiState.widgets[index].configuration
         configuration.size = size
-        let widget = HomeWidgetRegistry.make(for: configuration, storage: storage, firebaseWidgets: firebaseWidgets)
+        let widget = HomeWidgetRegistry.make(for: configuration, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         uiState.widgets[index] = widget
         saveWidgetConfigurations()
         Task { await widget.load() }
@@ -718,19 +719,22 @@ final class HomeViewModel: HomeViewModelProtocol {
     }
 
     /// Kinds not on the Home yet; the Firebase Analytics kinds always (one
-    /// widget per project). Project-only kinds are never offered.
+    /// widget per project). Project-only kinds are never offered, nor kinds
+    /// the feature flags turn off (`HomeWidgetKind.isAvailable`).
     func availableWidgetKinds() -> [HomeWidgetKind] {
         let active = Set(uiState.widgets.map { $0.kind })
         return HomeWidgetKind.allCases.filter {
-            WidgetScope.everything.canFeed($0) && ($0.requiresFirebaseProject || !active.contains($0))
+            WidgetScope.everything.canFeed($0) && $0.isAvailable(featureFlags: featureFlags)
+                && ($0.requiresFirebaseProject || !active.contains($0))
         }
     }
 
     private func loadWidgetConfigurations() {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
-        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly }.map { config in
-            HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
+        // A kind its flags turned off goes with them, like the project-only ones.
+        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly && $0.kind.isAvailable(featureFlags: featureFlags) }.map { config in
+            HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         }
     }
 

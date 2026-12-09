@@ -58,7 +58,7 @@ final class ProjectHomeViewModelTests: XCTestCase {
         )
     }
 
-    private func makeSUT(_ project: ProjectModel?) async -> ProjectHomeViewModel {
+    private func makeSUT(_ project: ProjectModel?, featureFlags: FeatureFlags = .shared) async -> ProjectHomeViewModel {
         if let project { await store.seed(project) }
         return ProjectHomeViewModel(
             projectId: project?.id ?? UUID(),
@@ -66,6 +66,7 @@ final class ProjectHomeViewModelTests: XCTestCase {
             storage: storage,
             firebaseWidgets: refresher,
             analytics: analytics,
+            featureFlags: featureFlags,
             notificationCenter: center
         )
     }
@@ -238,6 +239,25 @@ final class ProjectHomeViewModelTests: XCTestCase {
         let firebaseOnly = await makeSUT(makeProject([fbProd], dashboard: []))
         await firebaseOnly.load()
         XCTAssertEqual(firebaseOnly.availableWidgetKinds(), [.firebaseRealtime, .firebaseActiveUsers, .firebaseStability, .remoteConfig])
+    }
+
+    /// Running Pipelines reads what the code host sync stores: offered for a
+    /// project with a repository only with flag `today` and a code host flag ON.
+    func testTheGalleryOffersRunningPipelinesForRepositoriesWithTheFlagsOn() async {
+        let repository = LinkedItemRef.repository(accountId: "gh", host: .github, path: "octo/app")
+
+        let on = await makeSUT(makeProject([repository], dashboard: []),
+                               featureFlags: .testing([.today: true, .githubAccounts: true]))
+        await on.load()
+        XCTAssertEqual(on.availableWidgetKinds(), [.codeCI, .runningPipelines])
+        on.addWidget(.runningPipelines)
+        XCTAssertEqual(on.uiState.widgets.map(\.kind), [.runningPipelines])
+
+        let off = await makeSUT(makeProject([repository], dashboard: []), featureFlags: .testing([:]))
+        await off.load()
+        XCTAssertEqual(off.availableWidgetKinds(), [.codeCI])
+        off.addWidget(.runningPipelines)
+        XCTAssertTrue(off.uiState.widgets.isEmpty)
     }
 
     func testTheGalleryHidesStoreKindsAlreadyOnTheDashboardButKeepsFirebaseOnes() async {

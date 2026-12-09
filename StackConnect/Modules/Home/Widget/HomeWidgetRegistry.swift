@@ -12,12 +12,15 @@ enum HomeWidgetRegistry {
     ///     (`nil` ⇒ a refresher over `storage`).
     ///   - projectServices: the network services of the project widgets that
     ///     need one (Downloads, TestFlight, Remote Config, CI; `nil` ⇒ live).
+    ///   - featureFlags: which code host accounts Running Pipelines reads
+    ///     (the ones the sync covers).
     static func make(
         for configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
         scope: WidgetScope = .everything,
         firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil,
-        projectServices: ProjectWidgetServices? = nil
+        projectServices: ProjectWidgetServices? = nil,
+        featureFlags: FeatureFlags = .shared
     ) -> any HomeWidget {
         switch configuration.kind {
         case .inReview:
@@ -59,6 +62,8 @@ enum HomeWidgetRegistry {
         case .codeCI:
             return CodeCIWidget(configuration: configuration, storage: storage, scope: scope,
                                 service: (projectServices ?? .live()).codeCI)
+        case .runningPipelines:
+            return RunningPipelinesWidget(configuration: configuration, storage: storage, scope: scope, featureFlags: featureFlags)
         }
     }
 }

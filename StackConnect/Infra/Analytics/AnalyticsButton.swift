@@ -77,6 +77,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case widgetReview = "widget_review"
     /// A Firebase Analytics Home widget: opens its project's dashboard.
     case widgetAnalytics = "widget_analytics"
+    /// The Running Pipelines widget: a running or queued CI run, opening
+    /// its run detail.
+    case widgetPipelineRun = "widget_pipeline_run"
     /// A project's Releases: a version chip of the timeline's picker.
     case releaseVersion = "release_version"
     /// A project's Releases: a timeline row, opening its item's screen.
