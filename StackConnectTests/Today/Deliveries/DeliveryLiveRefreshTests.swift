@@ -96,7 +96,7 @@ final class DeliveryLiveRefreshTests: XCTestCase {
 
         sut.start { changed.fulfill() }
         await fulfillment(of: [changed], timeout: 5)
-        for _ in 0..<100 where sut.isRunning { await Task.yield() }
+        await sut.waitUntilEnded()
 
         XCTAssertFalse(sut.isRunning, "nothing processing any more")
         XCTAssertEqual(builds.calls, ["a2"])

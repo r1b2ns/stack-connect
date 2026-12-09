@@ -85,7 +85,7 @@ final class TodayLiveRefresherTests: XCTestCase {
         sut.start { changed.fulfill() }
         await fulfillment(of: [changed], timeout: 5)
 
-        for _ in 0..<100 where sut.isRunning { await Task.yield() }
+        await sut.waitUntilEnded()
         XCTAssertFalse(sut.isRunning, "nothing live any more")
         XCTAssertEqual(provider.runByIdCalls, ["live"])
         let runs = try await storedRuns(snapshot)
@@ -97,7 +97,7 @@ final class TodayLiveRefresherTests: XCTestCase {
         let sut = makeSUT()
 
         sut.start {}
-        for _ in 0..<100 where sut.isRunning { await Task.yield() }
+        await sut.waitUntilEnded()
 
         XCTAssertFalse(sut.isRunning)
         XCTAssertTrue(provider.runByIdCalls.isEmpty)
