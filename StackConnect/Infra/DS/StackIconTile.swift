@@ -10,6 +10,12 @@ struct StackIconTile: View {
     var size: CGFloat = 32
     var font: Font = .body
 
+    /// The glyph's font grows with Dynamic Type, so the tile does too: a
+    /// fixed tile clipped the glyph at the accessibility sizes.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    private var scaledSize: CGFloat { size * scale }
+
     init(systemName: String, color: Color, size: CGFloat = 32, font: Font = .body) {
         self.init(glyph: .system(systemName), color: color, size: size, font: font)
     }
@@ -24,9 +30,9 @@ struct StackIconTile: View {
     var body: some View {
         buildGlyph()
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
+            .frame(width: scaledSize, height: scaledSize)
             .background(color)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.225))
+            .clipShape(RoundedRectangle(cornerRadius: scaledSize * 0.225))
     }
 
     @ViewBuilder
@@ -40,7 +46,7 @@ struct StackIconTile: View {
             glyph.image
                 .resizable()
                 .scaledToFit()
-                .frame(width: size * 0.55)
+                .frame(width: scaledSize * 0.55)
                 .accessibilityLabel(glyph.accessibilityName ?? "")
         }
     }

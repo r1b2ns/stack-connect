@@ -114,7 +114,7 @@ enum TodayDeliveryPresentation {
 
     /// "Processing for 4:12 · push by avery on deploy/qa/amperia".
     static func statusLine(_ delivery: Delivery, now: Date) -> String {
-        [stageLine(delivery, now: now), TodayRunPresentation.triggerLine(delivery.run)].compactMap { $0 }.joined(separator: " · ")
+        [stageLine(delivery, now: now), TodayRunPresentation.triggerLine(delivery.run, host: delivery.repository.host)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "CI for 4:12", "Ready after 18:40", "Failed at CI".

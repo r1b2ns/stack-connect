@@ -42,7 +42,7 @@ struct TodayRunCardView: View {
                         .foregroundStyle(.primary)
                         .lineLimit(isLarge ? 4 : 1)
                 }
-                if let trigger = TodayRunPresentation.triggerLine(run) {
+                if let trigger = TodayRunPresentation.triggerLine(run, host: pipeline.repository.host) {
                     Text(trigger)
                         .font(.footnote)
                         .foregroundStyle(.secondary)

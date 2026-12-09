@@ -175,7 +175,7 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
                     StackTrackedButton(.codeRun, on: .codeRuns) {
                         coordinator.navigateToPipelineRunDetail(run: run, repository: state.repository, account: state.account)
                     } label: {
-                        CodeRunRow(run: run, showsBranch: state.scope.branch == nil)
+                        CodeRunRow(run: run, host: state.repository.host, showsBranch: state.scope.branch == nil)
                     }
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("codeRuns.run.\(run.id)")

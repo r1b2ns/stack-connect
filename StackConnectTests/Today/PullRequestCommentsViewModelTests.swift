@@ -20,8 +20,8 @@ final class PullRequestCommentsViewModelTests: XCTestCase {
         TodayPullRequestTarget(repository: repository, accountId: account.id, number: number, title: title)
     }
 
-    private func comment(_ id: String, pull: Int = 7, minutesAgo: Double, path: String? = nil) -> CodeComment {
-        CodeComment(id: id, pullRequestNumber: pull, author: "ana", body: "Body \(id)", filePath: path, line: path == nil ? nil : 4,
+    private func comment(_ id: String, pull: Int = 7, minutesAgo: Double, path: String? = nil, author: String = "ana") -> CodeComment {
+        CodeComment(id: id, pullRequestNumber: pull, author: author, body: "Body \(id)", filePath: path, line: path == nil ? nil : 4,
                     createdAt: now.addingTimeInterval(-minutesAgo * 60), webURL: URL(string: "https://github.com/octo/hello/pull/\(pull)#\(id)"))
     }
 
@@ -129,6 +129,33 @@ final class PullRequestCommentsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.earlierComments.map(\.id), ["c1"])
         let stored = await PullRequestCommentsReadStore(storage: storage).lastOpened(target().readKey)
         XCTAssertEqual(stored, now, "this opening is remembered")
+    }
+
+    /// Regression: the token's user's own comments counted as new.
+    func testYourOwnCommentsAreNeverNew() async throws {
+        try await seed(comments: [comment("c1", minutesAgo: 120)])
+        let first = makeSUT(at: now.addingTimeInterval(-60 * 60))
+        await first.load()
+        try await seed(comments: [comment("mine", minutesAgo: 5, author: "OctoCat"), comment("theirs", minutesAgo: 10),
+                                  comment("c1", minutesAgo: 120)],
+                       user: CodeHostUser(login: "octocat"))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.newComments.map(\.id), ["theirs"])
+        XCTAssertEqual(sut.uiState.earlierComments.map(\.id), ["mine", "c1"], "yours stay with the earlier ones, newest first")
+    }
+
+    func testAtTheFirstOpeningYourOwnCommentsAreNotNew() async throws {
+        try await seed(comments: [comment("mine", minutesAgo: 5, author: "octocat"), comment("theirs", minutesAgo: 30)],
+                       user: CodeHostUser(login: "octocat"))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.newComments.map(\.id), ["theirs"])
+        XCTAssertEqual(sut.uiState.earlierComments.map(\.id), ["mine"])
     }
 
     func testTheReadStateForgetsTheLeastRecentlyOpened() {

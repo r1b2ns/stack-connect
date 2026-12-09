@@ -182,16 +182,25 @@ final class TodayRunPresentationTests: XCTestCase {
     }
 
     func testTheTriggerWordingIsGeneric() {
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun()), "push by Rubens Machion on deploy/qa/voltta")
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: .manual, author: "avery", branch: "main")), "manual by avery on main")
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: .schedule, branch: "main")), "scheduled on main")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(), host: .azureDevOps), "push by Rubens Machion on deploy/qa/voltta")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: .manual, author: "avery", branch: "main"), host: .azureDevOps), "manual by avery on main")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: .schedule, branch: "main"), host: .azureDevOps), "scheduled on main")
         var pull = makeRun(trigger: .pullRequest, author: "avery", branch: "feature/maps")
         pull.pullRequestNumber = 12
-        XCTAssertEqual(TodayRunPresentation.triggerLine(pull), "PR #12 by avery on feature/maps")
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: "avery")), "by avery on deploy/qa/voltta")
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: nil)), "deploy/qa/voltta", "the branch alone")
-        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(branch: nil)), "push by Rubens Machion")
-        XCTAssertNil(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: nil, branch: nil)))
+        XCTAssertEqual(TodayRunPresentation.triggerLine(pull, host: .azureDevOps), "PR #12 by avery on feature/maps")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: "avery"), host: .azureDevOps), "by avery on deploy/qa/voltta")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: nil), host: .azureDevOps), "deploy/qa/voltta", "the branch alone")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(makeRun(branch: nil), host: .azureDevOps), "push by Rubens Machion")
+        XCTAssertNil(TodayRunPresentation.triggerLine(makeRun(trigger: nil, author: nil, branch: nil), host: .azureDevOps))
+    }
+
+    /// Regression: GitLab runs read "PR #12" instead of the host's own "!12".
+    func testTheTriggerUsesTheHostsMergeRequestForm() {
+        var pull = makeRun(trigger: .pullRequest, author: "avery", branch: "feature/maps")
+        pull.pullRequestNumber = 12
+        XCTAssertEqual(TodayRunPresentation.triggerLine(pull, host: .gitlab), "!12 by avery on feature/maps")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(pull, host: .github), "PR #12 by avery on feature/maps")
+        XCTAssertEqual(TodayRunPresentation.triggerLine(pull, host: .azureDevOps), "PR #12 by avery on feature/maps")
     }
 
     // MARK: - Delivery (store part only)

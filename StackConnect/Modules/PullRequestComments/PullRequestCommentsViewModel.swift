@@ -32,8 +32,9 @@ struct PullRequestCommentsUiState {
     var awaitsYourReview = false
     /// The latest CI run of the source branch, when the sync stored one.
     var latestRun: CodePipelineRun?
-    /// Written after the previous opening (every comment at the first),
-    /// newest first.
+    /// Written by someone else after the previous opening (every such
+    /// comment at the first), newest first. The token's user's own comments
+    /// are never new.
     var newComments: [CodeComment] = []
     /// The others, newest first.
     var earlierComments: [CodeComment] = []
@@ -112,8 +113,12 @@ final class PullRequestCommentsViewModel: PullRequestCommentsViewModelProtocol {
         state.status = Self.status(pull: pull, merged: mergeEvent != nil)
         state.awaitsYourReview = pull.map { pull in user.map(pull.awaitsReview) ?? false } ?? false
         state.latestRun = Self.latestRun(of: pull?.sourceBranch, in: snapshot?.runs ?? [])
-        state.newComments = comments.filter { comment in since.map { comment.createdAt > $0 } ?? true }
-        state.earlierComments = comments.filter { comment in since.map { comment.createdAt <= $0 } ?? false }
+        let isNew = { (comment: CodeComment) -> Bool in
+            guard !(user?.matches(comment.author) ?? false) else { return false }
+            return since.map { comment.createdAt > $0 } ?? true
+        }
+        state.newComments = comments.filter(isNew)
+        state.earlierComments = comments.filter { !isNew($0) }
         state.webURL = CodeHostWebURL.sanitized(pull?.webURL)
             ?? CodeHostWebURL.sanitized(mergeEvent?.webURL)
             ?? comments.lazy.compactMap { CodeHostWebURL.sanitized($0.webURL) }.first

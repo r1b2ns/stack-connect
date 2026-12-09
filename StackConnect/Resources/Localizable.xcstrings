@@ -23880,7 +23880,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Reviewer hat Änderungen angefordert. Der Merge wird möglich, sobald er genehmigt."
+            "value" : "Ein Reviewer hat Änderungen angefordert. Der Merge wird möglich, sobald eine Freigabe vorliegt."
           }
         },
         "es" : {
@@ -23928,19 +23928,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um revisor pediu mudanças. O merge fica liberado quando ele aprovar."
+            "value" : "Um revisor pediu mudanças. O merge fica liberado quando o revisor aprovar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um revisor pediu alterações. O merge fica disponível quando ele aprovar."
+            "value" : "Um revisor pediu alterações. O merge fica disponível quando o revisor aprovar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Рецензент запросил изменения. Слияние станет доступно после его одобрения."
+            "value" : "Рецензент запросил изменения. Слияние станет доступно после одобрения рецензента."
           }
         },
         "sv" : {

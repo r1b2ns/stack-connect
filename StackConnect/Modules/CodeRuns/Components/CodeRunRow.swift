@@ -6,6 +6,8 @@ import SwiftUI
 struct CodeRunRow: View {
 
     let run: CodePipelineRun
+    /// The host, for its merge request form in the trigger ("PR #12" or "!12").
+    let host: CodeHostKind
     /// Hidden when the list is scoped to one branch (every row has it).
     var showsBranch = true
 
@@ -52,7 +54,7 @@ struct CodeRunRow: View {
 
     /// "main · push by r1b2ns".
     private var subtitle: String? {
-        let parts = [showsBranch ? run.branch : nil, CodeBrowsingCopy.trigger(of: run)].compactMap { $0 }.filter { !$0.isEmpty }
+        let parts = [showsBranch ? run.branch : nil, CodeBrowsingCopy.trigger(of: run, host: host)].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
@@ -61,10 +63,10 @@ struct CodeRunRow: View {
     List {
         CodeRunRow(run: CodePipelineRun(id: "1", name: "UI Tests", branch: "main", commitSHA: "efcfd1f", state: .completed,
                                         conclusion: .failed, rawStatus: "failure", startedAt: .now.addingTimeInterval(-1_500),
-                                        finishedAt: nil, webURL: nil, author: "r1b2ns", runNumber: "811", trigger: .push))
+                                        finishedAt: nil, webURL: nil, author: "r1b2ns", runNumber: "811", trigger: .push), host: .github)
         CodeRunRow(run: CodePipelineRun(id: "2", name: "Build & Test", branch: "release/2.6.0", commitSHA: nil, state: .running,
                                         conclusion: nil, rawStatus: "in_progress", startedAt: .now.addingTimeInterval(-240),
                                         finishedAt: nil, webURL: nil, author: "mateus-r", runNumber: "812", trigger: .pullRequest,
-                                        pullRequestNumber: 121))
+                                        pullRequestNumber: 121), host: .github)
     }
 }

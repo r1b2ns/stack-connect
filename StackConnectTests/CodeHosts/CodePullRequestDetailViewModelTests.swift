@@ -297,6 +297,41 @@ final class CodePullRequestDetailViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.firstNewItemId, "b|new1")
     }
 
+    /// Regression: the divider sat above the token's user's own comment, as
+    /// if it were new.
+    func testYourOwnCommentsAreNeverNew() async {
+        let key = TodayPullRequestTarget.readKey(accountId: account.id, repository: repository, number: 48)
+        await PullRequestCommentsReadStore(storage: storage).markOpened(key, at: minutesAgo(45))
+        var mine = CodePullRequestFixtures.comment("mine", author: "octocat", at: minutesAgo(30))
+        mine.isViewer = true
+        reader.detailResult = .success(CodePullRequestFixtures.detail())
+        reader.conversationResult = .success([
+            CodePullRequestFixtures.thread("a", comments: [CodePullRequestFixtures.comment("old", at: minutesAgo(60)), mine]),
+            CodePullRequestFixtures.thread("b", comments: [CodePullRequestFixtures.comment("theirs", at: minutesAgo(12))])
+        ])
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.firstNewItemId, "b|theirs", "the divider skips your own comment")
+    }
+
+    func testOnlyYourOwnCommentsSinceThePreviousVisitPlaceNoDivider() async {
+        let key = TodayPullRequestTarget.readKey(accountId: account.id, repository: repository, number: 48)
+        await PullRequestCommentsReadStore(storage: storage).markOpened(key, at: minutesAgo(45))
+        var mine = CodePullRequestFixtures.comment("mine", author: "octocat", at: minutesAgo(10))
+        mine.isViewer = true
+        reader.detailResult = .success(CodePullRequestFixtures.detail())
+        reader.conversationResult = .success([
+            CodePullRequestFixtures.thread("a", comments: [CodePullRequestFixtures.comment("old", at: minutesAgo(60)), mine])
+        ])
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.firstNewItemId)
+    }
+
     func testTheReadKeyIsSharedWithTodaysCommentsScreen() {
         let target = TodayPullRequestTarget(repository: repository, accountId: account.id, number: 48, title: nil)
         XCTAssertEqual(target.readKey, TodayPullRequestTarget.readKey(accountId: account.id, repository: repository, number: 48))

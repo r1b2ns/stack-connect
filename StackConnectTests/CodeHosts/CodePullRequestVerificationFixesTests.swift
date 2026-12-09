@@ -223,4 +223,19 @@ final class CodePullRequestVerificationFixesTests: XCTestCase {
         XCTAssertTrue(merge.uiState.hasNoChecks)
         XCTAssertEqual(merge.uiState.readiness.first, CodeMergeReadinessItem(kind: .noChecks, mark: .neutral))
     }
+
+    // MARK: - Merge sheet copy without an assumed gender
+
+    /// Regression: "quando ele aprovar" assumed the reviewer is a man.
+    func testTheChangesRequestedReasonDoesNotAssumeTheReviewersGender() throws {
+        func value(_ locale: String) throws -> String {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: locale, ofType: "lproj"), locale)
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            return String(localized: "code.merge.reason.changesRequested", bundle: bundle)
+        }
+        XCTAssertEqual(try value("pt-BR"), "Um revisor pediu mudanças. O merge fica liberado quando o revisor aprovar.")
+        XCTAssertEqual(try value("pt-PT"), "Um revisor pediu alterações. O merge fica disponível quando o revisor aprovar.")
+        XCTAssertFalse(try value("de").contains("sobald er "))
+        XCTAssertFalse(try value("ru").contains("его"))
+    }
 }

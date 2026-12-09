@@ -317,15 +317,19 @@ final class CodeRunsViewModelTests: XCTestCase {
     // MARK: - Row
 
     func testTriggerWords() {
-        func trigger(_ kind: CodePipelineTrigger?, author: String? = "octocat", pull: Int? = nil) -> String? {
+        func trigger(_ kind: CodePipelineTrigger?, author: String? = "octocat", pull: Int? = nil,
+                     host: CodeHostKind = .github) -> String? {
             var run = CodeBrowsingFixtures.run("1", name: "CI", workflow: "ci", sha: nil, status: .succeeded)
             run.trigger = kind
             run.author = author
             run.pullRequestNumber = pull
-            return CodeBrowsingCopy.trigger(of: run)
+            return CodeBrowsingCopy.trigger(of: run, host: host)
         }
         XCTAssertEqual(trigger(.push), "push by octocat")
         XCTAssertEqual(trigger(.pullRequest, pull: 121), "PR #121 by octocat")
+        // Regression: GitLab writes a merge request as "!121", not "PR #121".
+        XCTAssertEqual(trigger(.pullRequest, pull: 121, host: .gitlab), "!121 by octocat")
+        XCTAssertEqual(trigger(.pullRequest, pull: 121, host: .azureDevOps), "PR #121 by octocat")
         XCTAssertEqual(trigger(.pullRequest, author: nil), "PR")
         XCTAssertEqual(trigger(.manual, author: nil), "manual")
         XCTAssertEqual(trigger(.schedule), "scheduled", "a schedule's actor isn't who started it")

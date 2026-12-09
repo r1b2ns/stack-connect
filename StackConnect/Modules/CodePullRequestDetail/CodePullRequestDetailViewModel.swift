@@ -157,12 +157,14 @@ struct CodePullRequestDetailUiState {
     /// The tab's count; `nil` until the conversation is read.
     var conversationCount: Int? { threads.map { $0.reduce(0) { $0 + $1.comments.count } } }
 
-    /// The first comment written after the previous visit, where the "New
-    /// since your last visit" divider goes; `nil` on a first visit or when
-    /// nothing is new.
+    /// The first comment someone else wrote after the previous visit, where
+    /// the "New since your last visit" divider goes; `nil` on a first visit
+    /// or when nothing is new. The token's user's own comments are never new.
     var firstNewItemId: String? {
         guard let previousVisit else { return nil }
-        return conversation.first { ($0.comment.createdAt ?? .distantPast) > previousVisit }?.id
+        return conversation.first { item in
+            !item.comment.isViewer && (item.comment.createdAt ?? .distantPast) > previousVisit
+        }?.id
     }
 
     /// Where a tap on the checks card goes: the run detail for one run, the

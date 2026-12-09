@@ -255,35 +255,19 @@ struct StackAccountsSummaryView: View {
 
     let summary: AccountsSummary
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
+        // At the accessibility sizes the tile goes above the text, which then
+        // has the row's whole width ("Contas" broke mid-word beside it).
+        let layout = Self.stacksVertically(at: dynamicTypeSize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
         HStack(spacing: 12) {
-            StackIconTile(systemName: "person.2.fill", color: .blue)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Text(String(localized: "Accounts"))
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                    Text(StackAccountGroupHeader.countTitle(summary.total))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                if summary.needsAttention > 0 {
-                    Label {
-                        Text("\(summary.needsAttention) need attention",
-                             comment: "Accounts summary: how many accounts are disconnected or need an action.")
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                }
-
-                if !summary.providers.isEmpty {
-                    buildChips()
-                }
+            layout {
+                StackIconTile(systemName: "person.2.fill", color: .blue)
+                    .accessibilityHidden(true)
+                buildDetails()
             }
 
             Spacer(minLength: 0)
@@ -295,6 +279,48 @@ struct StackAccountsSummaryView: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    /// The tile above the text, and the count below "Accounts", at the
+    /// accessibility sizes.
+    static func stacksVertically(at size: DynamicTypeSize) -> Bool {
+        size.isAccessibilitySize
+    }
+
+    private func buildDetails() -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            buildTitle()
+
+            if summary.needsAttention > 0 {
+                Label {
+                    Text("\(summary.needsAttention) need attention",
+                         comment: "Accounts summary: how many accounts are disconnected or need an action.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.caption)
+                .foregroundStyle(.orange)
+            }
+
+            if !summary.providers.isEmpty {
+                buildChips()
+            }
+        }
+    }
+
+    /// "Accounts 3 accounts": side by side, stacked at the accessibility sizes.
+    private func buildTitle() -> some View {
+        let layout = Self.stacksVertically(at: dynamicTypeSize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            Text(String(localized: "Accounts"))
+                .font(.body)
+                .foregroundStyle(.primary)
+            Text(StackAccountGroupHeader.countTitle(summary.total))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func buildChips() -> some View {

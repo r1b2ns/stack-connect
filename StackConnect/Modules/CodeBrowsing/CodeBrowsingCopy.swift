@@ -249,16 +249,20 @@ extension CodeBrowsingCopy {
                comment: "Runs, VoiceOver: the list only shows the runs of this commit. The placeholder is a short commit SHA.")
     }
 
-    /// "push by r1b2ns", "PR #121 by mrocha", "manual", "scheduled"; `nil`
+    /// "push by r1b2ns", "PR #121 by mrocha" ("!121 by mrocha" on GitLab,
+    /// the host's own merge request form), "manual", "scheduled"; `nil`
     /// when the host says neither what nor who.
-    static func trigger(of run: CodePipelineRun) -> String? {
+    static func trigger(of run: CodePipelineRun, host: CodeHostKind) -> String? {
         let what: String?
         switch run.trigger {
         case .push?:
             what = String(localized: "code.runs.trigger.push", defaultValue: "push",
                           comment: "Runs: a CI run started by a push (lowercase, followed by “by <user>” when known).")
         case .pullRequest?:
-            if let number = run.pullRequestNumber {
+            if let number = run.pullRequestNumber, host == .gitlab {
+                // GitLab writes a merge request as "!121": no word to translate.
+                what = host.pullRequestReference(number)
+            } else if let number = run.pullRequestNumber {
                 what = String(localized: "code.runs.trigger.pullRequestNumber", defaultValue: "PR #\(number)",
                               comment: "Runs: a CI run started by a pull / merge request. The placeholder is its number.")
             } else {

@@ -120,8 +120,9 @@ enum TodayRunPresentation {
     /// "push by Rubens Machion on deploy/qa/voltta", "scheduled on main",
     /// "PR #12 by avery on feature/maps"; the branch alone when the host
     /// says neither what nor who started it.
-    static func triggerLine(_ run: CodePipelineRun) -> String? {
-        let trigger = CodeBrowsingCopy.trigger(of: run)
+    /// `host` picks the merge request form ("!12 by avery" on GitLab).
+    static func triggerLine(_ run: CodePipelineRun, host: CodeHostKind) -> String? {
+        let trigger = CodeBrowsingCopy.trigger(of: run, host: host)
         switch (trigger, run.branch) {
         case let (trigger?, branch?):
             return String(localized: "today.run.triggerOnBranch", defaultValue: "\(trigger) on \(branch)",
