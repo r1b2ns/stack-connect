@@ -226,6 +226,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 ForEach(section.cards) { item in
                     if case .delivery(let delivery) = item.card.content {
                         TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
+                    } else if case .pipelineRun(let pipeline) = item.card.content, pipeline.run.isLive {
+                        TodayRunCardView(item: item, pipeline: pipeline) { open(item) }
                     } else {
                         TodayEventCardView(item: item) { open(item) }
                     }

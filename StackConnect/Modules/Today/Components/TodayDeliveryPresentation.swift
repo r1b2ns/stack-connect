@@ -1,25 +1,37 @@
 import SwiftUI
 
-/// How a delivery reads (Today's card, All activity's row and the delivery
-/// tracker): "Amperia QA 3.6.0 (2041) on its way to TestFlight", the stage
-/// strip and "CI for 4:12 · push by avery on deploy/qa/amperia".
+/// How a delivery reads (Today's card, All activity's row, the delivery
+/// tracker and its notification) once its build is in a store: "Amperia QA
+/// 3.6.0 (2041) processing in TestFlight", the stage strip and "Processing
+/// for 4:12 · push by avery on deploy/qa/amperia". While CI runs (or failed)
+/// the run's own words are used ("Deploy QA #8123", `TodayRunPresentation`):
+/// no store wording before a build shows up.
 enum TodayDeliveryPresentation {
 
     // MARK: Title
 
     static func title(_ delivery: Delivery) -> String {
         let name = subject(delivery)
-        let store = storeName(delivery.store)
         switch delivery.state {
-        case .running, .waitingForStore, .processing:
-            return String(localized: "today.delivery.title.onItsWay", defaultValue: "\(name) on its way to \(store)",
-                          comment: "Today delivery card: a build is on its way to a store. Arguments: the app with its version (e.g. Amperia QA 3.6.0 (2041)) or the repository's name; the store (TestFlight, Google Play, App Distribution or 'the stores').")
+        case .running, .waitingForStore:
+            return TodayRunPresentation.title(delivery.run, repository: delivery.repository)
+        case .processing:
+            // Only TestFlight processes a build.
+            let store = storeName(.testFlight)
+            return String(localized: "today.delivery.title.processing", defaultValue: "\(name) processing in \(store)",
+                          comment: "Today delivery card: the build reached the store and is being processed. Arguments: the app with its version (e.g. Amperia QA 3.6.0 (2041)); the store (TestFlight).")
         case .ready:
+            let store = storeName(delivery.store)
             return String(localized: "today.delivery.title.ready", defaultValue: "\(name) ready in \(store)",
                           comment: "Today delivery card: the build reached the store and can be tested. Arguments: the app with its version; the store (TestFlight, Google Play…).")
         case .failed:
+            if delivery.run.status == .failed {
+                let run = TodayRunPresentation.title(delivery.run, repository: delivery.repository)
+                return String(localized: "today.run.title.failed", defaultValue: "\(run) failed",
+                              comment: "A CI run failed (the delivery tracker's title, a notification). The argument is the run, e.g. Deploy QA #8102.")
+            }
             return String(localized: "today.delivery.title.failed", defaultValue: "\(name) delivery failed",
-                          comment: "Today delivery card: the CI run or the store processing failed. The argument is the app with its version, or the repository's name.")
+                          comment: "Today delivery card: the store processing failed. The argument is the app with its version, or the repository's name.")
         }
     }
 
@@ -44,7 +56,7 @@ enum TodayDeliveryPresentation {
         case .appDistribution?: return "App Distribution"
         case nil:
             return String(localized: "today.delivery.store.several", defaultValue: "the stores",
-                          comment: "Today delivery card: the build goes to more than one store (e.g. TestFlight and Google Play). Used as 'X on its way to the stores'.")
+                          comment: "Today delivery card: the build reached more than one store (e.g. TestFlight and Google Play). Used as 'X ready in the stores'.")
         }
     }
 
@@ -100,9 +112,9 @@ enum TodayDeliveryPresentation {
 
     // MARK: Status line
 
-    /// "CI for 4:12 · push by avery on deploy/qa/amperia".
+    /// "Processing for 4:12 · push by avery on deploy/qa/amperia".
     static func statusLine(_ delivery: Delivery, now: Date) -> String {
-        [stageLine(delivery, now: now), pushLine(delivery)].compactMap { $0 }.joined(separator: " · ")
+        [stageLine(delivery, now: now), TodayRunPresentation.triggerLine(delivery.run)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "CI for 4:12", "Ready after 18:40", "Failed at CI".
@@ -125,17 +137,6 @@ enum TodayDeliveryPresentation {
         }
     }
 
-    /// "push by avery on deploy/qa/amperia".
-    static func pushLine(_ delivery: Delivery) -> String? {
-        guard let branch = delivery.run.branch else { return nil }
-        if let author = delivery.run.author, !author.isEmpty {
-            return String(localized: "today.delivery.line.push", defaultValue: "push by \(author) on \(branch)",
-                          comment: "Today delivery card: who pushed and to which branch. Arguments: a login or name; the branch (e.g. deploy/qa/voltta). Lowercase: it follows a ' · '.")
-        }
-        return String(localized: "today.delivery.line.pushNoAuthor", defaultValue: "push on \(branch)",
-                      comment: "Today delivery card: the branch pushed to, when the author is unknown. The argument is the branch. Lowercase: it follows a ' · '.")
-    }
-
     /// "4:12", "1:02:05".
     static func elapsedText(_ interval: TimeInterval) -> String {
         let seconds = max(0, interval.rounded())
@@ -143,9 +144,13 @@ enum TodayDeliveryPresentation {
         return Duration.seconds(seconds).formatted(.time(pattern: pattern))
     }
 
-    /// The card's leading glyph: the first target's (or linked app's) icon,
-    /// else the code host's badge.
+    /// The card's leading glyph: the code host's badge while it is about the
+    /// run (CI running or failed), else the first target's (or linked app's)
+    /// icon, else the code host's badge.
     static func leading(_ delivery: Delivery) -> TodayCardPresentation.Leading {
+        let isAboutTheRun = delivery.state == .running || delivery.state == .waitingForStore
+            || (delivery.state == .failed && delivery.run.status == .failed)
+        if isAboutTheRun { return .codeHost(delivery.repository.host) }
         let icon = delivery.targets.first?.app.iconUrl ?? (delivery.apps.count == 1 ? delivery.apps.first?.iconUrl : nil)
         if let icon, let url = URL(string: icon) { return .appIcon(url) }
         return .codeHost(delivery.repository.host)

@@ -1,9 +1,11 @@
 import XCTest
 @testable import StackConnect
 
-/// `DeliveryTodayProvider` (plan `today.md` §7): sections by state, ready
-/// moving from Live to Activity, failed until seen, and the delivery card
-/// standing in for the pipeline and TestFlight cards of the same run.
+/// `DeliveryTodayProvider` (plan `today.md` §7): the store part only (no
+/// card while CI runs, before a build shows up, or when CI failed: the run's
+/// own card says it), sections by state, ready moving from Live to
+/// Activity, failed processing until seen, and the delivery card standing
+/// in for the pipeline and TestFlight cards of the same run (never twice).
 @MainActor
 final class DeliveryTodayProviderTests: XCTestCase {
 
@@ -36,20 +38,54 @@ final class DeliveryTodayProviderTests: XCTestCase {
         ))
     }
 
-    func testCIRunningIsLive() async throws {
+    // MARK: - Before the store: the run's own card
+
+    func testCIRunningHasNoDeliveryCard() async throws {
         try await world.storeRuns([world.run("r1", startedMinutesAgo: 4)])
 
         let cards = await cards()
 
-        XCTAssertEqual(cards.map(\.section), [.live])
-        XCTAssertEqual(cards.first?.content.analyticsKind, "delivery_running")
-        XCTAssertEqual(cards.first?.id, "today.delivery.az.\(world.repository.id).r1")
-        if case .delivery(let delivery)? = cards.first?.destination {
-            XCTAssertEqual(delivery.run.id, "r1")
+        XCTAssertTrue(cards.isEmpty, "the live run card says it")
+    }
+
+    func testCIRunningShowsTheLiveRunCardOnce() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 4)])
+
+        let feed = await feed()
+
+        XCTAssertEqual(feed.section(.live)?.cards.map(\.card.content.analyticsKind), ["pipeline_running"])
+        XCTAssertEqual(feed.summary.liveCount, 1)
+        if case .pipelineRun(let run, _, _)? = feed.section(.live)?.cards.first?.card.destination {
+            XCTAssertEqual(run.id, "r1", "opens the run detail")
         } else {
-            XCTFail("opens the tracker")
+            XCTFail("opens the run detail")
         }
     }
+
+    func testWaitingForAStoreBuildIsTheFinishedRun() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20, durationMinutes: 15)])
+        let deliveries = await world.deliveries()
+        XCTAssertEqual(deliveries.first?.state, .waitingForStore, "still in the grace window")
+
+        let cards = await cards()
+        let feed = await feed()
+
+        XCTAssertTrue(cards.isEmpty, "no 'on its way to the stores' before a build shows up")
+        XCTAssertNil(feed.section(.live))
+        XCTAssertEqual(feed.section(.activity)?.cards.map(\.card.content.analyticsKind), ["pipeline_finished"])
+    }
+
+    func testCIFailedIsTheRunsFailedCard() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)])
+
+        let cards = await cards()
+        let feed = await feed()
+
+        XCTAssertTrue(cards.isEmpty, "no 'delivery failed' for a CI failure")
+        XCTAssertEqual(feed.section(.attention)?.cards.map(\.card.content.analyticsKind), ["pipeline_failed"])
+    }
+
+    // MARK: - The store part
 
     func testProcessingIsLiveAndReplacesTheTestFlightCard() async throws {
         try await world.storeRuns([world.run("r1", startedMinutesAgo: 30, durationMinutes: 15)])
@@ -60,7 +96,24 @@ final class DeliveryTodayProviderTests: XCTestCase {
 
         XCTAssertEqual(card.section, .live)
         XCTAssertEqual(card.content.analyticsKind, "delivery_processing")
+        XCTAssertEqual(card.id, "today.delivery.az.\(world.repository.id).r1")
         XCTAssertTrue(card.supersedes.contains("testflight.a2.b2041"), "the TestFlight build card's key")
+        if case .delivery(let delivery) = card.destination {
+            XCTAssertEqual(delivery.run.id, "r1")
+        } else {
+            XCTFail("opens the tracker")
+        }
+    }
+
+    func testABuildShowingUpWhileCIStillRunsTakesOverTheLiveRunCard() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20)])
+        try await world.storeBuilds([world.build("b2041", state: "PROCESSING", uploadedMinutesAgo: 2)])
+
+        let feed = await feed()
+
+        XCTAssertEqual(feed.section(.live)?.cards.map(\.card.content.analyticsKind), ["delivery_processing"],
+                       "the delivery stands in for the live run card: the run shows once")
+        XCTAssertEqual(feed.summary.liveCount, 1)
     }
 
     func testReadyIsLiveForAnHourThenActivity() async throws {
@@ -78,8 +131,19 @@ final class DeliveryTodayProviderTests: XCTestCase {
         XCTAssertTrue(gone.isEmpty, "a day later it leaves Today")
     }
 
-    func testFailedNeedsAttentionUntilSeen() async throws {
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)])
+    func testReadyReplacesTheFinishedRunsCard() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 60, durationMinutes: 20)])
+        try await world.storeBuilds([world.build("b2041", state: "VALID", uploadedMinutesAgo: 45)], processedAt: world.minutes(-30))
+
+        let feed = await feed()
+
+        XCTAssertEqual(feed.section(.live)?.cards.map(\.card.content.analyticsKind), ["delivery_ready"])
+        XCTAssertNil(feed.section(.activity), "the run's finished card is replaced")
+    }
+
+    func testFailedProcessingNeedsAttentionUntilSeen() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 40, durationMinutes: 15)])
+        try await world.storeBuilds([world.build("b2041", state: "FAILED", uploadedMinutesAgo: 20)])
 
         let unseenAll = await cards()
         let unseen = try XCTUnwrap(unseenAll.first)
@@ -92,23 +156,25 @@ final class DeliveryTodayProviderTests: XCTestCase {
         XCTAssertEqual(seen.map(\.section), [.activity])
     }
 
-    func testTheFailedStateGetsItsOwnCardIdSoOpeningTheRunningCardDoesNotHideIt() async throws {
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 4)])
-        let runningAll = await cards()
-        let running = try XCTUnwrap(runningAll.first)
+    func testTheFailedStateGetsItsOwnCardIdSoOpeningTheProcessingCardDoesNotHideIt() async throws {
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 40, durationMinutes: 15)])
+        try await world.storeBuilds([world.build("b2041", state: "PROCESSING", uploadedMinutesAgo: 20)])
+        let processingAll = await cards()
+        let processing = try XCTUnwrap(processingAll.first)
         var read = TodayReadState.empty
-        read.markSeen(running.id)
+        read.markSeen(processing.id)
 
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)])
+        try await world.storeBuilds([world.build("b2041", state: "FAILED", uploadedMinutesAgo: 20)])
         let failed = await cards(readState: read)
 
         XCTAssertEqual(failed.map(\.section), [.attention])
     }
 
-    func testTheDeliveryCardReplacesThePipelineCardOfItsRun() async throws {
-        let failed = world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)
+    func testTheDeliveryCardReplacesThePipelineCardOfItsRunOnly() async throws {
+        let delivered = world.run("r1", startedMinutesAgo: 40, durationMinutes: 15)
         let other = world.run("r0", branch: "feature/maps", startedMinutesAgo: 120, durationMinutes: 10, conclusion: .failed)
-        try await world.storeRuns([failed, other])
+        try await world.storeRuns([delivered, other])
+        try await world.storeBuilds([world.build("b2041", state: "FAILED", uploadedMinutesAgo: 20)])
 
         let feed = await feed()
 
@@ -119,38 +185,50 @@ final class DeliveryTodayProviderTests: XCTestCase {
         if case .pipelineRun(let item)? = pipeline?.card.content {
             XCTAssertEqual(item.run.id, "r0")
         }
-    }
-
-    func testTheRunningDeliveryReplacesTheRunningPipelineCard() async throws {
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 4)])
-
-        let feed = await feed()
-
-        XCTAssertEqual(feed.section(.live)?.cards.map(\.card.content.analyticsKind), ["delivery_running"])
-        XCTAssertEqual(feed.summary.liveCount, 1)
+        XCTAssertNil(feed.section(.activity), "r1's finished card is replaced")
     }
 
     func testASeenFailedDeliveryDoesNotBringBackThePipelineCard() async throws {
-        let failed = world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)
-        try await world.storeRuns([failed])
+        let delivered = world.run("r1", startedMinutesAgo: 40, durationMinutes: 15)
+        try await world.storeRuns([delivered])
+        try await world.storeBuilds([world.build("b2041", state: "FAILED", uploadedMinutesAgo: 20)])
         let cardAll = await cards()
         let card = try XCTUnwrap(cardAll.first)
         var read = TodayReadState.empty
         read.markSeen(card.id)
         let pipeline = CodeHostTodayProvider.runCards(snapshot: CodeHostRepositorySnapshot(
-            accountId: "az", repository: world.repository, runs: [failed], pullRequests: [], tags: [], tagsFirstSeenAt: [:],
+            accountId: "az", repository: world.repository, runs: [delivered], pullRequests: [], tags: [], tagsFirstSeenAt: [:],
             fetchedAt: world.now), now: world.now)
         let seenAll = await cards(readState: read)
         let seen = try XCTUnwrap(seenAll.first)
 
         let feed = TodayFeedBuilder.build(TodayFixtures.input(pipeline + [seen]))
 
-        XCTAssertNil(feed.section(.attention), "the failed pipeline card is replaced, whatever its section")
-        XCTAssertEqual(feed.section(.activity)?.cards.map(\.card.content.analyticsKind), ["delivery_failed"])
+        XCTAssertNil(feed.section(.attention))
+        XCTAssertEqual(feed.section(.activity)?.cards.map(\.card.content.analyticsKind), ["delivery_failed"],
+                       "the finished pipeline card is replaced, whatever its section")
+    }
+
+    func testOnlyTheStorePartHasACard() {
+        let run = world.run("r1", startedMinutesAgo: 4)
+        func delivery(_ state: DeliveryState, run: CodePipelineRun) -> Delivery {
+            Delivery(id: "d", accountId: "az", repository: world.repository, run: run, apps: [], link: .strongMatch, targets: [],
+                     state: state, stages: [], endedAt: nil)
+        }
+        let failedRun = world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)
+        let passedRun = world.run("r1", startedMinutesAgo: 20, durationMinutes: 6)
+
+        XCTAssertFalse(DeliveryTodayProvider.hasCard(delivery(.running, run: run)))
+        XCTAssertFalse(DeliveryTodayProvider.hasCard(delivery(.waitingForStore, run: passedRun)))
+        XCTAssertFalse(DeliveryTodayProvider.hasCard(delivery(.failed, run: failedRun)))
+        XCTAssertTrue(DeliveryTodayProvider.hasCard(delivery(.failed, run: passedRun)), "store processing failed")
+        XCTAssertTrue(DeliveryTodayProvider.hasCard(delivery(.processing, run: passedRun)))
+        XCTAssertTrue(DeliveryTodayProvider.hasCard(delivery(.ready, run: passedRun)))
     }
 
     func testFlagOffNoCards() async throws {
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 4)])
+        try await world.storeRuns([world.run("r1", startedMinutesAgo: 30, durationMinutes: 15)])
+        try await world.storeBuilds([world.build("b2041", state: "PROCESSING", uploadedMinutesAgo: 18)])
         let provider = DeliveryTodayProvider(storage: world.storage, featureFlags: .testing([.today: false, .azureDevOpsAccounts: true]))
 
         let cards = await provider.cards(context: TodayContext(now: world.now, accounts: [world.azure.id: world.azure]))

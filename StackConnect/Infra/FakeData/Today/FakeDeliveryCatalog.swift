@@ -113,12 +113,16 @@ enum FakeDeliveryCatalog {
                 runNumber: id, trigger: .push
             )
         }
-        func job(_ id: String, run: CodePipelineRun, name: String, conclusion: CodePipelineConclusion?,
-                 startedHoursAgo: Double, finishedHoursAgo: Double?, steps: [CodePipelineStep]) -> CodePipelineJob {
-            CodePipelineJob(id: id, runId: run.id, name: name, stage: "Deploy",
-                            state: finishedHoursAgo == nil ? .running : .completed, conclusion: conclusion,
-                            rawStatus: conclusion?.rawValue ?? "inProgress", startedAt: clock.date(hoursAgo: startedHoursAgo),
-                            finishedAt: finishedHoursAgo.map { clock.date(hoursAgo: $0) }, webURL: run.webURL, steps: steps)
+        func job(_ id: String, run: CodePipelineRun, name: String, stage: String = "Deploy", conclusion: CodePipelineConclusion?,
+                 startedHoursAgo: Double?, finishedHoursAgo: Double?, steps: [CodePipelineStep]) -> CodePipelineJob {
+            // Not started: queued behind the stage before it.
+            let started = startedHoursAgo != nil
+            return CodePipelineJob(id: id, runId: run.id, name: name, stage: stage,
+                                   state: !started ? .queued : finishedHoursAgo == nil ? .running : .completed, conclusion: conclusion,
+                                   rawStatus: conclusion?.rawValue ?? (started ? "inProgress" : "pending"),
+                                   startedAt: startedHoursAgo.map { clock.date(hoursAgo: $0) },
+                                   finishedAt: finishedHoursAgo.map { clock.date(hoursAgo: $0) }, webURL: run.webURL, steps: steps,
+                                   hold: started ? nil : .previousStage, isPlaceholder: started ? nil : true)
         }
         func step(_ number: Int, _ name: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed) -> CodePipelineStep {
             CodePipelineStep(number: number, name: name, state: state, conclusion: conclusion)
@@ -131,12 +135,17 @@ enum FakeDeliveryCatalog {
         let failed = run(failedRunId, name: "Deploy Production", workflowId: "32", branch: "deploy/prod/3.5.3", conclusion: .failed,
                          startedHoursAgo: 2.2, durationHours: 0.15, title: "Retry failed card payments", author: "Mateus Rocha")
         let jobs: [String: [CodePipelineJob]] = [
+            // Azure DevOps stages: Build done, Test running, Deploy not
+            // started (Today's live run card draws them).
             live.id: [
-                job("8123-job-build", run: live, name: "Build", conclusion: .succeeded, startedHoursAgo: 0.1, finishedHoursAgo: 0.04,
+                job("8123-job-build", run: live, name: "Build", stage: "Build", conclusion: .succeeded, startedHoursAgo: 0.1,
+                    finishedHoursAgo: 0.06,
                     steps: [step(1, "Checkout", .succeeded), step(2, "Build Amperia QA", .succeeded)]),
-                job("8123-job-upload", run: live, name: "Archive and upload to TestFlight", conclusion: nil, startedHoursAgo: 0.04,
+                job("8123-job-tests", run: live, name: "Run UI tests", stage: "Test", conclusion: nil, startedHoursAgo: 0.06,
                     finishedHoursAgo: nil,
-                    steps: [step(1, "Archive", .succeeded), step(2, "Upload to App Store Connect", nil, state: .running)])
+                    steps: [step(1, "Boot simulator", .succeeded), step(2, "Run UI tests", nil, state: .running)]),
+                job("8123-job-upload", run: live, name: "Archive and upload to TestFlight", stage: "Deploy", conclusion: nil,
+                    startedHoursAgo: nil, finishedHoursAgo: nil, steps: [])
             ],
             ready.id: [
                 job("8119-job-build", run: ready, name: "Build", conclusion: .succeeded, startedHoursAgo: 0.7, finishedHoursAgo: 0.5,

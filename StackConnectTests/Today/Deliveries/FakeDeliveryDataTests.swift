@@ -4,7 +4,8 @@ import XCTest
 
 /// The fake data mode's deliveries (`FakeDeliveryCatalog`), what Today's
 /// delivery UI tests rely on: the white label's running, ready and failed
-/// deliveries, and Trailhead for Android's internal-track delivery.
+/// deliveries (the running one's stages for the live run card), and
+/// Trailhead for Android's internal-track delivery.
 @MainActor
 final class FakeDeliveryDataTests: XCTestCase {
 
@@ -55,6 +56,26 @@ final class FakeDeliveryDataTests: XCTestCase {
         let failed = try XCTUnwrap(byRun[FakeDeliveryCatalog.failedRunId])
         XCTAssertEqual(failed.state, .failed)
         XCTAssertEqual(failed.stages.map(\.status), [.done, .failed, .notStarted, .notStarted, .notStarted])
+    }
+
+    func testTheLiveRunsCarryTheirStagesForTheLiveRunCard() throws {
+        let azure = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.azureDevOps]).flatMap(\.1)
+        let whiteLabel = try XCTUnwrap(azure.first { $0.repository.fullPath == FakeDeliveryCatalog.repositoryPath })
+        let live = try XCTUnwrap(whiteLabel.runs.first { $0.id == FakeDeliveryCatalog.runningRunId })
+
+        let stages = try XCTUnwrap(whiteLabel.progress(of: live))
+        XCTAssertTrue(stages.isStages)
+        XCTAssertEqual(stages.segments.map(\.name), ["Build", "Test", "Deploy"])
+        XCTAssertEqual(stages.segments.map(\.state), [.succeeded, .running, .waiting])
+        XCTAssertEqual(stages.current?.job, "Run UI tests")
+        XCTAssertEqual(whiteLabel.runProgress?.count, 1, "only the live run")
+
+        let github = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github]).flatMap(\.1)
+        let trailhead = try XCTUnwrap(github.first { $0.repository.fullPath == "northwind-labs/trailhead-ios" })
+        let release = try XCTUnwrap(trailhead.runs.first(where: \.isLive))
+        let jobs = try XCTUnwrap(trailhead.progress(of: release))
+        XCTAssertFalse(jobs.isStages, "GitHub: flat jobs")
+        XCTAssertEqual(jobs.segments.map(\.name), ["Build", "Archive and upload"])
     }
 
     func testTheFailedRunHasItsFailingJob() async throws {

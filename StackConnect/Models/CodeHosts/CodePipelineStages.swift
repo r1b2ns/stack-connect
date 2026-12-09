@@ -5,7 +5,10 @@ import Foundation
 /// What a job row of the run detail says (plan `code-navigation.md`: every
 /// stage and job of a run is shown, including the ones not started yet):
 /// the job's state and conclusion, its `hold`, and whether the run is over.
-enum CodePipelineJobDisplayState: String, Hashable, Sendable, CaseIterable {
+///
+/// Stored in Today's snapshot (`CodePipelineRunProgress`): decoding is
+/// tolerant, an unknown raw value reads as `.queued`.
+enum CodePipelineJobDisplayState: String, Codable, Hashable, Sendable, CaseIterable {
     case succeeded
     case failed
     case running
@@ -38,6 +41,11 @@ enum CodePipelineJobDisplayState: String, Hashable, Sendable, CaseIterable {
         case .succeeded, .failed, .cancelled, .skipped, .neutral: return true
         default:                                                 return false
         }
+    }
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineJobDisplayState(rawValue: raw) ?? .queued
     }
 }
 
