@@ -101,6 +101,14 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         }
     }
 
+    /// Waits until the running task (if any) ends on its own. After it
+    /// returns `isRunning` is false, unless a newer `start` began meanwhile.
+    /// Internal for tests: the loop hops to the storage actor, so a fixed
+    /// number of main-actor yields does not tell when it is done.
+    func waitUntilEnded() async {
+        await task?.value
+    }
+
     func stop() {
         guard let task else { return }
         task.cancel()
