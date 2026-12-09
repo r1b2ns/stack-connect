@@ -104,7 +104,7 @@ struct SubmissionRowView: View {
     private func formatDate(_ date: Date?) -> String {
         guard let date else { return "–" }
         // Locale-aware "Nov 12, 2026 at 07:05" — same style as the other date rows.
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
     }
 
     private func stateColor(_ color: AppStoreStateColor) -> Color {

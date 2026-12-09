@@ -332,7 +332,7 @@ struct HomeSignInAgainSheetView<ViewModel: HomeViewModelProtocol>: View {
                     Text(signIn.login ?? signIn.providerTitle)
                         .font(.subheadline)
                         .fontWeight(.semibold)
-                    Text(signIn.accounts.map(\.name).formatted(.list(type: .and)))
+                    Text(signIn.accounts.map(\.name).formatted(.list(type: .and).locale(.app)))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     if let feedback = viewModel.uiState.signInAgainFeedback[signIn.id] {
@@ -568,7 +568,7 @@ private struct HomePresentationsModifier<ViewModel: HomeViewModelProtocol>: View
                 StackTrackedButton(String(localized: "OK"), button: .ok, on: .home, role: .cancel) {}
             } message: { account in
                 if let expirationDate = account.expirationDate {
-                    Text("The account \"\(account.name)\" will expire on \(expirationDate.formatted(date: .abbreviated, time: .shortened)). Request a new file from the administrator before then.")
+                    Text("The account \"\(account.name)\" will expire on \(expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))). Request a new file from the administrator before then.")
                 } else {
                     Text("The account \"\(account.name)\" will expire soon. Request a new file from the administrator.")
                 }

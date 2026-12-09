@@ -152,7 +152,7 @@ struct AuthenticatorDetailView<ViewModel: AuthenticatorDetailViewModelProtocol>:
             LabeledContent(String(localized: "Algorithm", comment: "Authenticator: HMAC algorithm."), value: account.algorithm.displayName)
             LabeledContent(String(localized: "Digits", comment: "Authenticator: number of digits of a code."), value: "\(account.digits)")
             LabeledContent(String(localized: "Period", comment: "Authenticator: how long a code lasts."), value: String(localized: "\(Int(account.period)) seconds", comment: "Authenticator: a code period, e.g. 30 seconds."))
-            LabeledContent(String(localized: "Date Added", comment: "Authenticator detail: when the code was added."), value: account.createdAt.formatted(date: .abbreviated, time: .shortened))
+            LabeledContent(String(localized: "Date Added", comment: "Authenticator detail: when the code was added."), value: account.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
         } header: {
             Text(String(localized: "Details", comment: "Authenticator list: swipe action that opens a code's detail."))
         }

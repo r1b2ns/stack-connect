@@ -339,7 +339,7 @@ struct WidgetUpdatedFooter: View {
     let date: Date
 
     var body: some View {
-        Text(String(localized: "Updated \(date.formatted(date: .omitted, time: .shortened))",
+        Text(String(localized: "Updated \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app)))",
                     comment: "Home-screen widget footer: when the app last refreshed the data."))
             .font(.caption2)
             .foregroundStyle(.tertiary)

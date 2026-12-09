@@ -897,6 +897,7 @@ extension String {
             formatter.dateFormat = format
             if let date = formatter.date(from: self) {
                 let display = DateFormatter()
+                display.locale = .app
                 display.dateStyle = .medium
                 display.timeStyle = .short
                 return display.string(from: date)

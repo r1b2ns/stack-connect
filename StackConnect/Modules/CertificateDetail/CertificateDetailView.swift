@@ -140,7 +140,7 @@ struct CertificateDetailView<ViewModel: CertificateDetailViewModelProtocol>: Vie
             if let expiration = certificate.expirationDate {
                 buildRow(
                     label: String(localized: "Expiration"),
-                    value: expiration.formatted(date: .abbreviated, time: .shortened)
+                    value: expiration.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app))
                 )
             }
             buildRow(label: String(localized: "ID"), value: certificate.id)

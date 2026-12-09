@@ -296,7 +296,7 @@ struct AccountSettingsView<ViewModel: AccountSettingsViewModelProtocol>: View {
                 Text(String(localized: "Created"))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text(viewModel.uiState.account.createdAt.formatted(date: .abbreviated, time: .shortened))
+                Text(viewModel.uiState.account.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
             }
 
             if let expirationDate = viewModel.uiState.account.expirationDate {
@@ -304,7 +304,7 @@ struct AccountSettingsView<ViewModel: AccountSettingsViewModelProtocol>: View {
                     Text(String(localized: "Expiration Date"))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(expirationDate.formatted(date: .abbreviated, time: .shortened))
+                    Text(expirationDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
                         .foregroundStyle(viewModel.uiState.account.isExpired ? .red : .primary)
                 }
             }

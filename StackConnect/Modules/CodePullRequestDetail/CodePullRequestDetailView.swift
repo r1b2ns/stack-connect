@@ -210,7 +210,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
     static func byline(_ state: CodePullRequestDetailUiState) -> String {
         var parts = [state.reference]
         if let author = state.author, !author.isEmpty { parts.append(author) }
-        if let date = state.createdAt { parts.append(date.formatted(.relative(presentation: .named))) }
+        if let date = state.createdAt { parts.append(date.formatted(.relative(presentation: .named).locale(.app))) }
         return parts.joined(separator: " · ")
     }
 

@@ -81,7 +81,7 @@ struct NetworkAuditEventExportView<ViewModel: NetworkAuditEventExportViewModelPr
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(event.date.formatted(date: .omitted, time: .shortened))
+                    Text(event.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app)))
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
@@ -280,9 +280,9 @@ struct NetworkAuditEventExportView<ViewModel: NetworkAuditEventExportViewModelPr
         switch viewModel.uiState.tokenInclusion {
         case .available(_, let until):
             let minutes = max(1, Int(until.timeIntervalSinceNow / 60))
-            return (String(localized: "Token valid for \(minutes) more min (expires at \(until.formatted(date: .omitted, time: .shortened))).", comment: "Network audit export: remaining validity. Arguments: minutes, time."), true)
+            return (String(localized: "Token valid for \(minutes) more min (expires at \(until.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app)))).", comment: "Network audit export: remaining validity. Arguments: minutes, time."), true)
         case .expired(_, let at):
-            return (String(localized: "Token expired at \(at.formatted(date: .omitted, time: .shortened)). It can't be included: the command would return 401.", comment: "Network audit export: the token expired. Argument: time."), false)
+            return (String(localized: "Token expired at \(at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app))). It can't be included: the command would return 401.", comment: "Network audit export: the token expired. Argument: time."), false)
         case .unknownValidity:
             return (String(localized: "The token's expiry isn't known, so it can't be included.", comment: "Network audit export: the token's validity is unknown."), false)
         case .alwaysMasked, .notApplicable, .appTelemetry:

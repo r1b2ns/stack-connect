@@ -79,7 +79,7 @@ struct AccountWizardConnectionReview<ViewModel: AddAccountViewModelProtocol>: Vi
             if !picked.isEmpty {
                 rows.append(.init(
                     title: state.providerType == .googlePlay ? String(localized: "Apps") : String(localized: "Projects"),
-                    value: picked.formatted(.list(type: .and))
+                    value: picked.formatted(.list(type: .and).locale(.app))
                 ))
             }
         }

@@ -112,7 +112,7 @@ struct PullRequestCommentsView<ViewModel: PullRequestCommentsViewModelProtocol>:
                         Text(run.name ?? PipelineRunDetailCopy.untitled)
                             .lineLimit(1)
                         if let started = run.startedAt {
-                            Text(started, format: .relative(presentation: .named))
+                            Text(started, format: .relative(presentation: .named).locale(.app))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -213,7 +213,7 @@ struct PullRequestCommentRow: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(comment.createdAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                Text(comment.createdAt, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

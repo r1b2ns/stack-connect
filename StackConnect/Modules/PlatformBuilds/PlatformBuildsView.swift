@@ -228,6 +228,7 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
 
     private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

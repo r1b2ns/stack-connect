@@ -116,7 +116,7 @@ struct StoreReleaseDetailView<ViewModel: StoreReleaseDetailViewModelProtocol>: V
             StoreDetailRow(title: String(localized: "Channel", comment: "Stores release detail: production or the testing track."), value: release.channel.displayName)
             StoreDetailRow(title: String(localized: "Platform"), value: release.platform.flatMap { $0 == .unknown ? nil : $0.displayName })
             StoreDetailRow(title: String(localized: "Builds", comment: "Stores app menu: the app's uploaded builds (App Store builds, Google Play app bundles)."), value: release.buildNumbers.isEmpty ? nil : release.buildNumbers.joined(separator: ", "))
-            StoreDetailRow(title: String(localized: "Created"), value: release.createdDate?.formatted(date: .abbreviated, time: .shortened))
+            StoreDetailRow(title: String(localized: "Created"), value: release.createdDate?.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
         }
     }
 

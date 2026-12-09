@@ -162,7 +162,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                         .font(.headline)
                         .lineLimit(2)
                     if let date = run.finishedAt ?? run.startedAt {
-                        Text(date.formatted(.relative(presentation: .named)))
+                        Text(date.formatted(.relative(presentation: .named).locale(.app)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -296,7 +296,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     ForEach(state.recentCommits) { commit in
                         CodeCommitButton(commit: commit, repository: repository, account: state.account, branch: ref.branchName,
                                          ci: state.ci(of: commit),
-                                         time: commit.date?.formatted(.relative(presentation: .named)),
+                                         time: commit.date?.formatted(.relative(presentation: .named).locale(.app)),
                                          screen: .codeRepositoryHome)
                     }
                 }

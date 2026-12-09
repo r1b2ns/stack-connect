@@ -141,7 +141,7 @@ enum TodayDeliveryPresentation {
     static func elapsedText(_ interval: TimeInterval) -> String {
         let seconds = max(0, interval.rounded())
         let pattern: Duration.TimeFormatStyle.Pattern = seconds >= 3600 ? .hourMinuteSecond : .minuteSecond
-        return Duration.seconds(seconds).formatted(.time(pattern: pattern))
+        return Duration.seconds(seconds).formatted(.time(pattern: pattern).locale(.app))
     }
 
     /// The card's leading glyph: the code host's badge while it is about the

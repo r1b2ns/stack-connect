@@ -126,7 +126,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private func buildHeader() -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(viewModel.uiState.date.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
+            Text(viewModel.uiState.date.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(.app)).uppercased())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("today.date")

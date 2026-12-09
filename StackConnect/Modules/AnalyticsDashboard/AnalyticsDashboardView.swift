@@ -317,7 +317,7 @@ struct AnalyticsDashboardView<ViewModel: AnalyticsDashboardViewModelProtocol>: V
             AxisMarks(values: .stride(by: .day, count: 7)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(Color(.separator))
-                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day().locale(.app))
                     .font(.caption2)
             }
         }
@@ -397,7 +397,7 @@ struct AnalyticsDashboardView<ViewModel: AnalyticsDashboardViewModelProtocol>: V
 
     /// "Oct 26": cohort weeks are UTC days.
     private static func formatWeek(_ date: Date) -> String {
-        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day().locale(.app)
         style.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         return date.formatted(style)
     }
@@ -405,7 +405,7 @@ struct AnalyticsDashboardView<ViewModel: AnalyticsDashboardViewModelProtocol>: V
     /// "2m 14s" (localized units).
     private static func formatDuration(_ seconds: TimeInterval) -> String {
         Duration.seconds(Int(seconds.rounded()))
-            .formatted(.units(allowed: [.minutes, .seconds], width: .narrow))
+            .formatted(.units(allowed: [.minutes, .seconds], width: .narrow).locale(.app))
     }
 
     /// 0.9934 → "99.34%".

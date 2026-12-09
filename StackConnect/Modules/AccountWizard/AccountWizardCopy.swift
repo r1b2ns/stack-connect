@@ -210,7 +210,7 @@ enum AccountWizardCopy {
 
     /// "API key or email and password".
     static func methodsLabel(of kind: AccountWizardKindConfig) -> String {
-        kind.methods.map(label(of:)).formatted(.list(type: .or))
+        kind.methods.map(label(of:)).formatted(.list(type: .or).locale(.app))
     }
 
     static func systemImage(of kind: AccountWizardKind) -> String {

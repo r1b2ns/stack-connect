@@ -108,7 +108,7 @@ struct StoreBuildRow: View {
         var parts: [String] = []
         if let platform = build.platform, platform != .unknown { parts.append(platform.displayName) }
         if let date = build.uploadedDate {
-            parts.append(String(localized: "Uploaded \(date.formatted(date: .abbreviated, time: .omitted))", comment: "Stores build row: upload date."))
+            parts.append(String(localized: "Uploaded \(date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)))", comment: "Stores build row: upload date."))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

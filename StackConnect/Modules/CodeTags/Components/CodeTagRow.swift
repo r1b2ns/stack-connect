@@ -23,7 +23,7 @@ struct CodeTagRow: View {
     /// what the host gave of it.
     static func meta(of tag: CodeTag) -> String? {
         let title = tag.commitTitle.flatMap { $0.isEmpty ? nil : $0 } ?? tag.commitSHA.map(CodeCommitRow.shortSHA)
-        let parts = [title, tag.date?.formatted(.relative(presentation: .named))].compactMap { $0 }
+        let parts = [title, tag.date?.formatted(.relative(presentation: .named).locale(.app))].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

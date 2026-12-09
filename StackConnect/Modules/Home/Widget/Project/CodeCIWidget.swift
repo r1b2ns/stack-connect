@@ -257,7 +257,7 @@ private struct CodeCIWidgetView: View {
                 if let run = summary.latestRun {
                     StackPipelineStatusPill(status: run.status)
                     if let date = run.finishedAt ?? run.startedAt {
-                        Text(date.formatted(.relative(presentation: .named)))
+                        Text(date.formatted(.relative(presentation: .named).locale(.app)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

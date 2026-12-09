@@ -159,7 +159,7 @@ enum CodeMergeCopy {
                 return (approvalsTitle, String(localized: "code.merge.ready.approvals.none", defaultValue: "No more approvals are needed.",
                                                comment: "Pull request merge sheet, Approvals line: the host asks for no more approvals."))
             }
-            let names = approvers.formatted(.list(type: .and))
+            let names = approvers.formatted(.list(type: .and).locale(.app))
             return (approvalsTitle, String(localized: "code.merge.ready.approvals.ok", defaultValue: "Approved by \(names).",
                                            comment: "Pull request merge sheet, Approvals line: who approved. The placeholder is a list of names, e.g. “diego-s and marina-k”."))
         case .approvalsMissing(let count):

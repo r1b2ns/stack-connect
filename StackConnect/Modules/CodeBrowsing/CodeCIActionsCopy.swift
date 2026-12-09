@@ -48,7 +48,7 @@ enum CodeCIActionsCopy {
 
     /// "Then Deploy runs."
     static func thenStagesRun(_ stages: [String]) -> String {
-        let names = stages.formatted(.list(type: .and))
+        let names = stages.formatted(.list(type: .and).locale(.app))
         return String(localized: "code.write.confirm.thenStages", defaultValue: "Then \(names) runs.",
                       comment: "Code navigation: after the failed jobs run again, the stages that didn't run go on. The placeholder is one or more stage names, e.g. Deploy.")
     }

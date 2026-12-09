@@ -281,7 +281,7 @@ enum GooglePlayPermissionCatalog {
             }
         }
         if let expiration = user.expirationTime {
-            let date = expiration.formatted(date: .abbreviated, time: .omitted)
+            let date = expiration.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))
             parts.append(expiration > now
                          ? String(localized: "expires \(date)", comment: "Google Play users list: access expiry date.")
                          : String(localized: "expired \(date)", comment: "Google Play users list: access expired on this date."))
@@ -320,7 +320,7 @@ enum GooglePlayPermissionCatalog {
         }
         let groups = GooglePlayPermissionGroup.allCases.filter { group in meaningful.contains { $0.group == group } }
         if groups.count <= 2 {
-            return groups.map(\.title).formatted(.list(type: .and, width: .narrow))
+            return groups.map(\.title).formatted(.list(type: .and, width: .narrow).locale(.app))
         }
         let shown = groups.prefix(2).map(\.title).joined(separator: ", ")
         return "\(shown) +\(groups.count - 2)"

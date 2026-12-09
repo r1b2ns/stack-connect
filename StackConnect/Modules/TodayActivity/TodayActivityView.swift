@@ -156,7 +156,7 @@ struct TodayActivityRow: View {
                 .lineLimit(isLarge ? 2 : 1)
             if let date = presentation.date {
                 if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }
-                Text(date, format: .dateTime.hour().minute())
+                Text(date, format: .dateTime.hour().minute().locale(.app))
             }
             if let note = presentation.footerNote {
                 if !isLarge { Text(verbatim: "·").accessibilityHidden(true) }

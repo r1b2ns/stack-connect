@@ -179,7 +179,7 @@ final class NetworkAuditViewModel: NetworkAuditViewModelProtocol {
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(day, inSameDayAs: yesterday) {
             return String(localized: "Yesterday", comment: "Network audit: heading of yesterday's events.")
         }
-        return day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app))
     }
 
     private func makeTodaySummary(now: Date) -> NetworkAuditTodaySummary {

@@ -319,7 +319,7 @@ struct GrowthRevisionSection: View {
                     HStack {
                         Label(String(localized: "Published At"), systemImage: "calendar")
                         Spacer()
-                        Text(date.formatted(date: .abbreviated, time: .shortened))
+                        Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

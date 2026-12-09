@@ -252,7 +252,7 @@ struct PhasedReleaseHeroCard: View {
                 buildSummary()
                 buildTimeline()
                 if let startDate = phased.startDate {
-                    Text(String(localized: "Started \(startDate.formatted(date: .abbreviated, time: .shortened))", comment: "Phased release card: when the rollout started."))
+                    Text(String(localized: "Started \(startDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))", comment: "Phased release card: when the rollout started."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

@@ -220,7 +220,7 @@ final class NetworkAuditDetailViewModel: NetworkAuditDetailViewModelProtocol {
         var rows: [NetworkAuditInfoRow] = [
             NetworkAuditInfoRow(
                 label: String(localized: "Date and Time", comment: "Network audit detail: when the request was made."),
-                value: event.date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().second().secondFraction(.fractional(3)))
+                value: event.date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().second().secondFraction(.fractional(3)).locale(.app))
             )
         ]
         if let duration = event.duration {
@@ -257,7 +257,7 @@ final class NetworkAuditDetailViewModel: NetworkAuditDetailViewModelProtocol {
         let expiry = Calendar.current.date(byAdding: .day, value: retention.days, to: event.date) ?? event.date
         rows.append(NetworkAuditInfoRow(
             label: String(localized: "Removed From the Log", comment: "Network audit detail: when retention deletes this event."),
-            value: expiry.formatted(date: .abbreviated, time: .omitted)
+            value: expiry.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))
         ))
         return rows
     }

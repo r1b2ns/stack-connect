@@ -229,6 +229,7 @@ struct NetworkAuditExporter {
 
     func text(_ event: NetworkAuditEvent, includeBody: Bool) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.timeZone = timeZone
         formatter.dateStyle = .medium
         formatter.timeStyle = .medium

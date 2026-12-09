@@ -87,7 +87,7 @@ struct NetworkAuditRetentionView<ViewModel: NetworkAuditRetentionViewModelProtoc
         StackWarningCard(
             systemImage: "exclamationmark.triangle.fill",
             text: String(
-                localized: "Reducing to \(pending.retention.days) days deletes \(pending.eventCount) events recorded before \(pending.cutoff.formatted(date: .abbreviated, time: .omitted)) now. This can't be undone.",
+                localized: "Reducing to \(pending.retention.days) days deletes \(pending.eventCount) events recorded before \(pending.cutoff.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))) now. This can't be undone.",
                 comment: "Network audit: confirmation of a shorter retention. Arguments: days, event count, cutoff date."
             )
         ) {
@@ -145,7 +145,7 @@ struct NetworkAuditRetentionView<ViewModel: NetworkAuditRetentionViewModelProtoc
             LabeledContent(String(localized: "Space Used", comment: "Network audit: disk space used by the log."), value: NetworkAuditFormatting.bytes(stats.byteCount))
             LabeledContent(
                 String(localized: "Oldest", comment: "Network audit: date of the oldest stored event."),
-                value: stats.oldestDate?.formatted(date: .abbreviated, time: .omitted) ?? "—"
+                value: stats.oldestDate?.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app)) ?? "—"
             )
         }
     }

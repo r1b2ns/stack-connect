@@ -29,7 +29,7 @@ struct GooglePlayAccessExpiryRow: View {
     }
 
     static func text(for expiration: Date?) -> String {
-        expiration?.formatted(date: .abbreviated, time: .omitted)
+        expiration?.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: .app))
             ?? String(localized: "Never", comment: "Google Play access expiry: the access doesn't expire.")
     }
 }

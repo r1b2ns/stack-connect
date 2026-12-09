@@ -309,7 +309,7 @@ struct FirebaseAnalyticsUpdatedLabel: View {
     let date: Date
 
     var body: some View {
-        Text(String(localized: "Updated \(date.formatted(date: .omitted, time: .shortened))",
+        Text(String(localized: "Updated \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: .app)))",
                     comment: "Firebase Analytics widget footer: when the app fetched the numbers."))
             .font(.caption2)
             .foregroundStyle(.tertiary)

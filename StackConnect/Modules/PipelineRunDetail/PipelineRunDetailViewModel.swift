@@ -113,7 +113,7 @@ struct PipelineRunDetailUiState {
             return .didNotRun
         case .waiting, .queued:
             if let needs = job.waitsFor, !needs.isEmpty {
-                return .runsAfter(needs.formatted(.list(type: .and)))
+                return .runsAfter(needs.formatted(.list(type: .and).locale(.app)))
             }
             if let stage = overview.previousStage(of: job) {
                 return .runsAfter(stage)

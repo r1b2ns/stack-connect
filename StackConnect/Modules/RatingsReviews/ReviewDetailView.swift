@@ -155,6 +155,7 @@ struct ReviewDetailUiState {
 enum ReviewShareTextFormatter {
     static func format(date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .short
         formatter.timeStyle = .short
         return formatter.string(from: date)
@@ -692,6 +693,7 @@ struct ReviewDetailView<ViewModel: ReviewDetailViewModelProtocol>: View {
 
     private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

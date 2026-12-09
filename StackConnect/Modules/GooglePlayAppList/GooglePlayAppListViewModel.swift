@@ -57,7 +57,7 @@ struct GooglePlayAppListUiState {
     /// cached status stays on screen.
     var releaseStatusPausedNote: String? {
         guard canViewReleases, let until = releaseStatusPausedUntil else { return nil }
-        let time = until.formatted(date: Calendar.current.isDateInToday(until) ? .omitted : .abbreviated, time: .shortened)
+        let time = until.formatted(Date.FormatStyle(date: Calendar.current.isDateInToday(until) ? .omitted : .abbreviated, time: .shortened, locale: .app))
         return String(localized: "Release status paused: Google Play API quota reached. Retrying after \(time).",
                       comment: "Google Play app list footer while Google's API quota pauses the release status. Argument: when it is retried, e.g. 14:35.")
     }

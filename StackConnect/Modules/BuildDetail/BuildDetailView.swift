@@ -273,6 +273,7 @@ struct BuildDetailView<ViewModel: BuildDetailViewModelProtocol>: View {
 
     private func formatDateTime(_ date: Date) -> String {
         let formatter = DateFormatter()
+        formatter.locale = .app
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)

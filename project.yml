@@ -303,6 +303,9 @@ targets:
 
     sources:
       - path: StackConnectWidget
+      # Formatting locale shared with the app (the extension's own bundle
+      # decides the language).
+      - path: StackConnect/Infra/Extensions/AppLocale.swift
 
     info:
       path: StackConnectWidget/Info.plist

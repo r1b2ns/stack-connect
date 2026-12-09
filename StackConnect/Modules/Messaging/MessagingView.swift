@@ -181,7 +181,7 @@ struct MessagingView<ViewModel: MessagingViewModelProtocol>: View {
                     }
                 }
 
-                Text(campaign.sentAt.formatted(date: .abbreviated, time: .shortened))
+                Text(campaign.sentAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: .app)))
                     .font(.caption2)
                     .foregroundStyle(.quaternary)
             }

@@ -163,7 +163,7 @@ struct DeliveryTrackerView<ViewModel: DeliveryTrackerViewModelProtocol>: View {
         var parts = [TodayDeliveryPresentation.stageTitle(stage.kind)]
         parts += details(of: stage)
         if let start = stage.startedAt, stage.status != .notStarted, stage.status != .skipped {
-            parts.append(start.formatted(.dateTime.hour().minute()))
+            parts.append(start.formatted(.dateTime.hour().minute().locale(.app)))
         }
         return parts.joined(separator: ", ")
     }
@@ -172,7 +172,7 @@ struct DeliveryTrackerView<ViewModel: DeliveryTrackerViewModelProtocol>: View {
     private func buildStageTime(_ stage: DeliveryStage) -> some View {
         if let start = stage.startedAt, stage.status != .notStarted, stage.status != .skipped {
             HStack(spacing: 4) {
-                Text(start, format: .dateTime.hour().minute())
+                Text(start, format: .dateTime.hour().minute().locale(.app))
                 if stage.status == .current {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(verbatim: "· \(TodayDeliveryPresentation.elapsedText(context.date.timeIntervalSince(start)))")

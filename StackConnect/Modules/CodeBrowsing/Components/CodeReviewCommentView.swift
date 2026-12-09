@@ -52,7 +52,7 @@ struct CodeReviewCommentView: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 if let date {
-                    Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                    Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
