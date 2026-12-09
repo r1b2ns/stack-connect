@@ -19,6 +19,11 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     /// `pollInterval` (jobs not started move as they start), until it ends
     /// or the screen goes away (the task is cancelled).
     func pollWhileLive() async
+    /// Copies the run's branch; its button shows "Copied" for a moment.
+    func copyBranch()
+    /// Copies the run's full commit SHA (the button shows the short one);
+    /// it shows "Copied" for a moment.
+    func copySHA()
 
     // MARK: CI write actions (flag `codeHostCIWrites`)
 
@@ -78,6 +83,10 @@ struct PipelineRunDetailUiState {
     /// Bumped when a write action made the run live again: the view starts
     /// polling anew (`pollWhileLive` ends once a run is over).
     var pollRound = 0
+    /// The Branch button shows "Copied".
+    var isBranchCopied = false
+    /// The Commit button shows "Copied".
+    var isSHACopied = false
 
     init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) {
         self.run = run
@@ -179,6 +188,12 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
+    private let pasteboard: CodePasteboardWriting
+    private let copiedDuration: Duration
+    /// Puts the Branch / Commit button back after `copiedDuration` (tests
+    /// await them).
+    private(set) var branchCopiedResetTask: Task<Void, Never>?
+    private(set) var shaCopiedResetTask: Task<Void, Never>?
     /// Excerpts already read, by job id (this screen's life only).
     private var excerpts: [String: PipelineRunExcerptState] = [:]
     /// How often a live run is read again (`pollWhileLive`).
@@ -197,9 +212,13 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         providers: (any CodeHostProviderMaking)? = nil,
         pollInterval: Duration = TodayLiveRefresher.interval,
         featureFlags: FeatureFlags = .shared,
-        accessCache: CodeHostWriteAccessCache? = nil
+        accessCache: CodeHostWriteAccessCache? = nil,
+        pasteboard: CodePasteboardWriting = SystemCodePasteboard(),
+        copiedDuration: Duration = .seconds(1.5)
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+        self.pasteboard = pasteboard
+        self.copiedDuration = copiedDuration
         self.pollInterval = pollInterval
         self.keychain = keychain
         self.analytics = analytics
@@ -247,6 +266,37 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
             }
             guard !Task.isCancelled else { return }
             await performLoad()
+        }
+    }
+
+    // MARK: - Copy
+
+    func copyBranch() {
+        guard let branch = uiState.run.branch, !branch.isEmpty else { return }
+        pasteboard.copy(branch)
+        uiState.isBranchCopied = true
+        analytics.track(.buttonTap(.copyBranch, on: .pipelineRunDetail))
+        branchCopiedResetTask?.cancel()
+        branchCopiedResetTask = resetAfterCopy(\.isBranchCopied)
+    }
+
+    func copySHA() {
+        guard let sha = uiState.run.commitSHA, !sha.isEmpty else { return }
+        pasteboard.copy(sha)
+        uiState.isSHACopied = true
+        analytics.track(.buttonTap(.copySha, on: .pipelineRunDetail))
+        shaCopiedResetTask?.cancel()
+        shaCopiedResetTask = resetAfterCopy(\.isSHACopied)
+    }
+
+    /// Clears a "Copied" flag after `copiedDuration`, unless cancelled by a
+    /// new copy.
+    private func resetAfterCopy(_ flag: WritableKeyPath<PipelineRunDetailUiState, Bool>) -> Task<Void, Never> {
+        let duration = copiedDuration
+        return Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled else { return }
+            self?.uiState[keyPath: flag] = false
         }
     }
 

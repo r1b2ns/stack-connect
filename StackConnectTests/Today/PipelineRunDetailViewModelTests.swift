@@ -9,6 +9,7 @@ final class PipelineRunDetailViewModelTests: XCTestCase {
     private var provider: MockCodeHostProvider!
     private var analytics: MockAnalyticsTracker!
     private var keychain: MockKeyStorable!
+    private var pasteboard: MockCodePasteboard!
 
     private let account = CodeHostFixtures.account(.github, id: "code.1")
     private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
@@ -17,13 +18,24 @@ final class PipelineRunDetailViewModelTests: XCTestCase {
         provider = MockCodeHostProvider(host: .github)
         analytics = MockAnalyticsTracker()
         keychain = MockKeyStorable()
+        pasteboard = MockCodePasteboard()
         CodeHostCredentials(host: .github, token: "ghp_test").save(accountId: account.id, keychain: keychain)
     }
 
-    private func makeSUT(run: CodePipelineRun, pollInterval: Duration = .seconds(30)) -> PipelineRunDetailViewModel {
+    private func makeSUT(run: CodePipelineRun, pollInterval: Duration = .seconds(30),
+                         copiedDuration: Duration = .seconds(1.5)) -> PipelineRunDetailViewModel {
         PipelineRunDetailViewModel(run: run, repository: repository, account: account, keychain: keychain,
                                    analytics: analytics, providers: MockCodeHostProviderFactory(provider: provider),
-                                   pollInterval: pollInterval)
+                                   pollInterval: pollInterval, pasteboard: pasteboard, copiedDuration: copiedDuration)
+    }
+
+    /// A run on `feature/very-long-branch` built from a full 40-character SHA.
+    private func copyableRun(branch: String? = "feature/very-long-branch",
+                             sha: String? = "abc1234def5678901234567890abcdef12345678") -> CodePipelineRun {
+        var run = CodeHostFixtures.run(.failed)
+        run.branch = branch
+        run.commitSHA = sha
+        return run
     }
 
     private func job(_ id: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed,
@@ -243,5 +255,80 @@ final class PipelineRunDetailViewModelTests: XCTestCase {
         await sut.pollWhileLive()
 
         XCTAssertTrue(provider.jobsCalls.isEmpty)
+    }
+
+    // MARK: - Copy
+
+    func testCopyBranchPutsTheBranchOnThePasteboardAndShowsCopiedForAMoment() async {
+        let sut = makeSUT(run: copyableRun(), copiedDuration: .milliseconds(10))
+
+        sut.copyBranch()
+
+        XCTAssertEqual(pasteboard.copied, ["feature/very-long-branch"])
+        XCTAssertTrue(sut.uiState.isBranchCopied)
+        XCTAssertFalse(sut.uiState.isSHACopied, "each button has its own state")
+        XCTAssertEqual(analytics.taps(of: .copyBranch).count, 1)
+        XCTAssertEqual(analytics.taps(of: .copyBranch).first?.parameters[AnalyticsParameterKey.screenName],
+                       .string(AnalyticsScreen.pipelineRunDetail.rawValue))
+
+        await sut.branchCopiedResetTask?.value
+
+        XCTAssertFalse(sut.uiState.isBranchCopied)
+    }
+
+    func testCopySHAPutsTheFullSHAOnThePasteboardAndShowsCopiedForAMoment() async {
+        let sut = makeSUT(run: copyableRun(), copiedDuration: .milliseconds(10))
+        XCTAssertEqual(sut.uiState.shortSHA, "abc1234", "the button shows the short SHA")
+
+        sut.copySHA()
+
+        XCTAssertEqual(pasteboard.copied, ["abc1234def5678901234567890abcdef12345678"], "the full SHA is copied")
+        XCTAssertTrue(sut.uiState.isSHACopied)
+        XCTAssertFalse(sut.uiState.isBranchCopied, "each button has its own state")
+        XCTAssertEqual(analytics.taps(of: .copySha).count, 1)
+        XCTAssertEqual(analytics.taps(of: .copySha).first?.parameters[AnalyticsParameterKey.screenName],
+                       .string(AnalyticsScreen.pipelineRunDetail.rawValue))
+
+        await sut.shaCopiedResetTask?.value
+
+        XCTAssertFalse(sut.uiState.isSHACopied)
+    }
+
+    func testCopyingAgainRestartsTheCopiedTime() async {
+        let sut = makeSUT(run: copyableRun(), copiedDuration: .seconds(60))
+        sut.copySHA()
+        let first = sut.shaCopiedResetTask
+
+        sut.copySHA()
+        await first?.value
+
+        XCTAssertTrue(sut.uiState.isSHACopied, "the first reset was cancelled")
+        XCTAssertEqual(pasteboard.copied.count, 2)
+    }
+
+    func testARunWithoutBranchOrSHACopiesNothing() {
+        let sut = makeSUT(run: copyableRun(branch: nil, sha: nil))
+
+        sut.copyBranch()
+        sut.copySHA()
+
+        XCTAssertTrue(pasteboard.copied.isEmpty)
+        XCTAssertFalse(sut.uiState.isBranchCopied)
+        XCTAssertFalse(sut.uiState.isSHACopied)
+        XCTAssertNil(sut.branchCopiedResetTask)
+        XCTAssertNil(sut.shaCopiedResetTask)
+        XCTAssertTrue(analytics.taps(of: .copyBranch).isEmpty)
+        XCTAssertTrue(analytics.taps(of: .copySha).isEmpty)
+    }
+
+    func testAnEmptyBranchOrSHACopiesNothing() {
+        let sut = makeSUT(run: copyableRun(branch: "", sha: ""))
+
+        sut.copyBranch()
+        sut.copySHA()
+
+        XCTAssertTrue(pasteboard.copied.isEmpty)
+        XCTAssertFalse(sut.uiState.isBranchCopied)
+        XCTAssertFalse(sut.uiState.isSHACopied)
     }
 }

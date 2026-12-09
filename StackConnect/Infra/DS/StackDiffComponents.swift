@@ -178,13 +178,28 @@ struct StackCopyPillButton: View {
     let isCopied: Bool
     /// What VoiceOver announces ("Copy Commit SHA"); the value follows.
     let accessibilityLabel: String
+    /// One line, cut in the middle when it doesn't fit (a long branch
+    /// name); `false` keeps the text as it is (a short SHA).
+    var truncatesMiddle = false
     let action: () -> Void
+
+    init(value: String, copiedTitle: String, isCopied: Bool, accessibilityLabel: String,
+         truncatesMiddle: Bool = false, action: @escaping () -> Void) {
+        self.value = value
+        self.copiedTitle = copiedTitle
+        self.isCopied = isCopied
+        self.accessibilityLabel = accessibilityLabel
+        self.truncatesMiddle = truncatesMiddle
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(verbatim: isCopied ? copiedTitle : value)
                     .fontDesign(isCopied ? .default : .monospaced)
+                    .lineLimit(truncatesMiddle ? 1 : nil)
+                    .truncationMode(truncatesMiddle ? .middle : .tail)
                 Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                     .imageScale(.small)
                     .accessibilityHidden(true)

@@ -269,9 +269,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Branches segment, with `kind` (`yours`,
     /// `active`, `all`).
     case branchFilter = "branch_filter"
-    /// Code navigation: the commit detail's SHA button (copies the full
-    /// SHA, never sent).
+    /// Code navigation: the commit detail's and the run detail's SHA button
+    /// (copies the full SHA, never sent).
     case copySha = "copy_sha"
+    /// Code navigation: the run detail's Branch button (copies the branch
+    /// name, never sent).
+    case copyBranch = "copy_branch"
     /// Code navigation: the commit detail's checks card (the run detail
     /// when there is one run, else the commit on its host).
     case commitChecks = "commit_checks"
