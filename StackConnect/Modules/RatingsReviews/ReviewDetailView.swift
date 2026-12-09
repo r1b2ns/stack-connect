@@ -7,10 +7,14 @@ import StackProtocols
 /// store comes from the account (`CustomerReviewsServiceFactory`).
 @MainActor
 struct ReviewDetailViewFactory {
-    /// - Parameter appId: the review's app (package name for Google Play), when
-    ///   known, so a reply also updates that app's offline reviews cache.
-    static func build(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil) -> some View {
-        ReviewDetailEntryView(review: review, appName: appName, account: account, appId: appId)
+    /// - Parameters:
+    ///   - appId: the review's app (package name for Google Play), when
+    ///     known, so a reply also updates that app's offline reviews cache.
+    ///   - crashSpikeVersion: Today linked the review to that version's
+    ///     crash spike: a banner says so.
+    static func build(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil,
+                      crashSpikeVersion: String? = nil) -> some View {
+        ReviewDetailEntryView(review: review, appName: appName, account: account, appId: appId, crashSpikeVersion: crashSpikeVersion)
     }
 }
 
@@ -20,13 +24,15 @@ private struct ReviewDetailEntryView: View {
     let review: CustomerReviewModel
     let appName: String
     let account: AccountModel
+    let crashSpikeVersion: String?
 
     @StateObject private var viewModel: ReviewDetailViewModel
 
-    init(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String?) {
+    init(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String?, crashSpikeVersion: String?) {
         self.review = review
         self.appName = appName
         self.account = account
+        self.crashSpikeVersion = crashSpikeVersion
         _viewModel = StateObject(wrappedValue: ReviewDetailViewModel(
             review: review,
             appName: appName,
@@ -37,7 +43,7 @@ private struct ReviewDetailEntryView: View {
     }
 
     var body: some View {
-        ReviewDetailView(viewModel: viewModel)
+        ReviewDetailView(viewModel: viewModel, crashSpikeVersion: crashSpikeVersion)
     }
 }
 
@@ -339,6 +345,8 @@ final class ReviewDetailViewModel: ReviewDetailViewModelProtocol {
 struct ReviewDetailView<ViewModel: ReviewDetailViewModelProtocol>: View {
 
     @StateObject var viewModel: ViewModel
+    /// The crash spike Today linked the review to (`nil`: no banner).
+    var crashSpikeVersion: String? = nil
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     /// Regular width (iPad detail column, Mac window): the reply is written
@@ -350,6 +358,7 @@ struct ReviewDetailView<ViewModel: ReviewDetailViewModelProtocol>: View {
 
     var body: some View {
         List {
+            buildCrashSpikeBanner()
             buildReviewSection()
             if isRegular {
                 buildRegularResponseSections()
@@ -409,6 +418,20 @@ struct ReviewDetailView<ViewModel: ReviewDetailViewModelProtocol>: View {
             Text("Are you sure you want to delete your reply? This action cannot be undone.")
         }
         .toast(message: $viewModel.uiState.toastMessage)
+    }
+
+    // MARK: - Crash spike
+
+    @ViewBuilder
+    private func buildCrashSpikeBanner() -> some View {
+        if let crashSpikeVersion {
+            Section {
+                Label(TodayCopy.relatedCrashSpike(appVersion: crashSpikeVersion), systemImage: "flame.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("reviewDetail.crashSpikeHint")
+            }
+        }
     }
 
     // MARK: - Review Section

@@ -12,6 +12,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Home
     case home = "home"
     case customizeWidgets = "customize_widgets"
+    /// The Today feed (flag `today`), root of the first tab and the split
+    /// view's Dashboard.
+    case today = "today"
 
     // MARK: Split view (iPad / Mac)
     /// Middle column of the In Review release queue (`RootReleaseQueue.inReview`).
@@ -59,6 +62,25 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case authenticatorImportScanner = "authenticator_import_scanner"
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
+
+    // MARK: Projects (flag `projects`)
+    /// The projects list (Projects tab).
+    case projects = "projects"
+    /// The new project wizard, one screen per step, and its linking step
+    /// opened alone to add items to a project.
+    case projectWizardIdentity = "project_wizard_identity"
+    case projectWizardLinks = "project_wizard_links"
+    case projectWizardReview = "project_wizard_review"
+    /// The store apps a new project can start from (wizard, identity step).
+    case projectWizardOrigin = "project_wizard_origin"
+    /// The "apps without a project" suggestions of the projects list.
+    case projectSuggestions = "project_suggestions"
+    /// A project's linked services (rename, color, links, delete).
+    case projectServices = "project_services"
+    /// A project's home: header, dashboard and releases.
+    case projectHome = "project_home"
+    /// Customize Widgets opened from a project's home (its dashboard).
+    case projectCustomizeWidgets = "project_customize_widgets"
 
     // MARK: Settings
     case settings = "settings"
@@ -169,6 +191,62 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case reviewReply = "review_reply"
     case replyTemplates = "reply_templates"
     case replyTemplateForm = "reply_template_form"
+
+    // MARK: Code hosts
+    /// A GitHub, GitLab or Azure DevOps account's repositories.
+    case codeRepositoryList = "code_repository_list"
+    /// One repository: latest pipeline run and open pull / merge requests.
+    case codeRepositoryDetail = "code_repository_detail"
+    /// A code host account's archived repositories (unarchive).
+    case archivedCodeRepositories = "archived_code_repositories"
+    /// Code navigation (flag `codeBrowsing`): a repository's home (selected
+    /// branch, latest run, menu, recent commits), in place of
+    /// `codeRepositoryDetail`.
+    case codeRepositoryHome = "code_repository_home"
+    /// Code navigation: a repository's branches (Yours / Active / All).
+    case codeBranches = "code_branches"
+    /// Code navigation: a repository's tags (pick one, or its commits).
+    case codeTags = "code_tags"
+    /// Code navigation: the commits of a branch, grouped by day.
+    case codeCommits = "code_commits"
+    /// Code navigation: a repository's open pull / merge requests.
+    case codePullRequests = "code_pull_requests"
+    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// request (header, checks, reviewers, description, conversation).
+    case codePullRequestDetail = "code_pull_request_detail"
+    /// Pull request reviews: a pull request's changed files (viewed marks,
+    /// comment counts).
+    case codePullRequestFiles = "code_pull_request_files"
+    /// Pull request reviews: the diff of one changed file of a pull request,
+    /// with its line comments.
+    case codePullRequestFileDiff = "code_pull_request_file_diff"
+    /// Pull request reviews: the review sheet (pending comments, summary,
+    /// verdict, Submit).
+    case codePullRequestReview = "code_pull_request_review"
+    /// Pull request reviews: the merge sheet (readiness, method, commit
+    /// message, delete branch, Merge).
+    case codePullRequestMerge = "code_pull_request_merge"
+    /// Code navigation: one commit (message, checks, changed files).
+    case codeCommitDetail = "code_commit_detail"
+    /// Code navigation: the diff of one changed file of a commit.
+    case codeFileDiff = "code_file_diff"
+    /// Code navigation: a repository's CI runs (All / Failed / Running /
+    /// Mine), optionally of one branch or commit.
+    case codeRuns = "code_runs"
+    /// Code navigation, flag `codeHostCIWrites`: the Runs screen's sheet that
+    /// runs a workflow / pipeline by hand (workflow, branch, inputs).
+    case codeRunWorkflow = "code_run_workflow"
+    /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
+    /// shown when a CI action needs write access the token lacks.
+    case codeReadOnlyToken = "code_read_only_token"
+    /// One CI run opened from Today: jobs and the failing step's last lines.
+    case pipelineRunDetail = "pipeline_run_detail"
+    /// One delivery opened from Today: push → CI → store, read only.
+    case deliveryTracker = "delivery_tracker"
+    /// Every Activity card of Today, grouped by day ("See all").
+    case todayActivity = "today_activity"
+    /// A pull / merge request's comments opened from Today (read only).
+    case pullRequestComments = "pull_request_comments"
 
     // MARK: Firebase
     case firebaseProjectList = "firebase_project_list"

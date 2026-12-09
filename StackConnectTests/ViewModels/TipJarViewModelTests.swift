@@ -327,4 +327,83 @@ final class TipJarViewModelTests: XCTestCase {
         XCTAssertTrue(analytics.trackedEvents.isEmpty)
         XCTAssertTrue(sut.uiState.isShowingThankYou)
     }
+    // MARK: - Analytics: outcomes and error categories
+
+    func testFailedPurchaseSendsItsErrorCategory() async {
+        await loadAllTips()
+        service.purchaseOutcome = .failed(.network)
+
+        await sut.purchase(.coffee)
+
+        let event = analytics.actions(of: .purchaseTip).first
+        XCTAssertEqual(analytics.results(of: .purchaseTip), [.failure])
+        XCTAssertEqual(event?.parameters[AnalyticsParameterKey.errorCategory], .string(AnalyticsErrorCategory.network.rawValue))
+        XCTAssertEqual(event?.parameters[AnalyticsParameterKey.productId], .string(TipProduct.coffee.id))
+        XCTAssertEqual(event?.parameters[AnalyticsParameterKey.screenName], .string(AnalyticsScreen.tipJar.rawValue))
+    }
+
+    func testEveryPurchaseFailureMapsToItsCategory() async {
+        let cases: [(TipPurchaseFailure, AnalyticsErrorCategory)] = [
+            (.productUnavailable, .unknown), (.notAllowed, .forbidden), (.network, .network),
+            (.verificationFailed, .server), (.unknown, .unknown)
+        ]
+        await loadAllTips()
+        for (failure, _) in cases {
+            service.purchaseOutcome = .failed(failure)
+            await sut.purchase(.coffee)
+        }
+
+        let categories = analytics.actions(of: .purchaseTip).map { $0.parameters[AnalyticsParameterKey.errorCategory] }
+        XCTAssertEqual(categories, cases.map { .string($0.1.rawValue) })
+    }
+
+    func testNonFailureOutcomesSendNoErrorCategory() async {
+        await loadAllTips()
+        for outcome: TipPurchaseOutcome in [.success, .userCancelled, .pending] {
+            service.purchaseOutcome = outcome
+            await sut.purchase(.coffee)
+        }
+
+        XCTAssertEqual(analytics.results(of: .purchaseTip), [.success, .cancelled, .pending])
+        XCTAssertTrue(analytics.actions(of: .purchaseTip).allSatisfy { $0.parameters[AnalyticsParameterKey.errorCategory] == nil })
+        XCTAssertTrue(analytics.actions(of: .purchaseTip).allSatisfy { $0.parameters[AnalyticsParameterKey.trigger] == nil })
+    }
+
+    /// Revenue is logged by the StoreKit layer (`TipRevenueReporter`), never by
+    /// the screen, so no outcome here logs a purchase.
+    func testViewModelNeverLogsRevenueItself() async {
+        await loadAllTips()
+        for outcome: TipPurchaseOutcome in [.success, .userCancelled, .pending, .failed(.unknown)] {
+            service.purchaseOutcome = outcome
+            await sut.purchase(.coffee)
+        }
+
+        XCTAssertTrue(analytics.loggedPurchases.isEmpty)
+    }
+
+    func testLoadFailureTracksAFailedLoadWithItsCategory() async {
+        service.loadResult = .failure(URLError(.notConnectedToInternet))
+
+        await sut.load()
+
+        let event = analytics.actions(of: .load).first
+        XCTAssertEqual(analytics.results(of: .load), [.failure])
+        XCTAssertEqual(event?.parameters[AnalyticsParameterKey.screenName], .string(AnalyticsScreen.tipJar.rawValue))
+        XCTAssertEqual(event?.parameters[AnalyticsParameterKey.errorCategory], .string(AnalyticsErrorCategory.network.rawValue))
+    }
+
+    func testLoadFailureOfAnUnknownErrorIsUnknown() async {
+        service.loadResult = .failure(MockTipJarService.LoadError())
+
+        await sut.load()
+
+        XCTAssertEqual(analytics.actions(of: .load).first?.parameters[AnalyticsParameterKey.errorCategory],
+                       .string(AnalyticsErrorCategory.unknown.rawValue))
+    }
+
+    func testSuccessfulLoadTracksNoLoadAction() async {
+        await loadAllTips()
+
+        XCTAssertTrue(analytics.actions(of: .load).isEmpty)
+    }
 }

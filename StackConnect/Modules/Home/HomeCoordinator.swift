@@ -1,6 +1,9 @@
 import SwiftUI
 
 enum HomeRoute: Hashable {
+    /// The Apps Home (accounts and customizable widgets) pushed from Today
+    /// (flag `today`): "All apps and accounts".
+    case allAppsAndAccounts
     case settingsAccounts
     /// Settings › Accounts › an account (status, info, export, delete).
     case accountDetail(AccountModel)
@@ -14,6 +17,10 @@ enum HomeRoute: Hashable {
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
     case authenticatorSettings
+    /// A project's home: dashboard and releases (flag `projects`).
+    case project(id: UUID)
+    /// A project's linked services: rename, color, links, delete.
+    case projectServices(id: UUID)
     case accountSettings(AccountModel)
     case accountManagement(AccountModel)
     case certificatesList(AccountModel)
@@ -57,6 +64,53 @@ enum HomeRoute: Hashable {
     /// The store's own users screen (invite, edit, Google Play developer ID).
     case storeUsers(AccountModel)
     case googlePlayAppList(AccountModel)
+    /// A code host account's repositories (GitHub, GitLab, Azure DevOps).
+    case codeRepositoryList(AccountModel)
+    /// One repository: latest pipeline run, open pull / merge requests. The
+    /// repository home (branch, run card, menu, recent commits) while
+    /// `codeBrowsing` is ON (`CodeRepositoryDetailViewFactory`).
+    case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
+    /// Code navigation (flag `codeBrowsing`): a repository's branches;
+    /// picking one sets `selection`, the home's ref, and pops back.
+    case codeBranches(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Code navigation: a repository's tags; picking one sets `selection`,
+    /// the home's ref, and pops back.
+    case codeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Code navigation: the commits of one branch or tag, grouped by day,
+    /// paged.
+    case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
+    /// Code navigation: a repository's open pull / merge requests.
+    case codePullRequests(repository: CodeRepository, account: AccountModel)
+    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// request (header, checks, reviewers, description, conversation);
+    /// `pull` is the row (or Today card) it was opened from.
+    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel)
+    /// Pull request reviews: the changed files of a pull request read by
+    /// its detail (viewed marks, comment counts).
+    case codePullRequestFiles(review: CodeLoadedPullRequest)
+    /// Pull request reviews: the diff of one changed file (`path`) with its
+    /// line comments, cycling through the pull request's other files.
+    case codePullRequestFileDiff(review: CodeLoadedPullRequest, path: String)
+    /// Code navigation: one commit (message, checks, changed files);
+    /// `branch` is the branch it was reached from, when known.
+    case codeCommitDetail(commit: CodeCommit, repository: CodeRepository, account: AccountModel, branch: String?)
+    /// Code navigation: the diff of one file of a loaded commit (`path`),
+    /// cycling through the commit's other files.
+    case codeFileDiff(commit: CodeLoadedCommit, path: String, repository: CodeRepository, account: AccountModel)
+    /// Code navigation: a repository's CI runs, filtered, paged; `scope`
+    /// narrows them to a branch and / or a commit.
+    case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope)
+    /// A code host account's archived repositories (unarchive).
+    case archivedCodeRepositories(AccountModel)
+    /// One CI run: jobs, failing step excerpt (Today, flag `today`).
+    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
+    /// One delivery: push → CI → store, read only (Today, flag `today`).
+    case deliveryTracker(delivery: Delivery, account: AccountModel)
+    /// Every Activity card of Today, grouped by day, with a host filter
+    /// (flag `today`).
+    case todayActivity(newSince: Date?)
+    /// A pull / merge request's comments, read only (Today, flag `today`).
+    case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
@@ -87,7 +141,10 @@ enum HomeRoute: Hashable {
     /// `appId` (the package name for Google Play) lets the detail keep the
     /// store's offline reviews cache in step after a reply; `nil` from screens
     /// that aren't an app's review list.
-    case reviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil)
+    /// `crashSpikeVersion`: Today linked the review to that version's crash
+    /// spike (a banner says so).
+    case reviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil,
+                      crashSpikeVersion: String? = nil)
     case allReviews
     case testFlight(appId: String, account: AccountModel)
     case betaGroupDetail(group: BetaGroupModel, appId: String, account: AccountModel)
@@ -152,6 +209,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func dismissAddAccount() {
         addAccountEntry = nil
+    }
+
+    func navigateToAllAppsAndAccounts() {
+        push(HomeRoute.allAppsAndAccounts)
     }
 
     func navigateToSettingsAccounts() {
@@ -241,6 +302,18 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToAppList(_ account: AccountModel) {
         push(HomeRoute.appList(account))
+    }
+
+    func navigateToCodeRepositoryList(_ account: AccountModel) {
+        push(HomeRoute.codeRepositoryList(account))
+    }
+
+    func navigateToCodeRepositoryDetail(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeRepositoryDetail(repository: repository, account: account))
+    }
+
+    func navigateToArchivedCodeRepositories(_ account: AccountModel) {
+        push(HomeRoute.archivedCodeRepositories(account))
     }
 
     func navigateToFirebaseProjectList(_ account: AccountModel) {
@@ -374,10 +447,11 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     /// Opens a dashboard review in Review Detail (Play reviews carry their
     /// package so the detail keeps the Play reviews cache in step).
     @MainActor
-    func open(_ item: DashboardReview, storage: PersistentStorable? = SwiftDataStorable.shared) {
+    func open(_ item: DashboardReview, crashSpikeVersion: String? = nil, storage: PersistentStorable? = SwiftDataStorable.shared) {
         let appId = item.provider == .googlePlay ? item.appId : nil
         if let account = item.account {
-            navigateToReviewDetail(review: item.review, appName: item.appName, account: account, appId: appId)
+            navigateToReviewDetail(review: item.review, appName: item.appName, account: account, appId: appId,
+                                   crashSpikeVersion: crashSpikeVersion)
             return
         }
         Task { @MainActor in
@@ -386,7 +460,45 @@ final class HomeCoordinator: MainCoordinatorProtocol {
                 return
             }
             resolved.fillMissingRules()
-            navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId)
+            navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId,
+                                   crashSpikeVersion: crashSpikeVersion)
+        }
+    }
+
+    /// Opens a project release timeline row in its item's screen, once its
+    /// account is read from storage (nothing when it's gone).
+    @MainActor
+    func open(_ target: ProjectReleaseEventTarget, storage: PersistentStorable? = SwiftDataStorable.shared) {
+        let accountId: String
+        switch target {
+        case .appStoreVersion(_, let id), .build(_, _, let id), .googlePlayRelease(_, let id, _, _), .remoteConfig(_, _, let id):
+            accountId = id
+        case .webURL:
+            // A web page: the view opens it with `openURL`, no screen to push.
+            return
+        }
+        Task { @MainActor in
+            guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
+                Log.print.notice("[Home] Release event references unknown account \(accountId, privacy: .public)")
+                return
+            }
+            account.fillMissingRules()
+            switch target {
+            case .appStoreVersion(let version, _):
+                navigateToVersionDetail(version, account: account)
+            case .build(let build, let appId, _):
+                navigateToBuildDetail(build: build, appId: appId, account: account)
+            case .googlePlayRelease(let app, _, let track, let release):
+                if let release {
+                    navigateToGooglePlayReleaseDetail(release, track: track, app: app, account: account)
+                } else {
+                    navigateToGooglePlayTracks(app, account: account)
+                }
+            case .remoteConfig(let projectId, let displayName, _):
+                navigateToRemoteConfig(project: FirebaseProjectModel(id: projectId, displayName: displayName, projectId: projectId), account: account)
+            case .webURL:
+                break
+            }
         }
     }
 
@@ -454,8 +566,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.ratingsReviews(appId: appId, bundleId: bundleId, appName: appName, account: account))
     }
 
-    func navigateToReviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil) {
-        push(HomeRoute.reviewDetail(review: review, appName: appName, account: account, appId: appId))
+    func navigateToReviewDetail(review: CustomerReviewModel, appName: String, account: AccountModel, appId: String? = nil,
+                                crashSpikeVersion: String? = nil) {
+        push(HomeRoute.reviewDetail(review: review, appName: appName, account: account, appId: appId,
+                                    crashSpikeVersion: crashSpikeVersion))
     }
 
     func navigateToAllReviews() {

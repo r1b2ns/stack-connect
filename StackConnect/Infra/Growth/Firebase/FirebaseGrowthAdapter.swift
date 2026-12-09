@@ -186,7 +186,7 @@ struct LiveGrowthAdapterFactory: GrowthAdapterMaking {
                   let api = BackendEnvironment.firebaseProviders.makeProvider(credentials: credentials, tokens: googleAuth ?? GoogleAuthService.shared)
             else { return nil }
             return FirebaseGrowthAdapter(api: api, accountId: account.id)
-        case .apple, .googlePlay:
+        case .apple, .googlePlay, .github, .gitlab, .azureDevOps:
             return nil
         }
     }

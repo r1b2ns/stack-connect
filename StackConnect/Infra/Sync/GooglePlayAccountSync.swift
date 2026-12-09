@@ -154,11 +154,29 @@ struct GooglePlayAccountSync: Sendable {
 
         var changes: [SyncChange.StatusChange] = []
         for app in apps {
-            guard let entry = outcome.entries[app.packageName],
-                  let previous = outcome.previousEntries[app.packageName] else { continue }
+            guard let entry = outcome.entries[app.packageName] else { continue }
+            await recordVersionCodes(of: entry)
+            guard let previous = outcome.previousEntries[app.packageName] else { continue }
             changes += Self.statusChanges(from: previous.summaries, to: entry.summaries, app: app, accountId: account.id)
         }
         return changes
+    }
+
+    /// Records when each versionCode of the refreshed entry first appeared
+    /// on its track (Today's deliveries date Play builds by it: tracks have
+    /// no timestamps).
+    private func recordVersionCodes(of entry: GooglePlayReleaseSummariesCache) async {
+        let store = GooglePlayAppCacheStore<GooglePlayVersionCodesSeenCache>(
+            storage: storage, accountId: account.id, packageName: entry.packageName
+        )
+        let updated = GooglePlayVersionCodesSeenCache.updated(
+            await store.load(),
+            summaries: entry.summaries,
+            accountId: account.id,
+            packageName: entry.packageName,
+            checkedAt: entry.fetchedAt ?? now()
+        )
+        await store.save(updated)
     }
 
     /// Releases (by track + version codes) present in both lists whose

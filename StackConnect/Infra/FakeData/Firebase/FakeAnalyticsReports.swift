@@ -24,6 +24,10 @@ enum FakeAnalyticsReports {
         if dimensions.isEmpty {
             return totalsReport(metrics: metrics, project: project)
         }
+        // Crash-free users by version (Today's crash spike card).
+        if dimensions == ["appVersion", "platform"] {
+            return FakeTodaySignalsCatalog.versionStabilityReport(request, projectId: project.projectId)
+        }
         return rankedReport(request, dimensions: dimensions, metrics: metrics, project: project)
     }
 

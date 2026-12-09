@@ -51,6 +51,9 @@ enum RootAccountSection: String, CaseIterable, Hashable, Identifiable {
     func title(for provider: ProviderType) -> String {
         switch self {
         case .apps:
+            if provider.category == .code {
+                return String(localized: "Repositories", comment: "Code host: the repositories of an account (step and section title).")
+            }
             return provider == .firebase
                 ? String(localized: "Projects", comment: "Split view sidebar: the Firebase projects of an account.")
                 : String(localized: "Apps")
@@ -104,6 +107,11 @@ enum RootSidebarItem: Hashable {
     case addAccount(ProviderType)
     /// The Authenticator's codes list (flag `authenticator`).
     case authenticator
+    /// The projects list in the middle column (flag `projects`); a project
+    /// picked there opens as the detail root.
+    case projects
+    /// One project's home, in the wide detail column (flag `projects`).
+    case project(id: UUID)
     case settings
 
     var accountId: String? {
@@ -113,12 +121,18 @@ enum RootSidebarItem: Hashable {
 
     /// `true` when the item lists things in the middle column (three columns);
     /// `false` when it opens straight in the wide detail column (two columns):
-    /// the Dashboard, and Users and Access (a table with an inspector).
+    /// the Dashboard, a project's home, and Users and Access (a table with
+    /// an inspector).
     var usesContentColumn: Bool {
         switch self {
-        case .dashboard, .account(_, .users): return false
+        case .dashboard, .account(_, .users), .project: return false
         default: return true
         }
+    }
+
+    var projectId: UUID? {
+        if case let .project(id) = self { return id }
+        return nil
     }
 }
 
@@ -148,6 +162,8 @@ final class RootSplitCoordinator: ObservableObject {
     @Published private(set) var accountsRevision = 0
     /// Bumped by the Find command (⌘F); see `stackSearchShortcutFocus()`.
     @Published private(set) var searchRequest = 0
+    /// The new project wizard, opened by the sidebar's Projects "+".
+    @Published var isPresentingProjectWizard = false
 
     let contentCoordinator = HomeCoordinator()
     let detailCoordinator = HomeCoordinator()
@@ -227,6 +243,29 @@ final class RootSplitCoordinator: ObservableObject {
         ))
     }
 
+    // MARK: - Projects
+
+    /// The sidebar's Projects "+": the new project wizard, as a sheet.
+    func presentProjectWizard() {
+        isPresentingProjectWizard = true
+    }
+
+    /// The wizard finished: a new project is selected in the sidebar (a
+    /// user navigation, from the sidebar); a cancel leaves the selection.
+    func projectWizardDidFinish(createdId: UUID?) {
+        isPresentingProjectWizard = false
+        guard let createdId else { return }
+        select(.project(id: createdId), origin: .sidebar)
+    }
+
+    /// The sidebar reloaded its projects: a selected project that is gone
+    /// (deleted from its own services screen, or on another root) falls
+    /// back to the projects list.
+    func projectsDidReload(ids: Set<UUID>) {
+        guard let id = selection.projectId, !ids.contains(id) else { return }
+        showProjects()
+    }
+
     func returnToDashboard() {
         accountsRevision += 1
         selection = .dashboard
@@ -281,5 +320,19 @@ extension RootSplitCoordinator: HomeRootNavigating {
         guard let first = routes.first else { return }
         showInDetail(first)
         routes.dropFirst().forEach(detailCoordinator.push)
+    }
+
+    /// Selects the project in the sidebar: its home fills the detail column.
+    func showProject(id: UUID) {
+        selection = .project(id: id)
+        resetDetail()
+        restoreColumnsIfNeeded()
+    }
+
+    /// Selects "All Projects": the list in the middle column.
+    func showProjects() {
+        selection = .projects
+        resetDetail()
+        restoreColumnsIfNeeded()
     }
 }

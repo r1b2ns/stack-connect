@@ -59,7 +59,7 @@ enum ExportableAppsLoader {
                 .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
                 .map(ExportableApp.init(playApp:))
 
-        case .firebase:
+        case .firebase, .github, .gitlab, .azureDevOps:
             return []
         }
     }

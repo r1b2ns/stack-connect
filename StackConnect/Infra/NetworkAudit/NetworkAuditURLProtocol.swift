@@ -342,6 +342,20 @@ final class NetworkAuditForwarder: NSObject, URLSessionDataDelegate, @unchecked 
         handler(for: dataTask)?.forwarderDidReceive(data)
     }
 
+    /// Redirects are followed here, so the code host requests' rule is
+    /// applied here too: no cross-origin redirect for a request carrying a
+    /// code host token (`CodeHostRedirectGuard`). Every other request
+    /// follows its redirects as before.
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(CodeHostRedirectGuard.allowedRedirect(request, for: task.originalRequest))
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
         handler(for: task)?.forwarderDidCollect(metrics)
     }

@@ -80,7 +80,8 @@ final class SettingsAccountsViewModelTests: XCTestCase {
     }
 
     func testFlagOnOffersAddForEveryStore() {
-        XCTAssertEqual(makeSUT(featureFlags: .googlePlayOn).uiState.addableProviders, Set(ProviderType.allCases))
+        // Code hosts have flags of their own (OFF here).
+        XCTAssertEqual(makeSUT(featureFlags: .googlePlayOn).uiState.addableProviders, [.apple, .firebase, .googlePlay])
     }
 
     func testSearchFiltersTheGroupsAndClears() async throws {

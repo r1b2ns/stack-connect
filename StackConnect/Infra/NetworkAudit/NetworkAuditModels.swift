@@ -11,6 +11,9 @@ enum NetworkAuditCategory: String, Codable, CaseIterable, Sendable, Hashable {
     case telemetry
     /// Nothing left the device (file imports, exports).
     case local
+    /// GitHub, GitLab and Azure DevOps (code host accounts). Shown under
+    /// "All" (no filter chip of its own).
+    case code
     /// A host the catalog doesn't know. Shown under "All" only.
     case other
 }

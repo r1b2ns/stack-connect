@@ -1,4 +1,5 @@
 import Foundation
+import StackProtocols
 import StoreKit
 
 /// Finishes tip transactions that complete outside the tip jar screen: Ask to
@@ -13,25 +14,38 @@ final class TipJarTransactionObserver: Sendable {
     /// Called after a verified tip transaction is finished.
     typealias TipCompletionHandler = @Sendable () async -> Void
 
+    /// Sends an analytics event (`AnalyticsService.track` by default).
+    typealias EventTracker = @MainActor @Sendable (AnalyticsEvent) -> Void
+
     private let task: Task<Void, Never>
 
-    /// - Parameter onTipCompleted: Runs after each verified tip transaction is
-    ///   finished (e.g. an Ask to Buy approval). By default it records the tip
-    ///   so the Home "support the project" card never shows again.
+    /// - Parameters:
+    ///   - revenueReporter: Logs each completed tip's revenue to analytics
+    ///     once, shared with `StoreKitTipJarService` so a transaction both see
+    ///     is never logged twice.
+    ///   - track: Reports `purchase_tip` `success` for a tip whose revenue
+    ///     this observer reported first (a deferred completion).
+    ///   - onTipCompleted: Runs after each verified tip transaction is
+    ///     finished (e.g. an Ask to Buy approval). By default it records the tip
+    ///     so the Home "support the project" card never shows again.
     init(
         tipProductIDs: Set<String> = Set(TipJarCatalog.productIDs),
+        revenueReporter: any TipRevenueReporting = TipRevenueReporter.shared,
+        track: @escaping EventTracker = { AnalyticsService.shared.track($0) },
         onTipCompleted: @escaping TipCompletionHandler = { await TipJarPromptService.shared.recordCompletedTip() }
     ) {
         task = Task(priority: .background) {
             await withTaskGroup(of: Void.self) { group in
                 group.addTask {
                     for await result in Transaction.updates {
-                        await Self.handle(result, tipProductIDs: tipProductIDs, onTipCompleted: onTipCompleted)
+                        await Self.handle(result, tipProductIDs: tipProductIDs, revenueReporter: revenueReporter,
+                                          track: track, onTipCompleted: onTipCompleted)
                     }
                 }
                 group.addTask {
                     for await result in Transaction.unfinished {
-                        await Self.handle(result, tipProductIDs: tipProductIDs, onTipCompleted: onTipCompleted)
+                        await Self.handle(result, tipProductIDs: tipProductIDs, revenueReporter: revenueReporter,
+                                          track: track, onTipCompleted: onTipCompleted)
                     }
                 }
             }
@@ -55,7 +69,9 @@ final class TipJarTransactionObserver: Sendable {
     private static func handle(
         _ result: VerificationResult<Transaction>,
         tipProductIDs: Set<String>,
-        onTipCompleted: TipCompletionHandler
+        revenueReporter: any TipRevenueReporting,
+        track: @escaping EventTracker,
+        onTipCompleted: @escaping TipCompletionHandler
     ) async {
         switch result {
         case .verified(let transaction):
@@ -63,12 +79,18 @@ final class TipJarTransactionObserver: Sendable {
                 Log.print.notice("[TipJar] Ignoring transaction for \(transaction.productID, privacy: .public)")
                 return
             }
-            await transaction.finish()
-            Log.print.info("[TipJar] Finished background transaction for \(transaction.productID, privacy: .public)")
-            // A refunded (revoked) tip doesn't count as a completed one.
-            if transaction.revocationDate == nil {
-                await onTipCompleted()
-            }
+            // A refunded (revoked) tip is finished but neither reported nor
+            // counted as a completed one.
+            await TipTransactionCompletion.completeObserved(
+                TipTransaction(transaction),
+                reporter: revenueReporter,
+                finish: {
+                    await transaction.finish()
+                    Log.print.info("[TipJar] Finished background transaction for \(transaction.productID, privacy: .public)")
+                },
+                onTipCompleted: onTipCompleted,
+                track: track
+            )
         case .unverified(let transaction, let error):
             Log.print.error("[TipJar] Unverified background transaction for \(transaction.productID, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }

@@ -45,7 +45,7 @@ typealias AnalyticsReporting = AnalyticsTracking & NonFatalErrorRecording
 /// held ones so the order is kept. Other events are never delayed. The gate is
 /// checked again when the held events are sent, and opting out drops them.
 @MainActor
-final class AnalyticsService: AnalyticsTracking, AnalyticsUserPropertySetting, NonFatalErrorRecording {
+final class AnalyticsService: AnalyticsTracking, AnalyticsUserPropertySetting, NonFatalErrorRecording, AnalyticsRevenueLogging {
 
     /// Built once, on first access, with the providers available in this build
     /// (Firebase only when `GoogleService-Info.plist` is bundled). `AppDelegate`
@@ -133,6 +133,16 @@ final class AnalyticsService: AnalyticsTracking, AnalyticsUserPropertySetting, N
         let scrubbed = Self.scrubbed(error, category: category)
         for provider in providers {
             provider.recordNonFatal(scrubbed)
+        }
+    }
+
+    /// Hands a completed purchase to every provider (Firebase records its
+    /// revenue), behind the same gate as `track`: nothing is sent for an
+    /// opted-out user.
+    func logPurchase(_ purchase: AnalyticsPurchase) {
+        guard isEnabled else { return } // The single gate.
+        for provider in providers {
+            provider.logPurchase(purchase)
         }
     }
 

@@ -22,22 +22,12 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
 
     var body: some View {
         NavigationStack(path: $coordinator.path) {
-            List {
-                HomeReconnectingTip(appleIds: viewModel.uiState.reconnectingAppleIds)
-                HomeSyncBanner(syncState: viewModel.uiState.syncState)
-                HomeSignInAgainBanner(viewModel: viewModel)
-                HomeAgreementsBanners(viewModel: viewModel)
-                HomeTipCard(viewModel: viewModel) {
-                    coordinator.navigateToTipJar()
-                }
-                buildAccountsSection()
-                buildWidgetsSection()
-            }
+            HomeContentList(viewModel: viewModel, showsBanners: true, isCustomizingWidgets: $isCustomizingWidgets)
             .navigationTitle("StackConnect")
             .trackScreen(.home)
             .homeNavigationDestinations()
             .homePresentations(viewModel: viewModel)
-            .toolbar { buildToolbar() }
+            .toolbar { HomeCustomizeWidgetsToolbarItem(isCustomizingWidgets: $isCustomizingWidgets) }
             .refreshable { await viewModel.refresh() }
             .task {
                 viewModel.triggerSync()
@@ -49,18 +39,34 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
             .homeAddAccountPresentation(coordinator: coordinator)
         }
     }
+}
 
-    // MARK: - Toolbar
+// MARK: - Content
 
-    @ToolbarContentBuilder
-    private func buildToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            StackTrackedButton(.customizeWidgets, on: .home) {
-                isCustomizingWidgets = true
-            } label: {
-                Image(systemName: "square.grid.2x2")
+/// The Home's list: banners (optional), the Accounts card (or the
+/// no-accounts call to action) and the widgets. The root of the Apps tab
+/// shows it whole; "All apps and accounts" (pushed from Today, flag
+/// `today`) shows it without the banners, which stay on Today.
+struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    let showsBanners: Bool
+    @Binding var isCustomizingWidgets: Bool
+    @EnvironmentObject private var coordinator: HomeCoordinator
+
+    var body: some View {
+        List {
+            if showsBanners {
+                HomeReconnectingTip(appleIds: viewModel.uiState.reconnectingAppleIds)
+                HomeSyncBanner(syncState: viewModel.uiState.syncState)
+                HomeSignInAgainBanner(viewModel: viewModel)
+                HomeAgreementsBanners(viewModel: viewModel)
+                HomeTipCard(viewModel: viewModel) {
+                    coordinator.navigateToTipJar()
+                }
             }
-            .accessibilityLabel(String(localized: "Customize Widgets"))
+            buildAccountsSection()
+            buildWidgetsSection()
         }
     }
 
@@ -118,6 +124,25 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
     private func buildAddAccountEmptyState() -> some View {
         StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
             coordinator.presentAddAccount(viewModel.addFirstAccount(action))
+        }
+    }
+}
+
+// MARK: - Toolbar
+
+/// The Home's "Customize Widgets" toolbar button.
+struct HomeCustomizeWidgetsToolbarItem: ToolbarContent {
+
+    @Binding var isCustomizingWidgets: Bool
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            StackTrackedButton(.customizeWidgets, on: .home) {
+                isCustomizingWidgets = true
+            } label: {
+                Image(systemName: "square.grid.2x2")
+            }
+            .accessibilityLabel(String(localized: "Customize Widgets"))
         }
     }
 }

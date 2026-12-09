@@ -97,7 +97,8 @@ struct SettingsAccountsView<ViewModel: SettingsAccountsViewModelProtocol>: View 
             StackAccountGroupsSections(
                 groups: listing.visibleGroups,
                 onAdd: { provider in
-                    coordinator.presentWizard(.kind(.provider(provider)))
+                    // The Code section with several hosts on: choose first.
+                    coordinator.presentWizard(provider.map { .kind(.provider($0)) } ?? .chooseKind)
                 },
                 addableProviders: viewModel.uiState.addableProviders,
                 isExpanded: { listing.isExpanded($0) },

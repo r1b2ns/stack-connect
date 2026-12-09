@@ -119,7 +119,8 @@ final class GooglePlayArchivedAppsViewModelTests: XCTestCase {
         XCTAssertEqual(stored?.first { $0.packageName == "com.arch" }?.isArchived, false)
         XCTAssertEqual(stored?.first { $0.packageName == "com.live" }?.isFavorite, true)
         XCTAssertEqual(dashboardRefreshes, 1)
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "App unarchived"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackHideAction.appToast(isHidden: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "eye")
         XCTAssertEqual(analytics.taps(of: .unarchive), [.buttonTap(.unarchive, on: .googlePlayArchivedApps)])
         XCTAssertEqual(analytics.actions(of: .toggleArchive), [
             .action(.toggleArchive, on: .googlePlayArchivedApps, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(false)])

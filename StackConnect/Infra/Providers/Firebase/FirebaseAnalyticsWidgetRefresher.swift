@@ -76,6 +76,10 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
 
     /// At most one fetch per project in this interval.
     static let minimumInterval: TimeInterval = 15 * 60
+    /// At most one crash-free users by version report per project in this
+    /// interval (Today's crash spike card): a heavier GA4 query whose
+    /// numbers move slowly, so it doesn't ride every 15-minute refresh.
+    static let versionStabilityInterval: TimeInterval = 6 * 3600
 
     private let storageOverride: PersistentStorable?
     private let fileURL: () -> URL?
@@ -88,6 +92,9 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
     /// The last fetch attempt per project (`FirebaseAnalyticsWidgetProject.id`),
     /// so a failing project isn't retried on every Home load.
     private var lastAttempts: [String: Date] = [:]
+    /// The last per-version report asked per project, so a failing one
+    /// waits `versionStabilityInterval` too.
+    private var lastVersionAttempts: [String: Date] = [:]
     private var inFlight: Task<Void, Never>?
 
     /// - Parameters:
@@ -172,6 +179,7 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
                 add(project.projectId, name: project.displayName)
                 byId[project.projectId]?.metrics = project.metrics
                 byId[project.projectId]?.needsAccess = project.needsAccess
+                byId[project.projectId]?.versionStability = project.versionStability
             }
             let growth = (try? await repository.projects(accountId: account.id)) ?? []
             for project in growth where project.origin.provider == .firebase {
@@ -225,6 +233,7 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
     private struct Job {
         let id: String
         let projectId: String
+        let includesVersionStability: Bool
         let fetcher: any AnalyticsWidgetSummaryFetching
     }
 
@@ -255,7 +264,9 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
                 continue
             }
             lastAttempts[project.id] = start
-            jobs.append(Job(id: project.id, projectId: project.projectId, fetcher: fetcher))
+            let includesVersions = isVersionStabilityDue(project, at: start)
+            if includesVersions { lastVersionAttempts[project.id] = start }
+            jobs.append(Job(id: project.id, projectId: project.projectId, includesVersionStability: includesVersions, fetcher: fetcher))
         }
 
         if !jobs.isEmpty {
@@ -266,6 +277,10 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
                 case .success(let summary):
                     snapshot.projects[index].metrics = FirebaseAnalyticsWidgetMetrics(summary: summary, updatedAt: now())
                     snapshot.projects[index].needsAccess = nil
+                    // A per-version report that failed keeps the previous one.
+                    if let stability = summary.versionStability {
+                        snapshot.projects[index].versionStability = stability
+                    }
                 case .failure(let error):
                     if Self.isAccessError(error) {
                         snapshot.projects[index].needsAccess = true
@@ -285,15 +300,25 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
         return false
     }
 
+    /// The per-version report is asked when the stored one (if any) and the
+    /// last attempt are older than `versionStabilityInterval`.
+    private func isVersionStabilityDue(_ project: FirebaseAnalyticsWidgetProject, at date: Date) -> Bool {
+        if let fetchedAt = project.versionStability?.fetchedAt, date.timeIntervalSince(fetchedAt) < Self.versionStabilityInterval { return false }
+        if let attempt = lastVersionAttempts[project.id], date.timeIntervalSince(attempt) < Self.versionStabilityInterval { return false }
+        return true
+    }
+
     private nonisolated static func fetch(_ jobs: [Job]) async -> [(String, Result<AnalyticsWidgetSummary, Error>)] {
         await withTaskGroup(of: (String, Result<AnalyticsWidgetSummary, Error>).self) { group in
             for job in jobs {
                 let fetcher = job.fetcher
                 let id = job.id
                 let projectId = job.projectId
+                let includesVersions = job.includesVersionStability
                 group.addTask {
                     do {
-                        return (id, .success(try await fetcher.fetchWidgetSummary(projectId: projectId)))
+                        return (id, .success(try await fetcher.fetchWidgetSummary(projectId: projectId,
+                                                                                   includesVersionStability: includesVersions)))
                     } catch {
                         return (id, .failure(error))
                     }
@@ -321,6 +346,9 @@ final class FirebaseAnalyticsWidgetRefresher: FirebaseAnalyticsWidgetRefreshing,
         entry.displayName = displayName
         entry.metrics = FirebaseAnalyticsWidgetMetrics(summary: summary, updatedAt: now())
         entry.needsAccess = nil
+        if let stability = summary.versionStability {
+            entry.versionStability = stability
+        }
         snapshot.projects.removeAll { $0.id == id }
         snapshot.projects = Self.sorted(snapshot.projects + [finished(entry, account: account)])
         lastAttempts[id] = now()

@@ -1,12 +1,20 @@
 import SwiftUI
 
-struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
+/// Add, remove, reorder (and, on a project dashboard, size) widgets: the
+/// global Home's or a project's (`WidgetCustomizing`).
+struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// The dashboard shows sizes where it was presented from (a project's
+    /// two-column grid on regular width). On compact width every widget is
+    /// full width, so the size menu would have no effect and is hidden.
+    var offersSizes = true
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     /// The Firebase Analytics kind whose project is being picked.
     @State private var pickingFirebaseKind: HomeWidgetKind?
+
+    private var state: WidgetCustomizationState { viewModel.widgetCustomization }
 
     var body: some View {
         NavigationStack {
@@ -15,12 +23,12 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
                 buildAvailableSection()
             }
             .navigationTitle(String(localized: "Customize Widgets"))
-            .trackScreen(.customizeWidgets)
+            .trackScreen(state.screen)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { buildToolbar() }
             .environment(\.editMode, .constant(isEditing ? .active : .inactive))
             .navigationDestination(item: $pickingFirebaseKind) { kind in
-                FirebaseWidgetProjectPicker(kind: kind, projects: viewModel.uiState.firebaseWidgetProjects) { project in
+                FirebaseWidgetProjectPicker(kind: kind, projects: state.firebaseProjects) { project in
                     viewModel.addFirebaseWidget(kind, project: project)
                     pickingFirebaseKind = nil
                 }
@@ -34,16 +42,16 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
     @ViewBuilder
     private func buildActiveSection() -> some View {
         Section {
-            if viewModel.uiState.widgets.isEmpty {
+            if state.widgets.isEmpty {
                 buildEmptyActiveRow()
             } else {
-                ForEach(viewModel.uiState.widgets, id: \.id) { widget in
-                    buildActiveRow(kind: widget.kind, subtitle: widget.configuration.firebaseProject?.displayName)
+                ForEach(state.widgets) { widget in
+                    buildActiveRow(widget)
                 }
                 .onDelete { indexSet in
-                    for index in indexSet {
-                        let widget = viewModel.uiState.widgets[index]
-                        viewModel.removeWidget(id: widget.id)
+                    let ids = indexSet.map { state.widgets[$0].id }
+                    for id in ids {
+                        viewModel.removeWidget(id: id)
                     }
                 }
                 .onMove { source, destination in
@@ -69,6 +77,7 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
                         buildAvailableRow(kind: kind)
                     }
                     .foregroundStyle(.primary)
+                    .accessibilityIdentifier("customizeWidgets.add.\(kind.rawValue)")
                 }
             } header: {
                 Text(String(localized: "Add Widgets"))
@@ -83,7 +92,8 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
                         buildAvailableRow(kind: kind)
                     }
                     .foregroundStyle(.primary)
-                    .disabled(viewModel.uiState.firebaseWidgetProjects.isEmpty)
+                    .disabled(state.firebaseProjects.isEmpty)
+                    .accessibilityIdentifier("customizeWidgets.add.\(kind.rawValue)")
                 }
             } header: {
                 Text(String(localized: "Firebase Analytics", comment: "Customize Widgets: section of the widgets that pin a Firebase project."))
@@ -97,8 +107,8 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
 
     /// Why the Firebase widgets can't be added yet, if they can't.
     private var firebaseHint: String? {
-        guard viewModel.uiState.firebaseWidgetProjects.isEmpty else { return nil }
-        if viewModel.uiState.hasFirebaseAccounts {
+        guard state.firebaseProjects.isEmpty else { return nil }
+        if state.hasFirebaseAccounts {
             return String(localized: "Open your Firebase projects once so they can be picked here.",
                           comment: "Customize Widgets: Firebase accounts are stored but no project is known yet.")
         }
@@ -108,21 +118,53 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
 
     // MARK: - Rows
 
-    /// - Parameter subtitle: the pinned Firebase project, else the summary.
-    private func buildActiveRow(kind: HomeWidgetKind, subtitle: String?) -> some View {
+    /// The pinned Firebase project as the subtitle, else the summary; the
+    /// size menu when the dashboard lays widgets out by size.
+    private func buildActiveRow(_ widget: HomeWidgetConfiguration) -> some View {
         HStack(spacing: 12) {
-            buildIcon(kind: kind)
+            buildIcon(kind: widget.kind)
             VStack(alignment: .leading, spacing: 2) {
-                Text(kind.displayName)
+                Text(widget.kind.displayName)
                     .font(.body)
                     .fontWeight(.medium)
-                Text(subtitle ?? kind.summary)
+                Text(widget.firebaseProject?.displayName ?? widget.kind.summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if state.supportsSizes && offersSizes && !isEditing && widget.kind.supportedSizes.count > 1 {
+                buildSizeMenu(widget)
+            }
         }
         .padding(.vertical, 4)
+        // The row is the element (its size menu stays its own): on a plain
+        // stack the identifier would land on every child instead.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("customizeWidgets.active.\(widget.kind.rawValue)")
+    }
+
+    private func buildSizeMenu(_ widget: HomeWidgetConfiguration) -> some View {
+        Menu {
+            Picker(
+                String(localized: "Size", comment: "Customize Widgets: menu that picks a widget's size on a project dashboard."),
+                selection: Binding(
+                    get: { widget.size },
+                    set: { viewModel.setWidgetSize(id: widget.id, to: $0) }
+                )
+            ) {
+                ForEach(widget.kind.supportedSizes) { size in
+                    Label(size.displayName, systemImage: size.systemImage)
+                        .tag(size)
+                }
+            }
+        } label: {
+            Label(widget.size.displayName, systemImage: widget.size.systemImage)
+                .font(.caption)
+                .labelStyle(.titleAndIcon)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityIdentifier("customizeWidgets.size")
     }
 
     private func buildAvailableRow(kind: HomeWidgetKind) -> some View {
@@ -169,14 +211,14 @@ struct CustomizeWidgetsView<ViewModel: HomeViewModelProtocol>: View {
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            if !viewModel.uiState.widgets.isEmpty {
-                StackTrackedButton(isEditing ? String(localized: "Done") : String(localized: "Edit"), button: isEditing ? .done : .edit, on: .customizeWidgets) {
+            if !state.widgets.isEmpty {
+                StackTrackedButton(isEditing ? String(localized: "Done") : String(localized: "Edit"), button: isEditing ? .done : .edit, on: state.screen) {
                     isEditing.toggle()
                 }
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            StackTrackedButton(String(localized: "Close"), button: .close, on: .customizeWidgets) {
+            StackTrackedButton(String(localized: "Close"), button: .close, on: state.screen) {
                 dismiss()
             }
         }

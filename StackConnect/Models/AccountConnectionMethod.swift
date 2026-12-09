@@ -45,6 +45,9 @@ enum AccountConnectionMethod: String, CaseIterable, Identifiable, Hashable, Send
             return appleIdSignIn ? [.apiKey, .appleIdSignIn] : [.apiKey]
         case .firebase, .googlePlay:
             return googleSignIn ? [.googleSignIn, .serviceAccount] : [.serviceAccount]
+        case .github, .gitlab, .azureDevOps:
+            // A personal access token: not one of the guide's methods.
+            return []
         }
     }
 

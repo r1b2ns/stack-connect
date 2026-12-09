@@ -29,6 +29,9 @@ enum AccountReconnect {
                   GoogleLoginReferences.loginId(of: account, keychain: keychain) != nil else { return nil }
         case .scexportFile:
             guard status.issues.contains(.accessExpired) else { return nil }
+        case .accessToken:
+            // The token is gone from the Keychain: type it again.
+            guard status.issues.contains(.missingCredentials) else { return nil }
         case .teamApiKey, .individualApiKey, .serviceAccount:
             // A key file is never reconnected: remove the account and add it again.
             return nil
@@ -43,13 +46,22 @@ extension AccountWizardMethod {
     /// The reconnect action of a disconnected account: "Re-import File" for
     /// an expired shared file, "Sign In Again" for a personal sign-in.
     var reconnectTitle: String {
-        self == .scexportFile
-            ? String(localized: "Re-import File")
-            : String(localized: "Sign In Again", comment: "Account wizard: reconnects a Google account on Google's page.")
+        switch self {
+        case .scexportFile:
+            return String(localized: "Re-import File")
+        case .accessToken:
+            return String(localized: "Update Token", comment: "Code host account: replaces the personal access token (expired or revoked).")
+        default:
+            return String(localized: "Sign In Again", comment: "Account wizard: reconnects a Google account on Google's page.")
+        }
     }
 
     var reconnectSystemImage: String {
-        self == .scexportFile ? "square.and.arrow.down" : "arrow.clockwise"
+        switch self {
+        case .scexportFile: return "square.and.arrow.down"
+        case .accessToken:  return "key.fill"
+        default:            return "arrow.clockwise"
+        }
     }
 }
 

@@ -78,9 +78,13 @@ public struct RunReportRequest: Encodable {
     public struct DateRange: Encodable {
         public let startDate: String
         public let endDate: String
-        public init(startDate: String, endDate: String) {
+        /// With several ranges, each row's `dateRange` dimension holds this
+        /// name (`date_range_0`, `date_range_1`… when `nil`).
+        public let name: String?
+        public init(startDate: String, endDate: String, name: String? = nil) {
             self.startDate = startDate
             self.endDate = endDate
+            self.name = name
         }
     }
 

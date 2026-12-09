@@ -1,0 +1,341 @@
+import SwiftUI
+
+// MARK: - Token help
+
+/// What the token must allow, per host, and where to create it.
+enum AccountWizardCodeHostHelp {
+
+    /// The read-only permissions the token needs and the optional write
+    /// permissions: CI with `codeHostCIWrites`, pull request reviews and
+    /// merges with `codeBrowsing`.
+    static func permissions(for host: CodeHostKind, featureFlags: FeatureFlags = .shared) -> [StackTrustItem] {
+        var items = readPermissions(for: host, featureFlags: featureFlags)
+        if featureFlags.allowsCodeHostCIWrites {
+            items.append(StackTrustItem(systemImage: "arrow.clockwise.circle", text: optionalWritePermission(for: host)))
+        }
+        if featureFlags.allowsCodePullRequestReviews {
+            items.append(StackTrustItem(systemImage: "checkmark.bubble", text: optionalReviewPermission(for: host)))
+        }
+        return items
+    }
+
+    /// The optional permission to review and merge pull requests.
+    static func optionalReviewPermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.review.wizard.github",
+                          defaultValue: "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return String(localized: "code.review.wizard.gitlab",
+                          defaultValue: "Optional, to review or merge merge requests from the app: the api scope instead of read_api, and the Developer role in the project.",
+                          comment: "Account wizard, GitLab token help: the optional scope for merge request reviews and merges. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+        case .azureDevOps:
+            return String(localized: "code.review.wizard.azure",
+                          defaultValue: "Optional, to review or complete pull requests from the app: Code with Read & write.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for pull request reviews and completion (merge). Code and Read & write are Azure DevOps' scope names.")
+        }
+    }
+
+    /// The optional permission to restart, cancel and run CI.
+    static func optionalWritePermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.write.wizard.github",
+                          defaultValue: "Optional, to restart, cancel or run workflows from the app: Actions with read and write access (classic tokens: the repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permission for CI actions. Actions and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return String(localized: "code.write.wizard.gitlab",
+                          defaultValue: "Optional, to restart, cancel or run pipelines from the app: the api scope instead of read_api, and the Developer role in the project.",
+                          comment: "Account wizard, GitLab token help: the optional scope for CI actions. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+        case .azureDevOps:
+            return String(localized: "code.write.wizard.azure",
+                          defaultValue: "Optional, to restart, cancel or run pipelines from the app: Build with Read & execute.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for CI actions. Build and Read & execute are Azure DevOps' scope names.")
+        }
+    }
+
+    private static func readPermissions(for host: CodeHostKind, featureFlags: FeatureFlags) -> [StackTrustItem] {
+        switch host {
+        case .github:
+            return [
+                StackTrustItem(systemImage: "key.fill",
+                               text: String(localized: "A fine-grained token with access to the repositories you want to see.",
+                                            comment: "Account wizard, GitHub token help: which token to create.")),
+                StackTrustItem(systemImage: "checkmark.shield",
+                               text: String(localized: "Read-only permissions: Metadata, Contents, Pull requests and Actions.",
+                                            comment: "Account wizard, GitHub token help: the repository permissions to grant. Metadata, Contents, Pull requests and Actions are GitHub's permission names."))
+            ]
+        case .gitlab:
+            return [
+                StackTrustItem(systemImage: "key.fill",
+                               text: String(localized: "A personal access token with the read_api scope.",
+                                            comment: "Account wizard, GitLab token help: which token to create. read_api is GitLab's scope name.")),
+                StackTrustItem(systemImage: "checkmark.shield",
+                               text: featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews
+                                   ? String(localized: "code.write.wizard.gitlabReads",
+                                            defaultValue: "It reads projects, pipelines and merge requests.",
+                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes — CI actions, reviews, merges — need the optional write scope).")
+                                   : String(localized: "It reads projects, pipelines and merge requests. Nothing is ever changed.",
+                                            comment: "Account wizard, GitLab token help: what the scope is used for."))
+            ]
+        case .azureDevOps:
+            return [
+                StackTrustItem(systemImage: "key.fill",
+                               text: String(localized: "A personal access token for this organization.",
+                                            comment: "Account wizard, Azure DevOps token help: which token to create.")),
+                StackTrustItem(systemImage: "checkmark.shield",
+                               text: String(localized: "Read scopes: Code, Build, and Project and Team.",
+                                            comment: "Account wizard, Azure DevOps token help: the scopes to grant. Code, Build, Project and Team are Azure DevOps' scope names."))
+            ]
+        }
+    }
+
+    /// The host's token page for what's typed so far: GitLab's instance
+    /// (gitlab.com when blank), Azure DevOps' organization. Opened, or
+    /// copied ("Copy Link"), from the Credentials step.
+    static func tokenPageURL(for host: CodeHostKind, instanceURL: String, organization: String) -> URL? {
+        host.tokenPageURL(
+            instanceURL: CodeHostInput.normalizedInstanceURL(instanceURL),
+            organization: CodeHostInput.normalizedOrganization(organization)
+        )
+    }
+
+    static func tokenPageTitle(for host: CodeHostKind) -> String {
+        String(localized: "Create a Token on \(host.displayName)",
+               comment: "Account wizard: opens the code host's token page. The placeholder is GitHub, GitLab or Azure DevOps.")
+    }
+}
+
+// MARK: - Credentials
+
+/// The `.accessToken` Credentials component: the host's own field (GitLab
+/// instance URL, Azure DevOps organization) and the token. The bottom button
+/// validates it at the host.
+struct AccountWizardCodeHostCredentialsView<ViewModel: CodeHostConnectionViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+
+    private var host: CodeHostKind { viewModel.uiState.host }
+
+    var body: some View {
+        switch host {
+        case .gitlab:
+            Section {
+                TextField(CodeHostInput.defaultGitLabInstance.absoluteString, text: $viewModel.uiState.instanceURL)
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("codeHost.instanceURL")
+            } header: {
+                Text("GitLab Address", comment: "Account wizard, GitLab: header of the instance URL field.")
+            } footer: {
+                Text("Leave it empty for gitlab.com. For a self-managed GitLab, enter its address.",
+                     comment: "Account wizard, GitLab: footer of the instance URL field.")
+            }
+        case .azureDevOps:
+            Section {
+                TextField(String(localized: "organization", comment: "Account wizard, Azure DevOps: placeholder of the organization field."),
+                          text: $viewModel.uiState.organization)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("codeHost.organization")
+            } header: {
+                Text("Organization", comment: "Account wizard, Azure DevOps: header of the organization field.")
+            } footer: {
+                Text("As in dev.azure.com/organization.", comment: "Account wizard, Azure DevOps: footer of the organization field.")
+            }
+        case .github:
+            EmptyView()
+        }
+
+        Section {
+            SecureField(String(localized: "Paste the token", comment: "Account wizard, code host: placeholder of the token field."),
+                        text: $viewModel.uiState.token)
+                .textContentType(.password)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .accessibilityIdentifier("codeHost.token")
+        } header: {
+            Text("Personal Access Token", comment: "Accounts lists: how a GitHub, GitLab or Azure DevOps account is connected.")
+        } footer: {
+            Text("Kept only in this device's Keychain.", comment: "Account wizard, code host: where the token is stored.")
+        }
+
+        if viewModel.uiState.isBusy {
+            Section {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Checking the token…", comment: "Account wizard, code host: the token is being validated.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+
+        if let error = viewModel.uiState.errorMessage {
+            AccountWizardErrorSection(message: error)
+        }
+    }
+}
+
+/// Below the bottom button: what the token needs, and the host's page.
+struct AccountWizardCodeHostTokenHelpSection<ViewModel: CodeHostConnectionViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+
+    private var host: CodeHostKind { viewModel.uiState.host }
+
+    var body: some View {
+        Section {
+            StackTrustCard(items: AccountWizardCodeHostHelp.permissions(for: host), tint: host.providerType.color, style: .tinted)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        } header: {
+            Text("What the Token Needs", comment: "Account wizard, code host: header of the token permissions help.")
+        }
+
+        if let url = tokenPageURL {
+            Section {
+                StackExternalLink(
+                    title: AccountWizardCodeHostHelp.tokenPageTitle(for: host),
+                    systemImage: "safari",
+                    destination: url,
+                    button: .tokenPage,
+                    screen: .accountWizardCredentials,
+                    copyButton: .copyTokenPage
+                )
+            }
+        }
+    }
+
+    private var tokenPageURL: URL? {
+        AccountWizardCodeHostHelp.tokenPageURL(
+            for: host,
+            instanceURL: viewModel.uiState.instanceURL,
+            organization: viewModel.uiState.organization
+        )
+    }
+}
+
+// MARK: - Repositories (Items)
+
+/// The repositories the token reaches, all ticked at first.
+struct AccountWizardCodeHostPickerView<ViewModel: CodeHostConnectionViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+
+    private var state: CodeHostConnectionUiState { viewModel.uiState }
+
+    var body: some View {
+        if state.repositories.isEmpty {
+            Section {
+                Text("This token doesn't reach any repository yet. You can still add the account: repositories it reaches later show up in it.",
+                     comment: "Account wizard, code host: the token reaches no repository.")
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Section {
+                ForEach(state.repositories) { repository in
+                    // Tracked by the ViewModel (`toggle_repository`).
+                    Button {
+                        viewModel.toggleRepository(repository.id)
+                    } label: {
+                        StackSelectableRow(
+                            title: repository.name,
+                            subtitle: repository.namespace.isEmpty ? nil : repository.namespace,
+                            isSelected: state.selectedIds.contains(repository.id)
+                        )
+                    }
+                    .accessibilityIdentifier("codeHost.repository.\(repository.fullPath)")
+                }
+            } header: {
+                HStack {
+                    Text(AccountWizardCopy.shortTitle(of: .items, kind: .repositories))
+                    Spacer()
+                    if state.repositories.count > 1 {
+                        Button(state.areAllSelected ? String(localized: "Select None") : String(localized: "Select All")) {
+                            viewModel.setAllRepositoriesSelected(!state.areAllSelected)
+                        }
+                        .font(.footnote)
+                        .textCase(nil)
+                    }
+                }
+            } footer: {
+                Text("With every repository selected, repositories this token reaches later show up too.",
+                     comment: "Account wizard, code host: footer of the repository selection.")
+            }
+        }
+
+        if let error = state.errorMessage {
+            AccountWizardErrorSection(message: error)
+        }
+    }
+}
+
+// MARK: - Review
+
+/// Review of a code host account: its name and what is stored where.
+struct AccountWizardCodeHostReview<ViewModel: CodeHostConnectionViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    let kind: AccountWizardKindConfig
+
+    private var state: CodeHostConnectionUiState { viewModel.uiState }
+
+    var body: some View {
+        Section {
+            TextField(String(localized: "Account Name"), text: $viewModel.uiState.accountName)
+                .textContentType(.name)
+                .accessibilityIdentifier("codeHost.accountName")
+        } header: {
+            Text("General")
+        }
+
+        AccountWizardSummarySection(rows: summaryRows)
+
+        if let error = state.errorMessage {
+            AccountWizardErrorSection(message: error)
+        }
+    }
+
+    private var summaryRows: [AccountWizardSummarySection.Row] {
+        var rows: [AccountWizardSummarySection.Row] = [
+            .init(title: String(localized: "Type", comment: "Account wizard review: the account type."),
+                  value: AccountWizardCopy.title(of: kind.kind)),
+            .init(title: String(localized: "Connection", comment: "Account wizard review: how the account connects."),
+                  value: AccountWizardCopy.label(of: .accessToken))
+        ]
+        if let user = state.user {
+            rows.append(.init(title: String(localized: "Token Of", comment: "Account wizard review: who the code host token belongs to (login or organization)."),
+                              value: user.login))
+        }
+        if let location = state.locationLabel {
+            rows.append(.init(title: String(localized: "Where", comment: "Account wizard review: the GitLab instance or Azure DevOps organization."),
+                              value: location))
+        }
+        rows.append(.init(
+            title: AccountWizardCopy.shortTitle(of: .items, kind: .repositories),
+            value: state.areAllSelected || state.repositories.isEmpty
+                ? String(localized: "All", comment: "Account wizard review: every repository the token reaches.")
+                : String(localized: "\(state.selectedIds.count) selected", comment: "Account wizard review: how many repositories were picked.")
+        ))
+        rows.append(.init(title: String(localized: "Stored", comment: "Account wizard review: where the credentials are kept."),
+                          value: AccountWizardCopy.storage(of: .accessToken, savesPassword: false)))
+        return rows
+    }
+}
+
+// MARK: - Copy helper
+
+extension AccountWizardCopy {
+    /// The short name of the Items step for a selection kind.
+    static func shortTitle(of step: AccountWizardStep, kind: SelectionStep.Kind) -> String {
+        switch kind {
+        case .team:         return String(localized: "Teams", comment: "Account wizard: short name of the team selection step.")
+        case .apps:         return String(localized: "Apps")
+        case .projects:     return String(localized: "Projects")
+        case .repositories: return String(localized: "Repositories", comment: "Code host: the repositories of an account (step and section title).")
+        }
+    }
+}

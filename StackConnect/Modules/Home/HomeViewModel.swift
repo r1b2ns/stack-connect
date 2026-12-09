@@ -4,24 +4,15 @@ import StackProtocols
 
 // MARK: - Protocol
 
+/// The widget editing (`WidgetCustomizing`) works on the Home's own list,
+/// saved in preferences: add, remove, reorder; one Firebase Analytics widget
+/// per kind and project.
 @MainActor
-protocol HomeViewModelProtocol: ObservableObject {
+protocol HomeViewModelProtocol: WidgetCustomizing {
     var uiState: HomeUiState { get set }
     func loadDashboard() async
     func triggerSync()
     func refresh() async
-    /// Adds a widget that needs no project (Firebase Analytics kinds go
-    /// through `addFirebaseWidget(_:project:)`).
-    func addWidget(_ kind: HomeWidgetKind)
-    /// Adds a Firebase Analytics widget pinned to `project` (one per kind and
-    /// project).
-    func addFirebaseWidget(_ kind: HomeWidgetKind, project: HomeWidgetFirebaseTarget)
-    /// Reads the Firebase projects the widgets can pin into
-    /// `uiState.firebaseWidgetProjects` (stored data only, no network).
-    func loadFirebaseWidgetProjects() async
-    func removeWidget(id: UUID)
-    func moveWidgets(from source: IndexSet, to destination: Int)
-    func availableWidgetKinds() -> [HomeWidgetKind]
     func dismissPendingAgreements(accountId: String)
     /// Looks up the account's Account Holder and publishes `uiState.agreementShare`
     /// with a prefilled request to accept the pending agreements. Always produces a
@@ -642,6 +633,7 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     func addWidget(_ kind: HomeWidgetKind) {
         guard !kind.requiresFirebaseProject,
+              !kind.isProjectOnly,
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
@@ -688,6 +680,29 @@ final class HomeViewModel: HomeViewModelProtocol {
         }
     }
 
+    /// The Home lists widgets one under the other: sizes aren't offered.
+    var widgetCustomization: WidgetCustomizationState {
+        WidgetCustomizationState(
+            widgets: uiState.widgets.map(\.configuration),
+            firebaseProjects: uiState.firebaseWidgetProjects,
+            hasFirebaseAccounts: uiState.hasFirebaseAccounts,
+            supportsSizes: false,
+            screen: .customizeWidgets
+        )
+    }
+
+    /// Saves the size with the layout (the Home doesn't draw it yet).
+    func setWidgetSize(id: UUID, to size: HomeWidgetSize) {
+        guard let index = uiState.widgets.firstIndex(where: { $0.id == id }),
+              uiState.widgets[index].configuration.size != size else { return }
+        var configuration = uiState.widgets[index].configuration
+        configuration.size = size
+        let widget = HomeWidgetRegistry.make(for: configuration, storage: storage, firebaseWidgets: firebaseWidgets)
+        uiState.widgets[index] = widget
+        saveWidgetConfigurations()
+        Task { await widget.load() }
+    }
+
     func removeWidget(id: UUID) {
         if let kind = uiState.widgets.first(where: { $0.id == id })?.kind {
             analytics.track(.action(.removeWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
@@ -703,16 +718,18 @@ final class HomeViewModel: HomeViewModelProtocol {
     }
 
     /// Kinds not on the Home yet; the Firebase Analytics kinds always (one
-    /// widget per project).
+    /// widget per project). Project-only kinds are never offered.
     func availableWidgetKinds() -> [HomeWidgetKind] {
         let active = Set(uiState.widgets.map { $0.kind })
-        return HomeWidgetKind.allCases.filter { $0.requiresFirebaseProject || !active.contains($0) }
+        return HomeWidgetKind.allCases.filter {
+            WidgetScope.everything.canFeed($0) && ($0.requiresFirebaseProject || !active.contains($0))
+        }
     }
 
     private func loadWidgetConfigurations() {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
-        uiState.widgets = configurations.map { config in
+        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly }.map { config in
             HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets)
         }
     }

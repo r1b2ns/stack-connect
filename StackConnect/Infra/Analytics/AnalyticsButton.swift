@@ -42,6 +42,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Home
     case customizeWidgets = "customize_widgets"
+    /// Today (flag `today`): the "All apps and accounts" row or toolbar
+    /// button, opening the Apps Home.
+    case allAppsAndAccounts = "all_apps_and_accounts"
     case dismissAgreementsBanner = "dismiss_agreements_banner"
     case shareAgreementsRequest = "share_agreements_request"
     case reviewAgreements = "review_agreements"
@@ -74,9 +77,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case widgetReview = "widget_review"
     /// A Firebase Analytics Home widget: opens its project's dashboard.
     case widgetAnalytics = "widget_analytics"
+    /// A project's Releases: a version chip of the timeline's picker.
+    case releaseVersion = "release_version"
+    /// A project's Releases: a timeline row, opening its item's screen.
+    case releaseEvent = "release_event"
     case appleProvider = "apple_provider"
     case firebaseProvider = "firebase_provider"
     case googlePlayProvider = "google_play_provider"
+    case githubProvider = "github_provider"
+    case gitlabProvider = "gitlab_provider"
+    case azureDevOpsProvider = "azure_devops_provider"
 
     // MARK: Settings
     case settings = "settings"
@@ -193,6 +203,168 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case togglePermission = "toggle_permission"
     case selectApps = "select_apps"
     case toggleApp = "toggle_app"
+    /// The account wizard's Repositories step (code hosts): one repository
+    /// ticked or unticked.
+    case toggleRepository = "toggle_repository"
+    /// The account wizard's code host Credentials step: the host's token page.
+    case tokenPage = "token_page"
+    /// The account wizard's code host Credentials step: copies the address of
+    /// the host's token page (never sent).
+    case copyTokenPage = "copy_token_page"
+
+    // MARK: Code hosts
+    /// A repository row of a code host account.
+    case repository = "repository"
+    /// The latest pipeline run of a repository (opens it on the host).
+    case pipelineRun = "pipeline_run"
+    /// An open pull / merge request: opens it on the host, or its detail
+    /// with pull request reviews (`codeBrowsing`).
+    case pullRequest = "pull_request"
+    /// "Open on GitHub / GitLab / Azure DevOps" of a repository.
+    case openRepository = "open_repository"
+    /// A job of a CI run (the run detail): selects it.
+    case pipelineJob = "pipeline_job"
+    /// "Open in GitHub / GitLab / Azure DevOps" of a CI run.
+    case openPipelineRun = "open_pipeline_run"
+    /// The CI stage of the delivery tracker: opens the run detail.
+    case deliveryRun = "delivery_run"
+    /// "Open in TestFlight" of a ready delivery (the build in the app).
+    case openTestFlightBuild = "open_testflight_build"
+    /// "Open in Firebase" of an App Distribution delivery.
+    case openFirebaseConsole = "open_firebase_console"
+    /// "Open in GitHub / GitLab / Azure DevOps" of a pull / merge request
+    /// (its comments screen, the pull request detail's toolbar).
+    case openPullRequest = "open_pull_request"
+    /// The host filter of All activity (All, GitHub, GitLab, Azure DevOps),
+    /// with `provider` (the account type, or `all`).
+    case activityHostFilter = "activity_host_filter"
+    /// The checks row of a pull request's comments screen (its source
+    /// branch's latest CI run) and the pull request detail's checks card
+    /// (the run detail for one run, the Runs list of the head commit for
+    /// several).
+    case pullRequestChecks = "pull_request_checks"
+    /// Code navigation: the repository home's branch row (opens Branches).
+    case switchBranch = "switch_branch"
+    /// Code navigation: "View Run" of the repository home's run card (the
+    /// run detail).
+    case viewRun = "view_run"
+    /// Code navigation: the repository home's Commits row.
+    case codeCommits = "code_commits"
+    /// Code navigation: the repository home's Branches row.
+    case codeBranches = "code_branches"
+    /// Code navigation: the repository home's Pull / Merge Requests row.
+    case codePullRequests = "code_pull_requests"
+    /// Code navigation: the repository home's Tags row (opens Tags).
+    case codeTags = "code_tags"
+    /// Code navigation: a tag row of Tags (selects it, back to the
+    /// repository home).
+    case codeTag = "code_tag"
+    /// Code navigation: "View Commits" of a tag (Tags swipe / context menu).
+    case tagCommits = "tag_commits"
+    /// Code navigation: a commit row (recent commits, Commits).
+    case codeCommit = "code_commit"
+    /// Code navigation: a branch row of Branches (selects it, back to the
+    /// repository home).
+    case codeBranch = "code_branch"
+    /// Code navigation: "View Commits" of a branch (Branches swipe /
+    /// context menu).
+    case branchCommits = "branch_commits"
+    /// Code navigation: the Branches segment, with `kind` (`yours`,
+    /// `active`, `all`).
+    case branchFilter = "branch_filter"
+    /// Pull request reviews: the pull request list's filter chip, with
+    /// `kind` (`all`, `to_review`, `mine`).
+    case pullRequestFilter = "pull_request_filter"
+    /// Pull request reviews: the pull request detail's segment, with `tab`
+    /// (`overview`, `conversation`).
+    case pullRequestTab = "pull_request_tab"
+    /// Pull request reviews: the pull request detail's "Files Changed" row.
+    case pullRequestFiles = "pull_request_files"
+    /// Pull request reviews: a diff line tapped (opens the comment
+    /// composer).
+    case reviewLineComment = "review_line_comment"
+    /// Pull request reviews: the composer's "Send Now, Without a Review".
+    case sendCommentNow = "send_comment_now"
+    /// Pull request reviews: the composer's "Add to Review" (kept pending
+    /// on the device).
+    case addToReview = "add_to_review"
+    /// Pull request reviews: a thread's Reply (opens the composer).
+    case replyThread = "reply_thread"
+    /// Pull request reviews: a pending comment's Edit / Delete.
+    case editPendingComment = "edit_pending_comment"
+    case deletePendingComment = "delete_pending_comment"
+    /// Pull request reviews: a changed file's Viewed toggle, with `viewed`.
+    case fileViewed = "file_viewed"
+    /// Pull request reviews: the review sheet's Submit, with `verdict`
+    /// (`comment`, `approve`, `request_changes`). (The sheet opens with
+    /// `review`, tracked on the detail, files or diff screen.)
+    case submitReview = "submit_review"
+    /// Pull request reviews: a verdict picked in the review sheet, with
+    /// `verdict`.
+    case reviewVerdict = "review_verdict"
+    /// Pull request reviews: the conversation composer's Send.
+    case sendGeneralComment = "send_general_comment"
+    /// Pull request reviews: the pull request detail's Merge (opens the
+    /// merge sheet).
+    case merge = "merge"
+    /// Pull request reviews: a merge method picked in the merge sheet, with
+    /// `method` (`merge`, `squash`, `rebase`, `rebase_merge`,
+    /// `fast_forward`).
+    case mergeMethod = "merge_method"
+    /// Pull request reviews: the merge sheet's "Delete Branch" switch, with
+    /// `enabled`.
+    case deleteBranch = "delete_branch"
+    /// Pull request reviews: the merge sheet's Merge, with `method`.
+    case confirmMerge = "confirm_merge"
+    /// Code navigation: the commit detail's and the run detail's SHA button
+    /// (copies the full SHA, never sent).
+    case copySha = "copy_sha"
+    /// Code navigation: the run detail's Branch button (copies the branch
+    /// name, never sent).
+    case copyBranch = "copy_branch"
+    /// Code navigation: the commit detail's checks card (the run detail
+    /// when there is one run, else the commit on its host).
+    case commitChecks = "commit_checks"
+    /// Code navigation: "Open on GitHub / GitLab / Azure DevOps" of a commit
+    /// (commit detail toolbar, a diff the app can't show).
+    case openCommit = "open_commit"
+    /// Code navigation: a changed file of the commit detail (opens its diff).
+    case openFile = "open_file"
+    /// Code navigation: the diff's next / previous file (wrapping around).
+    case nextFile = "next_file"
+    case previousFile = "previous_file"
+    /// Code navigation: the diff's "Wrap Lines" toggle, with `enabled`.
+    case wrapLines = "wrap_lines"
+    /// Code navigation: the diff's "Only Changes" toggle, with `enabled`.
+    case onlyChanges = "only_changes"
+    /// Code navigation: the repository home's Runs / Pipelines row.
+    case codeRuns = "code_runs"
+    /// Code navigation: Commits' "Runs of This Branch" (the branch's runs).
+    case branchRuns = "branch_runs"
+    /// Code navigation: a run of the Runs list (opens the run detail).
+    case codeRun = "code_run"
+    /// Code navigation: the Runs filter chip, with `kind` (`all`, `failed`,
+    /// `running`, `mine`).
+    case runFilter = "run_filter"
+    /// Code navigation, flag `codeHostCIWrites`: "Restart Failed" (run
+    /// detail, repository home's latest run): opens its confirmation, or
+    /// the "This token only reads" sheet.
+    case restartFailedJobs = "restart_failed_jobs"
+    /// "Restart All" (run detail).
+    case restartAllJobs = "restart_all_jobs"
+    /// "Cancel Run" (run detail, live runs).
+    case cancelRun = "cancel_run"
+    /// The Runs screen's "Run" button (the run sheet).
+    case runWorkflow = "run_workflow"
+    /// The run sheet's "Run on <branch>".
+    case startRun = "start_run"
+    /// The run sheet's "Add Variable" (GitLab, Azure DevOps).
+    case addVariable = "add_variable"
+    /// The run sheet's remove-variable button.
+    case removeVariable = "remove_variable"
+    /// "Update Token" (the "This token only reads" sheet, account detail
+    /// of a code host account): the wizard replacing the token.
+    case updateToken = "update_token"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"
@@ -399,6 +571,9 @@ extension AnalyticsButton {
         case .apple: return .appleProvider
         case .firebase: return .firebaseProvider
         case .googlePlay: return .googlePlayProvider
+        case .github: return .githubProvider
+        case .gitlab: return .gitlabProvider
+        case .azureDevOps: return .azureDevOpsProvider
         }
     }
 
@@ -408,7 +583,7 @@ extension AnalyticsButton {
         switch method {
         case .teamApiKey:       return .useTeamKey
         case .individualApiKey: return .useIndividualKey
-        case .scexportFile:     return nil
+        case .scexportFile, .accessToken: return nil
         case .appleIdSignIn, .googleSignIn, .serviceAccount:
             return method.connectionMethod.map(connectionMethodButton(for:))
         }

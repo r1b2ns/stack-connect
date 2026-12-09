@@ -112,7 +112,7 @@ struct StoresLinkResolver: Sendable {
                 return .googlePlayReleaseDetail(app: item, account: account, track: track, release: model)
             }
             return .googlePlayTracks(app: item, account: account)
-        case .apple, .firebase:
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
             return await appStoreVersionRoute(versionId: release.origin.externalId, platform: release.platform, app: app, account: account)
         }
     }
@@ -123,7 +123,7 @@ struct StoresLinkResolver: Sendable {
         switch listing.origin.provider {
         case .googlePlay:
             return .googlePlayStoreListings(app: await StoresLegacyStore(storage: storage).playItemForLinks(of: app), account: account)
-        case .apple, .firebase:
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
             let release = try? await NormalizedStore(storage: storage).fetch(
                 StoreRelease.self,
                 id: StoreRelease.storeAppId(accountId: account.id, appExternalId: listing.releaseExternalId ?? "")

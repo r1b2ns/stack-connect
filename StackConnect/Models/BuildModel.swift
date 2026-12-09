@@ -73,6 +73,16 @@ struct BuildModel: Codable, Identifiable, Hashable {
         }
     }
 
+    /// "3.0.0 (1232)": `displayVersion` with a space, for a version shown
+    /// inside a status line's parentheses ("Processing (3.0.0 (1232))"),
+    /// where "3.0.0(1232)" would read as doubled parentheses.
+    var spacedDisplayVersion: String {
+        switch (marketingVersion, version) {
+        case let (marketing?, build?): return "\(marketing) (\(build))"
+        default:                       return displayVersion
+        }
+    }
+
     /// True when the build can be submitted to Apple for external beta review.
     var canSubmitForBetaReview: Bool {
         externalBuildState == "READY_FOR_BETA_SUBMISSION"

@@ -16,6 +16,9 @@ final class InReviewWidget: HomeWidget, ObservableObject {
     /// account's rows show its status chip (the list mixes accounts).
     @Published private(set) var accountStatuses: [String: AccountStatus] = [:]
 
+    /// What the widget reads: every account, or one project's apps.
+    let scope: WidgetScope
+
     private let storage: PersistentStorable
     private let statusResolver: AccountStatusResolving
     /// The accounts of the last `load()`, to resolve their statuses again
@@ -30,11 +33,13 @@ final class InReviewWidget: HomeWidget, ObservableObject {
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
+        scope: WidgetScope = .everything,
         statusResolver: AccountStatusResolving? = nil,
         statusChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.configuration = configuration
         self.storage = storage
+        self.scope = scope
         self.statusResolver = statusResolver ?? AccountStatusResolver(keychain: KeychainStorable.shared)
 
         (statusChanges ?? AccountStatusService.keychainMayBeReadable())
@@ -60,13 +65,13 @@ final class InReviewWidget: HomeWidget, ObservableObject {
             loadedAccounts = Array(accounts.values)
             accountStatuses = statusResolver.statuses(for: loadedAccounts)
             let allApps: [AppModel] = try await storage.fetchAll(AppModel.self)
-            let active = HomeWidgetDataLoader.filterKnownAccounts(
+            let active = scope.filterAppStoreApps(HomeWidgetDataLoader.filterKnownAccounts(
                 allApps.filter { !$0.isArchived },
                 accountsMap: accounts
-            )
-            let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
+            ))
+            let googlePlay = scope.filterGooglePlaySources(await HomeWidgetDataLoader.loadGooglePlaySources(
                 storage: storage, accounts: accounts, requiring: .version, includesReleaseCaches: true
-            )
+            ))
             entries = DashboardEntryBuilder.merged(
                 appStore: DashboardEntryBuilder.appStoreInReview(active, accounts: accounts),
                 googlePlay: DashboardEntryBuilder.googlePlayInReview(googlePlay)

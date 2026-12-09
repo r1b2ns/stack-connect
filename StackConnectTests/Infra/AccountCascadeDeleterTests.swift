@@ -244,6 +244,10 @@ final class AccountCascadeDeleterTests: XCTestCase {
             fetchedAt: nil
         )
         try await storage.save(releases, id: releases.cacheKey)
+        let seen = GooglePlayVersionCodesSeenCache.updated(
+            nil, summaries: releases.summaries, accountId: account.id, packageName: packageName, checkedAt: Date()
+        )
+        try await storage.save(seen, id: seen.cacheKey)
     }
 
     /// Package names with at least one cached section for `account`, per section.
@@ -256,7 +260,8 @@ final class AccountCascadeDeleterTests: XCTestCase {
             "listings": packages(GooglePlayStoreListingsCache.self),
             "tracks": packages(GooglePlayTracksCache.self),
             "reviews": packages(GooglePlayReviewsCache.self),
-            "releases": packages(GooglePlayReleaseSummariesCache.self)
+            "releases": packages(GooglePlayReleaseSummariesCache.self),
+            "seen": packages(GooglePlayVersionCodesSeenCache.self)
         ]
     }
 
@@ -271,7 +276,7 @@ final class AccountCascadeDeleterTests: XCTestCase {
         try await AccountCascadeDeleter.delete(playAccount, storage: storage, keychain: keychain)
 
         let remaining = try await googlePlaySectionPackages(of: playAccount)
-        XCTAssertEqual(remaining, ["details": [], "listings": [], "tracks": [], "reviews": [], "releases": []])
+        XCTAssertEqual(remaining, ["details": [], "listings": [], "tracks": [], "reviews": [], "releases": [], "seen": []])
     }
 
     func testDeleteKeepsAnotherGooglePlayAccountsSectionCaches() async throws {
@@ -285,7 +290,8 @@ final class AccountCascadeDeleterTests: XCTestCase {
 
         let kept = try await googlePlaySectionPackages(of: otherPlayAccount)
         let expected: Set<String> = ["com.shared.app"]
-        XCTAssertEqual(kept, ["details": expected, "listings": expected, "tracks": expected, "reviews": expected, "releases": expected])
+        XCTAssertEqual(kept, ["details": expected, "listings": expected, "tracks": expected, "reviews": expected, "releases": expected,
+                              "seen": expected])
     }
 
     func testGooglePlaySectionDeleteFailureDoesNotStopTheCascade() async throws {

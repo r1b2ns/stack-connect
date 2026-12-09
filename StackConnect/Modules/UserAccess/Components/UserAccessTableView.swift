@@ -94,7 +94,9 @@ struct UserAccessTableView<ViewModel: UserAccessViewModelProtocol>: View {
             analytics.track(.buttonTap(.filter, on: .userAccess))
             viewModel.uiState.selectedFilter = filter
         }
-        .padding(.horizontal, 16)
+        // The strip insets its own content (`StackFilterChips.contentInset`):
+        // the first chip stays 20 pt from the edge, the strip scrolls to 4.
+        .padding(.horizontal, 4)
         .padding(.vertical, 8)
     }
 

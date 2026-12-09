@@ -28,7 +28,7 @@ final class ServiceRegistryTests: XCTestCase {
     }
 
     func testRawValuesAreUnchanged() {
-        XCTAssertEqual(ProviderType.allCases.map(\.rawValue), ["apple", "firebase", "googlePlay"])
+        XCTAssertEqual(ProviderType.allCases.map(\.rawValue), ["apple", "firebase", "googlePlay", "github", "gitlab", "azureDevOps"])
     }
 
     func testCategories() {
@@ -37,6 +37,11 @@ final class ServiceRegistryTests: XCTestCase {
         XCTAssertEqual(ProviderType.firebase.category, .growth)
         XCTAssertEqual(ServiceRegistry.services(in: .stores).map(\.provider), [.apple, .googlePlay])
         XCTAssertEqual(ServiceRegistry.services(in: .growth).map(\.provider), [.firebase])
+        XCTAssertEqual(ServiceRegistry.services(in: .code).map(\.provider), [.github, .gitlab, .azureDevOps])
+        for provider in [ProviderType.github, .gitlab, .azureDevOps] {
+            XCTAssertEqual(provider.category, .code)
+            XCTAssertNotNil(provider.codeHost)
+        }
     }
 
     func testEveryDescriptorMatchesItsProviderAndCategory() {

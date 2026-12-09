@@ -11,6 +11,10 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     var reviews: [String: [CustomerReviewModel]] = [:]
     var phasedReleases: [String: PhasedReleaseModel] = [:]
     var builds: [String: [BuildModel]] = [:]
+    var certificates: [CertificateModel] = []
+    var profiles: [ProvisioningProfileModel] = []
+    /// When set, `fetchCertificates()` throws this.
+    var signingError: Error?
     /// When set, `fetchApps()` throws this instead of returning `apps`.
     var fetchAppsError: Error?
     /// When set, `validateCredentials()` throws this instead of succeeding.
@@ -23,6 +27,7 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     private(set) var fetchedReviewsForAppIds: [String] = []
     private(set) var fetchedPhasedForVersionIds: [String] = []
     private(set) var fetchedBuildsForAppIds: [String] = []
+    private(set) var fetchedCertificatesCount = 0
 
     private let lock = NSLock()
 
@@ -73,5 +78,17 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         fetchedBuildsForAppIds.append(appId)
         return Array((builds[appId] ?? []).prefix(limit))
+    }
+
+    func fetchCertificates() async throws -> [CertificateModel] {
+        lock.lock(); defer { lock.unlock() }
+        fetchedCertificatesCount += 1
+        if let signingError { throw signingError }
+        return certificates
+    }
+
+    func fetchProfiles() async throws -> [ProvisioningProfileModel] {
+        lock.lock(); defer { lock.unlock() }
+        return profiles
     }
 }
