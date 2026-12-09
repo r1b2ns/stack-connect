@@ -65,37 +65,6 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                 }
             }
             .alert(
-                String(localized: "Expire Build"),
-                isPresented: Binding(
-                    get: { viewModel.uiState.confirmExpireBuild != nil },
-                    set: { if !$0 { viewModel.uiState.confirmExpireBuild = nil } }
-                )
-            ) {
-                Button(String(localized: "Expire"), role: .destructive) {
-                    if let build = viewModel.uiState.confirmExpireBuild {
-                        Task { await viewModel.expireBuild(build) }
-                    }
-                }
-                StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .testFlight, role: .cancel) {}
-            } message: {
-                if let build = viewModel.uiState.confirmExpireBuild {
-                    Text("Expire build \(build.displayVersion)? Testers will no longer be able to install it. This cannot be undone via the API.")
-                }
-            }
-            .alert(
-                String(localized: "Expire Failed"),
-                isPresented: Binding(
-                    get: { viewModel.uiState.expireError != nil },
-                    set: { if !$0 { viewModel.uiState.expireError = nil } }
-                )
-            ) {
-                StackTrackedButton(String(localized: "OK"), button: .ok, on: .testFlight, role: .cancel) {}
-            } message: {
-                if let message = viewModel.uiState.expireError {
-                    Text(message)
-                }
-            }
-            .alert(
                 String(localized: "Delete Group"),
                 isPresented: Binding(
                     get: { viewModel.uiState.confirmDelete != nil },
@@ -114,15 +83,13 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                 }
             }
             .toast(message: $viewModel.uiState.toastMessage)
-            .overlay {
-                if viewModel.uiState.isExpiringBuild {
-                    ZStack {
-                        Color.black.opacity(0.1)
-                        ProgressView()
-                            .scaleEffect(1.2)
-                    }
-                    .ignoresSafeArea()
-                }
+            .stackExpireBuildAlerts(
+                confirmBuild: $viewModel.uiState.confirmExpireBuild,
+                expireError: $viewModel.uiState.expireError,
+                isExpiring: viewModel.uiState.isExpiringBuild,
+                on: .testFlight
+            ) { build in
+                Task { await viewModel.expireBuild(build) }
             }
     }
 
@@ -133,33 +100,39 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
         if viewModel.uiState.isLoading && viewModel.uiState.groups.isEmpty {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if viewModel.uiState.groups.isEmpty && viewModel.uiState.builds.isEmpty {
-            buildEmptyState()
-        } else {
-            buildList()
-        }
-    }
-
-    @ViewBuilder
-    private func buildEmptyState() -> some View {
-        if let error = viewModel.uiState.error {
+        } else if let error = viewModel.uiState.error, viewModel.uiState.isEmpty {
             ContentUnavailableView {
                 Label(String(localized: "Error"), systemImage: "exclamationmark.triangle")
             } description: {
                 Text(error)
             }
         } else {
-            ContentUnavailableView {
-                Label(String(localized: "No Beta Groups"), systemImage: "airplane")
-            } description: {
-                Text("Create a beta group to start testing with TestFlight.")
-            }
+            buildList()
         }
+    }
+
+    private func buildEmptyState() -> some View {
+        ContentUnavailableView {
+            Label(String(localized: "No Beta Groups"), systemImage: "airplane")
+        } description: {
+            Text("Create a beta group to start testing with TestFlight.")
+        }
+        .listRowBackground(Color.clear)
     }
 
     private func buildList() -> some View {
         List {
-            if viewModel.uiState.isSearching && viewModel.uiState.searchResultCount == 0 {
+            if viewModel.uiState.showsAllBuilds {
+                buildAllBuildsSection()
+            }
+
+            if viewModel.uiState.showsFeedback {
+                buildFeedbackSection()
+            }
+
+            if viewModel.uiState.isEmpty {
+                buildEmptyState()
+            } else if viewModel.uiState.isSearching && viewModel.uiState.searchResultCount == 0 {
                 ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
                     .listRowBackground(Color.clear)
             }
@@ -182,6 +155,45 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
 
             if !viewModel.uiState.buildsByPlatform.isEmpty {
                 buildBuildsSection()
+            }
+        }
+    }
+
+    // MARK: - All Builds
+
+    /// The "All Builds" entry, like App Store Connect's TestFlight sidebar:
+    /// every build of the app across platforms, grouped by version.
+    private func buildAllBuildsSection() -> some View {
+        Section {
+            StackTrackedButton(.allBuilds, on: .testFlight) {
+                homeCoordinator.navigateToAllBuilds(
+                    appId: viewModel.uiState.appId,
+                    account: viewModel.uiState.account
+                )
+            } label: {
+                StackListRow(icon: "square.stack.3d.up.fill", iconColor: .blue, title: String(localized: "All Builds"))
+            }
+            .foregroundStyle(.primary)
+        }
+    }
+
+    // MARK: - Feedback
+
+    /// "Crash Feedback" and "Screenshot Feedback", like App Store Connect's
+    /// TestFlight sidebar: what testers sent from the TestFlight app.
+    private func buildFeedbackSection() -> some View {
+        Section(String(localized: "Feedback", comment: "TestFlight: section with the Crash Feedback and Screenshot Feedback entries.")) {
+            ForEach(BetaFeedbackKind.allCases, id: \.self) { kind in
+                StackTrackedButton(kind.entryButton, on: .testFlight) {
+                    homeCoordinator.navigateToTestFlightFeedback(
+                        kind: kind,
+                        appId: viewModel.uiState.appId,
+                        account: viewModel.uiState.account
+                    )
+                } label: {
+                    StackListRow(icon: kind.icon, iconColor: kind == .crash ? .red : .blue, title: kind.title)
+                }
+                .foregroundStyle(.primary)
             }
         }
     }
@@ -266,18 +278,15 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                         account: viewModel.uiState.account
                     )
                 } label: {
-                    buildBuildRow(build)
+                    StackBuildRow(build: build)
                 }
                 .foregroundStyle(.primary)
-                .swipeActions(edge: .trailing) {
-                    if !build.isExpired && viewModel.uiState.account.canDelete(.testFlight) {
-                        StackTrackedButton(.expire, on: .testFlight) {
-                            viewModel.uiState.confirmExpireBuild = build
-                        } label: {
-                            Label(String(localized: "Expire"), systemImage: "clock.badge.xmark")
-                        }
-                        .tint(.orange)
-                    }
+                .stackExpireBuildSwipeAction(
+                    build: build,
+                    account: viewModel.uiState.account,
+                    on: .testFlight
+                ) {
+                    viewModel.uiState.confirmExpireBuild = build
                 }
             }
 
@@ -306,47 +315,6 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
         }
     }
 
-    private func buildBuildRow(_ build: BuildModel) -> some View {
-        let icon = build.isExpired ? "clock.badge.xmark" : buildStateIcon(build.processingState)
-        let label = build.isExpired ? String(localized: "Expired") : buildStateLabel(build.processingState)
-        let color: Color = build.isExpired ? .gray : buildStateColor(build.processingState)
-
-        return HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(color)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(build.displayVersion)
-                    .font(.body)
-                    .fontWeight(.medium)
-                    .truncationMode(.middle)
-                    .lineLimit(1)
-
-                if let date = build.uploadedDate {
-                    Text(formatDate(date))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer()
-
-            Text(label)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(color)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(color.opacity(0.12))
-                .clipShape(Capsule())
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-    }
-
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
@@ -360,46 +328,6 @@ struct TestFlightView<ViewModel: TestFlightViewModelProtocol>: View {
                 }
                 .accessibilityLabel(String(localized: "New Beta Group"))
             }
-        }
-    }
-
-    // MARK: - Helpers
-
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = .app
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
-
-    private func buildStateIcon(_ state: String?) -> String {
-        switch state {
-        case "VALID":      return "checkmark.circle.fill"
-        case "PROCESSING": return "arrow.triangle.2.circlepath"
-        case "FAILED":     return "xmark.circle.fill"
-        case "INVALID":    return "exclamationmark.circle.fill"
-        default:           return "circle"
-        }
-    }
-
-    private func buildStateColor(_ state: String?) -> Color {
-        switch state {
-        case "VALID":      return .green
-        case "PROCESSING": return .orange
-        case "FAILED":     return .red
-        case "INVALID":    return .red
-        default:           return .gray
-        }
-    }
-
-    private func buildStateLabel(_ state: String?) -> String {
-        switch state {
-        case "VALID":      return String(localized: "Ready")
-        case "PROCESSING": return String(localized: "Processing")
-        case "FAILED":     return String(localized: "Failed")
-        case "INVALID":    return String(localized: "Invalid")
-        default:           return "–"
         }
     }
 }

@@ -150,6 +150,9 @@ enum HomeRoute: Hashable {
     case betaGroupDetail(group: BetaGroupModel, appId: String, account: AccountModel)
     case betaGroupTesters(group: BetaGroupModel, appId: String, account: AccountModel)
     case platformBuildsList(appId: String, platform: String, account: AccountModel)
+    case allBuilds(appId: String, account: AccountModel)
+    case testFlightFeedback(kind: BetaFeedbackKind, appId: String, account: AccountModel)
+    case testFlightFeedbackDetail(feedback: BetaFeedbackModel, appId: String, account: AccountModel)
     case buildDetail(build: BuildModel, appId: String, account: AccountModel)
     case userDetail(user: UserModel, account: AccountModel)
     case analyticsReports(appId: String, appName: String, account: AccountModel)
@@ -590,6 +593,20 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToPlatformBuildsList(appId: String, platform: String, account: AccountModel) {
         push(HomeRoute.platformBuildsList(appId: appId, platform: platform, account: account))
+    }
+
+    /// TestFlight's "All Builds": every build of the app, grouped by version.
+    func navigateToAllBuilds(appId: String, account: AccountModel) {
+        push(HomeRoute.allBuilds(appId: appId, account: account))
+    }
+
+    /// TestFlight's "Crash Feedback" / "Screenshot Feedback": the testers' feedback of `kind`.
+    func navigateToTestFlightFeedback(kind: BetaFeedbackKind, appId: String, account: AccountModel) {
+        push(HomeRoute.testFlightFeedback(kind: kind, appId: appId, account: account))
+    }
+
+    func navigateToTestFlightFeedbackDetail(feedback: BetaFeedbackModel, appId: String, account: AccountModel) {
+        push(HomeRoute.testFlightFeedbackDetail(feedback: feedback, appId: appId, account: account))
     }
 
     func navigateToBuildDetail(build: BuildModel, appId: String, account: AccountModel) {

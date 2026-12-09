@@ -41,6 +41,19 @@ struct TestFlightUiState {
 
     var isSearching: Bool { StackSearch.isActive(searchQuery) }
 
+    /// No groups and no builds loaded.
+    var isEmpty: Bool { groups.isEmpty && builds.isEmpty }
+
+    /// The "All Builds" entry: whenever the account can read TestFlight.
+    var showsAllBuilds: Bool { account.canView(.testFlight) }
+
+    /// Whether the account's provider offers tester feedback (`betaFeedback`).
+    var supportsFeedback = false
+
+    /// The "Feedback" section (Crash / Screenshot Feedback): when the
+    /// provider offers it and the account can read TestFlight.
+    var showsFeedback: Bool { supportsFeedback && account.canView(.testFlight) }
+
     /// `groups` whose name matches `searchQuery`.
     var filteredGroups: [BetaGroupModel] {
         StackSearch.filter(groups, query: searchQuery) { [$0.name] }
@@ -117,6 +130,7 @@ final class TestFlightViewModel: TestFlightViewModelProtocol {
                 uiState.isLoading = false
                 return false
             }
+            uiState.supportsFeedback = connection.supportsBetaFeedback()
 
             async let groupsResult = connection.fetchBetaGroups(appId: uiState.appId)
             async let buildsResult = connection.fetchBuilds(appId: uiState.appId, limit: 20)

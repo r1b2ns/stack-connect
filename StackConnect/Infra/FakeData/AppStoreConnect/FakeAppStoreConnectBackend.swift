@@ -29,6 +29,9 @@ struct FakeAppStoreConnectState {
     var betaBuildLocalizations: [String: [BetaBuildLocalizationInfo]] = [:] // buildId
     var betaAppLocalizations: [String: [BetaAppLocalizationInfo]] = [:]   // appId
     var betaAppReviewDetails: [String: BetaAppReviewDetailInfo] = [:]     // appId
+    var crashFeedback: [String: [BetaFeedbackInfo]] = [:]                 // appId, newest first
+    var screenshotFeedback: [String: [BetaScreenshotFeedbackInfo]] = [:]  // appId, newest first
+    var crashLogs: [String: String] = [:]                                 // crash feedback id
     var reviews: [String: [CustomerReview]] = [:]                         // appId
     var submissions: [String: [ReviewSubmission]] = [:]                   // appId
     var appInfos: [String: AppInfoDetails] = [:]                          // appId

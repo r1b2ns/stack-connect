@@ -459,6 +459,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: TestFlight / Builds
     case betaGroup = "beta_group"
+    /// TestFlight's "All Builds" entry (opens `AnalyticsScreen.allBuilds`).
+    case allBuilds = "all_builds"
+    /// TestFlight's "Crash Feedback" entry (opens `AnalyticsScreen.testFlightCrashFeedback`).
+    case crashFeedback = "crash_feedback"
+    /// TestFlight's "Screenshot Feedback" entry (opens `AnalyticsScreen.testFlightScreenshotFeedback`).
+    case screenshotFeedback = "screenshot_feedback"
+    /// A feedback row of a feedback list (opens its detail).
+    case feedbackItem = "feedback_item"
+    /// "Load Crash Log" on a crash feedback.
+    case loadCrashLog = "load_crash_log"
     case expire = "expire"
     case confirmExpire = "confirm_expire"
     case addBuild = "add_build"

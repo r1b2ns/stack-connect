@@ -144,6 +144,16 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
 
     // MARK: Builds & TestFlight
     case platformBuilds = "platform_builds"
+    /// Every build of an app across platforms, grouped by version (TestFlight → All Builds).
+    case allBuilds = "all_builds"
+    /// Crash reports sent by TestFlight testers (TestFlight → Crash Feedback).
+    case testFlightCrashFeedback = "testflight_crash_feedback"
+    /// Screenshots sent by TestFlight testers (TestFlight → Screenshot Feedback).
+    case testFlightScreenshotFeedback = "testflight_screenshot_feedback"
+    /// One crash feedback: comment, tester, device and the crash log.
+    case testFlightCrashFeedbackDetail = "testflight_crash_feedback_detail"
+    /// One screenshot feedback: comment, tester, device and the screenshots.
+    case testFlightScreenshotFeedbackDetail = "testflight_screenshot_feedback_detail"
     case availableBuilds = "available_builds"
     case buildDetail = "build_detail"
     case testFlight = "test_flight"

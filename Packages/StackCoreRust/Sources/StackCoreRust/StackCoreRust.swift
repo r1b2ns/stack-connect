@@ -4527,6 +4527,309 @@ public func FfiConverterTypeBetaBuildLocalizations_lower(_ value: BetaBuildLocal
 
 
 /**
+ * UniFFI-exported Beta Feedback capability handle: the crash and screenshot
+ * feedback TestFlight testers sent for an app. A thin, binding-friendly
+ * wrapper around a boxed [`BetaFeedbackImpl`]; async work runs on the tokio
+ * runtime. Reached via [`crate::service::provider::Provider::beta_feedback`].
+ */
+public protocol BetaFeedbackProtocol: AnyObject, Sendable {
+    
+    /**
+     * Deletes the crash feedback `submission_id`.
+     *
+     * # Errors
+     * As [`Self::delete_screenshot_feedback`].
+     */
+    func deleteCrashFeedback(submissionId: String) async throws 
+    
+    /**
+     * Deletes the screenshot feedback `submission_id`.
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx response, or
+     * [`StackError::Network`] on transport failure.
+     */
+    func deleteScreenshotFeedback(submissionId: String) async throws 
+    
+    /**
+     * Lists the crash feedback testers sent for `app_id`, newest first, at
+     * most `limit` (`0` returns an empty list without a request). Load a
+     * crash's log with [`Self::fetch_crash_log`].
+     *
+     * # Errors
+     * As [`Self::fetch_screenshot_feedback`].
+     */
+    func fetchCrashFeedback(appId: String, limit: UInt32) async throws  -> [BetaFeedbackInfo]
+    
+    /**
+     * The crash log text of the crash feedback `submission_id`, or `None`
+     * when App Store Connect returns the log without any text.
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx response (a `404`
+     * when the submission has no crash log), [`StackError::Decode`] on
+     * malformed JSON, or [`StackError::Network`] on transport failure.
+     */
+    func fetchCrashLog(submissionId: String) async throws  -> String?
+    
+    /**
+     * Lists the screenshot feedback testers sent for `app_id`, newest first,
+     * at most `limit` (`0` returns an empty list without a request). Each
+     * carries its tester and build when App Store Connect includes them, and
+     * its screenshots as pre-signed, expiring URLs (see
+     * [`crate::domain::BetaFeedbackScreenshotInfo`]).
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx page,
+     * [`StackError::Decode`] on a body that is not a JSON:API document, or
+     * [`StackError::Network`] on transport failure.
+     */
+    func fetchScreenshotFeedback(appId: String, limit: UInt32) async throws  -> [BetaScreenshotFeedbackInfo]
+    
+}
+/**
+ * UniFFI-exported Beta Feedback capability handle: the crash and screenshot
+ * feedback TestFlight testers sent for an app. A thin, binding-friendly
+ * wrapper around a boxed [`BetaFeedbackImpl`]; async work runs on the tokio
+ * runtime. Reached via [`crate::service::provider::Provider::beta_feedback`].
+ */
+open class BetaFeedback: BetaFeedbackProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_stack_core_fn_clone_betafeedback(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_stack_core_fn_free_betafeedback(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Deletes the crash feedback `submission_id`.
+     *
+     * # Errors
+     * As [`Self::delete_screenshot_feedback`].
+     */
+open func deleteCrashFeedback(submissionId: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_betafeedback_delete_crash_feedback(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(submissionId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_void,
+            completeFunc: ffi_stack_core_rust_future_complete_void,
+            freeFunc: ffi_stack_core_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Deletes the screenshot feedback `submission_id`.
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx response, or
+     * [`StackError::Network`] on transport failure.
+     */
+open func deleteScreenshotFeedback(submissionId: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_betafeedback_delete_screenshot_feedback(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(submissionId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_void,
+            completeFunc: ffi_stack_core_rust_future_complete_void,
+            freeFunc: ffi_stack_core_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Lists the crash feedback testers sent for `app_id`, newest first, at
+     * most `limit` (`0` returns an empty list without a request). Load a
+     * crash's log with [`Self::fetch_crash_log`].
+     *
+     * # Errors
+     * As [`Self::fetch_screenshot_feedback`].
+     */
+open func fetchCrashFeedback(appId: String, limit: UInt32)async throws  -> [BetaFeedbackInfo]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_betafeedback_fetch_crash_feedback(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appId),FfiConverterUInt32.lower(limit)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeBetaFeedbackInfo.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * The crash log text of the crash feedback `submission_id`, or `None`
+     * when App Store Connect returns the log without any text.
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx response (a `404`
+     * when the submission has no crash log), [`StackError::Decode`] on
+     * malformed JSON, or [`StackError::Network`] on transport failure.
+     */
+open func fetchCrashLog(submissionId: String)async throws  -> String?  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_betafeedback_fetch_crash_log(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(submissionId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterOptionString.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Lists the screenshot feedback testers sent for `app_id`, newest first,
+     * at most `limit` (`0` returns an empty list without a request). Each
+     * carries its tester and build when App Store Connect includes them, and
+     * its screenshots as pre-signed, expiring URLs (see
+     * [`crate::domain::BetaFeedbackScreenshotInfo`]).
+     *
+     * # Errors
+     * [`StackError::PendingAgreements`] when App Store Connect reports pending
+     * agreements, [`StackError::Http`] on any other non-2xx page,
+     * [`StackError::Decode`] on a body that is not a JSON:API document, or
+     * [`StackError::Network`] on transport failure.
+     */
+open func fetchScreenshotFeedback(appId: String, limit: UInt32)async throws  -> [BetaScreenshotFeedbackInfo]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_betafeedback_fetch_screenshot_feedback(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appId),FfiConverterUInt32.lower(limit)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeBetaScreenshotFeedbackInfo.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBetaFeedback: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = BetaFeedback
+
+    public static func lift(_ handle: UInt64) throws -> BetaFeedback {
+        return BetaFeedback(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: BetaFeedback) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BetaFeedback {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: BetaFeedback, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedback_lift(_ handle: UInt64) throws -> BetaFeedback {
+    return try FfiConverterTypeBetaFeedback.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedback_lower(_ value: BetaFeedback) -> UInt64 {
+    return FfiConverterTypeBetaFeedback.lower(value)
+}
+
+
+
+
+
+
+/**
  * UniFFI-exported Beta Groups capability handle. A thin, binding-friendly
  * wrapper around a boxed [`BetaGroupsImpl`]; async work runs on the tokio
  * runtime. Reached via [`crate::service::provider::Provider::beta_groups`].
@@ -8513,6 +8816,14 @@ public protocol ProviderProtocol: AnyObject, Sendable {
     func betaBuildLocalizations()  -> BetaBuildLocalizations?
     
     /**
+     * The Beta Feedback capability handle, or `None` when this provider does
+     * not expose [`Capability::BetaFeedback`]. This is the discovery
+     * mechanism: the host calls `provider.beta_feedback()` and gets `None`
+     * when TestFlight tester feedback is unsupported.
+     */
+    func betaFeedback()  -> BetaFeedback?
+    
+    /**
      * The Beta Groups capability handle, or `None` when this provider does not
      * expose [`Capability::BetaGroups`]. This is the discovery mechanism: the
      * host calls `provider.beta_groups()` and gets `None` when beta groups are
@@ -8820,6 +9131,20 @@ open func betaAppReviewDetail() -> BetaAppReviewDetail?  {
 open func betaBuildLocalizations() -> BetaBuildLocalizations?  {
     return try!  FfiConverterOptionTypeBetaBuildLocalizations.lift(try! rustCall() {
     uniffi_stack_core_fn_method_provider_beta_build_localizations(
+            self.uniffiCloneHandle(),$0
+    )
+})
+}
+    
+    /**
+     * The Beta Feedback capability handle, or `None` when this provider does
+     * not expose [`Capability::BetaFeedback`]. This is the discovery
+     * mechanism: the host calls `provider.beta_feedback()` and gets `None`
+     * when TestFlight tester feedback is unsupported.
+     */
+open func betaFeedback() -> BetaFeedback?  {
+    return try!  FfiConverterOptionTypeBetaFeedback.lift(try! rustCall() {
+    uniffi_stack_core_fn_method_provider_beta_feedback(
             self.uniffiCloneHandle(),$0
     )
 })
@@ -13529,6 +13854,269 @@ public func FfiConverterTypeBetaBuildLocalizationInfo_lower(_ value: BetaBuildLo
 
 
 /**
+ * What a TestFlight tester's feedback submission (crash or screenshot) says
+ * about itself: who sent it, from which device, on which build.
+ *
+ * Every attribute is optional: App Store Connect omits fields it does not
+ * know, and a field that is missing or of an unexpected type decodes to
+ * `None` instead of failing the whole list. Dates are raw ISO8601 strings
+ * (the host owns date parsing); `connection_type`, `device_family` and the
+ * platforms are the raw ASC enum values (`WIFI`, `IPHONE`, `IOS`, ...).
+ *
+ * The tester's name and `tester_id` come from the submission's `tester`
+ * relationship (the name only when it was included); `build_number` and
+ * `build_uploaded_date` only when its `build` was included. `email` is the
+ * submission's own `email`, falling back to the included tester's.
+ */
+public struct BetaFeedbackInfo: Equatable, Hashable {
+    public var id: String
+    public var createdDate: String?
+    public var comment: String?
+    public var email: String?
+    public var testerId: String?
+    public var testerFirstName: String?
+    public var testerLastName: String?
+    public var deviceModel: String?
+    public var osVersion: String?
+    public var deviceFamily: String?
+    public var devicePlatform: String?
+    public var appPlatform: String?
+    public var locale: String?
+    public var timeZone: String?
+    public var architecture: String?
+    public var connectionType: String?
+    public var pairedAppleWatch: String?
+    public var batteryPercentage: Int32?
+    public var appUptimeInMilliseconds: Int64?
+    public var diskBytesAvailable: Int64?
+    public var diskBytesTotal: Int64?
+    public var screenWidthInPoints: Int32?
+    public var screenHeightInPoints: Int32?
+    public var buildBundleId: String?
+    /**
+     * The id of the build the feedback was sent from (the `build`
+     * relationship's linkage).
+     */
+    public var buildId: String?
+    /**
+     * The included build's `version` (its build number, e.g. `"42"`).
+     */
+    public var buildNumber: String?
+    /**
+     * The included build's `uploadedDate` (raw ISO8601).
+     */
+    public var buildUploadedDate: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, createdDate: String?, comment: String?, email: String?, testerId: String?, testerFirstName: String?, testerLastName: String?, deviceModel: String?, osVersion: String?, deviceFamily: String?, devicePlatform: String?, appPlatform: String?, locale: String?, timeZone: String?, architecture: String?, connectionType: String?, pairedAppleWatch: String?, batteryPercentage: Int32?, appUptimeInMilliseconds: Int64?, diskBytesAvailable: Int64?, diskBytesTotal: Int64?, screenWidthInPoints: Int32?, screenHeightInPoints: Int32?, buildBundleId: String?, 
+        /**
+         * The id of the build the feedback was sent from (the `build`
+         * relationship's linkage).
+         */buildId: String?, 
+        /**
+         * The included build's `version` (its build number, e.g. `"42"`).
+         */buildNumber: String?, 
+        /**
+         * The included build's `uploadedDate` (raw ISO8601).
+         */buildUploadedDate: String?) {
+        self.id = id
+        self.createdDate = createdDate
+        self.comment = comment
+        self.email = email
+        self.testerId = testerId
+        self.testerFirstName = testerFirstName
+        self.testerLastName = testerLastName
+        self.deviceModel = deviceModel
+        self.osVersion = osVersion
+        self.deviceFamily = deviceFamily
+        self.devicePlatform = devicePlatform
+        self.appPlatform = appPlatform
+        self.locale = locale
+        self.timeZone = timeZone
+        self.architecture = architecture
+        self.connectionType = connectionType
+        self.pairedAppleWatch = pairedAppleWatch
+        self.batteryPercentage = batteryPercentage
+        self.appUptimeInMilliseconds = appUptimeInMilliseconds
+        self.diskBytesAvailable = diskBytesAvailable
+        self.diskBytesTotal = diskBytesTotal
+        self.screenWidthInPoints = screenWidthInPoints
+        self.screenHeightInPoints = screenHeightInPoints
+        self.buildBundleId = buildBundleId
+        self.buildId = buildId
+        self.buildNumber = buildNumber
+        self.buildUploadedDate = buildUploadedDate
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BetaFeedbackInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBetaFeedbackInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BetaFeedbackInfo {
+        return
+            try BetaFeedbackInfo(
+                id: FfiConverterString.read(from: &buf), 
+                createdDate: FfiConverterOptionString.read(from: &buf), 
+                comment: FfiConverterOptionString.read(from: &buf), 
+                email: FfiConverterOptionString.read(from: &buf), 
+                testerId: FfiConverterOptionString.read(from: &buf), 
+                testerFirstName: FfiConverterOptionString.read(from: &buf), 
+                testerLastName: FfiConverterOptionString.read(from: &buf), 
+                deviceModel: FfiConverterOptionString.read(from: &buf), 
+                osVersion: FfiConverterOptionString.read(from: &buf), 
+                deviceFamily: FfiConverterOptionString.read(from: &buf), 
+                devicePlatform: FfiConverterOptionString.read(from: &buf), 
+                appPlatform: FfiConverterOptionString.read(from: &buf), 
+                locale: FfiConverterOptionString.read(from: &buf), 
+                timeZone: FfiConverterOptionString.read(from: &buf), 
+                architecture: FfiConverterOptionString.read(from: &buf), 
+                connectionType: FfiConverterOptionString.read(from: &buf), 
+                pairedAppleWatch: FfiConverterOptionString.read(from: &buf), 
+                batteryPercentage: FfiConverterOptionInt32.read(from: &buf), 
+                appUptimeInMilliseconds: FfiConverterOptionInt64.read(from: &buf), 
+                diskBytesAvailable: FfiConverterOptionInt64.read(from: &buf), 
+                diskBytesTotal: FfiConverterOptionInt64.read(from: &buf), 
+                screenWidthInPoints: FfiConverterOptionInt32.read(from: &buf), 
+                screenHeightInPoints: FfiConverterOptionInt32.read(from: &buf), 
+                buildBundleId: FfiConverterOptionString.read(from: &buf), 
+                buildId: FfiConverterOptionString.read(from: &buf), 
+                buildNumber: FfiConverterOptionString.read(from: &buf), 
+                buildUploadedDate: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BetaFeedbackInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.createdDate, into: &buf)
+        FfiConverterOptionString.write(value.comment, into: &buf)
+        FfiConverterOptionString.write(value.email, into: &buf)
+        FfiConverterOptionString.write(value.testerId, into: &buf)
+        FfiConverterOptionString.write(value.testerFirstName, into: &buf)
+        FfiConverterOptionString.write(value.testerLastName, into: &buf)
+        FfiConverterOptionString.write(value.deviceModel, into: &buf)
+        FfiConverterOptionString.write(value.osVersion, into: &buf)
+        FfiConverterOptionString.write(value.deviceFamily, into: &buf)
+        FfiConverterOptionString.write(value.devicePlatform, into: &buf)
+        FfiConverterOptionString.write(value.appPlatform, into: &buf)
+        FfiConverterOptionString.write(value.locale, into: &buf)
+        FfiConverterOptionString.write(value.timeZone, into: &buf)
+        FfiConverterOptionString.write(value.architecture, into: &buf)
+        FfiConverterOptionString.write(value.connectionType, into: &buf)
+        FfiConverterOptionString.write(value.pairedAppleWatch, into: &buf)
+        FfiConverterOptionInt32.write(value.batteryPercentage, into: &buf)
+        FfiConverterOptionInt64.write(value.appUptimeInMilliseconds, into: &buf)
+        FfiConverterOptionInt64.write(value.diskBytesAvailable, into: &buf)
+        FfiConverterOptionInt64.write(value.diskBytesTotal, into: &buf)
+        FfiConverterOptionInt32.write(value.screenWidthInPoints, into: &buf)
+        FfiConverterOptionInt32.write(value.screenHeightInPoints, into: &buf)
+        FfiConverterOptionString.write(value.buildBundleId, into: &buf)
+        FfiConverterOptionString.write(value.buildId, into: &buf)
+        FfiConverterOptionString.write(value.buildNumber, into: &buf)
+        FfiConverterOptionString.write(value.buildUploadedDate, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedbackInfo_lift(_ buf: RustBuffer) throws -> BetaFeedbackInfo {
+    return try FfiConverterTypeBetaFeedbackInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedbackInfo_lower(_ value: BetaFeedbackInfo) -> RustBuffer {
+    return FfiConverterTypeBetaFeedbackInfo.lower(value)
+}
+
+
+/**
+ * One screenshot attached to a TestFlight screenshot feedback. `url` is a
+ * pre-signed, expiring link: load it before `expiration_date` and refetch the
+ * feedback for a fresh one afterwards. It needs no credential, so never send
+ * account cookies or tokens with it.
+ */
+public struct BetaFeedbackScreenshotInfo: Equatable, Hashable {
+    public var url: String
+    public var width: Int32?
+    public var height: Int32?
+    /**
+     * Raw ISO8601.
+     */
+    public var expirationDate: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, width: Int32?, height: Int32?, 
+        /**
+         * Raw ISO8601.
+         */expirationDate: String?) {
+        self.url = url
+        self.width = width
+        self.height = height
+        self.expirationDate = expirationDate
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BetaFeedbackScreenshotInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBetaFeedbackScreenshotInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BetaFeedbackScreenshotInfo {
+        return
+            try BetaFeedbackScreenshotInfo(
+                url: FfiConverterString.read(from: &buf), 
+                width: FfiConverterOptionInt32.read(from: &buf), 
+                height: FfiConverterOptionInt32.read(from: &buf), 
+                expirationDate: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BetaFeedbackScreenshotInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterOptionInt32.write(value.width, into: &buf)
+        FfiConverterOptionInt32.write(value.height, into: &buf)
+        FfiConverterOptionString.write(value.expirationDate, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedbackScreenshotInfo_lift(_ buf: RustBuffer) throws -> BetaFeedbackScreenshotInfo {
+    return try FfiConverterTypeBetaFeedbackScreenshotInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaFeedbackScreenshotInfo_lower(_ value: BetaFeedbackScreenshotInfo) -> RustBuffer {
+    return FfiConverterTypeBetaFeedbackScreenshotInfo.lower(value)
+}
+
+
+/**
  * A TestFlight beta group (internal or external) of an app. Dates are raw
  * ISO8601 strings; the core does no date parsing (the host owns that).
  */
@@ -13611,6 +14199,64 @@ public func FfiConverterTypeBetaGroupInfo_lift(_ buf: RustBuffer) throws -> Beta
 #endif
 public func FfiConverterTypeBetaGroupInfo_lower(_ value: BetaGroupInfo) -> RustBuffer {
     return FfiConverterTypeBetaGroupInfo.lower(value)
+}
+
+
+/**
+ * A TestFlight screenshot feedback: the shared [`BetaFeedbackInfo`] plus its
+ * screenshots, in the order App Store Connect lists them.
+ */
+public struct BetaScreenshotFeedbackInfo: Equatable, Hashable {
+    public var feedback: BetaFeedbackInfo
+    public var screenshots: [BetaFeedbackScreenshotInfo]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(feedback: BetaFeedbackInfo, screenshots: [BetaFeedbackScreenshotInfo]) {
+        self.feedback = feedback
+        self.screenshots = screenshots
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BetaScreenshotFeedbackInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBetaScreenshotFeedbackInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BetaScreenshotFeedbackInfo {
+        return
+            try BetaScreenshotFeedbackInfo(
+                feedback: FfiConverterTypeBetaFeedbackInfo.read(from: &buf), 
+                screenshots: FfiConverterSequenceTypeBetaFeedbackScreenshotInfo.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BetaScreenshotFeedbackInfo, into buf: inout [UInt8]) {
+        FfiConverterTypeBetaFeedbackInfo.write(value.feedback, into: &buf)
+        FfiConverterSequenceTypeBetaFeedbackScreenshotInfo.write(value.screenshots, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaScreenshotFeedbackInfo_lift(_ buf: RustBuffer) throws -> BetaScreenshotFeedbackInfo {
+    return try FfiConverterTypeBetaScreenshotFeedbackInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBetaScreenshotFeedbackInfo_lower(_ value: BetaScreenshotFeedbackInfo) -> RustBuffer {
+    return FfiConverterTypeBetaScreenshotFeedbackInfo.lower(value)
 }
 
 
@@ -17790,6 +18436,11 @@ public enum Capability: Equatable, Hashable {
      * shape (roles, visible apps) does not fit Google Play.
      */
     case playUsers
+    /**
+     * The crash and screenshot feedback TestFlight testers sent for an app
+     * ([`BetaFeedback`]).
+     */
+    case betaFeedback
 
 
 
@@ -17854,6 +18505,8 @@ public struct FfiConverterTypeCapability: FfiConverterRustBuffer {
         case 21: return .releaseManagement
         
         case 22: return .playUsers
+        
+        case 23: return .betaFeedback
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -17949,6 +18602,10 @@ public struct FfiConverterTypeCapability: FfiConverterRustBuffer {
         
         case .playUsers:
             writeInt(&buf, Int32(22))
+        
+        
+        case .betaFeedback:
+            writeInt(&buf, Int32(23))
         
         }
     }
@@ -20779,6 +21436,30 @@ fileprivate struct FfiConverterOptionTypeBetaBuildLocalizations: FfiConverterRus
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeBetaFeedback: FfiConverterRustBuffer {
+    typealias SwiftType = BetaFeedback?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeBetaFeedback.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeBetaFeedback.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeBetaGroups: FfiConverterRustBuffer {
     typealias SwiftType = BetaGroups?
 
@@ -21922,6 +22603,56 @@ fileprivate struct FfiConverterSequenceTypeBetaBuildLocalizationInfo: FfiConvert
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeBetaFeedbackInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [BetaFeedbackInfo]
+
+    public static func write(_ value: [BetaFeedbackInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBetaFeedbackInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BetaFeedbackInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BetaFeedbackInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBetaFeedbackInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBetaFeedbackScreenshotInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [BetaFeedbackScreenshotInfo]
+
+    public static func write(_ value: [BetaFeedbackScreenshotInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBetaFeedbackScreenshotInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BetaFeedbackScreenshotInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BetaFeedbackScreenshotInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBetaFeedbackScreenshotInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeBetaGroupInfo: FfiConverterRustBuffer {
     typealias SwiftType = [BetaGroupInfo]
 
@@ -21939,6 +22670,31 @@ fileprivate struct FfiConverterSequenceTypeBetaGroupInfo: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeBetaGroupInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeBetaScreenshotFeedbackInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [BetaScreenshotFeedbackInfo]
+
+    public static func write(_ value: [BetaScreenshotFeedbackInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeBetaScreenshotFeedbackInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [BetaScreenshotFeedbackInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [BetaScreenshotFeedbackInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeBetaScreenshotFeedbackInfo.read(from: &buf))
         }
         return seq
     }
@@ -23440,6 +24196,21 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_betabuildlocalizations_update_beta_build_localization() != 12610) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_stack_core_checksum_method_betafeedback_delete_crash_feedback() != 58453) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_betafeedback_delete_screenshot_feedback() != 19214) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_betafeedback_fetch_crash_feedback() != 38868) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_betafeedback_fetch_crash_log() != 63023) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_betafeedback_fetch_screenshot_feedback() != 47996) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_stack_core_checksum_method_betagroups_add_beta_tester() != 51821) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -23681,6 +24452,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_provider_beta_build_localizations() != 53224) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_provider_beta_feedback() != 12151) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_provider_beta_groups() != 58422) {

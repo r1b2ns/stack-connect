@@ -137,6 +137,15 @@ enum FakeAppStoreConnectCatalog {
                                   uploadedDaysAgo: seed.createdDaysAgo + 0.4, icon: icon, clock: clock, betaReview: "APPROVED")
             state.builds[app.id, default: []].append(build)
             state.versionBuilds[versionId] = build.id
+            // The builds uploaded before the one that shipped (TestFlight
+            // rounds), so All Builds has several builds per version and more
+            // than one page. Older than 90 days: expired.
+            let shippedIds = Set(app.versions.map { "build-\(slug(app.name))-\(slug($0.platform))-\($0.build)" })
+            let existingIds = Set((state.builds[app.id] ?? []).map(\.id))
+            state.builds[app.id, default: []].append(contentsOf: earlierBuilds(
+                app: app, platform: seed.platform, marketingVersion: seed.version, shippedNumber: seed.build,
+                shippedDaysAgo: seed.createdDaysAgo + 0.4, icon: icon, clock: clock
+            ).filter { !shippedIds.contains($0.id) && !existingIds.contains($0.id) })
             state.betaBuildLocalizations[build.id] = [
                 BetaBuildLocalizationInfo(id: "bbl-\(build.id)", locale: "en-US",
                                           whatsNew: whatToTestNotes(app: app, version: seed.version))
@@ -192,6 +201,9 @@ enum FakeAppStoreConnectCatalog {
         // TestFlight builds of the next version, groups and testers.
         addTestFlight(app: app, team: team, primaryPlatform: primaryPlatform, icon: icon, to: &state,
                       clock: clock, internalTesters: internalTesters)
+
+        // TestFlight tester feedback (crashes and screenshots) on those builds.
+        addFeedback(app: app, primaryPlatform: primaryPlatform, to: &state, clock: clock)
 
         // Reviews
         state.reviews[app.id] = app.reviews.enumerated().map { index, review in
@@ -358,6 +370,30 @@ enum FakeAppStoreConnectCatalog {
             isDemoAccountRequired: true,
             notes: "The beta adds \(testFlight.whatToTest.split(separator: ":").first ?? "new features"). Use the demo account to skip onboarding."
         )
+    }
+
+    /// How many builds of a version were uploaded before the shipped one.
+    static let earlierBuildsPerVersion = 6
+
+    /// `earlierBuildsPerVersion` builds numbered just below `shippedNumber`,
+    /// a little less than a day apart, all approved for beta testing.
+    private static func earlierBuilds(
+        app: FakeASCAppSeed,
+        platform: String,
+        marketingVersion: String,
+        shippedNumber: String,
+        shippedDaysAgo: Double,
+        icon: String,
+        clock: FakeClock
+    ) -> [BuildInfo] {
+        guard let shipped = Int(shippedNumber) else { return [] }
+        return (1...earlierBuildsPerVersion).compactMap { offset in
+            let number = shipped - offset
+            guard number > 0 else { return nil }
+            return makeBuild(app: app, platform: platform, marketingVersion: marketingVersion, number: String(number),
+                             uploadedDaysAgo: shippedDaysAgo + Double(offset) * 0.8, icon: icon, clock: clock,
+                             betaReview: "APPROVED")
+        }
     }
 
     private static func makeBuild(
