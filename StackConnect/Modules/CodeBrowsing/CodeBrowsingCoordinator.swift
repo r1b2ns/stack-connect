@@ -14,14 +14,24 @@ extension HomeCoordinator {
         push(HomeRoute.codeRuns(repository: repository, account: account, scope: scope))
     }
 
-    /// Branches; picking one sets `selection` (the home's branch).
-    func navigateToCodeBranches(repository: CodeRepository, account: AccountModel, selection: CodeBranchSelection) {
+    /// Branches; picking one sets `selection` (the home's ref).
+    func navigateToCodeBranches(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection) {
         push(HomeRoute.codeBranches(repository: repository, account: account, selection: selection))
+    }
+
+    /// Tags; picking one sets `selection` (the home's ref).
+    func navigateToCodeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection) {
+        push(HomeRoute.codeTags(repository: repository, account: account, selection: selection))
     }
 
     /// The commits of `branch`, grouped by day.
     func navigateToCodeCommits(repository: CodeRepository, account: AccountModel, branch: String) {
-        push(HomeRoute.codeCommits(repository: repository, account: account, branch: branch))
+        navigateToCodeCommits(repository: repository, account: account, ref: .branch(branch))
+    }
+
+    /// The commits of `ref`, a branch or a tag, grouped by day.
+    func navigateToCodeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef) {
+        push(HomeRoute.codeCommits(repository: repository, account: account, ref: ref))
     }
 
     /// The open pull / merge requests.

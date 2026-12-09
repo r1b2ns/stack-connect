@@ -30,34 +30,51 @@ final class CodeBrowsingScreensTests: XCTestCase {
         let coordinator = HomeCoordinator(routeHandler: { routes.append($0) })
         let repository = CodeHostFixtures.repository()
         let account = CodeHostFixtures.account()
-        let selection = CodeBranchSelection(branch: "main")
+        let selection = CodeRefSelection(ref: .branch("main"))
 
         coordinator.navigateToCodeBranches(repository: repository, account: account, selection: selection)
+        coordinator.navigateToCodeTags(repository: repository, account: account, selection: selection)
         coordinator.navigateToCodeCommits(repository: repository, account: account, branch: "main")
+        coordinator.navigateToCodeCommits(repository: repository, account: account, ref: .tag("v2.6.0"))
         coordinator.navigateToCodePullRequests(repository: repository, account: account)
 
         XCTAssertEqual(routes, [
             .codeBranches(repository: repository, account: account, selection: selection),
-            .codeCommits(repository: repository, account: account, branch: "main"),
+            .codeTags(repository: repository, account: account, selection: selection),
+            .codeCommits(repository: repository, account: account, ref: .branch("main")),
+            .codeCommits(repository: repository, account: account, ref: .tag("v2.6.0")),
             .codePullRequests(repository: repository, account: account)
         ])
     }
 
-    func testBranchSelectionIsHashedByIdentityAndOnlyReportsChanges() {
-        let one = CodeBranchSelection(branch: "main")
-        let other = CodeBranchSelection(branch: "main")
+    func testRefSelectionIsHashedByIdentityAndOnlyReportsChanges() {
+        let one = CodeRefSelection(ref: .branch("main"))
+        let other = CodeRefSelection(ref: .branch("main"))
         XCTAssertEqual(one, one)
         XCTAssertNotEqual(one, other)
         XCTAssertEqual(Set([one, one, other]).count, 2)
 
-        var picked: [String] = []
+        var picked: [CodeRef] = []
         one.observe { picked.append($0) }
-        one.select("main")
-        one.select("feature")
-        one.select("feature")
+        one.select(.branch("main"))
+        one.select(.branch("feature"))
+        one.select(.branch("feature"))
 
-        XCTAssertEqual(picked, ["feature"])
+        XCTAssertEqual(picked, [.branch("feature")])
         XCTAssertEqual(one.branch, "feature")
+        XCTAssertNil(one.tag)
+    }
+
+    func testRefSelectionTellsATagFromABranchOfTheSameName() {
+        let selection = CodeRefSelection(ref: .branch("v2.6.0"))
+        var picked: [CodeRef] = []
+        selection.observe { picked.append($0) }
+
+        selection.select(.tag("v2.6.0"))
+
+        XCTAssertEqual(picked, [.tag("v2.6.0")], "A tag named like the branch is another ref")
+        XCTAssertNil(selection.branch, "No branch is selected while a tag is")
+        XCTAssertEqual(selection.tag, "v2.6.0")
     }
 
     // MARK: - Host pages

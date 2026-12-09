@@ -30,6 +30,12 @@ final class MockCodeHostCIWriter: CodeHostCIWriting, @unchecked Sendable {
     var accessCalls: Int { lock.withLock { _accessCalls } }
     var workflowRefs: [String] { lock.withLock { _workflowRefs } }
     var dispatches: [(workflow: String, ref: String, inputs: [String: String])] { lock.withLock { _dispatches } }
+    private var _workflowRefKinds: [CodeRefKind] = []
+    private var _dispatchRefKinds: [CodeRefKind] = []
+    /// What each `runnableWorkflows(in:ref: CodeRef)` call named, in order.
+    var workflowRefKinds: [CodeRefKind] { lock.withLock { _workflowRefKinds } }
+    /// What each `dispatch(_:ref: CodeRef, …)` call named, in order.
+    var dispatchRefKinds: [CodeRefKind] { lock.withLock { _dispatchRefKinds } }
 
     init(host: CodeHostKind = .github) {
         self.host = host
@@ -73,6 +79,16 @@ final class MockCodeHostCIWriter: CodeHostCIWriting, @unchecked Sendable {
     func cancel(_ run: CodePipelineRun, in repository: CodeRepository) async throws {
         await record("cancel:\(run.id)")
         try cancelResult.get()
+    }
+
+    func runnableWorkflows(in repository: CodeRepository, ref: CodeRef) async throws -> [CodeWorkflow] {
+        lock.withLock { _workflowRefKinds.append(ref.kind) }
+        return try await runnableWorkflows(in: repository, ref: ref.name)
+    }
+
+    func dispatch(_ workflow: CodeWorkflow, ref: CodeRef, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
+        lock.withLock { _dispatchRefKinds.append(ref.kind) }
+        return try await dispatch(workflow, ref: ref.name, inputs: inputs, in: repository)
     }
 
     func runnableWorkflows(in repository: CodeRepository, ref: String) async throws -> [CodeWorkflow] {

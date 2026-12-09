@@ -67,6 +67,11 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
     }
 
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {
+        try await latestPipelineRun(in: repository, ref: branch.map(CodeRef.branch))
+    }
+
+    /// `branchName=refs/heads/<branch>` or `refs/tags/<tag>`.
+    func latestPipelineRun(in repository: CodeRepository, ref: CodeRef?) async throws -> CodePipelineRun? {
         var query = [
             ("repositoryId", repository.externalId),
             ("repositoryType", "TfsGit"),
@@ -74,8 +79,8 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
             ("queryOrder", "queueTimeDescending"),
             ("api-version", Self.apiVersion)
         ]
-        if let branch = branch ?? repository.defaultBranch {
-            query.append(("branchName", "refs/heads/\(branch)"))
+        if let ref = ref ?? repository.defaultBranch.map(CodeRef.branch) {
+            query.append(("branchName", ref.fullName))
         }
         let (builds, _) = try await client.get(AzureList<AzureBuild>.self, from: try url(projectPath(repository) + "/_apis/build/builds", query: query))
         return builds.value.first.map(Self.map)

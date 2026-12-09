@@ -71,10 +71,14 @@ enum HomeRoute: Hashable {
     /// `codeBrowsing` is ON (`CodeRepositoryDetailViewFactory`).
     case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
     /// Code navigation (flag `codeBrowsing`): a repository's branches;
-    /// picking one sets `selection`, the home's branch, and pops back.
-    case codeBranches(repository: CodeRepository, account: AccountModel, selection: CodeBranchSelection)
-    /// Code navigation: the commits of one branch, grouped by day, paged.
-    case codeCommits(repository: CodeRepository, account: AccountModel, branch: String)
+    /// picking one sets `selection`, the home's ref, and pops back.
+    case codeBranches(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Code navigation: a repository's tags; picking one sets `selection`,
+    /// the home's ref, and pops back.
+    case codeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Code navigation: the commits of one branch or tag, grouped by day,
+    /// paged.
+    case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests(repository: CodeRepository, account: AccountModel)
     /// Code navigation: one commit (message, checks, changed files);

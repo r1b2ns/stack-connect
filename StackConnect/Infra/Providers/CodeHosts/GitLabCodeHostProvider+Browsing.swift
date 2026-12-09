@@ -4,7 +4,9 @@ import Foundation
 /// with their tip commit (`/repository/branches`), commits of a branch
 /// (`/repository/commits?ref_name=`), a commit (`/repository/commits/:sha`)
 /// and its diffs (`…/diff`), pipelines (`/pipelines`, filters `ref`,
-/// `username`, `status`). Pages by `Link` or `X-Next-Page`.
+/// `username`, `status`), tags (`/repository/tags`, commit and release
+/// included). Pages by `Link` or `X-Next-Page`. A tag's name works wherever
+/// a branch's does (`ref_name=`, `ref=`).
 extension GitLabCodeHostProvider: CodeHostBrowsing {
 
     func branches(in repository: CodeRepository) async throws -> [CodeBranch] {
@@ -25,6 +27,35 @@ extension GitLabCodeHostProvider: CodeHostBrowsing {
             )
         }
         return CodeBranch.sorted(branches)
+    }
+
+    /// `/repository/tags`, most recently updated first: each with its
+    /// commit, its message (annotated) and its release, in one listing.
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
+        let listURL = try url("/projects/\(repository.externalId)/repository/tags", query: [
+            ("order_by", "updated"),
+            ("sort", "desc"),
+            ("per_page", "100")
+        ])
+        var limited = client
+        limited.maxPages = CodeHostBrowsingLimits.tagPages
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        let tags = try await Self.allPages([GitLabTag].self, from: listURL, client: limited).map { tag -> CodeTag in
+            let hasRelease = tag.release != nil
+            let message = tag.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let page = hasRelease ? "-/releases/\(tag.name)" : "-/tags/\(tag.name)"
+            return CodeTag(
+                name: tag.name,
+                commitSHA: tag.commit?.id,
+                date: CodeHostDate.parse(tag.commit?.committedDate) ?? CodeHostDate.parse(tag.commit?.createdAt),
+                commitTitle: tag.commit?.title,
+                commitAuthor: tag.commit?.authorName,
+                message: (message?.isEmpty ?? true) ? nil : message,
+                hasRelease: hasRelease,
+                webURL: web?.appendingPathComponent(page)
+            )
+        }
+        return CodeTag.sorted(tags)
     }
 
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {

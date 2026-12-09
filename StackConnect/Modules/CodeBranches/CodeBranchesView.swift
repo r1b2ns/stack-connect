@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 struct CodeBranchesViewFactory {
-    static func build(repository: CodeRepository, account: AccountModel, selection: CodeBranchSelection) -> some View {
+    static func build(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection) -> some View {
         CodeBranchesEntry(repository: repository, account: account, selection: selection)
     }
 }
@@ -14,7 +14,7 @@ struct CodeBranchesViewFactory {
 private struct CodeBranchesEntry: View {
     @StateObject private var viewModel: CodeBranchesViewModel
 
-    init(repository: CodeRepository, account: AccountModel, selection: CodeBranchSelection) {
+    init(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection) {
         _viewModel = StateObject(wrappedValue: CodeBranchesViewModel(repository: repository, account: account, selection: selection))
     }
 

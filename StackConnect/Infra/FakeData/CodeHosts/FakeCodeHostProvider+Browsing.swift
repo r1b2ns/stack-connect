@@ -10,8 +10,17 @@ extension FakeCodeHostProvider: CodeHostBrowsing {
         try entry(repository).browsing.branches
     }
 
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
+        try entry(repository).browsing.tags
+    }
+
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {
-        guard let commits = try entry(repository).browsing.commitsByBranch[branch] else { throw CodeHostError.notFound }
+        try await commits(in: repository, ref: .branch(branch), cursor: cursor)
+    }
+
+    /// A tag's commits are the history from its commit on.
+    func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit> {
+        guard let commits = try entry(repository).browsing.commits(of: ref) else { throw CodeHostError.notFound }
         return Self.page(commits, cursor: cursor)
     }
 
@@ -120,11 +129,17 @@ extension FakeCodeHostProvider: CodeHostCIWriting {
     /// latest ("Release TestFlight" #77 → #78), returned on every host (the
     /// live GitHub adapter finds it after the dispatch).
     func dispatch(_ workflow: CodeWorkflow, ref: String, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
+        try await dispatch(workflow, ref: .branch(ref), inputs: inputs, in: repository)
+    }
+
+    /// On a branch or a tag (the run is listed under its name).
+    func dispatch(_ workflow: CodeWorkflow, ref codeRef: CodeRef, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
+        let ref = codeRef.name
         try requireWrite(repository)
         let browsing = try entry(repository).browsing
         guard browsing.workflows.contains(where: { $0.id == workflow.id }) else { throw CodeHostError.notFound }
         guard workflow.inputs.allSatisfy({ $0.accepts(inputs[$0.name]) }) else { throw CodeHostError.actionRejected }
-        guard let tip = browsing.commitsByBranch[ref]?.first else { throw CodeHostError.actionRejected }
+        guard let tip = browsing.commits(of: codeRef)?.first else { throw CodeHostError.actionRejected }
         let all = await addedRuns(in: repository) + browsing.runs
         let previous = all.filter { $0.workflowId == workflow.id || $0.name == workflow.name }
         let number = (previous.compactMap { $0.runNumber.flatMap { Int($0) } }.max() ?? 0) + 1

@@ -413,6 +413,19 @@ final class CodeHostCIWritingAdapterTests: XCTestCase {
         XCTAssertEqual((repositories?["self"] as? [String: Any])?["refName"] as? String, "refs/heads/deploy/qa")
     }
 
+    func testAzureDispatchOnATagRunsOnTheTagRef() async throws {
+        transport.on("/northwind/Mobile/_apis/pipelines/12/runs", method: "POST", body: #"{"id":555}"#)
+        transport.on("/northwind/Mobile/_apis/build/builds/555", body: buildJSON)
+
+        let run = try await azure().dispatch(CodeCIFixtures.workflow("12", acceptsVariables: true), ref: .tag("v2.6.0"),
+                                             inputs: [:], in: azureRepository)
+
+        XCTAssertEqual(run?.id, "555")
+        let sent = try body(of: transport.requests(to: "/northwind/Mobile/_apis/pipelines/12/runs").first)
+        let repositories = (sent["resources"] as? [String: Any])?["repositories"] as? [String: Any]
+        XCTAssertEqual((repositories?["self"] as? [String: Any])?["refName"] as? String, "refs/tags/v2.6.0")
+    }
+
     func testAzureWriteAccessIsAlwaysUnknown() async {
         let access = await azure().writeAccess(to: azureRepository)
         XCTAssertEqual(access, .unknown)

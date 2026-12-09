@@ -75,7 +75,7 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        if viewModel.ciActions.state.isEnabled, state.runBranch != nil {
+        if viewModel.ciActions.state.isEnabled, state.runRef != nil {
             ToolbarItem(placement: .primaryAction) {
                 StackTrackedButton(.runWorkflow, on: .codeRuns) {
                     viewModel.requestRunWorkflow()
@@ -91,11 +91,11 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildRunSheet() -> some View {
-        if let branch = state.runBranch {
+        if let ref = state.runRef {
             CodeRunWorkflowViewFactory.build(
                 repository: state.repository,
                 account: state.account,
-                branch: branch,
+                ref: ref,
                 runner: viewModel.ciActions.runner,
                 onFinish: { outcome, workflow in
                     Task { await viewModel.runSheetFinished(outcome, workflow: workflow) }
@@ -113,9 +113,9 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
         if !state.scope.isEmpty {
             Section {
                 HStack(spacing: 8) {
-                    if let branch = state.scope.branch {
-                        StackChip(title: branch, systemImage: "arrow.triangle.branch")
-                            .accessibilityLabel(CodeBrowsingCopy.branchScope(branch))
+                    if let ref = state.scope.ref {
+                        StackChip(title: ref.name, systemImage: ref.isTag ? "tag" : "arrow.triangle.branch")
+                            .accessibilityLabel(ref.isTag ? CodeBrowsingCopy.tag(ref.name) : CodeBrowsingCopy.branchScope(ref.name))
                     }
                     if let sha = state.shortSHA {
                         StackChip(title: sha, systemImage: "number", isMonospaced: true)

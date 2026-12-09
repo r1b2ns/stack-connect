@@ -4,12 +4,13 @@ import SwiftUI
 
 @MainActor
 struct CodeRunWorkflowViewFactory {
-    /// The run sheet of `repository`, on `branch` first. `onFinish` gets the
-    /// outcome once the run started or the token turned out to only read.
-    static func build(repository: CodeRepository, account: AccountModel, branch: String, runner: CodeCIActionRunner,
+    /// The run sheet of `repository`, on `ref` (a branch or a tag) first.
+    /// `onFinish` gets the outcome once the run started or the token turned
+    /// out to only read.
+    static func build(repository: CodeRepository, account: AccountModel, ref: CodeRef, runner: CodeCIActionRunner,
                       onFinish: @escaping @MainActor (CodeCIActionOutcome, CodeWorkflow) -> Void,
                       onCancel: @escaping () -> Void) -> some View {
-        CodeRunWorkflowEntry(repository: repository, account: account, branch: branch, runner: runner,
+        CodeRunWorkflowEntry(repository: repository, account: account, ref: ref, runner: runner,
                              onFinish: onFinish, onCancel: onCancel)
     }
 }
@@ -20,9 +21,9 @@ private struct CodeRunWorkflowEntry: View {
     @StateObject private var viewModel: CodeRunWorkflowViewModel
     let onCancel: () -> Void
 
-    init(repository: CodeRepository, account: AccountModel, branch: String, runner: CodeCIActionRunner,
+    init(repository: CodeRepository, account: AccountModel, ref: CodeRef, runner: CodeCIActionRunner,
          onFinish: @escaping @MainActor (CodeCIActionOutcome, CodeWorkflow) -> Void, onCancel: @escaping () -> Void) {
-        _viewModel = StateObject(wrappedValue: CodeRunWorkflowViewModel(repository: repository, account: account, branch: branch,
+        _viewModel = StateObject(wrappedValue: CodeRunWorkflowViewModel(repository: repository, account: account, ref: ref,
                                                                          runner: runner, onFinish: onFinish))
         self.onCancel = onCancel
     }

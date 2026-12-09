@@ -7,9 +7,10 @@ import StackProtocols
 @MainActor
 protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
     var uiState: CodeRepositoryHomeUiState { get }
-    /// The branch shown, shared with the Branches screen the branch row
-    /// pushes (picking one there reloads the run and the commits here).
-    var branchSelection: CodeBranchSelection { get }
+    /// The branch or tag shown, shared with the Branches and Tags screens
+    /// the home pushes (picking one there reloads the run and the commits
+    /// here).
+    var refSelection: CodeRefSelection { get }
     /// First appearance only: the cached summary first, then the host.
     func load() async
     /// Pull to refresh: everything again, tracked.
@@ -31,7 +32,7 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case pullRequests
     /// The CI runs ("Runs (Actions)" / "Pipelines").
     case runs
-    /// Opens the host's tags page (no tags screen in the app).
+    /// The tags (pick one, or its commits).
     case tags
 }
 
@@ -40,14 +41,14 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
 struct CodeRepositoryHomeUiState {
     let repository: CodeRepository
     let account: AccountModel
-    /// Without `refs/heads/`; the default branch until another is picked,
-    /// `nil` for an empty repository.
-    var branch: String?
+    /// The branch or tag shown: the default branch until another ref is
+    /// picked (Branches, Tags), `nil` for an empty repository.
+    var ref: CodeRef?
 
     var latestRun: CodePipelineRun?
     var isLoadingRun = false
     var hasLoadedRun = false
-    /// Why the selected branch's latest run couldn't be read.
+    /// Why the selected ref's latest run couldn't be read.
     var runError: String?
 
     /// The newest `CodeRepositoryHomeViewModel.recentCommitCount` commits of
@@ -72,14 +73,15 @@ struct CodeRepositoryHomeUiState {
     init(repository: CodeRepository, account: AccountModel) {
         self.repository = repository
         self.account = account
-        self.branch = repository.defaultBranch
+        self.ref = repository.defaultBranch.map(CodeRef.branch)
     }
 
-    /// The menu rows: Tags only when the repository has a web page.
+    /// The selected branch's or tag's name.
+    var refName: String? { ref?.name }
+
+    /// The menu rows.
     var menuItems: [CodeRepositoryMenuItem] {
-        CodeRepositoryMenuItem.allCases.filter { item in
-            item != .tags || repository.tagsWebURL != nil
-        }
+        CodeRepositoryMenuItem.allCases
     }
 
     /// The latest run failed: "Restart Failed" next to "View Run" (with
@@ -99,8 +101,9 @@ struct CodeRepositoryHomeUiState {
 
 /// A code host repository's home (plan `code-navigation.md`, phase 2, Main
 /// board), shown in place of the repository detail while `codeBrowsing` is
-/// ON: the selected branch (default first), its latest CI run, the menu
-/// (Commits, Branches, Pull Requests, Tags) and its recent commits.
+/// ON: the selected branch or tag (the default branch first), its latest CI
+/// run, the menu (Commits, Branches, Pull Requests, Runs, Tags) and its
+/// recent commits.
 ///
 /// Offline-first like the list it's opened from: the account's repository
 /// cache (`CodeRepositoryListCache`) gives the default branch's latest run and
@@ -113,7 +116,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     nonisolated static let recentCommitCount = 3
 
     @Published private(set) var uiState: CodeRepositoryHomeUiState
-    let branchSelection: CodeBranchSelection
+    let refSelection: CodeRefSelection
     let ciActions: CodeCIActionCenter
 
     private let storage: PersistentStorable
@@ -122,7 +125,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     private let providers: any CodeHostProviderMaking
     private var provider: (any CodeHostProviding)?
     private var browser: (any CodeHostBrowsing)?
-    /// The reload after a branch was picked (tests await it).
+    /// The reload after a branch or tag was picked (tests await it).
     private(set) var branchTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
@@ -138,7 +141,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     ) {
         let state = CodeRepositoryHomeUiState(repository: repository, account: account)
         self.uiState = state
-        self.branchSelection = CodeBranchSelection(branch: state.branch)
+        self.refSelection = CodeRefSelection(ref: state.ref)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
@@ -147,8 +150,8 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRepositoryHome)
-        branchSelection.observe { [weak self] branch in
-            self?.didSelectBranch(branch)
+        refSelection.observe { [weak self] ref in
+            self?.didSelect(ref)
         }
         ciActions.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
@@ -197,7 +200,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         let id = CodeRepositoryListCache.storageId(accountId: uiState.account.id)
         guard let cache = try? await storage.fetch(CodeRepositoryListCache.self, id: id),
               let summary = cache.summaries[repository.id] else { return }
-        if uiState.branch == repository.defaultBranch, uiState.latestRun == nil, let run = summary.latestRun {
+        if uiState.ref == repository.defaultBranch.map(CodeRef.branch), uiState.latestRun == nil, let run = summary.latestRun {
             uiState.latestRun = run
         }
         if uiState.pullRequestCount == nil, let count = summary.openPullRequestCount {
@@ -232,13 +235,12 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         }
     }
 
-    /// The selected branch's latest run and recent commits (with their CI),
-    /// read side by side. Answers for a branch no longer selected are
-    /// dropped.
+    /// The selected ref's latest run and recent commits (with their CI),
+    /// read side by side. Answers for a ref no longer selected are dropped.
     private func loadBranchContent() async {
         guard let provider = makeProvider() else { return }
         let repository = uiState.repository
-        guard let branch = uiState.branch else {
+        guard let ref = uiState.ref else {
             uiState.latestRun = nil
             uiState.recentCommits = []
             uiState.commitStatuses = [:]
@@ -250,11 +252,11 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         uiState.isLoadingCommits = true
         let browser = makeBrowser()
 
-        async let run = Self.latestRun(provider: provider, repository: repository, branch: branch)
-        async let commits = Self.recentCommits(browser: browser, repository: repository, branch: branch)
+        async let run = Self.latestRun(provider: provider, repository: repository, ref: ref)
+        async let commits = Self.recentCommits(browser: browser, repository: repository, ref: ref)
         let runResult = await run
         let commitsResult = await commits
-        guard uiState.branch == branch, !Task.isCancelled else { return }
+        guard uiState.ref == ref, !Task.isCancelled else { return }
 
         uiState.isLoadingRun = false
         uiState.hasLoadedRun = true
@@ -280,10 +282,10 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         }
     }
 
-    /// The Branches screen picked `branch`: show it, then read it.
-    private func didSelectBranch(_ branch: String) {
-        guard branch != uiState.branch else { return }
-        uiState.branch = branch
+    /// Branches or Tags picked `ref`: show it, then read it.
+    private func didSelect(_ ref: CodeRef) {
+        guard ref != uiState.ref else { return }
+        uiState.ref = ref
         uiState.latestRun = nil
         uiState.runError = nil
         uiState.hasLoadedRun = false
@@ -312,25 +314,25 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     // MARK: - Host calls (off the main actor)
 
     private nonisolated static func latestRun(provider: any CodeHostProviding, repository: CodeRepository,
-                                              branch: String) async -> Result<CodePipelineRun?, CodeHostError> {
+                                              ref: CodeRef) async -> Result<CodePipelineRun?, CodeHostError> {
         do {
-            return .success(try await provider.latestPipelineRun(in: repository, branch: branch))
+            return .success(try await provider.latestPipelineRun(in: repository, ref: ref))
         } catch {
             return .failure(CodeHostError.from(error))
         }
     }
 
-    /// The newest commits of `branch` and, best effort, their CI (`nil`
-    /// when that lookup failed: the rows then show no mark).
+    /// The newest commits of `ref` and, best effort, their CI (`nil` when
+    /// that lookup failed: the rows then show no mark).
     private nonisolated static func recentCommits(
-        browser: (any CodeHostBrowsing)?, repository: CodeRepository, branch: String
+        browser: (any CodeHostBrowsing)?, repository: CodeRepository, ref: CodeRef
     ) async -> Result<(commits: [CodeCommit], statuses: [String: CodePipelineStatus]?), CodeHostError> {
         guard let browser else { return .failure(.invalidResponse) }
         do {
-            let page = try await browser.commits(in: repository, branch: branch, cursor: nil)
+            let page = try await browser.commits(in: repository, ref: ref, cursor: nil)
             let commits = Array(page.items.prefix(recentCommitCount))
             guard !commits.isEmpty else { return .success((commits, [:])) }
-            let statuses = try? await browser.commitStatuses(for: commits.map(\.sha), branch: branch, in: repository)
+            let statuses = try? await browser.commitStatuses(for: commits.map(\.sha), ref: ref, in: repository)
             return .success((commits, statuses))
         } catch {
             return .failure(CodeHostError.from(error))

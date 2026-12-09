@@ -27,6 +27,11 @@ enum CodeBrowsingCopy {
     static let noRuns = String(localized: "No runs on this branch yet.",
                                comment: "Code host repository: no CI run on the default branch.")
 
+    /// "No runs on this branch yet." / "No runs on this tag yet.".
+    static func noRuns(on ref: CodeRef) -> String {
+        ref.isTag ? noRunsOnTag : noRuns
+    }
+
     // MARK: Menu
 
     static let commits = String(localized: "code.menu.commits", defaultValue: "Commits",
@@ -34,7 +39,7 @@ enum CodeBrowsingCopy {
     static let branches = String(localized: "code.menu.branches", defaultValue: "Branches",
                                  comment: "Code navigation: a repository's branches (repository home row and screen title).")
     static let tags = String(localized: "code.menu.tags", defaultValue: "Tags",
-                             comment: "Repository home: row opening the repository's tags on its host (GitHub, GitLab or Azure DevOps).")
+                             comment: "Code navigation: a repository's tags (repository home row and screen title).")
 
     /// "6 open", "100+ open".
     static func openCount(_ count: String) -> String {
@@ -91,6 +96,27 @@ enum CodeBrowsingCopy {
     }
 
     static let noCredentials = String(localized: "No credentials found for this account.")
+}
+
+// MARK: - Tags (2026-12-09)
+
+extension CodeBrowsingCopy {
+
+    static let searchTags = String(localized: "code.tags.search", defaultValue: "Search Tags",
+                                   comment: "Tags: prompt of the search field.")
+    static let noTags = String(localized: "code.tags.empty", defaultValue: "No tags yet.",
+                               comment: "Tags: the repository has no tag.")
+    static let releaseBadge = String(localized: "code.tags.release", defaultValue: "Release",
+                                     comment: "Tags: badge of a tag with a release attached (GitHub release, GitLab release).")
+    static let noRunsOnTag = String(localized: "code.home.noRunsOnTag", defaultValue: "No runs on this tag yet.",
+                                    comment: "Repository home: no CI run on the selected tag.")
+
+    /// VoiceOver of a tag (the repository home's ref row, the Runs scope
+    /// chip): "Tag v2.6.0".
+    static func tag(_ name: String) -> String {
+        String(localized: "code.tags.tag", defaultValue: "Tag \(name)",
+               comment: "Code navigation, VoiceOver: a tag. The placeholder is a tag name, e.g. v2.6.0.")
+    }
 }
 
 // MARK: - Commit detail and diff (phase 3)
@@ -288,6 +314,21 @@ extension CodeHostKind {
                           comment: "Repository home: row opening a GitHub repository's CI runs. Keep “Actions”, GitHub's product name.")
         case .gitlab, .azureDevOps:
             return runsTitle
+        }
+    }
+
+    /// Commits' entry next to the branch or tag: "Runs of This Branch" /
+    /// "Runs of This Tag" (GitHub), "Pipelines of This …" elsewhere.
+    func refRunsTitle(_ kind: CodeRefKind) -> String {
+        switch (self, kind) {
+        case (_, .branch):
+            return branchRunsTitle
+        case (.github, .tag):
+            return String(localized: "code.commits.tagRuns", defaultValue: "Runs of This Tag",
+                          comment: "Commits: button opening the CI runs of the tag shown (GitHub).")
+        case (.gitlab, .tag), (.azureDevOps, .tag):
+            return String(localized: "code.commits.tagPipelines", defaultValue: "Pipelines of This Tag",
+                          comment: "Commits: button opening the CI pipelines of the tag shown (GitLab, Azure DevOps).")
         }
     }
 

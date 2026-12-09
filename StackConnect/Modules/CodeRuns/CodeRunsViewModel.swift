@@ -49,19 +49,32 @@ enum CodeRunsFilter: String, CaseIterable, Hashable, Sendable {
     case mine
 }
 
-/// What the list is narrowed to by where it was opened from: a branch
-/// (Commits' "Runs of This Branch") and / or a commit (the commit detail's
-/// checks card with several runs). Empty from the repository home.
+/// What the list is narrowed to by where it was opened from: a branch or a
+/// tag (Commits' "Runs of This Branch / Tag") and / or a commit (the commit
+/// detail's checks card with several runs). Empty from the repository home.
 struct CodeRunsScope: Hashable, Sendable {
+    /// A branch's name, or a tag's when `refKind` is `.tag`.
     var branch: String?
+    var refKind: CodeRefKind = .branch
     var commitSHA: String?
 
-    init(branch: String? = nil, commitSHA: String? = nil) {
+    init(branch: String? = nil, refKind: CodeRefKind = .branch, commitSHA: String? = nil) {
         self.branch = branch
+        self.refKind = refKind
         self.commitSHA = commitSHA
     }
 
+    /// The runs of `ref`.
+    init(ref: CodeRef) {
+        self.init(branch: ref.name, refKind: ref.kind)
+    }
+
     static let repository = CodeRunsScope()
+
+    /// The branch or tag of the scope.
+    var ref: CodeRef? {
+        branch.map { CodeRef(name: $0, kind: refKind) }
+    }
 
     var isEmpty: Bool { branch == nil && commitSHA == nil }
 }
@@ -103,7 +116,7 @@ struct CodeRunsUiState {
     /// The host filter of the chip within the scope; `nil` for Mine while
     /// the token's user is unknown (nothing can match).
     var runFilter: CodeRunFilter? {
-        var filter = CodeRunFilter(branch: scope.branch, commitSHA: scope.commitSHA)
+        var filter = CodeRunFilter(ref: scope.ref, commitSHA: scope.commitSHA)
         switch self.filter {
         case .all:     break
         case .failed:  filter.status = .failed
@@ -120,10 +133,10 @@ struct CodeRunsUiState {
         scope.commitSHA.map(CodeCommitRow.shortSHA)
     }
 
-    /// The branch the run sheet starts on: the scope's, else the default
-    /// one.
-    var runBranch: String? {
-        scope.branch ?? repository.defaultBranch
+    /// The branch or tag the run sheet starts on: the scope's, else the
+    /// default branch.
+    var runRef: CodeRef? {
+        scope.ref ?? repository.defaultBranch.map(CodeRef.branch)
     }
 }
 
@@ -191,7 +204,7 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
     // MARK: - Run sheet
 
     func requestRunWorkflow() {
-        guard ciActions.state.isEnabled, uiState.runBranch != nil else { return }
+        guard ciActions.state.isEnabled, uiState.runRef != nil else { return }
         if ciActions.runner.isKnownReadOnly || ciActions.state.writeAccess == .readOnly {
             ciActions.showReadOnlySheet()
             return

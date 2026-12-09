@@ -16,6 +16,9 @@ enum CodeNavigationUITest {
     static let gitlabFailedRun = "42001-run-811"
 
     static let featureBranch = "feature/projects"
+    /// The fake repositories' newest tag: a release, "Build & Test" #808
+    /// passed on it (`FakeCodeBrowsingCatalog.releaseTag`).
+    static let releaseTag = "v2.6.0"
     static let deployBranch = "deploy/qa/amperia"
     static let richCommitTitle = "fix(projects): one column on iPhone"
 
@@ -77,6 +80,18 @@ extension XCUIApplication {
         XCTAssertTrue(scrollTo(runs), "The Runs row of the repository home", file: file, line: line)
         runs.tap()
         XCTAssertTrue(element("codeRuns.filters").waitForExistence(timeout: 15), "The Runs list", file: file, line: line)
+    }
+
+    /// The repository home › Tags (the menu row).
+    func openTags(file: StaticString = #filePath, line: UInt = #line) {
+        let tags = element("codeRepositoryHome.tags")
+        XCTAssertTrue(scrollTo(tags), "The Tags row of the repository home", file: file, line: line)
+        tags.tap()
+    }
+
+    /// The row of tag `name` in Tags.
+    func tagRow(_ name: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "codeTag.row", name)).firstMatch
     }
 
     /// A filter chip of the Runs list ("All", "Failed", "Running", "Mine").

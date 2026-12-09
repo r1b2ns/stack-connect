@@ -25,6 +25,8 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     var runPages: [String: Result<CodePage<CodePipelineRun>, CodeHostError>] = [:]
     /// Each `pipelineRuns` call waits this long first (loading state tests).
     var runsDelayNanoseconds: UInt64 = 0
+    /// The answer of every `tagList` call.
+    var tagsResult: Result<[CodeTag], CodeHostError> = .success([])
 
     private let lock = NSLock()
     private var _branchesCalls = 0
@@ -34,6 +36,9 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     private var _diffCalls: [String] = []
     private var _runsCalls: [CodeRunFilter] = []
     private var _runsCursors: [String?] = []
+    private var _tagsCalls = 0
+    private var _commitRefs: [CodeRef] = []
+    private var _statusRefs: [CodeRef?] = []
 
     var branchesCalls: Int { lock.withLock { _branchesCalls } }
     /// `pageKey`s asked, in order.
@@ -46,6 +51,11 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     var runsCalls: [CodeRunFilter] { lock.withLock { _runsCalls } }
     /// The cursor of each `pipelineRuns` call, in order.
     var runsCursors: [String?] { lock.withLock { _runsCursors } }
+    var tagsCalls: Int { lock.withLock { _tagsCalls } }
+    /// The ref of every `commits(in:ref:cursor:)` call, in order.
+    var commitRefs: [CodeRef] { lock.withLock { _commitRefs } }
+    /// The ref of every `commitStatuses(for:ref:in:)` call, in order.
+    var statusRefs: [CodeRef?] { lock.withLock { _statusRefs } }
 
     init(host: CodeHostKind = .github) {
         self.host = host
@@ -63,6 +73,21 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     func branches(in repository: CodeRepository) async throws -> [CodeBranch] {
         lock.withLock { _branchesCalls += 1 }
         return try branchesResult.get()
+    }
+
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
+        lock.withLock { _tagsCalls += 1 }
+        return try tagsResult.get()
+    }
+
+    func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit> {
+        lock.withLock { _commitRefs.append(ref) }
+        return try await commits(in: repository, branch: ref.name, cursor: cursor)
+    }
+
+    func commitStatuses(for shas: [String], ref: CodeRef?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
+        lock.withLock { _statusRefs.append(ref) }
+        return try await commitStatuses(for: shas, branch: ref?.name, in: repository)
     }
 
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {

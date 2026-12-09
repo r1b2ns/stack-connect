@@ -5,7 +5,8 @@ import Foundation
 /// (`commits?searchCriteria.itemVersion.version=`, `$skip` paging), a
 /// commit (`commits/{id}`) and its changes (`commits/{id}/changes`), builds
 /// (`build/builds`, filters `branchName`, `requestedFor`, `statusFilter` /
-/// `resultFilter`, continuation token paging). Azure DevOps serves no patch:
+/// `resultFilter`, continuation token paging), tags (`refs?filter=tags/`).
+/// A tag is told apart: `versionType=tag`, `branchName=refs/tags/<tag>`. Azure DevOps serves no patch:
 /// a file's diff is computed on device from its contents before and after
 /// the commit (`CodeLineDiff`).
 extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
@@ -52,12 +53,68 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
         return CodeBranch.sorted(branches)
     }
 
+    /// `refs?filter=tags/&peelTags=true` (an annotated tag's commit is its
+    /// `peeledObjectId`), then the commit of the first `tagDetails` tags
+    /// (highest versions first) for their title, author and date; the others
+    /// come without. Releases aren't a thing here (`hasRelease` stays `nil`).
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
+        let repositoryPath = projectPath(repository) + "/_apis/git/repositories/\(repository.externalId)"
+        var refs: [AzureRef] = []
+        var continuation: String?
+        var pages = 0
+        repeat {
+            var query = [("filter", "tags/"), ("peelTags", "true"), ("$top", "100"), ("api-version", Self.apiVersion)]
+            if let continuation { query.append(("continuationToken", continuation)) }
+            let (data, response) = try await client.get(try url(repositoryPath + "/refs", query: query))
+            try Self.requireJSON(data, response: response)
+            refs += try CodeHostHTTPClient.decode(AzureList<AzureRef>.self, from: data).value
+            continuation = response.value(forHTTPHeaderField: "x-ms-continuationtoken").flatMap { $0.isEmpty ? nil : $0 }
+            pages += 1
+        } while continuation != nil && pages < CodeHostBrowsingLimits.tagPages
+
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        var tags = CodeTag.sorted(refs.map { ref in
+            let name = ref.name.removingPrefix("refs/tags/")
+            return CodeTag(name: name, commitSHA: ref.peeledObjectId ?? ref.objectId,
+                           webURL: web.flatMap { URL(string: "\($0.absoluteString)?version=GT\(CodeHostHTTPClient.segment(name))") })
+        })
+        let picked = tags.prefix(CodeHostBrowsingLimits.tagDetails)
+        let commits = await withTaskGroup(of: (String, AzureCommitDetail?).self) { group in
+            for tag in picked {
+                guard let sha = tag.commitSHA else { continue }
+                group.addTask {
+                    let commitURL = try? self.url(repositoryPath + "/commits/\(CodeHostHTTPClient.segment(sha))",
+                                                  query: [("api-version", Self.apiVersion)])
+                    guard let commitURL else { return (tag.name, nil) }
+                    return (tag.name, try? await self.client.get(AzureCommitDetail.self, from: commitURL).0)
+                }
+            }
+            var commits: [String: AzureCommitDetail] = [:]
+            for await (name, commit) in group {
+                if let commit { commits[name] = commit }
+            }
+            return commits
+        }
+        for index in tags.indices {
+            guard let commit = commits[tags[index].name] else { continue }
+            tags[index].commitTitle = commit.comment?.firstLine
+            tags[index].commitAuthor = commit.author?.name
+            tags[index].date = CodeHostDate.parse(commit.author?.date)
+        }
+        return CodeTag.sorted(tags)
+    }
+
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {
+        try await commits(in: repository, ref: .branch(branch), cursor: cursor)
+    }
+
+    /// `versionType` `branch` or `tag`.
+    func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit> {
         let skip = max(0, cursor.flatMap { Int($0) } ?? 0)
         let path = projectPath(repository) + "/_apis/git/repositories/\(repository.externalId)/commits"
         let (list, _) = try await client.get(AzureList<AzureCommit>.self, from: try url(path, query: [
-            ("searchCriteria.itemVersion.version", branch),
-            ("searchCriteria.itemVersion.versionType", "branch"),
+            ("searchCriteria.itemVersion.version", ref.name),
+            ("searchCriteria.itemVersion.versionType", ref.isTag ? "tag" : "branch"),
             ("searchCriteria.$top", String(CodeBrowsingPaging.pageSize)),
             ("searchCriteria.$skip", String(skip)),
             ("api-version", Self.apiVersion)
@@ -165,7 +222,7 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
             ("$top", String(filter.commitSHA == nil ? CodeBrowsingPaging.pageSize : Self.commitRunsPageSize)),
             ("api-version", Self.apiVersion)
         ]
-        if let branch = filter.branch { query.append(("branchName", "refs/heads/\(branch)")) }
+        if let ref = filter.ref { query.append(("branchName", ref.fullName)) }
         if let id = filter.requestedBy?.id { query.append(("requestedFor", id)) }
         switch filter.status {
         case .failed?:     query.append(("resultFilter", "failed"))
@@ -200,6 +257,11 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
 
     /// The latest 100 builds of `branch` (of the repository without one).
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
+        try await commitStatuses(for: shas, ref: branch.map(CodeRef.branch), in: repository)
+    }
+
+    /// The latest 100 builds of `ref` (`refs/heads/` or `refs/tags/`).
+    func commitStatuses(for shas: [String], ref: CodeRef?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
         guard !shas.isEmpty else { return [:] }
         var query = [
             ("repositoryId", repository.externalId),
@@ -208,7 +270,7 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
             ("$top", "100"),
             ("api-version", Self.apiVersion)
         ]
-        if let branch { query.append(("branchName", "refs/heads/\(branch)")) }
+        if let ref { query.append(("branchName", ref.fullName)) }
         let (builds, _) = try await client.get(AzureList<AzureBuild>.self, from: try url(projectPath(repository) + "/_apis/build/builds", query: query))
         return CodePipelineStatus.perCommit(builds.value.map(Self.map), shas: shas)
     }

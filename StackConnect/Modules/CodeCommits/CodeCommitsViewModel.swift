@@ -34,8 +34,8 @@ struct CodeCommitDay: Identifiable, Hashable {
 struct CodeCommitsUiState {
     let repository: CodeRepository
     let account: AccountModel
-    /// Without `refs/heads/`.
-    let branch: String
+    /// The branch or tag the commits are of.
+    let ref: CodeRef
     /// Every page loaded, newest first.
     var commits: [CodeCommit] = [] {
         didSet { days = CodeCommitsUiState.group(commits, calendar: calendar) }
@@ -58,10 +58,10 @@ struct CodeCommitsUiState {
     var loadMoreError: String?
     let calendar: Calendar
 
-    init(repository: CodeRepository, account: AccountModel, branch: String, calendar: Calendar = .current) {
+    init(repository: CodeRepository, account: AccountModel, ref: CodeRef, calendar: Calendar = .current) {
         self.repository = repository
         self.account = account
-        self.branch = branch
+        self.ref = ref
         self.calendar = calendar
     }
 
@@ -90,7 +90,7 @@ struct CodeCommitsUiState {
 
 // MARK: - Implementation
 
-/// The commits of one branch (plan `code-navigation.md`, phase 2, Commits
+/// The commits of one branch or tag (plan `code-navigation.md`, phase 2, Commits
 /// board): grouped by day, paged (`CodePage.nextCursor`, more as the list
 /// reaches its end), with each commit's CI looked up per page, best effort
 /// (a failed lookup only leaves the marks out). In memory only.
@@ -107,13 +107,13 @@ final class CodeCommitsViewModel: CodeCommitsViewModelProtocol {
     init(
         repository: CodeRepository,
         account: AccountModel,
-        branch: String,
+        ref: CodeRef,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         calendar: Calendar = .current
     ) {
-        self.uiState = CodeCommitsUiState(repository: repository, account: account, branch: branch, calendar: calendar)
+        self.uiState = CodeCommitsUiState(repository: repository, account: account, ref: ref, calendar: calendar)
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
@@ -137,7 +137,7 @@ final class CodeCommitsViewModel: CodeCommitsViewModelProtocol {
         uiState.loadMoreError = nil
         defer { uiState.isLoadingMore = false }
         do {
-            let page = try await browser.commits(in: repository, branch: uiState.branch, cursor: cursor)
+            let page = try await browser.commits(in: repository, ref: uiState.ref, cursor: cursor)
             // A refresh meanwhile started over: this page belongs to the old list.
             guard uiState.nextCursor == cursor else { return }
             let known = Set(uiState.commits.map(\.sha))
@@ -171,7 +171,7 @@ final class CodeCommitsViewModel: CodeCommitsViewModelProtocol {
             uiState.hasLoaded = true
         }
         do {
-            let page = try await browser.commits(in: repository, branch: uiState.branch, cursor: nil)
+            let page = try await browser.commits(in: repository, ref: uiState.ref, cursor: nil)
             uiState.commits = page.items
             uiState.nextCursor = page.nextCursor
             uiState.statuses = [:]
@@ -191,7 +191,7 @@ final class CodeCommitsViewModel: CodeCommitsViewModelProtocol {
         let shas = commits.map(\.sha)
         guard !shas.isEmpty else { return }
         let repository = uiState.repository
-        guard let statuses = try? await browser.commitStatuses(for: shas, branch: uiState.branch, in: repository) else {
+        guard let statuses = try? await browser.commitStatuses(for: shas, ref: uiState.ref, in: repository) else {
             Log.print.notice("[CodeCommits] CI statuses unavailable for a page")
             return
         }

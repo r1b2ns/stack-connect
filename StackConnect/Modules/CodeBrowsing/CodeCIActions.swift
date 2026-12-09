@@ -76,7 +76,8 @@ enum CodeCIAction: Sendable {
     case restartFailed(CodePipelineRun)
     case restartAll(CodePipelineRun)
     case cancel(CodePipelineRun)
-    case dispatch(CodeWorkflow, ref: String, inputs: [String: String])
+    /// Runs `workflow` on a branch or a tag.
+    case dispatch(CodeWorkflow, ref: CodeRef, inputs: [String: String])
 
     var analyticsAction: AnalyticsAction {
         switch self {

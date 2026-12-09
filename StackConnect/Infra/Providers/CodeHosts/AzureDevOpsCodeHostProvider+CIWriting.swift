@@ -78,6 +78,11 @@ extension AzureDevOpsCodeHostProvider: CodeHostCIWriting {
         try await queuePipeline(definitionId: workflow.id, branch: ref, variables: inputs, in: repository)
     }
 
+    /// A tag runs on `refs/tags/<tag>`.
+    func dispatch(_ workflow: CodeWorkflow, ref: CodeRef, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
+        try await queuePipeline(definitionId: workflow.id, branch: ref.fullName, variables: inputs, in: repository)
+    }
+
     private func queuePipeline(definitionId: String, branch: String, variables: [String: String],
                                in repository: CodeRepository) async throws -> CodePipelineRun? {
         let path = projectPath(repository) + "/_apis/pipelines/\(CodeHostHTTPClient.segment(definitionId))/runs"

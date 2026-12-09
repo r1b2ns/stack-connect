@@ -251,8 +251,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case codeBranches = "code_branches"
     /// Code navigation: the repository home's Pull / Merge Requests row.
     case codePullRequests = "code_pull_requests"
-    /// Code navigation: the repository home's Tags row (opens the host).
+    /// Code navigation: the repository home's Tags row (opens Tags).
     case codeTags = "code_tags"
+    /// Code navigation: a tag row of Tags (selects it, back to the
+    /// repository home).
+    case codeTag = "code_tag"
+    /// Code navigation: "View Commits" of a tag (Tags swipe / context menu).
+    case tagCommits = "tag_commits"
     /// Code navigation: a commit row (recent commits, Commits).
     case codeCommit = "code_commit"
     /// Code navigation: a branch row of Branches (selects it, back to the

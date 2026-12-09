@@ -32,7 +32,8 @@ enum CodeBranchFilter: String, CaseIterable, Hashable {
 struct CodeBranchesUiState {
     let repository: CodeRepository
     let account: AccountModel
-    /// The repository home's branch (checked in the list).
+    /// The repository home's branch (checked in the list); `nil` while the
+    /// home shows a tag (no branch is checked).
     var selectedBranch: String?
     /// Every branch, the default one first (`CodeBranch.sorted`).
     var branches: [CodeBranch] = []
@@ -90,7 +91,7 @@ struct CodeBranchesUiState {
 /// board): searchable, in three segments (Yours, Active, All), with the
 /// default / protected badges, the tip's author and date, and a CI dot for
 /// the first tips (`CodeHostBrowsingLimits.commitStatusLookups`). Picking a
-/// branch sets the repository home's (`CodeBranchSelection`). Loaded on
+/// branch sets the repository home's ref (`CodeRefSelection`). Loaded on
 /// demand, in memory only.
 @MainActor
 final class CodeBranchesViewModel: CodeBranchesViewModelProtocol {
@@ -100,7 +101,7 @@ final class CodeBranchesViewModel: CodeBranchesViewModelProtocol {
 
     @Published var uiState: CodeBranchesUiState
 
-    private let selection: CodeBranchSelection
+    private let selection: CodeRefSelection
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
@@ -112,7 +113,7 @@ final class CodeBranchesViewModel: CodeBranchesViewModelProtocol {
     init(
         repository: CodeRepository,
         account: AccountModel,
-        selection: CodeBranchSelection,
+        selection: CodeRefSelection,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -149,7 +150,7 @@ final class CodeBranchesViewModel: CodeBranchesViewModelProtocol {
 
     func select(_ branch: CodeBranch) {
         uiState.selectedBranch = branch.name
-        selection.select(branch.name)
+        selection.select(.branch(branch.name))
     }
 
     // MARK: - Loading

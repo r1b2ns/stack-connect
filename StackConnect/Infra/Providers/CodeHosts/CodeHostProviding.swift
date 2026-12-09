@@ -24,6 +24,12 @@ protocol CodeHostProviding: Sendable {
     /// `nil` when there is none.
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun?
 
+    /// The latest CI run of `ref`, a branch or a tag (the default branch
+    /// when `nil`). The default passes the ref's name as the branch (GitHub
+    /// and GitLab filter a tag's runs by its name); Azure DevOps reads
+    /// `refs/tags/` for a tag.
+    func latestPipelineRun(in repository: CodeRepository, ref: CodeRef?) async throws -> CodePipelineRun?
+
     /// The open pull / merge requests, newest first.
     func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest]
 
@@ -184,5 +190,12 @@ enum CodeHostError: Error, Equatable, Sendable {
         }
         if error is DecodingError { return .invalidResponse }
         return .network
+    }
+}
+
+extension CodeHostProviding {
+
+    func latestPipelineRun(in repository: CodeRepository, ref: CodeRef?) async throws -> CodePipelineRun? {
+        try await latestPipelineRun(in: repository, branch: ref?.name)
     }
 }

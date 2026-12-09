@@ -27,6 +27,45 @@ enum CodeBrowsingPaging {
     static let pageSize = 30
 }
 
+// MARK: - Ref
+
+/// What a ref names: a branch or a tag.
+enum CodeRefKind: String, Codable, Hashable, Sendable {
+    case branch
+    case tag
+}
+
+/// A branch or a tag, by its short name ("main", "v2.6.0"). What the
+/// repository home shows and the screens it opens read: GitHub and GitLab
+/// take a tag name wherever they take a branch name; Azure DevOps needs to
+/// know (`refs/tags/`, `versionType=tag`).
+struct CodeRef: Hashable, Sendable, Codable {
+    /// Without `refs/heads/` / `refs/tags/`.
+    let name: String
+    let kind: CodeRefKind
+
+    init(name: String, kind: CodeRefKind) {
+        self.name = name
+        self.kind = kind
+    }
+
+    static func branch(_ name: String) -> CodeRef { CodeRef(name: name, kind: .branch) }
+    static func tag(_ name: String) -> CodeRef { CodeRef(name: name, kind: .tag) }
+
+    var isTag: Bool { kind == .tag }
+
+    /// The name when it's a branch; `nil` for a tag.
+    var branchName: String? { kind == .branch ? name : nil }
+
+    /// "refs/heads/main", "refs/tags/v2.6.0".
+    var fullName: String {
+        switch kind {
+        case .branch: return "refs/heads/\(name)"
+        case .tag:    return "refs/tags/\(name)"
+        }
+    }
+}
+
 // MARK: - Branch
 
 /// A branch of a repository, with its tip commit.
@@ -222,8 +261,13 @@ struct CodeDiffLine: Hashable, Sendable {
 /// The runs list's filters (Runs board: All / Failed / Running / Mine, and
 /// a branch).
 struct CodeRunFilter: Hashable, Sendable {
-    /// Without `refs/heads/`; `nil` for every branch.
+    /// Without `refs/heads/` / `refs/tags/`; `nil` for every branch. A tag
+    /// name when `refKind` is `.tag`.
     var branch: String?
+    /// What `branch` names: Azure DevOps filters builds on
+    /// `refs/heads/<branch>` or `refs/tags/<tag>`; GitHub (`branch`) and
+    /// GitLab (`ref`) take either name as is.
+    var refKind: CodeRefKind = .branch
     var status: CodeRunStatusFilter?
     /// "Mine": only the runs this user triggered — GitHub `actor` (login),
     /// GitLab `username`, Azure DevOps `requestedFor` (the identity id; by
@@ -234,14 +278,26 @@ struct CodeRunFilter: Hashable, Sendable {
     /// such filter).
     var commitSHA: String?
 
-    init(branch: String? = nil, status: CodeRunStatusFilter? = nil, requestedBy: CodeHostUser? = nil, commitSHA: String? = nil) {
+    init(branch: String? = nil, refKind: CodeRefKind = .branch, status: CodeRunStatusFilter? = nil,
+         requestedBy: CodeHostUser? = nil, commitSHA: String? = nil) {
         self.branch = branch
+        self.refKind = refKind
         self.status = status
         self.requestedBy = requestedBy
         self.commitSHA = commitSHA
     }
 
     static let all = CodeRunFilter()
+
+    /// The runs of `ref` (a branch or a tag).
+    init(ref: CodeRef?, status: CodeRunStatusFilter? = nil, requestedBy: CodeHostUser? = nil, commitSHA: String? = nil) {
+        self.init(branch: ref?.name, refKind: ref?.kind ?? .branch, status: status, requestedBy: requestedBy, commitSHA: commitSHA)
+    }
+
+    /// The branch or tag the runs are of; `nil` for every ref.
+    var ref: CodeRef? {
+        branch.map { CodeRef(name: $0, kind: refKind) }
+    }
 
     /// `run` passes every filter (the fake data mode and the hosts' filters
     /// the API can't apply).

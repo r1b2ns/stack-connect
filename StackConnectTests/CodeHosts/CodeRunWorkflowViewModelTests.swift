@@ -44,10 +44,14 @@ final class CodeRunWorkflowViewModelTests: XCTestCase {
     }
 
     private func makeSUT(branch: String = "deploy/qa", repository: CodeRepository? = nil) -> CodeRunWorkflowViewModel {
+        makeSUT(ref: .branch(branch), repository: repository)
+    }
+
+    private func makeSUT(ref: CodeRef, repository: CodeRepository? = nil) -> CodeRunWorkflowViewModel {
         let runner = CodeCIActionRunner(account: account, repository: repository ?? self.repository, featureFlags: CodeCIFixtures.writesOn,
                                         keychain: keychain, analytics: analytics, providers: factory,
                                         accessCache: CodeHostWriteAccessCache(notificationCenter: NotificationCenter()))
-        return CodeRunWorkflowViewModel(repository: repository ?? self.repository, account: account, branch: branch, runner: runner,
+        return CodeRunWorkflowViewModel(repository: repository ?? self.repository, account: account, ref: ref, runner: runner,
                                         keychain: keychain, providers: factory) { [weak self] outcome, workflow in
             self?.finished.append((outcome, workflow.id))
         }
@@ -75,6 +79,27 @@ final class CodeRunWorkflowViewModelTests: XCTestCase {
 
         XCTAssertEqual(writer.workflowRefs, ["deploy/qa", "main"])
         XCTAssertEqual(sut.uiState.branch, "main")
+    }
+
+    func testOpenedOnATagItListsAndRunsOnTheTagUntilABranchIsPicked() async {
+        writer.workflowsResult = .success([CodeCIFixtures.workflow("wf-build", name: "Build")])
+        browser.branchesResult = .success([CodeBrowsingFixtures.branch("main", isDefault: true)])
+        let sut = makeSUT(ref: .tag("v2.6.0"))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.selectedRef, .tag("v2.6.0"))
+        XCTAssertEqual(sut.uiState.branches, ["v2.6.0", "main"], "The sheet's tag is offered first")
+        XCTAssertEqual(writer.workflowRefs, ["v2.6.0"])
+        XCTAssertEqual(writer.workflowRefKinds, [.tag])
+
+        await sut.run()
+        XCTAssertEqual(writer.dispatches.first?.ref, "v2.6.0")
+        XCTAssertEqual(writer.dispatchRefKinds, [.tag], "Azure DevOps needs refs/tags/ for it")
+
+        await sut.selectBranch("main")
+        XCTAssertEqual(sut.uiState.selectedRef, .branch("main"))
+        XCTAssertEqual(writer.workflowRefKinds, [.tag, .branch])
     }
 
     func testNoRunnableWorkflowIsAnEmptyState() async {

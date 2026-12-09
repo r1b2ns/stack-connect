@@ -105,6 +105,9 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
     var openPullRequestsCalls: Int { lock.withLock { _openPullRequestsCalls } }
     private(set) var tagsCalls = 0
     private(set) var commitsCalls: [String] = []
+    private var _runRefs: [CodeRef?] = []
+    /// The ref of every `latestPipelineRun(in:ref:)` call, in order.
+    var runRefs: [CodeRef?] { lock.withLock { _runRefs } }
 
     init(host: CodeHostKind, user: Result<CodeHostUser, CodeHostError> = .success(CodeHostUser(login: "octocat", displayName: "The Octocat"))) {
         self.host = host
@@ -118,6 +121,11 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
     func repositories() async throws -> [CodeRepository] {
         repositoriesCalls += 1
         return try repositoriesResult.get()
+    }
+
+    func latestPipelineRun(in repository: CodeRepository, ref: CodeRef?) async throws -> CodePipelineRun? {
+        lock.withLock { _runRefs.append(ref) }
+        return try await latestPipelineRun(in: repository, branch: ref?.name)
     }
 
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {

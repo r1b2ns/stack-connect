@@ -61,6 +61,73 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         XCTAssertNil(noCIRun)
     }
 
+    // MARK: - Tags
+
+    func testEveryRepositoryHasTheStorysTagsNewestFirst() async throws {
+        for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
+            let provider = FakeCodeHostProvider(host: host, clock: clock)
+            for entry in FakeCodeHostCatalog.repositories(for: host, clock: clock) {
+                let tags = try await provider.tagList(in: entry.repository)
+                let names = Set(tags.map(\.name))
+                XCTAssertEqual(names, [FakeCodeBrowsingCatalog.releaseTag, "v2.5.1", "v2.5.0", "v2.4.0", FakeCodeBrowsingCatalog.lightweightTag],
+                               entry.repository.fullPath)
+                XCTAssertEqual(tags, CodeTag.sorted(tags), "Newest first")
+                XCTAssertTrue(tags.allSatisfy { $0.commitSHA != nil && $0.commitTitle != nil && $0.date != nil })
+                let release = try XCTUnwrap(tags.first { $0.name == FakeCodeBrowsingCatalog.releaseTag })
+                let lightweight = try XCTUnwrap(tags.first { $0.name == FakeCodeBrowsingCatalog.lightweightTag })
+                XCTAssertEqual(release.hasRelease, host == .azureDevOps ? nil : true, "\(host)")
+                XCTAssertEqual(lightweight.hasRelease, host == .azureDevOps ? nil : false, "\(host)")
+                XCTAssertNil(lightweight.message)
+                XCTAssertEqual(release.message != nil, host == .gitlab, "Only GitLab lists annotated messages")
+            }
+        }
+    }
+
+    func testATagsCommitsRunAndCIAreItsOwn() async throws {
+        let repository = try repository(.github)
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+        let tags = try await provider.tagList(in: repository)
+        let release = try XCTUnwrap(tags.first { $0.name == FakeCodeBrowsingCatalog.releaseTag })
+        let branches = try await provider.branches(in: repository)
+        let releaseBranch = try XCTUnwrap(branches.first { $0.name == FakeCodeBrowsingCatalog.releaseBranch })
+
+        let commits = try await provider.commits(in: repository, ref: .tag(FakeCodeBrowsingCatalog.releaseTag), cursor: nil)
+        let run = try await provider.latestPipelineRun(in: repository, ref: .tag(FakeCodeBrowsingCatalog.releaseTag))
+        let statuses = try await provider.commitStatuses(for: [try XCTUnwrap(release.commitSHA)],
+                                                         ref: .tag(FakeCodeBrowsingCatalog.releaseTag), in: repository)
+        let tagRuns = try await provider.pipelineRuns(in: repository, filter: CodeRunFilter(ref: .tag(FakeCodeBrowsingCatalog.releaseTag)),
+                                                      cursor: nil)
+
+        XCTAssertEqual(release.commitSHA, releaseBranch.commitSHA, "v2.6.0 is the release branch's tip")
+        XCTAssertEqual(commits.items.first?.sha, release.commitSHA, "A tag's commits start at its commit")
+        XCTAssertEqual(commits.items.count, FakeCodeBrowsingCatalog.defaultBranchCommitCount - 15,
+                       "Its history is the default branch's from the release branch's base on (one page)")
+        XCTAssertNil(commits.nextCursor)
+        XCTAssertEqual(run?.runNumber, "808")
+        XCTAssertEqual(run?.name, "Build & Test")
+        XCTAssertEqual(run?.status, .succeeded)
+        XCTAssertEqual(statuses, [try XCTUnwrap(release.commitSHA): .succeeded])
+        XCTAssertEqual(tagRuns.items.map(\.runNumber), ["808"])
+        let noCI = try await provider.latestPipelineRun(in: repository, ref: .tag(FakeCodeBrowsingCatalog.lightweightTag))
+        XCTAssertNil(noCI, "A lightweight tag without CI")
+        await XCTAssertThrowsCodeHostError(try await provider.commits(in: repository, ref: .tag("v9.9.9"), cursor: nil), .notFound)
+    }
+
+    func testRunningAWorkflowOnATagListsTheRunUnderTheTag() async throws {
+        await FakeCIWriteStore.shared.reset()
+        let repository = try repository(.github)
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+        let workflows = try await provider.runnableWorkflows(in: repository, ref: .tag(FakeCodeBrowsingCatalog.releaseTag))
+        let build = try XCTUnwrap(workflows.first { $0.inputs.isEmpty })
+
+        let run = try await provider.dispatch(build, ref: .tag(FakeCodeBrowsingCatalog.releaseTag), inputs: [:], in: repository)
+
+        XCTAssertEqual(run?.branch, FakeCodeBrowsingCatalog.releaseTag)
+        let tags = try await provider.tagList(in: repository)
+        XCTAssertEqual(run?.commitSHA, tags.first { $0.name == FakeCodeBrowsingCatalog.releaseTag }?.commitSHA)
+        await FakeCIWriteStore.shared.reset()
+    }
+
     func testYourBranchesAreTheFakeUsers() async throws {
         let repository = try repository(.github)
         let me = FakeCodeHostProvider.user(for: .github)

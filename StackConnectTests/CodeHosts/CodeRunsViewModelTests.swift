@@ -252,6 +252,22 @@ final class CodeRunsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.shortSHA, "abcdef0")
     }
 
+    func testATagScopeAsksForTheTagsRunsAndRunsOnTheTag() async {
+        let sut = makeSUT(scope: CodeRunsScope(ref: .tag("v2.6.0")))
+
+        await sut.load()
+        await sut.setFilter(.failed)
+
+        XCTAssertEqual(browser.runsCalls.map(\.ref), [.tag("v2.6.0"), .tag("v2.6.0")],
+                       "Azure DevOps reads refs/tags/ from the filter's kind")
+        XCTAssertEqual(browser.runsCalls.last?.status, .failed)
+        XCTAssertEqual(sut.uiState.runRef, .tag("v2.6.0"), "The run sheet starts on the tag")
+    }
+
+    func testWithoutScopeTheRunSheetStartsOnTheDefaultBranch() {
+        XCTAssertEqual(makeSUT().uiState.runRef, .branch("main"))
+    }
+
     // MARK: - Paging
 
     func testTheLastRowLoadsTheNextPageOnce() async {

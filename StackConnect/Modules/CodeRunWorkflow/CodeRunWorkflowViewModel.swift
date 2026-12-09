@@ -38,8 +38,13 @@ struct CodeRunWorkflowVariable: Identifiable, Equatable {
 
 struct CodeRunWorkflowUiState {
     let repository: CodeRepository
+    /// The picked branch's name, or the sheet's tag (`tag`).
     var branch: String
-    /// Branch names, the default one first; the selected one is always in.
+    /// The tag the sheet was opened on (Runs of a tag); picking it again in
+    /// the list runs on the tag.
+    let tag: String?
+    /// Branch names, the default one first; the selected one is always in
+    /// (the sheet's tag first when it was opened on one).
     var branches: [String] = []
     var workflows: [CodeWorkflow] = []
     var selectedWorkflowId: String?
@@ -56,9 +61,19 @@ struct CodeRunWorkflowUiState {
     var errorMessage: String?
 
     init(repository: CodeRepository, branch: String) {
+        self.init(repository: repository, ref: .branch(branch))
+    }
+
+    init(repository: CodeRepository, ref: CodeRef) {
         self.repository = repository
-        self.branch = branch
-        self.branches = [branch]
+        self.branch = ref.name
+        self.tag = ref.isTag ? ref.name : nil
+        self.branches = [ref.name]
+    }
+
+    /// What runs: the sheet's tag while it's picked, else the branch.
+    var selectedRef: CodeRef {
+        branch == tag ? .tag(branch) : .branch(branch)
     }
 
     var selectedWorkflow: CodeWorkflow? {
@@ -123,13 +138,13 @@ final class CodeRunWorkflowViewModel: CodeRunWorkflowViewModelProtocol {
     init(
         repository: CodeRepository,
         account: AccountModel,
-        branch: String,
+        ref: CodeRef,
         runner: CodeCIActionRunner,
         keychain: KeyStorable = KeychainStorable.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         onFinish: @escaping @MainActor (CodeCIActionOutcome, CodeWorkflow) -> Void
     ) {
-        self.uiState = CodeRunWorkflowUiState(repository: repository, branch: branch)
+        self.uiState = CodeRunWorkflowUiState(repository: repository, ref: ref)
         self.account = account
         self.runner = runner
         self.keychain = keychain
@@ -177,7 +192,7 @@ final class CodeRunWorkflowViewModel: CodeRunWorkflowViewModelProtocol {
         uiState.isRunning = true
         defer { uiState.isRunning = false }
         let parameters = uiState.parameters
-        let outcome = await runner.perform(.dispatch(workflow, ref: uiState.branch, inputs: parameters), screen: .codeRunWorkflow,
+        let outcome = await runner.perform(.dispatch(workflow, ref: uiState.selectedRef, inputs: parameters), screen: .codeRunWorkflow,
                                            extraParameters: [AnalyticsParameterKey.count: .int(parameters.count)])
         switch outcome {
         case .succeeded, .needsWriteAccess:
@@ -193,7 +208,7 @@ final class CodeRunWorkflowViewModel: CodeRunWorkflowViewModelProtocol {
         generation += 1
         let generation = generation
         let repository = uiState.repository
-        let branch = uiState.branch
+        let ref = uiState.selectedRef
         guard let writer = providers.makeCIWriter(for: account, keychain: keychain) else {
             uiState.workflowsError = CodeBrowsingCopy.noCredentials
             uiState.hasLoadedWorkflows = true
@@ -207,7 +222,7 @@ final class CodeRunWorkflowViewModel: CodeRunWorkflowViewModelProtocol {
             }
         }
         do {
-            let workflows = try await writer.runnableWorkflows(in: repository, ref: branch)
+            let workflows = try await writer.runnableWorkflows(in: repository, ref: ref)
             guard generation == self.generation else { return }
             uiState.workflows = workflows
             uiState.workflowsError = nil

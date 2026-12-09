@@ -4,7 +4,8 @@ import Foundation
 /// (`/branches`, tip commits of the first `branchDetails`), commits of a
 /// branch (`/commits?sha=`, `Link` paging), a commit with its files and
 /// patches (`/commits/{sha}`), Actions runs (`/actions/runs`, filters
-/// `branch`, `actor`, `status`).
+/// `branch`, `actor`, `status`), tags (`/tags` + tip commits + `/releases`).
+/// A tag's name works wherever a branch's does (`sha=`, `branch=`).
 extension GitHubCodeHostProvider: CodeHostBrowsing {
 
     func branches(in repository: CodeRepository) async throws -> [CodeBranch] {
@@ -60,6 +61,58 @@ extension GitHubCodeHostProvider: CodeHostBrowsing {
             ("sha", sha), ("per_page", "1")
         ]))
         return commits.first
+    }
+
+    /// `/tags` (no dates, no messages), the tip commit of the first
+    /// `tagDetails` tags (highest versions first) and one page of
+    /// `/releases` to tell which have a release (best effort: unknown when
+    /// it fails).
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
+        let listURL = try url("/repos/\(repository.fullPath)/tags", query: [("per_page", "100")])
+        var limited = client
+        limited.maxPages = CodeHostBrowsingLimits.tagPages
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        async let releaseNames = releaseTagNames(in: repository)
+        var tags = CodeTag.sorted(try await limited.getAllPages([GitHubTag].self, from: listURL).map { tag in
+            CodeTag(name: tag.name, commitSHA: tag.commit?.sha, webURL: web?.appendingPathComponent("tree/\(tag.name)"))
+        })
+        let picked = tags.prefix(CodeHostBrowsingLimits.tagDetails)
+        let tips = await withTaskGroup(of: (String, GitHubCommit?).self) { group in
+            for tag in picked {
+                guard let sha = tag.commitSHA else { continue }
+                group.addTask { (tag.name, try? await self.tipCommit(sha: sha, in: repository)) }
+            }
+            var tips: [String: GitHubCommit] = [:]
+            for await (name, commit) in group {
+                if let commit { tips[name] = commit }
+            }
+            return tips
+        }
+        let releases = await releaseNames
+        for index in tags.indices {
+            let name = tags[index].name
+            if let tip = tips[name] {
+                tags[index].commitTitle = tip.commit.message.firstLine
+                tags[index].commitAuthor = tip.commit.author?.name ?? tip.author?.login
+                tags[index].date = CodeHostDate.parse(tip.commit.author?.date)
+            }
+            if let releases {
+                let hasRelease = releases.contains(name)
+                tags[index].hasRelease = hasRelease
+                if hasRelease, let web {
+                    tags[index].webURL = web.appendingPathComponent("releases/tag/\(name)")
+                }
+            }
+        }
+        return CodeTag.sorted(tags)
+    }
+
+    /// The tag names of the latest 100 published releases; `nil` when the
+    /// listing fails.
+    private func releaseTagNames(in repository: CodeRepository) async -> Set<String>? {
+        guard let releasesURL = try? url("/repos/\(repository.fullPath)/releases", query: [("per_page", "100")]),
+              let answer = try? await client.get([GitHubRelease].self, from: releasesURL) else { return nil }
+        return Set(answer.0.filter { $0.draft != true }.compactMap(\.tagName))
     }
 
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {
@@ -188,6 +241,16 @@ extension GitHubCodeHostProvider: CodeHostBrowsing {
 }
 
 // MARK: - Wire types
+
+struct GitHubRelease: Decodable {
+    let tagName: String?
+    let draft: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case draft
+        case tagName = "tag_name"
+    }
+}
 
 struct GitHubBranch: Decodable {
     struct Commit: Decodable { let sha: String? }

@@ -51,7 +51,7 @@ final class CodeCommitsViewModelTests: XCTestCase {
     }
 
     private func makeSUT(account: AccountModel? = nil) -> CodeCommitsViewModel {
-        CodeCommitsViewModel(repository: repository, account: account ?? self.account(), branch: branch,
+        CodeCommitsViewModel(repository: repository, account: account ?? self.account(), ref: .branch(branch),
                              keychain: keychain, analytics: analytics, providers: factory, calendar: calendar)
     }
 
@@ -107,6 +107,20 @@ final class CodeCommitsViewModelTests: XCTestCase {
         XCTAssertEqual(days.map { $0.commits.map(\.sha) }, [[commits[0].sha], [commits[1].sha], [commits[2].sha]])
         XCTAssertEqual(days[0].day, days[2].day)
         XCTAssertEqual(Set(days.map(\.id)).count, days.count, "Every group has its own id")
+    }
+
+    func testATagsCommitsAndCIAreReadAsATag() async {
+        browser.commitPages[MockCodeHostBrowser.pageKey(branch: "v2.6.0", cursor: nil)] = page(0..<3, next: "2")
+        browser.commitPages[MockCodeHostBrowser.pageKey(branch: "v2.6.0", cursor: "2")] = page(3..<4, next: nil)
+        let sut = CodeCommitsViewModel(repository: repository, account: account(), ref: .tag("v2.6.0"),
+                                       keychain: keychain, analytics: analytics, providers: factory, calendar: calendar)
+
+        await sut.load()
+        await sut.loadMore()
+
+        XCTAssertEqual(sut.uiState.commits.count, 4)
+        XCTAssertEqual(browser.commitRefs, [.tag("v2.6.0"), .tag("v2.6.0")], "Every page is read for the tag")
+        XCTAssertEqual(browser.statusRefs, [.tag("v2.6.0"), .tag("v2.6.0")], "And each page's CI")
     }
 
     func testEachPageCIIsLookedUpForTheBranch() async {

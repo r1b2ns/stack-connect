@@ -10,64 +10,20 @@ struct CodeBranchRow: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            buildDot()
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(verbatim: branch.name)
-                        .font(.body.weight(.semibold))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if branch.isDefault {
-                        StackCapsuleBadge(title: CodeBrowsingCopy.defaultBadge, color: .blue)
-                    }
-                    if branch.isProtected {
-                        StackCapsuleBadge(title: CodeBrowsingCopy.protectedBadge, color: .orange)
-                    }
-                }
-                if let meta {
-                    Text(verbatim: meta)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+        CodeRefRow(name: branch.name, ci: ci, meta: meta, isSelected: isSelected) {
+            if branch.isDefault {
+                StackCapsuleBadge(title: CodeBrowsingCopy.defaultBadge, color: .blue)
             }
-            // The separator starts under the name, not under the dot.
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-
-            Spacer(minLength: 8)
-
+            if branch.isProtected {
+                StackCapsuleBadge(title: CodeBrowsingCopy.protectedBadge, color: .orange)
+            }
+        } accessory: {
             if let ahead = branch.aheadCount, let behind = branch.behindCount, !branch.isDefault {
                 Text(verbatim: "↑\(ahead) ↓\(behind)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(CodeBrowsingCopy.aheadBehind(ahead: ahead, behind: behind))
             }
-
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    /// The tip's CI; an empty slot of the same width while unknown, so the
-    /// names line up.
-    @ViewBuilder
-    private func buildDot() -> some View {
-        switch ci {
-        case .unknown:
-            Color.clear.frame(width: 10, height: 10).accessibilityHidden(true)
-        case .none:
-            StackPipelineStatusIcon(status: nil, style: .dot)
-        case .status(let status):
-            StackPipelineStatusIcon(status: status, style: .dot)
         }
     }
 

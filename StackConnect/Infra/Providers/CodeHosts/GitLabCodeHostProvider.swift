@@ -778,15 +778,29 @@ struct GitLabTag: Decodable {
         let id: String?
         let createdAt: String?
         let committedDate: String?
+        let title: String?
+        let authorName: String?
 
         enum CodingKeys: String, CodingKey {
-            case id
+            case id, title
             case createdAt = "created_at"
             case committedDate = "committed_date"
+            case authorName = "author_name"
+        }
+    }
+    /// Present (non-null) when a release is attached to the tag.
+    struct Release: Decodable {
+        let tagName: String?
+
+        enum CodingKeys: String, CodingKey {
+            case tagName = "tag_name"
         }
     }
     let name: String
     let commit: Commit?
+    /// An annotated tag's message; `null` or empty for a lightweight one.
+    var message: String? = nil
+    var release: Release? = nil
 }
 
 struct GitLabCommit: Decodable {

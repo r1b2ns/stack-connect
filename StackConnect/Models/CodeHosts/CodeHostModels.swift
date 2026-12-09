@@ -330,10 +330,52 @@ struct CodeTag: Codable, Identifiable, Hashable, Sendable {
     let name: String
     /// The commit the tag points to (peeled for annotated tags).
     var commitSHA: String?
-    /// When the host gives it (GitLab); `nil` on GitHub and Azure DevOps.
+    /// When the host gives it (GitLab; the Tags screen also reads the tip
+    /// commit of the first tags on GitHub and Azure DevOps); `nil` otherwise.
     var date: Date?
 
+    // The Tags screen only (`CodeHostBrowsing.tagList(in:)`, plan
+    // `code-navigation.md`); the sync's `tags(in:)` leaves them out. Optional,
+    // so snapshots stored before them still decode.
+
+    /// The first line of the tagged commit's message, when known.
+    var commitTitle: String?
+    /// The tagged commit's author, when known.
+    var commitAuthor: String?
+    /// An annotated tag's message (GitLab), trimmed; `nil` for a lightweight
+    /// tag or when the host doesn't list it.
+    var message: String?
+    /// A release is attached to the tag (GitHub releases, GitLab `release`);
+    /// `nil` when the host can't tell (Azure DevOps).
+    var hasRelease: Bool?
+    /// The tag's page on its host.
+    var webURL: URL?
+
     var id: String { name }
+
+    /// The tags with a date first, newest first; then the others by name,
+    /// highest version first (`localizedStandardCompare` reads the numbers:
+    /// v2.10.0 before v2.9.0).
+    static func sorted(_ tags: [CodeTag]) -> [CodeTag] {
+        tags.sorted { lhs, rhs in
+            switch (lhs.date, rhs.date) {
+            case let (left?, right?) where left != right:
+                return left > right
+            case (.some, nil):
+                return true
+            case (nil, .some):
+                return false
+            default:
+                return isHigherVersion(lhs.name, than: rhs.name)
+            }
+        }
+    }
+
+    /// Name order for tags without a date: numbers read as numbers, highest
+    /// first.
+    static func isHigherVersion(_ lhs: String, than rhs: String) -> Bool {
+        lhs.localizedStandardCompare(rhs) == .orderedDescending
+    }
 }
 
 struct CodeCommit: Codable, Identifiable, Hashable, Sendable {

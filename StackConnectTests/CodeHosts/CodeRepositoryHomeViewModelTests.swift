@@ -68,7 +68,8 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
         await sut.load()
 
         let state = sut.uiState
-        XCTAssertEqual(state.branch, "main")
+        XCTAssertEqual(state.refName, "main")
+        XCTAssertEqual(state.ref, .branch("main"))
         XCTAssertEqual(state.latestRun?.status, .failed)
         XCTAssertNil(state.runError)
         XCTAssertEqual(state.recentCommits.map(\.sha), commits.map(\.sha))
@@ -159,7 +160,7 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
 
         await sut.load()
 
-        XCTAssertNil(sut.uiState.branch)
+        XCTAssertNil(sut.uiState.ref)
         XCTAssertTrue(sut.uiState.hasLoadedRun)
         XCTAssertTrue(sut.uiState.hasLoadedCommits)
         XCTAssertTrue(browser.commitsCalls.isEmpty)
@@ -174,8 +175,8 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
         let sut = makeSUT()
         await sut.load()
 
-        sut.branchSelection.select("feature/x")
-        XCTAssertEqual(sut.uiState.branch, "feature/x")
+        sut.refSelection.select(.branch("feature/x"))
+        XCTAssertEqual(sut.uiState.refName, "feature/x")
         XCTAssertTrue(sut.uiState.recentCommits.isEmpty, "the old branch's commits are cleared at once")
         await sut.branchTask?.value
 
@@ -190,20 +191,63 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
         let sut = makeSUT()
         await sut.load()
 
-        sut.branchSelection.select("main")
+        sut.refSelection.select(.branch("main"))
 
         XCTAssertNil(sut.branchTask)
         XCTAssertEqual(browser.commitsCalls, ["main@"])
     }
 
+    // MARK: - Tag
+
+    func testPickingATagReloadsItsRunAndCommitsAsATag() async {
+        browser.commitPages["main@"] = page(0..<3)
+        browser.commitPages["v2.6.0@"] = page(20..<23)
+        let tagged = CodeBrowsingFixtures.commits(20..<23)
+        browser.statusesResult = .success([tagged[0].sha: .succeeded])
+        let sut = makeSUT()
+        await sut.load()
+        provider.runs[repository.id] = .success(CodeHostFixtures.run(.succeeded))
+
+        sut.refSelection.select(.tag("v2.6.0"))
+        XCTAssertEqual(sut.uiState.ref, .tag("v2.6.0"))
+        XCTAssertEqual(sut.uiState.refName, "v2.6.0")
+        XCTAssertNil(sut.uiState.latestRun, "the branch's run is cleared at once")
+        await sut.branchTask?.value
+
+        XCTAssertEqual(sut.uiState.recentCommits.map(\.sha), tagged.map(\.sha))
+        XCTAssertEqual(sut.uiState.ci(of: tagged[0]), .status(.succeeded))
+        XCTAssertNotNil(sut.uiState.latestRun, "the tag's latest run")
+        XCTAssertEqual(provider.runRefs.last, .tag("v2.6.0"), "the run is read for the tag, not a branch")
+        XCTAssertEqual(browser.commitRefs.last, .tag("v2.6.0"))
+        XCTAssertEqual(browser.statusRefs.last, .tag("v2.6.0"))
+        XCTAssertNil(sut.refSelection.branch, "Branches checks no branch while a tag is shown")
+    }
+
+    func testPickingABranchAfterATagGoesBackToABranch() async {
+        browser.commitPages["main@"] = page(0..<3)
+        browser.commitPages["v2.6.0@"] = page(20..<23)
+        let sut = makeSUT()
+        await sut.load()
+        sut.refSelection.select(.tag("v2.6.0"))
+        await sut.branchTask?.value
+
+        sut.refSelection.select(.branch("main"))
+        await sut.branchTask?.value
+
+        XCTAssertEqual(sut.uiState.ref, .branch("main"))
+        XCTAssertEqual(sut.uiState.recentCommits.map(\.sha), CodeBrowsingFixtures.commits(0..<3).map(\.sha))
+        XCTAssertEqual(provider.runRefs.last, .branch("main"))
+    }
+
     // MARK: - Menu
 
-    func testMenuListsTagsOnlyWithAWebPage() {
+    func testMenuAlwaysListsTagsInApp() {
         XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags])
 
         var noPage = repository
         noPage.webURL = nil
-        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests, .runs])
+        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags],
+                       "Tags is a screen of the app now, not the host's page")
     }
 
     // MARK: - Runs row

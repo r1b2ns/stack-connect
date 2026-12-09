@@ -4,8 +4,8 @@ import SwiftUI
 
 @MainActor
 struct CodeCommitsViewFactory {
-    static func build(repository: CodeRepository, account: AccountModel, branch: String) -> some View {
-        CodeCommitsEntry(repository: repository, account: account, branch: branch)
+    static func build(repository: CodeRepository, account: AccountModel, ref: CodeRef) -> some View {
+        CodeCommitsEntry(repository: repository, account: account, ref: ref)
     }
 }
 
@@ -14,8 +14,8 @@ struct CodeCommitsViewFactory {
 private struct CodeCommitsEntry: View {
     @StateObject private var viewModel: CodeCommitsViewModel
 
-    init(repository: CodeRepository, account: AccountModel, branch: String) {
-        _viewModel = StateObject(wrappedValue: CodeCommitsViewModel(repository: repository, account: account, branch: branch))
+    init(repository: CodeRepository, account: AccountModel, ref: CodeRef) {
+        _viewModel = StateObject(wrappedValue: CodeCommitsViewModel(repository: repository, account: account, ref: ref))
     }
 
     var body: some View {
@@ -25,10 +25,10 @@ private struct CodeCommitsEntry: View {
 
 // MARK: - View
 
-/// The commits of a branch (Commits board): grouped by day, each with its
-/// author, short SHA, time and CI; more pages load as the end of the list
-/// shows. Pushed from the repository home ("See All", Commits) and from
-/// Branches ("View Commits").
+/// The commits of a branch or tag (Commits board): grouped by day, each with
+/// its author, short SHA, time and CI; more pages load as the end of the list
+/// shows. Pushed from the repository home ("See All", Commits), from Branches
+/// and from Tags ("View Commits").
 struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -71,7 +71,7 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
             ForEach(state.days) { day in
                 Section {
                     ForEach(day.commits) { commit in
-                        CodeCommitButton(commit: commit, repository: state.repository, account: state.account, branch: state.branch,
+                        CodeCommitButton(commit: commit, repository: state.repository, account: state.account, branch: state.ref.branchName,
                                          ci: state.ci(of: commit), time: time(of: commit), screen: .codeCommits)
                             .task { await viewModel.loadMoreIfNeeded(after: commit) }
                     }
@@ -87,17 +87,19 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
         .refreshable { await viewModel.refresh() }
     }
 
-    /// The branch these commits are of, and its CI runs in a card of their own.
+    /// The branch or tag these commits are of, and its CI runs in a card of
+    /// their own.
     @ViewBuilder
     private func buildBranchSection() -> some View {
         Section {
             Label {
-                Text(verbatim: state.branch)
+                Text(verbatim: state.ref.name)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .accessibilityLabel(state.ref.isTag ? CodeBrowsingCopy.tag(state.ref.name) : state.ref.name)
             } icon: {
-                Image(systemName: "arrow.triangle.branch")
+                Image(systemName: state.ref.isTag ? "tag" : "arrow.triangle.branch")
                     .foregroundStyle(.secondary)
             }
             .listRowBackground(Color.clear)
@@ -108,9 +110,9 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
         Section {
             StackTrackedButton(.branchRuns, on: .codeCommits) {
                 coordinator.navigateToCodeRuns(repository: state.repository, account: state.account,
-                                               scope: CodeRunsScope(branch: state.branch))
+                                               scope: CodeRunsScope(ref: state.ref))
             } label: {
-                StackListRow(icon: "play.circle", iconColor: .blue, title: state.repository.host.branchRunsTitle)
+                StackListRow(icon: "play.circle", iconColor: .blue, title: state.repository.host.refRunsTitle(state.ref.kind))
                     .contentShape(Rectangle())
             }
             .foregroundStyle(.primary)

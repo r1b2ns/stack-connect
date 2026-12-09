@@ -205,6 +205,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeRepositoryHome = "code_repository_home"
     /// Code navigation: a repository's branches (Yours / Active / All).
     case codeBranches = "code_branches"
+    /// Code navigation: a repository's tags (pick one, or its commits).
+    case codeTags = "code_tags"
     /// Code navigation: the commits of a branch, grouped by day.
     case codeCommits = "code_commits"
     /// Code navigation: a repository's open pull / merge requests.

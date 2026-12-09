@@ -31,6 +31,51 @@ final class CodeNavigationUITests: XCTestCase {
         XCTAssertFalse(app.element("codeRepositoryHome.runs").exists, "No Runs")
     }
 
+    // MARK: - Tags
+
+    /// Tags in the app (2026-12-09): picking v2.6.0 makes the home show the
+    /// tag (tag icon, "Switch Branch" still opens Branches) and its latest
+    /// run, Build & Test #808; Tags then checks it, and Branches checks none.
+    func testPickingATagShowsItAndItsRunOnTheHome() {
+        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app.openCodeRepository(CodeNavigationUITest.githubRepository)
+
+        let refRow = app.buttons["codeRepositoryHome.branch"].firstMatch
+        XCTAssertTrue(refRow.waitForExistence(timeout: 15), "The repository home")
+        let card = app.element("codeRepositoryHome.latestRun")
+        XCTAssertTrue(waitForLabel(of: card, containing: "UI Tests", timeout: 15), "The default branch's run first: \(card.label)")
+
+        app.openTags()
+        let tag = app.tagRow(CodeNavigationUITest.releaseTag)
+        XCTAssertTrue(tag.waitForExistence(timeout: 15), "v2.6.0 in Tags")
+        XCTAssertTrue(tag.label.contains("Release"), "The Release badge: \(tag.label)")
+        XCTAssertTrue(app.tagRow("build-1234").exists, "The lightweight tag")
+        tag.tap()
+
+        XCTAssertTrue(app.scrollBackTo(refRow), "Back on the home")
+        XCTAssertTrue(waitForLabel(of: refRow, containing: CodeNavigationUITest.releaseTag, timeout: 10),
+                      "The home shows the tag: \(refRow.label)")
+        XCTAssertTrue(refRow.label.contains("Tag"), "Read as a tag: \(refRow.label)")
+        XCTAssertTrue(waitForLabel(of: card, containing: "Build & Test", timeout: 15), "The tag's latest run: \(card.label)")
+        XCTAssertTrue(card.label.contains("Latest run on \(CodeNavigationUITest.releaseTag)"), card.label)
+        XCTAssertTrue(card.label.contains("Passed"), card.label)
+
+        // Tags checks the tag; Branches checks no branch.
+        app.openTags()
+        let selected = app.tagRow(CodeNavigationUITest.releaseTag)
+        XCTAssertTrue(selected.waitForExistence(timeout: 15))
+        XCTAssertTrue(selected.isSelected, "The home's tag is checked")
+        app.goBack()
+        XCTAssertTrue(app.scrollBackTo(refRow))
+        refRow.tap()
+        let main = app.buttons["codeBranches.branch.main"].firstMatch
+        XCTAssertTrue(main.waitForExistence(timeout: 15), "main in Branches")
+        XCTAssertFalse(main.isSelected, "No branch is checked while a tag is shown")
+        main.tap()
+        XCTAssertTrue(waitForLabel(of: refRow, containing: "main", timeout: 10), "Back on main: \(refRow.label)")
+        XCTAssertTrue(waitForLabel(of: card, containing: "UI Tests", timeout: 15), "main's run again: \(card.label)")
+    }
+
     // MARK: - Branches, commits, commit detail, diff
 
     func testBranchesCommitsCommitDetailAndDiff() {

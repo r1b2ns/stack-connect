@@ -17,9 +17,24 @@ protocol CodeHostBrowsing: Sendable {
     /// first) is read; the others come without author and date.
     func branches(in repository: CodeRepository) async throws -> [CodeBranch]
 
+    /// The tags for the Tags screen (capped at a few pages), newest first
+    /// when the host dates them, else highest version first
+    /// (`CodeTag.sorted`), with what the host says cheaply of each: the
+    /// tagged commit (GitHub and Azure DevOps read the tip commit of the
+    /// first `CodeHostBrowsingLimits.tagDetails` tags), an annotated tag's
+    /// message (GitLab), whether a release is attached (GitHub, GitLab).
+    /// Richer than the sync's `CodeHostProviding.tags(in:)`, which stays one
+    /// light listing.
+    func tagList(in repository: CodeRepository) async throws -> [CodeTag]
+
     /// One page of `branch`'s commits, newest first. `cursor` is the
     /// previous page's `nextCursor` (`nil` for the first page).
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit>
+
+    /// One page of `ref`'s commits (a branch or a tag), newest first. The
+    /// default reads the branch call with the ref's name (GitHub `sha=` and
+    /// GitLab `ref_name=` take a tag name); Azure DevOps says which it is.
+    func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit>
 
     /// The commit `sha` with its full message, parents and changed files
     /// (GitHub and GitLab with each file's patch).
@@ -38,6 +53,21 @@ protocol CodeHostBrowsing: Sendable {
     /// one listing of `branch`'s runs (per commit, capped, without a
     /// branch).
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus]
+
+    /// `commitStatuses(for:branch:in:)` from the runs of `ref` (a branch or
+    /// a tag). The default passes the ref's name as the branch.
+    func commitStatuses(for shas: [String], ref: CodeRef?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus]
+}
+
+extension CodeHostBrowsing {
+
+    func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit> {
+        try await commits(in: repository, branch: ref.name, cursor: cursor)
+    }
+
+    func commitStatuses(for shas: [String], ref: CodeRef?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
+        try await commitStatuses(for: shas, branch: ref?.name, in: repository)
+    }
 }
 
 /// The CI write actions (plan `code-navigation.md`, phase 5): restart the
@@ -77,6 +107,25 @@ protocol CodeHostCIWriting: Sendable {
     /// the run; GitHub returns it when it answers with its id or the run
     /// shows up shortly after, else `nil`.
     func dispatch(_ workflow: CodeWorkflow, ref: String, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun?
+
+    /// `runnableWorkflows(in:ref:)` on a branch or a tag. The default passes
+    /// the ref's name (GitHub and GitLab take a tag name as the ref); Azure
+    /// DevOps needs `refs/tags/`.
+    func runnableWorkflows(in repository: CodeRepository, ref: CodeRef) async throws -> [CodeWorkflow]
+
+    /// `dispatch(_:ref:inputs:in:)` on a branch or a tag (same default).
+    func dispatch(_ workflow: CodeWorkflow, ref: CodeRef, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun?
+}
+
+extension CodeHostCIWriting {
+
+    func runnableWorkflows(in repository: CodeRepository, ref: CodeRef) async throws -> [CodeWorkflow] {
+        try await runnableWorkflows(in: repository, ref: ref.name)
+    }
+
+    func dispatch(_ workflow: CodeWorkflow, ref: CodeRef, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
+        try await dispatch(workflow, ref: ref.name, inputs: inputs, in: repository)
+    }
 }
 
 /// The caps every browsing adapter shares.
@@ -85,6 +134,11 @@ enum CodeHostBrowsingLimits {
     static let branchPages = 5
     /// GitHub: branches whose tip commit (author, date) is read.
     static let branchDetails = 20
+    /// Pages of 100 tags read at most (Tags screen).
+    static let tagPages = 3
+    /// GitHub, Azure DevOps: tags whose commit (title, author, date) is
+    /// read, the highest versions first.
+    static let tagDetails = 20
     /// Commits whose CI status is looked up one by one when there's no
     /// branch to list the runs of.
     static let commitStatusLookups = 10

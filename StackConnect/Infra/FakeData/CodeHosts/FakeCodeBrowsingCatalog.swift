@@ -20,6 +20,8 @@ import Foundation
 ///   running, queued, waiting for the Test stage, one awaiting a manual
 ///   approval), "Release TestFlight" run by hand with its `white_label`
 ///   input, a scheduled "Nightly"…;
+/// - tags: `v2.6.0` (release, "Build & Test" #808 passed on the tag),
+///   `v2.5.1`, `v2.5.0`, `v2.4.0`, `build-1234` (lightweight);
 /// - write access: GitHub can write, GitLab only reads (the "This token
 ///   only reads" sheet), Azure DevOps can't tell;
 /// - a repository without CI in the catalog (design-tokens) has no run.
@@ -43,6 +45,11 @@ enum FakeCodeBrowsingCatalog {
         var runs: [CodePipelineRun] = []
         var workflows: [CodeWorkflow] = []
         var writeAccess: CodeHostWriteAccess = .unknown
+        /// The Tags screen's tags (`CodeHostBrowsing.tagList`), newest
+        /// first; each points at a commit of the default branch's history.
+        /// Apart from the catalog's `tags` (the sync's, Today's releases).
+        var tags: [CodeTag] = []
+        var defaultBranch = "main"
         /// Azure DevOps: a file's contents before / after a commit, by
         /// `contentKey(sha:path:side:)`.
         var contents: [String: String] = [:]
@@ -51,6 +58,23 @@ enum FakeCodeBrowsingCatalog {
         /// repository list's latest run); `nil` when it has no CI.
         func latestRun(on branch: String?) -> CodePipelineRun? {
             runs.first { $0.branch == branch }
+        }
+
+        /// The commits of a branch, or of a tag: the history from its
+        /// commit on (the default branch's first, then the others by name).
+        func commits(of ref: CodeRef) -> [CodeCommit]? {
+            switch ref.kind {
+            case .branch:
+                return commitsByBranch[ref.name]
+            case .tag:
+                guard let sha = tags.first(where: { $0.name == ref.name })?.commitSHA else { return nil }
+                let order = [defaultBranch] + commitsByBranch.keys.filter { $0 != defaultBranch }.sorted()
+                for branch in order {
+                    guard let commits = commitsByBranch[branch], let index = commits.firstIndex(where: { $0.sha == sha }) else { continue }
+                    return Array(commits[index...])
+                }
+                return nil
+            }
         }
 
         /// Every commit known, by SHA.
@@ -77,6 +101,11 @@ enum FakeCodeBrowsingCatalog {
     static let noCIBranch = "feature/today-tab"
     static let failedLintBranch = "fix/play-rollout-sync"
     static let choreBranch = "chore/xcstrings-cleanup"
+    /// The newest version tag: the release branch's tip, with a release and
+    /// a passing "Build & Test" run (#808).
+    static let releaseTag = "v2.6.0"
+    /// A lightweight tag without a release nor CI.
+    static let lightweightTag = "build-1234"
     /// The commits of the default branch (two pages of 30).
     static let defaultBranchCommitCount = 40
     /// The tip of `feature/projects`: 4 files, real patches.
@@ -190,7 +219,12 @@ enum FakeCodeBrowsingCatalog {
             // A second run of the default branch's tip, so its commit opens
             // the Runs list scoped to that commit.
             run(810, "Lint", workflowId: "wf-lint", branch: defaultBranch, sha: tip(defaultBranch)?.sha, status: .succeeded,
-                trigger: .push, author: "avery-j", startedHoursAgo: 0.43, minutes: 2, title: tip(defaultBranch)?.title)
+                trigger: .push, author: "avery-j", startedHoursAgo: 0.43, minutes: 2, title: tip(defaultBranch)?.title),
+            // The run of a tag push: the hosts list it under the tag's name
+            // (GitHub `head_branch`, GitLab `ref`), so the repository home
+            // shows a run card for the tag.
+            run(808, "Build & Test", workflowId: "wf-build", branch: releaseTag, sha: tip(releaseBranch)?.sha, status: .succeeded,
+                trigger: .push, author: "mateus-r", startedHoursAgo: 29, minutes: 11, title: releaseTag)
         ]
         // One set of runs per repository: Today's (numbered, with their
         // jobs) and the story's. The catalog's headline run (`latestRun`)
@@ -295,6 +329,38 @@ enum FakeCodeBrowsingCatalog {
                 aheadCount: host == .azureDevOps ? ahead : nil,
                 behindCount: host == .azureDevOps ? behind : nil,
                 webURL: web?.appendingPathComponent(host == .gitlab ? "-/tree/\(name)" : "tree/\(name)")
+            )
+        })
+
+        // Tags: v2.6.0 at the release branch's tip (a release, a CI run),
+        // older versions down the default branch, a lightweight CI tag.
+        browsing.defaultBranch = defaultBranch
+        let tagInfo: [(name: String, commit: CodeCommit?, hasRelease: Bool, message: String?)] = [
+            (releaseTag, tip(releaseBranch), true, "Release 2.6.0"),
+            ("v2.5.1", main[20], true, "Hotfix: Play rollout sync"),
+            ("v2.5.0", main[24], true, "Release 2.5.0"),
+            ("v2.4.0", main[33], false, "Release 2.4.0"),
+            (lightweightTag, main[5], false, nil)
+        ]
+        browsing.tags = CodeTag.sorted(tagInfo.compactMap { info in
+            guard let commit = info.commit else { return nil }
+            let page: String
+            switch host {
+            case .github: page = info.hasRelease ? "releases/tag/\(info.name)" : "tree/\(info.name)"
+            case .gitlab: page = info.hasRelease ? "-/releases/\(info.name)" : "-/tags/\(info.name)"
+            case .azureDevOps: page = ""
+            }
+            return CodeTag(
+                name: info.name,
+                commitSHA: commit.sha,
+                date: commit.date,
+                commitTitle: commit.title,
+                commitAuthor: commit.author,
+                message: host == .gitlab ? info.message : nil,
+                hasRelease: host == .azureDevOps ? nil : info.hasRelease,
+                webURL: host == .azureDevOps
+                    ? web.flatMap { URL(string: "\($0.absoluteString)?version=GT\(info.name)") }
+                    : web?.appendingPathComponent(page)
             )
         })
 

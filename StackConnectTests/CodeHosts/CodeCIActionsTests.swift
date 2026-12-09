@@ -359,7 +359,7 @@ final class CodeCIActionsTests: XCTestCase {
         sut.requestRunWorkflow()
 
         XCTAssertTrue(sut.uiState.isShowingRunSheet)
-        XCTAssertEqual(sut.uiState.runBranch, "deploy/qa")
+        XCTAssertEqual(sut.uiState.runRef, .branch("deploy/qa"))
     }
 
     func testRunWithAKnownReadOnlyTokenOpensTheReadOnlySheetInstead() async {

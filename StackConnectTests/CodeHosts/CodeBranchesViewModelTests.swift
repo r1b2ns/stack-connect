@@ -14,7 +14,7 @@ final class CodeBranchesViewModelTests: XCTestCase {
     private var provider: MockCodeHostProvider!
     private var browser: MockCodeHostBrowser!
     private var factory: MockCodeBrowsingProviderFactory!
-    private var selection: CodeBranchSelection!
+    private var selection: CodeRefSelection!
 
     private let now = Date(timeIntervalSince1970: 1_790_000_000)
     private let day: TimeInterval = 24 * 3600
@@ -29,7 +29,7 @@ final class CodeBranchesViewModelTests: XCTestCase {
         provider = MockCodeHostProvider(host: .github, user: .success(me))
         browser = MockCodeHostBrowser()
         factory = MockCodeBrowsingProviderFactory(provider: provider, browser: browser)
-        selection = CodeBranchSelection(branch: "main")
+        selection = CodeRefSelection(ref: .branch("main"))
     }
 
     override func tearDown() async throws {
@@ -196,16 +196,33 @@ final class CodeBranchesViewModelTests: XCTestCase {
 
     func testSelectingABranchSetsTheHomeBranch() async {
         browser.branchesResult = .success(branches())
-        var picked: [String] = []
+        var picked: [CodeRef] = []
         selection.observe { picked.append($0) }
         let sut = makeSUT()
         await sut.load()
 
         sut.select(sut.uiState.branches[1])
 
-        XCTAssertEqual(picked, ["mine"])
+        XCTAssertEqual(picked, [.branch("mine")])
         XCTAssertEqual(selection.branch, "mine")
         XCTAssertEqual(sut.uiState.selectedBranch, "mine")
+    }
+
+    func testWhileATagIsShownNoBranchIsCheckedAndABranchCanBePicked() async {
+        browser.branchesResult = .success(branches())
+        selection = CodeRefSelection(ref: .tag("v2.6.0"))
+        var picked: [CodeRef] = []
+        selection.observe { picked.append($0) }
+        let sut = makeSUT()
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.selectedBranch, "No branch is checked while the home shows a tag")
+
+        sut.select(sut.uiState.branches[0])
+
+        XCTAssertEqual(picked, [.branch("main")], "The default branch is picked even though its name was the home's before")
+        XCTAssertEqual(selection.ref, .branch("main"))
+        XCTAssertEqual(sut.uiState.selectedBranch, "main")
     }
 
     // MARK: - Failures

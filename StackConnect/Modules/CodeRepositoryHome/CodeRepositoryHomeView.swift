@@ -27,14 +27,13 @@ private struct CodeRepositoryHomeEntry: View {
 // MARK: - View
 
 /// A repository's home (plan `code-navigation.md`, Main board): what it is,
-/// the selected branch ("Switch Branch" opens Branches), the branch's latest
-/// run ("View Run" opens the run detail), the menu and the branch's recent
-/// commits.
+/// the selected branch or tag ("Switch Branch" opens Branches, the Tags row
+/// picks a tag), its latest run ("View Run" opens the run detail), the menu
+/// and its recent commits.
 struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: HomeCoordinator
-    @Environment(\.openURL) private var openURL
 
     private var state: CodeRepositoryHomeUiState { viewModel.uiState }
     private var repository: CodeRepository { state.repository }
@@ -88,31 +87,41 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
 
     // MARK: - Branch
 
+    /// The selected branch, or tag (tag icon); "Switch Branch" opens
+    /// Branches either way.
     private func buildBranchSection() -> some View {
         Section {
             StackTrackedButton(.switchBranch, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeBranches(repository: repository, account: state.account,
-                                                   selection: viewModel.branchSelection)
+                                                   selection: viewModel.refSelection)
             } label: {
-                StackListRow(icon: "arrow.triangle.branch", iconColor: .indigo,
-                             title: state.branch ?? CodeBrowsingCopy.noBranch,
-                             value: state.branch == nil ? nil : CodeBrowsingCopy.switchBranch)
+                StackListRow(icon: state.ref?.isTag == true ? "tag" : "arrow.triangle.branch", iconColor: .indigo,
+                             title: state.refName ?? CodeBrowsingCopy.noBranch,
+                             value: state.ref == nil ? nil : CodeBrowsingCopy.switchBranch)
                     .contentShape(Rectangle())
+                    .accessibilityLabel(refAccessibilityLabel)
             }
             .foregroundStyle(.primary)
-            .disabled(state.branch == nil)
+            .disabled(state.ref == nil)
             .accessibilityIdentifier("codeRepositoryHome.branch")
         }
+    }
+
+    /// "Tag v2.6.0, Switch Branch"; a branch reads as shown.
+    private var refAccessibilityLabel: String {
+        guard let ref = state.ref else { return CodeBrowsingCopy.noBranch }
+        let title = ref.isTag ? CodeBrowsingCopy.tag(ref.name) : ref.name
+        return [title, CodeBrowsingCopy.switchBranch].joined(separator: ", ")
     }
 
     // MARK: - Latest run
 
     @ViewBuilder
     private func buildRunSection() -> some View {
-        if let branch = state.branch {
+        if let ref = state.ref {
             Section {
                 if let run = state.latestRun {
-                    buildRunCard(run, branch: branch)
+                    buildRunCard(run, branch: ref.name)
                 } else if let error = state.runError {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.subheadline)
@@ -122,10 +131,10 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                         .frame(maxWidth: .infinity)
                 } else {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(CodeBrowsingCopy.latestRun(on: branch))
+                        Text(CodeBrowsingCopy.latestRun(on: ref.name))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Text(CodeBrowsingCopy.noRuns)
+                        Text(CodeBrowsingCopy.noRuns(on: ref))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -212,26 +221,26 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
         switch item {
         case .commits:
             StackTrackedButton(.codeCommits, on: .codeRepositoryHome) {
-                if let branch = state.branch {
-                    coordinator.navigateToCodeCommits(repository: repository, account: state.account, branch: branch)
+                if let ref = state.ref {
+                    coordinator.navigateToCodeCommits(repository: repository, account: state.account, ref: ref)
                 }
             } label: {
                 StackListRow(icon: "clock.arrow.circlepath", iconColor: .gray, title: CodeBrowsingCopy.commits)
                     .contentShape(Rectangle())
             }
             .foregroundStyle(.primary)
-            .disabled(state.branch == nil)
+            .disabled(state.ref == nil)
             .accessibilityIdentifier("codeRepositoryHome.commits")
         case .branches:
             StackTrackedButton(.codeBranches, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeBranches(repository: repository, account: state.account,
-                                                   selection: viewModel.branchSelection)
+                                                   selection: viewModel.refSelection)
             } label: {
                 StackListRow(icon: "arrow.triangle.branch", iconColor: .purple, title: CodeBrowsingCopy.branches)
                     .contentShape(Rectangle())
             }
             .foregroundStyle(.primary)
-            .disabled(state.branch == nil)
+            .disabled(state.ref == nil)
             .accessibilityIdentifier("codeRepositoryHome.branches")
         case .pullRequests:
             StackTrackedButton(.codePullRequests, on: .codeRepositoryHome) {
@@ -253,15 +262,15 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .foregroundStyle(.primary)
             .accessibilityIdentifier("codeRepositoryHome.runs")
         case .tags:
-            if let url = repository.tagsWebURL {
-                StackTrackedButton(.codeTags, on: .codeRepositoryHome) {
-                    openURL(url)
-                } label: {
-                    StackListRow(icon: "tag", iconColor: .brown, title: CodeBrowsingCopy.tags, opensExternally: true)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(.primary)
+            StackTrackedButton(.codeTags, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeTags(repository: repository, account: state.account,
+                                               selection: viewModel.refSelection)
+            } label: {
+                StackListRow(icon: "tag", iconColor: .brown, title: CodeBrowsingCopy.tags)
+                    .contentShape(Rectangle())
             }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.tags")
         }
     }
 
@@ -269,7 +278,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
 
     @ViewBuilder
     private func buildCommitsSection() -> some View {
-        if let branch = state.branch {
+        if let ref = state.ref {
             Section {
                 if let error = state.commitsError {
                     Label(error, systemImage: "exclamationmark.triangle")
@@ -283,7 +292,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(state.recentCommits) { commit in
-                        CodeCommitButton(commit: commit, repository: repository, account: state.account, branch: branch,
+                        CodeCommitButton(commit: commit, repository: repository, account: state.account, branch: ref.branchName,
                                          ci: state.ci(of: commit),
                                          time: commit.date?.formatted(.relative(presentation: .named)),
                                          screen: .codeRepositoryHome)
@@ -294,7 +303,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     Text(CodeBrowsingCopy.recentCommits)
                     Spacer()
                     StackTrackedButton(.seeAll, on: .codeRepositoryHome) {
-                        coordinator.navigateToCodeCommits(repository: repository, account: state.account, branch: branch)
+                        coordinator.navigateToCodeCommits(repository: repository, account: state.account, ref: ref)
                     } label: {
                         Text(CodeBrowsingCopy.seeAll)
                             .textCase(nil)
