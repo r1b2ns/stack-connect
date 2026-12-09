@@ -161,6 +161,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("codeRepositoryHome.latestRun")
 
             HStack(spacing: 8) {
                 if viewModel.ciActions.state.isEnabled, state.canRestartLatestRun {
@@ -220,6 +221,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .disabled(state.branch == nil)
+            .accessibilityIdentifier("codeRepositoryHome.commits")
         case .branches:
             StackTrackedButton(.codeBranches, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeBranches(repository: repository, account: state.account,
@@ -230,6 +232,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .disabled(state.branch == nil)
+            .accessibilityIdentifier("codeRepositoryHome.branches")
         case .pullRequests:
             StackTrackedButton(.codePullRequests, on: .codeRepositoryHome) {
                 coordinator.navigateToCodePullRequests(repository: repository, account: state.account)

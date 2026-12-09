@@ -123,5 +123,6 @@ struct CodeCommitButton: View {
         }
         .foregroundStyle(.primary)
         .disabled(action == .none)
+        .accessibilityIdentifier("codeCommit.row")
     }
 }
