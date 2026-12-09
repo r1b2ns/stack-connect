@@ -32,6 +32,8 @@ struct StackListRow: View {
     var value: String? = nil
     /// Opens a page outside the app: `↗` instead of the chevron.
     var opensExternally = false
+    /// Shows `StackNewBadge` right after the title.
+    var isNew = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -40,17 +42,13 @@ struct StackListRow: View {
 
             if let subtitle {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.body)
-                        .foregroundStyle(isEnabled ? .primary : .secondary)
+                    buildTitle()
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text(title)
-                    .font(.body)
-                    .foregroundStyle(isEnabled ? .primary : .secondary)
+                buildTitle()
             }
 
             Spacer()
@@ -74,6 +72,22 @@ struct StackListRow: View {
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(opensExternally)
             }
+        }
+    }
+
+    /// The title, followed by `StackNewBadge` when `isNew`.
+    @ViewBuilder
+    private func buildTitle() -> some View {
+        let text = Text(title)
+            .font(.body)
+            .foregroundStyle(isEnabled ? .primary : .secondary)
+        if isNew {
+            HStack(spacing: 8) {
+                text
+                StackNewBadge()
+            }
+        } else {
+            text
         }
     }
 }

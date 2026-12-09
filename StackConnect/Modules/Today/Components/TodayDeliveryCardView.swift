@@ -35,7 +35,7 @@ struct TodayDeliveryCardView: View {
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
                     Spacer(minLength: 0)
                     if item.isNew {
-                        TodayNewBadge()
+                        StackNewBadge()
                     }
                 }
                 DeliveryStageStrip(delivery: delivery)

@@ -45,6 +45,11 @@ protocol TestFlightFeedbackViewModelProtocol: ObservableObject {
     func refresh() async
     func deleteFeedback(_ feedback: BetaFeedbackModel) async
     func remove(id: String)
+    /// Shares a feedback like App Store Connect's "Download": crash →
+    /// `crashlog.crash` + `feedback.json`, screenshot → images + `feedback.json`, zipped.
+    func shareFeedback(_ feedback: BetaFeedbackModel) async
+    /// The share sheet closed: its temp files are deleted.
+    func shareDidFinish()
 }
 
 // MARK: - UiState
@@ -66,6 +71,13 @@ struct TestFlightFeedbackUiState {
     var isDeleting = false
     var deleteError: String?
     var toastMessage: ToastMessage?
+    /// The feedback whose share export is being built.
+    var preparingShareId: String?
+    /// The prepared export on the share sheet.
+    var shareItem: BetaFeedbackShareItem?
+    var shareError: String?
+
+    var isPreparingShare: Bool { preparingShareId != nil }
 
     var isSearching: Bool { StackSearch.isActive(searchQuery) }
 
@@ -88,13 +100,15 @@ final class TestFlightFeedbackViewModel: TestFlightFeedbackViewModelProtocol {
     typealias ConnectionFactory = (AppleCredentials) -> any AppleBetaFeedbackConnecting
 
     /// How many feedback items are read (the core pages internally).
-    static let fetchLimit = 200
+    nonisolated static let fetchLimit = 200
 
     @Published var uiState: TestFlightFeedbackUiState
 
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let connectionFactory: ConnectionFactory
+    private let exporter: BetaFeedbackExporter
+    private let now: () -> Date
     private var loadGeneration = 0
 
     init(
@@ -103,12 +117,16 @@ final class TestFlightFeedbackViewModel: TestFlightFeedbackViewModelProtocol {
         account: AccountModel,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        connectionFactory: @escaping ConnectionFactory = { AppleAccountConnection(credentials: $0) }
+        connectionFactory: @escaping ConnectionFactory = { AppleAccountConnection(credentials: $0) },
+        exporter: BetaFeedbackExporter = BetaFeedbackExporter(),
+        now: @escaping () -> Date = Date.init
     ) {
         self.uiState = TestFlightFeedbackUiState(kind: kind, appId: appId, account: account)
         self.keychain = keychain
         self.analytics = analytics
         self.connectionFactory = connectionFactory
+        self.exporter = exporter
+        self.now = now
     }
 
     func load() async {
@@ -190,6 +208,53 @@ final class TestFlightFeedbackViewModel: TestFlightFeedbackViewModelProtocol {
         guard uiState.items.contains(where: { $0.id == id }) else { return }
         uiState.items.removeAll { $0.id == id }
         uiState.toastMessage = ToastMessage(String(localized: "Feedback deleted", comment: "TestFlight feedback: toast after a tester feedback was deleted."), icon: "trash")
+    }
+
+    // MARK: Share
+
+    func shareFeedback(_ feedback: BetaFeedbackModel) async {
+        guard !uiState.isPreparingShare else { return }
+        let screen = uiState.kind.listScreen
+        let isCrash = feedback.kind == .crash
+        let action: AnalyticsAction = isCrash ? .shareCrashFeedback : .shareFeedbackScreenshots
+        let parameters: [String: AnalyticsValue] = isCrash ? [:] : [AnalyticsParameterKey.count: .int(feedback.screenshots.count)]
+        analytics.track(.buttonTap(isCrash ? .shareLogs : .shareAll, on: screen))
+        uiState.shareError = nil
+
+        guard let connection = createConnection() else {
+            uiState.shareError = String(localized: "No credentials found for this account")
+            analytics.track(.action(action, on: screen, result: .failure, parameters: parameters))
+            return
+        }
+
+        uiState.preparingShareId = feedback.id
+        defer { uiState.preparingShareId = nil }
+
+        do {
+            let result: BetaFeedbackExport
+            if isCrash {
+                result = try await exporter.exportCrash(feedback, crashLog: nil, connection: connection)
+            } else {
+                result = try await exporter.exportScreenshots(feedback, appId: uiState.appId, connection: connection, now: now())
+            }
+            // Keep the fresh screenshot URLs of a refetched feedback.
+            if result.feedback != feedback, let index = uiState.items.firstIndex(where: { $0.id == feedback.id }) {
+                uiState.items[index] = result.feedback
+            }
+            shareDidFinish()
+            uiState.shareItem = BetaFeedbackShareItem(result)
+            analytics.track(.action(action, on: screen, result: .success, parameters: parameters))
+            Log.print.info("[TestFlightFeedback] Prepared \(result.fileURL.lastPathComponent) to share")
+        } catch {
+            uiState.shareError = error.userFacingMessage
+            analytics.track(.action(action, on: screen, result: .failure, parameters: parameters))
+            Log.print.error("[TestFlightFeedback] Share failed: \(error.localizedDescription)")
+        }
+    }
+
+    func shareDidFinish() {
+        uiState.shareItem?.cleanUp()
+        uiState.shareItem = nil
     }
 
     private func createConnection() -> (any AppleBetaFeedbackConnecting)? {

@@ -226,6 +226,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case updateBetaAppReviewInfo = "update_beta_app_review_info"
     case deleteBetaFeedback = "delete_beta_feedback"
     case loadCrashLog = "load_crash_log"
+    /// A crash feedback exported as a zip (`crashlog.crash` + `feedback.json`) and shared.
+    case shareCrashFeedback = "share_crash_feedback"
+    /// Every screenshot of a screenshot feedback exported as a zip (images + `feedback.json`) and shared.
+    case shareFeedbackScreenshots = "share_feedback_screenshots"
+    /// One screenshot of a screenshot feedback downloaded and shared as an image.
+    case shareFeedbackScreenshot = "share_feedback_screenshot"
 
     // MARK: Certificates / Identifiers / Profiles / Devices
     case importCsr = "import_csr"

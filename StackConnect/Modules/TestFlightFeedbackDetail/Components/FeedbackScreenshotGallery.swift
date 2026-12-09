@@ -2,15 +2,22 @@ import SwiftUI
 
 // MARK: - Gallery
 
-/// The screenshots of a screenshot feedback in a paged gallery. Tapping one
-/// opens it full screen (`FeedbackScreenshotViewer`), zoomable.
+/// The screenshots of a screenshot feedback in a paged gallery, with a
+/// share button for the one on screen. Tapping one opens it full screen
+/// (`FeedbackScreenshotViewer`), zoomable and shareable too.
 struct FeedbackScreenshotGallery: View {
 
     let screenshots: [BetaFeedbackScreenshotModel]
     let screen: AnalyticsScreen
-
-    @State private var selection = 0
-    @State private var viewerIndex: Int?
+    /// The page on screen.
+    @Binding var selection: Int
+    /// The screenshot open full screen, `nil` when the viewer is closed.
+    @Binding var viewerIndex: Int?
+    let isPreparingShare: Bool
+    /// A share failure, shown by the viewer while it is open.
+    @Binding var shareError: String?
+    /// Shares the screenshot at the given index.
+    let onShare: (Int) -> Void
 
     var body: some View {
         TabView(selection: $selection) {
@@ -30,12 +37,45 @@ struct FeedbackScreenshotGallery: View {
         .tabViewStyle(.page(indexDisplayMode: screenshots.count > 1 ? .always : .never))
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .frame(height: 460)
+        .overlay(alignment: .topTrailing) {
+            buildShareButton()
+        }
         .fullScreenCover(isPresented: Binding(
             get: { viewerIndex != nil },
             set: { if !$0 { viewerIndex = nil } }
         )) {
-            FeedbackScreenshotViewer(screenshots: screenshots, initialIndex: viewerIndex ?? 0)
+            FeedbackScreenshotViewer(
+                screenshots: screenshots,
+                initialIndex: viewerIndex ?? 0,
+                isPreparingShare: isPreparingShare,
+                shareError: $shareError,
+                screen: screen,
+                onShare: onShare
+            )
         }
+    }
+
+    private func buildShareButton() -> some View {
+        Button {
+            onShare(selection)
+        } label: {
+            Group {
+                if isPreparingShare {
+                    ProgressView()
+                } else {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.body.weight(.semibold))
+                }
+            }
+            .frame(width: 36, height: 36)
+            .background(.regularMaterial, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isPreparingShare)
+        .padding(.top, 8)
+        .padding(.trailing, 16)
+        .accessibilityLabel(String(localized: "Share Screenshot", comment: "TestFlight feedback: button that shares the screenshot on screen."))
+        .accessibilityIdentifier("feedbackGallery.share")
     }
 }
 
@@ -46,12 +86,28 @@ struct FeedbackScreenshotGallery: View {
 struct FeedbackScreenshotViewer: View {
 
     let screenshots: [BetaFeedbackScreenshotModel]
+    let isPreparingShare: Bool
+    @Binding var shareError: String?
+    let screen: AnalyticsScreen
+    /// Shares the screenshot at the given index.
+    let onShare: (Int) -> Void
 
     @State private var selection: Int
     @Environment(\.dismiss) private var dismiss
 
-    init(screenshots: [BetaFeedbackScreenshotModel], initialIndex: Int) {
+    init(
+        screenshots: [BetaFeedbackScreenshotModel],
+        initialIndex: Int,
+        isPreparingShare: Bool,
+        shareError: Binding<String?>,
+        screen: AnalyticsScreen,
+        onShare: @escaping (Int) -> Void
+    ) {
         self.screenshots = screenshots
+        self.isPreparingShare = isPreparingShare
+        _shareError = shareError
+        self.screen = screen
+        self.onShare = onShare
         _selection = State(initialValue: initialIndex)
     }
 
@@ -73,7 +129,25 @@ struct FeedbackScreenshotViewer: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "Done")) { dismiss() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    buildShareButton()
+                }
             }
+            .stackFeedbackShareErrorAlert(shareError: $shareError, on: screen)
+        }
+    }
+
+    @ViewBuilder
+    private func buildShareButton() -> some View {
+        if isPreparingShare {
+            ProgressView()
+        } else {
+            Button {
+                onShare(selection)
+            } label: {
+                Label(String(localized: "Share Screenshot", comment: "TestFlight feedback: button that shares the screenshot on screen."), systemImage: "square.and.arrow.up")
+            }
+            .accessibilityIdentifier("feedbackViewer.share")
         }
     }
 }
