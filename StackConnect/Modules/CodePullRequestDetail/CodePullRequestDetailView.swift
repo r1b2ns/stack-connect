@@ -192,10 +192,25 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         }
     }
 
-    /// "Files Changed · 4 / +38 −6". Phase 3 makes it a button pushing the
-    /// changed files (`HomeCoordinator.navigateToCodePullRequestFiles`, see
-    /// `CodePullRequestDetailCoordinator.swift`); until then it only reads.
+    /// "Files Changed · 4 / +38 −6": pushes the changed files with the
+    /// detail's review state (viewed marks, pending and line comments).
+    @ViewBuilder
     private func buildFilesRow() -> some View {
+        if let review = viewModel.review {
+            StackTrackedButton(.pullRequestFiles, on: .codePullRequestDetail) {
+                coordinator.navigateToCodePullRequestFiles(review: review)
+            } label: {
+                buildFilesLabel(showsChevron: true)
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codePullRequestDetail.files")
+        } else {
+            buildFilesLabel(showsChevron: false)
+                .accessibilityIdentifier("codePullRequestDetail.files")
+        }
+    }
+
+    private func buildFilesLabel(showsChevron: Bool) -> some View {
         HStack(spacing: 12) {
             StackIconTile(systemName: "doc.on.doc", color: .blue)
             VStack(alignment: .leading, spacing: 2) {
@@ -206,9 +221,15 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
                 }
             }
             Spacer(minLength: 8)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("codePullRequestDetail.files")
     }
 
     @ViewBuilder
@@ -343,63 +364,25 @@ struct CodePullRequestCommentRow: View {
     let item: CodePullRequestConversationItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if item.isReply {
-                    Image(systemName: "arrowshape.turn.up.left")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                Text(verbatim: item.comment.author ?? CodePullRequestCopy.someone)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                if let date = item.comment.createdAt {
-                    Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                buildBadges()
-            }
-            if let file = item.fileName {
-                HStack(spacing: 4) {
-                    Image(systemName: "doc.text")
-                        .accessibilityHidden(true)
-                    Text(verbatim: CodePullRequestCopy.location(file: file, line: item.position?.line))
-                        .fontDesign(.monospaced)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-            if !item.comment.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                StackMarkdownText(markdown: item.comment.body)
-                    .textSelection(.enabled)
-            }
-        }
+        CodeReviewCommentView(
+            author: item.comment.author ?? CodePullRequestCopy.someone,
+            date: item.comment.createdAt,
+            isReply: item.isReply,
+            badges: badges,
+            location: item.fileName.map { CodePullRequestCopy.location(file: $0, line: item.position?.line) },
+            markdown: item.comment.body
+        )
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("codePullRequestDetail.comment.\(item.comment.id)")
     }
 
-    @ViewBuilder
-    private func buildBadges() -> some View {
-        HStack(spacing: 4) {
-            if item.isOutdated && !item.isReply {
-                StackCapsuleBadge(title: CodePullRequestCopy.outdated, color: Color(.systemGray))
-            }
-            if item.isResolved {
-                StackCapsuleBadge(title: CodePullRequestCopy.resolved, color: .purple)
-            }
-            if let verdict = item.verdict {
-                let badge = CodePullRequestCopy.verdict(verdict)
-                StackCapsuleBadge(title: badge.title, color: badge.color)
-            }
-        }
-        .fixedSize()
+    private var badges: [CodeReviewCommentView.Badge] {
+        var badges: [CodeReviewCommentView.Badge] = []
+        if item.isOutdated && !item.isReply { badges.append(.outdated) }
+        if item.isResolved { badges.append(.resolved) }
+        if let verdict = item.verdict { badges.append(.verdict(verdict)) }
+        return badges
     }
 }
 

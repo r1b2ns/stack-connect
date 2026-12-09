@@ -151,6 +151,64 @@ final class FakeCodePullRequestDataTests: XCTestCase {
         XCTAssertTrue(diff.hunks.flatMap(\.lines).contains { $0.newNumber == 42 && $0.text.contains("CodeTagRow") })
     }
 
+    /// Regression (phase 2): #48's checks were runs of other commits, so the
+    /// checks card's Runs list (scoped to the head) was empty and the list
+    /// had no CI dots. Every story pull request's checks now run on its own
+    /// head.
+    func testChecksRunOnThePullRequestsHead() async throws {
+        for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
+            let entry = try trailhead(host)
+            let sut = provider(host)
+            let pulls = try await sut.openPullRequests(in: entry.repository)
+
+            for number in [48, 47, 46] {
+                let detail = try await sut.pullRequestDetail(number: number, in: entry.repository, viewer: nil)
+                let head = try XCTUnwrap(detail.headSHA)
+                let checks = try await sut.checks(of: detail, in: entry.repository)
+                XCTAssertFalse(checks.isEmpty, "\(host) #\(number)")
+                XCTAssertTrue(checks.allSatisfy { $0.commitSHA == head }, "\(host) #\(number): runs of its head")
+                let scoped = try await sut.pipelineRuns(in: entry.repository, filter: CodeRunFilter(commitSHA: head), cursor: nil).items
+                XCTAssertEqual(Set(scoped.map(\.id)), Set(checks.map(\.id)), "\(host) #\(number): the Runs list of the checks card")
+                XCTAssertEqual(pulls.first { $0.number == number }?.headSHA, head, "\(host) #\(number): the list row's head")
+            }
+
+            let tags = try await sut.pullRequestDetail(number: 48, in: entry.repository, viewer: nil)
+            let checks = try await sut.checks(of: tags, in: entry.repository)
+            XCTAssertEqual(Set(checks.map { "\($0.name ?? "") \($0.status)" }), ["UI Tests failed", "Lint succeeded"], "\(host)")
+            let failed = try XCTUnwrap(checks.first { $0.status == .failed })
+            let jobs = try await sut.pipelineJobs(of: failed, in: entry.repository)
+            XCTAssertEqual(jobs.filter { $0.status == .failed }.count, 2, "\(host): the run detail shows the failing jobs")
+            let failedJob = try XCTUnwrap(jobs.first { $0.status == .failed })
+            let excerpt = try await sut.failingLogExcerpt(of: failedJob, in: entry.repository)
+            XCTAssertNotNil(excerpt, "\(host): and their log")
+
+            let heads = pulls.compactMap(\.headSHA)
+            let statuses = try await sut.commitStatuses(for: heads, branch: nil, in: entry.repository)
+            func status(_ number: Int) -> CodePipelineStatus? {
+                pulls.first { $0.number == number }?.headSHA.flatMap { statuses[$0] }
+            }
+            XCTAssertEqual(status(48), .failed, "\(host): the list's CI dots")
+            XCTAssertEqual(status(47), .succeeded, "\(host)")
+            XCTAssertEqual(status(46), .running, "\(host): feature/projects' running Build & Test")
+            XCTAssertNil(status(45), "\(host): no CI on the conflicting one")
+        }
+    }
+
+    func testPullRequestRunsStayOffTheBranchesAndToday() async throws {
+        let entry = try trailhead(.github)
+        let sut = provider(.github)
+        let defaultBranch = entry.repository.defaultBranch ?? "main"
+        let detail = try await sut.pullRequestDetail(number: 48, in: entry.repository, viewer: nil)
+
+        let checks = try await sut.checks(of: detail, in: entry.repository)
+        let latest = try await sut.latestPipelineRun(in: entry.repository, branch: defaultBranch)
+        let recent = try await sut.recentPipelineRuns(in: entry.repository, since: clock.date(daysAgo: 30))
+
+        XCTAssertTrue(checks.allSatisfy { $0.branch == detail.sourceBranch && $0.trigger == .pullRequest })
+        XCTAssertFalse(checks.contains { $0.id == latest?.id }, "The home's run card is unchanged")
+        XCTAssertFalse(recent.contains { run in checks.contains { $0.id == run.id } }, "Today's runs are unchanged")
+    }
+
     func testReviewSummariesForTheList() async throws {
         let entry = try trailhead(.github)
         let sut = provider(.github)

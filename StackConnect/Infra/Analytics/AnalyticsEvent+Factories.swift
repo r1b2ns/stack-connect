@@ -31,6 +31,9 @@ enum AnalyticsParameterKey {
     /// The segment picked on a screen with tabs (the pull request detail's
     /// `overview` / `conversation`).
     static let tab = "tab"
+    /// Pull request reviews: a changed file was marked viewed (`true`) or
+    /// not (`false`).
+    static let viewed = "viewed"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     static let hasAccountHolder = "has_account_holder"

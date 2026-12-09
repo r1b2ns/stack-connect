@@ -85,6 +85,12 @@ enum HomeRoute: Hashable {
     /// request (header, checks, reviewers, description, conversation);
     /// `pull` is the row (or Today card) it was opened from.
     case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel)
+    /// Pull request reviews: the changed files of a pull request read by
+    /// its detail (viewed marks, comment counts).
+    case codePullRequestFiles(review: CodeLoadedPullRequest)
+    /// Pull request reviews: the diff of one changed file (`path`) with its
+    /// line comments, cycling through the pull request's other files.
+    case codePullRequestFileDiff(review: CodeLoadedPullRequest, path: String)
     /// Code navigation: one commit (message, checks, changed files);
     /// `branch` is the branch it was reached from, when known.
     case codeCommitDetail(commit: CodeCommit, repository: CodeRepository, account: AccountModel, branch: String?)

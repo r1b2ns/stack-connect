@@ -101,6 +101,10 @@ struct HomeRouteView: View {
             CodePullRequestListViewFactory.build(repository: repository, account: account)
         case .codePullRequestDetail(let pull, let repository, let account):
             CodePullRequestDetailViewFactory.build(pull: pull, repository: repository, account: account)
+        case .codePullRequestFiles(let loaded):
+            CodePullRequestFilesViewFactory.build(review: loaded.review)
+        case .codePullRequestFileDiff(let loaded, let path):
+            CodePullRequestFileDiffViewFactory.build(review: loaded.review, path: path)
         case .codeCommitDetail(let commit, let repository, let account, let branch):
             CodeCommitDetailViewFactory.build(commit: commit, repository: repository, account: account, branch: branch)
         case .codeFileDiff(let commit, let path, let repository, let account):

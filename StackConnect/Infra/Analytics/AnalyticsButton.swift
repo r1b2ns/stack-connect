@@ -278,6 +278,23 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Pull request reviews: the pull request detail's segment, with `tab`
     /// (`overview`, `conversation`).
     case pullRequestTab = "pull_request_tab"
+    /// Pull request reviews: the pull request detail's "Files Changed" row.
+    case pullRequestFiles = "pull_request_files"
+    /// Pull request reviews: a diff line tapped (opens the comment
+    /// composer).
+    case reviewLineComment = "review_line_comment"
+    /// Pull request reviews: the composer's "Send Now, Without a Review".
+    case sendCommentNow = "send_comment_now"
+    /// Pull request reviews: the composer's "Add to Review" (kept pending
+    /// on the device).
+    case addToReview = "add_to_review"
+    /// Pull request reviews: a thread's Reply (opens the composer).
+    case replyThread = "reply_thread"
+    /// Pull request reviews: a pending comment's Edit / Delete.
+    case editPendingComment = "edit_pending_comment"
+    case deletePendingComment = "delete_pending_comment"
+    /// Pull request reviews: a changed file's Viewed toggle, with `viewed`.
+    case fileViewed = "file_viewed"
     /// Code navigation: the commit detail's SHA button (copies the full
     /// SHA, never sent).
     case copySha = "copy_sha"

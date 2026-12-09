@@ -14,6 +14,10 @@ protocol CodePullRequestDetailViewModelProtocol: ObservableObject {
     func refresh() async
     /// A segment was picked (tracked).
     func selectTab(_ tab: CodePullRequestDetailTab)
+    /// The review state (files, viewed marks, pending comments, threads)
+    /// shared with the files and diff screens; `nil` until the detail is
+    /// read.
+    var review: CodePullRequestReviewViewModel? { get }
 }
 
 // MARK: - Tabs
@@ -152,8 +156,10 @@ struct CodePullRequestDetailUiState {
 /// detail board): the header (title, state, author, branches), Overview
 /// (changed files, checks, reviewers, description) and Conversation (general
 /// comments, review summaries and line threads, oldest first, with a "New
-/// since your last visit" divider). Read only; reviewing and merging come in
-/// phases 4 and 5. Loaded on demand, in memory only (the last opening is
+/// since your last visit" divider). Its `review` (phase 3) carries the
+/// files, viewed marks, pending comments and line comments to the files and
+/// diff screens, and sends its threads back here; reviewing and merging
+/// come in phases 4 and 5. Loaded on demand, in memory only (the last opening is
 /// remembered with `PullRequestCommentsReadStore`, shared with Today's
 /// comments screen).
 @MainActor
@@ -166,11 +172,14 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private let readStore: PullRequestCommentsReadStoring
+    private let draftStore: CodeReviewDraftStoring
+    private let accessCache: CodeHostWriteAccessCache?
     private let now: () -> Date
     private var reader: (any CodePullRequestReading)?
     private var viewer: CodeHostUser?
     /// The previous opening, read once (a reload keeps the same "new").
     private var hasMarkedOpening = false
+    private(set) var review: CodePullRequestReviewViewModel?
 
     init(
         pull: CodePullRequest,
@@ -181,6 +190,8 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         readStore: PullRequestCommentsReadStoring? = nil,
+        draftStore: CodeReviewDraftStoring? = nil,
+        accessCache: CodeHostWriteAccessCache? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -190,6 +201,8 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
         self.readStore = readStore ?? PullRequestCommentsReadStore(storage: storage)
+        self.draftStore = draftStore ?? CodeReviewDraftStore(storage: storage)
+        self.accessCache = accessCache
         self.now = now
     }
 
@@ -237,6 +250,8 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
             uiState.error = codeHostError.message(host: repository.host)
             return
         }
+        // The review state first: the Files row needs it once the detail shows.
+        await updateReview(with: detail)
         uiState.detail = detail
         uiState.error = nil
 
@@ -254,10 +269,29 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         case .success(let threads):
             uiState.threads = threads
             uiState.conversationError = nil
+            review?.setThreads(threads)
         case .failure(let error):
             Log.print.error("[CodePullRequestDetail] Conversation failed: \(error.category, privacy: .public)")
             uiState.conversationError = error.message(host: repository.host)
         }
+    }
+
+    /// The review state of `detail`: made on the first read, updated after
+    /// (a new head starts the viewed marks over).
+    private func updateReview(with detail: CodePullRequestDetail) async {
+        if let review {
+            await review.update(detail: detail)
+            return
+        }
+        let review = CodePullRequestReviewViewModel(
+            detail: detail, repository: uiState.repository, account: uiState.account, threads: uiState.threads,
+            draftStore: draftStore, keychain: keychain, analytics: analytics, providers: providers, accessCache: accessCache
+        )
+        review.onThreadsChange = { [weak self] threads in
+            self?.uiState.threads = threads
+            self?.uiState.conversationError = nil
+        }
+        self.review = review
     }
 
     /// Remembers this opening once, keeping the previous one for the "New"

@@ -8,13 +8,14 @@ import SwiftUI
 /// The detail's checks card opens the run detail or the Runs list scoped to
 /// the head commit.
 ///
-/// Hooks of the next phases:
-/// - phase 3 (files, diff, line comments): add
-///   `HomeRoute.codePullRequestFiles(pull: CodeLoadedPullRequest, …)` and a
-///   `navigateToCodePullRequestFiles(…)` here; the detail's "Files Changed"
-///   row (`CodePullRequestDetailView.buildFilesRow()`) calls it.
-/// - phases 4 and 5 (review, merge): sheets presented by the detail itself
-///   (`CodePullRequestDetailView.buildActionsBar()`), no route.
+/// The "Files Changed" row pushes the changed files and their diffs
+/// (`CodePullRequestFilesCoordinator.swift`, phase 3), carrying the
+/// detail's review state.
+///
+/// Hooks of the next phases: phases 4 and 5 (review, merge) are sheets
+/// presented by the detail itself (`CodePullRequestDetailView.buildActionsBar()`,
+/// with `CodeReviewPendingBar` and `CodePullRequestReviewViewModel.presentReview()`),
+/// no route.
 extension HomeCoordinator {
 
     /// The pull / merge request detail: header, checks, reviewers,

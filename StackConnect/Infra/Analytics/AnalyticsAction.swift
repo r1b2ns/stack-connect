@@ -314,6 +314,17 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// input name or value.
     case runWorkflow = "run_workflow"
 
+    // MARK: Pull request reviews (on with `codeBrowsing`)
+    /// A single line comment sent at once ("Send Now, Without a Review").
+    /// `success`, or `failure` with `error_category` (`forbidden` when the
+    /// token only reads, `error_code` `read_only` when known before the
+    /// call; `validation` with `error_code` `action_rejected` /
+    /// `head_changed` when the host refused). Always with `kind` (the host).
+    /// Never a repository, path or comment text.
+    case sendReviewComment = "send_review_comment"
+    /// A reply to a conversation thread (same parameters).
+    case replyReviewThread = "reply_review_thread"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),

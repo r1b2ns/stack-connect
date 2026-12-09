@@ -13,11 +13,18 @@ final class MockCodePullRequestReader: CodePullRequestReading, @unchecked Sendab
     var conversationResult: Result<[CodeReviewThread], CodeHostError> = .success([])
     var checksResult: Result<[CodePipelineRun], CodeHostError> = .success([])
     var summaries: [Int: CodePullRequestReviewSummary] = [:]
+    /// Pages of changed files by cursor (`nil`: the first page).
+    var filesPages: [String?: Result<CodePage<CodeFileChange>, CodeHostError>] = [:]
+    /// Diffs by path.
+    var diffResults: [String: Result<CodeDiff, CodeHostError>] = [:]
 
     private let lock = NSLock()
     private var _detailCalls: [Int] = []
     private var _viewers: [CodeHostUser?] = []
     private var _summaryCalls: [[Int]] = []
+    private var _filesCalls: [String?] = []
+    private var _diffCalls: [String] = []
+    private var _conversationCalls = 0
 
     /// Numbers asked, in order.
     var detailCalls: [Int] { lock.withLock { _detailCalls } }
@@ -25,6 +32,11 @@ final class MockCodePullRequestReader: CodePullRequestReading, @unchecked Sendab
     var viewers: [CodeHostUser?] { lock.withLock { _viewers } }
     /// The numbers of every `reviewSummaries` call.
     var summaryCalls: [[Int]] { lock.withLock { _summaryCalls } }
+    /// The cursor of every `changedFiles` call.
+    var filesCalls: [String?] { lock.withLock { _filesCalls } }
+    /// The path of every `fileDiff` call.
+    var diffCalls: [String] { lock.withLock { _diffCalls } }
+    var conversationCalls: Int { lock.withLock { _conversationCalls } }
 
     init(host: CodeHostKind = .github) {
         self.host = host
@@ -39,11 +51,15 @@ final class MockCodePullRequestReader: CodePullRequestReading, @unchecked Sendab
     }
 
     func changedFiles(of pullRequest: CodePullRequestDetail, in repository: CodeRepository, cursor: String?) async throws -> CodePage<CodeFileChange> {
-        .empty
+        lock.withLock { _filesCalls.append(cursor) }
+        guard let result = filesPages[cursor] else { return .empty }
+        return try result.get()
     }
 
     func fileDiff(of file: CodeFileChange, in pullRequest: CodePullRequestDetail, repository: CodeRepository) async throws -> CodeDiff {
-        throw CodeHostError.notFound
+        lock.withLock { _diffCalls.append(file.path) }
+        guard let result = diffResults[file.path] else { throw CodeHostError.notFound }
+        return try result.get()
     }
 
     func reviewers(of pullRequest: CodePullRequestDetail, in repository: CodeRepository, viewer: CodeHostUser?) async throws -> [CodePullRequestReviewer] {
@@ -51,7 +67,8 @@ final class MockCodePullRequestReader: CodePullRequestReading, @unchecked Sendab
     }
 
     func conversation(of pullRequest: CodePullRequestDetail, in repository: CodeRepository, viewer: CodeHostUser?) async throws -> [CodeReviewThread] {
-        try conversationResult.get()
+        lock.withLock { _conversationCalls += 1 }
+        return try conversationResult.get()
     }
 
     func checks(of pullRequest: CodePullRequestDetail, in repository: CodeRepository) async throws -> [CodePipelineRun] {
@@ -65,16 +82,87 @@ final class MockCodePullRequestReader: CodePullRequestReading, @unchecked Sendab
     }
 }
 
-/// Hands out `provider`, `browser` and `reader` for any credentials.
+// MARK: - Writer mock
+
+/// `CodePullRequestWriting` with scripted answers and recorded calls. No
+/// network.
+final class MockCodePullRequestWriter: CodePullRequestWriting, @unchecked Sendable {
+
+    enum Call: Equatable {
+        case addComment(String, CodeReviewLinePosition)
+        case reply(String, threadId: String)
+    }
+
+    let host: CodeHostKind
+    var access: CodeHostWriteAccess = .unknown
+    /// Thrown by every write when set (a `CodeHostError` or a
+    /// `CodePullRequestWriteError`).
+    var error: Error?
+
+    private let lock = NSLock()
+    private var _calls: [Call] = []
+    private var _accessCalls = 0
+
+    var calls: [Call] { lock.withLock { _calls } }
+    var accessCalls: Int { lock.withLock { _accessCalls } }
+
+    init(host: CodeHostKind = .github) {
+        self.host = host
+    }
+
+    func writeAccess(to repository: CodeRepository) async -> CodeHostWriteAccess {
+        lock.withLock { _accessCalls += 1 }
+        return access
+    }
+
+    func submitReview(_ submission: CodeReviewSubmission, on pullRequest: CodePullRequestDetail, in repository: CodeRepository) async throws {
+        if let error { throw error }
+    }
+
+    func addComment(_ body: String, at position: CodeReviewLinePosition, on pullRequest: CodePullRequestDetail,
+                    in repository: CodeRepository) async throws -> CodeReviewThread {
+        lock.withLock { _calls.append(.addComment(body, position)) }
+        if let error { throw error }
+        let comment = CodeReviewComment(id: "new-\(calls.count)", author: "me", body: body, createdAt: nil, isViewer: true)
+        return CodeReviewThread(id: "thread-new-\(calls.count)", kind: .line, position: position, comments: [comment],
+                                isResolved: nil, canReply: true)
+    }
+
+    func reply(_ body: String, to thread: CodeReviewThread, on pullRequest: CodePullRequestDetail,
+               in repository: CodeRepository) async throws -> CodeReviewComment {
+        lock.withLock { _calls.append(.reply(body, threadId: thread.id)) }
+        if let error { throw error }
+        return CodeReviewComment(id: "reply-\(calls.count)", author: "me", body: body, createdAt: nil, isViewer: true)
+    }
+
+    func postGeneralComment(_ body: String, on pullRequest: CodePullRequestDetail, in repository: CodeRepository) async throws -> CodeReviewComment {
+        if let error { throw error }
+        return CodeReviewComment(id: "general", author: "me", body: body, createdAt: nil, isViewer: true)
+    }
+
+    func merge(_ pullRequest: CodePullRequestDetail, options: CodeMergeOptions, in repository: CodeRepository) async throws {
+        if let error { throw error }
+    }
+}
+
+/// Hands out `provider`, `browser`, `reader` and `writer` for any
+/// credentials.
 final class MockCodePullRequestProviderFactory: CodeHostProviderMaking, @unchecked Sendable {
     let provider: MockCodeHostProvider
     let browser: MockCodeHostBrowser
     let reader: MockCodePullRequestReader
+    let writer: MockCodePullRequestWriter
 
-    init(provider: MockCodeHostProvider, browser: MockCodeHostBrowser, reader: MockCodePullRequestReader) {
+    init(provider: MockCodeHostProvider, browser: MockCodeHostBrowser, reader: MockCodePullRequestReader,
+         writer: MockCodePullRequestWriter = MockCodePullRequestWriter()) {
         self.provider = provider
         self.browser = browser
         self.reader = reader
+        self.writer = writer
+    }
+
+    func makePullRequestWriter(credentials: CodeHostCredentials) -> (any CodePullRequestWriting)? {
+        writer
     }
 
     func makeProvider(credentials: CodeHostCredentials) -> any CodeHostProviding {

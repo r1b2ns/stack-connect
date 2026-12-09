@@ -214,6 +214,12 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Pull request reviews (on with `codeBrowsing`): one pull / merge
     /// request (header, checks, reviewers, description, conversation).
     case codePullRequestDetail = "code_pull_request_detail"
+    /// Pull request reviews: a pull request's changed files (viewed marks,
+    /// comment counts).
+    case codePullRequestFiles = "code_pull_request_files"
+    /// Pull request reviews: the diff of one changed file of a pull request,
+    /// with its line comments.
+    case codePullRequestFileDiff = "code_pull_request_file_diff"
     /// Code navigation: one commit (message, checks, changed files).
     case codeCommitDetail = "code_commit_detail"
     /// Code navigation: the diff of one changed file of a commit.

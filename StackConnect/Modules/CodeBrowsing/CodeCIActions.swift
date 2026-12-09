@@ -25,6 +25,10 @@ import StackProtocols
 final class CodeHostWriteAccessCache {
 
     static let shared = CodeHostWriteAccessCache()
+    /// Pull request comments, reviews and merges: apart from CI's, as a
+    /// token may write one and not the other (GitHub fine-grained
+    /// permissions Actions / Pull requests).
+    static let pullRequests = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []
@@ -237,14 +241,64 @@ struct CodeCIActionState: Equatable {
     var confirmation: CodeCIConfirmation?
     /// A call is in flight: the write buttons are disabled.
     var isPerforming = false
-    var isShowingReadOnlySheet = false
-    /// "Update Token" was tapped on the sheet: the wizard opens once it's
-    /// gone.
-    var wantsTokenUpdate = false
-    var isShowingTokenUpdate = false
+    /// "This token only reads" → "Update Token" → the wizard.
+    var tokenFlow = CodeReadOnlyTokenFlow()
     /// Any other failure, in an alert.
     var errorMessage: String?
     var toast: ToastMessage?
+
+    var isShowingReadOnlySheet: Bool { tokenFlow.isShowingSheet }
+    /// "Update Token" was tapped on the sheet: the wizard opens once it's
+    /// gone.
+    var wantsTokenUpdate: Bool { tokenFlow.wantsTokenUpdate }
+    var isShowingTokenUpdate: Bool { tokenFlow.isShowingTokenUpdate }
+}
+
+// MARK: - Read-only token flow
+
+/// "This token only reads" → "Update Token" → the account's reconnect
+/// wizard, as one state machine shared by every write (CI actions, pull
+/// request comments and reviews). Presented by
+/// `View.codeReadOnlyTokenFlow(_:…)`.
+struct CodeReadOnlyTokenFlow: Equatable {
+    private(set) var isShowingSheet = false
+    /// "Update Token" was tapped on the sheet: the wizard opens once it's
+    /// gone.
+    private(set) var wantsTokenUpdate = false
+    private(set) var isShowingTokenUpdate = false
+
+    /// The token only reads: the sheet.
+    mutating func showSheet() {
+        isShowingSheet = true
+    }
+
+    /// The sheet's buttons: "Update Token" (`updateToken`) or "Not Now".
+    mutating func closeSheet(updateToken: Bool) {
+        // SwiftUI also writes `false` through the sheet's binding once a
+        // button has closed it: that late call must not undo "Update Token".
+        guard isShowingSheet else { return }
+        wantsTokenUpdate = updateToken
+        isShowingSheet = false
+    }
+
+    /// The sheet is gone (any way): the wizard opens when asked.
+    mutating func sheetDidDismiss() {
+        isShowingSheet = false
+        if wantsTokenUpdate {
+            wantsTokenUpdate = false
+            isShowingTokenUpdate = true
+        }
+    }
+
+    /// Opens the token wizard directly.
+    mutating func updateToken() {
+        isShowingTokenUpdate = true
+    }
+
+    /// The wizard closed.
+    mutating func tokenUpdateDidFinish() {
+        isShowingTokenUpdate = false
+    }
 }
 
 /// The presentation of the CI actions of one screen, around a
@@ -287,7 +341,7 @@ final class CodeCIActionCenter: ObservableObject {
         guard state.isEnabled, !state.isPerforming else { return }
         if runner.isKnownReadOnly || state.writeAccess == .readOnly {
             Log.print.info("[CodeCIActions] Read-only token: sheet before the call")
-            state.isShowingReadOnlySheet = true
+            state.tokenFlow.showSheet()
             return
         }
         pending = (action, onSuccess)
@@ -322,7 +376,7 @@ final class CodeCIActionCenter: ObservableObject {
             await onSuccess(run)
         case .needsWriteAccess:
             state.writeAccess = .readOnly
-            state.isShowingReadOnlySheet = true
+            state.tokenFlow.showSheet()
         case .failed(let error):
             state.errorMessage = error.message(host: host)
         }
@@ -332,36 +386,28 @@ final class CodeCIActionCenter: ObservableObject {
     /// Shows the read-only sheet (a dispatch learned it).
     func showReadOnlySheet() {
         state.writeAccess = .readOnly
-        state.isShowingReadOnlySheet = true
+        state.tokenFlow.showSheet()
     }
 
     /// The sheet's buttons: "Update Token" (`updateToken`) or "Not Now".
     func closeReadOnlySheet(updateToken: Bool) {
-        // SwiftUI also writes `false` through the sheet's binding once a
-        // button has closed it: that late call must not undo "Update Token".
-        guard state.isShowingReadOnlySheet else { return }
-        state.wantsTokenUpdate = updateToken
-        state.isShowingReadOnlySheet = false
+        state.tokenFlow.closeSheet(updateToken: updateToken)
     }
 
     /// The sheet is gone (any way): the wizard opens when asked.
     func readOnlySheetDidDismiss() {
-        state.isShowingReadOnlySheet = false
-        if state.wantsTokenUpdate {
-            state.wantsTokenUpdate = false
-            state.isShowingTokenUpdate = true
-        }
+        state.tokenFlow.sheetDidDismiss()
     }
 
     /// Opens the token wizard directly.
     func updateToken() {
-        state.isShowingTokenUpdate = true
+        state.tokenFlow.updateToken()
     }
 
     /// The wizard closed: write access is probed again (the person retries
     /// the action).
     func tokenUpdateDidFinish() async {
-        state.isShowingTokenUpdate = false
+        state.tokenFlow.tokenUpdateDidFinish()
         state.writeAccess = await runner.tokenChanged()
     }
 

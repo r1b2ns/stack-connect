@@ -11,6 +11,12 @@ import Foundation
 ///   pending, diego-s approved, marina-k requested changes; UI Tests failed
 ///   (merge blocked); 4 files (+35 −3) and a 2-comment thread on
 ///   `CodeTagsView.swift` line 42;
+///
+/// Every story pull request's checks are runs of its own head commit
+/// (`Check`, added to the repository's runs): the checks card opens them,
+/// the Runs list scoped to the head lists them and the pull request list
+/// shows their CI dot. #46's head is the tip of `feature/projects` (its
+/// running "Build & Test"), GitHub #42's the release run's commit.
 /// - #47 "fix(today): pull request card opens the detail": yours, approved,
 ///   green, can be merged (Approve / Request changes not offered);
 /// - #46 "refactor(projects): one column on iPhone" by diego-s: changes
@@ -41,6 +47,17 @@ enum FakeCodePullRequestCatalog {
         /// Ids of runs of the repository's browsing runs (the run detail
         /// opens them, CI writes move them).
         var checkRunIds: [String] = []
+    }
+
+    /// A CI run of a pull request's head, added to the repository's runs.
+    struct Check: Sendable {
+        /// The run number (its id is `<externalId>-run-<number>`).
+        let number: Int
+        let name: String
+        let workflowId: String
+        let status: CodePipelineStatus
+        /// How long it ran (a finished run).
+        var minutes: Double = 5
     }
 
     // MARK: - Names the screens and tests rely on
@@ -142,6 +159,44 @@ enum FakeCodePullRequestCatalog {
 
         func runId(_ number: Int) -> String { "\(repository.externalId)-run-\(number)" }
 
+        /// `checks` as runs of `head` on `branch`, started `hoursAgo`, added
+        /// to the repository's runs (newest first) when it has CI; the
+        /// failed ones get the jobs and logs of the default branch's failed
+        /// UI Tests run, so the run detail shows its failing step. Returns
+        /// their ids.
+        mutating func addCheckRuns(_ checks: [Check], head: String, branch: String, title: String, author: String,
+                                   hoursAgo: Double) -> [String] {
+            guard !checks.isEmpty, !entry.browsing.runs.isEmpty else { return [] }
+            let template = FakeCodeBrowsingCatalog.failedUITestsRunId(repository)
+            var ids: [String] = []
+            for (index, check) in checks.enumerated() {
+                let id = runId(check.number)
+                let startedHoursAgo = hoursAgo - Double(index) * 0.01
+                let state: CodePipelineState = check.status == .running ? .running : (check.status == .queued ? .queued : .completed)
+                let conclusion: CodePipelineConclusion? = state == .completed ? CodePipelineConclusion(rawValue: check.status.rawValue) : nil
+                let run = CodePipelineRun(
+                    id: id, name: check.name, branch: branch, commitSHA: head, state: state, conclusion: conclusion,
+                    rawStatus: check.status.rawValue, startedAt: clock.date(hoursAgo: startedHoursAgo),
+                    finishedAt: state == .completed ? clock.date(hoursAgo: startedHoursAgo - check.minutes / 60) : nil,
+                    webURL: FakeCodeBrowsingCatalog.runURL(repository, id: id), workflowId: check.workflowId, title: title,
+                    author: author, runNumber: String(check.number), trigger: .pullRequest
+                )
+                entry.browsing.runs.append(run)
+                if check.status == .failed, let jobs = entry.jobs[template] {
+                    entry.jobs[id] = jobs.map { job in
+                        let suffix = job.id.hasPrefix(template) ? String(job.id.dropFirst(template.count)) : "-\(job.id)"
+                        if let excerpt = entry.excerpts[job.id] { entry.excerpts[id + suffix] = excerpt }
+                        return CodePipelineJob(id: id + suffix, runId: id, name: job.name, stage: job.stage, state: job.state,
+                                               conclusion: job.conclusion, rawStatus: job.rawStatus, startedAt: job.startedAt,
+                                               finishedAt: job.finishedAt, webURL: run.webURL, steps: job.steps, hold: job.hold)
+                    }
+                }
+                ids.append(id)
+            }
+            entry.browsing.runs.sort { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
+            return ids
+        }
+
         var allowedMethods: [CodeMergeMethod] {
             switch host {
             case .github:      return [.merge, .squash, .rebase]
@@ -201,9 +256,12 @@ enum FakeCodePullRequestCatalog {
         // swiftlint:disable:next function_parameter_count
         mutating func add(_ number: Int, title: String, author: String, hoursAgo: Double, source: String, state: CodePullRequestState = .open,
                           body: String, reviewers: [CodePullRequestReviewer], threads: [CodeReviewThread],
-                          files items: [(CodeFileChangeKind, String, String)], checks: [String], mergeability: CodePullRequestMergeability) {
-            let head = headSHA(number)
+                          files items: [(CodeFileChangeKind, String, String)], head: String? = nil, checks: [String] = [],
+                          checkRuns: [Check] = [], mergeability: CodePullRequestMergeability) {
+            let head = head ?? headSHA(number)
             let isMine = author == me.login
+            let checks = checks + addCheckRuns(checkRuns, head: head, branch: source, title: title,
+                                               author: isMine ? me.login : person(author), hoursAgo: max(0.1, hoursAgo - 0.5))
             let (changes, contents) = files(items, head: head)
             let detail = CodePullRequestDetail(
                 number: number, title: title, body: body, author: isMine ? me.login : person(author),
@@ -253,7 +311,8 @@ enum FakeCodePullRequestCatalog {
                         (.modified, "StackConnect/Modules/CodeTags/CodeTagsViewModel.swift", Patches.tagsViewModel),
                         (.modified, "StackConnect/Modules/CodeRepositoryHome/CodeRepositoryHomeView.swift", Patches.repositoryHome),
                         (.modified, "StackConnectTests/CodeHosts/CodeTagsViewModelTests.swift", Patches.tagsTests)],
-                checks: [runId(811), runId(810)],
+                checkRuns: [Check(number: 481, name: "UI Tests", workflowId: "wf-ui", status: .failed, minutes: 14),
+                            Check(number: 482, name: "Lint", workflowId: "wf-lint", status: .succeeded, minutes: 2)],
                 mergeability: .blocked([.checksFailing, .changesRequested]))
 
             add(FakeCodePullRequestCatalog.ownApprovedPullRequest, title: "fix(today): pull request card opens the detail", author: me.login,
@@ -262,7 +321,7 @@ enum FakeCodePullRequestCatalog {
                 reviewers: [reviewer("diego-s", .approved)],
                 threads: [review("review-47-1", "diego-s", "Nice and small.", .approved, hoursAgo: 3)],
                 files: [(.modified, "StackConnect/Modules/Today/Components/TodayPullRequestCard.swift", Patches.todayCard)],
-                checks: [runId(809)],
+                checkRuns: [Check(number: 471, name: "Build & Test", workflowId: "wf-build", status: .succeeded, minutes: 9)],
                 mergeability: .mergeable)
 
             add(FakeCodePullRequestCatalog.changesRequestedPullRequest, title: "refactor(projects): one column on iPhone", author: "diego-s",
@@ -285,6 +344,7 @@ enum FakeCodePullRequestCatalog {
                         (.modified, "StackConnect/Modules/Projects/ProjectHome/ProjectHomeView.swift", FakeCodeBrowsingCatalog.viewPatch),
                         (.added, "StackConnectTests/Projects/ProjectDashboardLayoutTests.swift", FakeCodeBrowsingCatalog.testsPatch),
                         (.modified, "StackConnect/Resources/Localizable.xcstrings", FakeCodeBrowsingCatalog.stringsPatch)],
+                head: entry.browsing.commitsByBranch[FakeCodeBrowsingCatalog.featureBranch]?.first?.sha,
                 checks: [runId(812)],
                 mergeability: .blocked([.changesRequested]))
 
@@ -294,7 +354,6 @@ enum FakeCodePullRequestCatalog {
                 reviewers: [reviewer("marina-k", .pending)],
                 threads: [],
                 files: [(.modified, "StackConnect.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved", Patches.packageResolved)],
-                checks: [],
                 mergeability: .blocked([.conflicts]))
 
             let hasDraft = entry.pullRequests.contains(where: \.isDraft)
@@ -304,7 +363,7 @@ enum FakeCodePullRequestCatalog {
                     body: "Work in progress: the chat screen only.",
                     reviewers: [], threads: [],
                     files: [(.added, "StackConnect/Modules/Assistant/AssistantView.swift", Patches.assistantView)],
-                    checks: [runId(812)],
+                    checkRuns: [Check(number: 441, name: "Build & Test", workflowId: "wf-build", status: .succeeded, minutes: 8)],
                     mergeability: .blocked([.draft]))
             }
 
@@ -315,7 +374,7 @@ enum FakeCodePullRequestCatalog {
                     add(pull.number, title: pull.title, author: author, hoursAgo: hoursAgo(of: pull), source: pull.sourceBranch ?? "feature/\(pull.number)",
                         state: .draft, body: "Not ready for review yet.", reviewers: [], threads: [],
                         files: [(.added, "TrailheadWatch/RoutePreviewView.swift", Patches.assistantView)],
-                        checks: [], mergeability: .blocked([.draft]))
+                        mergeability: .blocked([.draft]))
                 } else if pull.number == FakeCodeHostCatalog.commentedPullRequest && host == .github {
                     addBumpVersion(pull)
                 } else {
@@ -345,6 +404,7 @@ enum FakeCodePullRequestCatalog {
                 threads: threads,
                 files: [(.modified, "TrailheadWidget/Info.plist", Patches.widgetPlist),
                         (.modified, "Trailhead/Info.plist", Patches.appPlist)],
+                head: entry.browsing.runs.first { $0.id == FakeCodeHostCatalog.runningRunId }?.commitSHA,
                 checks: [FakeCodeHostCatalog.runningRunId],
                 mergeability: .blocked([.checksPending]))
         }
@@ -362,7 +422,7 @@ enum FakeCodePullRequestCatalog {
                 reviewers: reviewers,
                 threads: [review("review-\(pull.number)-1", approvers.first ?? "avery-j", "Looks good to me.", .approved, hoursAgo: 0.5)],
                 files: [(.modified, "Trailhead/Maps/TileCache.swift", Patches.tileCache)],
-                checks: [runId(809)],
+                checkRuns: [Check(number: pull.number * 10 + 1, name: "Build & Test", workflowId: "wf-build", status: .succeeded, minutes: 9)],
                 mergeability: .mergeable)
         }
 
