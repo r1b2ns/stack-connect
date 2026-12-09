@@ -285,10 +285,8 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
             guard await accountExists() else { return }
             uiState.annotations[repository.id] = try await annotationStore.setArchived(value, repository: repository, accountId: uiState.account.id)
             uiState.toastMessage = ToastMessage(
-                value
-                    ? String(localized: "Repository archived", comment: "Code host account: toast after archiving a repository.")
-                    : String(localized: "Repository unarchived", comment: "Code host account: toast after unarchiving a repository."),
-                icon: "archivebox.fill"
+                StackHideAction.repositoryToast(isHidden: value),
+                icon: StackHideAction.toastSystemImage(isHidden: value)
             )
             notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: uiState.account.id)
             analytics.track(.action(.toggleArchive, on: .codeRepositoryList, result: .success, parameters: parameters))

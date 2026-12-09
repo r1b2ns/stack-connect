@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Last section of an account's list: an "Archived Apps ›" row, like Notes'
+/// Last section of an account's list: a "Hidden Apps ›" row, like Notes'
 /// "Recently Deleted". It replaces the bottom toolbar's "Archived" button,
 /// which on iOS 26 was drawn over the tab bar (HIG: no bottom toolbar
 /// together with a tab bar).
@@ -8,7 +8,7 @@ import SwiftUI
 /// Used by the App Store (`AppListView`) and Google Play
 /// (`GooglePlayAppListView`) app lists, and with its own title and
 /// identifier by the code host repository list (`CodeRepositoryListView`,
-/// "Archived Repositories"); the caller does the navigation.
+/// "Hidden Repositories"); the caller does the navigation.
 /// For an empty list (no row to sit under) use `StackArchivedAppsButton`.
 struct StackArchivedAppsSection: View {
 
@@ -22,11 +22,11 @@ struct StackArchivedAppsSection: View {
     let action: () -> Void
 
     /// - Parameters:
-    ///   - title: the row's title; "Archived Apps" by default.
+    ///   - title: the row's title; "Hidden Apps" by default.
     ///   - accessibilityIdentifier: the UI test hook; the app lists' by default.
     init(
         screen: AnalyticsScreen,
-        title: String = String(localized: "Archived Apps"),
+        title: String = StackHideAction.hiddenAppsTitle,
         accessibilityIdentifier: String = StackArchivedAppsSection.accessibilityIdentifier,
         action: @escaping () -> Void
     ) {
@@ -40,7 +40,7 @@ struct StackArchivedAppsSection: View {
         Section {
             StackTrackedButton(.archivedApps, on: screen, action: action) {
                 StackListRow(
-                    icon: "archivebox.fill",
+                    icon: StackHideAction.hiddenSystemImage,
                     iconColor: .gray,
                     title: title
                 )
@@ -51,8 +51,8 @@ struct StackArchivedAppsSection: View {
     }
 }
 
-/// "Archived Apps" for a list's empty state (`ContentUnavailableView`
-/// actions): with every item archived it is the only way to reach them.
+/// "Hidden Apps" for a list's empty state (`ContentUnavailableView`
+/// actions): with every item hidden it is the only way to reach them.
 struct StackArchivedAppsButton: View {
 
     let screen: AnalyticsScreen
@@ -61,11 +61,11 @@ struct StackArchivedAppsButton: View {
     let action: () -> Void
 
     /// - Parameters:
-    ///   - title: the button's title; "Archived Apps" by default.
+    ///   - title: the button's title; "Hidden Apps" by default.
     ///   - accessibilityIdentifier: the UI test hook; the app lists' by default.
     init(
         screen: AnalyticsScreen,
-        title: String = String(localized: "Archived Apps"),
+        title: String = StackHideAction.hiddenAppsTitle,
         accessibilityIdentifier: String = StackArchivedAppsSection.accessibilityIdentifier,
         action: @escaping () -> Void
     ) {
@@ -77,7 +77,7 @@ struct StackArchivedAppsButton: View {
 
     var body: some View {
         StackTrackedButton(.archivedApps, on: screen, action: action) {
-            Label(title, systemImage: "archivebox")
+            Label(title, systemImage: StackHideAction.hiddenSystemImage)
         }
         .accessibilityIdentifier(accessibilityIdentifier)
     }

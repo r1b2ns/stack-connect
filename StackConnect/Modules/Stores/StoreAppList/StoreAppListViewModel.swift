@@ -337,8 +337,8 @@ final class StoreAppListViewModel: StoreAppListViewModelProtocol {
             // Archived apps leave the widgets, as on the per-store lists.
             reloadWidgets()
             uiState.toastMessage = ToastMessage(
-                value ? String(localized: "App archived") : String(localized: "App unarchived"),
-                icon: "archivebox.fill"
+                StackHideAction.appToast(isHidden: value),
+                icon: StackHideAction.toastSystemImage(isHidden: value)
             )
             analytics.track(.action(.toggleArchive, on: .storeAppList, result: .success, parameters: parameters))
         } catch {

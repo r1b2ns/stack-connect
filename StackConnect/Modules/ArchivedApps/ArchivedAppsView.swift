@@ -44,7 +44,7 @@ struct ArchivedAppsView<ViewModel: ArchivedAppsViewModelProtocol>: View {
 
     var body: some View {
         buildContent()
-            .navigationTitle(String(localized: "Archived Apps"))
+            .navigationTitle(StackHideAction.hiddenAppsTitle)
             .trackScreen(.archivedApps)
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
@@ -88,11 +88,11 @@ struct ArchivedAppsView<ViewModel: ArchivedAppsViewModelProtocol>: View {
         } else {
             ContentUnavailableView {
                 Label(
-                    String(localized: "No Archived Apps"),
-                    systemImage: "archivebox"
+                    String(localized: "No Hidden Apps", comment: "The hidden apps screen is empty."),
+                    systemImage: StackHideAction.hiddenSystemImage
                 )
             } description: {
-                Text("Archived apps will appear here.")
+                Text("Hidden apps will appear here.", comment: "The hidden apps screen is empty.")
             }
         }
     }
@@ -109,7 +109,7 @@ struct ArchivedAppsView<ViewModel: ArchivedAppsViewModelProtocol>: View {
                 Button {
                     Task { await viewModel.unarchive(app: app) }
                 } label: {
-                    Label(String(localized: "Unarchive"), systemImage: "arrow.uturn.backward")
+                    Label(StackHideAction.showTitle, systemImage: StackHideAction.showSystemImage)
                 }
                 .tint(.blue)
             }

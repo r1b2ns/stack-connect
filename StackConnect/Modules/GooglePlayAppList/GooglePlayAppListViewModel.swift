@@ -62,7 +62,7 @@ struct GooglePlayAppListUiState {
                       comment: "Google Play app list footer while Google's API quota pauses the release status. Argument: when it is retried, e.g. 14:35.")
     }
 
-    /// Non-archived apps (archived ones live under "Archived Apps").
+    /// Non-archived apps (archived ones live under "Hidden Apps").
     var visibleApps: [GooglePlayAppItem] {
         apps.filter { !$0.isArchived }
     }
@@ -371,10 +371,10 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
 
         if await saveToStorage() {
             await dashboardDidChange(storage)
-            let text = updated.isArchived
-                ? String(localized: "App archived")
-                : String(localized: "App unarchived")
-            uiState.toastMessage = ToastMessage(text, icon: "archivebox.fill")
+            uiState.toastMessage = ToastMessage(
+                StackHideAction.appToast(isHidden: updated.isArchived),
+                icon: StackHideAction.toastSystemImage(isHidden: updated.isArchived)
+            )
             Log.print.info("[GooglePlayAppList] Toggled archive for \(updated.packageName): \(updated.isArchived)")
             analytics.track(.action(.toggleArchive, on: .googlePlayAppList, result: .success, parameters: parameters))
         } else {

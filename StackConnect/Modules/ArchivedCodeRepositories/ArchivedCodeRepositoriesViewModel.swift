@@ -89,8 +89,8 @@ final class ArchivedCodeRepositoriesViewModel: ArchivedCodeRepositoriesViewModel
             try await annotationStore.setArchived(false, repository: repository, accountId: accountId)
             uiState.repositories.removeAll { $0.id == repository.id }
             uiState.toastMessage = ToastMessage(
-                String(localized: "Repository unarchived", comment: "Code host account: toast after unarchiving a repository."),
-                icon: "archivebox.fill"
+                StackHideAction.repositoryToast(isHidden: false),
+                icon: StackHideAction.toastSystemImage(isHidden: false)
             )
             notificationCenter.post(name: .codeRepositoryAnnotationsDidChange, object: accountId)
             analytics.track(.action(.toggleArchive, on: .archivedCodeRepositories, result: .success, parameters: parameters))

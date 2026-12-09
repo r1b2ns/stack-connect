@@ -118,9 +118,9 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 Label(String(localized: "No Repositories", comment: "Code host account: the token reaches no repository."),
                       systemImage: "folder")
             } description: {
-                Text("Every repository of this account is archived.", comment: "Code host account: empty repository list, every repository archived.")
+                Text("Every repository of this account is hidden.", comment: "Code host account: empty repository list, the user hid every repository.")
             } actions: {
-                // With every repository archived this is the only way to reach them.
+                // With every repository hidden this is the only way to reach them.
                 buildArchivedButton()
             }
         } else {
@@ -182,7 +182,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 }
             }
 
-            // Last, like the app lists' "Archived Apps" row.
+            // Last, like the app lists' "Hidden Apps" row.
             StackArchivedAppsSection(
                 screen: .codeRepositoryList,
                 title: ArchivedCodeRepositoriesCopy.title,
@@ -241,18 +241,18 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         .accessibilityIdentifier("codeRepository.favorite.\(repository.fullPath)")
     }
 
-    /// Mac: one-click archive in the row (the iPhone swipe action).
+    /// Mac: one-click hide / show in the row (the iPhone swipe action).
     private func buildInlineArchiveButton(_ repository: CodeRepository) -> some View {
         let isArchived = state.isArchived(repository)
         return StackTrackedButton(isArchived ? .unarchive : .archive, on: .codeRepositoryList) {
             Task { await viewModel.toggleArchive(repository) }
         } label: {
-            Image(systemName: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+            Image(systemName: StackHideAction.systemImage(isHidden: isArchived))
                 .foregroundStyle(.gray)
         }
         .buttonStyle(.borderless)
-        .help(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
-        .accessibilityLabel(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"))
+        .help(StackHideAction.title(isHidden: isArchived))
+        .accessibilityLabel(StackHideAction.title(isHidden: isArchived))
     }
 
     private func buildFavoriteButton(_ repository: CodeRepository) -> some View {
@@ -271,8 +271,8 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         return StackTrackedButton(isArchived ? .unarchive : .archive, on: .codeRepositoryList) {
             Task { await viewModel.toggleArchive(repository) }
         } label: {
-            Label(isArchived ? String(localized: "Unarchive") : String(localized: "Archive"),
-                  systemImage: isArchived ? "tray.and.arrow.up" : "archivebox.fill")
+            Label(StackHideAction.title(isHidden: isArchived),
+                  systemImage: StackHideAction.systemImage(isHidden: isArchived))
         }
         .tint(.gray)
     }
@@ -353,10 +353,10 @@ struct CodeRepositoryRow<Accessory: View>: View {
             buildExtras()
 
             if isArchived {
-                Image(systemName: "archivebox")
+                Image(systemName: StackHideAction.hiddenSystemImage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel(String(localized: "Archived"))
+                    .accessibilityLabel(StackHideAction.hiddenTitle)
             }
 
             accessory
