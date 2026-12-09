@@ -185,6 +185,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .controlSize(.large)
                     .disabled(viewModel.ciActions.state.isPerforming)
                     .accessibilityIdentifier("codeRepositoryHome.restartFailed")
+                    .codeCIConfirmation(viewModel.ciActions, for: .restartFailed)
                 }
                 StackTrackedButton(.viewRun, on: .codeRepositoryHome) {
                     coordinator.navigateToPipelineRunDetail(run: run, repository: repository, account: state.account)

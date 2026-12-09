@@ -95,6 +95,12 @@ struct AuthenticatorListUiState {
 
     var isSearching: Bool { StackSearch.isActive(searchText) }
 
+    /// The delete confirmation is asked for `account`: presented on its row
+    /// only (on iOS 26 the dialog is a popover pointing at that row).
+    func isConfirmingDelete(of account: AuthenticatorAccount) -> Bool {
+        pendingDeletion?.id == account.id
+    }
+
     /// The linked account name of `account`, when it is linked to an account
     /// that still exists.
     func linkedAccountName(of account: AuthenticatorAccount) -> String? {

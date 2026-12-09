@@ -35,7 +35,8 @@ private struct PipelineRunDetailEntry: View {
 ///
 /// With `codeHostCIWrites` (code navigation phase 5): Restart Failed /
 /// Restart All / Cancel Run between the header and the stages, each after a
-/// confirmation; the run then reloads and is polled again.
+/// confirmation anchored to its own button (a popover on iOS 26); the run
+/// then reloads and is polled again.
 struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -157,6 +158,7 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
                         }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("pipelineRunDetail.restartFailed")
+                        .codeCIConfirmation(viewModel.ciActions, for: .restartFailed)
                     }
                     if state.canRestartAll {
                         StackTrackedButton(.restartAllJobs, on: .pipelineRunDetail) {
@@ -168,6 +170,7 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
                         }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("pipelineRunDetail.restartAll")
+                        .codeCIConfirmation(viewModel.ciActions, for: .restartAll)
                     }
                     if state.canCancel {
                         StackTrackedButton(.cancelRun, on: .pipelineRunDetail, role: .destructive) {
@@ -179,6 +182,7 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
                         }
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("pipelineRunDetail.cancel")
+                        .codeCIConfirmation(viewModel.ciActions, for: .cancel)
                     }
                 }
                 .controlSize(.large)

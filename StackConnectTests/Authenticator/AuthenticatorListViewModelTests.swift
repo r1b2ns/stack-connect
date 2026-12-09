@@ -94,6 +94,31 @@ final class AuthenticatorListViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.accounts.contains(github))
     }
 
+    /// Regression (iOS 26): the confirmation is a popover anchored to the
+    /// row that asked, so only that row presents it.
+    func testTheDeleteConfirmationIsAnchoredToTheRowThatAsked() async {
+        let sut = await makeSUT()
+        let first = sut.uiState.accounts[0]
+        let github = sut.uiState.accounts[1]
+        XCTAssertFalse(sut.uiState.isConfirmingDelete(of: github))
+
+        sut.requestDelete(github)
+
+        XCTAssertTrue(sut.uiState.isConfirmingDelete(of: github))
+        XCTAssertFalse(sut.uiState.isConfirmingDelete(of: first), "Other rows don't present it")
+        sut.cancelDelete()
+        XCTAssertFalse(sut.uiState.isConfirmingDelete(of: github))
+    }
+
+    func testTheDeleteConfirmationNamesTheCode() {
+        let confirmation = AuthenticatorDeleteCopy.confirmation("GitHub")
+        XCTAssertTrue(confirmation.isDestructive)
+        XCTAssertEqual(confirmation.confirmTitle, AuthenticatorDeleteCopy.confirm)
+        XCTAssertEqual(confirmation.message, AuthenticatorDeleteCopy.message("GitHub"))
+        XCTAssertTrue(confirmation.message.contains("GitHub"))
+        XCTAssertEqual(confirmation.confirmIdentifier, "authenticator.confirmDelete")
+    }
+
     func testCancelDeleteKeepsTheCode() async {
         let sut = await makeSUT()
         sut.requestDelete(sut.uiState.accounts[1])

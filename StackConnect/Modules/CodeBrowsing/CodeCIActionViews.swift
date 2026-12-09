@@ -3,11 +3,40 @@ import SwiftUI
 // MARK: - Presentation
 
 extension View {
-    /// Presents what `center` asks for: the action's confirmation, the "This
-    /// token only reads" sheet, the "Update Token" wizard of the account,
-    /// the error alert and the toast.
+    /// Presents, for the whole screen, what `center` asks for besides the
+    /// confirmation: the "This token only reads" sheet, the "Update Token"
+    /// wizard of the account, the error alert and the toast. Each write
+    /// button carries its own `.codeCIConfirmation(_:for:)`.
     func codeCIActions(_ center: CodeCIActionCenter) -> some View {
         modifier(CodeCIActionsModifier(center: center))
+    }
+
+    /// The confirmation of `kind`, anchored to this view: attach it to the
+    /// button that requests it (Restart Failed, Restart All, Cancel Run), so
+    /// on iOS 26 the popover points at the tapped button instead of the top
+    /// of the screen.
+    func codeCIConfirmation(_ center: CodeCIActionCenter, for kind: CodeCIConfirmation.Kind) -> some View {
+        modifier(CodeCIConfirmationModifier(center: center, kind: kind))
+    }
+}
+
+private struct CodeCIConfirmationModifier: ViewModifier {
+
+    @ObservedObject var center: CodeCIActionCenter
+    let kind: CodeCIConfirmation.Kind
+
+    func body(content: Content) -> some View {
+        content
+            .stackConfirmationDialog(
+                center.state.confirmation(for: kind)?.stackConfirmation,
+                isPresented: Binding(
+                    get: { center.state.isConfirming(kind) },
+                    // Also written after Confirm cleared it: only a dismissal
+                    // of the confirmation still on screen cancels.
+                    set: { if !$0, center.state.isConfirming(kind) { center.cancelConfirmation() } }
+                ),
+                onConfirm: { center.confirm() }
+            )
     }
 }
 
@@ -19,25 +48,6 @@ private struct CodeCIActionsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                state.confirmation?.title ?? "",
-                isPresented: Binding(
-                    get: { state.confirmation != nil },
-                    set: { if !$0, state.confirmation != nil { center.cancelConfirmation() } }
-                ),
-                titleVisibility: .visible,
-                presenting: state.confirmation
-            ) { confirmation in
-                Button(confirmation.confirmTitle, role: confirmation.isDestructive ? .destructive : nil) {
-                    center.confirm()
-                }
-                .accessibilityIdentifier("codeCI.confirm")
-                Button(confirmation.kind == .cancel ? CodeCIActionsCopy.keepRunning : CodeCIActionsCopy.cancel, role: .cancel) {
-                    center.cancelConfirmation()
-                }
-            } message: { confirmation in
-                Text(confirmation.message)
-            }
             .codeReadOnlyTokenFlow(
                 state.tokenFlow, host: center.host, purpose: .ci, account: center.account,
                 onCloseSheet: { center.closeReadOnlySheet(updateToken: $0) },

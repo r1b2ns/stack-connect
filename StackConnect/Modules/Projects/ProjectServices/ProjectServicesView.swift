@@ -53,18 +53,6 @@ struct ProjectServicesView<ViewModel: ProjectServicesViewModelProtocol>: View {
                     }
                 }
             }
-            .confirmationDialog(
-                String(localized: "Delete this project?", comment: "Project services: delete confirmation title."),
-                isPresented: $coordinator.isConfirmingDelete,
-                titleVisibility: .visible
-            ) {
-                Button(String(localized: "Delete Project", comment: "Project services: destructive button that deletes the project."), role: .destructive) {
-                    Task { await viewModel.deleteProject() }
-                }
-                Button(String(localized: "Cancel"), role: .cancel) {}
-            } message: {
-                Text(String(localized: "Only the project goes away. Your apps, Firebase projects and accounts are not changed.", comment: "Project services: delete confirmation message."))
-            }
             .alert(
                 state.title,
                 isPresented: buildErrorBinding(),
@@ -208,6 +196,19 @@ struct ProjectServicesView<ViewModel: ProjectServicesViewModelProtocol>: View {
                     .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("projectServices.delete")
+            // Anchored to the button: on iOS 26 the dialog is a popover
+            // pointing at the view it is attached to.
+            .stackConfirmationDialog(
+                StackConfirmation(
+                    title: String(localized: "Delete this project?", comment: "Project services: delete confirmation title."),
+                    message: String(localized: "Only the project goes away. Your apps, Firebase projects and accounts are not changed.", comment: "Project services: delete confirmation message."),
+                    confirmTitle: String(localized: "Delete Project", comment: "Project services: destructive button that deletes the project."),
+                    isDestructive: true,
+                    confirmIdentifier: "projectServices.confirmDelete"
+                ),
+                isPresented: $coordinator.isConfirmingDelete,
+                onConfirm: { Task { await viewModel.deleteProject() } }
+            )
         }
     }
 

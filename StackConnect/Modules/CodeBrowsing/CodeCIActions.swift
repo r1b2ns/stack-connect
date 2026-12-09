@@ -13,7 +13,8 @@ import StackProtocols
 //   analytics, the 403 → read-only rule);
 // - `CodeCIActionCenter` is the presentation state around it: confirmation,
 //   in-flight, "This token only reads" sheet, "Update Token" wizard, error
-//   alert, toast (`.codeCIActions(_:)` presents them).
+//   alert, toast (`.codeCIActions(_:)` presents them; each write button
+//   anchors its own confirmation with `.codeCIConfirmation(_:for:)`).
 
 // MARK: - Write access cache
 
@@ -231,6 +232,13 @@ struct CodeCIConfirmation: Identifiable, Equatable {
     var isDestructive: Bool { kind == .cancel }
 
     var id: Kind { kind }
+
+    /// The anchored dialog's content (`View.codeCIConfirmation(_:for:)`).
+    var stackConfirmation: StackConfirmation {
+        StackConfirmation(title: title, message: message, confirmTitle: confirmTitle, isDestructive: isDestructive,
+                          cancelTitle: kind == .cancel ? CodeCIActionsCopy.keepRunning : CodeCIActionsCopy.cancel,
+                          confirmIdentifier: "codeCI.confirm")
+    }
 }
 
 struct CodeCIActionState: Equatable {
@@ -246,6 +254,16 @@ struct CodeCIActionState: Equatable {
     /// Any other failure, in an alert.
     var errorMessage: String?
     var toast: ToastMessage?
+
+    /// The confirmation on screen when it is `kind`'s: each write button
+    /// anchors only its own (on iOS 26 a popover points at that button).
+    func confirmation(for kind: CodeCIConfirmation.Kind) -> CodeCIConfirmation? {
+        confirmation?.kind == kind ? confirmation : nil
+    }
+
+    func isConfirming(_ kind: CodeCIConfirmation.Kind) -> Bool {
+        confirmation(for: kind) != nil
+    }
 
     var isShowingReadOnlySheet: Bool { tokenFlow.isShowingSheet }
     /// "Update Token" was tapped on the sheet: the wizard opens once it's

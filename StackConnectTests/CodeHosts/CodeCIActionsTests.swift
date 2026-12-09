@@ -116,6 +116,43 @@ final class CodeCIActionsTests: XCTestCase {
         XCTAssertEqual(sut.ciActions.state.confirmation?.message, CodeCIActionsCopy.everyJobRunsAgain("UI Tests #811", branch: "main"))
     }
 
+    /// Regression (iOS 26): each write button anchors only its own
+    /// confirmation (a popover pointing at the tapped button), so Restart
+    /// Failed's must not show on Restart All or Cancel Run.
+    func testEachConfirmationIsAnchoredToItsOwnButton() async throws {
+        provider.jobsByRun["run-1"] = .success(CodeCIFixtures.uiTestsJobs)
+        let sut = runDetail(CodeCIFixtures.run())
+        await sut.load()
+        let state = { sut.ciActions.state }
+        XCTAssertFalse(state().isConfirming(.restartFailed))
+
+        sut.requestRestartFailed()
+        XCTAssertTrue(state().isConfirming(.restartFailed))
+        XCTAssertFalse(state().isConfirming(.restartAll))
+        XCTAssertFalse(state().isConfirming(.cancel))
+        XCTAssertEqual(state().confirmation(for: .restartFailed), state().confirmation)
+        XCTAssertNil(state().confirmation(for: .restartAll))
+
+        sut.ciActions.cancelConfirmation()
+        sut.requestRestartAll()
+        XCTAssertTrue(state().isConfirming(.restartAll))
+        XCTAssertFalse(state().isConfirming(.restartFailed))
+
+        // Confirming clears it: the dialog's late `false` write is ignored.
+        await confirmAndWait(sut.ciActions)
+        XCTAssertFalse(state().isConfirming(.restartAll))
+    }
+
+    func testTheAnchoredDialogContentMatchesTheConfirmation() throws {
+        let restart = CodeCIConfirmation(kind: .restartFailed, title: "T", message: "M", confirmTitle: "Restart")
+        XCTAssertEqual(restart.stackConfirmation,
+                       StackConfirmation(title: "T", message: "M", confirmTitle: "Restart", isDestructive: false,
+                                         cancelTitle: CodeCIActionsCopy.cancel, confirmIdentifier: "codeCI.confirm"))
+        let cancel = CodeCIConfirmation(kind: .cancel, title: "T", message: "M", confirmTitle: "Cancel Run")
+        XCTAssertTrue(cancel.stackConfirmation.isDestructive)
+        XCTAssertEqual(cancel.stackConfirmation.cancelTitle, CodeCIActionsCopy.keepRunning)
+    }
+
     func testAzureRestartsFailedStages() async throws {
         let azure = CodeHostFixtures.repository(.azureDevOps, path: "org/Mobile/app", id: "az")
         provider.jobsByRun["run-1"] = .success(CodeCIFixtures.uiTestsJobs)

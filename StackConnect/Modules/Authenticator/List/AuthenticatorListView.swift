@@ -83,21 +83,6 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                     }
                 }
             }
-            .confirmationDialog(
-                String(localized: "Delete this code?", comment: "Authenticator: delete confirmation title."),
-                isPresented: buildDeleteConfirmationBinding(),
-                titleVisibility: .visible,
-                presenting: viewModel.uiState.pendingDeletion
-            ) { account in
-                Button(String(localized: "Delete Code", comment: "Authenticator: destructive button that deletes a code."), role: .destructive) {
-                    Task { await viewModel.delete(account) }
-                }
-                Button(String(localized: "Cancel"), role: .cancel) {
-                    viewModel.cancelDelete()
-                }
-            } message: { account in
-                Text(String(localized: "You won't be able to sign in to \(account.displayTitle) with this code anymore. Make sure two-factor authentication is turned off there or set up elsewhere.", comment: "Authenticator: delete confirmation message."))
-            }
             .alert(
                 String(localized: "Rename Code", comment: "Authenticator: title of the alert that renames a code."),
                 isPresented: buildRenameAlertBinding()
@@ -174,11 +159,14 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
             onCopy: { viewModel.copyCode(of: account) }
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
+            // Red tint, not `role: .destructive`: that role removes the row
+            // at once, and with it the confirmation anchored to the row.
+            Button {
                 viewModel.requestDelete(account)
             } label: {
                 Label(String(localized: "Delete"), systemImage: "trash")
             }
+            .tint(.red)
             buildRenameButton(account)
                 .tint(.orange)
         }
@@ -200,6 +188,14 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                 Label(String(localized: "Delete"), systemImage: "trash")
             }
         }
+        // Anchored to the row (swipe, context menu or Edit's delete all ask
+        // for this row): on iOS 26 the dialog is a popover pointing at the
+        // view it is attached to, not at the whole list.
+        .stackConfirmationDialog(
+            AuthenticatorDeleteCopy.confirmation(account.displayTitle),
+            isPresented: buildDeleteConfirmationBinding(of: account),
+            onConfirm: { Task { await viewModel.delete(account) } }
+        )
     }
 
     private func buildRenameButton(_ account: AuthenticatorAccount) -> some View {
@@ -278,10 +274,12 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
 
     // MARK: - Bindings
 
-    private func buildDeleteConfirmationBinding() -> Binding<Bool> {
+    /// Presented on `account`'s row only; also written after Delete Code
+    /// closed it: only a dismissal of the confirmation still asked cancels.
+    private func buildDeleteConfirmationBinding(of account: AuthenticatorAccount) -> Binding<Bool> {
         Binding(
-            get: { viewModel.uiState.pendingDeletion != nil },
-            set: { if !$0 { viewModel.cancelDelete() } }
+            get: { viewModel.uiState.isConfirmingDelete(of: account) },
+            set: { if !$0, viewModel.uiState.isConfirmingDelete(of: account) { viewModel.cancelDelete() } }
         )
     }
 
