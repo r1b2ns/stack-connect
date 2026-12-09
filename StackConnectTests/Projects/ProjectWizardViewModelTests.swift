@@ -26,13 +26,18 @@ final class ProjectWizardViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeSUT(mode: ProjectWizardMode = .create, group: SuggestionGroup? = nil) -> ProjectWizardViewModel {
+    private func makeSUT(
+        mode: ProjectWizardMode = .create,
+        group: SuggestionGroup? = nil,
+        featureFlags: FeatureFlags = .googlePlayOn
+    ) -> ProjectWizardViewModel {
         ProjectWizardViewModel(
             mode: mode,
             group: group,
             store: store,
             candidates: ProjectLinkCandidatesLoader(storage: storage),
-            firebaseCatalog: catalog
+            firebaseCatalog: catalog,
+            featureFlags: featureFlags
         )
     }
 
@@ -386,5 +391,61 @@ final class ProjectWizardViewModelTests: XCTestCase {
         let projects = try await store.projects()
         let created = try XCTUnwrap(projects.first)
         XCTAssertEqual(created.links.map(\.item), [stackApp, stackPlay])
+    }
+
+    // MARK: - Google Play copy (App Review guideline 2.3.10)
+
+    func testWithGooglePlayHiddenTheCopyNeverNamesGooglePlay() async throws {
+        // Regression: the "Start from" option and the no-account message
+        // named Google Play while `googlePlayAccounts` was OFF and no Google
+        // Play account was stored.
+        try await ProjectTestFixtures.seed(asc, in: storage)
+        let sut = makeSUT(featureFlags: .googlePlayOff)
+        XCTAssertFalse(sut.uiState.showsGooglePlay, "Before loading, the flag alone decides")
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsGooglePlay)
+        XCTAssertEqual(sut.uiState.startTitle(.app), "An App Store app")
+        XCTAssertFalse(sut.uiState.startTitle(.app).contains("Google Play"))
+        XCTAssertEqual(sut.uiState.noAccountsMessage,
+                       "Connect an App Store Connect or Firebase account first: a project links items from your accounts.")
+        XCTAssertFalse(sut.uiState.noAccountsMessage.contains("Google Play"))
+    }
+
+    func testWithoutAnyAccountAndGooglePlayHiddenTheEmptyLinkingStepOmitsGooglePlay() async {
+        let sut = makeSUT(featureFlags: .googlePlayOff)
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.sections.isEmpty)
+        XCTAssertFalse(sut.uiState.noAccountsMessage.contains("Google Play"))
+    }
+
+    func testWithTheGooglePlayFlagOnTheCopyNamesGooglePlay() async {
+        let sut = makeSUT(featureFlags: .googlePlayOn)
+        XCTAssertTrue(sut.uiState.showsGooglePlay)
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsGooglePlay)
+        XCTAssertEqual(sut.uiState.startTitle(.app), "An App Store or Google Play app")
+        XCTAssertEqual(sut.uiState.noAccountsMessage,
+                       "Connect an App Store Connect, Google Play or Firebase account first: a project links items from your accounts.")
+    }
+
+    func testAStoredGooglePlayAccountShowsGooglePlayWithTheFlagOff() async throws {
+        try await ProjectTestFixtures.seed(play, in: storage)
+        let sut = makeSUT(featureFlags: .googlePlayOff)
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsGooglePlay)
+        XCTAssertTrue(sut.uiState.startTitle(.app).contains("Google Play"))
+        XCTAssertTrue(sut.uiState.noAccountsMessage.contains("Google Play"))
+    }
+
+    func testTheEmptyStartOptionIsTheSameEitherWay() {
+        XCTAssertEqual(ProjectWizardStart.empty.title(showsGooglePlay: true),
+                       ProjectWizardStart.empty.title(showsGooglePlay: false))
     }
 }
