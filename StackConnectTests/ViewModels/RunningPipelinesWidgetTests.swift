@@ -3,8 +3,8 @@ import XCTest
 
 /// Running Pipelines: which runs it lists (live only, the accounts the sync
 /// covers, the project's repositories), in which order, how many each size
-/// shows, its empty states, its live refresh while visible, and how the
-/// feature flags gate it in the galleries.
+/// shows, its empty states, its live refresh while visible, and that the
+/// galleries offer it whatever the feature flags say.
 @MainActor
 final class RunningPipelinesWidgetTests: XCTestCase {
 
@@ -311,42 +311,54 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         XCTAssertFalse(projectScope([.appStoreApp(accountId: "asc", appId: "1")]).canFeed(kind))
     }
 
-    func testTheKindNeedsTodayAndACodeHostFlag() {
-        let kind = HomeWidgetKind.runningPipelines
-        XCTAssertTrue(kind.isAvailable(featureFlags: flagsOn))
-        XCTAssertTrue(kind.isAvailable(featureFlags: .testing([.today: true, .azureDevOpsAccounts: true])))
-        XCTAssertFalse(kind.isAvailable(featureFlags: .testing([.today: true])), "no code host flag")
-        XCTAssertFalse(kind.isAvailable(featureFlags: .testing([.githubAccounts: true])), "today OFF: nothing synced")
-        XCTAssertTrue(HomeWidgetKind.inReview.isAvailable(featureFlags: .testing([:])), "the other kinds are always offered")
+    /// Regression: with no code host flag ON nothing is synced, so the
+    /// widget shows its no-accounts state (even with a stored account).
+    func testWithNoFlagAtAllTheWidgetAsksToConnectAnAccount() async throws {
+        try await storage.save(github, id: github.id)
+        try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
+        let sut = makeSUT(flags: .testing([:]), refresher: SpyRunsRefresher())
+
+        await sut.load()
+
+        XCTAssertEqual(sut.content, .noAccounts)
     }
 
-    func testTheHomeGalleryFollowsTheFlags() {
-        let off = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: MockKeyStorable(),
-                                syncService: .shared, featureFlags: .testing([:]))
-        XCTAssertFalse(off.availableWidgetKinds().contains(.runningPipelines))
-        off.addWidget(.runningPipelines)
-        XCTAssertTrue(off.uiState.widgets.isEmpty, "can't be added with the flags OFF")
+    /// Regression: with Today OFF the widget lists the stored runs of the
+    /// accounts whose host flag is ON.
+    func testLoadListsTheStoredRunsWithTodayOff() async throws {
+        try await storage.save(github, id: github.id)
+        try await storage.save(gitlab, id: gitlab.id)
+        try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
+        try await save(snapshot("gl", app, runs: [run("gl-live", state: .running)]))
+        let sut = makeSUT(flags: .testing([.today: false, .githubAccounts: true]), refresher: SpyRunsRefresher())
 
-        let on = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: MockKeyStorable(),
-                               syncService: .shared, featureFlags: flagsOn)
-        XCTAssertTrue(on.availableWidgetKinds().contains(.runningPipelines))
-        on.addWidget(.runningPipelines)
-        XCTAssertEqual(on.uiState.widgets.map(\.kind), [.runningPipelines])
-        XCTAssertFalse(on.availableWidgetKinds().contains(.runningPipelines), "one per Home")
+        await sut.load()
+
+        XCTAssertEqual(sut.content.runs.map(\.run.id), ["live"], "only the host whose flag is ON")
     }
 
-    func testASavedWidgetGoesAwayWhenItsFlagsTurnOff() {
+
+    /// Regression: the widget was offered only with flag `today` and a
+    /// code host flag ON; it is offered with no flag at all.
+    func testTheHomeGalleryOffersItWhateverTheFlags() {
+        for flags in [FeatureFlags.testing([:]), .testing([.today: false, .githubAccounts: true]), flagsOn] {
+            let home = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: MockKeyStorable(),
+                                     syncService: .shared, featureFlags: flags)
+            XCTAssertTrue(home.availableWidgetKinds().contains(.runningPipelines))
+            home.addWidget(.runningPipelines)
+            XCTAssertEqual(home.uiState.widgets.map(\.kind), [.runningPipelines])
+            XCTAssertFalse(home.availableWidgetKinds().contains(.runningPipelines), "one per Home")
+        }
+    }
+
+    func testASavedWidgetStaysWithNoFlag() {
         let preferences = MockKeyStorable()
         preferences.setObject([HomeWidgetConfiguration(kind: .inReview), HomeWidgetConfiguration(kind: .runningPipelines)],
                               forKey: HomeViewModel.widgetsStorageKey)
 
-        let on = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: preferences,
-                               syncService: .shared, featureFlags: flagsOn)
-        XCTAssertEqual(on.uiState.widgets.map(\.kind), [.inReview, .runningPipelines])
-
         let off = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: preferences,
                                 syncService: .shared, featureFlags: .testing([:]))
-        XCTAssertEqual(off.uiState.widgets.map(\.kind), [.inReview])
+        XCTAssertEqual(off.uiState.widgets.map(\.kind), [.inReview, .runningPipelines])
     }
 
     func testTheRowTapHasItsOwnAnalyticsButton() {

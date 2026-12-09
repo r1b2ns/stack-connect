@@ -164,8 +164,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         case googlePlay(AccountModel, (any GooglePlaySyncConnecting)?)
         /// A Growth (Firebase) account, synced only while `accountCategories` is ON.
         case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
-        /// A code host account, synced only while Today and its host's flag
-        /// are ON (`isSynced`).
+        /// A code host account, synced only while its host's flag is ON
+        /// (`isSynced`).
         case codeHost(AccountModel, (any CodeHostProviding)?, any ProjectStoring)
 
         var account: AccountModel {
@@ -296,7 +296,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         // Build the per-account connections on MainActor (Keychain isn't Sendable).
         // The connections themselves are Sendable so they're safe to ship to detached work.
-        // Code host accounts sync what Today shows (`CodeHostAccountSync`).
+        // Code host accounts sync what Today and the Running Pipelines widget
+        // show (`CodeHostAccountSync`).
         let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
         let projects = ProjectStore.store(for: self.storage)
         let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
@@ -423,15 +424,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// Which accounts the app sync covers: the stores always, Growth
     /// (Firebase) accounts only while `accountCategories` is ON (their screens
     /// read the cache then; with the flag OFF they load everything live), code
-    /// host accounts only while `today` and their host's flag
-    /// (`githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts`) are ON:
-    /// only Today reads what their leg stores.
+    /// host accounts only while their host's flag (`githubAccounts`,
+    /// `gitlabAccounts`, `azureDevOpsAccounts`) is ON, whatever `today` says:
+    /// Today and the Running Pipelines widget read what their leg stores.
+    /// Today's own steps (deliveries, signing assets) check `today` themselves.
     nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
         switch account.providerType {
         case .apple, .googlePlay: return true
         case .firebase: return featureFlags.isEnabled(.accountCategories)
         case .github, .gitlab, .azureDevOps:
-            return featureFlags.isEnabled(.today) && featureFlags.canAddAccounts(of: account.providerType)
+            return featureFlags.canAddAccounts(of: account.providerType)
         }
     }
 

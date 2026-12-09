@@ -90,7 +90,9 @@ final class WidgetGalleryTests: XCTestCase {
 
     // MARK: - Home gallery and flags
 
-    func testTheHomeGalleryHasNoCodeSectionWithTheFlagsOff() {
+    /// Regression: the Code section (Running Pipelines) was hidden unless
+    /// flag `today` and a code host flag were ON.
+    func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithNoFlag() {
         let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
@@ -98,13 +100,25 @@ final class WidgetGalleryTests: XCTestCase {
 
         let sections = WidgetGallery.sections(for: sut.availableWidgetKinds())
 
-        XCTAssertEqual(sections.map(\.category), [.stores, .growth])
-        XCTAssertFalse(sections.flatMap(\.kinds).contains(.runningPipelines))
+        XCTAssertEqual(sections.map(\.category), [.stores, .growth, .code])
+        XCTAssertEqual(sections.last?.kinds, [.runningPipelines])
         XCTAssertFalse(sections.flatMap(\.kinds).contains(where: \.isProjectOnly), "Project-only kinds stay off the global Home")
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTheFlagsOn() {
         let sut = makeHome(.testing([.today: true, .githubAccounts: true]))
+        for widget in sut.uiState.widgets {
+            sut.removeWidget(id: widget.id)
+        }
+
+        let sections = WidgetGallery.sections(for: sut.availableWidgetKinds())
+
+        XCTAssertEqual(sections.map(\.category), [.stores, .growth, .code])
+        XCTAssertEqual(sections.last?.kinds, [.runningPipelines])
+    }
+
+    func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTodayOff() {
+        let sut = makeHome(.testing([.today: false, .azureDevOpsAccounts: true]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }

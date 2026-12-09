@@ -149,9 +149,9 @@ final class HomeViewModelWidgetTests: XCTestCase {
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }
-        // Flag `today` is OFF here: Running Pipelines is not offered.
+        // No flag here: Running Pipelines is offered all the same.
         XCTAssertEqual(Set(sut.availableWidgetKinds()),
-                       Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly && $0 != .runningPipelines }))
+                       Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly }))
         XCTAssertFalse(sut.availableWidgetKinds().contains(.currentRelease), "Project-only kinds stay off the global Home")
     }
 

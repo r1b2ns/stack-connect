@@ -91,20 +91,6 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
         }
     }
 
-    /// Whether the app offers the kind under `featureFlags`. Running
-    /// Pipelines reads what the code host sync stores, which runs only with
-    /// flag `today` ON and a code host's account flag ON
-    /// (`SyncService.isSynced`); every other kind is always offered.
-    func isAvailable(featureFlags: FeatureFlags) -> Bool {
-        switch self {
-        case .runningPipelines:
-            return featureFlags.isEnabled(.today)
-                && CodeHostKind.allCases.contains { featureFlags.canAddAccounts(of: $0.providerType) }
-        default:
-            return true
-        }
-    }
-
     var displayName: String {
         switch self {
         case .inReview:

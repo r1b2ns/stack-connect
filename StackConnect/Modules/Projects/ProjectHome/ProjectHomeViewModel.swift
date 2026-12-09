@@ -263,14 +263,13 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         )
     }
 
-    /// Kinds the project can feed and the feature flags allow
-    /// (`HomeWidgetKind.isAvailable`); those already on the dashboard only
-    /// for the Firebase Analytics ones (one per Firebase project).
+    /// Kinds the project can feed; those already on the dashboard only for
+    /// the Firebase Analytics ones (one per Firebase project).
     func availableWidgetKinds() -> [HomeWidgetKind] {
         guard let scope = uiState.scope else { return [] }
         let active = Set(uiState.widgets.map(\.kind))
         return HomeWidgetKind.allCases.filter { kind in
-            WidgetScope.project(scope).canFeed(kind) && kind.isAvailable(featureFlags: featureFlags)
+            WidgetScope.project(scope).canFeed(kind)
                 && (kind.requiresFirebaseProject || !active.contains(kind))
         }
     }
@@ -279,7 +278,6 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         guard let scope = uiState.scope,
               !kind.requiresFirebaseProject,
               WidgetScope.project(scope).canFeed(kind),
-              kind.isAvailable(featureFlags: featureFlags),
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         track(.addWidget, kind: kind)
         let size: HomeWidgetSize = kind.supportedSizes.contains(.expanded) ? .expanded : (kind.supportedSizes.first ?? .expanded)

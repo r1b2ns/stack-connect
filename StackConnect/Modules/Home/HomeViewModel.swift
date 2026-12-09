@@ -634,7 +634,6 @@ final class HomeViewModel: HomeViewModelProtocol {
     func addWidget(_ kind: HomeWidgetKind) {
         guard !kind.requiresFirebaseProject,
               !kind.isProjectOnly,
-              kind.isAvailable(featureFlags: featureFlags),
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
@@ -719,12 +718,11 @@ final class HomeViewModel: HomeViewModelProtocol {
     }
 
     /// Kinds not on the Home yet; the Firebase Analytics kinds always (one
-    /// widget per project). Project-only kinds are never offered, nor kinds
-    /// the feature flags turn off (`HomeWidgetKind.isAvailable`).
+    /// widget per project). Project-only kinds are never offered.
     func availableWidgetKinds() -> [HomeWidgetKind] {
         let active = Set(uiState.widgets.map { $0.kind })
         return HomeWidgetKind.allCases.filter {
-            WidgetScope.everything.canFeed($0) && $0.isAvailable(featureFlags: featureFlags)
+            WidgetScope.everything.canFeed($0)
                 && ($0.requiresFirebaseProject || !active.contains($0))
         }
     }
@@ -732,8 +730,8 @@ final class HomeViewModel: HomeViewModelProtocol {
     private func loadWidgetConfigurations() {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
-        // A kind its flags turned off goes with them, like the project-only ones.
-        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly && $0.kind.isAvailable(featureFlags: featureFlags) }.map { config in
+        // Project-only kinds never show on the global Home.
+        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly }.map { config in
             HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         }
     }

@@ -66,6 +66,17 @@ final class TodayLiveRefresherTests: XCTestCase {
         XCTAssertFalse(outcome.changed)
     }
 
+    /// Regression: the Running Pipelines widget polls with Today OFF.
+    func testTodayOffStillListsTheLiveRunsOfAHostWhoseFlagIsOn() async throws {
+        _ = try await store([run("live", nil, state: .running)])
+        let sut = TodayLiveRefresher(storage: storage, keychain: keychain, providers: MockCodeHostProviderFactory(provider: provider),
+                                     featureFlags: .testing([.today: false, .githubAccounts: true]), sleep: { _ in })
+
+        let live = await sut.liveRuns()
+
+        XCTAssertEqual(live.map(\.run.id), ["live"])
+    }
+
     func testFlagsOffMeanNoLiveRuns() async throws {
         _ = try await store([run("live", nil, state: .running)])
         let sut = TodayLiveRefresher(storage: storage, keychain: keychain, providers: MockCodeHostProviderFactory(provider: provider),
