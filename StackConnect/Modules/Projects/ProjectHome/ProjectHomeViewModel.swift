@@ -98,6 +98,7 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
     private let projectServices: ProjectWidgetServices?
     private let syncService: SyncService
     private let analytics: AnalyticsTracking
+    private let featureFlags: FeatureFlags
     /// The scope the current widgets were built with: a change of links
     /// rebuilds them.
     private var builtScope: ProjectScope?
@@ -113,6 +114,7 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         projectServices: ProjectWidgetServices? = nil,
         syncService: SyncService = .shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        featureFlags: FeatureFlags = .shared,
         notificationCenter: NotificationCenter = .default
     ) {
         let resolvedStorage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -123,6 +125,7 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         self.projectServices = projectServices
         self.syncService = syncService
         self.analytics = analytics
+        self.featureFlags = featureFlags
 
         // Links or the dashboard changed (services screen, customize, an
         // account deletion's cascade), or the project was deleted.
@@ -213,7 +216,8 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
 
     private func makeWidget(_ configuration: HomeWidgetConfiguration, scope: ProjectScope) -> any HomeWidget {
         HomeWidgetRegistry.make(for: configuration, storage: storage, scope: .project(scope),
-                                firebaseWidgets: firebaseWidgets, projectServices: projectServices)
+                                firebaseWidgets: firebaseWidgets, projectServices: projectServices,
+                                featureFlags: featureFlags)
     }
 
     // MARK: - Firebase
@@ -259,13 +263,15 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         )
     }
 
-    /// Kinds the project can feed; those already on the dashboard only for
-    /// the Firebase Analytics ones (one per Firebase project).
+    /// Kinds the project can feed and the feature flags allow
+    /// (`HomeWidgetKind.isAvailable`); those already on the dashboard only
+    /// for the Firebase Analytics ones (one per Firebase project).
     func availableWidgetKinds() -> [HomeWidgetKind] {
         guard let scope = uiState.scope else { return [] }
         let active = Set(uiState.widgets.map(\.kind))
         return HomeWidgetKind.allCases.filter { kind in
-            WidgetScope.project(scope).canFeed(kind) && (kind.requiresFirebaseProject || !active.contains(kind))
+            WidgetScope.project(scope).canFeed(kind) && kind.isAvailable(featureFlags: featureFlags)
+                && (kind.requiresFirebaseProject || !active.contains(kind))
         }
     }
 
@@ -273,6 +279,7 @@ final class ProjectHomeViewModel: ProjectHomeViewModelProtocol {
         guard let scope = uiState.scope,
               !kind.requiresFirebaseProject,
               WidgetScope.project(scope).canFeed(kind),
+              kind.isAvailable(featureFlags: featureFlags),
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         track(.addWidget, kind: kind)
         let size: HomeWidgetSize = kind.supportedSizes.contains(.expanded) ? .expanded : (kind.supportedSizes.first ?? .expanded)

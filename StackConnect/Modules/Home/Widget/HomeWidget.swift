@@ -25,6 +25,10 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
     /// The linked repositories' CI (latest run on the default branch) and
     /// open pull / merge requests: GitHub, GitLab, Azure DevOps.
     case codeCI
+    /// The CI runs running or queued right now in the watched repositories
+    /// of every code host account (global Home) or of the project's linked
+    /// repositories (project dashboard), from what the code host sync stores.
+    case runningPipelines
 
     var id: String { rawValue }
 
@@ -34,7 +38,8 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
     var isProjectOnly: Bool {
         switch self {
         case .inReview, .awaitingRelease, .recentReviews,
-             .firebaseRealtime, .firebaseActiveUsers, .firebaseStability:
+             .firebaseRealtime, .firebaseActiveUsers, .firebaseStability,
+             .runningPipelines:
             return false
         case .currentRelease, .ratingAllStores, .crashesByRelease, .downloads,
              .playTracks, .remoteConfig, .testFlight, .projectApps, .codeCI:
@@ -62,9 +67,24 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
         switch self {
         case .inReview, .awaitingRelease, .recentReviews,
              .currentRelease, .ratingAllStores, .crashesByRelease, .downloads,
-             .playTracks, .remoteConfig, .testFlight, .projectApps, .codeCI:
+             .playTracks, .remoteConfig, .testFlight, .projectApps, .codeCI,
+             .runningPipelines:
             return false
         case .firebaseRealtime, .firebaseActiveUsers, .firebaseStability:
+            return true
+        }
+    }
+
+    /// Whether the app offers the kind under `featureFlags`. Running
+    /// Pipelines reads what the code host sync stores, which runs only with
+    /// flag `today` ON and a code host's account flag ON
+    /// (`SyncService.isSynced`); every other kind is always offered.
+    func isAvailable(featureFlags: FeatureFlags) -> Bool {
+        switch self {
+        case .runningPipelines:
+            return featureFlags.isEnabled(.today)
+                && CodeHostKind.allCases.contains { featureFlags.canAddAccounts(of: $0.providerType) }
+        default:
             return true
         }
     }
@@ -101,6 +121,8 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
             return String(localized: "Project Apps", comment: "Widget name (project dashboard): one row per linked store app with its current version and status.")
         case .codeCI:
             return String(localized: "CI & Pull Requests", comment: "Widget name (project dashboard): the latest CI run and open pull / merge requests of the project's repositories (GitHub, GitLab, Azure DevOps).")
+        case .runningPipelines:
+            return String(localized: "Running Pipelines", comment: "Widget name: the CI pipelines (GitHub Actions, GitLab, Azure DevOps) running or queued right now.")
         }
     }
 
@@ -136,6 +158,8 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
             return String(localized: "Every linked app with its version and status", comment: "Customize Widgets: summary of the Project Apps widget (project dashboard).")
         case .codeCI:
             return String(localized: "Latest CI run on the default branch and open pull requests", comment: "Customize Widgets: summary of the CI & Pull Requests widget (project dashboard).")
+        case .runningPipelines:
+            return String(localized: "CI runs in progress or queued right now", comment: "Customize Widgets: summary of the Running Pipelines widget.")
         }
     }
 
@@ -171,6 +195,8 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
             return "square.grid.2x2.fill"
         case .codeCI:
             return "chevron.left.forwardslash.chevron.right"
+        case .runningPipelines:
+            return "arrow.triangle.2.circlepath"
         }
     }
 
@@ -206,6 +232,8 @@ enum HomeWidgetKind: String, Codable, CaseIterable, Hashable, Identifiable {
             return .purple
         case .codeCI:
             return .teal
+        case .runningPipelines:
+            return .blue
         }
     }
 }

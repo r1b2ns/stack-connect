@@ -157,6 +157,7 @@ final class WidgetScopeTests: XCTestCase {
             case let widget as TestFlightWidget:              XCTAssertEqual(widget.scope, scope)
             case let widget as ProjectAppsWidget:             XCTAssertEqual(widget.scope, scope)
             case let widget as CodeCIWidget:                  XCTAssertEqual(widget.scope, scope)
+            case let widget as RunningPipelinesWidget:        XCTAssertEqual(widget.scope, scope)
             default: XCTFail("Unexpected widget for \(kind)")
             }
         }
@@ -271,10 +272,11 @@ final class WidgetScopeTests: XCTestCase {
                        [.firebaseRealtime, .firebaseActiveUsers, .firebaseStability, .remoteConfig])
 
         let repositoryOnly = projectScope([.repository(accountId: "gh", host: .github, path: "o/r")])
-        XCTAssertEqual(HomeWidgetKind.allCases.filter(repositoryOnly.canFeed), [.codeCI])
+        XCTAssertEqual(HomeWidgetKind.allCases.filter(repositoryOnly.canFeed), [.codeCI, .runningPipelines])
 
         XCTAssertEqual(HomeWidgetKind.allCases.filter(WidgetScope.everything.canFeed),
-                       [.inReview, .awaitingRelease, .recentReviews, .firebaseRealtime, .firebaseActiveUsers, .firebaseStability],
+                       [.inReview, .awaitingRelease, .recentReviews, .firebaseRealtime, .firebaseActiveUsers, .firebaseStability,
+                        .runningPipelines],
                        "The global Home never offers the project-only kinds")
     }
 }
