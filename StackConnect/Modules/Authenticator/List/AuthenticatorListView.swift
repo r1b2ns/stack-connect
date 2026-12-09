@@ -65,13 +65,6 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
                 resultCount: viewModel.uiState.filteredAccounts.count,
                 on: .authenticator
             )
-            .overlay {
-                if viewModel.uiState.isLocked {
-                    AuthenticatorLockOverlay {
-                        Task { await viewModel.unlock() }
-                    }
-                }
-            }
             .sheet(item: $coordinator.sheet) { sheet in
                 switch sheet {
                 case .add(let start):

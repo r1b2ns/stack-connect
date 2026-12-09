@@ -21,7 +21,8 @@ private struct AuthenticatorSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Authenticator Settings: lock, privacy and list options. The
+/// Settings › Authenticator Settings: privacy and list options (the app
+/// lock, in Settings › Security, protects the codes). The
 /// only place the Authenticator's settings live (the codes list has no
 /// settings button).
 struct AuthenticatorSettingsView<ViewModel: AuthenticatorSettingsViewModelProtocol>: View {
@@ -40,31 +41,6 @@ struct AuthenticatorSettingsView<ViewModel: AuthenticatorSettingsViewModelProtoc
     private func buildSecuritySection() -> some View {
         Section {
             Toggle(isOn: Binding(
-                get: { viewModel.uiState.requireFaceID },
-                set: { value in Task { await viewModel.setRequireFaceID(value) } }
-            )) {
-                buildToggleLabel(
-                    title: String(localized: "Require Face ID", comment: "Settings › Authenticator: lock the codes behind Face ID."),
-                    subtitle: String(localized: "Unlock with Face ID or your passcode to see codes", comment: "Settings › Authenticator: subtitle of Require Face ID.")
-                )
-            }
-            .accessibilityIdentifier("authenticator.settings.requireFaceID")
-
-            if viewModel.uiState.requireFaceID {
-                Picker(
-                    String(localized: "Lock After", comment: "Settings › Authenticator: how long in the background before locking again."),
-                    selection: Binding(
-                        get: { viewModel.uiState.lockInterval },
-                        set: { viewModel.setLockInterval($0) }
-                    )
-                ) {
-                    ForEach(AuthenticatorLockInterval.allCases) { interval in
-                        Text(interval.title).tag(interval)
-                    }
-                }
-            }
-
-            Toggle(isOn: Binding(
                 get: { viewModel.uiState.hideCodes },
                 set: { viewModel.setHideCodes($0) }
             )) {
@@ -73,8 +49,12 @@ struct AuthenticatorSettingsView<ViewModel: AuthenticatorSettingsViewModelProtoc
                     subtitle: String(localized: "Codes show as dots until you tap them", comment: "Settings › Authenticator: subtitle of Hide codes until tapped.")
                 )
             }
+            .accessibilityIdentifier("authenticator.settings.hideCodes")
         } header: {
-            Text(String(localized: "Security", comment: "Settings › Authenticator: section header."))
+            Text(String(localized: "Security", comment: "Settings: header of a Security section."))
+        } footer: {
+            // The Authenticator has no lock of its own any more.
+            Text(String(localized: "Your codes are protected by the app lock in Settings › Security.", comment: "Settings › Authenticator: footer pointing to the app-wide lock."))
         }
     }
 

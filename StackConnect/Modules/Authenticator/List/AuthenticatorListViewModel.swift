@@ -26,7 +26,6 @@ protocol AuthenticatorListViewModelProtocol: ObservableObject {
     func cancelDelete()
     /// Drag to reorder inside a section (Edit mode).
     func move(in section: AuthenticatorListSection.Kind, from source: IndexSet, to destination: Int) async
-    func unlock() async
     /// Codes were imported: the "N codes imported" toast.
     func didImport(count: Int)
     /// Whether the code of `account` is shown as dots at `date`.
@@ -83,6 +82,8 @@ struct AuthenticatorListUiState {
     var searchText = ""
     var groupsByLinkedAccount = true
     var hidesCodes = false
+    /// The app lock is locked: its cover window hides every screen, and the
+    /// codes stay masked underneath (nothing copied or revealed meanwhile).
     var isLocked = false
     var hasLoaded = false
     var toastMessage: ToastMessage?
@@ -137,7 +138,7 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
 
     private let store: AuthenticatorStoring
     private let preferences: AuthenticatorPreferences
-    private let lock: AuthenticatorLocking
+    private let lock: AppLocking
     private let pasteboard: AuthenticatorPasteboardWriting
     private let linkableAccounts: AuthenticatorLinkableAccountsProviding
     private let now: () -> Date
@@ -146,7 +147,7 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
     init(
         store: AuthenticatorStoring = AuthenticatorStore.shared,
         preferences: AuthenticatorPreferences = AuthenticatorPreferences(),
-        lock: AuthenticatorLocking? = nil,
+        lock: AppLocking? = nil,
         pasteboard: AuthenticatorPasteboardWriting = SystemAuthenticatorPasteboard(),
         linkableAccounts: AuthenticatorLinkableAccountsProviding? = nil,
         notificationCenter: NotificationCenter = .default,
@@ -154,7 +155,7 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
     ) {
         self.store = store
         self.preferences = preferences
-        self.lock = lock ?? AuthenticatorLockController.shared
+        self.lock = lock ?? AppLockController.shared
         self.pasteboard = pasteboard
         self.linkableAccounts = linkableAccounts ?? StorageAuthenticatorLinkableAccounts()
         self.now = now
@@ -285,10 +286,6 @@ final class AuthenticatorListViewModel: AuthenticatorListViewModelProtocol {
             uiState.errorMessage = String(localized: "The new order couldn't be saved.", comment: "Authenticator: saving the list order failed.")
             await load()
         }
-    }
-
-    func unlock() async {
-        await lock.unlock()
     }
 
     func didImport(count: Int) {

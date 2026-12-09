@@ -54,6 +54,8 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                 buildICloudSyncSection()
             }
             buildAppStoreConnectSection()
+            // Settings › Security: the app lock (every screen).
+            AppLockSettingsSectionFactory.build()
             if viewModel.uiState.showsAuthenticator {
                 buildAuthenticatorSection()
             }
@@ -138,7 +140,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(String(localized: "Authenticator Settings", comment: "Settings: row that opens the Authenticator settings, and that screen's title."))
                             .foregroundStyle(.primary)
-                        Text(String(localized: "Face ID, hidden codes and grouping", comment: "Settings: subtitle of the Authenticator Settings row."))
+                        Text(String(localized: "Hidden codes and grouping", comment: "Settings: subtitle of the Authenticator Settings row."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

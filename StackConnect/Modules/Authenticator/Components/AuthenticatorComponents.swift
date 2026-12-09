@@ -1,42 +1,5 @@
 import SwiftUI
 
-// MARK: - Lock overlay
-
-/// Covers the codes while the Authenticator is locked ("Require Face ID").
-struct AuthenticatorLockOverlay: View {
-
-    let onUnlock: () -> Void
-
-    var body: some View {
-        ZStack {
-            Rectangle()
-                .fill(.regularMaterial)
-                .ignoresSafeArea()
-            VStack(spacing: 16) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.secondary)
-                Text(String(localized: "Codes Locked", comment: "Authenticator lock overlay title."))
-                    .font(.title3.weight(.semibold))
-                Text(String(localized: "Unlock to see your two-factor codes.", comment: "Authenticator lock overlay message."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button(action: onUnlock) {
-                    Label(String(localized: "Unlock with Face ID", comment: "Authenticator lock overlay button."), systemImage: "faceid")
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("authenticator.unlock")
-                Text(String(localized: "To stop locking your codes, turn off Require Face ID in Settings › Authenticator Settings.", comment: "Authenticator lock overlay: where the Face ID lock is turned off."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(32)
-        }
-    }
-}
-
 // MARK: - Code row
 
 /// A row of the codes list: issuer icon, issuer and account, the optional

@@ -10,7 +10,6 @@ protocol AuthenticatorDetailViewModelProtocol: ObservableObject {
     func copyCode()
     /// Deletes the code (after the view's confirmation); `true` on success.
     func delete() async -> Bool
-    func unlock() async
 }
 
 // MARK: - UiState
@@ -18,6 +17,8 @@ protocol AuthenticatorDetailViewModelProtocol: ObservableObject {
 struct AuthenticatorDetailUiState {
     var account: AuthenticatorAccount?
     var linkedAccount: AccountModel?
+    /// The app lock is locked (its cover window hides the screen; the code
+    /// stays masked underneath).
     var isLocked = false
     var hasLoaded = false
     var isConfirmingDelete = false
@@ -35,7 +36,7 @@ final class AuthenticatorDetailViewModel: AuthenticatorDetailViewModelProtocol {
 
     private let accountId: UUID
     private let store: AuthenticatorStoring
-    private let lock: AuthenticatorLocking
+    private let lock: AppLocking
     private let pasteboard: AuthenticatorPasteboardWriting
     private let linkableAccounts: AuthenticatorLinkableAccountsProviding
     private let now: () -> Date
@@ -44,7 +45,7 @@ final class AuthenticatorDetailViewModel: AuthenticatorDetailViewModelProtocol {
     init(
         accountId: UUID,
         store: AuthenticatorStoring = AuthenticatorStore.shared,
-        lock: AuthenticatorLocking? = nil,
+        lock: AppLocking? = nil,
         pasteboard: AuthenticatorPasteboardWriting = SystemAuthenticatorPasteboard(),
         linkableAccounts: AuthenticatorLinkableAccountsProviding? = nil,
         notificationCenter: NotificationCenter = .default,
@@ -52,7 +53,7 @@ final class AuthenticatorDetailViewModel: AuthenticatorDetailViewModelProtocol {
     ) {
         self.accountId = accountId
         self.store = store
-        self.lock = lock ?? AuthenticatorLockController.shared
+        self.lock = lock ?? AppLockController.shared
         self.pasteboard = pasteboard
         self.linkableAccounts = linkableAccounts ?? StorageAuthenticatorLinkableAccounts()
         self.now = now
@@ -106,7 +107,4 @@ final class AuthenticatorDetailViewModel: AuthenticatorDetailViewModelProtocol {
         }
     }
 
-    func unlock() async {
-        await lock.unlock()
-    }
 }

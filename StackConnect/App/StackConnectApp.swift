@@ -91,6 +91,13 @@ struct StackConnectApp: App {
             fatalError("Failed to create ModelContainer: \(error)")
         }
 
+        // The app lock (Settings › Security), right after the preferences
+        // store is ready (the fake data mode swaps it in `makeModelContainer`):
+        // a launch with the lock on starts locked, before any screen shows.
+        if !Self.isUnitTestHost {
+            _ = AppLockController.shared
+        }
+
         // Analytics derived from storage, now that it's ready: the account
         // user properties (kept in sync on every account change) and the
         // existing-install check of the one-shot `first_apps_loaded`. Not in a
@@ -215,5 +222,8 @@ struct StackConnectApp: App {
                 }
             }
             .modelContainer(modelContainer)
+            // The app lock's window, above every sheet and cover of the scene
+            // (lock screen, and the privacy cover of the app switcher).
+            .appLockCover()
     }
 }

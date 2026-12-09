@@ -45,13 +45,6 @@ struct AuthenticatorDetailView<ViewModel: AuthenticatorDetailViewModelProtocol>:
                     }
                 }
             }
-            .overlay {
-                if viewModel.uiState.isLocked {
-                    AuthenticatorLockOverlay {
-                        Task { await viewModel.unlock() }
-                    }
-                }
-            }
             .sheet(isPresented: $viewModel.uiState.isEditing) {
                 if let account = viewModel.uiState.account {
                     AuthenticatorEntryViewFactory.buildEditSheet(account: account) {

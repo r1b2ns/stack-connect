@@ -67,6 +67,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     // MARK: Settings
     case deleteAllAccounts = "delete_all_accounts"
     case togglePreReviewChecklist = "toggle_pre_review_checklist"
+    /// Settings › Security › Require Face ID (the app lock), with `enabled`;
+    /// `success`, or `cancelled` when the owner authentication was declined.
+    case toggleAppLock = "toggle_app_lock"
+    /// Settings › Security › Lock After, with `kind` (`AppLockInterval.analyticsValue`).
+    case setAppLockInterval = "set_app_lock_interval"
 
     // MARK: Tip jar
     /// Sent with the outcome and `product_id` only: never a price, receipt or
