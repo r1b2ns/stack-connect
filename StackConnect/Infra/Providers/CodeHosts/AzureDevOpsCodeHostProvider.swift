@@ -397,7 +397,8 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
             title: message.flatMap { $0.isEmpty ? nil : $0 },
             author: build.requestedFor?.displayName,
             runNumber: build.buildNumber,
-            trigger: build.reason.map(Self.trigger)
+            trigger: build.reason.map(Self.trigger),
+            pullRequestNumber: build.triggerInfo?["pr.number"].flatMap { Int($0) }
         )
     }
 
@@ -430,55 +431,144 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
         }
     }
 
-    /// The jobs of a timeline: `Job` records ordered by their stage's order
-    /// then their own, with their stage's name and their `Task` children.
+    /// The jobs of a timeline, the whole run: every `Stage` in `order` and,
+    /// in each, its `Job` records (by phase, then their own order) with
+    /// their `Task` children as steps. A phase without a job record yet (a
+    /// stage not started) and a stage with neither are listed as
+    /// placeholder jobs. A pending job waits for its stage (`previousStage`),
+    /// or for an approval when one of the stage's checks (`Checkpoint
+    /// .Approval`) is still open; a skipped stage's jobs, and the pending jobs
+    /// of a finished stage, are skipped. A classic build without stages
+    /// keeps its jobs in order.
     static func jobs(from records: [AzureTimelineRecord], run: CodePipelineRun) -> [CodePipelineJob] {
         let byId = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        func stage(of record: AzureTimelineRecord) -> AzureTimelineRecord? {
+        func ancestor(of record: AzureTimelineRecord, type: String) -> AzureTimelineRecord? {
             var current = record.parentId.flatMap { byId[$0] }
             var hops = 0
             while let node = current, hops < 8 {
-                if node.type == "Stage" { return node }
+                if node.type == type { return node }
                 current = node.parentId.flatMap { byId[$0] }
                 hops += 1
             }
             return nil
         }
-        let jobs = records.filter { $0.type == "Job" }.sorted { lhs, rhs in
-            let lhsStage = stage(of: lhs)?.order ?? 0
-            let rhsStage = stage(of: rhs)?.order ?? 0
-            if lhsStage != rhsStage { return lhsStage < rhsStage }
-            return (lhs.order ?? 0) < (rhs.order ?? 0)
+        func byOrder(_ lhs: AzureTimelineRecord, _ rhs: AzureTimelineRecord) -> Bool {
+            (lhs.order ?? 0) < (rhs.order ?? 0)
         }
-        return jobs.map { job in
-            let (state, conclusion) = status(state: job.state, result: job.result)
-            let steps = records.filter { $0.type == "Task" && $0.parentId == job.id }
-                .sorted { ($0.order ?? 0) < ($1.order ?? 0) }
-                .map { task -> CodePipelineStep in
-                    let (taskState, taskConclusion) = status(state: task.state, result: task.result)
-                    return CodePipelineStep(
-                        number: task.order ?? 0,
-                        name: task.name ?? "",
-                        state: taskState,
-                        conclusion: taskConclusion,
-                        logId: task.log?.id.map(String.init),
-                        errorMessages: (task.issues ?? []).filter { $0.type == "error" }.compactMap(\.message)
-                    )
+        let stages = records.filter { $0.type == "Stage" }.sorted(by: byOrder)
+        let allJobs = records.filter { $0.type == "Job" }
+        guard !stages.isEmpty else {
+            return allJobs.sorted(by: byOrder).map { job(from: $0, records: records, stage: nil, run: run) }
+        }
+        var result: [CodePipelineJob] = []
+        var listed = Set<String>()
+        for stage in stages {
+            let context = StageContext(
+                record: stage,
+                awaitsApproval: records.contains { record in
+                    record.type == "Checkpoint.Approval" && record.state != "completed"
+                        && ancestor(of: record, type: "Stage")?.id == stage.id
                 }
-            return CodePipelineJob(
-                id: job.id,
-                runId: run.id,
-                name: job.name ?? "",
-                stage: stage(of: job)?.name,
-                state: state,
-                conclusion: conclusion,
-                rawStatus: job.result ?? job.state ?? "",
-                startedAt: CodeHostDate.parse(job.startTime),
-                finishedAt: CodeHostDate.parse(job.finishTime),
-                webURL: run.webURL,
-                steps: steps
             )
+            let stageJobs = allJobs.filter { ancestor(of: $0, type: "Stage")?.id == stage.id }
+            let phases = records.filter { $0.type == "Phase" && ancestor(of: $0, type: "Stage")?.id == stage.id }.sorted(by: byOrder)
+            var jobs: [CodePipelineJob] = []
+            for phase in phases {
+                let phaseJobs = stageJobs.filter { $0.parentId == phase.id }.sorted(by: byOrder)
+                if phaseJobs.isEmpty {
+                    jobs.append(placeholder(from: phase, stage: context, run: run))
+                } else {
+                    jobs += phaseJobs.map { job(from: $0, records: records, stage: context, run: run) }
+                }
+            }
+            let phaseIds = Set(phases.map(\.id))
+            jobs += stageJobs.filter { !phaseIds.contains($0.parentId ?? "") }.sorted(by: byOrder)
+                .map { job(from: $0, records: records, stage: context, run: run) }
+            if jobs.isEmpty {
+                jobs.append(placeholder(from: stage, stage: context, run: run))
+            }
+            listed.formUnion(stageJobs.map(\.id))
+            result += jobs
         }
+        // Jobs outside every stage (not expected with stages): at the end.
+        result += allJobs.filter { !listed.contains($0.id) }.sorted(by: byOrder)
+            .map { job(from: $0, records: records, stage: nil, run: run) }
+        return result
+    }
+
+    /// A stage record and whether one of its approvals is open.
+    struct StageContext {
+        let record: AzureTimelineRecord
+        let awaitsApproval: Bool
+
+        var name: String? { record.name }
+        var isSkipped: Bool { record.result == "skipped" }
+        var isCompleted: Bool { record.state == "completed" }
+        var hasStarted: Bool { record.state == "inProgress" || isCompleted }
+    }
+
+    /// A record's state within its stage: skipped with a skipped stage,
+    /// skipped when still pending in a finished stage, else as recorded; a
+    /// pending one says what it waits for.
+    static func status(of record: AzureTimelineRecord, stage: StageContext?) -> (CodePipelineState, CodePipelineConclusion?, CodePipelineJobHold?) {
+        let (state, conclusion) = status(state: record.state, result: record.result)
+        guard let stage else { return (state, conclusion, nil) }
+        if stage.isSkipped || (state != .completed && stage.isCompleted) {
+            return (.completed, .skipped, nil)
+        }
+        guard state == .queued else { return (state, conclusion, nil) }
+        if stage.awaitsApproval { return (.queued, nil, .manualApproval) }
+        return (.queued, nil, stage.hasStarted ? nil : .previousStage)
+    }
+
+    static func job(from record: AzureTimelineRecord, records: [AzureTimelineRecord], stage: StageContext?, run: CodePipelineRun) -> CodePipelineJob {
+        let (state, conclusion, hold) = status(of: record, stage: stage)
+        let steps = records.filter { $0.type == "Task" && $0.parentId == record.id }
+            .sorted { ($0.order ?? 0) < ($1.order ?? 0) }
+            .map { task -> CodePipelineStep in
+                let (taskState, taskConclusion) = status(state: task.state, result: task.result)
+                return CodePipelineStep(
+                    number: task.order ?? 0,
+                    name: task.name ?? "",
+                    state: taskState,
+                    conclusion: taskConclusion,
+                    logId: task.log?.id.map(String.init),
+                    errorMessages: (task.issues ?? []).filter { $0.type == "error" }.compactMap(\.message)
+                )
+            }
+        return CodePipelineJob(
+            id: record.id,
+            runId: run.id,
+            name: record.name ?? "",
+            stage: stage?.name,
+            state: state,
+            conclusion: conclusion,
+            rawStatus: record.result ?? record.state ?? "",
+            startedAt: CodeHostDate.parse(record.startTime),
+            finishedAt: CodeHostDate.parse(record.finishTime),
+            webURL: run.webURL,
+            steps: steps,
+            hold: hold
+        )
+    }
+
+    /// A phase (or stage) without job records yet, as one job of its name.
+    static func placeholder(from record: AzureTimelineRecord, stage: StageContext, run: CodePipelineRun) -> CodePipelineJob {
+        let (state, conclusion, hold) = status(of: record, stage: stage)
+        return CodePipelineJob(
+            id: record.id,
+            runId: run.id,
+            name: record.name ?? stage.name ?? "",
+            stage: stage.name,
+            state: state,
+            conclusion: conclusion,
+            rawStatus: record.result ?? record.state ?? "pending",
+            startedAt: CodeHostDate.parse(record.startTime),
+            finishedAt: CodeHostDate.parse(record.finishTime),
+            webURL: run.webURL,
+            hold: hold,
+            isPlaceholder: true
+        )
     }
 
     static func map(_ pull: AzurePullRequest, repositoryURL: URL?) -> CodePullRequest {

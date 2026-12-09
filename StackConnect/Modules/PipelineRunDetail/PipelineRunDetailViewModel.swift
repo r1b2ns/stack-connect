@@ -12,7 +12,12 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     /// Pull to refresh: `load()`, tracked.
     func refresh() async
     /// A job was tapped: selects it and, when it failed, loads its excerpt.
+    /// Tapping the selected job again collapses it.
     func select(_ job: CodePipelineJob)
+    /// While the run is live: reads it and its jobs again every
+    /// `pollInterval` (jobs not started move as they start), until it ends
+    /// or the screen goes away (the task is cancelled).
+    func pollWhileLive() async
 }
 
 // MARK: - UiState
@@ -27,15 +32,34 @@ enum PipelineRunExcerptState: Equatable {
     case failed(String)
 }
 
+/// Why a job shows no log: it hasn't started, or never will.
+enum PipelineRunPendingNote: Equatable {
+    /// "Hasn't started yet: runs after Test." (a stage, or the jobs it needs).
+    case runsAfter(String)
+    case awaitsApproval
+    case notStarted
+    case didNotRun
+}
+
 struct PipelineRunDetailUiState {
-    var run: CodePipelineRun
+    var run: CodePipelineRun {
+        didSet { overview = CodePipelineRunOverview(run: run, jobs: jobs) }
+    }
     let repository: CodeRepository
     let account: AccountModel
-    var jobs: [CodePipelineJob] = []
+    var jobs: [CodePipelineJob] = [] {
+        didSet { overview = CodePipelineRunOverview(run: run, jobs: jobs) }
+    }
+    /// The jobs grouped by stage, each with its display state, and the
+    /// header's counts (kept in step with `run` and `jobs`).
+    private(set) var overview = CodePipelineRunOverview.empty
     var selectedJobId: String?
     var excerpt: PipelineRunExcerptState = .idle
     var isLoading = false
     var hasLoaded = false
+    /// The first job was picked (or not) once: later loads (pull to refresh,
+    /// polling) keep what the user opened or closed.
+    var hasSelected = false
     /// Why the jobs couldn't be read (the header still shows).
     var jobsError: String?
 
@@ -47,6 +71,31 @@ struct PipelineRunDetailUiState {
 
     var selectedJob: CodePipelineJob? {
         jobs.first { $0.id == selectedJobId }
+    }
+
+    func state(of job: CodePipelineJob) -> CodePipelineJobDisplayState {
+        overview.state(of: job)
+    }
+
+    /// What a job that hasn't run says instead of a log; `nil` for a job
+    /// that started.
+    func pendingNote(for job: CodePipelineJob) -> PipelineRunPendingNote? {
+        switch state(of: job) {
+        case .manual:
+            return .awaitsApproval
+        case .notRun:
+            return .didNotRun
+        case .waiting, .queued:
+            if let needs = job.waitsFor, !needs.isEmpty {
+                return .runsAfter(needs.formatted(.list(type: .and)))
+            }
+            if let stage = overview.previousStage(of: job) {
+                return .runsAfter(stage)
+            }
+            return .notStarted
+        default:
+            return nil
+        }
     }
 
     /// The commit, 7 characters.
@@ -83,6 +132,8 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     private let providers: any CodeHostProviderMaking
     /// Excerpts already read, by job id (this screen's life only).
     private var excerpts: [String: PipelineRunExcerptState] = [:]
+    /// How often a live run is read again (`pollWhileLive`).
+    private let pollInterval: Duration
     private var provider: (any CodeHostProviding)?
     /// The excerpt being read, if any (tests await it).
     private(set) var excerptTask: Task<Void, Never>?
@@ -93,9 +144,11 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         account: AccountModel,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        providers: (any CodeHostProviderMaking)? = nil
+        providers: (any CodeHostProviderMaking)? = nil,
+        pollInterval: Duration = TodayLiveRefresher.interval
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+        self.pollInterval = pollInterval
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
@@ -113,8 +166,26 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     }
 
     func select(_ job: CodePipelineJob) {
+        if uiState.selectedJobId == job.id {
+            uiState.selectedJobId = nil
+            excerptTask = nil
+            uiState.excerpt = .idle
+            return
+        }
         uiState.selectedJobId = job.id
         loadExcerptIfNeeded(for: job)
+    }
+
+    func pollWhileLive() async {
+        while uiState.run.isLive, !Task.isCancelled {
+            do {
+                try await Task.sleep(for: pollInterval)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            await performLoad()
+        }
     }
 
     // MARK: - Loading
@@ -144,8 +215,9 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
             uiState.jobsError = codeHostError.message(host: repository.host)
             return
         }
-        let selected = uiState.selectedJob ?? Self.defaultJob(in: uiState.jobs)
+        let selected = uiState.hasSelected ? uiState.selectedJob : Self.defaultJob(in: uiState.jobs)
         uiState.selectedJobId = selected?.id
+        uiState.hasSelected = true
         if let selected {
             loadExcerptIfNeeded(for: selected)
             await excerptTask?.value
@@ -155,11 +227,11 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     }
 
     /// The job to show first: the first that failed the run, else the
-    /// first that failed (allowed to), else the first one.
+    /// first that failed (allowed to), else none (the stages show every job
+    /// with its state; a tap opens one).
     static func defaultJob(in jobs: [CodePipelineJob]) -> CodePipelineJob? {
         jobs.first { $0.status == .failed && !$0.allowsFailure }
             ?? jobs.first { $0.status == .failed }
-            ?? jobs.first
     }
 
     private func loadExcerptIfNeeded(for job: CodePipelineJob) {

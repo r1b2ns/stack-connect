@@ -282,6 +282,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case wrapLines = "wrap_lines"
     /// Code navigation: the diff's "Only Changes" toggle, with `enabled`.
     case onlyChanges = "only_changes"
+    /// Code navigation: the repository home's Runs / Pipelines row.
+    case codeRuns = "code_runs"
+    /// Code navigation: Commits' "Runs of This Branch" (the branch's runs).
+    case branchRuns = "branch_runs"
+    /// Code navigation: a run of the Runs list (opens the run detail).
+    case codeRun = "code_run"
+    /// Code navigation: the Runs filter chip, with `kind` (`all`, `failed`,
+    /// `running`, `mine`).
+    case runFilter = "run_filter"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"

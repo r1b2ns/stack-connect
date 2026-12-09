@@ -224,6 +224,16 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .contentShape(Rectangle())
             }
             .foregroundStyle(.primary)
+        case .runs:
+            StackTrackedButton(.codeRuns, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeRuns(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "play.circle", iconColor: .blue, title: repository.host.runsMenuTitle,
+                             value: state.runningCount.flatMap { $0 > 0 ? CodeBrowsingCopy.runningCount($0) : nil })
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.runs")
         case .tags:
             if let url = repository.tagsWebURL {
                 StackTrackedButton(.codeTags, on: .codeRepositoryHome) {

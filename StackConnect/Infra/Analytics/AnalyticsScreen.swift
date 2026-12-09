@@ -213,6 +213,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeCommitDetail = "code_commit_detail"
     /// Code navigation: the diff of one changed file of a commit.
     case codeFileDiff = "code_file_diff"
+    /// Code navigation: a repository's CI runs (All / Failed / Running /
+    /// Mine), optionally of one branch or commit.
+    case codeRuns = "code_runs"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.

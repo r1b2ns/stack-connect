@@ -152,7 +152,7 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
 
     // MARK: - Runs
 
-    func testTheFailedUITestsRunHasTwoFailedJobsOutOfFive() async throws {
+    func testTheFailedUITestsRunHasTwoFailedJobsOutOfSevenInThreeStages() async throws {
         let repository = try repository(.github)
         let provider = FakeCodeHostProvider(host: .github, clock: clock)
         let runs = try await provider.pipelineRuns(in: repository, filter: CodeRunFilter(status: .failed), cursor: nil).items
@@ -162,13 +162,44 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
 
         XCTAssertEqual(failed.name, "UI Tests")
         XCTAssertEqual(failed.branch, repository.defaultBranch)
-        XCTAssertEqual(jobs.count, 5)
+        XCTAssertEqual(jobs.count, 7)
         XCTAssertEqual(jobs.filter { $0.status == .failed }.count, 2)
+        let overview = CodePipelineRunOverview(run: failed, jobs: jobs)
+        XCTAssertEqual(overview.stages.map(\.name), ["Build", "Test", "Deploy"])
+        XCTAssertEqual(overview.stages.map(\.summary), [.succeeded, .failed, .notRun])
+        XCTAssertEqual(overview.notRunStages, ["Deploy"])
         let failingJob = try XCTUnwrap(jobs.first { $0.status == .failed })
         let excerpt = try await provider.failingLogExcerpt(of: failingJob, in: repository)
         XCTAssertTrue(excerpt?.contains("TEST FAILED") ?? false)
         let byId = try await provider.pipelineRun(id: failed.id, in: repository)
         XCTAssertEqual(byId?.id, failed.id)
+    }
+
+    func testTheRunningBuildRunHasJobsInEveryState() async throws {
+        for host in CodeHostKind.allCases {
+            let repository = try repository(host)
+            let provider = FakeCodeHostProvider(host: host, clock: clock)
+            let found = try await provider.pipelineRun(id: FakeCodeBrowsingCatalog.runningBuildRunId(repository), in: repository)
+            let run = try XCTUnwrap(found)
+
+            let jobs = try await provider.pipelineJobs(of: run, in: repository)
+            let states = Set(jobs.map { $0.displayState(in: run) })
+
+            XCTAssertEqual(states, [.succeeded, .running, .queued, .waiting, .manual], "\(host)")
+            XCTAssertEqual(CodePipelineRunOverview(run: run, jobs: jobs).jobsSummary, .finished(2, of: 7), "\(host)")
+        }
+    }
+
+    func testRunsOfACommit() async throws {
+        let repository = try repository(.gitlab)
+        let provider = FakeCodeHostProvider(host: .gitlab, clock: clock)
+        let all = try await provider.pipelineRuns(in: repository, filter: .all, cursor: nil).items
+        let sha = try XCTUnwrap(all.first { $0.id == FakeCodeBrowsingCatalog.failedUITestsRunId(repository) }?.commitSHA)
+
+        let ofCommit = try await provider.pipelineRuns(in: repository, filter: CodeRunFilter(commitSHA: sha), cursor: nil).items
+
+        XCTAssertEqual(ofCommit.count, 2, "the failed UI Tests run and a passing Lint run share the commit")
+        XCTAssertTrue(ofCommit.allSatisfy { $0.commitSHA == sha })
     }
 
     func testRunsFilterAndCarryTheirTrigger() async throws {

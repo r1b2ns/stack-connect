@@ -181,4 +181,126 @@ extension CodeBrowsingCopy {
                           comment: "Diff, VoiceOver: an unchanged code line around a change. Arguments: the line number, the code.")
         }
     }
+
+    // MARK: Runs
+
+    static let loadMore = String(localized: "code.runs.loadMore", defaultValue: "Load More",
+                                 comment: "Runs: loads older CI runs when none matched the commit in the ones read so far.")
+    static let noRunsYet = String(localized: "code.runs.empty", defaultValue: "Nothing has run yet.",
+                                  comment: "Runs: the repository has no CI run at all.")
+    static let noMatchingRuns = String(localized: "code.runs.emptyFiltered", defaultValue: "Nothing matches this filter.",
+                                       comment: "Runs: no CI run for the selected filter (Failed, Running, Mine) or the branch / commit shown.")
+
+    static func noRuns(filtered: Bool) -> String {
+        filtered ? noMatchingRuns : noRunsYet
+    }
+
+    static func runsFilterTitle(_ filter: CodeRunsFilter) -> String {
+        switch filter {
+        case .all:
+            return String(localized: "code.runs.filter.all", defaultValue: "All",
+                          comment: "Runs: filter chip showing every CI run.")
+        case .failed:
+            return String(localized: "code.runs.filter.failed", defaultValue: "Failed",
+                          comment: "Runs: filter chip showing the failed CI runs.")
+        case .running:
+            return String(localized: "code.runs.filter.running", defaultValue: "Running",
+                          comment: "Runs: filter chip showing the CI runs running or queued.")
+        case .mine:
+            return String(localized: "code.runs.filter.mine", defaultValue: "Mine",
+                          comment: "Runs: filter chip showing the CI runs the token's user started.")
+        }
+    }
+
+    /// VoiceOver of the scope chips.
+    static func branchScope(_ branch: String) -> String {
+        String(localized: "code.runs.scope.branch", defaultValue: "Branch \(branch)",
+               comment: "Runs, VoiceOver: the list only shows the runs of this branch. The placeholder is a branch name.")
+    }
+
+    static func commitScope(_ sha: String) -> String {
+        String(localized: "code.runs.scope.commit", defaultValue: "Commit \(sha)",
+               comment: "Runs, VoiceOver: the list only shows the runs of this commit. The placeholder is a short commit SHA.")
+    }
+
+    /// "push by r1b2ns", "PR #121 by mrocha", "manual", "scheduled"; `nil`
+    /// when the host says neither what nor who.
+    static func trigger(of run: CodePipelineRun) -> String? {
+        let what: String?
+        switch run.trigger {
+        case .push?:
+            what = String(localized: "code.runs.trigger.push", defaultValue: "push",
+                          comment: "Runs: a CI run started by a push (lowercase, followed by “by <user>” when known).")
+        case .pullRequest?:
+            if let number = run.pullRequestNumber {
+                what = String(localized: "code.runs.trigger.pullRequestNumber", defaultValue: "PR #\(number)",
+                              comment: "Runs: a CI run started by a pull / merge request. The placeholder is its number.")
+            } else {
+                what = String(localized: "code.runs.trigger.pullRequest", defaultValue: "PR",
+                              comment: "Runs: a CI run started by a pull / merge request whose number is unknown.")
+            }
+        case .manual?:
+            what = String(localized: "code.runs.trigger.manual", defaultValue: "manual",
+                          comment: "Runs: a CI run started by hand (lowercase, followed by “by <user>” when known).")
+        case .schedule?:
+            return String(localized: "code.runs.trigger.scheduled", defaultValue: "scheduled",
+                          comment: "Runs: a CI run started by a schedule (lowercase).")
+        case .other?, nil:
+            what = nil
+        }
+        guard let author = run.author, !author.isEmpty else { return what }
+        guard let what else {
+            return String(localized: "code.runs.trigger.byAuthor", defaultValue: "by \(author)",
+                          comment: "Runs: who started a CI run, when what started it is unknown. The placeholder is a user name.")
+        }
+        return String(localized: "code.runs.trigger.by", defaultValue: "\(what) by \(author)",
+                      comment: "Runs: what started a CI run and who. Arguments: push, PR #12 or manual; a user name.")
+    }
+
+    /// "1 running", the Runs row's value on the repository home.
+    static func runningCount(_ count: Int) -> String {
+        String(localized: "code.menu.runningCount", defaultValue: "\(count) running",
+               comment: "Repository home: how many CI runs are running or queued, after the Runs / Pipelines row title.")
+    }
+}
+
+extension CodeHostKind {
+
+    /// The host's word for its CI runs: "Runs" (GitHub Actions),
+    /// "Pipelines" (GitLab, Azure DevOps). The Runs screen's title.
+    var runsTitle: String {
+        switch self {
+        case .github:
+            return String(localized: "code.runs.title.runs", defaultValue: "Runs",
+                          comment: "Runs: title of a GitHub repository's CI runs (GitHub Actions workflow runs).")
+        case .gitlab, .azureDevOps:
+            return String(localized: "code.runs.title.pipelines", defaultValue: "Pipelines",
+                          comment: "Runs: title of a GitLab or Azure DevOps repository's CI runs (pipelines).")
+        }
+    }
+
+    /// The repository home's row: "Runs (Actions)" on GitHub, "Pipelines"
+    /// elsewhere.
+    var runsMenuTitle: String {
+        switch self {
+        case .github:
+            return String(localized: "code.menu.runs.actions", defaultValue: "Runs (Actions)",
+                          comment: "Repository home: row opening a GitHub repository's CI runs. Keep “Actions”, GitHub's product name.")
+        case .gitlab, .azureDevOps:
+            return runsTitle
+        }
+    }
+
+    /// Commits' entry next to the branch: "Runs of This Branch" /
+    /// "Pipelines of This Branch".
+    var branchRunsTitle: String {
+        switch self {
+        case .github:
+            return String(localized: "code.commits.branchRuns", defaultValue: "Runs of This Branch",
+                          comment: "Commits: button opening the CI runs of the branch shown (GitHub).")
+        case .gitlab, .azureDevOps:
+            return String(localized: "code.commits.branchPipelines", defaultValue: "Pipelines of This Branch",
+                          comment: "Commits: button opening the CI pipelines of the branch shown (GitLab, Azure DevOps).")
+        }
+    }
 }

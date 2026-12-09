@@ -214,6 +214,9 @@ struct CodeCommitDetailView<ViewModel: CodeCommitDetailViewModelProtocol>: View 
         switch destination {
         case .run(let run):
             coordinator.navigateToPipelineRunDetail(run: run, repository: repository, account: state.account)
+        case .runs:
+            coordinator.navigateToCodeRuns(repository: repository, account: state.account,
+                                           scope: CodeRunsScope(branch: state.branch, commitSHA: state.sha))
         case .web(let url):
             openURL(url)
         }

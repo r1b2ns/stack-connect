@@ -17,12 +17,13 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
 
 // MARK: - Menu
 
-/// The repository home's menu rows (Main board), in order. Phase 4 adds
-/// Runs.
+/// The repository home's menu rows (Main board), in order.
 enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case commits
     case branches
     case pullRequests
+    /// The CI runs ("Runs (Actions)" / "Pipelines").
+    case runs
     /// Opens the host's tags page (no tags screen in the app).
     case tags
 }
@@ -54,6 +55,9 @@ struct CodeRepositoryHomeUiState {
 
     /// Open pull / merge requests; `nil` while unknown.
     var pullRequestCount: CodePullRequestCount?
+    /// Runs running or queued, every branch (the Runs row's value); `nil`
+    /// while unknown or when the lookup failed.
+    var runningCount: Int?
 
     var isLoading = false
     var hasLoaded = false
@@ -171,9 +175,14 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         }
         let repository = uiState.repository
         async let count = Self.pullRequestCount(provider: provider, repository: repository)
+        let browser = makeBrowser()
+        async let running = Self.runningCount(browser: browser, repository: repository)
         await loadBranchContent()
         if let count = await count {
             uiState.pullRequestCount = count
+        }
+        if let running = await running {
+            uiState.runningCount = running
         }
     }
 
@@ -279,6 +288,18 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
             return .success((commits, statuses))
         } catch {
             return .failure(CodeHostError.from(error))
+        }
+    }
+
+    /// The live runs of every branch, one listing (best effort, silent).
+    private nonisolated static func runningCount(browser: (any CodeHostBrowsing)?, repository: CodeRepository) async -> Int? {
+        guard let browser else { return nil }
+        do {
+            let page = try await browser.pipelineRuns(in: repository, filter: CodeRunFilter(status: .inProgress), cursor: nil)
+            return page.items.count
+        } catch {
+            Log.print.notice("[CodeRepositoryHome] Running count failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
         }
     }
 

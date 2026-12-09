@@ -176,10 +176,50 @@ struct GitLabCodeHostProvider: CodeHostProviding {
 
     /// The pipeline's jobs (retried ones left out), in run order, each with
     /// its stage. Trigger jobs (child pipelines) are not listed.
+    /// Every job of the pipeline (all pages), those not started included
+    /// (`created`, `manual`, `scheduled`…), and its bridges (trigger jobs of
+    /// child / downstream pipelines, with the downstream pipeline's status;
+    /// best effort), stage by stage. The jobs API has no stage index: jobs
+    /// are created stage by stage when the pipeline is, so a stage's lowest
+    /// job id gives its place. Retried jobs are read too (a retry gets a new,
+    /// higher id, which would move a one-job stage to the end) and only the
+    /// latest of each name is kept.
     func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
-        let path = "/projects/\(repository.externalId)/pipelines/\(CodeHostHTTPClient.segment(run.id))/jobs"
-        let (jobs, _) = try await client.get([GitLabJob].self, from: try url(path, query: [("per_page", "100")]))
-        return jobs.sorted { $0.id < $1.id }.map { Self.map($0, runId: run.id) }
+        let base = "/projects/\(repository.externalId)/pipelines/\(CodeHostHTTPClient.segment(run.id))"
+        let jobs = try await client.getAllPages([GitLabJob].self, from: try url("\(base)/jobs", query: [
+            ("per_page", "100"),
+            ("include_retried", "true")
+        ]))
+        let bridges: [GitLabBridge]
+        do {
+            bridges = try await client.getAllPages([GitLabBridge].self, from: try url("\(base)/bridges", query: [("per_page", "100")]))
+        } catch {
+            Log.print.notice("[GitLab] Bridges unavailable: \(CodeHostError.from(error).category, privacy: .public)")
+            bridges = []
+        }
+        return Self.jobs(jobs, bridges: bridges, runId: run.id)
+    }
+
+    /// `jobs` and `bridges` in stage order (by each stage's lowest id), then
+    /// by id; the latest job of each name per stage.
+    static func jobs(_ jobs: [GitLabJob], bridges: [GitLabBridge], runId: String) -> [CodePipelineJob] {
+        let all: [(id: Int, job: CodePipelineJob)] = jobs.map { ($0.id, map($0, runId: runId)) }
+            + bridges.map { ($0.id, map($0, runId: runId)) }
+        var stageOrder: [String: Int] = [:]
+        var latest: [String: (id: Int, job: CodePipelineJob)] = [:]
+        for entry in all {
+            let stage = entry.job.stage ?? ""
+            stageOrder[stage] = min(stageOrder[stage] ?? .max, entry.id)
+            let key = "\(stage)\u{1F}\(entry.job.name)"
+            if let current = latest[key], current.id > entry.id { continue }
+            latest[key] = entry
+        }
+        return latest.values.sorted { lhs, rhs in
+            let lhsStage = stageOrder[lhs.job.stage ?? ""] ?? .max
+            let rhsStage = stageOrder[rhs.job.stage ?? ""] ?? .max
+            if lhsStage != rhsStage { return lhsStage < rhsStage }
+            return lhs.id < rhs.id
+        }.map(\.job)
     }
 
     /// The end of the job's trace (GitLab jobs have no steps).
@@ -410,8 +450,16 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             webURL: CodeHostWebURL.parse(pipeline.webURL),
             author: pipeline.user?.username,
             runNumber: pipeline.iid.map(String.init),
-            trigger: pipeline.source.map(Self.trigger)
+            trigger: pipeline.source.map(Self.trigger),
+            pullRequestNumber: pipeline.ref.flatMap(Self.mergeRequestNumber)
         )
+    }
+
+    /// "refs/merge-requests/12/head" (a merge request pipeline's ref) → 12.
+    static func mergeRequestNumber(fromRef ref: String) -> Int? {
+        let prefix = "refs/merge-requests/"
+        guard ref.hasPrefix(prefix) else { return nil }
+        return Int(ref.dropFirst(prefix.count).prefix { $0.isNumber })
     }
 
     /// A pipeline's `source` as a trigger.
@@ -425,8 +473,20 @@ struct GitLabCodeHostProvider: CodeHostProviding {
         }
     }
 
+    /// A job's `status`: like a pipeline's, but a job not started says why
+    /// (`created`: an earlier stage first; `manual`: someone has to play it).
+    static func jobStatus(_ raw: String) -> (CodePipelineState, CodePipelineConclusion?, CodePipelineJobHold?) {
+        switch raw {
+        case "created": return (.queued, nil, .previousStage)
+        case "manual":  return (.queued, nil, .manualApproval)
+        default:
+            let (state, conclusion) = status(raw)
+            return (state, conclusion, nil)
+        }
+    }
+
     static func map(_ job: GitLabJob, runId: String) -> CodePipelineJob {
-        let (state, conclusion) = status(job.status)
+        let (state, conclusion, hold) = jobStatus(job.status)
         return CodePipelineJob(
             id: String(job.id),
             runId: runId,
@@ -439,7 +499,30 @@ struct GitLabCodeHostProvider: CodeHostProviding {
             finishedAt: CodeHostDate.parse(job.finishedAt),
             webURL: CodeHostWebURL.parse(job.webURL),
             steps: [],
-            allowsFailure: job.allowFailure ?? false
+            allowsFailure: job.allowFailure ?? false,
+            hold: hold
+        )
+    }
+
+    /// A bridge as a job: the downstream pipeline's status once it exists,
+    /// else the bridge's own (`created`, `manual`…). It has no trace.
+    static func map(_ bridge: GitLabBridge, runId: String) -> CodePipelineJob {
+        let raw = bridge.downstreamPipeline?.status ?? bridge.status
+        let (state, conclusion, hold) = jobStatus(raw)
+        return CodePipelineJob(
+            id: String(bridge.id),
+            runId: runId,
+            name: bridge.name,
+            stage: bridge.stage,
+            state: state,
+            conclusion: conclusion,
+            rawStatus: raw,
+            startedAt: CodeHostDate.parse(bridge.startedAt),
+            finishedAt: CodeHostDate.parse(bridge.finishedAt),
+            webURL: CodeHostWebURL.parse(bridge.downstreamPipeline?.webURL) ?? CodeHostWebURL.parse(bridge.webURL),
+            steps: [],
+            allowsFailure: bridge.allowFailure ?? false,
+            hold: hold
         )
     }
 
@@ -540,6 +623,39 @@ struct GitLabJob: Decodable {
         case finishedAt = "finished_at"
         case webURL = "web_url"
         case allowFailure = "allow_failure"
+    }
+}
+
+/// A trigger job (`/pipelines/:id/bridges`) starting a child or downstream
+/// pipeline.
+struct GitLabBridge: Decodable {
+    struct Downstream: Decodable {
+        let status: String?
+        let webURL: String?
+
+        enum CodingKeys: String, CodingKey {
+            case status
+            case webURL = "web_url"
+        }
+    }
+
+    let id: Int
+    let name: String
+    let stage: String?
+    let status: String
+    let startedAt: String?
+    let finishedAt: String?
+    let webURL: String?
+    let allowFailure: Bool?
+    let downstreamPipeline: Downstream?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, stage, status
+        case startedAt = "started_at"
+        case finishedAt = "finished_at"
+        case webURL = "web_url"
+        case allowFailure = "allow_failure"
+        case downstreamPipeline = "downstream_pipeline"
     }
 }
 

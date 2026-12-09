@@ -9,6 +9,11 @@ import SwiftUI
 /// (`navigateToPipelineRunDetail`).
 extension HomeCoordinator {
 
+    /// The CI runs, narrowed to `scope` (a branch, a commit) when given.
+    func navigateToCodeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope = .repository) {
+        push(HomeRoute.codeRuns(repository: repository, account: account, scope: scope))
+    }
+
     /// Branches; picking one sets `selection` (the home's branch).
     func navigateToCodeBranches(repository: CodeRepository, account: AccountModel, selection: CodeBranchSelection) {
         push(HomeRoute.codeBranches(repository: repository, account: account, selection: selection))

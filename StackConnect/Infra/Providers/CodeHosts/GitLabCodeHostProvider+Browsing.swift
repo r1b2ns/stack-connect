@@ -64,12 +64,22 @@ extension GitLabCodeHostProvider: CodeHostBrowsing {
         ]
         if let branch = filter.branch { query.append(("ref", branch)) }
         if let user = filter.requestedBy { query.append(("username", user.login)) }
+        if let sha = filter.commitSHA { query.append(("sha", sha)) }
+        let path = "/projects/\(repository.externalId)/pipelines"
         switch filter.status {
-        case .failed?:     query.append(("status", "failed"))
-        case .inProgress?: query.append(("status", "running"))
-        case nil:          break
+        case .failed?:
+            query.append(("status", "failed"))
+        case .inProgress?:
+            // One status per call: running and pending, one page of 100 each.
+            let live = query.filter { $0.0 != "per_page" && $0.0 != "page" } + [("per_page", "100")]
+            async let running = client.get([GitLabPipeline].self, from: try url(path, query: live + [("status", "running")]))
+            async let pending = client.get([GitLabPipeline].self, from: try url(path, query: live + [("status", "pending")]))
+            let pipelines = try await running.0 + pending.0
+            return CodePage(items: GitHubCodeHostProvider.newestFirst(pipelines.map(Self.map)), nextCursor: nil)
+        case nil:
+            break
         }
-        let (pipelines, response) = try await client.get([GitLabPipeline].self, from: try url("/projects/\(repository.externalId)/pipelines", query: query))
+        let (pipelines, response) = try await client.get([GitLabPipeline].self, from: try url(path, query: query))
         return CodePage(items: pipelines.map(Self.map), nextCursor: Self.hasNextPage(response) ? String(page + 1) : nil)
     }
 

@@ -2,9 +2,10 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Commit detail (code navigation, phase 3): the commit read once, the
-/// checks card from the branch's runs (else the commit's combined status,
-/// else nothing), copying the full SHA, the line counts per host, and the
+/// Commit detail (code navigation, phases 3 and 4): the commit read once,
+/// the checks card from the commit's runs (`CodeRunFilter.commitSHA`, else
+/// the commit's combined status, else nothing; several runs open the Runs
+/// list scoped to the commit), copying the full SHA, the line counts per host, and the
 /// failure paths.
 @MainActor
 final class CodeCommitDetailViewModelTests: XCTestCase {
@@ -147,11 +148,10 @@ final class CodeCommitDetailViewModelTests: XCTestCase {
 
         await sut.load()
 
-        XCTAssertEqual(browser.runsCalls, [CodeRunFilter(branch: "feature/x")])
+        XCTAssertEqual(browser.runsCalls, [CodeRunFilter(branch: "feature/x", commitSHA: sha)])
         XCTAssertEqual(sut.uiState.checks?.runs.map(\.id), ["3", "2"], "by name, the latest UI Tests run only")
         XCTAssertEqual(sut.uiState.checks?.status, .running)
-        XCTAssertEqual(sut.uiState.checksDestination, .web(URL(string: "https://example.com/commit/\(sha)")!),
-                       "several runs: the commit on its host")
+        XCTAssertEqual(sut.uiState.checksDestination, .runs, "several runs: the Runs list of the commit")
         XCTAssertTrue(browser.statusCalls.isEmpty)
     }
 
@@ -180,15 +180,28 @@ final class CodeCommitDetailViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.checksDestination, .web(URL(string: "https://example.com/commit/\(sha)")!))
     }
 
-    func testWithoutABranchOnlyTheStatusIsLookedUp() async {
+    func testWithoutABranchTheCommitsRunsAreStillListed() async {
+        browser.detailResult = .success(detail)
+        let run = CodeBrowsingFixtures.run("9", name: "Build", workflow: "build", sha: sha, status: .succeeded)
+        browser.runsResult = .success(CodePage(items: [run], nextCursor: nil))
+        let sut = makeSUT(branch: nil)
+
+        await sut.load()
+
+        XCTAssertEqual(browser.runsCalls, [CodeRunFilter(commitSHA: sha)], "any branch, this commit")
+        XCTAssertEqual(sut.uiState.checksDestination, .run(run))
+        XCTAssertTrue(browser.statusCalls.isEmpty)
+    }
+
+    func testWithoutABranchAndNoRunTheStatusIsLookedUp() async {
         browser.detailResult = .success(detail)
         browser.statusesResult = .success([sha: .succeeded])
         let sut = makeSUT(branch: nil)
 
         await sut.load()
 
-        XCTAssertTrue(browser.runsCalls.isEmpty)
         XCTAssertEqual(sut.uiState.checks?.status, .succeeded)
+        XCTAssertNil(browser.statusCalls.first?.branch)
     }
 
     func testNoCIHidesTheCard() async {

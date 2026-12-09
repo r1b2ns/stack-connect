@@ -23,16 +23,21 @@ struct CodeCommitChecks: Hashable {
     var runs: [CodePipelineRun]
     var status: CodePipelineStatus
 
-    /// Where a tap goes: the run detail when there is exactly one run, else
-    /// the commit on its host (`webURL`), which lists every check.
+    /// Where a tap goes: the run detail when there is exactly one run, the
+    /// Runs list filtered to the commit when there are several, else (only a
+    /// status is known) the commit on its host (`webURL`), which lists every
+    /// check.
     func destination(webURL: URL?) -> CodeCommitChecksDestination? {
         if runs.count == 1, let run = runs.first { return .run(run) }
+        if runs.count > 1 { return .runs }
         return webURL.map { .web($0) }
     }
 }
 
 enum CodeCommitChecksDestination: Hashable {
     case run(CodePipelineRun)
+    /// The Runs list scoped to the commit (and its branch).
+    case runs
     case web(URL)
 }
 
@@ -171,13 +176,12 @@ final class CodeCommitDetailViewModel: CodeCommitDetailViewModelProtocol {
     }
 
     /// The commit's checks, best effort: the latest run of each workflow
-    /// among the first page of `branch`'s runs; without a run there (or a
-    /// branch), the commit's combined status alone (looked up per commit);
-    /// `nil` when neither answers.
+    /// among the first page of the commit's runs (`CodeRunFilter.commitSHA`,
+    /// on `branch` when known); without a run there, the commit's combined
+    /// status alone (looked up per commit); `nil` when neither answers.
     nonisolated static func checks(of sha: String, branch: String?, repository: CodeRepository,
                                    browser: any CodeHostBrowsing) async -> CodeCommitChecks? {
-        if let branch,
-           let page = try? await browser.pipelineRuns(in: repository, filter: CodeRunFilter(branch: branch), cursor: nil) {
+        if let page = try? await browser.pipelineRuns(in: repository, filter: CodeRunFilter(branch: branch, commitSHA: sha), cursor: nil) {
             let runs = latestRuns(of: sha, in: page.items)
             if let status = CodePipelineStatus.combined(runs.map(\.status)) {
                 return CodeCommitChecks(runs: runs, status: status)

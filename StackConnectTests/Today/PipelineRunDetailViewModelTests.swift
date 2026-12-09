@@ -20,9 +20,10 @@ final class PipelineRunDetailViewModelTests: XCTestCase {
         CodeHostCredentials(host: .github, token: "ghp_test").save(accountId: account.id, keychain: keychain)
     }
 
-    private func makeSUT(run: CodePipelineRun) -> PipelineRunDetailViewModel {
+    private func makeSUT(run: CodePipelineRun, pollInterval: Duration = .seconds(30)) -> PipelineRunDetailViewModel {
         PipelineRunDetailViewModel(run: run, repository: repository, account: account, keychain: keychain,
-                                   analytics: analytics, providers: MockCodeHostProviderFactory(provider: provider))
+                                   analytics: analytics, providers: MockCodeHostProviderFactory(provider: provider),
+                                   pollInterval: pollInterval)
     }
 
     private func job(_ id: String, _ conclusion: CodePipelineConclusion?, state: CodePipelineState = .completed,
@@ -141,5 +142,106 @@ final class PipelineRunDetailViewModelTests: XCTestCase {
         state.run.state = .running
         state.run.finishedAt = nil
         XCTAssertEqual(state.duration(now: Date(timeIntervalSince1970: 1_030)), 30, "a live run counts to now")
+    }
+
+    // MARK: - Whole run (code navigation, phase 4)
+
+    private func staged(_ id: String, _ stage: String, _ state: CodePipelineState, _ conclusion: CodePipelineConclusion? = nil,
+                        hold: CodePipelineJobHold? = nil, waitsFor: [String]? = nil) -> CodePipelineJob {
+        CodePipelineJob(id: id, runId: "run-1", name: id, stage: stage, state: state, conclusion: conclusion, rawStatus: "",
+                        hold: hold, waitsFor: waitsFor)
+    }
+
+    func testAPassingRunOpensNoJobAndGroupsItsStages() async {
+        provider.jobsByRun["run-1"] = .success([staged("build", "Build", .completed, .succeeded),
+                                                staged("test", "Test", .completed, .succeeded)])
+        let sut = makeSUT(run: CodeHostFixtures.run(.succeeded))
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.selectedJobId, "nothing failed: every job shows its state, none is opened")
+        XCTAssertEqual(sut.uiState.overview.stages.map(\.name), ["Build", "Test"])
+        XCTAssertEqual(sut.uiState.overview.jobsSummary, .total(2))
+    }
+
+    func testJobsNotStartedSayWhatTheyWaitFor() async {
+        let jobs = [
+            staged("build", "Build", .completed, .succeeded),
+            staged("unit", "Test", .running),
+            staged("ui", "Test", .queued),
+            staged("upload", "Deploy", .queued, hold: .previousStage),
+            staged("promote", "Deploy", .queued, hold: .manualApproval),
+            staged("notify", "Deploy", .queued, hold: .previousStage, waitsFor: ["upload", "promote"])
+        ]
+        provider.jobsByRun["run-1"] = .success(jobs)
+        provider.runsById["run-1"] = .success(CodeHostFixtures.run(nil, state: .running))
+        let sut = makeSUT(run: CodeHostFixtures.run(nil, state: .running))
+        await sut.load()
+        let state = sut.uiState
+
+        XCTAssertNil(state.pendingNote(for: jobs[0]))
+        XCTAssertNil(state.pendingNote(for: jobs[1]))
+        XCTAssertEqual(state.pendingNote(for: jobs[2]), .runsAfter("Build"))
+        XCTAssertEqual(state.pendingNote(for: jobs[3]), .runsAfter("Test"))
+        XCTAssertEqual(state.pendingNote(for: jobs[4]), .awaitsApproval)
+        XCTAssertEqual(state.pendingNote(for: jobs[5]), .runsAfter(["upload", "promote"].formatted(.list(type: .and))))
+        XCTAssertEqual(state.state(of: jobs[3]), .waiting)
+        XCTAssertEqual(PipelineRunDetailCopy.note(.runsAfter("Test")), "Hasn't started yet: runs after Test.")
+    }
+
+    func testAFailedRunsLaterStageDidNotRun() async {
+        let jobs = [staged("test", "Test", .completed, .failed), staged("deploy", "Deploy", .completed, .skipped)]
+        provider.jobsByRun["run-1"] = .success(jobs)
+        provider.excerpts["test"] = .success("boom")
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.pendingNote(for: jobs[1]), .didNotRun)
+        XCTAssertEqual(PipelineRunDetailCopy.summary(sut.uiState.overview), "Failed jobs: 1 of 2 · Deploy not run")
+        sut.select(jobs[1])
+        XCTAssertEqual(sut.uiState.excerpt, .idle, "a job that didn't run has no log")
+        XCTAssertEqual(provider.excerptCalls, ["test"])
+    }
+
+    func testTappingTheOpenJobClosesItAndReloadsKeepIt() async {
+        provider.jobsByRun["run-1"] = .success([job("a", .succeeded), job("c", .failed)])
+        provider.excerpts["c"] = .success("boom")
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed))
+        await sut.load()
+        XCTAssertEqual(sut.uiState.selectedJobId, "c")
+
+        sut.select(job("c", .failed))
+        XCTAssertNil(sut.uiState.selectedJobId)
+        XCTAssertEqual(sut.uiState.excerpt, .idle)
+
+        await sut.refresh()
+        XCTAssertNil(sut.uiState.selectedJobId, "a reload keeps the job closed")
+    }
+
+    func testALiveRunIsPolledUntilItEnds() async {
+        provider.jobsByRun["run-1"] = .success([job("a", nil, state: .running)])
+        provider.runsById["run-1"] = .success(CodeHostFixtures.run(nil, state: .running))
+        let sut = makeSUT(run: CodeHostFixtures.run(nil, state: .running), pollInterval: .milliseconds(10))
+        await sut.load()
+        XCTAssertEqual(provider.runByIdCalls.count, 1)
+
+        // The run ends before the next poll.
+        provider.runsById["run-1"] = .success(CodeHostFixtures.run(.succeeded))
+        provider.jobsByRun["run-1"] = .success([job("a", .succeeded)])
+
+        await sut.pollWhileLive()
+
+        XCTAssertEqual(provider.runByIdCalls.count, 2, "read again once, then the loop ends with the run")
+        XCTAssertEqual(sut.uiState.run.status, .succeeded)
+        XCTAssertEqual(sut.uiState.jobs.first?.status, .succeeded, "the jobs move with the run")
+    }
+
+    func testAFinishedRunIsNotPolled() async {
+        let sut = makeSUT(run: CodeHostFixtures.run(.failed), pollInterval: .milliseconds(1))
+
+        await sut.pollWhileLive()
+
+        XCTAssertTrue(provider.jobsCalls.isEmpty)
     }
 }

@@ -15,9 +15,11 @@ import Foundation
 /// - 40 commits on the default branch (two pages), 7 of its own on
 ///   `feature/projects`; the tip of `feature/projects` changes 4 files with
 ///   real patches (one added), the other commits one file each;
-/// - runs: "UI Tests" failed with 2 failed jobs out of 5, "Build & Test"
-///   running, "Release TestFlight" run by hand with its `white_label` input,
-///   a scheduled "Nightly"…;
+/// - runs: "UI Tests" failed with 2 failed jobs out of 7 (stages Build /
+///   Test / Deploy, Deploy not run), "Build & Test" running (jobs done,
+///   running, queued, waiting for the Test stage, one awaiting a manual
+///   approval), "Release TestFlight" run by hand with its `white_label`
+///   input, a scheduled "Nightly"…;
 /// - write access: GitHub can write, GitLab only reads (the "This token
 ///   only reads" sheet), Azure DevOps can't tell.
 ///
@@ -175,35 +177,66 @@ enum FakeCodeBrowsingCatalog {
             run(64, "Nightly", workflowId: "wf-nightly", branch: defaultBranch, sha: main[3].sha, status: .succeeded,
                 trigger: .schedule, author: "avery-j", startedHoursAgo: 52, minutes: 38, title: "Nightly"),
             run(803, "Build & Test", workflowId: "wf-build", branch: choreBranch, sha: tip(choreBranch)?.sha, status: .succeeded,
-                trigger: .push, author: "avery-j", startedHoursAgo: 336, minutes: 8, title: tip(choreBranch)?.title)
+                trigger: .push, author: "avery-j", startedHoursAgo: 336, minutes: 8, title: tip(choreBranch)?.title),
+            // A second run of the default branch's tip, so its commit opens
+            // the Runs list scoped to that commit.
+            run(810, "Lint", workflowId: "wf-lint", branch: defaultBranch, sha: tip(defaultBranch)?.sha, status: .succeeded,
+                trigger: .push, author: "avery-j", startedHoursAgo: 0.43, minutes: 2, title: tip(defaultBranch)?.title)
         ]
         var seen = Set<String>()
         browsing.runs = (entry.recentRuns + [entry.latestRun].compactMap { $0 } + browsingRuns)
             .filter { seen.insert($0.id).inserted }
             .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
 
-        // The failed UI Tests run: 2 failed jobs out of 5.
+        // The failed UI Tests run: stages Build / Test / Deploy, 2 failed
+        // jobs out of 7, Deploy not run.
         let failed = browsingRuns[1]
-        func job(_ suffix: String, _ name: String, _ conclusion: CodePipelineConclusion, startedMinutesAgo: Double,
-                 minutes: Double, steps: [(String, CodePipelineConclusion)]) -> CodePipelineJob {
+        func job(_ run: CodePipelineRun, _ suffix: String, _ name: String, stage: String, state: CodePipelineState = .completed,
+                 _ conclusion: CodePipelineConclusion?, hold: CodePipelineJobHold? = nil, startedMinutesAgo: Double?,
+                 minutes: Double?, steps: [(String, CodePipelineConclusion?)] = []) -> CodePipelineJob {
             CodePipelineJob(
-                id: "\(failed.id)-\(suffix)", runId: failed.id, name: name, stage: host == .github ? nil : "test",
-                state: .completed, conclusion: conclusion, rawStatus: conclusion.rawValue,
-                startedAt: clock.date(hoursAgo: startedMinutesAgo / 60), finishedAt: clock.date(hoursAgo: (startedMinutesAgo - minutes) / 60),
-                webURL: failed.webURL,
+                id: "\(run.id)-\(suffix)", runId: run.id, name: name, stage: stage,
+                state: state, conclusion: conclusion, rawStatus: conclusion?.rawValue ?? state.rawValue,
+                startedAt: startedMinutesAgo.map { clock.date(hoursAgo: $0 / 60) },
+                finishedAt: startedMinutesAgo.flatMap { start in minutes.map { clock.date(hoursAgo: (start - $0) / 60) } },
+                webURL: run.webURL,
                 steps: host == .gitlab ? [] : steps.enumerated().map { index, step in
-                    CodePipelineStep(number: index + 1, name: step.0, state: .completed, conclusion: step.1)
-                }
+                    let stepState: CodePipelineState = step.1 == nil ? .running : .completed
+                    return CodePipelineStep(number: index + 1, name: step.0, state: stepState, conclusion: step.1)
+                },
+                hold: hold
             )
         }
         entry.jobs[failed.id] = [
-            job("build", "Build", .succeeded, startedMinutesAgo: 25, minutes: 4, steps: [("Checkout", .succeeded), ("Build for testing", .succeeded)]),
-            job("unit", "Unit tests", .succeeded, startedMinutesAgo: 21, minutes: 3, steps: [("Checkout", .succeeded), ("Run unit tests", .succeeded)]),
-            job("ui-iphone", "UI tests (iPhone 16)", .failed, startedMinutesAgo: 21, minutes: 9,
+            job(failed, "build", "Build", stage: "Build", .succeeded, startedMinutesAgo: 25, minutes: 3,
+                steps: [("Checkout", .succeeded), ("Build for testing", .succeeded)]),
+            job(failed, "lint", "Lint", stage: "Build", .succeeded, startedMinutesAgo: 25, minutes: 1,
+                steps: [("Checkout", .succeeded), ("SwiftLint", .succeeded)]),
+            job(failed, "unit", "Unit tests", stage: "Test", .succeeded, startedMinutesAgo: 22, minutes: 4,
+                steps: [("Checkout", .succeeded), ("Run unit tests", .succeeded)]),
+            job(failed, "ui-iphone", "UI tests (iPhone 16)", stage: "Test", .failed, startedMinutesAgo: 22, minutes: 12,
                 steps: [("Checkout", .succeeded), ("Boot simulator", .succeeded), ("Run UI tests", .failed), ("Upload results", .skipped)]),
-            job("ui-ipad", "UI tests (iPad Pro 13-inch)", .failed, startedMinutesAgo: 21, minutes: 10,
+            job(failed, "ui-ipad", "UI tests (iPad Pro 13-inch)", stage: "Test", .failed, startedMinutesAgo: 22, minutes: 12.5,
                 steps: [("Checkout", .succeeded), ("Boot simulator", .succeeded), ("Run UI tests", .failed), ("Upload results", .skipped)]),
-            job("snapshots", "Snapshot tests", .succeeded, startedMinutesAgo: 21, minutes: 5, steps: [("Checkout", .succeeded), ("Compare snapshots", .succeeded)])
+            job(failed, "archive", "Archive & upload TestFlight", stage: "Deploy", .skipped, startedMinutesAgo: nil, minutes: nil),
+            job(failed, "notify", "Notify QA", stage: "Deploy", .skipped, startedMinutesAgo: nil, minutes: nil)
+        ]
+        // The running Build & Test run: done, running, queued, waiting for
+        // the Test stage and a manual job awaiting approval.
+        let running = browsingRuns[0]
+        entry.jobs[running.id] = [
+            job(running, "build", "Build", stage: "Build", .succeeded, startedMinutesAgo: 4, minutes: 2,
+                steps: [("Checkout", .succeeded), ("Build for testing", .succeeded)]),
+            job(running, "lint", "Lint", stage: "Build", .succeeded, startedMinutesAgo: 4, minutes: 1,
+                steps: [("Checkout", .succeeded), ("SwiftLint", .succeeded)]),
+            job(running, "unit", "Unit tests", stage: "Test", state: .running, nil, startedMinutesAgo: 2, minutes: nil,
+                steps: [("Checkout", .succeeded), ("Run unit tests", nil)]),
+            job(running, "ui-iphone", "UI tests (iPhone 16)", stage: "Test", state: .queued, nil, startedMinutesAgo: nil, minutes: nil),
+            job(running, "ui-ipad", "UI tests (iPad Pro 13-inch)", stage: "Test", state: .queued, nil, startedMinutesAgo: nil, minutes: nil),
+            job(running, "firebase", "Upload to Firebase", stage: "Deploy", state: .queued, nil, hold: .previousStage,
+                startedMinutesAgo: nil, minutes: nil),
+            job(running, "promote", "Promote to QA", stage: "Deploy", state: .queued, nil, hold: .manualApproval,
+                startedMinutesAgo: nil, minutes: nil)
         ]
         entry.excerpts["\(failed.id)-ui-iphone"] = """
         Test Suite 'ProjectsUITests' started

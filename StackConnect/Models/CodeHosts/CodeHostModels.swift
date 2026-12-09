@@ -65,13 +65,23 @@ enum CodeRepositoryVisibility: String, Codable, Hashable, Sendable {
 // MARK: - Pipeline run
 
 /// Where a pipeline run is.
+///
+/// Persisted in caches (Today snapshot, repository list cache): decoding is
+/// tolerant, an unknown raw value (written by a newer version) reads as
+/// `.queued` instead of failing the whole cache.
 enum CodePipelineState: String, Codable, Hashable, Sendable {
     case queued
     case running
     case completed
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineState(rawValue: raw) ?? .queued
+    }
 }
 
-/// How a completed run ended.
+/// How a completed run ended. Tolerant decoding like `CodePipelineState`:
+/// an unknown raw value reads as `.neutral`.
 enum CodePipelineConclusion: String, Codable, Hashable, Sendable {
     case succeeded
     case failed
@@ -80,6 +90,11 @@ enum CodePipelineConclusion: String, Codable, Hashable, Sendable {
     /// Neither green nor red: GitHub `neutral` / `action_required`, GitLab
     /// `manual`, Azure DevOps `partiallySucceeded`.
     case neutral
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineConclusion(rawValue: raw) ?? .neutral
+    }
 }
 
 /// The latest CI run of a branch: a GitHub Actions workflow run, a GitLab
@@ -116,6 +131,14 @@ struct CodePipelineRun: Codable, Identifiable, Hashable, Sendable {
     /// What started it (push, pull request, by hand, schedule), when the
     /// host says.
     var trigger: CodePipelineTrigger? = nil
+    /// The pull / merge request it ran for ("PR #121"): GitHub
+    /// `pull_requests[0].number`, GitLab's `refs/merge-requests/<iid>/…`
+    /// ref, Azure DevOps `triggerInfo["pr.number"]`, when the host says.
+    var pullRequestNumber: Int? = nil
+    /// GitHub: the workflow file the run ran (`path`,
+    /// ".github/workflows/ci.yml"), read at the run's commit to list the jobs
+    /// not created yet. `nil` elsewhere and in older caches.
+    var workflowPath: String? = nil
 
     /// The one status a pill shows.
     var status: CodePipelineStatus {
@@ -133,8 +156,14 @@ struct CodePipelineRun: Codable, Identifiable, Hashable, Sendable {
 }
 
 /// `CodePipelineRun.status`: state and conclusion folded into one value.
+/// Tolerant decoding: an unknown raw value reads as `.neutral`.
 enum CodePipelineStatus: String, Codable, Hashable, Sendable {
     case queued, running, succeeded, failed, cancelled, skipped, neutral
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineStatus(rawValue: raw) ?? .neutral
+    }
 
     init(state: CodePipelineState, conclusion: CodePipelineConclusion?) {
         switch state {
@@ -154,10 +183,31 @@ enum CodePipelineStatus: String, Codable, Hashable, Sendable {
 
 // MARK: - Pipeline job
 
+/// Why a job that hasn't started (`state == .queued`) isn't queued yet
+/// (plan `code-navigation.md`: every stage and job of a run is shown,
+/// including the ones not started yet). `nil` on a job just queued.
+///
+/// Tolerant decoding: an unknown raw value reads as `.previousStage`.
+enum CodePipelineJobHold: String, Codable, Hashable, Sendable {
+    /// Waits for an earlier stage, or for the jobs it needs: GitLab
+    /// `created`, an Azure DevOps job of a stage not started, a GitHub job
+    /// of the workflow file not created yet.
+    case previousStage
+    /// Waits for someone to start or approve it: GitLab `manual`, an Azure
+    /// DevOps stage behind an approval check.
+    case manualApproval
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineJobHold(rawValue: raw) ?? .previousStage
+    }
+}
+
 /// One job of a pipeline run: a GitHub Actions job (with its steps), a
-/// GitLab job (with its stage) or an Azure DevOps timeline `Job` record
-/// (with its `Task` records as steps and its stage). Loaded on demand by the
-/// run detail; never part of the sync.
+/// GitLab job or bridge (with its stage) or an Azure DevOps timeline `Job`
+/// record (with its `Task` records as steps and its stage). Jobs not started
+/// yet are listed too, `queued` with a `hold` (GitHub: from the workflow
+/// file). Loaded on demand by the run detail; never part of the sync.
 struct CodePipelineJob: Codable, Identifiable, Hashable, Sendable {
     /// The host's job id (GitHub, GitLab) or timeline record id (Azure DevOps).
     let id: String
@@ -176,6 +226,15 @@ struct CodePipelineJob: Codable, Identifiable, Hashable, Sendable {
     var steps: [CodePipelineStep] = []
     /// GitLab `allow_failure`: its failure doesn't fail the run.
     var allowsFailure: Bool = false
+    /// Why a queued job isn't running yet; `nil` when it's just queued (or
+    /// it started).
+    var hold: CodePipelineJobHold? = nil
+    /// GitHub: the names of the jobs it needs (`needs:` of the workflow
+    /// file), for "runs after …". `nil` on hosts with stages.
+    var waitsFor: [String]? = nil
+    /// The host has no such job yet: listed from the workflow file (GitHub)
+    /// or the timeline's phase / stage (Azure DevOps). It has no log.
+    var isPlaceholder: Bool? = nil
 
     var status: CodePipelineStatus {
         CodePipelineStatus(state: state, conclusion: conclusion)

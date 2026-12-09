@@ -179,13 +179,14 @@ final class GitHubCodeBrowsingTests: XCTestCase {
         XCTAssertEqual(run.trigger, .manual)
     }
 
-    func testTheRunningFilterAsksForInProgressAndTheLastPageEnds() async throws {
+    func testTheRunningFilterAsksForInProgressAndQueuedAndTheLastPageEnds() async throws {
         transport.on("/repos/octocat/hello/actions/runs", body: #"{"total_count":3,"workflow_runs":[]}"#)
 
         let page = try await sut.pipelineRuns(in: repository, filter: CodeRunFilter(status: .inProgress), cursor: nil)
 
-        XCTAssertEqual(transport.requests.first?.queryValue("status"), "in_progress")
-        XCTAssertNil(transport.requests.first?.queryValue("actor"))
+        // Both listings are read concurrently, so their order isn't fixed.
+        XCTAssertEqual(Set(transport.requests.compactMap { $0.queryValue("status") }), ["in_progress", "queued"])
+        XCTAssertTrue(transport.requests.allSatisfy { $0.queryValue("actor") == nil })
         XCTAssertNil(page.nextCursor)
     }
 

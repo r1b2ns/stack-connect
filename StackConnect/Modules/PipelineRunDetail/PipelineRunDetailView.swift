@@ -25,9 +25,16 @@ private struct PipelineRunDetailEntry: View {
 
 // MARK: - View
 
-/// A CI run (plan `today.md` §8, prototype board 2): what ran where and how
-/// it ended, its jobs (a tap selects one), the selected job's steps and, when
-/// it failed, the last lines of its failing step; the run on its host.
+/// A CI run (plan `today.md` §8, prototype board 2; code navigation phase 4,
+/// board RunDetail): what ran where and how it ended, then the whole run
+/// stage by stage — every job, the ones not started yet included, each with
+/// its own state. A tap opens a job under its row: its steps and, when it
+/// failed, the last lines of its failing step; a job that hasn't run says
+/// what it waits for. A live run is read again while on screen. The run on
+/// its host.
+///
+/// Phase 5 (`codeHostCIWrites`): Restart Failed / Restart All / Cancel go in
+/// `buildActionsSection()`, between the header and the stages.
 struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -38,17 +45,18 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
     var body: some View {
         List {
             buildHeaderSection()
-            buildJobsSection()
-            if let job = state.selectedJob {
-                buildSelectedJobSection(job)
-            }
+            buildActionsSection()
+            buildStageSections()
             buildOpenSection()
         }
         .listStyle(.insetGrouped)
         .navigationTitle(run.name ?? PipelineRunDetailCopy.untitled)
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.pipelineRunDetail)
-        .task { await viewModel.load() }
+        .task {
+            await viewModel.load()
+            await viewModel.pollWhileLive()
+        }
         .refreshable { await viewModel.refresh() }
     }
 
@@ -59,7 +67,7 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
             HStack(alignment: .top, spacing: 12) {
                 CodeHostBadge(host: state.repository.host, size: 44)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(run.name ?? PipelineRunDetailCopy.untitled)
+                    buildRunTitle()
                         .font(.headline)
                     Text(state.repository.fullPath)
                         .font(.caption)
@@ -67,6 +75,13 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
                         .lineLimit(1)
                     StackPipelineStatusPill(status: run.status)
                         .accessibilityIdentifier("pipelineRunDetail.status")
+                    if let summary = PipelineRunDetailCopy.summary(state.overview) {
+                        Text(summary)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("pipelineRunDetail.summary")
+                    }
                 }
             }
             if let title = run.title {
@@ -107,83 +122,172 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
         }
     }
 
-    // MARK: - Jobs
+    /// "UI Tests #811".
+    private func buildRunTitle() -> Text {
+        let title = Text(run.name ?? PipelineRunDetailCopy.untitled)
+        guard let number = run.runNumber else { return title }
+        return title + Text(verbatim: " #\(number)").fontWeight(.regular).foregroundStyle(.secondary)
+    }
+
+    // MARK: - Actions
+
+    /// Phase 5: Restart Failed / Restart All / Cancel (flag
+    /// `codeHostCIWrites`). Nothing yet: the run detail is read only.
+    @ViewBuilder
+    private func buildActionsSection() -> some View {
+        EmptyView()
+    }
+
+    // MARK: - Stages
 
     @ViewBuilder
-    private func buildJobsSection() -> some View {
-        Section {
-            if let error = state.jobsError {
+    private func buildStageSections() -> some View {
+        if let error = state.jobsError {
+            Section {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(.subheadline)
                     .foregroundStyle(.orange)
-            } else if !state.hasLoaded || (state.isLoading && state.jobs.isEmpty) {
+            } header: {
+                Text(PipelineRunDetailCopy.jobs)
+            }
+        } else if !state.hasLoaded || (state.isLoading && state.jobs.isEmpty) {
+            Section {
                 ProgressView()
                     .frame(maxWidth: .infinity)
-            } else if state.jobs.isEmpty {
+            } header: {
+                Text(PipelineRunDetailCopy.jobs)
+            }
+        } else if state.jobs.isEmpty {
+            Section {
                 Text(PipelineRunDetailCopy.noJobs)
                     .foregroundStyle(.secondary)
-            } else {
-                ForEach(state.jobs) { job in
-                    buildJobRow(job)
+            } header: {
+                Text(PipelineRunDetailCopy.jobs)
+            }
+        } else {
+            ForEach(state.overview.stages) { stage in
+                Section {
+                    ForEach(stage.jobs) { job in
+                        buildJobRow(job, state: stage.state(of: job))
+                        if job.id == state.selectedJobId {
+                            buildSelectedJob(job)
+                        }
+                    }
+                } header: {
+                    buildStageHeader(stage)
                 }
             }
-        } header: {
-            Text(PipelineRunDetailCopy.jobs)
         }
     }
 
-    private func buildJobRow(_ job: CodePipelineJob) -> some View {
-        StackTrackedButton(.pipelineJob, on: .pipelineRunDetail) {
+    /// "Stage · Build" and the stage's summary; "Jobs" without stages.
+    private func buildStageHeader(_ stage: CodePipelineStageGroup) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let name = stage.name {
+                Text(PipelineRunDetailCopy.stage(name))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                HStack(spacing: 4) {
+                    Image(systemName: stage.summary.glyph)
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                    Text(stage.summary.stageTitle)
+                        .textCase(nil)
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(stage.summary.textStyle)
+            } else {
+                Text(PipelineRunDetailCopy.jobs)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pipelineRunDetail.stage.\(stage.id)")
+    }
+
+    private func buildJobRow(_ job: CodePipelineJob, state jobState: CodePipelineJobDisplayState) -> some View {
+        let isSelected = job.id == state.selectedJobId
+        let isMuted = jobState == .waiting || jobState == .notRun || jobState == .manual
+        return StackTrackedButton(.pipelineJob, on: .pipelineRunDetail) {
             viewModel.select(job)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: job.id == state.selectedJobId ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(job.id == state.selectedJobId ? Color.accentColor : Color.secondary)
-                    .accessibilityHidden(true)
+                StackPipelineJobStateIcon(state: jobState)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(job.name)
                         .font(.body)
-                        .lineLimit(1)
-                    if let stage = job.stage {
-                        Text(stage)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                        .foregroundStyle(isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                        .lineLimit(2)
+                    Text(jobState.title(hasStages: state.overview.hasStages))
+                        .font(.caption)
+                        .foregroundStyle(jobState.textStyle)
+                        .lineLimit(2)
                 }
                 Spacer(minLength: 8)
-                StackPipelineStatusPill(status: job.status)
+                if let duration = jobDuration(job) {
+                    Text(duration)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(isSelected ? 90 : 0))
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }
         .foregroundStyle(.primary)
-        .accessibilityAddTraits(job.id == state.selectedJobId ? .isSelected : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("pipelineRunDetail.job.\(job.id)")
+    }
+
+    /// "3m 10s"; to now while it runs; nothing before it starts.
+    private func jobDuration(_ job: CodePipelineJob) -> String? {
+        guard let start = job.startedAt else { return nil }
+        let end = job.finishedAt ?? (job.state == .running ? Date() : nil)
+        guard let end else { return nil }
+        let seconds = max(0, end.timeIntervalSince(start)).rounded()
+        return Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow))
     }
 
     // MARK: - Selected job
 
+    private static func noteIcon(_ note: PipelineRunPendingNote) -> String {
+        switch note {
+        case .awaitsApproval: return "hand.raised"
+        case .didNotRun:      return "minus.circle"
+        case .runsAfter, .notStarted: return "hourglass"
+        }
+    }
+
+    /// Under the selected job's row: its steps, then the failing step's last
+    /// lines, or what a job that hasn't run waits for.
     @ViewBuilder
-    private func buildSelectedJobSection(_ job: CodePipelineJob) -> some View {
-        Section {
-            ForEach(job.steps, id: \.number) { step in
-                HStack(spacing: 10) {
-                    Image(systemName: step.status.systemImage)
-                        .foregroundStyle(step.status.color)
-                        .accessibilityHidden(true)
-                    Text(step.name)
-                        .font(.subheadline)
-                        .lineLimit(2)
-                    Spacer(minLength: 8)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(step.status.title)
+    private func buildSelectedJob(_ job: CodePipelineJob) -> some View {
+        ForEach(job.steps, id: \.number) { step in
+            HStack(spacing: 10) {
+                Image(systemName: step.status.systemImage)
+                    .foregroundStyle(step.status.color)
+                    .accessibilityHidden(true)
+                Text(step.name)
+                    .font(.subheadline)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
             }
-            if job.status == .failed {
-                buildExcerpt(job)
-            }
-        } header: {
-            Text(job.name)
+            .padding(.leading, 36)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(step.status.title)
+        }
+        if let note = state.pendingNote(for: job) {
+            Label(PipelineRunDetailCopy.note(note), systemImage: Self.noteIcon(note))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 36)
+                .accessibilityIdentifier("pipelineRunDetail.pendingNote")
+        } else if job.status == .failed {
+            buildExcerpt(job)
+                .padding(.leading, 36)
         }
     }
 
@@ -296,6 +400,52 @@ enum PipelineRunDetailCopy {
                                   comment: "Run detail: title above the end of a failed job's log.")
     static let noLog = String(localized: "today.runDetail.noLog", defaultValue: "No log to show for this job.",
                               comment: "Run detail: the failed job's log is gone (expired) or was never written.")
+
+    static func stage(_ name: String) -> String {
+        String(localized: "code.stage.title", defaultValue: "Stage · \(name)",
+               comment: "Run detail: header of a CI stage's jobs. The placeholder is the stage's name, e.g. Build.")
+    }
+
+    /// "Failed jobs: 2 of 7 · Deploy not run".
+    static func summary(_ overview: CodePipelineRunOverview) -> String? {
+        var parts: [String] = []
+        switch overview.jobsSummary {
+        case .failed(let failed, let total)?:
+            parts.append(String(localized: "code.run.failedJobs", defaultValue: "Failed jobs: \(failed) of \(total)",
+                                comment: "Run detail: how many jobs of a failed CI run failed. Arguments: failed jobs, all jobs."))
+        case .finished(let finished, let total)?:
+            parts.append(String(localized: "code.run.finishedJobs", defaultValue: "Finished jobs: \(finished) of \(total)",
+                                comment: "Run detail: how many jobs of a live or canceled CI run are done. Arguments: done jobs, all jobs."))
+        case .total(let total)?:
+            parts.append(String(localized: "code.run.jobCount", defaultValue: "\(total) jobs",
+                                comment: "Run detail: how many jobs a passed CI run has."))
+        case nil:
+            break
+        }
+        if !overview.notRunStages.isEmpty {
+            let stages = overview.notRunStages.formatted(.list(type: .and))
+            parts.append(String(localized: "code.run.stagesNotRun", defaultValue: "\(stages) not run",
+                                comment: "Run detail: the stages of a finished CI run that never ran. The placeholder is one or more stage names, e.g. Deploy."))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func note(_ note: PipelineRunPendingNote) -> String {
+        switch note {
+        case .runsAfter(let previous):
+            return String(localized: "code.job.runsAfter", defaultValue: "Hasn't started yet: runs after \(previous).",
+                          comment: "Run detail: a CI job not started yet. The placeholder is the stage or the jobs it waits for, e.g. Test.")
+        case .awaitsApproval:
+            return String(localized: "code.job.awaitsApproval", defaultValue: "Hasn't started yet: it waits for someone to approve or start it.",
+                          comment: "Run detail: a CI job that waits for a manual approval or a manual start.")
+        case .notStarted:
+            return String(localized: "code.job.notStarted", defaultValue: "Hasn't started yet.",
+                          comment: "Run detail: a CI job queued, not started yet.")
+        case .didNotRun:
+            return String(localized: "code.job.didNotRun", defaultValue: "This job didn't run: the run ended before it.",
+                          comment: "Run detail: a CI job that never ran because the run failed or was canceled before it.")
+        }
+    }
 
     static func failingStep(_ name: String) -> String {
         String(localized: "today.runDetail.failingStep", defaultValue: "Failing step: \(name)",

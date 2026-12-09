@@ -8,11 +8,15 @@ struct GitHubCodeHostProvider: CodeHostProviding {
     static let defaultBaseURL = URL(string: "https://api.github.com")!
 
     let host: CodeHostKind = .github
-    private let baseURL: URL
+    let baseURL: URL
     let client: CodeHostHTTPClient
+    /// The workflow files already read (the run detail's jobs not created yet).
+    let workflowCache: GitHubWorkflowJobsCache
 
-    init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport()) {
+    init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport(),
+         workflowCache: GitHubWorkflowJobsCache = .shared) {
         self.baseURL = baseURL
+        self.workflowCache = workflowCache
         self.client = CodeHostHTTPClient(
             host: .github,
             transport: transport,
@@ -24,9 +28,10 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         )
     }
 
-    init(baseURL: URL, client: CodeHostHTTPClient) {
+    init(baseURL: URL, client: CodeHostHTTPClient, workflowCache: GitHubWorkflowJobsCache = .shared) {
         self.baseURL = baseURL
         self.client = client
+        self.workflowCache = workflowCache
     }
 
     // MARK: - CodeHostProviding
@@ -116,14 +121,61 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         }
     }
 
-    /// The latest attempt's jobs, with their steps.
+    /// The latest attempt's jobs, with their steps. GitHub only lists the
+    /// jobs it created: while the run is live, the jobs of its workflow file
+    /// (at the run's commit) not created yet join as placeholders, in the
+    /// file's order (`GitHubWorkflowJobMerger`); best effort, the listed jobs
+    /// alone when the file can't be read or parsed.
     func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
         let url = try url("/repos/\(repository.fullPath)/actions/runs/\(CodeHostHTTPClient.segment(run.id))/jobs", query: [
             ("filter", "latest"),
             ("per_page", "100")
         ])
         let (list, _) = try await client.get(GitHubJobs.self, from: url)
-        return list.jobs.map { Self.map($0, runId: run.id) }
+        let listed = list.jobs.map { Self.map($0, runId: run.id) }
+        // A finished run lists every job (skipped ones included).
+        guard run.isLive, let workflow = await workflowJobs(of: run, in: repository) else { return listed }
+        return GitHubWorkflowJobMerger.merge(listed: listed, workflow: workflow, run: run)
+    }
+
+    /// The jobs of `run`'s workflow file at its commit, cached; `nil` when
+    /// the file can't be read (no contents permission, gone, too large) or
+    /// parsed. A run cached before `workflowPath` existed is read again for
+    /// it.
+    func workflowJobs(of run: CodePipelineRun, in repository: CodeRepository) async -> [GitHubWorkflowJob]? {
+        var path = run.workflowPath
+        var sha = run.commitSHA
+        if path == nil || sha == nil {
+            let fresh = try? await pipelineRun(id: run.id, in: repository)
+            path = path ?? fresh?.workflowPath
+            sha = sha ?? fresh?.commitSHA
+        }
+        guard let path, !path.isEmpty, let sha, !sha.isEmpty else { return nil }
+        let key = GitHubWorkflowJobsCache.key(baseURL: baseURL, repository: repository.fullPath, path: path, sha: sha)
+        switch await workflowCache.entry(for: key) {
+        case .jobs(let jobs)?: return jobs
+        case .unavailable?:    return nil
+        case nil:              break
+        }
+        let encodedPath = path.split(separator: "/").map { CodeHostHTTPClient.segment(String($0)) }.joined(separator: "/")
+        do {
+            let (file, _) = try await client.get(GitHubContentFile.self, from: try url("/repos/\(repository.fullPath)/contents/\(encodedPath)",
+                                                                                     query: [("ref", sha)]))
+            guard let text = file.decodedText, let jobs = GitHubWorkflowJobsParser.jobs(in: text) else {
+                Log.print.notice("[GitHub] Workflow file not parsed: listed jobs only")
+                await workflowCache.store(.unavailable, for: key)
+                return nil
+            }
+            await workflowCache.store(.jobs(jobs), for: key)
+            return jobs
+        } catch CodeHostError.notFound {
+            await workflowCache.store(.unavailable, for: key)
+            return nil
+        } catch {
+            // Rate limit, network, a token without contents access: try again next time.
+            Log.print.notice("[GitHub] Workflow file unavailable: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
     }
 
     /// The failing step's own log (`/actions/jobs/{id}/steps/{n}/logs`),
@@ -365,7 +417,9 @@ struct GitHubCodeHostProvider: CodeHostProviding {
             title: title.flatMap { $0.isEmpty ? nil : $0 },
             author: run.actor?.login ?? run.triggeringActor?.login,
             runNumber: run.runNumber.map(String.init),
-            trigger: run.event.map(Self.trigger)
+            trigger: run.event.map(Self.trigger),
+            pullRequestNumber: run.pullRequests?.compactMap(\.number).first,
+            workflowPath: run.path.flatMap { $0.isEmpty ? nil : $0 }
         )
     }
 
@@ -382,7 +436,7 @@ struct GitHubCodeHostProvider: CodeHostProviding {
 
     static func map(_ job: GitHubJob, runId: String) -> CodePipelineJob {
         let state = Self.state(job.status)
-        return CodePipelineJob(
+        var mapped = CodePipelineJob(
             id: String(job.id),
             runId: runId,
             name: job.name,
@@ -403,6 +457,9 @@ struct GitHubCodeHostProvider: CodeHostProviding {
                 )
             }
         )
+        // `waiting`: an environment's protection rule waits for a reviewer.
+        if job.status == "waiting" { mapped.hold = .manualApproval }
+        return mapped
     }
 
     static func map(_ pull: GitHubPullRequest) -> CodePullRequest {
@@ -492,9 +549,15 @@ struct GitHubWorkflowRun: Decodable {
     var headCommit: HeadCommit? = nil
     var runNumber: Int? = nil
     var event: String? = nil
+    /// The workflow file, ".github/workflows/ci.yml".
+    var path: String? = nil
+    var pullRequests: [PullRequest]? = nil
+
+    struct PullRequest: Decodable { let number: Int? }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, status, conclusion, actor, event
+        case id, name, status, conclusion, actor, event, path
+        case pullRequests = "pull_requests"
         case runNumber = "run_number"
         case headBranch = "head_branch"
         case headSHA = "head_sha"
@@ -511,6 +574,19 @@ struct GitHubWorkflowRun: Decodable {
 
 struct GitHubJobs: Decodable {
     let jobs: [GitHubJob]
+}
+
+/// A file of `GET /repos/{r}/contents/{path}?ref=` (base64, with line
+/// breaks; files over 1 MB come without content).
+struct GitHubContentFile: Decodable {
+    let content: String?
+    let encoding: String?
+
+    var decodedText: String? {
+        guard encoding == "base64", let content,
+              let data = Data(base64Encoded: content, options: .ignoreUnknownCharacters) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
 }
 
 struct GitHubJob: Decodable {

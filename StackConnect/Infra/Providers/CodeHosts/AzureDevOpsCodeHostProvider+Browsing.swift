@@ -162,7 +162,7 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
             ("repositoryId", repository.externalId),
             ("repositoryType", "TfsGit"),
             ("queryOrder", "queueTimeDescending"),
-            ("$top", String(CodeBrowsingPaging.pageSize)),
+            ("$top", String(filter.commitSHA == nil ? CodeBrowsingPaging.pageSize : Self.commitRunsPageSize)),
             ("api-version", Self.apiVersion)
         ]
         if let branch = filter.branch { query.append(("branchName", "refs/heads/\(branch)")) }
@@ -172,17 +172,31 @@ extension AzureDevOpsCodeHostProvider: CodeHostBrowsing {
         case .inProgress?: query.append(("statusFilter", "inProgress,notStarted"))
         case nil:          break
         }
-        if let cursor, !cursor.isEmpty { query.append(("continuationToken", cursor)) }
         let path = projectPath(repository) + "/_apis/build/builds"
-        let (data, response) = try await client.get(try url(path, query: query))
-        try Self.requireJSON(data, response: response)
-        var runs = try CodeHostHTTPClient.decode(AzureList<AzureBuild>.self, from: data).value.map(Self.map)
+        var runs: [CodePipelineRun] = []
+        var next = cursor.flatMap { $0.isEmpty ? nil : $0 }
+        var pages = 0
+        // The builds API can't filter by commit: the runs of a commit are
+        // picked on device, reading a few larger pages until some match.
+        repeat {
+            let pageQuery = query + (next.map { [("continuationToken", $0)] } ?? [])
+            let (data, response) = try await client.get(try url(path, query: pageQuery))
+            try Self.requireJSON(data, response: response)
+            runs += try CodeHostHTTPClient.decode(AzureList<AzureBuild>.self, from: data).value.map(Self.map)
+            next = response.value(forHTTPHeaderField: "x-ms-continuationtoken").flatMap { $0.isEmpty ? nil : $0 }
+            pages += 1
+            if let sha = filter.commitSHA { runs = runs.filter { CodeRunFilter.isRun($0, of: sha) } }
+        } while filter.commitSHA != nil && runs.isEmpty && next != nil && pages < Self.commitRunsPages
         if let user = filter.requestedBy, user.id == nil {
             runs = runs.filter { CodeRunFilter.isTriggered($0, by: user) }
         }
-        let next = response.value(forHTTPHeaderField: "x-ms-continuationtoken").flatMap { $0.isEmpty ? nil : $0 }
         return CodePage(items: runs, nextCursor: next)
     }
+
+    /// With a commit filter: builds per page, and pages read at most before
+    /// answering an empty page (the list can still load more).
+    static let commitRunsPageSize = 100
+    static let commitRunsPages = 3
 
     /// The latest 100 builds of `branch` (of the repository without one).
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {

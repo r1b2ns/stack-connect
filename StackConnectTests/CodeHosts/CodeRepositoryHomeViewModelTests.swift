@@ -199,10 +199,44 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
     // MARK: - Menu
 
     func testMenuListsTagsOnlyWithAWebPage() {
-        XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .tags])
+        XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags])
 
         var noPage = repository
         noPage.webURL = nil
-        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests])
+        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests, .runs])
+    }
+
+    // MARK: - Runs row
+
+    func testTheRunsRowCountsTheLiveRunsOfEveryBranch() async {
+        browser.runPages[MockCodeHostBrowser.runsKey(status: .inProgress)] = .success(CodePage(items: [
+            CodeBrowsingFixtures.run("1", name: "CI", workflow: "ci", sha: "a", status: nil, state: .running),
+            CodeBrowsingFixtures.run("2", name: "CI", workflow: "ci", sha: "b", status: nil, state: .queued)
+        ], nextCursor: nil))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.runningCount, 2)
+        XCTAssertEqual(browser.runsCalls, [CodeRunFilter(status: .inProgress)], "every branch, one listing")
+        XCTAssertEqual(CodeBrowsingCopy.runningCount(2), "2 running")
+    }
+
+    func testAFailedRunningCountLeavesTheRowWithoutValue() async {
+        browser.runsResult = .failure(.missingScope)
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.runningCount)
+        XCTAssertNil(sut.uiState.runError, "the run card doesn't depend on it")
+    }
+
+    func testHostWordsForRuns() {
+        XCTAssertEqual(CodeHostKind.github.runsMenuTitle, "Runs (Actions)")
+        XCTAssertEqual(CodeHostKind.github.runsTitle, "Runs")
+        XCTAssertEqual(CodeHostKind.gitlab.runsMenuTitle, "Pipelines")
+        XCTAssertEqual(CodeHostKind.azureDevOps.runsTitle, "Pipelines")
+        XCTAssertEqual(CodeHostKind.gitlab.branchRunsTitle, "Pipelines of This Branch")
     }
 }

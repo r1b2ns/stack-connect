@@ -1,0 +1,244 @@
+import Foundation
+import StackProtocols
+
+// MARK: - Protocol
+
+@MainActor
+protocol CodeRunsViewModelProtocol: ObservableObject {
+    var uiState: CodeRunsUiState { get }
+    /// First appearance only: the first page.
+    func load() async
+    /// Pull to refresh (and Retry): the first page again, tracked.
+    func refresh() async
+    /// A filter chip was picked (tracked): the first page of that filter.
+    func setFilter(_ filter: CodeRunsFilter) async
+    /// The next page, when there is one and none is loading.
+    func loadMore() async
+    /// `run` appeared: the next page when it's the last one loaded.
+    func loadMoreIfNeeded(after run: CodePipelineRun) async
+}
+
+// MARK: - Filters and scope
+
+/// The Runs board's chips.
+enum CodeRunsFilter: String, CaseIterable, Hashable, Sendable {
+    case all
+    case failed
+    /// Running or queued.
+    case running
+    /// Triggered by the token's user.
+    case mine
+}
+
+/// What the list is narrowed to by where it was opened from: a branch
+/// (Commits' "Runs of This Branch") and / or a commit (the commit detail's
+/// checks card with several runs). Empty from the repository home.
+struct CodeRunsScope: Hashable, Sendable {
+    var branch: String?
+    var commitSHA: String?
+
+    init(branch: String? = nil, commitSHA: String? = nil) {
+        self.branch = branch
+        self.commitSHA = commitSHA
+    }
+
+    static let repository = CodeRunsScope()
+
+    var isEmpty: Bool { branch == nil && commitSHA == nil }
+}
+
+// MARK: - UiState
+
+struct CodeRunsUiState {
+    let repository: CodeRepository
+    let account: AccountModel
+    let scope: CodeRunsScope
+    var filter: CodeRunsFilter = .all
+    /// Every page loaded, newest first.
+    var runs: [CodePipelineRun] = []
+    /// The host's cursor for the next page; `nil` on the last page.
+    var nextCursor: String?
+    var isLoading = false
+    var isLoadingMore = false
+    var hasLoaded = false
+    /// Why the first page couldn't be read.
+    var error: String?
+    /// Why the next page couldn't be read (the loaded ones stay).
+    var loadMoreError: String?
+    /// The token's user, for Mine; `nil` until known (or when unknown).
+    var user: CodeHostUser?
+
+    init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) {
+        self.repository = repository
+        self.account = account
+        self.scope = scope
+    }
+
+    var hasMore: Bool { nextCursor != nil }
+
+    /// The host filter of the chip within the scope; `nil` for Mine while
+    /// the token's user is unknown (nothing can match).
+    var runFilter: CodeRunFilter? {
+        var filter = CodeRunFilter(branch: scope.branch, commitSHA: scope.commitSHA)
+        switch self.filter {
+        case .all:     break
+        case .failed:  filter.status = .failed
+        case .running: filter.status = .inProgress
+        case .mine:
+            guard let user else { return nil }
+            filter.requestedBy = user
+        }
+        return filter
+    }
+
+    /// The scope's commit, 7 characters.
+    var shortSHA: String? {
+        scope.commitSHA.map(CodeCommitRow.shortSHA)
+    }
+}
+
+// MARK: - Implementation
+
+/// The CI runs of a repository (plan `code-navigation.md`, phase 4, Runs
+/// board): All / Failed / Running (queued included) / Mine, optionally
+/// scoped to a branch and a commit, paged with the host's cursor (more as the
+/// list reaches its end). A tap opens the run detail. In memory only.
+@MainActor
+final class CodeRunsViewModel: CodeRunsViewModelProtocol {
+
+    @Published private(set) var uiState: CodeRunsUiState
+
+    private let storage: PersistentStorable
+    private let keychain: KeyStorable
+    private let analytics: AnalyticsTracking
+    private let providers: any CodeHostProviderMaking
+    private var browser: (any CodeHostBrowsing)?
+    /// Bumped by every first-page load: answers of an older one are dropped.
+    private var generation = 0
+
+    init(
+        repository: CodeRepository,
+        account: AccountModel,
+        scope: CodeRunsScope = .repository,
+        storage: PersistentStorable? = nil,
+        keychain: KeyStorable = KeychainStorable.shared,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        providers: (any CodeHostProviderMaking)? = nil
+    ) {
+        self.uiState = CodeRunsUiState(repository: repository, account: account, scope: scope)
+        self.storage = storage ?? SwiftDataStorable.shared
+        self.keychain = keychain
+        self.analytics = analytics
+        self.providers = providers ?? BackendEnvironment.codeHostProviders
+    }
+
+    func load() async {
+        guard !uiState.hasLoaded, !uiState.isLoading else { return }
+        await loadFirstPage()
+    }
+
+    func refresh() async {
+        await loadFirstPage()
+        analytics.track(.action(.refresh, on: .codeRuns, result: uiState.error == nil ? .success : .failure))
+    }
+
+    func setFilter(_ filter: CodeRunsFilter) async {
+        guard filter != uiState.filter else { return }
+        uiState.filter = filter
+        uiState.runs = []
+        uiState.nextCursor = nil
+        analytics.track(.buttonTap(.runFilter, on: .codeRuns, parameters: [AnalyticsParameterKey.kind: .string(filter.rawValue)]))
+        await loadFirstPage()
+    }
+
+    func loadMore() async {
+        guard let cursor = uiState.nextCursor, !uiState.isLoadingMore, !uiState.isLoading,
+              let filter = uiState.runFilter, let browser = makeBrowser() else { return }
+        let repository = uiState.repository
+        let generation = generation
+        uiState.isLoadingMore = true
+        uiState.loadMoreError = nil
+        defer { uiState.isLoadingMore = false }
+        do {
+            let page = try await browser.pipelineRuns(in: repository, filter: filter, cursor: cursor)
+            // A refresh or another filter meanwhile started over.
+            guard generation == self.generation, uiState.nextCursor == cursor else { return }
+            let known = Set(uiState.runs.map(\.id))
+            uiState.runs += page.items.filter { !known.contains($0.id) }
+            uiState.nextCursor = page.nextCursor
+        } catch {
+            guard generation == self.generation else { return }
+            let codeHostError = CodeHostError.from(error)
+            Log.print.error("[CodeRuns] Next page failed: \(codeHostError.category, privacy: .public)")
+            uiState.loadMoreError = codeHostError.message(host: repository.host)
+        }
+    }
+
+    func loadMoreIfNeeded(after run: CodePipelineRun) async {
+        guard run.id == uiState.runs.last?.id, uiState.loadMoreError == nil else { return }
+        await loadMore()
+    }
+
+    // MARK: - Loading
+
+    private func loadFirstPage() async {
+        let repository = uiState.repository
+        generation += 1
+        let generation = generation
+        guard let browser = makeBrowser() else {
+            uiState.error = CodeBrowsingCopy.noCredentials
+            uiState.hasLoaded = true
+            return
+        }
+        uiState.isLoading = true
+        uiState.loadMoreError = nil
+        defer {
+            if generation == self.generation {
+                uiState.isLoading = false
+                uiState.hasLoaded = true
+            }
+        }
+        if uiState.filter == .mine, uiState.user == nil {
+            uiState.user = await tokenUser()
+        }
+        guard generation == self.generation else { return }
+        guard let filter = uiState.runFilter else {
+            // Mine without a known user: nothing can match.
+            uiState.runs = []
+            uiState.nextCursor = nil
+            uiState.error = nil
+            return
+        }
+        do {
+            let page = try await browser.pipelineRuns(in: repository, filter: filter, cursor: nil)
+            guard generation == self.generation else { return }
+            uiState.runs = page.items
+            uiState.nextCursor = page.nextCursor
+            uiState.error = nil
+        } catch {
+            guard generation == self.generation else { return }
+            let codeHostError = CodeHostError.from(error)
+            Log.print.error("[CodeRuns] Runs failed: \(codeHostError.category, privacy: .public)")
+            uiState.runs = []
+            uiState.nextCursor = nil
+            uiState.error = codeHostError.message(host: repository.host)
+        }
+    }
+
+    /// Stored by the sync (`CodeHostAccountSnapshot`), else asked to the
+    /// host; `nil` when neither answers.
+    private func tokenUser() async -> CodeHostUser? {
+        let id = CodeHostAccountSnapshot.storageId(accountId: uiState.account.id)
+        if let stored = try? await storage.fetch(CodeHostAccountSnapshot.self, id: id), let user = stored.user {
+            return user
+        }
+        guard let provider = providers.makeProvider(for: uiState.account, keychain: keychain) else { return nil }
+        return try? await provider.currentUser()
+    }
+
+    private func makeBrowser() -> (any CodeHostBrowsing)? {
+        if let browser { return browser }
+        browser = providers.makeBrowser(for: uiState.account, keychain: keychain)
+        return browser
+    }
+}

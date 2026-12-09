@@ -19,8 +19,10 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     var detailResult: Result<CodeCommitDetail, CodeHostError> = .failure(.notFound)
     /// Keyed by file path; missing ⇒ `.notFound`.
     var diffResults: [String: Result<CodeDiff, CodeHostError>] = [:]
-    /// The answer of every `pipelineRuns` call.
+    /// The answer of every `pipelineRuns` call without a `runPages` entry.
     var runsResult: Result<CodePage<CodePipelineRun>, CodeHostError> = .success(.empty)
+    /// Keyed by `runsKey(filter:cursor:)`; missing ⇒ `runsResult`.
+    var runPages: [String: Result<CodePage<CodePipelineRun>, CodeHostError>] = [:]
 
     private let lock = NSLock()
     private var _branchesCalls = 0
@@ -29,6 +31,7 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     private var _detailCalls: [String] = []
     private var _diffCalls: [String] = []
     private var _runsCalls: [CodeRunFilter] = []
+    private var _runsCursors: [String?] = []
 
     var branchesCalls: Int { lock.withLock { _branchesCalls } }
     /// `pageKey`s asked, in order.
@@ -39,6 +42,8 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     /// File paths asked, in order.
     var diffCalls: [String] { lock.withLock { _diffCalls } }
     var runsCalls: [CodeRunFilter] { lock.withLock { _runsCalls } }
+    /// The cursor of each `pipelineRuns` call, in order.
+    var runsCursors: [String?] { lock.withLock { _runsCursors } }
 
     init(host: CodeHostKind = .github) {
         self.host = host
@@ -46,6 +51,11 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
 
     static func pageKey(branch: String, cursor: String?) -> String {
         "\(branch)@\(cursor ?? "")"
+    }
+
+    /// "<status or all>@<cursor>", e.g. "failed@", "all@30".
+    static func runsKey(status: CodeRunStatusFilter? = nil, cursor: String? = nil) -> String {
+        "\(status?.rawValue ?? "all")@\(cursor ?? "")"
     }
 
     func branches(in repository: CodeRepository) async throws -> [CodeBranch] {
@@ -73,8 +83,11 @@ final class MockCodeHostBrowser: CodeHostBrowsing, @unchecked Sendable {
     }
 
     func pipelineRuns(in repository: CodeRepository, filter: CodeRunFilter, cursor: String?) async throws -> CodePage<CodePipelineRun> {
-        lock.withLock { _runsCalls.append(filter) }
-        return try runsResult.get()
+        lock.withLock {
+            _runsCalls.append(filter)
+            _runsCursors.append(cursor)
+        }
+        return try (runPages[Self.runsKey(status: filter.status, cursor: cursor)] ?? runsResult).get()
     }
 
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {

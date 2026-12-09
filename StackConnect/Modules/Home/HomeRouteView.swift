@@ -101,6 +101,8 @@ struct HomeRouteView: View {
             CodeCommitDetailViewFactory.build(commit: commit, repository: repository, account: account, branch: branch)
         case .codeFileDiff(let commit, let path, let repository, let account):
             CodeFileDiffViewFactory.build(commit: commit.detail, path: path, repository: repository, account: account)
+        case .codeRuns(let repository, let account, let scope):
+            CodeRunsViewFactory.build(repository: repository, account: account, scope: scope)
         case .archivedCodeRepositories(let account):
             ArchivedCodeRepositoriesViewFactory.build(account: account)
         case .pipelineRunDetail(let run, let repository, let account):

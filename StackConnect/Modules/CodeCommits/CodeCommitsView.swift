@@ -32,6 +32,7 @@ private struct CodeCommitsEntry: View {
 struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var coordinator: HomeCoordinator
 
     private var state: CodeCommitsUiState { viewModel.uiState }
 
@@ -86,7 +87,8 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
         .refreshable { await viewModel.refresh() }
     }
 
-    /// The branch these commits are of (phase 4 adds its runs next to it).
+    /// The branch these commits are of, and its CI runs in a card of their own.
+    @ViewBuilder
     private func buildBranchSection() -> some View {
         Section {
             Label {
@@ -101,6 +103,18 @@ struct CodeCommitsView<ViewModel: CodeCommitsViewModelProtocol>: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             .accessibilityIdentifier("codeCommits.branch")
+        }
+        .listSectionSpacing(.compact)
+        Section {
+            StackTrackedButton(.branchRuns, on: .codeCommits) {
+                coordinator.navigateToCodeRuns(repository: state.repository, account: state.account,
+                                               scope: CodeRunsScope(branch: state.branch))
+            } label: {
+                StackListRow(icon: "play.circle", iconColor: .blue, title: state.repository.host.branchRunsTitle)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeCommits.branchRuns")
         }
     }
 

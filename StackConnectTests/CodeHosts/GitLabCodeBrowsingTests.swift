@@ -108,14 +108,14 @@ final class GitLabCodeBrowsingTests: XCTestCase {
         transport.on("/api/v4/projects/42/pipelines", headers: ["X-Next-Page": "2"], body: """
         [{"id":900,"iid":77,"ref":"deploy/qa","sha":"s1","status":"running","source":"web","created_at":"2026-12-01T10:00:00Z","web_url":"https://gitlab.example.com/-/pipelines/900"}]
         """)
-        let filter = CodeRunFilter(branch: "deploy/qa", status: .inProgress, requestedBy: CodeHostUser(login: "mateus-r"))
+        let filter = CodeRunFilter(branch: "deploy/qa", status: .failed, requestedBy: CodeHostUser(login: "mateus-r"))
 
         let page = try await sut.pipelineRuns(in: repository, filter: filter, cursor: nil)
 
         let request = try XCTUnwrap(transport.requests.first)
         XCTAssertEqual(request.queryValue("ref"), "deploy/qa")
         XCTAssertEqual(request.queryValue("username"), "mateus-r")
-        XCTAssertEqual(request.queryValue("status"), "running")
+        XCTAssertEqual(request.queryValue("status"), "failed", "Running (running + pending): CodePipelineJobsAdapterTests")
         XCTAssertEqual(request.queryValue("order_by"), "id")
         XCTAssertEqual(page.nextCursor, "2")
         let run = try XCTUnwrap(page.items.first)

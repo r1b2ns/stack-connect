@@ -87,18 +87,35 @@ extension GitHubCodeHostProvider: CodeHostBrowsing {
 
     func pipelineRuns(in repository: CodeRepository, filter: CodeRunFilter, cursor: String?) async throws -> CodePage<CodePipelineRun> {
         let page = Self.page(cursor)
-        var query = [("per_page", String(CodeBrowsingPaging.pageSize)), ("page", String(page))]
+        var query: [(String, String)] = []
         if let branch = filter.branch { query.append(("branch", branch)) }
         if let user = filter.requestedBy { query.append(("actor", user.login)) }
+        if let sha = filter.commitSHA { query.append(("head_sha", sha)) }
+        let path = "/repos/\(repository.fullPath)/actions/runs"
         switch filter.status {
-        case .failed?:     query.append(("status", "failure"))
-        case .inProgress?: query.append(("status", "in_progress"))
-        case nil:          break
+        case .inProgress?:
+            // One status per call: running and queued, one page of 100 each.
+            async let running = client.get(GitHubWorkflowRuns.self, from: try url(path, query: query + [("status", "in_progress"), ("per_page", "100")]))
+            async let queued = client.get(GitHubWorkflowRuns.self, from: try url(path, query: query + [("status", "queued"), ("per_page", "100")]))
+            let runs = try await running.0.workflowRuns + queued.0.workflowRuns
+            return CodePage(items: Self.newestFirst(runs.map(Self.map)), nextCursor: nil)
+        case .failed?:
+            query.append(("status", "failure"))
+        case nil:
+            break
         }
-        let (runs, response) = try await client.get(GitHubWorkflowRuns.self, from: try url("/repos/\(repository.fullPath)/actions/runs", query: query))
+        query += [("per_page", String(CodeBrowsingPaging.pageSize)), ("page", String(page))]
+        let (runs, response) = try await client.get(GitHubWorkflowRuns.self, from: try url(path, query: query))
         let hasNext = CodeHostHTTPClient.nextPageURL(response) != nil
             || (runs.totalCount.map { page * CodeBrowsingPaging.pageSize < $0 } ?? false)
         return CodePage(items: runs.workflowRuns.map(Self.map), nextCursor: hasNext ? String(page + 1) : nil)
+    }
+
+    /// Runs merged from two listings, newest start first, each once.
+    static func newestFirst(_ runs: [CodePipelineRun]) -> [CodePipelineRun] {
+        var seen = Set<String>()
+        return runs.filter { seen.insert($0.id).inserted }
+            .sorted { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
     }
 
     /// The runs of `branch` (one page of 100); without a branch, the runs of

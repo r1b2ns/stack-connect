@@ -229,11 +229,16 @@ struct CodeRunFilter: Hashable, Sendable {
     /// GitLab `username`, Azure DevOps `requestedFor` (the identity id; by
     /// display name when there is none).
     var requestedBy: CodeHostUser?
+    /// Only the runs of this commit (full SHA): GitHub `head_sha`, GitLab
+    /// `sha`, Azure DevOps on device (`sourceVersion`, the builds API has no
+    /// such filter).
+    var commitSHA: String?
 
-    init(branch: String? = nil, status: CodeRunStatusFilter? = nil, requestedBy: CodeHostUser? = nil) {
+    init(branch: String? = nil, status: CodeRunStatusFilter? = nil, requestedBy: CodeHostUser? = nil, commitSHA: String? = nil) {
         self.branch = branch
         self.status = status
         self.requestedBy = requestedBy
+        self.commitSHA = commitSHA
     }
 
     static let all = CodeRunFilter()
@@ -244,6 +249,7 @@ struct CodeRunFilter: Hashable, Sendable {
         if let branch, run.branch != branch { return false }
         if let status, !status.matches(run.status) { return false }
         if let requestedBy, !Self.isTriggered(run, by: requestedBy) { return false }
+        if let commitSHA, !Self.isRun(run, of: commitSHA) { return false }
         return true
     }
 
@@ -251,13 +257,20 @@ struct CodeRunFilter: Hashable, Sendable {
         guard let author = run.author?.lowercased() else { return false }
         return [user.login, user.displayName].compactMap { $0?.lowercased() }.contains(author)
     }
+
+    /// `run` built `sha` (case-insensitive; a short SHA matches its prefix).
+    static func isRun(_ run: CodePipelineRun, of sha: String) -> Bool {
+        guard let runSHA = run.commitSHA?.lowercased(), !sha.isEmpty else { return false }
+        return runSHA.hasPrefix(sha.lowercased())
+    }
 }
 
 enum CodeRunStatusFilter: String, Hashable, Sendable, CaseIterable {
     case failed
-    /// Running (GitHub `in_progress`, GitLab `running`, Azure DevOps
-    /// `inProgress`); queued runs are left out on GitHub and GitLab, whose
-    /// filter takes one status.
+    /// Running or queued (GitHub `in_progress` + `queued`, GitLab `running`
+    /// + `pending`, Azure DevOps `inProgress,notStarted`). GitHub and GitLab
+    /// filter on one status: both are read (one page of 100 each, live runs
+    /// are few) and merged, without a next page.
     case inProgress
 
     func matches(_ status: CodePipelineStatus) -> Bool {
@@ -268,7 +281,8 @@ enum CodeRunStatusFilter: String, Hashable, Sendable, CaseIterable {
     }
 }
 
-/// What started a run.
+/// What started a run. Tolerant decoding (it's cached with the run): an
+/// unknown raw value reads as `.other`.
 enum CodePipelineTrigger: String, Codable, Hashable, Sendable {
     case push
     case pullRequest
@@ -277,6 +291,11 @@ enum CodePipelineTrigger: String, Codable, Hashable, Sendable {
     case manual
     case schedule
     case other
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CodePipelineTrigger(rawValue: raw) ?? .other
+    }
 }
 
 extension CodePipelineStatus {
