@@ -289,4 +289,56 @@ final class ProjectReleaseTimelineTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.timeline.map(\.id), ["stored"])
     }
+
+    // MARK: - Google Play copy (App Review guideline 2.3.10)
+
+    private func makeReleasesSUT(featureFlags: FeatureFlags, storage: MockPersistentStorable) -> ProjectReleasesViewModel {
+        ProjectReleasesViewModel(
+            sources: [MockReleaseEventSource(name: "a")],
+            analytics: MockAnalyticsTracker(),
+            storage: storage,
+            featureFlags: featureFlags
+        )
+    }
+
+    func testWithGooglePlayHiddenTheReleasesCopyNeverNamesGooglePlay() async throws {
+        // Regression: the "no store app" and "no release" texts named Google
+        // Play while `googlePlayAccounts` was OFF and no Google Play account
+        // was stored.
+        let storage = MockPersistentStorable()
+        try await ProjectTestFixtures.seed(AccountModel(id: "asc", name: "Acme", providerType: .apple), in: storage)
+        let sut = makeReleasesSUT(featureFlags: .googlePlayOff, storage: storage)
+        XCTAssertFalse(sut.uiState.showsGooglePlay, "Before loading, the flag alone decides")
+
+        await sut.loadGooglePlayVisibility()
+
+        XCTAssertFalse(sut.uiState.showsGooglePlay)
+        XCTAssertEqual(sut.uiState.noSourcesMessage, "Link App Store apps to follow their versions here.")
+        XCTAssertEqual(sut.uiState.emptyMessage, "Versions show up here once the project's apps have an App Store version or a build.")
+        XCTAssertFalse(sut.uiState.noSourcesMessage.contains("Google Play"))
+        XCTAssertFalse(sut.uiState.emptyMessage.contains("Google Play"))
+    }
+
+    func testWithTheGooglePlayFlagOnTheReleasesCopyNamesGooglePlay() async {
+        let sut = makeReleasesSUT(featureFlags: .googlePlayOn, storage: MockPersistentStorable())
+        XCTAssertTrue(sut.uiState.showsGooglePlay)
+
+        await sut.loadGooglePlayVisibility()
+
+        XCTAssertEqual(sut.uiState.noSourcesMessage, "Link App Store or Google Play apps to follow their versions here.")
+        XCTAssertEqual(sut.uiState.emptyMessage,
+                       "Versions show up here once the project's apps have an App Store version, a build or a Google Play release.")
+    }
+
+    func testAStoredGooglePlayAccountShowsGooglePlayInTheReleasesCopyWithTheFlagOff() async throws {
+        let storage = MockPersistentStorable()
+        try await ProjectTestFixtures.seed(AccountModel(id: "play", name: "Acme Play", providerType: .googlePlay), in: storage)
+        let sut = makeReleasesSUT(featureFlags: .googlePlayOff, storage: storage)
+
+        await sut.loadGooglePlayVisibility()
+
+        XCTAssertTrue(sut.uiState.showsGooglePlay)
+        XCTAssertTrue(sut.uiState.noSourcesMessage.contains("Google Play"))
+        XCTAssertTrue(sut.uiState.emptyMessage.contains("Google Play"))
+    }
 }

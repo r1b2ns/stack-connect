@@ -48,6 +48,8 @@ protocol ProjectLinkCandidatesLoading: Sendable {
     func sections(firebase: FirebaseCatalog) async -> [ProjectLinkCandidateSection]
     /// The stored Firebase accounts (to load their projects live).
     func firebaseAccounts() async -> [AccountModel]
+    /// Every stored account (for `FeatureFlags.showsProvider(_:accounts:)`).
+    func accounts() async -> [AccountModel]
     /// What `ProjectSuggestionEngine` matches over, from storage: the App
     /// Store apps and cached Google Play lists (archived apps left out), the
     /// cached Firebase projects with their apps and the code host accounts'
@@ -64,6 +66,10 @@ struct ProjectLinkCandidatesLoader: ProjectLinkCandidatesLoading {
 
     init(storage: PersistentStorable) {
         self.storage = storage
+    }
+
+    func accounts() async -> [AccountModel] {
+        (try? await storage.fetchAll(AccountModel.self)) ?? []
     }
 
     func firebaseAccounts() async -> [AccountModel] {

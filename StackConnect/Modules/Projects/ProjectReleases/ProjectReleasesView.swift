@@ -23,6 +23,7 @@ struct ProjectReleasesView<ViewModel: ProjectReleasesViewModelProtocol>: View {
     var body: some View {
         buildContent()
             .task(id: scope) {
+                await viewModel.loadGooglePlayVisibility()
                 guard hasSources else { return }
                 await viewModel.load(scope: scope)
             }
@@ -51,8 +52,7 @@ struct ProjectReleasesView<ViewModel: ProjectReleasesViewModelProtocol>: View {
 
     private func buildNoSources() -> some View {
         VStack(spacing: 12) {
-            Text(String(localized: "Link App Store or Google Play apps to follow their versions here.",
-                        comment: "Project home: Releases when the project links no store app."))
+            Text(state.noSourcesMessage)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -70,10 +70,7 @@ struct ProjectReleasesView<ViewModel: ProjectReleasesViewModelProtocol>: View {
         ContentUnavailableView(
             String(localized: "No Releases Yet", comment: "Project releases: no version found across the project's links."),
             systemImage: "shippingbox",
-            description: Text(String(
-                localized: "Versions show up here once the project's apps have an App Store version, a build or a Google Play release.",
-                comment: "Project releases: no version found across the project's links."
-            ))
+            description: Text(state.emptyMessage)
         )
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)

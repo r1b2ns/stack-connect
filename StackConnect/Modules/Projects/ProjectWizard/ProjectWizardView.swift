@@ -145,7 +145,7 @@ struct ProjectWizardView<ViewModel: ProjectWizardViewModelProtocol>: View {
         if state.showsStartChoice {
             Section {
                 ForEach(ProjectWizardStart.allCases, id: \.self) { start in
-                    StackChoiceRow(title: start.title, icon: start.systemImage, isSelected: state.start == start) {
+                    StackChoiceRow(title: state.startTitle(start), icon: start.systemImage, isSelected: state.start == start) {
                         viewModel.setStart(start)
                     }
                     .accessibilityIdentifier("projectWizard.start.\(start)")
@@ -204,7 +204,7 @@ struct ProjectWizardView<ViewModel: ProjectWizardViewModelProtocol>: View {
             }
         } else if state.sections.isEmpty {
             Section {
-                Text(String(localized: "Connect an App Store Connect, Google Play or Firebase account first: a project links items from your accounts.", comment: "Project wizard: linking step when there is no account."))
+                Text(state.noAccountsMessage)
                     .foregroundStyle(.secondary)
             }
         } else if state.filteredSections.isEmpty {

@@ -19,10 +19,17 @@ enum ProjectWizardStart: Hashable, CaseIterable {
     /// Nothing: the user links items by hand.
     case empty
 
-    var title: String {
+    /// - Parameter showsGooglePlay: `FeatureFlags.showsProvider(.googlePlay,
+    ///   accounts:)`; when `false` the copy never names Google Play (App
+    ///   Review guideline 2.3.10).
+    func title(showsGooglePlay: Bool) -> String {
         switch self {
-        case .app:   return String(localized: "An App Store or Google Play app", comment: "Project wizard: start option that prefills the project from one of the user's store apps.")
-        case .empty: return String(localized: "Empty project", comment: "Project wizard: start option without a starting app.")
+        case .app where showsGooglePlay:
+            return String(localized: "An App Store or Google Play app", comment: "Project wizard: start option that prefills the project from one of the user's store apps.")
+        case .app:
+            return String(localized: "An App Store app", comment: "Project wizard: start option that prefills the project from one of the user's App Store apps (shown while Google Play is hidden).")
+        case .empty:
+            return String(localized: "Empty project", comment: "Project wizard: start option without a starting app.")
         }
     }
 
@@ -100,10 +107,15 @@ struct ProjectWizardUiState {
     /// Set once done: the created project (create) or the project the links
     /// were added to. The view closes the wizard.
     var finishedProjectId: UUID?
+    /// Whether the copy may name Google Play: the single policy
+    /// `FeatureFlags.showsProvider(.googlePlay, accounts:)` (flag ON or a
+    /// Google Play account stored; App Review guideline 2.3.10).
+    var showsGooglePlay: Bool
 
-    init(mode: ProjectWizardMode) {
+    init(mode: ProjectWizardMode, showsGooglePlay: Bool = false) {
         self.mode = mode
         self.step = mode == .create ? .identity : .links
+        self.showsGooglePlay = showsGooglePlay
     }
 
     // MARK: Steps
@@ -165,6 +177,19 @@ struct ProjectWizardUiState {
         case .review:
             return String(localized: "The project only points at these items. Nothing is copied or changed in your accounts.", comment: "Project wizard: review step caption.")
         }
+    }
+
+    /// The title of a "Start from" option.
+    func startTitle(_ start: ProjectWizardStart) -> String {
+        start.title(showsGooglePlay: showsGooglePlay)
+    }
+
+    /// The linking step when there is no account.
+    var noAccountsMessage: String {
+        if showsGooglePlay {
+            return String(localized: "Connect an App Store Connect, Google Play or Firebase account first: a project links items from your accounts.", comment: "Project wizard: linking step when there is no account.")
+        }
+        return String(localized: "Connect an App Store Connect or Firebase account first: a project links items from your accounts.", comment: "Project wizard: linking step when there is no account (shown while Google Play is hidden).")
     }
 
     var primaryTitle: String {
@@ -275,6 +300,7 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
     private let store: ProjectStoring
     private let candidates: ProjectLinkCandidatesLoading
     private let firebaseCatalog: FirebaseProjectCataloging
+    private let featureFlags: FeatureFlags
     private var catalog = FirebaseCatalog.empty
 
     // Suggestions
@@ -303,12 +329,15 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
         group: SuggestionGroup? = nil,
         store: ProjectStoring? = nil,
         candidates: ProjectLinkCandidatesLoading? = nil,
-        firebaseCatalog: FirebaseProjectCataloging? = nil
+        firebaseCatalog: FirebaseProjectCataloging? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
-        self.uiState = ProjectWizardUiState(mode: mode)
+        // Until the stored accounts are read, only the flag can show Google Play.
+        self.uiState = ProjectWizardUiState(mode: mode, showsGooglePlay: featureFlags.canAddAccounts(of: .googlePlay))
         self.store = store ?? ProjectStore.live()
         self.candidates = candidates ?? ProjectLinkCandidatesLoader(storage: SwiftDataStorable.shared)
         self.firebaseCatalog = firebaseCatalog ?? LiveFirebaseProjectCatalog()
+        self.featureFlags = featureFlags
         if let group, mode == .create {
             prefill(from: group)
         }
@@ -334,6 +363,7 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
                 Log.print.error("[ProjectWizard] Load project failed: \(error.localizedDescription)")
             }
         }
+        uiState.showsGooglePlay = featureFlags.showsProvider(.googlePlay, accounts: await candidates.accounts())
         // Offline first: what storage has, then the Firebase projects live.
         uiState.sections = await candidates.sections(firebase: catalog)
         uiState.hasLoadedCandidates = true

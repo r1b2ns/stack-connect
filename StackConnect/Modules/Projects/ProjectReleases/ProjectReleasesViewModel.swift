@@ -16,6 +16,9 @@ protocol ProjectReleasesViewModelProtocol: ObservableObject {
     /// Pull to refresh: fetches the fresh events again.
     func refresh() async
     func selectVersion(_ key: String)
+    /// Reads the stored accounts to decide whether the copy may name Google
+    /// Play (`FeatureFlags.showsProvider(.googlePlay, accounts:)`).
+    func loadGooglePlayVisibility() async
 }
 
 // MARK: - UiState
@@ -45,6 +48,30 @@ struct ProjectReleasesUiState {
     private(set) var versions: [ProjectReleaseVersion] = []
     /// The picked version's events, newest first.
     private(set) var timeline: [ProjectReleaseEvent] = []
+    /// Whether the copy may name Google Play: the single policy
+    /// `FeatureFlags.showsProvider(.googlePlay, accounts:)` (flag ON or a
+    /// Google Play account stored; App Review guideline 2.3.10).
+    var showsGooglePlay = false
+
+    /// The project links no store app.
+    var noSourcesMessage: String {
+        if showsGooglePlay {
+            return String(localized: "Link App Store or Google Play apps to follow their versions here.",
+                          comment: "Project home: Releases when the project links no store app.")
+        }
+        return String(localized: "Link App Store apps to follow their versions here.",
+                      comment: "Project home: Releases when the project links no store app (shown while Google Play is hidden).")
+    }
+
+    /// No version found across the project's links.
+    var emptyMessage: String {
+        if showsGooglePlay {
+            return String(localized: "Versions show up here once the project's apps have an App Store version, a build or a Google Play release.",
+                          comment: "Project releases: no version found across the project's links.")
+        }
+        return String(localized: "Versions show up here once the project's apps have an App Store version or a build.",
+                      comment: "Project releases: no version found across the project's links (shown while Google Play is hidden).")
+    }
 
     var selected: ProjectReleaseVersion? {
         versions.first { $0.key == selectedVersion }
@@ -90,13 +117,24 @@ final class ProjectReleasesViewModel: ProjectReleasesViewModelProtocol {
 
     private let sources: [any ProjectReleaseEventSource]
     private let analytics: AnalyticsTracking
+    private let storage: PersistentStorable
+    private let featureFlags: FeatureFlags
     private var loadedScope: ProjectScope?
     /// Each source's events, by `ProjectReleaseEventSource.name`.
     private var eventsBySource: [String: [ProjectReleaseEvent]] = [:]
 
-    init(sources: [any ProjectReleaseEventSource], analytics: AnalyticsTracking = AnalyticsService.shared) {
+    init(
+        sources: [any ProjectReleaseEventSource],
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        storage: PersistentStorable? = nil,
+        featureFlags: FeatureFlags = .shared
+    ) {
         self.sources = sources
         self.analytics = analytics
+        self.storage = storage ?? SwiftDataStorable.shared
+        self.featureFlags = featureFlags
+        // Until the stored accounts are read, only the flag can show Google Play.
+        uiState.showsGooglePlay = featureFlags.canAddAccounts(of: .googlePlay)
     }
 
     /// App Store, Google Play, Remote Config and the code hosts (tags,
@@ -116,7 +154,12 @@ final class ProjectReleasesViewModel: ProjectReleasesViewModelProtocol {
                 projectNames: { refresher.currentSnapshot()?.projectNames ?? [:] }
             ),
             CodeHostReleaseEventSource(storage: storage, providers: LiveCodeHostProviderResolver(keychain: keychain))
-        ])
+        ], storage: storage)
+    }
+
+    func loadGooglePlayVisibility() async {
+        let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
+        uiState.showsGooglePlay = featureFlags.showsProvider(.googlePlay, accounts: accounts)
     }
 
     func load(scope: ProjectScope) async {
