@@ -114,7 +114,7 @@ packages:
   # DEBUG builds only: see the StackAudit dependency of the app target.
   StackAudit:
     url: https://github.com/r1b2ns/stack-audit
-    from: 0.4.3
+    from: 1.1.0
 
 # Files shown in the project navigator without belonging to any target.
 # TipJar.storekit is the local StoreKit configuration used by the StackConnect
