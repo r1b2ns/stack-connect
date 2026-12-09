@@ -240,6 +240,30 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The checks row of a pull request's comments screen: its source
     /// branch's latest CI run.
     case pullRequestChecks = "pull_request_checks"
+    /// Code navigation: the repository home's branch row (opens Branches).
+    case switchBranch = "switch_branch"
+    /// Code navigation: "View Run" of the repository home's run card (the
+    /// run detail).
+    case viewRun = "view_run"
+    /// Code navigation: the repository home's Commits row.
+    case codeCommits = "code_commits"
+    /// Code navigation: the repository home's Branches row.
+    case codeBranches = "code_branches"
+    /// Code navigation: the repository home's Pull / Merge Requests row.
+    case codePullRequests = "code_pull_requests"
+    /// Code navigation: the repository home's Tags row (opens the host).
+    case codeTags = "code_tags"
+    /// Code navigation: a commit row (recent commits, Commits).
+    case codeCommit = "code_commit"
+    /// Code navigation: a branch row of Branches (selects it, back to the
+    /// repository home).
+    case codeBranch = "code_branch"
+    /// Code navigation: "View Commits" of a branch (Branches swipe /
+    /// context menu).
+    case branchCommits = "branch_commits"
+    /// Code navigation: the Branches segment, with `kind` (`yours`,
+    /// `active`, `all`).
+    case branchFilter = "branch_filter"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"

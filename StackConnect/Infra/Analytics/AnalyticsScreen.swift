@@ -199,6 +199,16 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeRepositoryDetail = "code_repository_detail"
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories = "archived_code_repositories"
+    /// Code navigation (flag `codeBrowsing`): a repository's home (selected
+    /// branch, latest run, menu, recent commits), in place of
+    /// `codeRepositoryDetail`.
+    case codeRepositoryHome = "code_repository_home"
+    /// Code navigation: a repository's branches (Yours / Active / All).
+    case codeBranches = "code_branches"
+    /// Code navigation: the commits of a branch, grouped by day.
+    case codeCommits = "code_commits"
+    /// Code navigation: a repository's open pull / merge requests.
+    case codePullRequests = "code_pull_requests"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.

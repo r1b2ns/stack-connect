@@ -46,6 +46,21 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         }
     }
 
+    func testLatestRunFollowsTheAskedBranch() async throws {
+        let repository = try repository(.github)
+        let provider = FakeCodeHostProvider(host: .github, clock: clock)
+
+        let defaultRun = try await provider.latestPipelineRun(in: repository, branch: nil)
+        let sameAsDefault = try await provider.latestPipelineRun(in: repository, branch: repository.defaultBranch)
+        let featureRun = try await provider.latestPipelineRun(in: repository, branch: FakeCodeBrowsingCatalog.featureBranch)
+        let noCIRun = try await provider.latestPipelineRun(in: repository, branch: FakeCodeBrowsingCatalog.noCIBranch)
+
+        XCTAssertEqual(sameAsDefault, defaultRun)
+        XCTAssertEqual(featureRun?.branch, FakeCodeBrowsingCatalog.featureBranch)
+        XCTAssertEqual(featureRun?.status, .running)
+        XCTAssertNil(noCIRun)
+    }
+
     func testYourBranchesAreTheFakeUsers() async throws {
         let repository = try repository(.github)
         let me = FakeCodeHostProvider.user(for: .github)

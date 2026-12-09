@@ -404,8 +404,12 @@ struct FakeCodeHostProvider: CodeHostProviding {
         catalog.map(\.repository)
     }
 
+    /// The default branch's run of the catalog; another branch's latest run
+    /// from its browsing runs (code navigation's repository home).
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {
-        try entry(repository).latestRun
+        let entry = try entry(repository)
+        guard let branch, branch != repository.defaultBranch else { return entry.latestRun }
+        return entry.browsing.runs.first { $0.branch == branch }
     }
 
     func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {

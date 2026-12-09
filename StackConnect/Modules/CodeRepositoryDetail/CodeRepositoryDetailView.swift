@@ -2,10 +2,33 @@ import SwiftUI
 
 // MARK: - Factory
 
+/// Every way into a repository (the account's list, archived repositories,
+/// Today, a project's CI widget) comes through here: with `codeBrowsing` ON
+/// the repository home (`CodeRepositoryHomeViewFactory`), OFF the detail
+/// below, exactly as before.
 @MainActor
 struct CodeRepositoryDetailViewFactory {
-    static func build(repository: CodeRepository, account: AccountModel) -> some View {
-        CodeRepositoryDetailEntry(repository: repository, account: account)
+    @ViewBuilder
+    static func build(repository: CodeRepository, account: AccountModel, featureFlags: FeatureFlags = .shared) -> some View {
+        switch CodeRepositoryScreen(featureFlags: featureFlags) {
+        case .detail:
+            CodeRepositoryDetailEntry(repository: repository, account: account)
+        case .home:
+            CodeRepositoryHomeViewFactory.build(repository: repository, account: account)
+        }
+    }
+}
+
+/// Which screen a repository opens: the single place the `codeBrowsing`
+/// flag picks it (`FeatureFlags.allowsCodeBrowsing`).
+enum CodeRepositoryScreen: Equatable {
+    /// Latest run and open pull requests (flag OFF).
+    case detail
+    /// Code navigation's repository home (flag ON).
+    case home
+
+    init(featureFlags: FeatureFlags) {
+        self = featureFlags.allowsCodeBrowsing ? .home : .detail
     }
 }
 
@@ -169,51 +192,12 @@ struct CodeRepositoryDetailView<ViewModel: CodeRepositoryDetailViewModelProtocol
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(state.pullRequests) { pull in
-                    buildPullRequestRow(pull)
+                    CodePullRequestRow(pull: pull, screen: .codeRepositoryDetail)
                 }
             }
         } header: {
             Text(repository.host.pullRequestsTitle)
         }
-    }
-
-    private func buildPullRequestRow(_ pull: CodePullRequest) -> some View {
-        StackTrackedButton(.pullRequest, on: .codeRepositoryDetail) {
-            if let url = CodeHostWebURL.sanitized(pull.webURL) { openURL(url) }
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(pull.title)
-                            .font(.body)
-                            .lineLimit(2)
-                        if pull.isDraft {
-                            StackCapsuleBadge(title: String(localized: "Draft", comment: "Code host: a draft pull / merge request."), color: .gray)
-                        }
-                    }
-                    Text(pullDetail(pull))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "arrow.up.right.square")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .foregroundStyle(.primary)
-        .disabled(CodeHostWebURL.sanitized(pull.webURL) == nil)
-    }
-
-    /// "#42 · octocat · 2 days ago".
-    private func pullDetail(_ pull: CodePullRequest) -> String {
-        var parts = ["#\(pull.number)"]
-        if let author = pull.author { parts.append(author) }
-        if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named))) }
-        return parts.joined(separator: " · ")
     }
 
     // MARK: - Open

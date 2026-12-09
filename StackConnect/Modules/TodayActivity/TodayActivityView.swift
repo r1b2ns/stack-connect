@@ -199,14 +199,6 @@ enum TodayActivityCopy {
 
     /// "Today", "Yesterday", else the date ("Monday, December 7").
     static func dayTitle(_ day: Date, calendar: Calendar = .current) -> String {
-        if calendar.isDateInToday(day) {
-            return String(localized: "today.allActivity.day.today", defaultValue: "Today",
-                          comment: "All activity: header of today's events.")
-        }
-        if calendar.isDateInYesterday(day) {
-            return String(localized: "today.allActivity.day.yesterday", defaultValue: "Yesterday",
-                          comment: "All activity: header of yesterday's events.")
-        }
-        return day.formatted(.dateTime.weekday(.wide).month(.wide).day())
+        StackDayTitle.title(day, calendar: calendar)
     }
 }
