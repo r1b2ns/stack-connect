@@ -224,6 +224,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case removeTester = "remove_tester"
     case resendInvite = "resend_invite"
     case updateBetaAppReviewInfo = "update_beta_app_review_info"
+    case deleteBetaFeedback = "delete_beta_feedback"
+    case loadCrashLog = "load_crash_log"
 
     // MARK: Certificates / Identifiers / Profiles / Devices
     case importCsr = "import_csr"

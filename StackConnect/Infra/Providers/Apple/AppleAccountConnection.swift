@@ -423,6 +423,58 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         return
     }
 
+    // MARK: - TestFlight: Feedback
+
+    /// Whether the provider offers tester feedback (`betaFeedback`). The core
+    /// lists it for API-key and Apple ID session accounts alike; `false` when
+    /// the provider can't be built.
+    func supportsBetaFeedback() -> Bool {
+        guard let provider = try? rustCoreProvider() else { return false }
+        return provider.capabilities().contains(.betaFeedback)
+    }
+
+    func fetchBetaFeedback(kind: BetaFeedbackKind, appId: String, limit: Int) async throws -> [BetaFeedbackModel] {
+        let feedback = try betaFeedbackCapability()
+        let models: [BetaFeedbackModel]
+        switch kind {
+        case .crash:
+            let core = try await callRustCore { try await feedback.fetchCrashFeedback(appId: appId, limit: UInt32(max(limit, 1))) }
+            models = core.map { Self.mapBetaFeedbackInfo($0, kind: .crash) }
+        case .screenshot:
+            let core = try await callRustCore { try await feedback.fetchScreenshotFeedback(appId: appId, limit: UInt32(max(limit, 1))) }
+            models = core.map { Self.mapBetaScreenshotFeedbackInfo($0) }
+        }
+        Log.print.info("[Apple] Fetched \(models.count) \(kind.rawValue) feedback (Rust core)")
+        return models
+    }
+
+    func fetchCrashLog(feedbackId: String) async throws -> String? {
+        let feedback = try betaFeedbackCapability()
+        let log = try await callRustCore { try await feedback.fetchCrashLog(submissionId: feedbackId) }
+        Log.print.info("[Apple] Fetched crash log of \(feedbackId): \(log?.count ?? 0) characters (Rust core)")
+        return log
+    }
+
+    func deleteBetaFeedback(_ model: BetaFeedbackModel) async throws {
+        try requireOnline()
+        let feedback = try betaFeedbackCapability()
+        switch model.kind {
+        case .crash:
+            try await callRustCore { try await feedback.deleteCrashFeedback(submissionId: model.id) }
+        case .screenshot:
+            try await callRustCore { try await feedback.deleteScreenshotFeedback(submissionId: model.id) }
+        }
+        Log.print.info("[Apple] Deleted \(model.kind.rawValue) feedback \(model.id) (Rust core)")
+    }
+
+    private func betaFeedbackCapability() throws -> StackCoreRust.BetaFeedback {
+        let provider = try rustCoreProvider()
+        guard let feedback = provider.betaFeedback() else {
+            throw translate(.Unsupported(message: "Beta Feedback capability is not available for this provider."))
+        }
+        return feedback
+    }
+
     // MARK: - TestFlight: Beta Testers
 
     func fetchTesterCount(groupId: String) async throws -> Int {
@@ -1732,6 +1784,62 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
             isFeedbackEnabled: info.feedbackEnabled ?? false,
             testerCount: nil,                   // degraded: core does not provide
             buildCount: nil                     // degraded: core does not provide
+        )
+    }
+
+    /// Maps a Rust-core `BetaFeedbackInfo` to the app's `BetaFeedbackModel`.
+    /// The core does no date logic, so the raw ISO8601 `createdDate` /
+    /// `buildUploadedDate` strings are parsed here.
+    static func mapBetaFeedbackInfo(
+        _ info: StackCoreRust.BetaFeedbackInfo,
+        kind: BetaFeedbackKind,
+        screenshots: [BetaFeedbackScreenshotModel] = []
+    ) -> BetaFeedbackModel {
+        BetaFeedbackModel(
+            id: info.id,
+            kind: kind,
+            createdDate: info.createdDate.flatMap(parseISO8601Date),
+            comment: info.comment,
+            email: info.email,
+            testerFirstName: info.testerFirstName,
+            testerLastName: info.testerLastName,
+            deviceModel: info.deviceModel,
+            osVersion: info.osVersion,
+            deviceFamily: info.deviceFamily,
+            devicePlatform: info.devicePlatform,
+            appPlatform: info.appPlatform,
+            locale: info.locale,
+            timeZone: info.timeZone,
+            architecture: info.architecture,
+            connectionType: info.connectionType,
+            pairedAppleWatch: info.pairedAppleWatch,
+            batteryPercentage: info.batteryPercentage.map(Int.init),
+            appUptimeInMilliseconds: info.appUptimeInMilliseconds,
+            diskBytesAvailable: info.diskBytesAvailable,
+            diskBytesTotal: info.diskBytesTotal,
+            screenWidthInPoints: info.screenWidthInPoints.map(Int.init),
+            screenHeightInPoints: info.screenHeightInPoints.map(Int.init),
+            buildBundleId: info.buildBundleId,
+            buildId: info.buildId,
+            buildNumber: info.buildNumber,
+            buildUploadedDate: info.buildUploadedDate.flatMap(parseISO8601Date),
+            screenshots: screenshots
+        )
+    }
+
+    /// Maps a Rust-core `BetaScreenshotFeedbackInfo` (feedback + screenshots).
+    static func mapBetaScreenshotFeedbackInfo(_ info: StackCoreRust.BetaScreenshotFeedbackInfo) -> BetaFeedbackModel {
+        mapBetaFeedbackInfo(
+            info.feedback,
+            kind: .screenshot,
+            screenshots: info.screenshots.map { screenshot in
+                BetaFeedbackScreenshotModel(
+                    url: screenshot.url,
+                    width: screenshot.width.map(Int.init),
+                    height: screenshot.height.map(Int.init),
+                    expirationDate: screenshot.expirationDate.flatMap(parseISO8601Date)
+                )
+            }
         )
     }
 

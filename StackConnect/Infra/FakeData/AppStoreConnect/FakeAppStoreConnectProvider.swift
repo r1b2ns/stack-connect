@@ -22,7 +22,7 @@ final class FakeAppStoreConnectProvider: FakeCoreProvider, @unchecked Sendable {
     override func capabilities() -> [Capability] {
         [.apps, .reviews, .appStoreVersions, .builds, .betaGroups, .betaBuildLocalizations,
          .betaAppLocalizations, .betaAppReviewDetail, .appMetadata, .accessibilityDeclarations,
-         .users, .devices, .bundleIds, .certificates, .profiles, .analytics]
+         .users, .devices, .bundleIds, .certificates, .profiles, .analytics, .betaFeedback]
     }
 
     override func fetchApps() async throws -> [AppInfo] {
@@ -36,6 +36,7 @@ final class FakeAppStoreConnectProvider: FakeCoreProvider, @unchecked Sendable {
     override func betaAppLocalizations() -> BetaAppLocalizations? { FakeASCBetaAppLocalizations(team: team) }
     override func betaAppReviewDetail() -> BetaAppReviewDetail? { FakeASCBetaAppReviewDetail(team: team) }
     override func betaBuildLocalizations() -> BetaBuildLocalizations? { FakeASCBetaBuildLocalizations(team: team) }
+    override func betaFeedback() -> BetaFeedback? { FakeASCBetaFeedback(team: team) }
     override func betaGroups() -> BetaGroups? { FakeASCBetaGroups(team: team) }
     override func builds() -> Builds? { FakeASCBuilds(team: team) }
     override func bundleIds() -> BundleIds? { FakeASCBundleIds(team: team) }
@@ -1250,6 +1251,69 @@ final class FakeASCAnalytics: Analytics, @unchecked Sendable {
     override func downloadAnalyticsSegment(url: String, maxBytes: UInt64) async throws -> AnalyticsReportData {
         guard let source = state.read({ $0.segmentSources[url] }) else { throw FakeCoreError.notFound("Analytics segment") }
         return FakeAnalyticsReportGenerator.data(for: source)
+    }
+}
+
+// MARK: - Beta Feedback
+
+/// TestFlight tester feedback from `FakeAppStoreConnectState` (seeded by
+/// `FakeAppStoreConnectCatalog.addFeedback`): lists newest first, crash logs
+/// by feedback id, deletes remove the feedback from the state.
+final class FakeASCBetaFeedback: BetaFeedback, @unchecked Sendable {
+
+    private let team: FakeAppStoreConnectTeam
+    private var state: FakeStateBox<FakeAppStoreConnectState> { team.state }
+
+    init(team: FakeAppStoreConnectTeam) {
+        self.team = team
+        super.init(noHandle: .init())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        fatalError("Fake capabilities are never lifted from the FFI")
+    }
+
+    override func fetchCrashFeedback(appId: String, limit: UInt32) async throws -> [BetaFeedbackInfo] {
+        state.read { state in
+            let sorted = (state.crashFeedback[appId] ?? []).sorted { ($0.createdDate ?? "") > ($1.createdDate ?? "") }
+            return Array(sorted.prefix(Int(limit)))
+        }
+    }
+
+    override func fetchScreenshotFeedback(appId: String, limit: UInt32) async throws -> [BetaScreenshotFeedbackInfo] {
+        state.read { state in
+            let sorted = (state.screenshotFeedback[appId] ?? [])
+                .sorted { ($0.feedback.createdDate ?? "") > ($1.feedback.createdDate ?? "") }
+            return Array(sorted.prefix(Int(limit)))
+        }
+    }
+
+    override func fetchCrashLog(submissionId: String) async throws -> String? {
+        try state.read { state in
+            guard state.crashFeedback.values.contains(where: { $0.contains { $0.id == submissionId } }) else {
+                throw FakeCoreError.notFound("Crash feedback \(submissionId)")
+            }
+            return state.crashLogs[submissionId]
+        }
+    }
+
+    override func deleteCrashFeedback(submissionId: String) async throws {
+        try state.write { state in
+            guard let appId = state.crashFeedback.first(where: { $0.value.contains { $0.id == submissionId } })?.key else {
+                throw FakeCoreError.notFound("Crash feedback \(submissionId)")
+            }
+            state.crashFeedback[appId]?.removeAll { $0.id == submissionId }
+            state.crashLogs[submissionId] = nil
+        }
+    }
+
+    override func deleteScreenshotFeedback(submissionId: String) async throws {
+        try state.write { state in
+            guard let appId = state.screenshotFeedback.first(where: { $0.value.contains { $0.feedback.id == submissionId } })?.key else {
+                throw FakeCoreError.notFound("Screenshot feedback \(submissionId)")
+            }
+            state.screenshotFeedback[appId]?.removeAll { $0.feedback.id == submissionId }
+        }
     }
 }
 #endif

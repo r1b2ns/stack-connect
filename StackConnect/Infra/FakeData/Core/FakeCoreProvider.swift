@@ -44,6 +44,7 @@ class FakeCoreProvider: StackCoreRust.Provider, @unchecked Sendable {
     override func betaAppLocalizations() -> BetaAppLocalizations? { nil }
     override func betaAppReviewDetail() -> BetaAppReviewDetail? { nil }
     override func betaBuildLocalizations() -> BetaBuildLocalizations? { nil }
+    override func betaFeedback() -> BetaFeedback? { nil }
     override func betaGroups() -> BetaGroups? { nil }
     override func builds() -> Builds? { nil }
     override func bundleIds() -> BundleIds? { nil }

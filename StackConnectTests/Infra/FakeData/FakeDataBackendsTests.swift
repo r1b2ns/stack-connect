@@ -99,6 +99,41 @@ final class FakeDataBackendsTests: XCTestCase {
         XCTAssertEqual(reread.first { $0.id == unanswered.id }?.responseBody, "Thanks for the feedback!")
     }
 
+    func testBetaFeedbackIsServedAndDeletedThroughTheConnection() async throws {
+        let connection = appleConnection()
+        XCTAssertTrue(connection.supportsBetaFeedback())
+
+        let apps = try await connection.fetchApps()
+        var appWithFeedback: String?
+        for app in apps {
+            let crashes = try await connection.fetchBetaFeedback(kind: .crash, appId: app.id, limit: 50)
+            if !crashes.isEmpty {
+                appWithFeedback = app.id
+                break
+            }
+        }
+        let appId = try XCTUnwrap(appWithFeedback)
+
+        let crashes = try await connection.fetchBetaFeedback(kind: .crash, appId: appId, limit: 50)
+        XCTAssertGreaterThan(crashes.count, 2)
+        XCTAssertEqual(crashes.map(\.createdDate), crashes.map(\.createdDate).sorted { ($0 ?? .distantPast) > ($1 ?? .distantPast) })
+        XCTAssertTrue(crashes.allSatisfy { $0.kind == .crash && $0.buildNumber != nil && $0.deviceModel != nil })
+        let log = try await connection.fetchCrashLog(feedbackId: try XCTUnwrap(crashes.first).id)
+        XCTAssertTrue(log?.contains("Exception Type:") == true)
+
+        let screenshots = try await connection.fetchBetaFeedback(kind: .screenshot, appId: appId, limit: 50)
+        XCTAssertGreaterThan(screenshots.count, 2)
+        XCTAssertTrue(screenshots.allSatisfy { !$0.screenshots.isEmpty && !$0.hasExpiredScreenshots(now: self.clock.now) })
+        XCTAssertTrue(screenshots.flatMap(\.screenshots).allSatisfy { URL(string: $0.url)?.host == FakeMedia.host })
+
+        // Deleting is reflected on the next read (another screen).
+        let deleted = try XCTUnwrap(screenshots.first)
+        try await connection.deleteBetaFeedback(deleted)
+        let reread = try await appleConnection().fetchBetaFeedback(kind: .screenshot, appId: appId, limit: 50)
+        XCTAssertFalse(reread.contains { $0.id == deleted.id })
+        XCTAssertEqual(reread.count, screenshots.count - 1)
+    }
+
     func testUnknownIssuerGetsAnEmptyTeam() async throws {
         let apps = try await appleConnection(issuerId: "new-issuer").fetchApps()
         XCTAssertTrue(apps.isEmpty)

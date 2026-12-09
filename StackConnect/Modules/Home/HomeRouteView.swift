@@ -204,6 +204,12 @@ struct HomeRouteView: View {
             BetaGroupTestersViewFactory.build(group: group, appId: appId, account: account)
         case .platformBuildsList(let appId, let platform, let account):
             PlatformBuildsViewFactory.build(appId: appId, platform: platform, account: account)
+        case .allBuilds(let appId, let account):
+            AllBuildsViewFactory.build(appId: appId, account: account)
+        case .testFlightFeedback(let kind, let appId, let account):
+            TestFlightFeedbackViewFactory.build(kind: kind, appId: appId, account: account)
+        case .testFlightFeedbackDetail(let feedback, let appId, let account):
+            TestFlightFeedbackDetailViewFactory.build(feedback: feedback, appId: appId, account: account)
         case .buildDetail(let build, let appId, let account):
             BuildDetailViewFactory.build(build: build, appId: appId, account: account)
         case .submissions(let appId, let appName, let account):

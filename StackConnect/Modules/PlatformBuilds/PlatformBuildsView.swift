@@ -55,46 +55,13 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
             }
             .refreshable { await viewModel.refresh() }
             .toast(message: $viewModel.uiState.toastMessage)
-            .alert(
-                String(localized: "Expire Build"),
-                isPresented: Binding(
-                    get: { viewModel.uiState.confirmExpireBuild != nil },
-                    set: { if !$0 { viewModel.uiState.confirmExpireBuild = nil } }
-                )
-            ) {
-                Button(String(localized: "Expire"), role: .destructive) {
-                    if let build = viewModel.uiState.confirmExpireBuild {
-                        Task { await viewModel.expireBuild(build) }
-                    }
-                }
-                StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .platformBuilds, role: .cancel) {}
-            } message: {
-                if let build = viewModel.uiState.confirmExpireBuild {
-                    Text("Expire build \(build.displayVersion)? Testers will no longer be able to install it. This cannot be undone via the API.")
-                }
-            }
-            .alert(
-                String(localized: "Expire Failed"),
-                isPresented: Binding(
-                    get: { viewModel.uiState.expireError != nil },
-                    set: { if !$0 { viewModel.uiState.expireError = nil } }
-                )
-            ) {
-                StackTrackedButton(String(localized: "OK"), button: .ok, on: .platformBuilds, role: .cancel) {}
-            } message: {
-                if let message = viewModel.uiState.expireError {
-                    Text(message)
-                }
-            }
-            .overlay {
-                if viewModel.uiState.isExpiringBuild {
-                    ZStack {
-                        Color.black.opacity(0.1)
-                        ProgressView()
-                            .scaleEffect(1.2)
-                    }
-                    .ignoresSafeArea()
-                }
+            .stackExpireBuildAlerts(
+                confirmBuild: $viewModel.uiState.confirmExpireBuild,
+                expireError: $viewModel.uiState.expireError,
+                isExpiring: viewModel.uiState.isExpiringBuild,
+                on: .platformBuilds
+            ) { build in
+                Task { await viewModel.expireBuild(build) }
             }
     }
 
@@ -143,18 +110,15 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
                             account: viewModel.uiState.account
                         )
                     } label: {
-                        buildBuildRow(build)
+                        StackBuildRow(build: build)
                     }
                     .foregroundStyle(.primary)
-                    .swipeActions(edge: .trailing) {
-                        if !build.isExpired && viewModel.uiState.account.canDelete(.testFlight) {
-                            StackTrackedButton(.expire, on: .platformBuilds) {
-                                viewModel.uiState.confirmExpireBuild = build
-                            } label: {
-                                Label(String(localized: "Expire"), systemImage: "clock.badge.xmark")
-                            }
-                            .tint(.orange)
-                        }
+                    .stackExpireBuildSwipeAction(
+                        build: build,
+                        account: viewModel.uiState.account,
+                        on: .platformBuilds
+                    ) {
+                        viewModel.uiState.confirmExpireBuild = build
                     }
                     .onAppear { handleAppear(build) }
                 }
@@ -176,46 +140,6 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
         }
     }
 
-    private func buildBuildRow(_ build: BuildModel) -> some View {
-        let icon = build.isExpired ? "clock.badge.xmark" : buildStateIcon(build.processingState)
-        let label = build.isExpired ? String(localized: "Expired") : buildStateLabel(build.processingState)
-        let color: Color = build.isExpired ? .gray : buildStateColor(build.processingState)
-
-        return HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(color)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(build.displayVersion)
-                    .font(.body)
-                    .fontWeight(.medium)
-                    .truncationMode(.middle)
-
-                if let date = build.uploadedDate {
-                    Text(formatDate(date))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer()
-
-            Text(label)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(color)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(color.opacity(0.12))
-                .clipShape(Capsule())
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-    }
-
     // MARK: - Helpers
 
     private func handleAppear(_ build: BuildModel) {
@@ -223,44 +147,6 @@ struct PlatformBuildsView<ViewModel: PlatformBuildsViewModelProtocol>: View {
         guard !viewModel.uiState.isSearching, let last = viewModel.uiState.builds.last else { return }
         if build.id == last.id {
             Task { await viewModel.loadMore() }
-        }
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = .app
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
-
-    private func buildStateIcon(_ state: String?) -> String {
-        switch state {
-        case "VALID":      return "checkmark.circle.fill"
-        case "PROCESSING": return "arrow.triangle.2.circlepath"
-        case "FAILED":     return "xmark.circle.fill"
-        case "INVALID":    return "exclamationmark.circle.fill"
-        default:           return "circle"
-        }
-    }
-
-    private func buildStateColor(_ state: String?) -> Color {
-        switch state {
-        case "VALID":      return .green
-        case "PROCESSING": return .orange
-        case "FAILED":     return .red
-        case "INVALID":    return .red
-        default:           return .gray
-        }
-    }
-
-    private func buildStateLabel(_ state: String?) -> String {
-        switch state {
-        case "VALID":      return String(localized: "Ready")
-        case "PROCESSING": return String(localized: "Processing")
-        case "FAILED":     return String(localized: "Failed")
-        case "INVALID":    return String(localized: "Invalid")
-        default:           return "–"
         }
     }
 }
