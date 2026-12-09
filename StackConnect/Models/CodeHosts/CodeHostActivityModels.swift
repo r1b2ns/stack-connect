@@ -117,7 +117,7 @@ extension CodeHostError {
         switch self {
         case .invalidToken, .rateLimited, .offline, .network, .organizationNotFound, .instanceNotFound:
             return true
-        case .missingScope, .notFound, .server, .invalidResponse:
+        case .missingScope, .notFound, .server, .invalidResponse, .actionRejected:
             return false
         }
     }

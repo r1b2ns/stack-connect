@@ -96,7 +96,7 @@ enum AccountWizardCopy {
         }
     }
 
-    static func caption(for state: AccountWizardUiState) -> String? {
+    static func caption(for state: AccountWizardUiState, featureFlags: FeatureFlags = .shared) -> String? {
         switch state.step {
         case .type:
             return String(localized: "The next steps adjust to the type you choose.", comment: "Account wizard: caption of the account type step.")
@@ -142,8 +142,7 @@ enum AccountWizardCopy {
                 return String(localized: ".scexport files are encrypted with the password set when exporting.",
                               comment: "Account wizard: caption of the import step.")
             case .accessToken?:
-                return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
-                              comment: "Account wizard: caption of the code host token step.")
+                return accessTokenCaption(featureFlags: featureFlags)
             case nil:
                 return nil
             }
@@ -160,6 +159,18 @@ enum AccountWizardCopy {
         case .review:
             return String(localized: "The name only appears in StackConnect, so you can recognize the account.", comment: "Account wizard: caption of the review step.")
         }
+    }
+
+    /// The code host token step's caption: read only, or read only by
+    /// default with optional CI write access (`codeHostCIWrites`).
+    static func accessTokenCaption(featureFlags: FeatureFlags = .shared) -> String {
+        if featureFlags.allowsCodeHostCIWrites {
+            return String(localized: "code.write.wizard.caption",
+                          defaultValue: "Read-only by default. Add CI write access only if you want to restart or run pipelines from the app.",
+                          comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) are available.")
+        }
+        return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
+                      comment: "Account wizard: caption of the code host token step.")
     }
 
     // MARK: - Kinds

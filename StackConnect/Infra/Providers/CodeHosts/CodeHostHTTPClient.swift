@@ -123,8 +123,10 @@ struct CodeHostOrigin: Equatable, Sendable {
 
 // MARK: - Client
 
-/// The GET-only HTTP layer the three adapters share: authentication headers,
-/// status mapping (`CodeHostError`), rate limits and pagination helpers.
+/// The HTTP layer the three adapters share: authentication headers, status
+/// mapping (`CodeHostError`), rate limits and pagination helpers. Reads are
+/// GETs; the only writes are the CI actions (`CodeHostCIWriting`: POST /
+/// PATCH with a JSON body, `write(_:_:body:)`).
 struct CodeHostHTTPClient: Sendable {
 
     let host: CodeHostKind
@@ -141,6 +143,59 @@ struct CodeHostHTTPClient: Sendable {
         let (data, response) = try await send(authenticatedRequest(url))
         try check(response)
         return (data, response)
+    }
+
+    // MARK: - Writes (CI actions only)
+
+    enum WriteMethod: String, Sendable {
+        case post = "POST"
+        case patch = "PATCH"
+    }
+
+    /// `method url` with `body` encoded as JSON (none when `nil`): the body of
+    /// a 2xx answer (often empty: 202 / 204) and its headers. Mapped like a
+    /// read, plus: 409 / 422 (and 400, which Azure DevOps answers for a stage
+    /// it can't retry) are `.actionRejected`. Never logs the URL or the body.
+    func write(_ method: WriteMethod, _ url: URL, body: (some Encodable)?) async throws -> (Data, HTTPURLResponse) {
+        var request = authenticatedRequest(url)
+        request.httpMethod = method.rawValue
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            do {
+                request.httpBody = try JSONEncoder().encode(body)
+            } catch {
+                throw CodeHostError.invalidResponse
+            }
+        }
+        let (data, response) = try await send(request)
+        if let error = Self.writeError(for: response, now: now()) {
+            Log.print.error("[CodeHosts] \(host.rawValue, privacy: .public) \(method.rawValue, privacy: .public) failed: \(error.category, privacy: .public) (\(response.statusCode))")
+            throw error
+        }
+        return (data, response)
+    }
+
+    /// `write` without a body.
+    func write(_ method: WriteMethod, _ url: URL) async throws -> (Data, HTTPURLResponse) {
+        try await write(method, url, body: Optional<CodeHostEmptyBody>.none)
+    }
+
+    /// `write` decoded as `T` (the answer must have a body).
+    func write<T: Decodable>(_ method: WriteMethod, _ url: URL, body: (some Encodable)?, as type: T.Type) async throws -> T {
+        let (data, _) = try await write(method, url, body: body)
+        return try Self.decode(type, from: data)
+    }
+
+    /// The error a write's answer means: a read's (`error(for:now:)`), with
+    /// the host refusing the action for the run's state as
+    /// `.actionRejected`.
+    static func writeError(for response: HTTPURLResponse, now: Date) -> CodeHostError? {
+        switch response.statusCode {
+        case 400, 409, 422:
+            return .actionRejected
+        default:
+            return error(for: response, now: now)
+        }
     }
 
     /// A GET of `url` with `headers`, marked so an intercepting protocol's
@@ -369,6 +424,9 @@ struct CodeHostHTTPClient: Sendable {
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 }
+
+/// No body (`CodeHostHTTPClient.write(_:_:)`).
+struct CodeHostEmptyBody: Encodable, Sendable {}
 
 // MARK: - Dates
 

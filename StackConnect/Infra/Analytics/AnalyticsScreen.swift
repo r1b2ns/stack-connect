@@ -216,6 +216,12 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Code navigation: a repository's CI runs (All / Failed / Running /
     /// Mine), optionally of one branch or commit.
     case codeRuns = "code_runs"
+    /// Code navigation, flag `codeHostCIWrites`: the Runs screen's sheet that
+    /// runs a workflow / pipeline by hand (workflow, branch, inputs).
+    case codeRunWorkflow = "code_run_workflow"
+    /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
+    /// shown when a CI action needs write access the token lacks.
+    case codeReadOnlyToken = "code_read_only_token"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.

@@ -136,6 +136,16 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                     Label(method.reconnectTitle, systemImage: method.reconnectSystemImage)
                 }
             }
+
+            if viewModel.uiState.canUpdateToken {
+                StackTrackedButton(.updateToken, on: .accountDetail) {
+                    coordinator.presentReconnect(account)
+                } label: {
+                    Label(AccountWizardMethod.accessToken.reconnectTitle,
+                          systemImage: AccountWizardMethod.accessToken.reconnectSystemImage)
+                }
+                .accessibilityIdentifier("accountDetail.updateToken")
+            }
         }
     }
 

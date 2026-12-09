@@ -38,8 +38,16 @@ extension FakeCodeHostProvider: CodeHostBrowsing {
         return CodeLineDiff.diff(old: old.map { Data($0.utf8) }, new: new.map { Data($0.utf8) })
     }
 
+    /// The browsing runs with this session's CI writes (`FakeCIWriteStore`):
+    /// added runs on top, acted-on runs as they stand now.
     func pipelineRuns(in repository: CodeRepository, filter: CodeRunFilter, cursor: String?) async throws -> CodePage<CodePipelineRun> {
-        Self.page(try entry(repository).browsing.runs.filter(filter.matches), cursor: cursor)
+        let base = try entry(repository).browsing.runs
+        var runs: [CodePipelineRun] = []
+        for run in await addedRuns(in: repository) + base {
+            runs.append(await observeWrites(run))
+        }
+        runs.sort { ($0.startedAt ?? .distantPast) > ($1.startedAt ?? .distantPast) }
+        return Self.page(runs.filter(filter.matches), cursor: cursor)
     }
 
     func commitStatuses(for shas: [String], branch: String?, in repository: CodeRepository) async throws -> [String: CodePipelineStatus] {
@@ -56,8 +64,10 @@ extension FakeCodeHostProvider: CodeHostBrowsing {
 
 /// The CI write actions in the fake data mode: GitHub can write, GitLab
 /// only reads (every write is `.missingScope`), Azure DevOps can't tell and
-/// lets writes through. Nothing is kept: a restarted or dispatched run is
-/// returned queued but isn't added to the runs list.
+/// lets writes through. What they do is kept for the session
+/// (`FakeCIWriteStore`): the run moves queued → running → passed as it's
+/// read again; restart all on GitLab / Azure DevOps and a dispatch add a
+/// new run on top of the list.
 extension FakeCodeHostProvider: CodeHostCIWriting {
 
     func writeAccess(to repository: CodeRepository) async -> CodeHostWriteAccess {
@@ -66,50 +76,117 @@ extension FakeCodeHostProvider: CodeHostCIWriting {
 
     func restartFailedJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws {
         try requireWrite(repository)
-        _ = try requireRun(run, in: repository)
+        let known = await currentWrites(try await requireRun(run, in: repository))
+        guard known.state == .completed, known.conclusion == .failed else { throw CodeHostError.actionRejected }
+        let jobs = try await pipelineJobs(of: known, in: repository)
+        await FakeCIWriteStore.shared.record(.restartFailed, run: known, jobs: jobs, host: host, repositoryId: repository.id)
     }
 
     func restartAllJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> CodePipelineRun? {
         try requireWrite(repository)
-        let original = try requireRun(run, in: repository)
-        guard host != .github else { return nil }
-        return queued(copying: original, id: "\(original.id)-retry", trigger: original.trigger)
+        let known = await currentWrites(try await requireRun(run, in: repository))
+        guard known.state == .completed else { throw CodeHostError.actionRejected }
+        let jobs = try await pipelineJobs(of: known, in: repository)
+        guard host != .github else {
+            // GitHub: a new attempt of the same run.
+            await FakeCIWriteStore.shared.record(.runAll, run: known, jobs: jobs, host: host, repositoryId: repository.id)
+            return nil
+        }
+        let number = try await nextRunNumber(in: repository)
+        let id = "\(repository.externalId)-run-\(number)"
+        let fresh = newRun(copying: known, id: id, number: number, in: repository)
+        let freshJobs = jobs.map { job in
+            CodePipelineJob(id: "\(id)-\(job.id)", runId: id, name: job.name, stage: job.stage, state: job.state,
+                            conclusion: job.conclusion, rawStatus: job.rawStatus, startedAt: job.startedAt,
+                            finishedAt: job.finishedAt, webURL: fresh.webURL, steps: job.steps)
+        }
+        await FakeCIWriteStore.shared.record(.runAll, run: fresh, jobs: freshJobs, host: host, repositoryId: repository.id, isNew: true)
+        return await currentWrites(fresh)
     }
 
     func cancel(_ run: CodePipelineRun, in repository: CodeRepository) async throws {
         try requireWrite(repository)
-        _ = try requireRun(run, in: repository)
+        let known = await currentWrites(try await requireRun(run, in: repository))
+        guard known.isLive else { throw CodeHostError.actionRejected }
+        let jobs = try await pipelineJobs(of: known, in: repository)
+        await FakeCIWriteStore.shared.record(.cancel, run: known, jobs: jobs, host: host, repositoryId: repository.id)
     }
 
     func runnableWorkflows(in repository: CodeRepository, ref: String) async throws -> [CodeWorkflow] {
         try entry(repository).browsing.workflows
     }
 
+    /// A new run of `workflow` on `ref`, numbered after the workflow's
+    /// latest ("Release TestFlight" #77 → #78), returned on every host (the
+    /// live GitHub adapter finds it after the dispatch).
     func dispatch(_ workflow: CodeWorkflow, ref: String, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun? {
         try requireWrite(repository)
-        guard try entry(repository).browsing.workflows.contains(where: { $0.id == workflow.id }) else { throw CodeHostError.notFound }
-        guard workflow.inputs.allSatisfy({ $0.accepts(inputs[$0.name]) }) else { throw CodeHostError.server(statusCode: 422) }
-        guard host != .github else { return nil }
-        let run = CodePipelineRun(id: "\(repository.externalId)-run-dispatch", name: workflow.name, branch: ref, commitSHA: nil,
-                                  state: .queued, conclusion: nil, rawStatus: "queued", startedAt: clock.now, finishedAt: nil,
-                                  webURL: nil, workflowId: workflow.id)
-        return queued(copying: run, id: run.id, trigger: .manual)
+        let browsing = try entry(repository).browsing
+        guard browsing.workflows.contains(where: { $0.id == workflow.id }) else { throw CodeHostError.notFound }
+        guard workflow.inputs.allSatisfy({ $0.accepts(inputs[$0.name]) }) else { throw CodeHostError.actionRejected }
+        guard let tip = browsing.commitsByBranch[ref]?.first else { throw CodeHostError.actionRejected }
+        let all = await addedRuns(in: repository) + browsing.runs
+        let previous = all.filter { $0.workflowId == workflow.id || $0.name == workflow.name }
+        let number = (previous.compactMap { $0.runNumber.flatMap { Int($0) } }.max() ?? 0) + 1
+        let id = "\(repository.externalId)-run-\(number)"
+        let template = CodePipelineRun(
+            id: id, name: workflow.name, branch: ref, commitSHA: tip.sha, state: .queued, conclusion: nil,
+            rawStatus: "queued", startedAt: clock.now, finishedAt: nil,
+            webURL: FakeCodeBrowsingCatalog.runURL(repository, id: id),
+            workflowId: previous.first?.workflowId ?? workflow.id, title: workflow.name,
+            author: FakeCodeHostProvider.user(for: host).login, runNumber: String(number), trigger: .manual,
+            workflowPath: workflow.path
+        )
+        let stages = [("Build", "Build"), ("Build", "Unit tests"), ("Deploy", "Archive & upload TestFlight"), ("Deploy", "Notify QA")]
+        let jobs = stages.enumerated().map { offset, item in
+            CodePipelineJob(id: "\(id)-job-\(offset)", runId: id, name: item.1, stage: item.0, state: .queued, conclusion: nil,
+                            rawStatus: "queued", startedAt: nil, finishedAt: nil, webURL: template.webURL,
+                            steps: host == .gitlab ? [] : [CodePipelineStep(number: 1, name: "Checkout", state: .queued, conclusion: nil),
+                                                           CodePipelineStep(number: 2, name: item.1, state: .queued, conclusion: nil)])
+        }
+        await FakeCIWriteStore.shared.record(.runAll, run: template, jobs: jobs, host: host, repositoryId: repository.id, isNew: true)
+        return await currentWrites(template)
+    }
+
+    // MARK: - Session state
+
+    /// The runs this session's actions added to `repository`.
+    func addedRuns(in repository: CodeRepository) async -> [CodePipelineRun] {
+        await FakeCIWriteStore.shared.addedRuns(host: host, repositoryId: repository.id)
+    }
+
+    /// `run` as this session's actions made it, moved one phase on.
+    func observeWrites(_ run: CodePipelineRun) async -> CodePipelineRun {
+        await FakeCIWriteStore.shared.observe(run, host: host)
+    }
+
+    /// `run` as this session's actions made it.
+    func currentWrites(_ run: CodePipelineRun) async -> CodePipelineRun {
+        await FakeCIWriteStore.shared.current(run, host: host)
     }
 
     private func requireWrite(_ repository: CodeRepository) throws {
         if try entry(repository).browsing.writeAccess == .readOnly { throw CodeHostError.missingScope }
     }
 
-    private func requireRun(_ run: CodePipelineRun, in repository: CodeRepository) throws -> CodePipelineRun {
-        guard let known = try entry(repository).browsing.runs.first(where: { $0.id == run.id }) else { throw CodeHostError.notFound }
-        return known
+    private func requireRun(_ run: CodePipelineRun, in repository: CodeRepository) async throws -> CodePipelineRun {
+        let browsing = try entry(repository).browsing
+        if let known = browsing.runs.first(where: { $0.id == run.id }) { return known }
+        if let added = await addedRuns(in: repository).first(where: { $0.id == run.id }) { return added }
+        throw CodeHostError.notFound
     }
 
-    private func queued(copying run: CodePipelineRun, id: String, trigger: CodePipelineTrigger?) -> CodePipelineRun {
+    private func nextRunNumber(in repository: CodeRepository) async throws -> Int {
+        let runs = try entry(repository).browsing.runs + (await addedRuns(in: repository))
+        return (runs.compactMap { $0.runNumber.flatMap { Int($0) } }.max() ?? 0) + 1
+    }
+
+    private func newRun(copying run: CodePipelineRun, id: String, number: Int, in repository: CodeRepository) -> CodePipelineRun {
         CodePipelineRun(id: id, name: run.name, branch: run.branch, commitSHA: run.commitSHA, state: .queued, conclusion: nil,
-                        rawStatus: "queued", startedAt: clock.now, finishedAt: nil, webURL: run.webURL,
+                        rawStatus: "queued", startedAt: clock.now, finishedAt: nil,
+                        webURL: FakeCodeBrowsingCatalog.runURL(repository, id: id) ?? run.webURL,
                         workflowId: run.workflowId, title: run.title, author: FakeCodeHostProvider.user(for: host).login,
-                        runNumber: nil, trigger: trigger)
+                        runNumber: String(number), trigger: .manual)
     }
 }
 #endif

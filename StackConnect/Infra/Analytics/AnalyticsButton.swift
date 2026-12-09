@@ -291,6 +291,25 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Runs filter chip, with `kind` (`all`, `failed`,
     /// `running`, `mine`).
     case runFilter = "run_filter"
+    /// Code navigation, flag `codeHostCIWrites`: "Restart Failed" (run
+    /// detail, repository home's latest run): opens its confirmation, or
+    /// the "This token only reads" sheet.
+    case restartFailedJobs = "restart_failed_jobs"
+    /// "Restart All" (run detail).
+    case restartAllJobs = "restart_all_jobs"
+    /// "Cancel Run" (run detail, live runs).
+    case cancelRun = "cancel_run"
+    /// The Runs screen's "Run" button (the run sheet).
+    case runWorkflow = "run_workflow"
+    /// The run sheet's "Run on <branch>".
+    case startRun = "start_run"
+    /// The run sheet's "Add Variable" (GitLab, Azure DevOps).
+    case addVariable = "add_variable"
+    /// The run sheet's remove-variable button.
+    case removeVariable = "remove_variable"
+    /// "Update Token" (the "This token only reads" sheet, account detail
+    /// of a code host account): the wizard replacing the token.
+    case updateToken = "update_token"
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"

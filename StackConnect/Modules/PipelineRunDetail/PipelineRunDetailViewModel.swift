@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -18,6 +19,18 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     /// `pollInterval` (jobs not started move as they start), until it ends
     /// or the screen goes away (the task is cancelled).
     func pollWhileLive() async
+
+    // MARK: CI write actions (flag `codeHostCIWrites`)
+
+    /// Confirmation, read-only sheet, token update, errors and toasts of the
+    /// write actions (`.codeCIActions(_:)`).
+    var ciActions: CodeCIActionCenter { get }
+    /// "Restart Failed": its confirmation (or the read-only sheet).
+    func requestRestartFailed()
+    /// "Restart All": its confirmation (or the read-only sheet).
+    func requestRestartAll()
+    /// "Cancel Run": its confirmation (or the read-only sheet).
+    func requestCancel()
 }
 
 // MARK: - UiState
@@ -62,6 +75,9 @@ struct PipelineRunDetailUiState {
     var hasSelected = false
     /// Why the jobs couldn't be read (the header still shows).
     var jobsError: String?
+    /// Bumped when a write action made the run live again: the view starts
+    /// polling anew (`pollWhileLive` ends once a run is over).
+    var pollRound = 0
 
     init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) {
         self.run = run
@@ -114,6 +130,38 @@ struct PipelineRunDetailUiState {
     var webURL: URL? {
         CodeHostWebURL.sanitized(run.webURL) ?? CodeHostWebURL.sanitized(repository.webURL)
     }
+
+    // MARK: Write actions
+
+    /// The jobs that failed (placeholders never ran).
+    var failedJobs: [CodePipelineJob] {
+        jobs.filter { $0.status == .failed && $0.isPlaceholder != true }
+    }
+
+    /// Azure DevOps retries stages: the stages holding a failed job, in
+    /// order.
+    var failedStages: [String] {
+        var stages: [String] = []
+        for job in failedJobs {
+            if let stage = job.stage, !stages.contains(stage) { stages.append(stage) }
+        }
+        return stages
+    }
+
+    /// "Restart Failed": a finished run that failed.
+    var canRestartFailed: Bool {
+        run.state == .completed && run.conclusion == .failed
+    }
+
+    /// "Restart All": any finished run.
+    var canRestartAll: Bool {
+        run.state == .completed
+    }
+
+    /// "Cancel Run": a queued or running run.
+    var canCancel: Bool {
+        run.isLive
+    }
 }
 
 // MARK: - Implementation
@@ -126,6 +174,7 @@ struct PipelineRunDetailUiState {
 final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
 
     @Published private(set) var uiState: PipelineRunDetailUiState
+    let ciActions: CodeCIActionCenter
 
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
@@ -137,6 +186,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     private var provider: (any CodeHostProviding)?
     /// The excerpt being read, if any (tests await it).
     private(set) var excerptTask: Task<Void, Never>?
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         run: CodePipelineRun,
@@ -145,17 +195,29 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        pollInterval: Duration = TodayLiveRefresher.interval
+        pollInterval: Duration = TodayLiveRefresher.interval,
+        featureFlags: FeatureFlags = .shared,
+        accessCache: CodeHostWriteAccessCache? = nil
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
         self.pollInterval = pollInterval
         self.keychain = keychain
         self.analytics = analytics
-        self.providers = providers ?? BackendEnvironment.codeHostProviders
+        let providers = providers ?? BackendEnvironment.codeHostProviders
+        self.providers = providers
+        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+                                        analytics: analytics, providers: providers, accessCache: accessCache)
+        self.ciActions = CodeCIActionCenter(runner: runner, screen: .pipelineRunDetail)
+        // The buttons read the center's state: re-render with it.
+        ciActions.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     func load() async {
+        async let access: Void = ciActions.loadWriteAccess()
         await performLoad()
+        await access
     }
 
     func refresh() async {
@@ -188,9 +250,98 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         }
     }
 
+    // MARK: - Write actions
+
+    func requestRestartFailed() {
+        let state = uiState
+        guard state.canRestartFailed else { return }
+        let title = CodeCIActionsCopy.runTitle(state.run)
+        let confirmation: CodeCIConfirmation
+        if state.repository.host == .azureDevOps {
+            let count = state.failedStages.count
+            let message = count > 0
+                ? [CodeCIActionsCopy.failedStagesRunAgain(count), CodeCIActionsCopy.passedStagesStay].joined(separator: " ")
+                : CodeCIActionsCopy.failedStagesOfRunAgain(title)
+            confirmation = CodeCIConfirmation(kind: .restartFailed, title: CodeCIActionsCopy.restartFailedStagesTitle, message: message,
+                                              confirmTitle: count > 0 ? CodeCIActionsCopy.restartStagesButton(count)
+                                                                      : CodeCIActionsCopy.restartFailedStagesButton)
+        } else {
+            let count = state.failedJobs.count
+            var parts: [String] = []
+            if count > 0 {
+                parts.append(CodeCIActionsCopy.failedJobsRunAgain(count))
+                if !state.overview.notRunStages.isEmpty {
+                    parts.append(CodeCIActionsCopy.thenStagesRun(state.overview.notRunStages))
+                }
+                parts.append(CodeCIActionsCopy.passedJobsStay)
+            } else {
+                parts.append(CodeCIActionsCopy.failedJobsOfRunAgain(title))
+            }
+            confirmation = CodeCIConfirmation(kind: .restartFailed, title: CodeCIActionsCopy.restartFailedTitle,
+                                              message: parts.joined(separator: " "),
+                                              confirmTitle: count > 0 ? CodeCIActionsCopy.restartJobsButton(count)
+                                                                      : CodeCIActionsCopy.restartFailedJobsButton)
+        }
+        ciActions.request(.restartFailed(state.run), confirmation: confirmation) { [weak self] _ in
+            guard let self else { return }
+            ciActions.showToast(CodeCIActionsCopy.restartingFailed(title))
+            await reloadAfterAction(replacingWith: nil)
+        }
+    }
+
+    func requestRestartAll() {
+        let state = uiState
+        guard state.canRestartAll else { return }
+        let title = CodeCIActionsCopy.runTitle(state.run)
+        let branch = state.run.branch ?? state.repository.defaultBranch ?? ""
+        let message = state.repository.host == .github
+            ? CodeCIActionsCopy.everyJobRunsAgain(title, branch: branch)
+            : CodeCIActionsCopy.newRunStarts(state.run.name ?? PipelineRunDetailCopy.untitled, branch: branch)
+        let confirmation = CodeCIConfirmation(kind: .restartAll, title: CodeCIActionsCopy.restartAllTitle, message: message,
+                                              confirmTitle: CodeCIActionsCopy.restartAllButton)
+        ciActions.request(.restartAll(state.run), confirmation: confirmation) { [weak self] newRun in
+            guard let self else { return }
+            if let newRun {
+                ciActions.showToast(CodeCIActionsCopy.queued(CodeCIActionsCopy.runTitle(newRun)))
+            } else {
+                ciActions.showToast(CodeCIActionsCopy.restarting(title))
+            }
+            await reloadAfterAction(replacingWith: newRun)
+        }
+    }
+
+    func requestCancel() {
+        let state = uiState
+        guard state.canCancel else { return }
+        let title = CodeCIActionsCopy.runTitle(state.run)
+        let confirmation = CodeCIConfirmation(kind: .cancel, title: CodeCIActionsCopy.cancelTitle,
+                                              message: CodeCIActionsCopy.cancelMessage(title),
+                                              confirmTitle: CodeCIActionsCopy.cancelRun)
+        ciActions.request(.cancel(state.run), confirmation: confirmation) { [weak self] _ in
+            guard let self else { return }
+            ciActions.showToast(CodeCIActionsCopy.cancelling(title))
+            await reloadAfterAction(replacingWith: nil)
+        }
+    }
+
+    /// After an action: the new run in place of this one (GitLab / Azure
+    /// DevOps restart all), else this run read again whatever its state;
+    /// then its jobs, and polling resumes.
+    private func reloadAfterAction(replacingWith newRun: CodePipelineRun?) async {
+        excerpts = [:]
+        excerptTask = nil
+        if let newRun {
+            var fresh = PipelineRunDetailUiState(run: newRun, repository: uiState.repository, account: uiState.account)
+            fresh.pollRound = uiState.pollRound
+            uiState = fresh
+        }
+        await performLoad(refreshingRun: true)
+        uiState.pollRound += 1
+    }
+
     // MARK: - Loading
 
-    private func performLoad() async {
+    private func performLoad(refreshingRun: Bool = false) async {
         guard let provider = provider ?? providers.makeProvider(for: uiState.account, keychain: keychain) else {
             uiState.jobsError = String(localized: "No credentials found for this account.")
             uiState.hasLoaded = true
@@ -203,7 +354,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
             uiState.hasLoaded = true
         }
         let repository = uiState.repository
-        if uiState.run.isLive, let fresh = try? await provider.pipelineRun(id: uiState.run.id, in: repository) {
+        if uiState.run.isLive || refreshingRun, let fresh = try? await provider.pipelineRun(id: uiState.run.id, in: repository) {
             uiState.run = fresh
         }
         do {

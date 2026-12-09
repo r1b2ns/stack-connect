@@ -33,8 +33,9 @@ private struct PipelineRunDetailEntry: View {
 /// what it waits for. A live run is read again while on screen. The run on
 /// its host.
 ///
-/// Phase 5 (`codeHostCIWrites`): Restart Failed / Restart All / Cancel go in
-/// `buildActionsSection()`, between the header and the stages.
+/// With `codeHostCIWrites` (code navigation phase 5): Restart Failed /
+/// Restart All / Cancel Run between the header and the stages, each after a
+/// confirmation; the run then reloads and is polled again.
 struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -53,11 +54,11 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
         .navigationTitle(run.name ?? PipelineRunDetailCopy.untitled)
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.pipelineRunDetail)
-        .task {
-            await viewModel.load()
-            await viewModel.pollWhileLive()
-        }
+        .task { await viewModel.load() }
+        // Again after a write action made the run live (`pollRound`).
+        .task(id: state.pollRound) { await viewModel.pollWhileLive() }
         .refreshable { await viewModel.refresh() }
+        .codeCIActions(viewModel.ciActions)
     }
 
     // MARK: - Header
@@ -131,11 +132,61 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
 
     // MARK: - Actions
 
-    /// Phase 5: Restart Failed / Restart All / Cancel (flag
-    /// `codeHostCIWrites`). Nothing yet: the run detail is read only.
+    /// Restart Failed (a failed run) and Restart All (a finished run), or
+    /// Cancel Run (a live run); only with `codeHostCIWrites`. Always shown
+    /// then: a read-only token gets the "This token only reads" sheet.
     @ViewBuilder
     private func buildActionsSection() -> some View {
-        EmptyView()
+        let actions = viewModel.ciActions.state
+        if actions.isEnabled, state.canRestartFailed || state.canRestartAll || state.canCancel {
+            Section {
+                HStack(spacing: 10) {
+                    if state.canRestartFailed {
+                        StackTrackedButton(.restartFailedJobs, on: .pipelineRunDetail) {
+                            viewModel.requestRestartFailed()
+                        } label: {
+                            Label(CodeCIActionsCopy.restartFailed, systemImage: "arrow.clockwise")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("pipelineRunDetail.restartFailed")
+                    }
+                    if state.canRestartAll {
+                        StackTrackedButton(.restartAllJobs, on: .pipelineRunDetail) {
+                            viewModel.requestRestartAll()
+                        } label: {
+                            Label(CodeCIActionsCopy.restartAll, systemImage: "arrow.triangle.2.circlepath")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("pipelineRunDetail.restartAll")
+                    }
+                    if state.canCancel {
+                        StackTrackedButton(.cancelRun, on: .pipelineRunDetail, role: .destructive) {
+                            viewModel.requestCancel()
+                        } label: {
+                            Label(CodeCIActionsCopy.cancelRun, systemImage: "stop.circle")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("pipelineRunDetail.cancel")
+                    }
+                }
+                .controlSize(.large)
+                .labelStyle(.titleOnly)
+                .disabled(actions.isPerforming)
+                .overlay {
+                    if actions.isPerforming {
+                        ProgressView()
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            }
+        }
     }
 
     // MARK: - Stages

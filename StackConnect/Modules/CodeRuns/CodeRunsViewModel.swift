@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -16,6 +17,20 @@ protocol CodeRunsViewModelProtocol: ObservableObject {
     func loadMore() async
     /// `run` appeared: the next page when it's the last one loaded.
     func loadMoreIfNeeded(after run: CodePipelineRun) async
+
+    // MARK: CI write actions (flag `codeHostCIWrites`)
+
+    var ciActions: CodeCIActionCenter { get }
+    /// "Run": the run sheet, or the read-only sheet when the token is known
+    /// to only read.
+    func requestRunWorkflow()
+    /// The run sheet ended: a run started (toast, list again) or the token
+    /// only reads (that sheet once the run sheet is gone).
+    func runSheetFinished(_ outcome: CodeCIActionOutcome, workflow: CodeWorkflow) async
+    /// The run sheet's Cancel.
+    func closeRunSheet()
+    /// The run sheet is gone (any way).
+    func runSheetDidDismiss()
 }
 
 // MARK: - Filters and scope
@@ -67,6 +82,11 @@ struct CodeRunsUiState {
     var loadMoreError: String?
     /// The token's user, for Mine; `nil` until known (or when unknown).
     var user: CodeHostUser?
+    /// The run sheet is up.
+    var isShowingRunSheet = false
+    /// The run sheet learned the token only reads: that sheet follows once
+    /// the run sheet is gone.
+    var showsReadOnlyAfterRunSheet = false
 
     init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) {
         self.repository = repository
@@ -95,6 +115,12 @@ struct CodeRunsUiState {
     var shortSHA: String? {
         scope.commitSHA.map(CodeCommitRow.shortSHA)
     }
+
+    /// The branch the run sheet starts on: the scope's, else the default
+    /// one.
+    var runBranch: String? {
+        scope.branch ?? repository.defaultBranch
+    }
 }
 
 // MARK: - Implementation
@@ -107,6 +133,7 @@ struct CodeRunsUiState {
 final class CodeRunsViewModel: CodeRunsViewModelProtocol {
 
     @Published private(set) var uiState: CodeRunsUiState
+    let ciActions: CodeCIActionCenter
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
@@ -115,6 +142,7 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
     private var browser: (any CodeHostBrowsing)?
     /// Bumped by every first-page load: answers of an older one are dropped.
     private var generation = 0
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         repository: CodeRepository,
@@ -123,18 +151,69 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        providers: (any CodeHostProviderMaking)? = nil
+        providers: (any CodeHostProviderMaking)? = nil,
+        featureFlags: FeatureFlags = .shared,
+        accessCache: CodeHostWriteAccessCache? = nil
     ) {
         self.uiState = CodeRunsUiState(repository: repository, account: account, scope: scope)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
-        self.providers = providers ?? BackendEnvironment.codeHostProviders
+        let providers = providers ?? BackendEnvironment.codeHostProviders
+        self.providers = providers
+        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+                                        analytics: analytics, providers: providers, accessCache: accessCache)
+        self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRuns)
+        ciActions.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     func load() async {
         guard !uiState.hasLoaded, !uiState.isLoading else { return }
+        async let access: Void = ciActions.loadWriteAccess()
         await loadFirstPage()
+        await access
+    }
+
+    // MARK: - Run sheet
+
+    func requestRunWorkflow() {
+        guard ciActions.state.isEnabled, uiState.runBranch != nil else { return }
+        if ciActions.runner.isKnownReadOnly || ciActions.state.writeAccess == .readOnly {
+            ciActions.showReadOnlySheet()
+            return
+        }
+        uiState.isShowingRunSheet = true
+    }
+
+    func closeRunSheet() {
+        uiState.isShowingRunSheet = false
+    }
+
+    func runSheetFinished(_ outcome: CodeCIActionOutcome, workflow: CodeWorkflow) async {
+        uiState.isShowingRunSheet = false
+        switch outcome {
+        case .succeeded(let run):
+            ciActions.showToast(CodeCIActionsCopy.queued(run.map(CodeCIActionsCopy.runTitle) ?? workflow.name))
+            await loadFirstPage()
+            // GitHub may not list it yet: on top until it does.
+            if let run, !uiState.runs.contains(where: { $0.id == run.id }), uiState.runFilter?.matches(run) == true {
+                uiState.runs.insert(run, at: 0)
+            }
+        case .needsWriteAccess:
+            uiState.showsReadOnlyAfterRunSheet = true
+        case .failed:
+            break
+        }
+    }
+
+    func runSheetDidDismiss() {
+        uiState.isShowingRunSheet = false
+        if uiState.showsReadOnlyAfterRunSheet {
+            uiState.showsReadOnlyAfterRunSheet = false
+            ciActions.showReadOnlySheet()
+        }
     }
 
     func refresh() async {

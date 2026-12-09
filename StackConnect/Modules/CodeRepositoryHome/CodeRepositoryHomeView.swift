@@ -54,6 +54,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
         .trackScreen(.codeRepositoryHome)
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }
+        .codeCIActions(viewModel.ciActions)
     }
 
     // MARK: - Header
@@ -133,7 +134,8 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
     }
 
     /// Status, "Latest run on main", "UI Tests · Failed", when, and the
-    /// actions (phase 5 adds "Restart failed" before "View Run").
+    /// actions: "Restart Failed" (a failed run, `codeHostCIWrites`) before
+    /// "View Run".
     private func buildRunCard(_ run: CodePipelineRun, branch: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
@@ -161,6 +163,19 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .accessibilityElement(children: .combine)
 
             HStack(spacing: 8) {
+                if viewModel.ciActions.state.isEnabled, state.canRestartLatestRun {
+                    StackTrackedButton(.restartFailedJobs, on: .codeRepositoryHome) {
+                        viewModel.requestRestartFailed()
+                    } label: {
+                        Text(CodeCIActionsCopy.restartFailed)
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(viewModel.ciActions.state.isPerforming)
+                    .accessibilityIdentifier("codeRepositoryHome.restartFailed")
+                }
                 StackTrackedButton(.viewRun, on: .codeRepositoryHome) {
                     coordinator.navigateToPipelineRunDetail(run: run, repository: repository, account: state.account)
                 } label: {

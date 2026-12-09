@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -13,6 +14,12 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
     func load() async
     /// Pull to refresh: everything again, tracked.
     func refresh() async
+    /// CI write actions (flag `codeHostCIWrites`): the latest run's
+    /// "Restart Failed".
+    var ciActions: CodeCIActionCenter { get }
+    /// "Restart Failed" on the latest run card: its confirmation (or the
+    /// read-only sheet).
+    func requestRestartFailed()
 }
 
 // MARK: - Menu
@@ -75,6 +82,13 @@ struct CodeRepositoryHomeUiState {
         }
     }
 
+    /// The latest run failed: "Restart Failed" next to "View Run" (with
+    /// `codeHostCIWrites`).
+    var canRestartLatestRun: Bool {
+        guard let run = latestRun else { return false }
+        return run.state == .completed && run.conclusion == .failed
+    }
+
     func ci(of commit: CodeCommit) -> CodeCommitCIState {
         guard let statuses = commitStatuses else { return .unknown }
         return statuses[commit.sha].map(CodeCommitCIState.status) ?? .none
@@ -100,6 +114,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
 
     @Published private(set) var uiState: CodeRepositoryHomeUiState
     let branchSelection: CodeBranchSelection
+    let ciActions: CodeCIActionCenter
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
@@ -109,6 +124,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     private var browser: (any CodeHostBrowsing)?
     /// The reload after a branch was picked (tests await it).
     private(set) var branchTask: Task<Void, Never>?
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         repository: CodeRepository,
@@ -116,7 +132,9 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        providers: (any CodeHostProviderMaking)? = nil
+        providers: (any CodeHostProviderMaking)? = nil,
+        featureFlags: FeatureFlags = .shared,
+        accessCache: CodeHostWriteAccessCache? = nil
     ) {
         let state = CodeRepositoryHomeUiState(repository: repository, account: account)
         self.uiState = state
@@ -124,16 +142,44 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
-        self.providers = providers ?? BackendEnvironment.codeHostProviders
+        let providers = providers ?? BackendEnvironment.codeHostProviders
+        self.providers = providers
+        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+                                        analytics: analytics, providers: providers, accessCache: accessCache)
+        self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRepositoryHome)
         branchSelection.observe { [weak self] branch in
             self?.didSelectBranch(branch)
         }
+        ciActions.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
     }
 
     func load() async {
         guard !uiState.hasLoaded, !uiState.isLoading else { return }
         await seedFromCache()
+        async let access: Void = ciActions.loadWriteAccess()
         await performLoad()
+        await access
+    }
+
+    // MARK: - Write actions
+
+    func requestRestartFailed() {
+        guard uiState.canRestartLatestRun, let run = uiState.latestRun else { return }
+        let title = CodeCIActionsCopy.runTitle(run)
+        let isAzure = uiState.repository.host == .azureDevOps
+        let confirmation = CodeCIConfirmation(
+            kind: .restartFailed,
+            title: isAzure ? CodeCIActionsCopy.restartFailedStagesTitle : CodeCIActionsCopy.restartFailedTitle,
+            message: isAzure ? CodeCIActionsCopy.failedStagesOfRunAgain(title) : CodeCIActionsCopy.failedJobsOfRunAgain(title),
+            confirmTitle: isAzure ? CodeCIActionsCopy.restartFailedStagesButton : CodeCIActionsCopy.restartFailedJobsButton
+        )
+        ciActions.request(.restartFailed(run), confirmation: confirmation) { [weak self] _ in
+            guard let self else { return }
+            ciActions.showToast(CodeCIActionsCopy.restartingFailed(title))
+            await loadBranchContent()
+        }
     }
 
     func refresh() async {

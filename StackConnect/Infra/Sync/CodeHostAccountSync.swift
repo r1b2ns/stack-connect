@@ -285,7 +285,7 @@ struct CodeHostAccountSync: Sendable {
         case .missingScope:                                    return .forbidden
         case .offline, .network:                               return .network
         case .server, .invalidResponse:                        return .server
-        case .rateLimited, .notFound, .organizationNotFound, .instanceNotFound: return .unknown
+        case .rateLimited, .notFound, .organizationNotFound, .instanceNotFound, .actionRejected: return .unknown
         }
     }
 

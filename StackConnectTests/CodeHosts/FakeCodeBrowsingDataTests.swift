@@ -14,7 +14,7 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
 
     // MARK: - Factory
 
-    func testTheFakeFactoryServesBrowsingAndCIWritesAndTheLiveOneBrowsingOnly() {
+    func testTheFakeAndLiveFactoriesServeBrowsingAndCIWrites() {
         let credentials = CodeHostCredentials(host: .github, token: FakeCodeHostCatalog.placeholderToken)
 
         XCTAssertNotNil(FakeCodeHostProviderFactory(clock: clock).makeBrowser(credentials: credentials))
@@ -22,7 +22,7 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
             let live = CodeHostCredentials(host: host, token: "t", instanceURL: URL(string: "https://gitlab.example.com"), organization: "org")
             XCTAssertNotNil(LiveCodeHostProviderFactory().makeBrowser(credentials: live), "\(host)")
-            XCTAssertNil(LiveCodeHostProviderFactory().makeCIWriter(credentials: live), "\(host): CI writes arrive in phase 5")
+            XCTAssertNotNil(LiveCodeHostProviderFactory().makeCIWriter(credentials: live), "\(host)")
         }
     }
 
@@ -264,7 +264,8 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         }
     }
 
-    func testFakeWritesFollowTheWriteAccess() async throws {
+    func testFakeWritesFollowTheWriteAccessAndAreKeptForTheSession() async throws {
+        await FakeCIWriteStore.shared.reset()
         let github = try repository(.github)
         let githubProvider = FakeCodeHostProvider(host: .github, clock: clock)
         let githubWorkflows = try await githubProvider.runnableWorkflows(in: github, ref: "main")
@@ -273,28 +274,117 @@ final class FakeCodeBrowsingDataTests: XCTestCase {
         let failed = try XCTUnwrap(failedRun)
 
         try await githubProvider.restartFailedJobs(of: failed, in: github)
-        let rerun = try await githubProvider.restartAllJobs(of: failed, in: github)
-        XCTAssertNil(rerun, "GitHub re-runs the same run")
+        let restarted = try await githubProvider.pipelineRun(id: failed.id, in: github)
+        XCTAssertEqual(restarted?.status, .queued, "The same run, queued again")
+        let jobs = try await githubProvider.pipelineJobs(of: try XCTUnwrap(restarted), in: github)
+        XCTAssertEqual(jobs.filter { $0.status == .queued }.count, 4, "The 2 failed jobs and the 2 Deploy jobs that didn't run")
+        XCTAssertEqual(jobs.filter { $0.status == .succeeded }.count, 3, "The passed jobs stay")
+        await XCTAssertThrowsCodeHostError(try await githubProvider.restartAllJobs(of: failed, in: github), .actionRejected)
+
         let dispatched = try await githubProvider.dispatch(release, ref: FakeCodeBrowsingCatalog.deployBranch,
                                                            inputs: [FakeCodeBrowsingCatalog.whiteLabelInput: "amperia-qa"], in: github)
-        XCTAssertNil(dispatched)
+        XCTAssertEqual(dispatched?.runNumber, "78", "Release TestFlight #77 → #78")
+        XCTAssertEqual(dispatched?.status, .queued)
+        let runs = try await githubProvider.pipelineRuns(in: github, filter: CodeRunFilter(), cursor: nil)
+        XCTAssertEqual(runs.items.first?.id, dispatched?.id, "The new run tops the list")
         await XCTAssertThrowsCodeHostError(try await githubProvider.dispatch(release, ref: "main", inputs: [FakeCodeBrowsingCatalog.whiteLabelInput: "nope"], in: github),
-                                           .server(statusCode: 422))
+                                           .actionRejected)
 
         let gitlab = try repository(.gitlab)
         let gitlabProvider = FakeCodeHostProvider(host: .gitlab, clock: clock)
-        let gitlabFound = try await gitlabProvider.pipelineRun(id: FakeCodeBrowsingCatalog.failedUITestsRunId(gitlab), in: gitlab)
+        let gitlabFound = try await gitlabProvider.pipelineRun(id: FakeCodeBrowsingCatalog.runningBuildRunId(gitlab), in: gitlab)
         let gitlabRun = try XCTUnwrap(gitlabFound)
         await XCTAssertThrowsCodeHostError(try await gitlabProvider.cancel(gitlabRun, in: gitlab), .missingScope)
 
         let azure = try repository(.azureDevOps)
         let azureProvider = FakeCodeHostProvider(host: .azureDevOps, clock: clock)
+        let azureLive = try await azureProvider.pipelineRun(id: FakeCodeBrowsingCatalog.runningBuildRunId(azure), in: azure)
+        try await azureProvider.cancel(try XCTUnwrap(azureLive), in: azure)
+        let cancelled = try await azureProvider.pipelineRun(id: FakeCodeBrowsingCatalog.runningBuildRunId(azure), in: azure)
+        XCTAssertEqual(cancelled?.status, .cancelled)
         let azureWorkflows = try await azureProvider.runnableWorkflows(in: azure, ref: "main")
         let pipeline = try XCTUnwrap(azureWorkflows.first)
-        let queued = try await azureProvider.dispatch(pipeline, ref: FakeCodeBrowsingCatalog.deployBranch, inputs: [:], in: azure)
+        let queued = try await azureProvider.dispatch(pipeline, ref: FakeCodeBrowsingCatalog.deployBranch,
+                                                      inputs: [FakeCodeBrowsingCatalog.whiteLabelInput: "amperia"], in: azure)
         XCTAssertEqual(queued?.status, .queued)
         XCTAssertEqual(queued?.branch, FakeCodeBrowsingCatalog.deployBranch)
         XCTAssertEqual(queued?.trigger, .manual)
+        let azureFailed = try await azureProvider.pipelineRun(id: FakeCodeBrowsingCatalog.failedUITestsRunId(azure), in: azure)
+        let newRun = try await azureProvider.restartAllJobs(of: try XCTUnwrap(azureFailed), in: azure)
+        XCTAssertNotEqual(newRun?.id, azureFailed?.id, "Azure DevOps restarts all as a new run")
+        await FakeCIWriteStore.shared.reset()
+    }
+}
+
+/// `FakeCIWriteStore`: the phases a restarted run goes through as it's read
+/// again (queued → one stage at a time → passed), never faster than
+/// `minimumStep`, and a cancel.
+final class FakeCIWriteStoreTests: XCTestCase {
+
+    private final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = Date(timeIntervalSince1970: 1_000)
+        var now: Date { lock.withLock { value } }
+        func advance(_ seconds: TimeInterval) { lock.withLock { value.addTimeInterval(seconds) } }
+    }
+
+    private func job(_ id: String, _ stage: String, _ conclusion: CodePipelineConclusion) -> CodePipelineJob {
+        CodePipelineJob(id: id, runId: "r", name: id, stage: stage, state: .completed, conclusion: conclusion, rawStatus: conclusion.rawValue)
+    }
+
+    private let run = CodePipelineRun(id: "r", name: "UI Tests", branch: "main", commitSHA: "abc", state: .completed, conclusion: .failed,
+                                      rawStatus: "failed", startedAt: nil, finishedAt: nil, webURL: nil)
+
+    func testRestartFailedMovesStageByStageOnlyAsTimePasses() async {
+        let clock = Clock()
+        let store = FakeCIWriteStore(now: { clock.now })
+        let jobs = [job("build", "Build", .succeeded), job("ui", "Test", .failed), job("deploy", "Deploy", .skipped)]
+        await store.record(.restartFailed, run: run, jobs: jobs, host: .github, repositoryId: "repo")
+
+        var current = await store.observe(run, host: .github)
+        XCTAssertEqual(current.status, .queued)
+        var states = await store.jobs(of: run, host: .github, base: jobs).map(\.status)
+        XCTAssertEqual(states, [.succeeded, .queued, .queued])
+
+        current = await store.observe(run, host: .github)
+        XCTAssertEqual(current.status, .queued, "Reads within minimumStep count once")
+
+        clock.advance(FakeCIWriteStore.minimumStep)
+        current = await store.observe(run, host: .github)
+        XCTAssertEqual(current.status, .running)
+        states = await store.jobs(of: run, host: .github, base: jobs).map(\.status)
+        XCTAssertEqual(states, [.succeeded, .running, .queued])
+        let waiting = await store.jobs(of: run, host: .github, base: jobs)[2]
+        XCTAssertEqual(waiting.hold, .previousStage)
+
+        clock.advance(FakeCIWriteStore.minimumStep)
+        _ = await store.observe(run, host: .github)
+        states = await store.jobs(of: run, host: .github, base: jobs).map(\.status)
+        XCTAssertEqual(states, [.succeeded, .succeeded, .running], "Then Deploy runs")
+
+        clock.advance(FakeCIWriteStore.minimumStep)
+        current = await store.observe(run, host: .github)
+        XCTAssertEqual(current.status, .succeeded)
+        states = await store.jobs(of: run, host: .github, base: jobs).map(\.status)
+        XCTAssertEqual(states, [.succeeded, .succeeded, .succeeded])
+        let other = await store.observe(run, host: .gitlab)
+        XCTAssertEqual(other.status, .failed, "Another host's run of the same id is untouched")
+    }
+
+    func testCancelEndsTheRunAtOnce() async {
+        let store = FakeCIWriteStore(now: { Date(timeIntervalSince1970: 0) })
+        var live = run
+        live.state = .running
+        live.conclusion = nil
+        let jobs = [job("build", "Build", .succeeded),
+                    CodePipelineJob(id: "ui", runId: "r", name: "ui", stage: "Test", state: .running, conclusion: nil, rawStatus: "running")]
+        await store.record(.cancel, run: live, jobs: jobs, host: .azureDevOps, repositoryId: "repo")
+
+        let current = await store.observe(live, host: .azureDevOps)
+        let states = await store.jobs(of: live, host: .azureDevOps, base: jobs).map(\.status)
+
+        XCTAssertEqual(current.status, .cancelled)
+        XCTAssertEqual(states, [.succeeded, .cancelled])
     }
 }
 

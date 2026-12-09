@@ -705,6 +705,9 @@ struct AzureTimelineRecord: Decodable {
     let finishTime: String?
     let log: Log?
     let issues: [Issue]?
+    /// A stage's reference name (`stageRefName` of a stage retry); its
+    /// display `name` may differ.
+    var identifier: String? = nil
 }
 
 struct AzureBuildLog: Decodable {

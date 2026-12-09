@@ -362,17 +362,23 @@ struct CodeWorkflow: Codable, Identifiable, Hashable, Sendable {
     var path: String?
     var inputs: [CodeWorkflowInput]
     var webURL: URL?
+    /// It takes free-form variables (GitLab pipeline variables, Azure DevOps
+    /// variables settable at queue time): the run sheet adds key / value
+    /// rows, sent with the inputs.
+    var acceptsVariables = false
 }
 
 /// One input of a runnable workflow: GitHub `workflow_dispatch.inputs`,
 /// GitLab `spec:inputs` / variables, Azure DevOps runtime `parameters`.
 struct CodeWorkflowInput: Codable, Identifiable, Hashable, Sendable {
     enum Kind: String, Codable, Hashable, Sendable {
-        /// Free text (numbers and environments too).
+        /// Free text (environments too).
         case string
         /// One of `options`.
         case choice
         case boolean
+        /// A number (GitHub `type: number`), typed as text.
+        case number
     }
 
     let name: String
@@ -394,6 +400,7 @@ struct CodeWorkflowInput: Codable, Identifiable, Hashable, Sendable {
         case .string:  return true
         case .choice:  return options.contains(resolved)
         case .boolean: return resolved == "true" || resolved == "false"
+        case .number:  return Double(resolved.trimmingCharacters(in: .whitespaces)) != nil
         }
     }
 }

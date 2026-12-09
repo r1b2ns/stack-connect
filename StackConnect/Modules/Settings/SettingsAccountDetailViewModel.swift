@@ -27,6 +27,10 @@ struct SettingsAccountDetailUiState {
     /// "Sign in again" (Apple ID session, Google login) or "Re-import File"
     /// (expired shared account): the wizard's `.reconnect` can fix it here.
     var reconnectMethod: AccountWizardMethod?
+    /// "Update Token" for a working code host account (flag
+    /// `codeHostCIWrites`): a token with CI write access replaces the
+    /// read-only one. Off while "Update Token" already shows as the fix.
+    var canUpdateToken = false
     var showDeleteConfirmation = false
     var shareItem: ShareableFileURL?
 
@@ -108,6 +112,16 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private func refreshStatus() {
         uiState.status = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
         uiState.reconnectMethod = Self.reconnectMethod(for: uiState.account, status: uiState.status, keychain: keychain)
+        uiState.canUpdateToken = Self.canUpdateToken(uiState.account, reconnectMethod: uiState.reconnectMethod, featureFlags: featureFlags)
+    }
+
+    /// A code host account (token) whose reconnect isn't already offered,
+    /// with `codeHostCIWrites` ON.
+    static func canUpdateToken(_ account: AccountModel, reconnectMethod: AccountWizardMethod?, featureFlags: FeatureFlags) -> Bool {
+        featureFlags.allowsCodeHostCIWrites
+            && account.authMethod == .accessToken
+            && account.origin != .imported
+            && reconnectMethod == nil
     }
 
     /// The way to fix a disconnected account from here, or `nil` (see

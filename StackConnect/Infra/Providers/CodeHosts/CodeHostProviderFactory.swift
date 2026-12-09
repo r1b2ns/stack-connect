@@ -14,8 +14,8 @@ protocol CodeHostProviderMaking: Sendable {
     func makeBrowser(credentials: CodeHostCredentials) -> (any CodeHostBrowsing)?
 
     /// The CI write side of the account, or `nil` when its provider has
-    /// none (the live adapters until phase 5). Default: the provider itself
-    /// when it conforms to `CodeHostCIWriting`.
+    /// none. Default: the provider itself when it conforms to
+    /// `CodeHostCIWriting` (the three adapters and the fake provider do).
     func makeCIWriter(credentials: CodeHostCredentials) -> (any CodeHostCIWriting)?
 }
 
@@ -46,7 +46,7 @@ extension CodeHostProviderMaking {
     }
 
     /// The CI write side of `account`, or `nil` when its credentials are
-    /// gone from the Keychain (or the provider can't write CI yet).
+    /// gone from the Keychain (or the provider can't write CI).
     @MainActor
     func makeCIWriter(for account: AccountModel, keychain: KeyStorable) -> (any CodeHostCIWriting)? {
         guard let credentials = CodeHostCredentials.load(accountId: account.id, keychain: keychain) else { return nil }

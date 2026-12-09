@@ -408,8 +408,18 @@ struct FakeCodeHostProvider: CodeHostProviding {
     /// from its browsing runs (code navigation's repository home).
     func latestPipelineRun(in repository: CodeRepository, branch: String?) async throws -> CodePipelineRun? {
         let entry = try entry(repository)
-        guard let branch, branch != repository.defaultBranch else { return entry.latestRun }
-        return entry.browsing.runs.first { $0.branch == branch }
+        let latest: CodePipelineRun?
+        if let branch, branch != repository.defaultBranch {
+            latest = entry.browsing.runs.first { $0.branch == branch }
+        } else {
+            latest = entry.latestRun
+        }
+        // The CI write actions of this session (`FakeCIWriteStore`).
+        let shownBranch = branch ?? repository.defaultBranch
+        let added = await addedRuns(in: repository).filter { $0.branch == shownBranch }
+        guard let newest = (added + [latest].compactMap { $0 }).max(by: { ($0.startedAt ?? .distantPast) < ($1.startedAt ?? .distantPast) })
+        else { return nil }
+        return await observeWrites(newest)
     }
 
     func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
@@ -429,16 +439,25 @@ struct FakeCodeHostProvider: CodeHostProviding {
     }
 
     func recentPipelineRuns(in repository: CodeRepository, since: Date) async throws -> [CodePipelineRun] {
-        try entry(repository).recentRuns.filter { ($0.startedAt ?? .distantPast) >= since || $0.isLive }
+        let runs = try entry(repository).recentRuns + (await addedRuns(in: repository))
+        var current: [CodePipelineRun] = []
+        for run in runs {
+            current.append(await currentWrites(run))
+        }
+        return current.filter { ($0.startedAt ?? .distantPast) >= since || $0.isLive }
     }
 
     func pipelineRun(id: String, in repository: CodeRepository) async throws -> CodePipelineRun? {
         let entry = try entry(repository)
-        return (entry.recentRuns + [entry.latestRun].compactMap { $0 } + entry.browsing.runs).first { $0.id == id }
+        let known = entry.recentRuns + [entry.latestRun].compactMap { $0 } + entry.browsing.runs
+        let added = await addedRuns(in: repository)
+        guard let run = known.first(where: { $0.id == id }) ?? added.first(where: { $0.id == id }) else { return nil }
+        return await observeWrites(run)
     }
 
     func pipelineJobs(of run: CodePipelineRun, in repository: CodeRepository) async throws -> [CodePipelineJob] {
-        try entry(repository).jobs[run.id] ?? []
+        let base = try entry(repository).jobs[run.id] ?? []
+        return await FakeCIWriteStore.shared.jobs(of: run, host: host, base: base)
     }
 
     func failingLogExcerpt(of job: CodePipelineJob, in repository: CodeRepository) async throws -> String? {

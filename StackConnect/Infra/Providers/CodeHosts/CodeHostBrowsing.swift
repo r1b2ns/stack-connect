@@ -45,9 +45,8 @@ protocol CodeHostBrowsing: Sendable {
 /// The app never writes anything else to a host. Only reachable with the
 /// `codeHostCIWrites` flag (`FeatureFlags.allowsCodeHostCIWrites`).
 ///
-/// Phase 1 defines it and the fake data mode implements it
-/// (`FakeCodeHostProvider`); the three live adapters conform in phase 5, so
-/// until then `CodeHostProviderMaking.makeCIWriter` answers `nil` for them.
+/// The three live adapters (`*+CIWriting.swift`) and the fake data mode
+/// (`FakeCodeHostProvider`, kept in memory by `FakeCIWriteStore`) conform.
 ///
 /// Every throwing method throws `CodeHostError`; a 403 is `.missingScope`
 /// (the "This token only reads" sheet).
@@ -55,8 +54,8 @@ protocol CodeHostCIWriting: Sendable {
     var host: CodeHostKind { get }
 
     /// Whether the token may write CI, when the host can tell up front
-    /// (GitHub classic tokens' `X-OAuth-Scopes`, GitLab
-    /// `/personal_access_tokens/self`); else `.unknown`. Never throws.
+    /// (GitHub classic tokens' `X-OAuth-Scopes` and the user's push access,
+    /// GitLab `/personal_access_tokens/self`); else `.unknown`. Never throws.
     func writeAccess(to repository: CodeRepository) async -> CodeHostWriteAccess
 
     /// Runs the failed jobs of `run` again (GitHub `rerun-failed-jobs`,
@@ -73,9 +72,10 @@ protocol CodeHostCIWriting: Sendable {
     /// their inputs (GitHub: only those with `workflow_dispatch`).
     func runnableWorkflows(in repository: CodeRepository, ref: String) async throws -> [CodeWorkflow]
 
-    /// Runs `workflow` on `ref` with `inputs` (by input name). GitHub
-    /// answers without the run (`nil`: the runs list shows it shortly);
-    /// GitLab and Azure DevOps return it.
+    /// Runs `workflow` on `ref` with `inputs` (by input name; GitLab and
+    /// Azure DevOps send them as variables). GitLab and Azure DevOps return
+    /// the run; GitHub returns it when it answers with its id or the run
+    /// shows up shortly after, else `nil`.
     func dispatch(_ workflow: CodeWorkflow, ref: String, inputs: [String: String], in repository: CodeRepository) async throws -> CodePipelineRun?
 }
 

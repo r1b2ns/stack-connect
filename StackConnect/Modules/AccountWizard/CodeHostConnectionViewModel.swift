@@ -154,11 +154,20 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
             return false
         }
 
+        if let account = uiState.reconnectAccount, let owner = otherLocation(of: account, than: credentials) {
+            refuseOtherOwner(owner)
+            return false
+        }
+
         uiState.isBusy = true
         defer { uiState.isBusy = false }
         let provider = providers.makeProvider(credentials: credentials)
         do {
             let user = try await provider.currentUser()
+            if let account = uiState.reconnectAccount, let owner = await otherOwner(of: account, than: user) {
+                refuseOtherOwner(owner)
+                return false
+            }
             let repositories = uiState.reconnectAccount == nil ? try await provider.repositories() : []
             uiState.user = user
             uiState.validatedCredentials = credentials
@@ -198,6 +207,38 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
         AccountsChange.post()
         onAttempt?(nil)
         return true
+    }
+
+    // MARK: - Same owner (reconnect)
+
+    /// Reconnect: where the account lives (GitLab instance, Azure DevOps
+    /// organization) when the new credentials point elsewhere, else `nil`.
+    private func otherLocation(of account: AccountModel, than credentials: CodeHostCredentials) -> String? {
+        guard let stored = CodeHostCredentials.load(accountId: account.id, keychain: keychain),
+              stored.host == credentials.host,
+              let location = stored.locationLabel,
+              location.caseInsensitiveCompare(credentials.locationLabel ?? "") != .orderedSame else { return nil }
+        return location
+    }
+
+    /// Reconnect: the account's user (as the sync stored it) when the new
+    /// token belongs to another one, else `nil` (also when unknown).
+    private func otherOwner(of account: AccountModel, than user: CodeHostUser) async -> String? {
+        let id = CodeHostAccountSnapshot.storageId(accountId: account.id)
+        guard let snapshot = try? await storage.fetch(CodeHostAccountSnapshot.self, id: id), let known = snapshot.user,
+              known.login.caseInsensitiveCompare(user.login) != .orderedSame else { return nil }
+        return known.login
+    }
+
+    /// A token of another user or organization can't replace this account's:
+    /// its repositories, caches and Today data belong to the first one.
+    private func refuseOtherOwner(_ owner: String) {
+        uiState.errorMessage = String(localized: "code.write.reconnect.otherOwner",
+                                      defaultValue: "This account belongs to \(owner). Create the new token with that same user or organization.",
+                                      comment: "Account wizard, replacing a code host token: the new token is of another user, organization or GitLab address. The placeholder is the account's user login, organization or address.")
+        uiState.validatedCredentials = nil
+        Log.print.notice("[CodeHostConnection] Token refused: another owner")
+        record(.validation)
     }
 
     private func makeCredentials() -> CodeHostCredentials? {
@@ -333,22 +374,7 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
     }
 
     static func failure(for error: CodeHostError) -> AnalyticsFailure {
-        switch error {
-        case .invalidToken:
-            return AnalyticsFailure(category: .invalidCredentials, httpStatus: 401)
-        case .missingScope:
-            return AnalyticsFailure(category: .forbidden, httpStatus: 403)
-        case .organizationNotFound, .instanceNotFound, .notFound:
-            return AnalyticsFailure(category: .validation, errorCode: error.category)
-        case .rateLimited:
-            return AnalyticsFailure(category: .unknown, httpStatus: 429, errorCode: error.category)
-        case .offline, .network:
-            return AnalyticsFailure(category: .network)
-        case .server(let statusCode):
-            return AnalyticsFailure(category: .server, httpStatus: statusCode)
-        case .invalidResponse:
-            return AnalyticsFailure(category: .server, errorCode: error.category)
-        }
+        error.analyticsFailure
     }
 }
 

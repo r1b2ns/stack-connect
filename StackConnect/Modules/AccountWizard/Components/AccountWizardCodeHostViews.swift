@@ -5,8 +5,35 @@ import SwiftUI
 /// What the token must allow, per host, and where to create it.
 enum AccountWizardCodeHostHelp {
 
-    /// The read-only permissions the token needs.
-    static func permissions(for host: CodeHostKind) -> [StackTrustItem] {
+    /// The read-only permissions the token needs and, with
+    /// `codeHostCIWrites`, the optional CI write permission.
+    static func permissions(for host: CodeHostKind, featureFlags: FeatureFlags = .shared) -> [StackTrustItem] {
+        var items = readPermissions(for: host, featureFlags: featureFlags)
+        if featureFlags.allowsCodeHostCIWrites {
+            items.append(StackTrustItem(systemImage: "arrow.clockwise.circle", text: optionalWritePermission(for: host)))
+        }
+        return items
+    }
+
+    /// The optional permission to restart, cancel and run CI.
+    static func optionalWritePermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.write.wizard.github",
+                          defaultValue: "Optional, to restart, cancel or run workflows from the app: Actions with read and write access (classic tokens: the repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permission for CI actions. Actions and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return String(localized: "code.write.wizard.gitlab",
+                          defaultValue: "Optional, to restart, cancel or run pipelines from the app: the api scope instead of read_api, and the Developer role in the project.",
+                          comment: "Account wizard, GitLab token help: the optional scope for CI actions. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+        case .azureDevOps:
+            return String(localized: "code.write.wizard.azure",
+                          defaultValue: "Optional, to restart, cancel or run pipelines from the app: Build with Read & execute.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for CI actions. Build and Read & execute are Azure DevOps' scope names.")
+        }
+    }
+
+    private static func readPermissions(for host: CodeHostKind, featureFlags: FeatureFlags) -> [StackTrustItem] {
         switch host {
         case .github:
             return [
@@ -23,7 +50,11 @@ enum AccountWizardCodeHostHelp {
                                text: String(localized: "A personal access token with the read_api scope.",
                                             comment: "Account wizard, GitLab token help: which token to create. read_api is GitLab's scope name.")),
                 StackTrustItem(systemImage: "checkmark.shield",
-                               text: String(localized: "It reads projects, pipelines and merge requests. Nothing is ever changed.",
+                               text: featureFlags.allowsCodeHostCIWrites
+                                   ? String(localized: "code.write.wizard.gitlabReads",
+                                            defaultValue: "It reads projects, pipelines and merge requests.",
+                                            comment: "Account wizard, GitLab token help: what the read scope is used for (CI actions available).")
+                                   : String(localized: "It reads projects, pipelines and merge requests. Nothing is ever changed.",
                                             comment: "Account wizard, GitLab token help: what the scope is used for."))
             ]
         case .azureDevOps:

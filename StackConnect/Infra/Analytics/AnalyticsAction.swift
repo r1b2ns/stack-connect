@@ -298,6 +298,22 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `error_category` `storage`. Never an issuer, account or secret.
     case importAuthenticatorCodes = "import_authenticator_codes"
 
+    // MARK: Code host CI writes (flag `codeHostCIWrites`)
+    /// Restart the failed jobs (GitHub, GitLab) or failed stages (Azure
+    /// DevOps) of a CI run, after its confirmation. `success`, or `failure`
+    /// with `error_category` (`forbidden` when the token only reads, with
+    /// `error_code` `read_only` when that was known before the call). Always
+    /// with `kind` (the host). Never a repository, run or branch name.
+    case restartFailedJobs = "restart_failed_jobs"
+    /// Restart every job of a CI run (same parameters).
+    case restartAllJobs = "restart_all_jobs"
+    /// Cancel a live CI run (same parameters).
+    case cancelRun = "cancel_run"
+    /// Run a workflow / pipeline by hand from the Runs sheet (same
+    /// parameters, plus `count`: the inputs and variables sent). Never an
+    /// input name or value.
+    case runWorkflow = "run_workflow"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),

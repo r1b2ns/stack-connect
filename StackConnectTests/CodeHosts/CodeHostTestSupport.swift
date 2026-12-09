@@ -12,6 +12,8 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
         let path: String
         /// Matched only when the request's query contains it.
         let queryContains: String?
+        /// Matched only for this HTTP method (any when `nil`).
+        var method: String? = nil
         let status: Int
         let headers: [String: String]
         let body: String
@@ -25,9 +27,9 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
         lock.withLock { _requests }
     }
 
-    func on(_ path: String, query: String? = nil, status: Int = 200, headers: [String: String] = [:], body: String) {
+    func on(_ path: String, query: String? = nil, method: String? = nil, status: Int = 200, headers: [String: String] = [:], body: String) {
         lock.withLock {
-            routes.append(Route(path: path, queryContains: query, status: status, headers: headers, body: body))
+            routes.append(Route(path: path, queryContains: query, method: method, status: status, headers: headers, body: body))
         }
     }
 
@@ -37,6 +39,7 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
             _requests.append(request)
             return routes.first { route in
                 guard url.path == route.path else { return false }
+                if let method = route.method, method != (request.httpMethod ?? "GET") { return false }
                 guard let fragment = route.queryContains else { return true }
                 return (url.query ?? "").removingPercentEncoding?.contains(fragment) ?? false
             }

@@ -31,9 +31,8 @@ private struct CodeRunsEntry: View {
 /// run opens its detail. Titled with the host's word ("Runs" on GitHub,
 /// "Pipelines" on GitLab and Azure DevOps).
 ///
-/// Phase 5 (`codeHostCIWrites`): a `.toolbar` with the "Run" button opening
-/// the dispatch sheet (top bar trailing), and the queued run's toast above
-/// the list.
+/// With `codeHostCIWrites` (phase 5): a "Run" toolbar button opening the run
+/// sheet (`CodeRunWorkflow`); a run started shows a toast and tops the list.
 struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -60,6 +59,49 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
         .trackScreen(.codeRuns)
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }
+        .toolbar { buildToolbar() }
+        .sheet(isPresented: Binding(
+            get: { state.isShowingRunSheet },
+            set: { if !$0 { viewModel.closeRunSheet() } }
+        ), onDismiss: { viewModel.runSheetDidDismiss() }) {
+            buildRunSheet()
+        }
+        .codeCIActions(viewModel.ciActions)
+    }
+
+    // MARK: - Run
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        if viewModel.ciActions.state.isEnabled, state.runBranch != nil {
+            ToolbarItem(placement: .primaryAction) {
+                StackTrackedButton(.runWorkflow, on: .codeRuns) {
+                    viewModel.requestRunWorkflow()
+                } label: {
+                    Label(CodeRunWorkflowCopy.runButton, systemImage: "play.fill")
+                        .labelStyle(.titleAndIcon)
+                }
+                .disabled(viewModel.ciActions.state.isPerforming)
+                .accessibilityIdentifier("codeRuns.runWorkflow")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildRunSheet() -> some View {
+        if let branch = state.runBranch {
+            CodeRunWorkflowViewFactory.build(
+                repository: state.repository,
+                account: state.account,
+                branch: branch,
+                runner: viewModel.ciActions.runner,
+                onFinish: { outcome, workflow in
+                    Task { await viewModel.runSheetFinished(outcome, workflow: workflow) }
+                },
+                onCancel: { viewModel.closeRunSheet() }
+            )
+            .stackFormSheet()
+        }
     }
 
     // MARK: - Scope and filters

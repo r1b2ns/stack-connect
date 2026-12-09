@@ -1,8 +1,8 @@
 import Foundation
 
-/// GitHub REST v3 with a fine-grained personal access token (Bearer). Read
-/// only: repository metadata, Actions workflow runs, pull requests, tags and
-/// commits. GitHub Enterprise Server works with its `/api/v3` base URL.
+/// GitHub REST v3 with a fine-grained personal access token (Bearer). Reads
+/// repository metadata, Actions workflow runs, pull requests, tags and
+/// commits; the only writes are the CI actions (`+CIWriting`). GitHub Enterprise Server works with its `/api/v3` base URL.
 struct GitHubCodeHostProvider: CodeHostProviding {
 
     static let defaultBaseURL = URL(string: "https://api.github.com")!
@@ -12,6 +12,9 @@ struct GitHubCodeHostProvider: CodeHostProviding {
     let client: CodeHostHTTPClient
     /// The workflow files already read (the run detail's jobs not created yet).
     let workflowCache: GitHubWorkflowJobsCache
+    /// Waits before each look for a dispatched run when the host didn't
+    /// return its id (`findDispatchedRun`); tests shorten them.
+    var dispatchLookupDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(3)]
 
     init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport(),
          workflowCache: GitHubWorkflowJobsCache = .shared) {
@@ -506,9 +509,18 @@ struct GitHubRepository: Decodable {
     let updatedAt: String?
     let description: String?
     let archived: Bool?
+    /// The token user's role on the repository (`GET /repos/{r}`): `push`
+    /// is what re-running or cancelling Actions takes.
+    var permissions: Permissions? = nil
+
+    struct Permissions: Decodable {
+        let admin: Bool?
+        let maintain: Bool?
+        let push: Bool?
+    }
 
     enum CodingKeys: String, CodingKey {
-        case id, name, visibility, description, archived
+        case id, name, visibility, description, archived, permissions
         case fullName = "full_name"
         case isPrivate = "private"
         case defaultBranch = "default_branch"

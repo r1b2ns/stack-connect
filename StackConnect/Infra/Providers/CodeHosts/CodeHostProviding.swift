@@ -105,6 +105,10 @@ enum CodeHostError: Error, Equatable, Sendable {
     case invalidResponse
     /// A transport failure other than offline.
     case network
+    /// A CI write the host refused for the run's state (409 / 422, Azure
+    /// DevOps 400): a run that can't be restarted or cancelled right now, a
+    /// workflow input it didn't accept.
+    case actionRejected
 
     func message(host: CodeHostKind) -> String {
         let name = host.displayName
@@ -144,6 +148,9 @@ enum CodeHostError: Error, Equatable, Sendable {
         case .network:
             return String(localized: "Couldn't reach \(name). Try again.",
                           comment: "Code host error: a network failure. The placeholder is GitHub, GitLab or Azure DevOps.")
+        case .actionRejected:
+            return String(localized: "code.write.error.rejected", defaultValue: "\(name) can't do this on this run right now. Reload it and try again.",
+                          comment: "Code host error: the host refused a restart, cancel or run (the run's state changed, or an input was not accepted). The placeholder is GitHub, GitLab or Azure DevOps.")
         }
     }
 
@@ -160,6 +167,7 @@ enum CodeHostError: Error, Equatable, Sendable {
         case .server:               return "server"
         case .invalidResponse:      return "invalid_response"
         case .network:              return "network"
+        case .actionRejected:       return "action_rejected"
         }
     }
 
