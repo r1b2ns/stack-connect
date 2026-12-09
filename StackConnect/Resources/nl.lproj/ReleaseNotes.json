@@ -3,6 +3,26 @@
   "title": "Nieuw",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "Authenticator",
+      "description": "Genereer de codes voor tweestapsverificatie van je accounts direct in StackConnect.",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "Nieuwe widgets",
+      "description": "Zet Firebase Analytics-cijfers — realtime gebruikers, actieve gebruikers en stabiliteit — op je Home en het iOS-beginscherm, en volg lopende pipelines."
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "CI/CD volgen",
+      "description": "Volg GitHub-, GitLab- en Azure DevOps-pipelines terwijl ze draaien, met fasen, verstreken tijd en branch.",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "Gekoppeld in ongeveer een minuut",

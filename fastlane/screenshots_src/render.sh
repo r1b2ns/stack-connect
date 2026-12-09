@@ -15,6 +15,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/fastlane/screenshots"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PORT=8799
+# one PNG per entry of FRAMES in index.html (each entry has one `stage:`)
+FRAME_COUNT="$(grep -c "stage: '" "$ROOT/fastlane/screenshots_src/index.html")"
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT" >/dev/null 2>&1 &
 SERVER=$!
@@ -31,7 +33,7 @@ for device in $DEVICES; do
   for pair in "en:en-US" "pt:pt-BR"; do
     lang="${pair%%:*}"; locale="${pair##*:}"
     mkdir -p "$OUT/$locale"
-    for n in 1 2 3 4 5 6; do
+    for n in $(seq 1 "$FRAME_COUNT"); do
       "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
         --window-size="$size" --virtual-time-budget=3000 \
         --screenshot="$OUT/$locale/${prefix}_$n.png" \

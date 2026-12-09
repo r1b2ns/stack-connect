@@ -3,6 +3,26 @@
   "title": "新機能",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "認証アプリ",
+      "description": "アカウントの2ファクタ認証コードをStackConnect内で直接生成できます。",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "新しいウィジェット",
+      "description": "Firebase Analyticsの数値（リアルタイムユーザー、アクティブユーザー、安定性）をホームとiOSのホーム画面に固定し、実行中のパイプラインも確認できます。"
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "CI/CDの追跡",
+      "description": "GitHub、GitLab、Azure DevOpsのパイプラインを、ステージ・経過時間・ブランチとともに実行中に確認できます。",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "約1分で接続",

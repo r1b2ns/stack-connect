@@ -136,19 +136,27 @@ const FRAMES = [
     crop: { x: 60, y: 690, w: 1200, h: 1180 }, cropIpad: { x: 24, y: 400, w: 680, h: 700 }, ring: null,
     en: { eyebrow: 'App Store', h: 'Know where every version stands', s: 'Preparing, in review, phased, rejected or live — at a glance.' },
     pt: { eyebrow: 'App Store', h: 'Saiba onde cada versão está', s: 'Preparando, em revisão, faseada, rejeitada ou publicada — num relance.' } },
-  { img: '03-asc-in-review', store: 'apple', stage: '3', stageLabel: { en: 'In review', pt: 'Em revisão' },
+  { img: '09-authenticator', store: 'apple', stage: '3', stageLabel: { en: 'Authenticator', pt: 'Autenticador' },
+    crop: { x: 60, y: 780, w: 1200, h: 700 }, cropIpad: { x: 24, y: 480, w: 690, h: 760 }, cardRightIpad: 150, ring: null,
+    en: { eyebrow: 'Security', h: 'Your 2FA codes, right next to your apps', s: 'A built-in authenticator for App Store Connect and every other account.' },
+    pt: { eyebrow: 'Segurança', h: 'Seus códigos 2FA junto dos seus apps', s: 'Um autenticador integrado para o App Store Connect e todas as suas contas.' } },
+  { img: '10-pipelines-analytics', store: 'apple', stage: '4', stageLabel: { en: 'CI/CD', pt: 'CI/CD' },
+    crop: { x: 60, y: 850, w: 1200, h: 900 }, cropIpad: { x: 30, y: 505, w: 1000, h: 610 }, ring: null,
+    en: { eyebrow: 'CI/CD & Analytics', h: 'Watch builds and numbers live', s: 'Running pipelines and real-time users, right on your Home.' },
+    pt: { eyebrow: 'CI/CD e Analytics', h: 'Acompanhe builds e números ao vivo', s: 'Pipelines em execução e usuários em tempo real, direto na sua Home.' } },
+  { img: '03-asc-in-review', store: 'apple', stage: '5', stageLabel: { en: 'In review', pt: 'Em revisão' },
     crop: null, ring: null,
     en: { eyebrow: 'App Store', h: 'Follow App Review as it happens', s: 'See each submission move from waiting to in review — or cancel it.' },
     pt: { eyebrow: 'App Store', h: 'Acompanhe a revisão da Apple', s: 'Veja a submissão sair da fila e entrar em revisão — ou cancele.' } },
-  { img: '04-asc-phased', store: 'apple', stage: '4', stageLabel: { en: 'Phased', pt: 'Faseado' },
+  { img: '04-asc-phased', store: 'apple', stage: '6', stageLabel: { en: 'Phased', pt: 'Faseado' },
     crop: { x: 60, y: 1050, w: 1200, h: 760 }, cropPt: { x: 60, y: 1000, w: 1200, h: 880 }, cropIpad: { x: 760, y: 50, w: 1270, h: 650 }, ring: null,
     en: { eyebrow: 'App Store', h: 'Steer phased releases day by day', s: 'Pause, resume or release to everyone in one tap.' },
     pt: { eyebrow: 'App Store', h: 'Conduza o lançamento faseado dia a dia', s: 'Pause, retome ou libere para todos com um toque.' } },
-  { img: '07-asc-pending-release', store: 'apple', stage: '5', stageLabel: { en: 'Release', pt: 'Publicar' },
+  { img: '07-asc-pending-release', store: 'apple', stage: '7', stageLabel: { en: 'Release', pt: 'Publicar' },
     crop: null, ring: null,
     en: { eyebrow: 'App Store', h: 'Release the moment you’re ready', s: 'Approved and waiting for you? Ship it with one tap.' },
     pt: { eyebrow: 'App Store', h: 'Publique quando estiver pronto', s: 'Aprovada e esperando por você? Publique com um toque.' } },
-  { img: '08-review-reply', store: 'apple', stage: '6', stageLabel: { en: 'Reviews', pt: 'Avaliações' },
+  { img: '08-review-reply', store: 'apple', stage: '8', stageLabel: { en: 'Reviews', pt: 'Avaliações' },
     crop: null, ring: null,
     en: { eyebrow: 'App Store', h: 'Reply to reviews in seconds', s: 'Read what users say and answer right from your iPhone.' },
     pt: { eyebrow: 'App Store', h: 'Responda avaliações em segundos', s: 'Leia o que os usuários dizem e responda direto do iPhone.' } },
@@ -233,7 +241,8 @@ function buildFrame(variantId, i, lang, device = 'iphone') {
     crop.style.backgroundPosition = `${-cr.x * scale}px ${-cr.y * scale}px`;
     card.append(crop, el('div', 'label', `<i></i><span>${f.stageLabel[lang]}</span>`));
     // place the card next to the same region on the phone, clamped to the canvas
-    card.style.width = `${C.w}px`; card.style.right = `${C.right}px`;
+    // cardRightIpad: per-frame offset, e.g. to cover an empty detail pane's placeholder
+    card.style.width = `${C.w}px`; card.style.right = `${(device === 'ipad' && f.cardRightIpad) || C.right}px`;
     const phoneTop = P.top + P.pad, phoneScale = (P.width - 2 * P.pad) / D.srcW;
     const regionTop = phoneTop + cr.y * phoneScale;
     const cardH = cr.h * scale + 100;

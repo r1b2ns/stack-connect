@@ -3,6 +3,26 @@
   "title": "Что нового",
   "highlights": [
     {
+      "icon": "lock.shield.fill",
+      "color": "indigo",
+      "title": "Аутентификатор",
+      "description": "Создавайте коды двухфакторной аутентификации для своих аккаунтов прямо в StackConnect.",
+      "featureFlag": "authenticator"
+    },
+    {
+      "icon": "square.grid.2x2.fill",
+      "color": "orange",
+      "title": "Новые виджеты",
+      "description": "Закрепите показатели Firebase Analytics — пользователи в реальном времени, активные пользователи и стабильность — на главной и на экране «Домой» iOS, а также следите за запущенными пайплайнами."
+    },
+    {
+      "icon": "arrow.triangle.branch",
+      "color": "green",
+      "title": "Отслеживание CI/CD",
+      "description": "Следите за пайплайнами GitHub, GitLab и Azure DevOps во время выполнения: этапы, прошедшее время и ветка.",
+      "featureFlag": "githubAccounts"
+    },
+    {
       "icon": "person.badge.key.fill",
       "color": "blue",
       "title": "Подключение примерно за минуту",

@@ -1,6 +1,5 @@
-• Configuração de Conta Mais Fácil — o StackConnect agora confere seus dados enquanto você preenche e indica exatamente o campo a corrigir, antes de conectar
-• Conecte sem o Papel de Admin — membros da equipe que não são Admin agora podem conectar o próprio acesso ao App Store Connect
-• Ajuda Mais Clara Quando a Conexão É Recusada — uma lista rápida mostra o que revisar
-• Importação de Arquivos Corrigida — escolher um arquivo ao adicionar uma conta volta a abrir o app Arquivos
-• Importar de Outro Dispositivo — a opção de trazer uma conta de outro dispositivo agora está claramente identificada
+• Autenticador — gere os códigos de verificação em duas etapas das suas contas direto no StackConnect
+• Novos Widgets — usuários em tempo real, usuários ativos e estabilidade do Firebase Analytics na sua Home e na tela de início do iOS, além de um widget de Pipelines em Execução
+• Acompanhamento de CI/CD — acompanhe ao vivo pipelines do GitHub, GitLab e Azure DevOps, com etapas, tempo decorrido e branch
+• Busca em Todas as Listas — encontre builds, testadores, avaliações e versões mais rápido
 • Correções de bugs e melhorias de estabilidade
