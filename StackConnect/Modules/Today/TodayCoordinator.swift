@@ -10,7 +10,8 @@ extension HomeCoordinator {
     /// Opens a Today card's destination. A destination naming only an
     /// account id resolves it from storage first (nothing when it's gone).
     @MainActor
-    func open(_ destination: TodayDestination, storage: PersistentStorable? = SwiftDataStorable.shared) {
+    func open(_ destination: TodayDestination, storage: PersistentStorable? = SwiftDataStorable.shared,
+              featureFlags: FeatureFlags = .shared) {
         switch destination {
         case .app(let target, let accountId, let account):
             open(target, accountId: accountId, account: account, storage: storage)
@@ -37,7 +38,9 @@ extension HomeCoordinator {
             }
         case .pullRequestComments(let target):
             withAccount(target.accountId, storage: storage) { account in
-                self.navigateToPullRequestComments(target: target, account: account)
+                // With code navigation the pull request detail, else the
+                // read-only comments screen (`HomeRoute.pullRequest`).
+                self.navigateToPullRequest(target: target, account: account, featureFlags: featureFlags)
             }
         case .delivery(let delivery):
             withAccount(delivery.accountId, storage: storage) { account in

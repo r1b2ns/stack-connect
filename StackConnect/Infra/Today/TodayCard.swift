@@ -260,7 +260,14 @@ struct TodayPullRequestTarget: Hashable {
     let title: String?
 
     /// The key the screen remembers its last opening under.
-    var readKey: String { "\(accountId).\(repository.id).\(number)" }
+    var readKey: String { Self.readKey(accountId: accountId, repository: repository, number: number) }
+
+    /// The key a pull request's last opening is remembered under, shared by
+    /// the comments screen and the pull request detail ("New since your last
+    /// visit"). Must never change once shipped.
+    static func readKey(accountId: String, repository: CodeRepository, number: Int) -> String {
+        "\(accountId).\(repository.id).\(number)"
+    }
 }
 
 extension CodeHostKind {

@@ -145,8 +145,10 @@ final class CodePullRequestListViewModelTests: XCTestCase {
         if withToken {
             CodeHostCredentials(host: .github, token: "t").save(accountId: account.id, keychain: keychain)
         }
-        return CodePullRequestListViewModel(repository: repository, account: account, keychain: keychain,
-                                            analytics: analytics, providers: factory)
+        // Pull request reviews OFF: the plain list (`CodePullRequestListReviewTests` covers ON).
+        return CodePullRequestListViewModel(repository: repository, account: account, storage: MockPersistentStorable(),
+                                            keychain: keychain, analytics: analytics, providers: factory,
+                                            featureFlags: .testing([:]))
     }
 
     func testLoadListsTheOpenPullRequestsOnce() async {

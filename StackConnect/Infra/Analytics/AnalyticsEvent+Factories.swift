@@ -28,6 +28,9 @@ enum AnalyticsParameterKey {
     static let failedCount = "failed_count"
     static let enabled = "enabled"
     static let kind = "kind"
+    /// The segment picked on a screen with tabs (the pull request detail's
+    /// `overview` / `conversation`).
+    static let tab = "tab"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     static let hasAccountHolder = "has_account_holder"

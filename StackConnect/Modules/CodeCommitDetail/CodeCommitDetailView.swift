@@ -180,34 +180,13 @@ struct CodeCommitDetailView<ViewModel: CodeCommitDetailViewModelProtocol>: View 
     }
 
     private func buildChecksRow(_ checks: CodeCommitChecks, showsChevron: Bool) -> some View {
-        HStack(spacing: 12) {
-            StackPipelineStatusIcon(status: checks.status)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(CodeBrowsingCopy.checks)
-                    .font(.subheadline.weight(.semibold))
-                Text(verbatim: Self.summary(of: checks))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-            }
-            Spacer(minLength: 8)
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        StackChecksRow(status: checks.status, title: CodeBrowsingCopy.checks, summary: Self.summary(of: checks),
+                       showsChevron: showsChevron)
     }
 
     /// "Build & Test: Running · UI Tests: Failed", or the status alone.
     static func summary(of checks: CodeCommitChecks) -> String {
-        guard !checks.runs.isEmpty else { return checks.status.title }
-        return checks.runs
-            .map { "\($0.name ?? PipelineRunDetailCopy.untitled): \($0.status.title)" }
-            .joined(separator: " · ")
+        checks.summary
     }
 
     private func open(_ destination: CodeCommitChecksDestination) {

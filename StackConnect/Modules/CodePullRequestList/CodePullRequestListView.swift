@@ -25,8 +25,11 @@ private struct CodePullRequestListEntry: View {
 
 // MARK: - View
 
-/// A repository's open pull / merge requests, each opening on its host, and
-/// the host's own list.
+/// A repository's open pull / merge requests and the host's own list. With
+/// pull request reviews (`codeBrowsing` ON) each row opens the pull request
+/// detail and the list has the All / To Review / Mine filters, the review
+/// state and the head commit's CI per row (PR list board); else each row
+/// opens on its host.
 struct CodePullRequestListView<ViewModel: CodePullRequestListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -59,16 +62,8 @@ struct CodePullRequestListView<ViewModel: CodePullRequestListViewModelProtocol>:
             if let error = state.error {
                 StackInlineErrorSection(message: error, reportContext: errorReportContext)
             }
-            Section {
-                if state.pullRequests.isEmpty {
-                    Text(CodeBrowsingCopy.nothingOpen)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(state.pullRequests) { pull in
-                        CodePullRequestRow(pull: pull, screen: .codePullRequests)
-                    }
-                }
-            }
+            buildFilterSection()
+            buildPullRequestsSection()
             if let url = repository.pullRequestsWebURL {
                 Section {
                     StackExternalLink(
@@ -83,5 +78,46 @@ struct CodePullRequestListView<ViewModel: CodePullRequestListViewModelProtocol>:
         }
         .listStyle(.insetGrouped)
         .refreshable { await viewModel.refresh() }
+    }
+
+    // MARK: - Filters
+
+    @ViewBuilder
+    private func buildFilterSection() -> some View {
+        let filters = state.availableFilters
+        if filters.count > 1 {
+            Section {
+                StackFilterChips(
+                    items: filters,
+                    selection: state.filter,
+                    title: { CodePullRequestCopy.filterTitle($0, count: state.count(of: $0)) },
+                    onSelect: { viewModel.setFilter($0) }
+                )
+                .accessibilityIdentifier("codePullRequests.filters")
+            }
+        }
+    }
+
+    // MARK: - Pull requests
+
+    private func buildPullRequestsSection() -> some View {
+        let pulls = state.visiblePullRequests
+        return Section {
+            if pulls.isEmpty {
+                Text(CodePullRequestCopy.empty(state.filter))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("codePullRequests.empty")
+            } else {
+                ForEach(pulls) { pull in
+                    CodePullRequestButton(pull: pull, repository: repository, account: state.account,
+                                          review: state.reviewState(of: pull), ci: state.ci(of: pull),
+                                          screen: .codePullRequests)
+                }
+            }
+        } footer: {
+            if state.filter == .toReview {
+                Text(CodePullRequestCopy.toReviewFooter)
+            }
+        }
     }
 }

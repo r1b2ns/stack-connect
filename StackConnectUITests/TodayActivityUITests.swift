@@ -84,6 +84,9 @@ final class TodayActivityUITests: XCTestCase {
             "-featureFlag.githubAccounts", "YES",
             "-featureFlag.gitlabAccounts", "YES",
             "-featureFlag.azureDevOpsAccounts", "NO",
+            // Code navigation OFF: the comment card opens the read-only
+            // comments screen (ON it opens the pull request detail).
+            "-featureFlag.codeBrowsing", "NO",
             "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",

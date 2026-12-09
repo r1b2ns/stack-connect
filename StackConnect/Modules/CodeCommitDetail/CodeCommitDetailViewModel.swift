@@ -34,6 +34,17 @@ struct CodeCommitChecks: Hashable {
     }
 }
 
+extension CodeCommitChecks {
+
+    /// "Build & Test: Running · UI Tests: Failed", or the status alone.
+    var summary: String {
+        guard !runs.isEmpty else { return status.title }
+        return runs
+            .map { "\($0.name ?? PipelineRunDetailCopy.untitled): \($0.status.title)" }
+            .joined(separator: " · ")
+    }
+}
+
 enum CodeCommitChecksDestination: Hashable {
     case run(CodePipelineRun)
     /// The Runs list scoped to the commit (and its branch).

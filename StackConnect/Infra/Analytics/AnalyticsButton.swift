@@ -217,7 +217,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case repository = "repository"
     /// The latest pipeline run of a repository (opens it on the host).
     case pipelineRun = "pipeline_run"
-    /// An open pull / merge request (opens it on the host).
+    /// An open pull / merge request: opens it on the host, or its detail
+    /// with pull request reviews (`codeBrowsing`).
     case pullRequest = "pull_request"
     /// "Open on GitHub / GitLab / Azure DevOps" of a repository.
     case openRepository = "open_repository"
@@ -232,13 +233,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// "Open in Firebase" of an App Distribution delivery.
     case openFirebaseConsole = "open_firebase_console"
     /// "Open in GitHub / GitLab / Azure DevOps" of a pull / merge request
-    /// (its comments screen).
+    /// (its comments screen, the pull request detail's toolbar).
     case openPullRequest = "open_pull_request"
     /// The host filter of All activity (All, GitHub, GitLab, Azure DevOps),
     /// with `provider` (the account type, or `all`).
     case activityHostFilter = "activity_host_filter"
-    /// The checks row of a pull request's comments screen: its source
-    /// branch's latest CI run.
+    /// The checks row of a pull request's comments screen (its source
+    /// branch's latest CI run) and the pull request detail's checks card
+    /// (the run detail for one run, the Runs list of the head commit for
+    /// several).
     case pullRequestChecks = "pull_request_checks"
     /// Code navigation: the repository home's branch row (opens Branches).
     case switchBranch = "switch_branch"
@@ -269,6 +272,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Branches segment, with `kind` (`yours`,
     /// `active`, `all`).
     case branchFilter = "branch_filter"
+    /// Pull request reviews: the pull request list's filter chip, with
+    /// `kind` (`all`, `to_review`, `mine`).
+    case pullRequestFilter = "pull_request_filter"
+    /// Pull request reviews: the pull request detail's segment, with `tab`
+    /// (`overview`, `conversation`).
+    case pullRequestTab = "pull_request_tab"
     /// Code navigation: the commit detail's SHA button (copies the full
     /// SHA, never sent).
     case copySha = "copy_sha"

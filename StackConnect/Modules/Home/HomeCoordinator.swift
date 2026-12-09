@@ -81,6 +81,10 @@ enum HomeRoute: Hashable {
     case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests(repository: CodeRepository, account: AccountModel)
+    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// request (header, checks, reviewers, description, conversation);
+    /// `pull` is the row (or Today card) it was opened from.
+    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel)
     /// Code navigation: one commit (message, checks, changed files);
     /// `branch` is the branch it was reached from, when known.
     case codeCommitDetail(commit: CodeCommit, repository: CodeRepository, account: AccountModel, branch: String?)
