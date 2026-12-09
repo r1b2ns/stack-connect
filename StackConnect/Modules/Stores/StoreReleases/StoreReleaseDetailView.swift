@@ -26,9 +26,9 @@ private struct StoreReleaseDetailEntry: View {
 @MainActor
 protocol StoreReleaseDetailViewModelProtocol: ObservableObject {
     var uiState: StoreReleaseDetailUiState { get }
-    /// The store's own release screen, where its actions live (App Store:
-    /// submit for review, release, phased release; Google Play: rollout,
-    /// halt, resume, promote).
+    /// Google Play: the store's own release screen (rollout, halt, resume,
+    /// promote). App Store: the app's App Store Connect page, the same screen
+    /// the Stores app detail opens for `StoreLink.appStoreConnectPage`.
     func manageRoute() async -> HomeRoute
 }
 
@@ -37,13 +37,25 @@ struct StoreReleaseDetailUiState {
     let app: StoreApp
     let account: AccountModel
 
-    var canManage: Bool { account.canView(.version) }
+    private var isGooglePlay: Bool { release.origin.provider == .googlePlay }
+
+    /// Google Play's release screen needs the version rule; App Store releases
+    /// open the app's own App Store Connect page, which the Stores app detail
+    /// offers to every App Store account (`StoreLink.links(for:)`).
+    var canManage: Bool { isGooglePlay ? account.canView(.version) : true }
 
     var manageTitle: String {
-        switch release.origin.provider {
-        case .googlePlay: return String(localized: "Manage in Google Play", comment: "Stores release detail: opens the Google Play release screen (rollout, halt, promote).")
-        default: return String(localized: "Manage in App Store Connect", comment: "Stores release detail: opens the App Store version screen (submit, release, phased release).")
-        }
+        isGooglePlay
+            ? String(localized: "Manage in Google Play", comment: "Stores release detail: opens the Google Play release screen (rollout, halt, promote).")
+            : StoreLink.appStoreConnectPage.title
+    }
+
+    var manageIcon: String {
+        isGooglePlay ? "arrow.up.forward.app" : StoreLink.appStoreConnectPage.icon
+    }
+
+    var manageButton: AnalyticsButton {
+        isGooglePlay ? .manageRelease : StoreLink.appStoreConnectPage.analyticsButton
     }
 
     /// Release notes by locale, sorted by locale name.
@@ -67,14 +79,22 @@ final class StoreReleaseDetailViewModel: StoreReleaseDetailViewModelProtocol {
 
     let uiState: StoreReleaseDetailUiState
     private let resolver: StoresLinkResolver
+    private let legacy: StoresLegacyStore
 
     init(release: StoreRelease, app: StoreApp, account: AccountModel, storage: PersistentStorable? = nil) {
+        let store: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = StoreReleaseDetailUiState(release: release, app: app, account: account)
-        self.resolver = StoresLinkResolver(storage: storage ?? SwiftDataStorable.shared)
+        self.resolver = StoresLinkResolver(storage: store)
+        self.legacy = StoresLegacyStore(storage: store)
     }
 
     func manageRoute() async -> HomeRoute {
-        await resolver.route(for: uiState.release, app: uiState.app, account: uiState.account)
+        switch uiState.release.origin.provider {
+        case .googlePlay:
+            return await resolver.route(for: uiState.release, app: uiState.app, account: uiState.account)
+        case .apple, .firebase, .github, .gitlab, .azureDevOps:
+            return .appDetail(app: await legacy.appModelForLinks(of: uiState.app), account: uiState.account)
+        }
     }
 }
 
@@ -95,10 +115,10 @@ struct StoreReleaseDetailView<ViewModel: StoreReleaseDetailViewModelProtocol>: V
             buildStoreSection()
             if viewModel.uiState.canManage {
                 Section {
-                    StackTrackedButton(.manageRelease, on: .storeReleaseDetail) {
+                    StackTrackedButton(viewModel.uiState.manageButton, on: .storeReleaseDetail) {
                         Task { homeCoordinator.push(await viewModel.manageRoute()) }
                     } label: {
-                        Label(viewModel.uiState.manageTitle, systemImage: "arrow.up.forward.app")
+                        Label(viewModel.uiState.manageTitle, systemImage: viewModel.uiState.manageIcon)
                     }
                 }
             }
