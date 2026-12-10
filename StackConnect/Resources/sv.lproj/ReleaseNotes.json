@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "Nyheter",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "CI/CD-uppföljning",
       "description": "Följ pipelines i GitHub, GitLab och Azure DevOps medan de körs, med steg, förfluten tid och gren.",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "Anslut på ungefär en minut",
-      "description": "Anslut med din e-post och ditt lösenord för App Store Connect – ungefär en minut, direkt på den här enheten.",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

@@ -2,13 +2,13 @@ import XCTest
 @testable import StackConnect
 
 /// The What's New sheet (`release_notes`): a highlight with a `featureFlag`
-/// shows only while that flag is ON. 2.6.0 gates Authenticator (`authenticator`),
-/// CI/CD Tracking (`githubAccounts`) and the email and password item
-/// (`appleIdSignIn`, plan `account-connection-conversion.md` §2.5.5).
+/// shows only while that flag is ON. 2.6.0 gates Authenticator (`authenticator`)
+/// and CI/CD Tracking (`githubAccounts`). The email and password item
+/// (`appleIdSignIn`) was removed: public copy never explains the login method.
 final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     /// The bundled 2.6.0 notes, in order, gate these flags.
-    private let bundledGatedFlags = ["authenticator", "githubAccounts", "appleIdSignIn"]
+    private let bundledGatedFlags = ["authenticator", "githubAccounts"]
 
     /// Every flag the bundled notes gate is pinned, so the result never depends
     /// on a build-configuration or Remote Config default.
@@ -100,17 +100,31 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
         XCTAssertFalse(notes.highlights.map(\.description).joined().contains("iPhone"), "The app runs on iPad too")
     }
 
-    func testBundledEmailAndPasswordHighlightIsGatedByAppleIdSignIn() throws {
-        let notes = try XCTUnwrap(ReleaseNotes.load(), "ReleaseNotes.json in the app bundle")
-
-        let passwordHighlights = notes.highlights.filter { $0.description.localizedCaseInsensitiveContains("password") }
-        XCTAssertEqual(passwordHighlights.map(\.featureFlag), ["appleIdSignIn"])
-
-        // Only appleIdSignIn changes: the email and password item appears and disappears with it alone.
-        let on = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, authenticator: true, githubAccounts: true))).highlights
-        let off = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false, authenticator: true, githubAccounts: true))).highlights
-        XCTAssertEqual(on.count, off.count + 1)
-        XCTAssertFalse(off.map { $0.title + $0.description }.joined().localizedCaseInsensitiveContains("password"))
+    /// Regression: the What's New copy must not explain the login method
+    /// (no App Store Connect email and password item), in any localization.
+    func testNoBundledHighlightMentionsAppStoreOrTheLoginMethod() throws {
+        let bundle = Bundle(for: AppDelegate.self)
+        var checked = 0
+        for localization in bundle.localizations where localization != "Base" {
+            guard let url = bundle.url(forResource: "ReleaseNotes", withExtension: "json", subdirectory: nil, localization: localization) else { continue }
+            let notes = try ReleaseNotes.decode(from: Data(contentsOf: url))
+            // Brand name, identical in every language.
+            var forbidden = ["App Store"]
+            if localization == "en" {
+                forbidden += ["password", "email", "e-mail"]
+            }
+            for highlight in notes.highlights {
+                let text = highlight.title + " " + highlight.description
+                for word in forbidden {
+                    XCTAssertFalse(
+                        text.localizedCaseInsensitiveContains(word),
+                        "\(localization): \"\(highlight.title)\" mentions \"\(word)\""
+                    )
+                }
+            }
+            checked += 1
+        }
+        XCTAssertGreaterThanOrEqual(checked, 14, "en plus the 13 translations")
     }
 
     func testEveryLocalizedNotesFileGatesTheSameFlagsInTheSameOrder() throws {
