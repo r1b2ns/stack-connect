@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackCore
 import StackProtocols
@@ -120,6 +121,7 @@ final class ProjectReleasesViewModel: ProjectReleasesViewModelProtocol {
     private let storage: PersistentStorable
     private let featureFlags: FeatureFlags
     private var loadedScope: ProjectScope?
+    private var flagCancellable: AnyCancellable?
     /// Each source's events, by `ProjectReleaseEventSource.name`.
     private var eventsBySource: [String: [ProjectReleaseEvent]] = [:]
 
@@ -127,7 +129,8 @@ final class ProjectReleasesViewModel: ProjectReleasesViewModelProtocol {
         sources: [any ProjectReleaseEventSource],
         analytics: AnalyticsTracking = AnalyticsService.shared,
         storage: PersistentStorable? = nil,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.sources = sources
         self.analytics = analytics
@@ -135,6 +138,12 @@ final class ProjectReleasesViewModel: ProjectReleasesViewModelProtocol {
         self.featureFlags = featureFlags
         // Until the stored accounts are read, only the flag can show Google Play.
         uiState.showsGooglePlay = featureFlags.canAddAccounts(of: .googlePlay)
+        // Remote Config changed `googlePlayAccounts`: the Google Play filter follows.
+        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                Task { await self.loadGooglePlayVisibility() }
+            }
     }
 
     /// App Store, Google Play, Remote Config and the code hosts (tags,

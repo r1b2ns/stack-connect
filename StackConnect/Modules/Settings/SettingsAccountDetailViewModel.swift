@@ -81,7 +81,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = SettingsAccountDetailUiState(account: account)
@@ -98,6 +99,12 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
             .sink { [weak self] in
                 Task { await self?.load() }
             }
+            .store(in: &cancellables)
+
+        // Remote Config changed `codeBrowsing` / `codeHostCIWrites`: "Update
+        // Token" follows in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.refreshStatus() }
             .store(in: &cancellables)
     }
 

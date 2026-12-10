@@ -17,8 +17,8 @@ import Foundation
 ///   while new accounts can be added or at least one is stored, so a build
 ///   with the flag OFF and no Google Play account shows no Google Play at all.
 ///
-/// The remote part of the flag is frozen at launch, so these answers do not
-/// change during a session.
+/// The flags are live (Remote Config updates apply in the running app):
+/// screens that cache these answers re-read them on `FeatureFlagsStore.changes`.
 extension FeatureFlags {
 
     /// Whether new accounts of `provider` may be added.

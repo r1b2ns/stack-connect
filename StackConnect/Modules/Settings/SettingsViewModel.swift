@@ -46,6 +46,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
     private let appSettings: AppSettings
     private let analytics: AnalyticsTracking
     private let statusProvider: AccountStatusProviding
+    private let featureFlags: FeatureFlags
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -56,7 +57,8 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild
+        showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -64,6 +66,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         self.appSettings = appSettings
         self.analytics = analytics
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        self.featureFlags = featureFlags
 
         let info = Bundle.main.infoDictionary
         uiState.appVersion = info?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -79,6 +82,14 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             .merge(with: notificationCenter.publisher(for: .accountsDidChange).map { _ in () }.receive(on: DispatchQueue.main))
             .sink { [weak self] in
                 Task { await self?.loadAccountsSummary() }
+            }
+            .store(in: &cancellables)
+
+        // Remote Config changed a flag: the Authenticator row follows in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                self.uiState.showsAuthenticator = self.featureFlags.isEnabled(.authenticator)
             }
             .store(in: &cancellables)
     }

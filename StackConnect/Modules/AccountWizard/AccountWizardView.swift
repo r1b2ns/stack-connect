@@ -38,6 +38,9 @@ private struct AccountWizardEntryView: View {
 struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// Redraws the step captions when a flag changes (the access token's
+    /// read / write caption follows `codeBrowsing` and `codeHostCIWrites`).
+    @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: AccountWizardCoordinator
 
     private var state: AccountWizardUiState { viewModel.uiState }

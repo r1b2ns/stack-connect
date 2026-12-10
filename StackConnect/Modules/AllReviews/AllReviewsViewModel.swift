@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -128,18 +129,27 @@ final class AllReviewsViewModel: AllReviewsViewModelProtocol {
     private let syncService: SyncService
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
+    private var flagCancellable: AnyCancellable?
 
     init(
         storage: PersistentStorable? = nil,
         syncService: SyncService = .shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
         self.syncService = syncService
         self.analytics = analytics
         self.featureFlags = featureFlags
         uiState.availableFilters = AllReviewsFilter.available(featureFlags: featureFlags, accounts: [])
+        // Remote Config changed `googlePlayAccounts`: the "Google Play"
+        // filter follows (a local reload; it falls back to All when gone).
+        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                Task { _ = await self.reload() }
+            }
     }
 
     /// Loads the reviews already cached on the device. Does not hit the network.

@@ -183,6 +183,9 @@ struct AccountWizardCodeHostCredentialsView<ViewModel: CodeHostConnectionViewMod
 struct AccountWizardCodeHostTokenHelpSection<ViewModel: CodeHostConnectionViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// Redraws the permissions when a flag changes (`codeBrowsing`,
+    /// `codeHostCIWrites`: read or read and write).
+    @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
 
     private var host: CodeHostKind { viewModel.uiState.host }
 

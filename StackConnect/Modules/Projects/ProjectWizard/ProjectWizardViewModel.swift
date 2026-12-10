@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 // MARK: - Mode and steps
@@ -301,6 +302,7 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
     private let candidates: ProjectLinkCandidatesLoading
     private let firebaseCatalog: FirebaseProjectCataloging
     private let featureFlags: FeatureFlags
+    private var flagCancellable: AnyCancellable?
     private var catalog = FirebaseCatalog.empty
 
     // Suggestions
@@ -330,7 +332,8 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
         store: ProjectStoring? = nil,
         candidates: ProjectLinkCandidatesLoading? = nil,
         firebaseCatalog: FirebaseProjectCataloging? = nil,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         // Until the stored accounts are read, only the flag can show Google Play.
         self.uiState = ProjectWizardUiState(mode: mode, showsGooglePlay: featureFlags.canAddAccounts(of: .googlePlay))
@@ -341,6 +344,18 @@ final class ProjectWizardViewModel: ProjectWizardViewModelProtocol {
         if let group, mode == .create {
             prefill(from: group)
         }
+        // Remote Config changed `googlePlayAccounts`: the Google Play
+        // candidates follow on the open wizard.
+        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                Task { await self.refreshGooglePlayVisibility() }
+            }
+    }
+
+    /// `showsGooglePlay` from the current flag and the stored accounts.
+    func refreshGooglePlayVisibility() async {
+        uiState.showsGooglePlay = featureFlags.showsProvider(.googlePlay, accounts: await candidates.accounts())
     }
 
     private func prefill(from group: SuggestionGroup) {

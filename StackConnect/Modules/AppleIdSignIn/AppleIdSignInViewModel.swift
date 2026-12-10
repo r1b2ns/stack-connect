@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 import StackCoreRust
@@ -250,6 +251,8 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
     private var heldAppleId: String?
     /// `discard` ran: the screen is gone.
     private var isDiscarded = false
+    private let featureFlags: FeatureFlags
+    private var flagCancellables = Set<AnyCancellable>()
 
     init(
         mode: AppleIdSignInMode,
@@ -260,7 +263,8 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         autoReauth: (any AppleSessionManualSignInCoordinating)? = nil,
         featureFlags: FeatureFlags = .shared,
-        makeSignIn: SignInFactory? = nil
+        makeSignIn: SignInFactory? = nil,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         var state = AppleIdSignInUiState(mode: mode)
         state.showsTrustPanel = featureFlags.isEnabled(.accountConnectionGuide)
@@ -272,7 +276,19 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         self.roleResolver = roleResolver ?? AppleSessionRoleResolver()
         self.analytics = analytics
         self.autoReauth = autoReauth
+        self.featureFlags = featureFlags
         updateSavesPasswordDefault()
+        // Remote Config changed `accountConnectionGuide`: the trust panel
+        // (and its "How Your Password Is Used" link) follows in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                let shows = self.featureFlags.isEnabled(.accountConnectionGuide)
+                if self.uiState.showsTrustPanel != shows {
+                    self.uiState.showsTrustPanel = shows
+                }
+            }
+            .store(in: &flagCancellables)
         if case .signInAgain(let appleId) = mode,
            let challenge = autoReauth?.pendingChallenge(for: appleId) {
             resume(challenge)

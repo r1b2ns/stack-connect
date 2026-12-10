@@ -112,10 +112,11 @@ final class CodeCIActionRunner {
 
     let account: AccountModel
     let repository: CodeRepository
-    /// The flag (`FeatureFlags.allowsCodeHostCIWrites`): `false` hides every
-    /// write button and makes every action a no-op.
-    let isEnabled: Bool
+    /// The flag (`FeatureFlags.allowsCodeHostCIWrites`), read live: `false`
+    /// hides every write button and makes every action a no-op.
+    var isEnabled: Bool { featureFlags.allowsCodeHostCIWrites }
 
+    private let featureFlags: FeatureFlags
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
@@ -133,7 +134,7 @@ final class CodeCIActionRunner {
     ) {
         self.account = account
         self.repository = repository
-        self.isEnabled = featureFlags.allowsCodeHostCIWrites
+        self.featureFlags = featureFlags
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
@@ -335,11 +336,31 @@ final class CodeCIActionCenter: ObservableObject {
     private var pending: (action: CodeCIAction, onSuccess: @MainActor (CodePipelineRun?) async -> Void)?
     /// The action in flight (tests await it).
     private(set) var actionTask: Task<Void, Never>?
+    private var flagCancellable: AnyCancellable?
 
-    init(runner: CodeCIActionRunner, screen: AnalyticsScreen) {
+    init(runner: CodeCIActionRunner, screen: AnalyticsScreen, flagChanges: AnyPublisher<Void, Never>? = nil) {
         self.runner = runner
         self.screen = screen
         state.isEnabled = runner.isEnabled
+        // Remote Config changed `codeBrowsing` / `codeHostCIWrites`: the
+        // write buttons appear or disappear on the open screen.
+        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
+    }
+
+    /// Follows a flag change. Turned OFF: the buttons and a pending
+    /// confirmation go (an action already sent finishes). Turned ON: the
+    /// buttons show and write access is probed.
+    func applyFeatureFlags() {
+        let isEnabled = runner.isEnabled
+        guard isEnabled != state.isEnabled else { return }
+        state.isEnabled = isEnabled
+        if isEnabled {
+            Task { await loadWriteAccess() }
+        } else {
+            state.confirmation = nil
+            pending = nil
+        }
     }
 
     var account: AccountModel { runner.account }

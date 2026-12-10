@@ -52,6 +52,8 @@ struct CodePullRequestButton: View {
     let screen: AnalyticsScreen
     var featureFlags: FeatureFlags = .shared
 
+    /// Redraws the row when a flag changes (`codeBrowsing`: in-app detail or web).
+    @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.openURL) private var openURL
 
