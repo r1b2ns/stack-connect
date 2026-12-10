@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "Nieuw",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "CI/CD volgen",
       "description": "Volg GitHub-, GitLab- en Azure DevOps-pipelines terwijl ze draaien, met fasen, verstreken tijd en branch.",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "Gekoppeld in ongeveer een minuut",
-      "description": "Koppel met het e-mailadres en wachtwoord van je App Store Connect-account: in ongeveer een minuut, direct op dit apparaat.",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

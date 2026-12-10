@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "Novedades",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "Seguimiento de CI/CD",
       "description": "Sigue los pipelines de GitHub, GitLab y Azure DevOps mientras se ejecutan, con etapas, tiempo transcurrido y rama.",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "Conéctate en un minuto",
-      "description": "Conéctate con el correo y la contraseña de App Store Connect: en un minuto aproximadamente, directamente en este dispositivo.",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

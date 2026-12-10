@@ -7,22 +7,37 @@ struct ReleaseNotesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer()
-
-            buildTitle()
-
-            Spacer()
-                .frame(height: 40)
-
-            buildHighlights()
-
-            Spacer()
+            buildScrollableContent()
 
             buildContinueButton()
+                .padding(.horizontal, 24)
+                .padding(.bottom, 32)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 32)
         .trackScreen(.releaseNotes)
+    }
+
+    // MARK: - Scrollable content
+
+    /// Title + highlights scroll when they do not fit (e.g. many highlights on a
+    /// small iPhone). The `minHeight` matching the viewport keeps short content
+    /// vertically centered, as the previous Spacer-based layout did.
+    private func buildScrollableContent() -> some View {
+        GeometryReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    buildTitle()
+
+                    Spacer()
+                        .frame(height: 40)
+
+                    buildHighlights()
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 
     // MARK: - Title
@@ -123,6 +138,24 @@ struct ReleaseNotesView: View {
                     description: "Credentials are stored more safely in the Keychain."
                 )
             ]
+        ),
+        onContinue: {}
+    )
+}
+
+#Preview("Many highlights") {
+    ReleaseNotesView(
+        releaseNotes: ReleaseNotes(
+            version: "2.6.0",
+            title: "What's New",
+            highlights: (1...6).map { index in
+                ReleaseNotes.Highlight(
+                    icon: "sparkles",
+                    color: "blue",
+                    title: "Highlight \(index)",
+                    description: "A longer description that wraps across a couple of lines to stress the layout."
+                )
+            }
         ),
         onContinue: {}
     )

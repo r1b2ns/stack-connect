@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "Что нового",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "Отслеживание CI/CD",
       "description": "Следите за пайплайнами GitHub, GitLab и Azure DevOps во время выполнения: этапы, прошедшее время и ветка.",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "Подключение примерно за минуту",
-      "description": "Подключайтесь по эл. почте и паролю App Store Connect — примерно за минуту, прямо на этом устройстве.",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "새로운 기능",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "CI/CD 추적",
       "description": "GitHub, GitLab, Azure DevOps 파이프라인을 단계, 경과 시간, 브랜치와 함께 실행 중에 확인하세요.",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "약 1분 만에 연결",
-      "description": "App Store Connect 이메일과 암호로 연결하세요. 이 기기에서 약 1분이면 됩니다.",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "新功能",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "CI/CD 追蹤",
       "description": "即時追蹤 GitHub、GitLab 與 Azure DevOps 流水線，查看階段、經過時間與分支。",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "約一分鐘完成連接",
-      "description": "使用 App Store Connect 的電子郵件和密碼連接，在這部裝置上約一分鐘即可完成。",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",

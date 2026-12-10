@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "title": "新機能",
   "highlights": [
     {
@@ -21,13 +21,6 @@
       "title": "CI/CDの追跡",
       "description": "GitHub、GitLab、Azure DevOpsのパイプラインを、ステージ・経過時間・ブランチとともに実行中に確認できます。",
       "featureFlag": "githubAccounts"
-    },
-    {
-      "icon": "person.badge.key.fill",
-      "color": "blue",
-      "title": "約1分で接続",
-      "description": "App Store Connect のメールアドレスとパスワードで接続できます。このデバイスだけで約1分で完了します。",
-      "featureFlag": "appleIdSignIn"
     },
     {
       "icon": "magnifyingglass",
