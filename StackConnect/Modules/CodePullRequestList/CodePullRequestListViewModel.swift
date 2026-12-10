@@ -34,8 +34,9 @@ struct CodePullRequestListUiState {
     let repository: CodeRepository
     let account: AccountModel
     /// Pull request reviews are on (`allowsCodePullRequestReviews`): filters,
-    /// review states and CI dots. Off: the plain list, as before.
-    let reviewsEnabled: Bool
+    /// review states and CI dots. Off: the plain list, as before. Follows
+    /// the flag live (`FeatureFlagsStore.changes`).
+    var reviewsEnabled: Bool
     /// Newest first.
     var pullRequests: [CodePullRequest] = []
     /// Who the token belongs to; `nil` when unknown (no filters then).
@@ -132,6 +133,8 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private var mergedObserver: AnyCancellable?
+    private var flagObserver: AnyCancellable?
+    private let featureFlags: FeatureFlags
 
     init(
         repository: CodeRepository,
@@ -141,7 +144,8 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         featureFlags: FeatureFlags = .shared,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.uiState = CodePullRequestListUiState(repository: repository, account: account,
                                                   reviewsEnabled: featureFlags.allowsCodePullRequestReviews)
@@ -149,6 +153,11 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
+        self.featureFlags = featureFlags
+        // Remote Config changed `codeBrowsing`: filters, badges and dots
+        // follow on the open list.
+        flagObserver = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
         // A pull request merged from its detail leaves the list at once.
         mergedObserver = notificationCenter.publisher(for: .codePullRequestMerged)
             .compactMap(CodePullRequestMergedEvent.init)
@@ -156,6 +165,20 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
             .sink { [weak self] event in
                 MainActor.assumeIsolated { self?.didMerge(event) }
             }
+    }
+
+    /// Follows a flag change: OFF drops the filters (back to All) and the
+    /// review badges; ON reloads a loaded list to fetch them.
+    func applyFeatureFlags() {
+        let enabled = featureFlags.allowsCodePullRequestReviews
+        guard enabled != uiState.reviewsEnabled else { return }
+        uiState.reviewsEnabled = enabled
+        if enabled {
+            guard uiState.hasLoaded, !uiState.isLoading else { return }
+            Task { await performLoad() }
+        } else {
+            uiState.filter = .all
+        }
     }
 
     /// `event`'s pull request, if it's this list's, is no longer open.

@@ -5,6 +5,8 @@ import APIProviderFirebase
 /// is ON a Firebase account opens the unified Growth screens (cached,
 /// offline-first); while it is OFF every Firebase screen is the one it always
 /// was. The only place that decides it, so the routes stay the same either way.
+/// Live: a Remote Config change of the flag swaps an open screen
+/// (`FeatureFlagReader`).
 @MainActor
 enum GrowthScreens {
 
@@ -21,25 +23,27 @@ enum GrowthScreens {
     }
 
     /// The project list of a Firebase account.
-    @ViewBuilder
     static func buildProjectList(account: AccountModel, featureFlags: FeatureFlags = .shared) -> some View {
-        switch variant(featureFlags) {
-        case .growth:
-            GrowthProjectListViewFactory.build(account: account)
-        case .firebase:
-            FirebaseProjectListViewFactory.build(account: account)
+        FeatureFlagReader {
+            switch variant(featureFlags) {
+            case .growth:
+                GrowthProjectListViewFactory.build(account: account)
+            case .firebase:
+                FirebaseProjectListViewFactory.build(account: account)
+            }
         }
     }
 
     /// The Remote Config deep link (App Shortcut): the project's flags while
     /// the flag is ON.
-    @ViewBuilder
     static func buildRemoteConfig(project: FirebaseProjectModel, account: AccountModel, featureFlags: FeatureFlags = .shared) -> some View {
-        switch variant(featureFlags) {
-        case .growth:
-            GrowthFlagsViewFactory.build(project: GrowthProject(firebase: project, accountId: account.id), account: account)
-        case .firebase:
-            RemoteConfigViewFactory.build(project: project, account: account)
+        FeatureFlagReader {
+            switch variant(featureFlags) {
+            case .growth:
+                GrowthFlagsViewFactory.build(project: GrowthProject(firebase: project, accountId: account.id), account: account)
+            case .firebase:
+                RemoteConfigViewFactory.build(project: project, account: account)
+            }
         }
     }
 }

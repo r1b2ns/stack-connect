@@ -67,6 +67,7 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let statusProvider: AccountStatusProviding
     private let collapseStore: AccountGroupCollapseStoring
+    private let featureFlags: FeatureFlags
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -76,7 +77,8 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         collapseStore: AccountGroupCollapseStoring = AccountGroupCollapseStore(),
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -84,9 +86,15 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
         self.analytics = analytics
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         self.collapseStore = collapseStore
+        self.featureFlags = featureFlags
         uiState.listing.collapsedGroupIds = collapseStore.collapsedGroupIds()
-        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
-        uiState.addableProviders = Set(featureFlags.providersForNewAccounts)
+        applyFeatureFlags()
+
+        // Remote Config changed a flag: the "Add" buttons and the first
+        // account prompt follow in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
+            .store(in: &cancellables)
 
         // A sign-in expired or works again, a sync flagged/cleared agreements,
         // or the wizard / the detail added or removed accounts.
@@ -96,6 +104,13 @@ final class SettingsAccountsViewModel: SettingsAccountsViewModelProtocol {
                 Task { await self?.loadAccounts() }
             }
             .store(in: &cancellables)
+    }
+
+    /// The flag-driven state: which stores take new accounts, and how the
+    /// first account prompt offers to connect.
+    private func applyFeatureFlags() {
+        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
+        uiState.addableProviders = Set(featureFlags.providersForNewAccounts)
     }
 
     func loadAccounts() async {

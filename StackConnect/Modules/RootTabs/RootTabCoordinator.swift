@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import StackProtocols
 
@@ -91,13 +92,15 @@ final class RootTabCoordinator: ObservableObject {
     let authenticatorCoordinator: HomeCoordinator
     let projectsCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
-    /// The tabs shown (`RootTab.available`), read once: flags don't change mid-session.
-    let tabs: [RootTab]
-    /// The first tab is Today (flag `today`), read once like `tabs`.
-    let showsToday: Bool
+    /// The tabs shown (`RootTab.available`), recomputed on every flag change
+    /// (`FeatureFlagsStore.changes`).
+    @Published private(set) var tabs: [RootTab]
+    /// The first tab is Today (flag `today`), recomputed like `tabs`.
+    @Published private(set) var showsToday: Bool
     private let featureFlags: FeatureFlags
 
     private let analytics: AnalyticsTracking
+    private var cancellables = Set<AnyCancellable>()
 
     init(
         accountsCoordinator: HomeCoordinator = HomeCoordinator(),
@@ -105,7 +108,8 @@ final class RootTabCoordinator: ObservableObject {
         projectsCoordinator: HomeCoordinator = HomeCoordinator(),
         settingsCoordinator: HomeCoordinator = HomeCoordinator(),
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.accountsCoordinator = accountsCoordinator
         self.authenticatorCoordinator = authenticatorCoordinator
@@ -130,6 +134,43 @@ final class RootTabCoordinator: ObservableObject {
         projectsCoordinator.popToRootHandler = { [weak self] in
             self?.resetStacks()
         }
+        // Remote Config changed a flag: the tab bar follows in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
+            .store(in: &cancellables)
+    }
+
+    /// Recomputes the tabs and the first tab's root after a flag change.
+    /// A tab that disappears while selected falls back to the first tab and
+    /// its stack unwinds (it can be shown again later, from its root). The
+    /// first tab's stack unwinds only when its root switches between Today
+    /// and Apps; unrelated changes leave every stack as it is.
+    func applyFeatureFlags() {
+        let newTabs = RootTab.available(featureFlags: featureFlags)
+        let newShowsToday = featureFlags.isEnabled(.today)
+        if newTabs != tabs {
+            for removed in tabs where !newTabs.contains(removed) {
+                coordinator(for: removed)?.path = NavigationPath()
+            }
+            tabs = newTabs
+            if !newTabs.contains(selection) {
+                Log.print.info("[RootTabs] Tab \(self.selection.rawValue) turned off: back to the first tab")
+                selection = newTabs.first ?? .accounts
+            }
+        }
+        if newShowsToday != showsToday {
+            accountsCoordinator.path = NavigationPath()
+            showsToday = newShowsToday
+        }
+    }
+
+    private func coordinator(for tab: RootTab) -> HomeCoordinator? {
+        switch tab {
+        case .accounts:      return accountsCoordinator
+        case .projects:      return projectsCoordinator
+        case .authenticator: return authenticatorCoordinator
+        case .settings:      return settingsCoordinator
+        }
     }
 
     /// User tab selection (the tab bar). Sends one `navigate` action per
@@ -141,12 +182,12 @@ final class RootTabCoordinator: ObservableObject {
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
     }
 
-    /// The tab bar label's title of `tab`, with the flags read at init.
+    /// The tab bar label's title of `tab`, with the current flags.
     func title(for tab: RootTab) -> String {
         tab.title(featureFlags: featureFlags)
     }
 
-    /// The tab bar label's SF Symbol of `tab`, with the flags read at init.
+    /// The tab bar label's SF Symbol of `tab`, with the current flags.
     func systemImage(for tab: RootTab) -> String {
         tab.systemImage(featureFlags: featureFlags)
     }
@@ -192,7 +233,7 @@ extension RootTabCoordinator: HomeRootNavigating {
     }
 
     /// The project on the Projects tab's stack, over the list. Without the
-    /// tab (flag OFF at launch), the Home.
+    /// tab (flag OFF), the Home.
     func showProject(id: UUID) {
         guard tabs.contains(.projects) else {
             showHome()

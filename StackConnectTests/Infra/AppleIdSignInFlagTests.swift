@@ -88,17 +88,17 @@ final class AppleIdSignInFlagTests: XCTestCase {
         XCTAssertFalse(flags.isEnabled(.googlePlayAccounts))
     }
 
-    func testLaunchRemoteValuesAreUsedWhenNoneIsInjected() {
-        let previous = FeatureFlags.launchRemoteValues
-        defer { FeatureFlags.launchRemoteValues = previous }
+    func testAppRemoteValuesAreUsedWhenNoneIsInjected() {
+        let previous = FeatureFlags.remoteValues
+        defer { FeatureFlags.remoteValues = previous }
 
-        FeatureFlags.launchRemoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: true])
+        FeatureFlags.remoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: true])
         XCTAssertTrue(FeatureFlags(defaults: defaults).isEnabled(.appleIdSignIn))
 
-        FeatureFlags.launchRemoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: false])
+        FeatureFlags.remoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: false])
         XCTAssertFalse(FeatureFlags(defaults: defaults).isEnabled(.appleIdSignIn))
 
-        FeatureFlags.launchRemoteValues = nil
+        FeatureFlags.remoteValues = nil
         XCTAssertEqual(FeatureFlags(defaults: defaults).isEnabled(.appleIdSignIn),
                        FeatureFlag.appleIdSignIn.defaultValue,
                        "Firebase not configured: the compiled default applies")

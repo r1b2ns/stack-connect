@@ -4,7 +4,8 @@ import SwiftUI
 /// an App Store Connect or Google Play account opens the unified Stores
 /// screens (`StoreAppList` → `StoreAppDetail` → sections); while it is OFF
 /// every store screen is the one it always was. The only place that decides
-/// it, so the routes stay the same either way.
+/// it, so the routes stay the same either way. Live: a Remote Config change
+/// of the flag swaps an open app list (`FeatureFlagReader`).
 @MainActor
 enum StoresScreens {
 
@@ -26,8 +27,14 @@ enum StoresScreens {
     /// - Parameter showsUsersTab: `false` in the split view, where App Store
     ///   Connect's Users is its own sidebar item. Google Play always keeps its
     ///   Users tab, as today.
-    @ViewBuilder
     static func buildAppList(account: AccountModel, showsUsersTab: Bool = true, featureFlags: FeatureFlags = .shared) -> some View {
+        FeatureFlagReader {
+            buildAppListContent(account: account, showsUsersTab: showsUsersTab, featureFlags: featureFlags)
+        }
+    }
+
+    @ViewBuilder
+    private static func buildAppListContent(account: AccountModel, showsUsersTab: Bool, featureFlags: FeatureFlags) -> some View {
         switch (variant(featureFlags), account.providerType) {
         case (.stores, .apple), (.stores, .googlePlay):
             StoreAppListViewFactory.build(account: account, showsUsersTab: account.providerType == .googlePlay || showsUsersTab)

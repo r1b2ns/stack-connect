@@ -260,10 +260,47 @@ final class RootSplitCoordinator: ObservableObject {
 
     /// The sidebar reloaded its projects: a selected project that is gone
     /// (deleted from its own services screen, or on another root) falls
-    /// back to the projects list.
+    /// back to the projects list — or to the Dashboard when the projects
+    /// flag is OFF (no list to go back to).
     func projectsDidReload(ids: Set<UUID>) {
         guard let id = selection.projectId, !ids.contains(id) else { return }
-        showProjects()
+        if features?.showsProjects == false {
+            showHome()
+        } else {
+            showProjects()
+        }
+    }
+
+    // MARK: - Feature Flags
+
+    /// The sidebar's flag-driven items, as last reported.
+    private(set) var features: RootSidebarFeatures?
+
+    /// A flag change (Remote Config, live) changed what the sidebar offers.
+    /// A selected item that is gone (Authenticator, Projects or a project,
+    /// a store's "Add Account") falls back to the Dashboard; the Dashboard's
+    /// detail stack unwinds when its root switches between Today and the
+    /// dashboard. Any other selection, and its stacks, stay as they are.
+    func sidebarFeaturesDidChange(_ new: RootSidebarFeatures) {
+        let old = features
+        features = new
+        switch selection {
+        case .authenticator:
+            if !new.showsAuthenticator { fallBackToDashboard() }
+        case .projects, .project:
+            if !new.showsProjects { fallBackToDashboard() }
+        case .addAccount(let provider):
+            if !new.addableProviders.contains(provider) { fallBackToDashboard() }
+        case .dashboard:
+            if let old, old.showsToday != new.showsToday { resetDetail() }
+        default:
+            break
+        }
+    }
+
+    private func fallBackToDashboard() {
+        Log.print.info("[RootSplit] Selected item turned off by a feature flag: back to the dashboard")
+        showHome()
     }
 
     func returnToDashboard() {

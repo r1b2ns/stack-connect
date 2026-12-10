@@ -61,6 +61,12 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         .onChange(of: coordinator.accountsRevision) {
             Task { await sidebarViewModel.load() }
         }
+        // A flag change (Remote Config, live) removed the selected item: back
+        // to the dashboard (with the projects reload below, in either order,
+        // a project whose flag turned OFF ends on the dashboard too).
+        .onChange(of: sidebarViewModel.uiState.features, initial: true) { _, features in
+            coordinator.sidebarFeaturesDidChange(features)
+        }
         // A selected project deleted meanwhile: back to the projects list.
         .onChange(of: sidebarViewModel.uiState.projects) { _, projects in
             coordinator.projectsDidReload(ids: Set(projects.map(\.id)))

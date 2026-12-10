@@ -260,6 +260,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     private let previewImport: ImportPreviewer
     private let importer: AccountImporter
     private let requestSync: () -> Void
+    private let featureFlags: FeatureFlags
+    private var flagCancellables = Set<AnyCancellable>()
 
     /// The engines already created, per method, so Back keeps what was typed.
     private var connections: [AccountWizardMethod: AddAccountViewModel] = [:]
@@ -285,7 +287,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         makeAppleSignIn: AppleSignInFactory? = nil,
         makeCodeHost: CodeHostFactory? = nil,
         previewImport: ImportPreviewer? = nil,
-        requestSync: (() -> Void)? = nil
+        requestSync: (() -> Void)? = nil,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         let googleAuth = googleAuth ?? GoogleAuthService.shared
@@ -304,6 +307,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         self.analytics = analytics
         self.googleAuth = googleAuth
         self.connectionGuide = connectionGuide
+        self.featureFlags = featureFlags
         self.importer = AccountImporter(storage: storage, keychain: keychain, featureFlags: featureFlags)
         self.makeConnection = makeConnection ?? { provider, mode in
             AddAccountViewModel(
@@ -342,6 +346,85 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public)")
         session.note(uiState)
         if uiState.step == .credentials { prepareCredentials() }
+
+        // Remote Config changed a flag while the wizard is open.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
+            .store(in: &flagCancellables)
+    }
+
+    // MARK: - Feature Flags
+
+    /// Follows a flag change (Remote Config, live) without pulling the rug
+    /// from under the user:
+    /// - the connection guide (`accountConnectionGuide`) and the audit
+    ///   footnote follow at once (an open guide closes when turned OFF);
+    /// - on Type and Method, the kinds and methods offered are rebuilt
+    ///   (`googlePlayAccounts`, code host flags, `appleIdSignIn`, Google
+    ///   sign-in): a kind or method that disappeared is dropped (a Method
+    ///   step whose kind is gone goes back to Type; one left with a single
+    ///   method moves on to its form);
+    /// - a form already open, a later step, a reconnect and a finished
+    ///   wizard keep what they show: the user is mid-connection, and the
+    ///   refreshed choices apply if they go back.
+    func applyFeatureFlags() {
+        uiState.isConnectionGuideEnabled = featureFlags.isEnabled(.accountConnectionGuide)
+        uiState.isNetworkAuditEnabled = featureFlags.isEnabled(.networkAudit)
+        if !uiState.isConnectionGuideEnabled, uiState.guide != nil {
+            uiState.guide = nil
+        }
+        guard !uiState.entry.isReconnect, !uiState.isFinished, !uiState.isWorking else { return }
+        let config = AccountWizardConfig.make(
+            entry: uiState.entry,
+            featureFlags: featureFlags,
+            isGoogleSignInConfigured: googleAuth.isConfigured
+        )
+        guard config != uiState.config else { return }
+        Log.print.info("[AccountWizard] Feature flags changed: kinds and methods rebuilt")
+        uiState.config = config
+
+        let refreshedKind = uiState.kind.flatMap { Self.kindConfig(for: $0.kind, in: config) }
+        switch uiState.step {
+        case .type:
+            if refreshedKind == nil, uiState.kind != nil {
+                resetEngines()
+                uiState.method = nil
+            } else if let refreshedKind, let method = uiState.method, !refreshedKind.methods.contains(method) {
+                uiState.method = refreshedKind.defaultMethod
+            }
+            uiState.kind = refreshedKind
+        case .method:
+            guard let refreshedKind else {
+                guard uiState.entry == .chooseKind else { return }
+                resetEngines()
+                uiState.kind = nil
+                uiState.method = nil
+                uiState.step = .type
+                return
+            }
+            uiState.kind = refreshedKind
+            if let method = uiState.method, !refreshedKind.methods.contains(method) {
+                uiState.method = refreshedKind.defaultMethod
+            }
+            if !uiState.steps.contains(.method) {
+                // A single method left: no choice to make, straight to its form.
+                uiState.method = refreshedKind.defaultMethod
+                uiState.step = .credentials
+                prepareCredentials()
+            }
+        case .credentials, .code, .items, .review:
+            // Refresh the kind for Back only when the open flow keeps its shape.
+            if let refreshedKind, let method = uiState.method, refreshedKind.methods.contains(method),
+               refreshedKind.showsMethodStep == uiState.kind?.showsMethodStep {
+                uiState.kind = refreshedKind
+            }
+        }
+    }
+
+    /// `kind` in `config`, as the entry limits it (`.addApiKey`: API keys only).
+    private static func kindConfig(for kind: AccountWizardKind, in config: AccountWizardConfig) -> AccountWizardKindConfig? {
+        if let initial = config.initialKind, initial.kind == kind { return initial }
+        return config.kindConfig(for: kind)
     }
 
     // MARK: - Bottom button

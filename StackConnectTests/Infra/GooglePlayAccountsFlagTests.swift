@@ -81,14 +81,14 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
         XCTAssertFalse(flags.isEnabled(.googlePlayAccounts))
     }
 
-    func testLaunchRemoteValuesAreUsedWhenNoneIsInjected() {
-        let previous = FeatureFlags.launchRemoteValues
-        defer { FeatureFlags.launchRemoteValues = previous }
+    func testAppRemoteValuesAreUsedWhenNoneIsInjected() {
+        let previous = FeatureFlags.remoteValues
+        defer { FeatureFlags.remoteValues = previous }
 
-        FeatureFlags.launchRemoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: true])
+        FeatureFlags.remoteValues = RemoteFeatureValueSnapshot(values: [remoteKey: true])
         XCTAssertTrue(FeatureFlags(defaults: defaults).isEnabled(.googlePlayAccounts))
 
-        FeatureFlags.launchRemoteValues = nil
+        FeatureFlags.remoteValues = nil
         XCTAssertFalse(FeatureFlags(defaults: defaults).isEnabled(.googlePlayAccounts),
                        "Firebase not configured: the default (OFF) applies")
     }

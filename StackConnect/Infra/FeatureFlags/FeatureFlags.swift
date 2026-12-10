@@ -48,10 +48,11 @@ enum FeatureFlag: String, CaseIterable {
     /// is `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
     ///
     /// Remote: resolved from Firebase Remote Config parameter
-    /// `google_play_accounts_enabled` (see `remoteConfigKey`), read ONCE per
-    /// launch — a newly fetched value applies on the next launch, so the UI
-    /// never changes under the user mid-session. A stored value (e.g. the
-    /// launch argument `-featureFlag.googlePlayAccounts YES`) wins over it.
+    /// `google_play_accounts_enabled` (see `remoteConfigKey`), live — a
+    /// change published in Firebase applies to the running app (provider
+    /// pickers, sidebar and Settings sections, the widget mirror) without a
+    /// relaunch (`FeatureFlagsStore`). A stored value (e.g. the launch
+    /// argument `-featureFlag.googlePlayAccounts YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case googlePlayAccounts = "featureFlag.googlePlayAccounts"
 
@@ -82,9 +83,9 @@ enum FeatureFlag: String, CaseIterable {
     /// an account that was not already a Google sign-in account.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `google_play_sign_in_enabled` (see `remoteConfigKey`), read ONCE per
-    /// launch — a newly fetched value applies on the next launch, so Add
-    /// Account never changes under the user mid-session. In Release Google
+    /// `google_play_sign_in_enabled` (see `remoteConfigKey`), live — a
+    /// published change applies to the running app; an Add Account screen
+    /// already open updates its methods in place. In Release Google
     /// Play offers only the service account key until Remote Config sends
     /// `true`; `false` hides Google sign-in for Google Play again (Debug
     /// included). A stored value (e.g. the launch argument
@@ -102,9 +103,9 @@ enum FeatureFlag: String, CaseIterable {
     /// says.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `apple_id_sign_in_enabled` (see `remoteConfigKey`), read ONCE per
-    /// launch — a newly fetched value applies on the next launch, so Add
-    /// Account never changes under the user mid-session. In Release the option
+    /// `apple_id_sign_in_enabled` (see `remoteConfigKey`), live — a published
+    /// change applies to the running app; an Add Account screen already open
+    /// updates its methods in place. In Release the option
     /// stays hidden until Remote Config sends `true`; `false` hides it again
     /// (Debug included). A stored value (e.g. the launch argument
     /// `-featureFlag.appleIdSignIn YES` / `NO`) wins over it. Without Firebase
@@ -124,7 +125,8 @@ enum FeatureFlag: String, CaseIterable {
     ///
     /// A kill switch, not a reveal: the feature ships visible (App Review sees
     /// it), and Firebase Remote Config `account_connection_guide_enabled =
-    /// false` turns it off on the next launch. Never ship it OFF to reveal it
+    /// false` turns it off in the running app (live, `FeatureFlagsStore`).
+    /// Never ship it OFF to reveal it
     /// remotely: that is the hidden-feature pattern of guideline 2.3.1.
     /// Default: ON in every build. Toggle at launch with
     /// `-featureFlag.accountConnectionGuide YES` / `NO`.
@@ -155,8 +157,8 @@ enum FeatureFlag: String, CaseIterable {
     /// the foundation ships with no behaviour change.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `account_categories_enabled` (see `remoteConfigKey`), read ONCE per
-    /// launch. A stored value (e.g. the launch argument
+    /// `account_categories_enabled` (see `remoteConfigKey`), live: screens
+    /// built after a change use the new value. A stored value (e.g. the launch argument
     /// `-featureFlag.accountCategories YES`) wins over it.
     /// Default: OFF in every build.
     case accountCategories = "featureFlag.accountCategories"
@@ -168,9 +170,9 @@ enum FeatureFlag: String, CaseIterable {
     /// show up again once the flag is ON.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `authenticator_enabled` (see `remoteConfigKey`), read ONCE per launch —
-    /// a newly fetched value applies on the next launch, so the tab bar never
-    /// changes under the user mid-session. Shipped dark because App Review may
+    /// `authenticator_enabled` (see `remoteConfigKey`), live — the tab, the
+    /// sidebar item and the Settings row appear or disappear in the running
+    /// app (a user on the tab falls back to the first one). Shipped dark because App Review may
     /// question an authenticator inside an App Store Connect client. A stored
     /// value (e.g. the launch argument `-featureFlag.authenticator YES`) wins
     /// over it.
@@ -188,9 +190,9 @@ enum FeatureFlag: String, CaseIterable {
     /// again once the flag is ON.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `projects_enabled` (see `remoteConfigKey`), read ONCE per launch — a
-    /// newly fetched value applies on the next launch, so the tab bar never
-    /// changes under the user mid-session. A stored value (e.g. the launch
+    /// `projects_enabled` (see `remoteConfigKey`), live — the tab and the
+    /// sidebar section appear or disappear in the running app (a user on
+    /// them falls back to the first tab / the Dashboard). A stored value (e.g. the launch
     /// argument `-featureFlag.projects YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case projects = "featureFlag.projects"
@@ -204,7 +206,7 @@ enum FeatureFlag: String, CaseIterable {
     /// `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `github_accounts_enabled` (see `remoteConfigKey`), read ONCE per launch.
+    /// `github_accounts_enabled` (see `remoteConfigKey`), live.
     /// A stored value (e.g. the launch argument `-featureFlag.githubAccounts
     /// YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
@@ -233,8 +235,9 @@ enum FeatureFlag: String, CaseIterable {
     /// as before; the read state (`today.readState`) stays in storage.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `today_enabled` (see `remoteConfigKey`), read ONCE per launch — the
-    /// tab never changes under the user mid-session. A stored value (e.g.
+    /// `today_enabled` (see `remoteConfigKey`), live — the first tab (and the
+    /// split view's Dashboard) switches between Today and Apps in the running
+    /// app. A stored value (e.g.
     /// the launch argument `-featureFlag.today YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case today = "featureFlag.today"
@@ -246,7 +249,8 @@ enum FeatureFlag: String, CaseIterable {
     /// repository detail is exactly as before.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_browsing_enabled` (see `remoteConfigKey`), read ONCE per launch.
+    /// `code_browsing_enabled` (see `remoteConfigKey`), live: an open
+    /// repository screen switches between home and detail.
     /// A stored value (e.g. the launch argument `-featureFlag.codeBrowsing
     /// YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
@@ -261,8 +265,8 @@ enum FeatureFlag: String, CaseIterable {
     /// every code host screen is read only.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_host_ci_writes_enabled` (see `remoteConfigKey`), read ONCE per
-    /// launch. A stored value (e.g. the launch argument
+    /// `code_host_ci_writes_enabled` (see `remoteConfigKey`), live: open
+    /// screens show or hide the CI actions. A stored value (e.g. the launch argument
     /// `-featureFlag.codeHostCIWrites YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeHostCIWrites = "featureFlag.codeHostCIWrites"
@@ -324,10 +328,6 @@ enum FeatureFlag: String, CaseIterable {
     }
 }
 
-/// Remote values of the flags that have a `remoteConfigKey`. Returns `nil`
-/// when the parameter is absent from the activated config (or the remote
-/// source is unavailable), so the flag falls back to its default. Kept free of
-/// Firebase types so `FeatureFlags` stays testable.
 #if DEBUG
 /// DEBUG-only hook on every flag read (`FeatureFlags.readAuditor`): shows the
 /// resolved value in a debug inspector and may replace it with an override
@@ -337,6 +337,10 @@ protocol FeatureFlagReadAuditing: Sendable {
 }
 #endif
 
+/// Remote values of the flags that have a `remoteConfigKey`. Returns `nil`
+/// when the parameter is absent from the activated config (or the remote
+/// source is unavailable), so the flag falls back to its default. Kept free of
+/// Firebase types so `FeatureFlags` stays testable.
 protocol RemoteFeatureValueProviding: Sendable {
     func boolValue(forKey key: String) -> Bool?
 }
@@ -353,10 +357,20 @@ struct FeatureFlags: @unchecked Sendable {
 
     static let shared = FeatureFlags()
 
-    /// The remote values frozen at launch (`RemoteFeatureFlagsBootstrap`), or
-    /// `nil` when Firebase isn't configured (no `GoogleService-Info.plist`,
-    /// unit-test host, fake data mode). Set once at startup, before any screen.
-    nonisolated(unsafe) static var launchRemoteValues: (any RemoteFeatureValueProviding)?
+    /// The remote values currently activated (`RemoteFeatureFlagsBootstrap`
+    /// through `FeatureFlagsStore`), or `nil` when Firebase isn't configured
+    /// (no `GoogleService-Info.plist`, unit-test host, fake data mode). Set at
+    /// startup, before any screen, then replaced whenever Remote Config
+    /// activates new values (launch fetch, real-time update, return to the
+    /// foreground). Every `isEnabled` read sees the latest value; screens
+    /// that must redraw observe `FeatureFlagsStore` (or its `changes`).
+    /// Lock-protected: flags are read from any thread.
+    static var remoteValues: (any RemoteFeatureValueProviding)? {
+        get { remoteValuesBox.value }
+        set { remoteValuesBox.value = newValue }
+    }
+
+    private static let remoteValuesBox = RemoteValuesBox()
 
     /// Defaults for this launch only, applied between a stored value and the
     /// compiled-in default. Never persisted, so nothing leaks into a later
@@ -371,19 +385,20 @@ struct FeatureFlags: @unchecked Sendable {
     #endif
 
     /// - Parameter remoteValues: the remote source to use. When omitted, the
-    ///   values frozen at launch (`launchRemoteValues`) are read.
+    ///   current app-wide values (`FeatureFlags.remoteValues`) are read at
+    ///   each `isEnabled` call, so a live update is seen right away.
     init(defaults: UserDefaults = .standard, remoteValues: (any RemoteFeatureValueProviding)? = nil) {
         self.defaults = defaults
         if let remoteValues {
             self.remoteValue = { remoteValues.boolValue(forKey: $0) }
         } else {
-            self.remoteValue = { FeatureFlags.launchRemoteValues?.boolValue(forKey: $0) }
+            self.remoteValue = { FeatureFlags.remoteValues?.boolValue(forKey: $0) }
         }
     }
 
     /// Returns the current value of `flag`. Precedence: a value stored in
     /// `UserDefaults` (a launch argument such as `-featureFlag.X YES` lands
-    /// here too) > the remote value activated at launch (flags with a
+    /// here too) > the remote value currently activated (flags with a
     /// `remoteConfigKey`) > the session default > the compiled-in default.
     func isEnabled(_ flag: FeatureFlag) -> Bool {
         let resolved = resolvedValue(of: flag)
@@ -409,5 +424,17 @@ struct FeatureFlags: @unchecked Sendable {
     /// backing `UserDefaults`.
     func setEnabled(_ enabled: Bool, for flag: FeatureFlag) {
         defaults.set(enabled, forKey: flag.rawValue)
+    }
+}
+
+/// Thread-safe holder of `FeatureFlags.remoteValues`: written on the main
+/// actor by `FeatureFlagsStore`, read from any thread by `isEnabled`.
+private final class RemoteValuesBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: (any RemoteFeatureValueProviding)?
+
+    var value: (any RemoteFeatureValueProviding)? {
+        get { lock.withLock { storage } }
+        set { lock.withLock { storage = newValue } }
     }
 }

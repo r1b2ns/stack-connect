@@ -49,18 +49,19 @@ struct StackConnectApp: App {
         AnalyticsService.shared.applyCollectionSetting()
 
         // Remote feature flags, right after Firebase was (maybe) configured and
-        // before any screen reads a flag: the values activated by the previous
-        // launch are frozen for this one (Google Play surfaces read
-        // `googlePlayAccounts` once per launch); a fresh fetch applies next launch.
+        // before any screen reads a flag: the values activated by an earlier
+        // launch apply before the first frame, then the launch fetch, real-time
+        // Remote Config updates and every return to the foreground apply live
+        // (`FeatureFlagsStore`): screens update without a relaunch.
         RemoteFeatureFlagsBootstrap.install(firebaseConfigured: AnalyticsBootstrap.didConfigureFirebase)
         if !Self.isUnitTestHost {
-            // The widget extension can't read `FeatureFlags`: mirror the value
-            // resolved for this launch into the App Group. Each snapshot write
-            // then widens it to "flag ON or a stored Google Play account"
-            // (`WidgetDashboardSnapshotWriter.write`): stored accounts always show.
-            SharedFeatureFlags.setGooglePlayAccountsEnabled(FeatureFlags.shared.isEnabled(.googlePlayAccounts))
-            // The project widget is offered in the gallery only while ON.
-            SharedFeatureFlags.setProjectsEnabled(FeatureFlags.shared.isEnabled(.projects))
+            // The widget extension can't read `FeatureFlags`: mirror
+            // `googlePlayAccounts` and `projects` into the App Group now and on
+            // every flag change (timelines reload when a value changed). Each
+            // snapshot write widens Google Play to "flag ON or a stored Google
+            // Play account" (`WidgetDashboardSnapshotWriter.write`); the project
+            // widget is offered in the gallery only while ON.
+            WidgetFeatureFlagsMirror.shared.start()
         }
 
         // Listen to `Transaction.updates` as early as possible, so a tip
@@ -69,7 +70,9 @@ struct StackConnectApp: App {
 
         let hasSeenWelcome = UserDefaults.standard.bool(forKey: "hasSeenWelcome")
         // Highlights gated by a feature flag (`featureFlag` in the JSON) show
-        // only while it is ON: the remote values were frozen just above.
+        // only while it is ON: the remote values activated so far were applied
+        // just above. Decided once, at launch: the sheet is not rebuilt when a
+        // flag changes later.
         let notes = ReleaseNotes.load()?.visible(featureFlags: .shared)
         let presenter = ReleaseNotesPresenter()
         _releaseNotes = State(initialValue: notes)
@@ -114,7 +117,8 @@ struct StackConnectApp: App {
             // The project home-screen widget's snapshot (flag `projects`),
             // rewritten on project and account changes. While OFF it only
             // starts to delete a snapshot an earlier launch left (never in
-            // the fake data mode).
+            // the fake data mode). A flag flipped later starts it from
+            // `WidgetFeatureFlagsMirror`.
             if ProjectWidgetSnapshotRefresher.shouldStart(
                 projectsEnabled: FeatureFlags.shared.isEnabled(.projects),
                 isFakeDataMode: isFakeDataMode,

@@ -1,8 +1,10 @@
 import FirebaseRemoteConfig
 import Foundation
+import UIKit
 
-/// Remote flag values frozen at launch: a plain dictionary, so readers never
-/// touch Firebase and the value can't change mid-session.
+/// The activated remote flag values: a plain dictionary, so readers never
+/// touch Firebase. Replaced as a whole whenever Remote Config activates new
+/// values (`FeatureFlagsStore.apply`, which compares snapshots).
 struct RemoteFeatureValueSnapshot: RemoteFeatureValueProviding, Equatable {
     let values: [String: Bool]
 
@@ -12,13 +14,21 @@ struct RemoteFeatureValueSnapshot: RemoteFeatureValueProviding, Equatable {
 }
 
 /// Wires the remote feature flags (`FeatureFlag.remoteConfigKey`) to Firebase
-/// Remote Config, once, at app start.
+/// Remote Config at app start, and keeps them live for the whole session.
 ///
-/// Read once per launch: the values ACTIVATED by the previous launch are
-/// frozen into `FeatureFlags.launchRemoteValues` before any screen exists, so
-/// Google Play surfaces (and any other remote flag) never change under the
-/// user mid-session. Then a fetch + activate runs in the background; what it
-/// brings applies on the NEXT launch.
+/// - Launch: the values ACTIVATED by an earlier launch are applied before any
+///   screen exists (`FeatureFlagsStore.apply`), so the first frame already
+///   uses them. Then a fetch + activate runs; what it brings applies right
+///   away.
+/// - Real time: a Remote Config update listener activates and applies every
+///   change published in the Firebase console while the app runs.
+/// - Return to the foreground: another fetch + activate (throttled by
+///   `minimumFetchInterval`), the fallback for updates missed while the
+///   real-time connection was down (backgrounded app, no network).
+///
+/// Every applied change goes through `FeatureFlagsStore`, which publishes it
+/// only when the snapshot actually changed; screens observing the store (or
+/// its `changes`) update in place.
 ///
 /// Remote Config is configuration, not tracking: it runs whatever the
 /// analytics opt-out says and never turns Analytics collection on (that stays
@@ -27,6 +37,7 @@ struct RemoteFeatureValueSnapshot: RemoteFeatureValueProviding, Equatable {
 /// keeps its compiled-in default (OFF for `googlePlayAccounts`, ON for the
 /// `accountConnectionGuide` kill switch, ON in Debug / OFF in Release for
 /// `appleIdSignIn` and `googlePlaySignIn`).
+@MainActor
 enum RemoteFeatureFlagsBootstrap {
 
     /// 0 in Debug (iterate on the console freely), 1 hour in Release.
@@ -38,10 +49,14 @@ enum RemoteFeatureFlagsBootstrap {
         #endif
     }
 
+    /// The real-time listener, kept for the app's life.
+    private static var configUpdateListener: ConfigUpdateListenerRegistration?
+    /// The return-to-foreground observer, kept for the app's life.
+    private static var foregroundObserver: NSObjectProtocol?
+
     /// - Parameter firebaseConfigured: whether `FirebaseApp.configure()` ran
     ///   (`AnalyticsBootstrap.didConfigureFirebase`).
-    @MainActor
-    static func install(firebaseConfigured: Bool) {
+    static func install(firebaseConfigured: Bool, store: FeatureFlagsStore = .shared) {
         guard firebaseConfigured else {
             Log.print.info("[FeatureFlags] Firebase not configured: remote flags use their defaults")
             return
@@ -51,17 +66,61 @@ enum RemoteFeatureFlagsBootstrap {
         settings.minimumFetchInterval = minimumFetchInterval
         remoteConfig.configSettings = settings
 
-        let snapshot = snapshot(of: remoteConfig)
-        FeatureFlags.launchRemoteValues = snapshot
-        Log.print.info("[FeatureFlags] Remote flags frozen for this launch: \(snapshot.values.count) value(s)")
+        store.apply(snapshot(of: remoteConfig))
+        Log.print.info("[FeatureFlags] Remote flags applied at launch")
 
-        remoteConfig.fetchAndActivate { status, error in
-            if let error {
-                Log.print.error("[FeatureFlags] Remote Config fetch failed (defaults kept): \(error.localizedDescription)")
-            } else {
-                Log.print.info("[FeatureFlags] Remote Config fetched (status \(status.rawValue)); applies on the next launch")
+        fetchAndActivate(reason: "launch", store: store)
+        listenForRealtimeUpdates(of: remoteConfig, store: store)
+
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            Task { @MainActor in
+                fetchAndActivate(reason: "foreground", store: store)
             }
         }
+    }
+
+    /// Fetches (respecting `minimumFetchInterval`), activates and applies.
+    private static func fetchAndActivate(reason: String, store: FeatureFlagsStore) {
+        RemoteConfig.remoteConfig().fetchAndActivate { status, error in
+            if let error {
+                Log.print.error("[FeatureFlags] Remote Config fetch failed (\(reason), current values kept): \(error.localizedDescription)")
+                return
+            }
+            let statusRaw = status.rawValue
+            Task { @MainActor in
+                Log.print.info("[FeatureFlags] Remote Config fetched (\(reason), status \(statusRaw))")
+                applyActivatedValues(store: store)
+            }
+        }
+    }
+
+    /// Real-time Remote Config: activates and applies each published update.
+    private static func listenForRealtimeUpdates(of remoteConfig: RemoteConfig, store: FeatureFlagsStore) {
+        configUpdateListener = remoteConfig.addOnConfigUpdateListener { update, error in
+            if let error {
+                Log.print.error("[FeatureFlags] Remote Config real-time update failed: \(error.localizedDescription)")
+                return
+            }
+            let keys = update?.updatedKeys.sorted().joined(separator: ", ") ?? ""
+            RemoteConfig.remoteConfig().activate { _, error in
+                if let error {
+                    Log.print.error("[FeatureFlags] Remote Config activation failed (real time): \(error.localizedDescription)")
+                    return
+                }
+                Task { @MainActor in
+                    Log.print.info("[FeatureFlags] Remote Config updated in real time: \(keys)")
+                    applyActivatedValues(store: store)
+                }
+            }
+        }
+    }
+
+    private static func applyActivatedValues(store: FeatureFlagsStore) {
+        store.apply(snapshot(of: RemoteConfig.remoteConfig()))
     }
 
     /// The activated remote value of every flag with a `remoteConfigKey`. A

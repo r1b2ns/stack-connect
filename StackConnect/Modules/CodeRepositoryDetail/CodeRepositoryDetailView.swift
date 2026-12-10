@@ -5,16 +5,18 @@ import SwiftUI
 /// Every way into a repository (the account's list, archived repositories,
 /// Today, a project's CI widget) comes through here: with `codeBrowsing` ON
 /// the repository home (`CodeRepositoryHomeViewFactory`), OFF the detail
-/// below, exactly as before.
+/// below, exactly as before. Live: a Remote Config change of the flag swaps
+/// the open screen (`FeatureFlagReader`).
 @MainActor
 struct CodeRepositoryDetailViewFactory {
-    @ViewBuilder
     static func build(repository: CodeRepository, account: AccountModel, featureFlags: FeatureFlags = .shared) -> some View {
-        switch CodeRepositoryScreen(featureFlags: featureFlags) {
-        case .detail:
-            CodeRepositoryDetailEntry(repository: repository, account: account)
-        case .home:
-            CodeRepositoryHomeViewFactory.build(repository: repository, account: account)
+        FeatureFlagReader {
+            switch CodeRepositoryScreen(featureFlags: featureFlags) {
+            case .detail:
+                CodeRepositoryDetailEntry(repository: repository, account: account)
+            case .home:
+                CodeRepositoryHomeViewFactory.build(repository: repository, account: account)
+            }
         }
     }
 }

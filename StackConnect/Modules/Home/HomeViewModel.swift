@@ -206,7 +206,8 @@ final class HomeViewModel: HomeViewModelProtocol {
         notificationCenter: NotificationCenter = .default,
         autoReauth: (any AppleSessionAutoReauthenticating)? = nil,
         statusResolver: AccountStatusResolving? = nil,
-        firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil
+        firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.autoReauth = autoReauth
         self.storage = storage ?? SwiftDataStorable.shared
@@ -291,6 +292,17 @@ final class HomeViewModel: HomeViewModelProtocol {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 Task { await self?.reloadAccountsSummary() }
+            }
+            .store(in: &cancellables)
+
+        // Remote Config changed a flag: the first account prompt's methods
+        // and the widgets that read a flag when loading (Running Pipelines'
+        // code hosts) follow in place.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in
+                guard let self else { return }
+                self.uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: self.featureFlags)
+                Task { await self.reloadWidgets() }
             }
             .store(in: &cancellables)
     }
