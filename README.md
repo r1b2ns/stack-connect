@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/social-preview.png" alt="StackConnect: open-source App Store Connect and Firebase app for iPhone and iPad" />
+  <img src=".github/assets/social-preview.png" alt="StackConnect: open-source App Store Connect and Firebase app for iPhone and iPad, with a built-in authenticator and live CI/CD pipelines" />
 </p>
 
 <p align="center">
@@ -40,7 +40,8 @@ Because it holds keys that can ship your builds, it is built to be verifiable:
 
 **Home**
 - Apps in review, awaiting release and recent reviews at a glance
-- Home Screen widgets for In Review, Awaiting Release and Recent Reviews
+- Home Screen widgets for In Review, Awaiting Release, Recent Reviews and Running Pipelines
+- Realtime users, active users and stability from Firebase Analytics
 - A reminder when the Account Holder needs to accept new agreements
 
 **App Store Connect**
@@ -59,6 +60,14 @@ Because it holds keys that can ship your builds, it is built to be verifiable:
 - Browse projects and apps
 - Remote Config parameters and conditions
 - Cloud Messaging notifications with audience targeting
+
+**CI/CD**
+- Follow GitHub, GitLab and Azure DevOps pipelines live, with stages, elapsed time and branch
+- Running pipelines on the Home dashboard and in a widget
+
+**Authenticator**
+- Generate two-factor codes for your accounts right inside the app
+- Search codes and keep them next to the accounts they protect
 
 **Accounts and teams**
 - Several accounts per provider, with granular permissions per account and per app
