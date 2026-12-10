@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StackConnect social preview</title>
+<!--
+  Source for the GitHub social preview and the site's Open Graph image (1280x640):
+    .github/assets/social-preview.png and site/assets/og.png
+  Uses the rendered App Store screenshots in fastlane/screenshots/en-US.
+  Render from the repo root:
+    python3 -m http.server 8799 --bind 127.0.0.1 &
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+      --force-device-scale-factor=1 --window-size=1280,640 --virtual-time-budget=3000 \
+      --screenshot=.github/assets/social-preview.png \
+      http://127.0.0.1:8799/fastlane/screenshots_src/social-preview.html
+-->
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+body { position: relative; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif; color: #1d1d1f;
+  background: radial-gradient(90% 120% at 100% 0%, #e4ecfb 0%, #f2f3f7 55%, #f5f5f7 100%); }
+.left { position: absolute; left: 64px; top: 140px; width: 560px; }
+.brand { display: flex; align-items: center; gap: 24px; }
+.brand img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 24px rgba(10,108,255,.25); }
+.brand span { font-size: 62px; font-weight: 800; letter-spacing: -.03em; }
+h1 { font-size: 31px; line-height: 1.22; font-weight: 700; letter-spacing: -.01em; margin: 32px 0 18px; }
+p { font-size: 20px; line-height: 1.5; color: #5f5f66; margin: 0 0 26px; }
+.chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.chips span { background: #fff; color: #0a64d6; font-size: 18px; font-weight: 600; padding: 9px 16px; border-radius: 999px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.shot { position: absolute; display: block; border-radius: 26px; box-shadow: 0 24px 60px rgba(20,30,60,.22), 0 0 0 1px rgba(0,0,0,.04); }
+.ipad { left: 812px; top: 44px; width: 414px; }
+.iphone { left: 664px; top: 150px; width: 222px; border-radius: 22px; box-shadow: 0 30px 70px rgba(20,30,60,.30), 0 0 0 1px rgba(0,0,0,.05); }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="brand"><img src="../../screenshots/header/icon.png" alt=""><span>StackConnect</span></div>
+    <h1>Open-source App Store Connect and Firebase app for iPhone and iPad</h1>
+    <p>Releases, TestFlight, 2FA codes and CI/CD pipelines,<br>right from your phone. No server in between.</p>
+    <div class="chips"><span>MIT</span><span>SwiftUI</span><span>iOS 17+</span><span>Free</span></div>
+  </div>
+  <img class="shot ipad" src="../screenshots/en-US/iPad_13_4.png" alt="">
+  <img class="shot iphone" src="../screenshots/en-US/iPhone_6.9_3.png" alt="">
+</body>
+</html>
