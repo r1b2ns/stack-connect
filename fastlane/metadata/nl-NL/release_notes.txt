@@ -1,2 +1,1 @@
-• Nieuwe functies verschijnen nu meteen, zonder de app opnieuw te starten
 • Bugfixes en stabiliteitsverbeteringen

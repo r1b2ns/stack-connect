@@ -1,2 +1,1 @@
-• New features now appear right away, without restarting the app
 • Bug fixes and stability improvements

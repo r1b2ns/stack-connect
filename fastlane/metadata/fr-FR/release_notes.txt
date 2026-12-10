@@ -1,2 +1,1 @@
-• Les nouvelles fonctionnalités apparaissent désormais tout de suite, sans redémarrer l’app
 • Corrections de bugs et améliorations de la stabilité
