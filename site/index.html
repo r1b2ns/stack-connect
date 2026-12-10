@@ -199,5 +199,21 @@
     </nav>
     StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
   </footer>
+  <script>
+    // Paid visits keep their own App Store campaign token (ct) so App Analytics
+    // shows each ad channel apart from organic "website" traffic. No cookies.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var src = (q.get("utm_source") || "").toLowerCase();
+      var ct = q.has("gclid") || src === "google" ? "google-ads"
+        : q.has("msclkid") || src === "bing" ? "bing-ads" : null;
+      if (!ct) return;
+      document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set("ct", ct);
+        a.href = u.toString();
+      });
+    })();
+  </script>
 </body>
 </html>
