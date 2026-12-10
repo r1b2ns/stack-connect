@@ -1,5 +1,2 @@
-• Autenticatore — genera i codici di autenticazione a due fattori dei tuoi account direttamente in StackConnect
-• Nuovi widget — utenti in tempo reale, utenti attivi e stabilità da Firebase Analytics nella tua Home e nella schermata Home di iOS, più un widget Pipeline in esecuzione
-• Monitoraggio CI/CD — segui dal vivo le pipeline di GitHub, GitLab e Azure DevOps, con fasi, tempo trascorso e branch
-• Ricerca in ogni elenco — trova build, tester, recensioni e versioni più in fretta
+• Le nuove funzioni ora compaiono subito, senza riavviare l’app
 • Correzioni di bug e miglioramenti della stabilità

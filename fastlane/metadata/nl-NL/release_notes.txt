@@ -1,5 +1,2 @@
-• Authenticator — genereer de codes voor tweestapsverificatie van je accounts direct in StackConnect
-• Nieuwe widgets — realtime gebruikers, actieve gebruikers en stabiliteit uit Firebase Analytics op je Home en het iOS-beginscherm, plus een widget met lopende pipelines
-• CI/CD volgen — volg GitHub-, GitLab- en Azure DevOps-pipelines live, met fasen, verstreken tijd en branch
-• Zoeken in elke lijst — vind builds, testers, beoordelingen en versies sneller
-• Bugfixes en verbeterde stabiliteit
+• Nieuwe functies verschijnen nu meteen, zonder de app opnieuw te starten
+• Bugfixes en stabiliteitsverbeteringen
