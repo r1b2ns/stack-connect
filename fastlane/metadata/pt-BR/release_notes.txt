@@ -1,2 +1,1 @@
-• Novos recursos agora aparecem na hora, sem precisar reiniciar o app
 • Correções de bugs e melhorias de estabilidade
