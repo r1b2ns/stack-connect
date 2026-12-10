@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StackConnect: App Store Connect app for iPhone and iPad</title>
-  <meta name="description" content="Free, open-source App Store Connect app for iPhone and iPad. Submit releases, reply to reviews, manage TestFlight, track CI/CD pipelines, generate 2FA codes, and manage certificates, teams, analytics and Firebase.">
+  <meta name="description" content="Free, open-source App Store Connect app for iPhone and iPad. Submit releases, reply to reviews, manage TestFlight, review pull requests and follow CI/CD pipelines on GitHub, GitLab and Azure DevOps, and generate 2FA codes.">
   <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a6cff">
@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/icon.png">
   <meta property="og:site_name" content="StackConnect">
   <meta property="og:title" content="StackConnect: App Store Connect app for iPhone and iPad">
-  <meta property="og:description" content="App Store Connect and Firebase in one free, open-source app for iPhone and iPad.">
+  <meta property="og:description" content="App Store Connect, Firebase, GitHub, GitLab and Azure DevOps in one free, open-source app for iPhone and iPad, with a built-in authenticator.">
   <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/">
   <meta property="og:image" content="https://r1b2ns.github.io/stack-connect/assets/og.png">
   <meta property="og:image:alt" content="StackConnect: open-source App Store Connect and Firebase app for iPhone and iPad">
@@ -28,7 +28,7 @@
         "@type": "MobileApplication",
         "@id": "https://r1b2ns.github.io/stack-connect/#app",
         "name": "StackConnect",
-        "description": "Free, open-source iPhone and iPad app for App Store Connect and Firebase: releases, App Review submissions, customer reviews, TestFlight, certificates, provisioning profiles, team roles, analytics, Remote Config, a built-in authenticator and live CI/CD pipelines from GitHub, GitLab and Azure DevOps.",
+        "description": "Free, open-source iPhone and iPad app for App Store Connect and Firebase: releases, App Review submissions, customer reviews, TestFlight, certificates, provisioning profiles, team roles, analytics, Remote Config, repositories, pull request reviews and live CI/CD pipelines on GitHub, GitLab and Azure DevOps, and a built-in authenticator for two-factor codes.",
         "url": "https://r1b2ns.github.io/stack-connect/",
         "image": "https://r1b2ns.github.io/stack-connect/assets/icon.png",
         "screenshot": "https://r1b2ns.github.io/stack-connect/assets/screen-1.jpg",
@@ -57,9 +57,13 @@
           { "@type": "Question", "name": "Is StackConnect free?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. StackConnect is free on the App Store and open source under the MIT license." } },
           { "@type": "Question", "name": "Does StackConnect send my data to its own server?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. The app talks directly to Apple's and Google's official APIs. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes." } },
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes." } },
           { "@type": "Question", "name": "Does StackConnect work with Firebase?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications." } }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications." } },
+          { "@type": "Question", "name": "Does StackConnect work with GitHub, GitLab and Azure DevOps?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Browse repositories, branches and commits, review and merge pull requests, and follow, restart or cancel CI/CD pipelines on GitHub, GitLab and Azure DevOps." } },
+          { "@type": "Question", "name": "Can StackConnect generate two-factor authentication codes?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The built-in authenticator generates two-factor codes for any account. Add codes with a QR code or setup key, or import them from Google Authenticator and Bitwarden." } }
         ]
       }
     ]
@@ -115,8 +119,8 @@
       <span>GitHub</span>
     </a>
     <img class="icon" src="assets/icon.png" alt="StackConnect app icon" width="112" height="112">
-    <h1>App Store Connect and Firebase.<br>One app.</h1>
-    <p class="lead">A free, open-source iPhone and iPad app. Ship releases, reply to reviews, follow your CI/CD pipelines and keep your 2FA codes, right from your phone.</p>
+    <h1>App Store Connect, Firebase<br>and your code. One app.</h1>
+    <p class="lead">A free, open-source iPhone and iPad app. Ship releases, review pull requests, follow CI/CD pipelines on GitHub, GitLab and Azure DevOps, and get your 2FA codes, right from your phone.</p>
     <div class="cta">
       <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=website&amp;mt=8">
         <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="54">
@@ -142,18 +146,33 @@
         <div class="card"><h3>Reviews</h3><p>Read customer reviews from every storefront and reply from your phone, with reusable reply templates.</p></div>
         <div class="card"><h3>TestFlight</h3><p>Beta groups, testers, builds and beta review information.</p></div>
         <div class="card"><h3>Certificates and team</h3><p>Certificates, provisioning profiles, identifiers and devices. Invite members and edit roles and visible apps.</p></div>
-        <div class="card"><h3>Analytics</h3><p>A dashboard plus daily, weekly and monthly report charts, and Home Screen widgets for what is in review.</p></div>
+        <div class="card"><h3>Analytics and widgets</h3><p>A dashboard plus daily, weekly and monthly report charts. Widgets for what is in review, running pipelines and Firebase realtime users.</p></div>
         <div class="card"><h3>Firebase</h3><p>Projects and apps, Remote Config parameters and conditions, and Cloud Messaging with audience targeting.</p></div>
-        <div class="card"><h3>CI/CD</h3><p>Follow GitHub, GitLab and Azure DevOps pipelines live, with stages, elapsed time and branch, plus a Running Pipelines widget.</p></div>
-        <div class="card"><h3>Authenticator</h3><p>Generate the two-factor codes for your accounts right inside the app, next to the apps they protect.</p></div>
-        <div class="card"><h3>Widgets</h3><p>Realtime users, active users and stability from Firebase Analytics, on your Home and the iOS Home Screen.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Your code, pull requests and pipelines, on your phone</h2>
+      <div class="grid">
+        <div class="card"><h3>GitHub, GitLab and Azure DevOps</h3><p>Connect your code hosts next to App Store Connect and Firebase. Browse repositories, branches, tags and commits, with the changed files and their diffs.</p></div>
+        <div class="card"><h3>Pull request reviews</h3><p>Read the description, files and comments. Approve, request changes, comment and merge with a merge commit, squash or rebase.</p></div>
+        <div class="card"><h3>CI/CD pipelines</h3><p>Follow GitHub Actions, GitLab CI/CD and Azure Pipelines live, with stages, jobs and elapsed time. Restart failed jobs, cancel a run or start a workflow.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Your 2FA codes, next to your apps</h2>
+      <div class="grid">
+        <div class="card"><h3>Built-in authenticator</h3><p>Two-factor codes for App Store Connect, your code hosts and every other account, in their own tab. Search and copy with one tap.</p></div>
+        <div class="card"><h3>Easy to move in</h3><p>Scan a QR code, type a setup key, or import your codes from Google Authenticator and Bitwarden.</p></div>
+        <div class="card"><h3>Stays on your device</h3><p>Secrets live in the iOS Keychain, and codes linked to your StackConnect accounts are grouped with them.</p></div>
       </div>
     </section>
 
     <section>
       <h2>Built to be verified</h2>
       <div class="grid">
-        <div class="card"><h3>No server in between</h3><p>The app talks directly to Apple's and Google's official APIs. There is no StackConnect backend.</p></div>
+        <div class="card"><h3>No server in between</h3><p>The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. There is no StackConnect backend.</p></div>
         <div class="card"><h3>Network Audit</h3><p>Settings › Privacy › Network Audit lists every request the app sends and receives, with secrets masked. Export the log and check it yourself.</p></div>
         <div class="card"><h3>Open source, MIT</h3><p>Read the code, build it yourself or send a fix on <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>. Credentials stay in the iOS Keychain.</p></div>
       </div>
@@ -164,8 +183,10 @@
       <div class="grid">
         <div class="card"><h3>Can I submit an app for App Review from my iPhone?</h3><p>Yes. Edit version metadata, run a pre-submission checklist, submit for App Review, and cancel, release or resubmit a version from your iPhone or iPad.</p></div>
         <div class="card"><h3>Is StackConnect free?</h3><p>Yes. It is free on the App Store and open source under the MIT license.</p></div>
-        <div class="card"><h3>Does it send my data to its own server?</h3><p>No. The app talks directly to Apple's and Google's official APIs. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes.</p></div>
+        <div class="card"><h3>Does it send my data to its own server?</h3><p>No. The app talks directly to the official APIs of Apple, Google, GitHub, GitLab and Azure DevOps. Credentials stay in the iOS Keychain, and Network Audit shows every request the app makes.</p></div>
         <div class="card"><h3>Does it work with Firebase?</h3><p>Yes. Browse Firebase projects and apps, edit Remote Config parameters and conditions, and send Cloud Messaging notifications.</p></div>
+        <div class="card"><h3>Does it work with GitHub, GitLab and Azure DevOps?</h3><p>Yes. Browse repositories, branches and commits, review and merge pull requests, and follow, restart or cancel CI/CD pipelines.</p></div>
+        <div class="card"><h3>Can it generate 2FA codes?</h3><p>Yes. The built-in authenticator generates two-factor codes for any account, and imports from Google Authenticator and Bitwarden.</p></div>
       </div>
     </section>
   </main>
@@ -176,7 +197,7 @@
       <a href="https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md">Privacy policy</a>
       <a href="https://github.com/r1b2ns/stack-connect/issues">Support</a>
     </nav>
-    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc. or Google LLC. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC.
+    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
   </footer>
 </body>
 </html>

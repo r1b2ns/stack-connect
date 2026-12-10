@@ -1,7 +1,8 @@
 <h1 align="center">StackConnect</h1>
 
 <p align="center">
-  A free, open-source iPhone and iPad app for <b>App Store Connect</b> and <b>Firebase</b>.<br />
+  A free, open-source iPhone and iPad app for <b>App Store Connect</b>, <b>Firebase</b> and your code on <b>GitHub</b>, <b>GitLab</b> and <b>Azure DevOps</b>.<br />
+  Ship releases, review pull requests, follow pipelines and get your 2FA codes, all in one app.<br />
   Your keys stay in the Keychain, there is no server in between, and you can inspect every request the app makes.
 </p>
 
@@ -22,16 +23,16 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/demo.gif" width="300" alt="StackConnect demo: from the Home dashboard to an app, its version and the What's New editor" />
+  <img src=".github/assets/demo.gif" width="300" alt="StackConnect demo: from the Home dashboard to the Authenticator tab, where two-factor codes refresh and copy with one tap" />
 </p>
 
 ## Why StackConnect
 
-The official App Store Connect app is a good monitor, but most of the work still sends you to the website: editing metadata, creating a version and submitting it, certificates and profiles, team roles. StackConnect does that work from your phone, and adds Firebase on the same screen.
+The official App Store Connect app is a good monitor, but most of the work still sends you to the website: editing metadata, creating a version and submitting it, certificates and profiles, team roles. StackConnect does that work from your phone, and puts the rest of your release work next to it: Firebase, your repositories, pull requests and CI/CD pipelines on GitHub, GitLab and Azure DevOps, and the two-factor codes you need to sign in.
 
 Because it holds keys that can ship your builds, it is built to be verifiable:
 
-- **No StackConnect server.** The app talks directly to Apple's App Store Connect API and Google's Firebase APIs.
+- **No StackConnect server.** The app talks directly to the official APIs of Apple (App Store Connect), Google (Firebase), GitHub, GitLab and Azure DevOps.
 - **Credentials stay in the iOS Keychain.** Sharing an account with a teammate uses an encrypted file (AES-256-GCM), scoped to the apps you choose.
 - **Network Audit.** *Settings › Privacy › Network Audit* lists every request the app sends and receives, with secrets masked. Open any request to inspect it, or export the log to review it yourself.
 - **Open source, MIT-licensed.** Read the code, build it yourself, or send a fix.
@@ -61,13 +62,22 @@ Because it holds keys that can ship your builds, it is built to be verifiable:
 - Remote Config parameters and conditions
 - Cloud Messaging notifications with audience targeting
 
-**CI/CD**
-- Follow GitHub, GitLab and Azure DevOps pipelines live, with stages, elapsed time and branch
-- Running pipelines on the Home dashboard and in a widget
+**Code: GitHub, GitLab and Azure DevOps**
+- Connect GitHub, GitLab and Azure DevOps accounts next to App Store Connect and Firebase
+- Browse repositories, branches, tags and commits, with the changed files and their diffs
+- Pull requests: read the description, files and comments, approve, request changes, comment and merge (merge commit, squash or rebase)
+
+**CI/CD pipelines**
+- Follow GitHub Actions, GitLab CI/CD and Azure Pipelines runs live, with stages, jobs, elapsed time and branch
+- Filter runs by failed, running or yours, per repository, branch or commit
+- Restart failed jobs, restart a whole run, cancel it or start a workflow from your phone
+- Running pipelines on the Home dashboard and in a Home Screen widget
 
 **Authenticator**
-- Generate two-factor codes for your accounts right inside the app
-- Search codes and keep them next to the accounts they protect
+- A built-in authenticator: two-factor codes for App Store Connect, your code hosts and every other account
+- Add a code by scanning its QR code or typing the setup key, or import from Google Authenticator and Bitwarden
+- Codes linked to your StackConnect accounts are grouped with them; search and copy with one tap
+- Secrets stay in the iOS Keychain
 
 **Accounts and teams**
 - Several accounts per provider, with granular permissions per account and per app
@@ -131,4 +141,4 @@ If StackConnect saves you time, you can support it with an optional tip inside t
 
 StackConnect is released under the MIT License. See [LICENSE](LICENSE).
 
-StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc. or Google LLC. App Store Connect, TestFlight, iOS, iPadOS, macOS, tvOS and visionOS are trademarks of Apple Inc. Firebase and Google Play are trademarks of Google LLC.
+StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect, TestFlight, iOS, iPadOS, macOS, tvOS and visionOS are trademarks of Apple Inc. Firebase and Google Play are trademarks of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
