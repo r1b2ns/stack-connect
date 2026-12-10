@@ -1,5 +1,2 @@
-• Autentiserare — skapa tvåfaktorskoderna för dina konton direkt i StackConnect
-• Nya widgetar — användare i realtid, aktiva användare och stabilitet från Firebase Analytics på din Hem-vy och iOS hemskärm, plus en widget för pipelines som körs
-• CI/CD-uppföljning — följ pipelines i GitHub, GitLab och Azure DevOps live, med steg, förfluten tid och gren
-• Sök i alla listor – hitta byggen, testare, recensioner och versioner snabbare
-• Buggfixar och förbättrad stabilitet
+• Nya funktioner visas nu direkt, utan att du behöver starta om appen
+• Buggfixar och stabilitetsförbättringar
