@@ -6,6 +6,9 @@
   <title>StackConnect: App Store Connect app for iPhone and iPad</title>
   <meta name="description" content="Free, open-source App Store Connect app for iPhone and iPad. Submit releases, reply to reviews, manage TestFlight, review pull requests and follow CI/CD pipelines on GitHub, GitLab and Azure DevOps, and generate 2FA codes.">
   <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/">
+  <link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/">
+  <link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/">
+  <link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0a6cff">
   <meta name="msvalidate.01" content="4D2661DCA144AE6B39538DFBCAAFC2AE" />
@@ -13,6 +16,8 @@
   <link rel="icon" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <meta property="og:site_name" content="StackConnect">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
   <meta property="og:title" content="StackConnect: App Store Connect app for iPhone and iPad">
   <meta property="og:description" content="App Store Connect, Firebase, GitHub, GitLab and Azure DevOps in one free, open-source app for iPhone and iPad, with a built-in authenticator.">
   <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/">
@@ -69,51 +74,22 @@
     ]
   }
   </script>
-  <style>
-    :root {
-      --bg: #f5f5f7; --surface: #ffffff; --text: #1d1d1f; --muted: #5f5f66;
-      --line: #e3e3e8; --accent: #0a6cff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg: #0b0c14; --surface: #161826; --text: #f5f5f7; --muted: #a4a6b4; --line: #272a3b; --accent: #4c9bff; }
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text);
-      font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
-    a { color: var(--accent); }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-    header.wrap { position: relative; padding: 72px 20px 40px; text-align: center; }
-    .gh { position: absolute; top: 20px; right: 20px; display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-size: 15px; font-weight: 600; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-    .gh:hover { border-color: var(--muted); }
-    .gh svg { width: 20px; height: 20px; fill: currentColor; }
-    header img.icon { width: 112px; height: 112px; border-radius: 25px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
-    h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.08; letter-spacing: -0.02em; margin: 24px 0 12px; }
-    .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); max-width: 640px; margin: 0 auto 28px; }
-    .cta { display: flex; gap: 28px; align-items: center; justify-content: center; flex-wrap: wrap; }
-    .cta .qr { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 14px; text-align: left; }
-    .cta .qr img { width: 96px; height: 96px; border-radius: 10px; background: #fff; padding: 6px; }
-    .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 48px 0 8px; }
-    .shots img { width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--line); display: block; }
-    section { padding: 48px 0; border-top: 1px solid var(--line); }
-    h2 { font-size: 30px; letter-spacing: -0.01em; margin: 0 0 24px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
-    .card h3 { margin: 0 0 8px; font-size: 18px; }
-    .card p, .card ul { margin: 0; color: var(--muted); font-size: 15px; }
-    .card ul { padding-left: 18px; }
-    footer { padding: 40px 0 56px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
-    footer nav { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 15px; }
-    @media (max-width: 820px) {
-      .grid { grid-template-columns: 1fr; }
-      .shots { grid-template-columns: repeat(2, 1fr); }
-      .cta .qr { display: none; }
-      header.wrap { padding-top: 76px; }
-      .gh { top: 14px; right: 14px; }
-    }
-  </style>
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
+  <nav class="topnav" aria-label="StackConnect">
+      <a href="./" aria-current="page">StackConnect</a>
+      <a href="./app-store-connect-iphone/">App Store Connect on iPhone</a>
+      <a href="./app-store-reviews/">Reply to App Store reviews</a>
+      <a href="./testflight-iphone/">TestFlight on iPhone</a>
+      <a href="./github-iphone/">GitHub on iPhone</a>
+      <a href="./gitlab-iphone/">GitLab on iPhone</a>
+      <a href="./azure-devops-iphone/">Azure DevOps on iPhone</a>
+      <a href="./firebase-iphone/">Firebase on iPhone</a>
+      <a href="./authenticator/">2FA authenticator</a>
+  </nav>
   <header class="wrap">
+    <a class="lang" href="https://r1b2ns.github.io/stack-connect/pt/" hreflang="pt-BR" lang="pt-BR">Português</a>
     <a class="gh" href="https://github.com/r1b2ns/stack-connect" aria-label="StackConnect on GitHub">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       <span>GitHub</span>
@@ -142,19 +118,19 @@
     <section>
       <h2>An App Store Connect app that does the work, not just the monitoring</h2>
       <div class="grid">
-        <div class="card"><h3>Releases</h3><p>Edit metadata and localizations, create a version, run a pre-submission checklist, submit for review and release, on iOS, macOS, tvOS and visionOS.</p></div>
-        <div class="card"><h3>Reviews</h3><p>Read customer reviews from every storefront and reply from your phone, with reusable reply templates.</p></div>
-        <div class="card"><h3>TestFlight</h3><p>Beta groups, testers, builds and beta review information.</p></div>
+        <div class="card"><h3><a href="app-store-connect-iphone/">Releases</a></h3><p>Edit metadata and localizations, create a version, run a pre-submission checklist, submit for review and release, on iOS, macOS, tvOS and visionOS.</p></div>
+        <div class="card"><h3><a href="app-store-reviews/">Reviews</a></h3><p>Read customer reviews from every storefront and reply from your phone, with reusable reply templates.</p></div>
+        <div class="card"><h3><a href="testflight-iphone/">TestFlight</a></h3><p>Beta groups, testers, builds and beta review information.</p></div>
         <div class="card"><h3>Certificates and team</h3><p>Certificates, provisioning profiles, identifiers and devices. Invite members and edit roles and visible apps.</p></div>
         <div class="card"><h3>Analytics and widgets</h3><p>A dashboard plus daily, weekly and monthly report charts. Widgets for what is in review, running pipelines and Firebase realtime users.</p></div>
-        <div class="card"><h3>Firebase</h3><p>Projects and apps, Remote Config parameters and conditions, and Cloud Messaging with audience targeting.</p></div>
+        <div class="card"><h3><a href="firebase-iphone/">Firebase</a></h3><p>Projects and apps, Remote Config parameters and conditions, and Cloud Messaging with audience targeting.</p></div>
       </div>
     </section>
 
     <section>
       <h2>Your code, pull requests and pipelines, on your phone</h2>
       <div class="grid">
-        <div class="card"><h3>GitHub, GitLab and Azure DevOps</h3><p>Connect your code hosts next to App Store Connect and Firebase. Browse repositories, branches, tags and commits, with the changed files and their diffs.</p></div>
+        <div class="card"><h3><a href="github-iphone/">GitHub</a>, <a href="gitlab-iphone/">GitLab</a> and <a href="azure-devops-iphone/">Azure DevOps</a></h3><p>Connect your code hosts next to App Store Connect and Firebase. Browse repositories, branches, tags and commits, with the changed files and their diffs.</p></div>
         <div class="card"><h3>Pull request reviews</h3><p>Read the description, files and comments. Approve, request changes, comment and merge with a merge commit, squash or rebase.</p></div>
         <div class="card"><h3>CI/CD pipelines</h3><p>Follow GitHub Actions, GitLab CI/CD and Azure Pipelines live, with stages, jobs and elapsed time. Restart failed jobs, cancel a run or start a workflow.</p></div>
       </div>
@@ -163,7 +139,7 @@
     <section>
       <h2>Your 2FA codes, next to your apps</h2>
       <div class="grid">
-        <div class="card"><h3>Built-in authenticator</h3><p>Two-factor codes for App Store Connect, your code hosts and every other account, in their own tab. Search and copy with one tap.</p></div>
+        <div class="card"><h3><a href="authenticator/">Built-in authenticator</a></h3><p>Two-factor codes for App Store Connect, your code hosts and every other account, in their own tab. Search and copy with one tap.</p></div>
         <div class="card"><h3>Easy to move in</h3><p>Scan a QR code, type a setup key, or import your codes from Google Authenticator and Bitwarden.</p></div>
         <div class="card"><h3>Stays on your device</h3><p>Secrets live in the iOS Keychain, and codes linked to your StackConnect accounts are grouped with them.</p></div>
       </div>

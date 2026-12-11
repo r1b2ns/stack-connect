@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Azure DevOps no iPhone: Azure Pipelines e pull requests</title>
+  <meta name="description" content="Acompanhe execuções do Azure Pipelines ao vivo, reinicie o que falhou, dispare um pipeline e revise, aprove e conclua pull requests do Azure Repos pelo iPhone ou iPad. Gratuito e open source.">
+  <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/">
+  <link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/">
+  <link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a6cff">
+  <meta name="apple-itunes-app" content="app-id=6761390987">
+  <link rel="icon" href="../../assets/icon.png">
+  <link rel="apple-touch-icon" href="../../assets/icon.png">
+  <meta property="og:site_name" content="StackConnect">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Azure DevOps no iPhone: Azure Pipelines e pull requests">
+  <meta property="og:description" content="Acompanhe execuções do Azure Pipelines ao vivo, reinicie o que falhou, dispare um pipeline e revise, aprove e conclua pull requests do Azure Repos pelo iPhone ou iPad. Gratuito e open source.">
+  <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/">
+  <meta property="og:image" content="https://r1b2ns.github.io/stack-connect/assets/og.png">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/#page",
+      "url": "https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/",
+      "name": "Azure DevOps no iPhone: Azure Pipelines e pull requests",
+      "description": "Acompanhe execuções do Azure Pipelines ao vivo, reinicie o que falhou, dispare um pipeline e revise, aprove e conclua pull requests do Azure Repos pelo iPhone ou iPad. Gratuito e open source.",
+      "inLanguage": "pt-BR",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "StackConnect",
+        "url": "https://r1b2ns.github.io/stack-connect/"
+      },
+      "about": {
+        "@id": "https://r1b2ns.github.io/stack-connect/#app"
+      },
+      "primaryImageOfPage": "https://r1b2ns.github.io/stack-connect/assets/shots/pt/4.jpg"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StackConnect",
+          "item": "https://r1b2ns.github.io/stack-connect/pt/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Azure DevOps no iPhone",
+          "item": "https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/"
+        }
+      ]
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://r1b2ns.github.io/stack-connect/#app",
+      "name": "StackConnect",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "iOS 17, iPadOS 17",
+      "installUrl": "https://apps.apple.com/app/id6761390987",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Existe um app do Azure DevOps para iPhone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "O StackConnect é um app gratuito e open source para iPhone e iPad que acompanha o Azure Pipelines e revisa pull requests do Azure Repos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Dá para reiniciar um pipeline do Azure que falhou pelo celular?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Abra a execução e toque em Reiniciar falhas, ou cancele com Cancelar execução."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O StackConnect é gratuito?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. É gratuito na App Store e open source sob a licença MIT."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <nav class="topnav" aria-label="StackConnect">
+      <a href="../../pt/">StackConnect</a>
+      <a href="../../pt/app-store-connect-iphone/">App Store Connect no iPhone</a>
+      <a href="../../pt/app-store-reviews/">Responder avaliações da App Store</a>
+      <a href="../../pt/testflight-iphone/">TestFlight no iPhone</a>
+      <a href="../../pt/github-iphone/">GitHub no iPhone</a>
+      <a href="../../pt/gitlab-iphone/">GitLab no iPhone</a>
+      <a href="../../pt/azure-devops-iphone/" aria-current="page">Azure DevOps no iPhone</a>
+      <a href="../../pt/firebase-iphone/">Firebase no iPhone</a>
+      <a href="../../pt/authenticator/">Autenticador 2FA</a>
+  </nav>
+  <header class="wrap page" style="position: relative;">
+    <a class="lang" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/" hreflang="en" lang="en">English</a>
+    <a class="gh" href="https://github.com/r1b2ns/stack-connect" aria-label="StackConnect no GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <p class="crumbs" style="margin-top: 48px;"><a href="../../pt/">StackConnect</a> › Azure DevOps no iPhone</p>
+    <h1>Azure Pipelines e pull requests no iPhone</h1>
+    <p class="lead">Um app do Azure DevOps para iPhone e iPad: acompanhe pipelines com estágios e jobs, reinicie o que falhou e revise pull requests do Azure Repos.</p>
+    <div class="cta">
+      <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=web-pt-azure-devops-iphone&amp;mt=8">
+        <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/pt-br" alt="Baixar na App Store" height="54">
+      </a>
+    </div>
+    <p class="note">Gratuito e open source (MIT). iPhone e iPad, iOS 17 ou superior.</p>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Como acompanhar o Azure Pipelines e revisar um pull request pelo iPhone</h2>
+      <div class="split">
+        <ol class="steps">
+          <li>Instale o StackConnect, toque em <strong>Adicionar conta</strong> e escolha <strong>Azure DevOps</strong> na seção <strong>Código</strong>. Selecione os repositórios.</li>
+          <li>Abra um repositório e toque em <strong>Pipelines</strong>. Filtre por <strong>Falhou</strong>, <strong>Em execução</strong> ou <strong>Meus</strong> e toque numa execução para ver estágios e jobs ao vivo.</li>
+          <li>Toque em <strong>Reiniciar falhas</strong> ou <strong>Cancelar execução</strong>, ou em <strong>Executar</strong> para enfileirar um pipeline numa branch.</li>
+          <li>Toque em <strong>Pull requests</strong>, abra um e leia a descrição, os comentários e os arquivos alterados.</li>
+          <li>Comente nas linhas e conclua a revisão comentando, aprovando ou rejeitando.</li>
+          <li>Toque em <strong>Fazer merge</strong> para concluir o pull request com commit de merge, squash ou rebase.</li>
+        </ol>
+        <img src="../../assets/shots/pt/4.jpg" alt="StackConnect no iPhone: pipelines de CI/CD em execução na tela inicial" width="600" height="1304">
+      </div>
+    </section>
+
+    <section>
+      <h2>O que você pode fazer</h2>
+      <div class="grid">
+        <div class="card"><h3>Azure Pipelines ao vivo</h3><p>Estágios, jobs e tempo decorrido enquanto a execução roda.</p></div>
+        <div class="card"><h3>Reiniciar e cancelar</h3><p>Reinicie o que falhou, a execução inteira, ou cancele.</p></div>
+        <div class="card"><h3>Enfileirar uma execução</h3><p>Inicie um pipeline em qualquer branch.</p></div>
+        <div class="card"><h3>Pull requests do Azure Repos</h3><p>Descrição, threads, arquivos alterados e comentários por linha.</p></div>
+        <div class="card"><h3>Votar e concluir</h3><p>Aprove ou rejeite e conclua com merge, squash ou rebase.</p></div>
+        <div class="card"><h3>Ao lado dos seus apps</h3><p>O mesmo app mostra App Store Connect, Firebase, GitHub e GitLab.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Perguntas</h2>
+      <div class="grid">
+        <div class="card"><h3>Existe um app do Azure DevOps para iPhone?</h3><p>O StackConnect é um app gratuito e open source para iPhone e iPad que acompanha o Azure Pipelines e revisa pull requests do Azure Repos.</p></div>
+        <div class="card"><h3>Dá para reiniciar um pipeline do Azure que falhou pelo celular?</h3><p>Sim. Abra a execução e toque em Reiniciar falhas, ou cancele com Cancelar execução.</p></div>
+        <div class="card"><h3>O StackConnect é gratuito?</h3><p>Sim. É gratuito na App Store e open source sob a licença MIT.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mais do StackConnect</h2>
+      <div class="grid">
+        <div class="card"><h3><a href="../../pt/app-store-connect-iphone/">App Store Connect no iPhone</a></h3><p>Envie versões para a App Review, publique e acompanhe o status.</p></div>
+        <div class="card"><h3><a href="../../pt/app-store-reviews/">Responder avaliações da App Store</a></h3><p>Leia e responda avaliações de todas as lojas, com modelos de resposta.</p></div>
+        <div class="card"><h3><a href="../../pt/testflight-iphone/">TestFlight no iPhone</a></h3><p>Grupos beta, testadores e builds, direto do celular.</p></div>
+        <div class="card"><h3><a href="../../pt/github-iphone/">GitHub no iPhone</a></h3><p>Revisão de pull requests e execuções do GitHub Actions ao vivo no celular.</p></div>
+        <div class="card"><h3><a href="../../pt/gitlab-iphone/">GitLab no iPhone</a></h3><p>Pipelines do GitLab CI/CD e merge requests no celular.</p></div>
+        <div class="card"><h3><a href="../../pt/firebase-iphone/">Firebase no iPhone</a></h3><p>Remote Config, Cloud Messaging e usuários em tempo real no celular.</p></div>
+        <div class="card"><h3><a href="../../pt/authenticator/">Autenticador 2FA</a></h3><p>Códigos de dois fatores ao lado dos seus apps, com importação do Google Authenticator e do Bitwarden.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <nav>
+      <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md">Política de privacidade</a>
+      <a href="https://github.com/r1b2ns/stack-connect/issues">Suporte</a>
+    </nav>
+    O StackConnect é um projeto independente, sem afiliação, endosso ou patrocínio da Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. ou Microsoft Corporation. App Store Connect e TestFlight são marcas da Apple Inc. Firebase é marca da Google LLC. GitHub é marca da GitHub, Inc., GitLab é marca da GitLab Inc. e Azure DevOps é marca da Microsoft Corporation.
+  </footer>
+  <script>
+    // Paid visits keep their own App Store campaign token (ct) so App Analytics
+    // shows each ad channel apart from organic website traffic. No cookies.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var src = (q.get("utm_source") || "").toLowerCase();
+      var ct = q.has("gclid") || src === "google" ? "google-ads"
+        : q.has("msclkid") || src === "bing" ? "bing-ads" : null;
+      if (!ct) return;
+      document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set("ct", ct);
+        a.href = u.toString();
+      });
+    })();
+  </script>
+</body>
+</html>
