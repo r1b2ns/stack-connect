@@ -13,39 +13,28 @@ struct CIRunLiveActivity: Widget {
                 .activityBackgroundTint(nil)
                 .widgetURL(context.attributes.deepLink)
         } dynamicIsland: { context in
+            // Expanded: the lock screen's row, condensed (badge, title and
+            // pill around the camera; the strip and "build · build_app ·
+            // 4:03" under them). The time shows once, in that line.
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    CIRunStatusGlyph(phase: context.state.phase)
-                        .font(.title2)
+                    CIRunHostBadge(host: context.attributes.host, size: 28)
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    CIRunTimeText(state: context.state)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 72, alignment: .trailing)
+                    StackCapsuleBadge(title: context.state.phase.title, color: context.state.phase.color)
+                        .lineLimit(1)
+                        .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 0) {
-                        Text(context.attributes.workflowName)
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .lineLimit(1)
-                        Text(verbatim: [context.attributes.repositoryName, context.attributes.ref].compactMap { $0 }.joined(separator: " · "))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    Text(context.attributes.displayTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
-                        CIRunProgressBar(state: context.state, isStale: context.isStale)
-                        HStack {
-                            CIRunStatusLabel(phase: context.state.phase)
-                            Spacer(minLength: 8)
-                            CIRunStepLine(state: context.state, isStale: context.isStale)
-                        }
+                        CIRunStages(state: context.state, isStale: context.isStale)
+                        CIRunStatusLine(state: context.state, isStale: context.isStale)
                     }
                     .padding(.horizontal, 4)
                 }
@@ -72,7 +61,8 @@ private extension CIRunActivityAttributes {
     static let preview = CIRunActivityAttributes(
         runKey: "preview", accountId: "a", repositoryId: "github:octo/app", runId: "1", host: .github,
         repositoryName: "octo/app", workflowName: "Release", ref: "main", runNumber: "#812",
-        deepLink: URL(string: "stackconnect://run/a/github%3Aocto%2Fapp/1")!
+        deepLink: URL(string: "stackconnect://run/a/github%3Aocto%2Fapp/1")!,
+        title: "Release #812", triggerLine: "push by avery on main", repositoryShortName: "app"
     )
 }
 
@@ -80,6 +70,16 @@ private extension CIRunActivityAttributes.ContentState {
     static let running = CIRunActivityAttributes.ContentState(
         phase: .running, currentStep: "Run UI tests", stepIndex: 2, stepCount: 4, completedFraction: 0.25,
         startedAt: .now.addingTimeInterval(-240), expectedEndAt: .now.addingTimeInterval(360), updatedAt: .now
+    )
+    static let stages = CIRunActivityAttributes.ContentState(
+        phase: .running, currentStep: "build_app", stepIndex: 2, stepCount: 3, completedFraction: 1.0 / 3,
+        startedAt: .now.addingTimeInterval(-2483), updatedAt: .now,
+        stages: [
+            .init(title: "setup", tone: .done),
+            .init(title: "build", tone: .running, isHighlighted: true, isActive: true),
+            .init(title: "update_jira", tone: .pending)
+        ],
+        currentStage: "build", currentJob: "build_app", stagesLabel: "build, stage 2 of 3"
     )
     static let failed = CIRunActivityAttributes.ContentState(
         phase: .failed, completedFraction: 1, startedAt: .now.addingTimeInterval(-600),
@@ -90,6 +90,7 @@ private extension CIRunActivityAttributes.ContentState {
 #Preview("Lock screen", as: .content, using: CIRunActivityAttributes.preview) {
     CIRunLiveActivity()
 } contentStates: {
+    CIRunActivityAttributes.ContentState.stages
     CIRunActivityAttributes.ContentState.running
     CIRunActivityAttributes.ContentState.failed
 }
@@ -97,5 +98,6 @@ private extension CIRunActivityAttributes.ContentState {
 #Preview("Expanded", as: .dynamicIsland(.expanded), using: CIRunActivityAttributes.preview) {
     CIRunLiveActivity()
 } contentStates: {
+    CIRunActivityAttributes.ContentState.stages
     CIRunActivityAttributes.ContentState.running
 }

@@ -23,10 +23,12 @@ protocol CIRunStartObserving: AnyObject {
 /// - **Start** (only while the app is active: iOS refuses `Activity.request`
 ///   in the background, the error is logged): a run the person started from
 ///   the app (run workflow, restart), and every queued or running run a
-///   foreground sync (`SyncMode.full`) finds without an activity. At most one
-///   activity per run (`CIRunActivityAttributes.runKey`) and at most
-///   `maxLiveActivities` live ones: running before queued, the newest first;
-///   a run the person just started makes room by ending the oldest live one.
+///   foreground sync (`SyncMode.full`) finds without an activity. One
+///   activity per run (`CIRunActivityAttributes.runKey`), every live run its
+///   own, with no cap of the app's: requests go running before queued, the
+///   newest first, and when iOS refuses one (its own limit per app) the error
+///   is logged, the others still start, and the refused run is asked for
+///   again on the next foreground sync (a slot may have freed by then).
 ///   Nothing starts while Live Activities are off in Settings.
 /// - **Update**: after every sync, foreground or background refresh, from
 ///   the stored snapshots (`CodeHostRepositorySnapshot`, with the stages the
@@ -65,9 +67,6 @@ final class CILiveActivityCenter: CILiveActivitySyncObserving, CIRunStartObservi
         )
     }()
 
-    /// Live (not final) CI activities at once. iOS allows a handful per app;
-    /// three runs is what fits a lock screen without burying everything else.
-    static let maxLiveActivities = 3
     static let pendingDispatchLifetime: TimeInterval = 15 * 60
     /// Host clocks and our own differ a little.
     static let dispatchMatchTolerance: TimeInterval = 2 * 60
@@ -303,34 +302,28 @@ final class CILiveActivityCenter: CILiveActivitySyncObserving, CIRunStartObservi
             Log.print.info("[LiveActivity] Live Activities are off in Settings: nothing started")
             return
         }
-        var current = activities.current()
-        var taken = Set(current.map(\.runKey))
-        let ordered = Self.ordered(explicit).map { ($0, true) }
-            + Self.ordered(automatic).filter { !finishedRuns.contains($0.runKey) }.map { ($0, false) }
+        // One activity per run, no cap of the app's: iOS refuses past its
+        // own limit, and a refused run is asked for again next sync (it is
+        // neither tracked nor marked finished).
+        var taken = Set(activities.current().map(\.runKey))
+        let ordered = Self.ordered(explicit)
+            + Self.ordered(automatic).filter { !finishedRuns.contains($0.runKey) }
 
-        for (candidate, isExplicit) in ordered where taken.insert(candidate.runKey).inserted {
-            let live = current.filter { !$0.state.isFinal }
-            if live.count >= Self.maxLiveActivities {
-                guard isExplicit, let oldest = live.min(by: { ($0.state.startedAt ?? .distantPast) < ($1.state.startedAt ?? .distantPast) }) else {
-                    continue
-                }
-                await activities.endImmediately(runKey: oldest.runKey)
-                current.removeAll { $0.runKey == oldest.runKey }
-                Log.print.info("[LiveActivity] Cap reached: the oldest live activity made room for a run started from the app")
-            }
+        for candidate in ordered where taken.insert(candidate.runKey).inserted {
             let attributes = CILiveActivityContent.attributes(for: candidate)
             let state = CILiveActivityContent.state(for: candidate, now: now())
             do {
                 try activities.start(attributes, state: state, staleDate: CILiveActivityContent.staleDate(for: state))
-                current.append(CILiveActivityHandle(attributes: attributes, state: state))
                 Log.print.info("[LiveActivity] Started for a \(candidate.repository.host.rawValue, privacy: .public) run")
             } catch {
-                Log.print.error("[LiveActivity] Start refused: \(error.localizedDescription, privacy: .public)")
+                taken.remove(candidate.runKey)
+                Log.print.error("[LiveActivity] Start refused (retried on the next sync): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
 
-    /// Running before queued, the newest first.
+    /// Running before queued, the newest first: the order requests go in,
+    /// so the runs that matter most get iOS's slots first.
     static func ordered(_ candidates: [CILiveRunCandidate]) -> [CILiveRunCandidate] {
         candidates.sorted { lhs, rhs in
             let left = lhs.run.state == .running ? 0 : 1

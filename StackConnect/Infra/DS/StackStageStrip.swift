@@ -6,7 +6,11 @@ import SwiftUI
 /// accessibility text sizes only `progressLabel` shows ("Test, stage 2 of
 /// 3"), which can wrap. VoiceOver reads `progressLabel` as one element.
 /// Used by Today's live run card (a run's stages or jobs) and delivery card
-/// (a build's way through the store), and the delivery tracker.
+/// (a build's way through the store), the delivery tracker, and the CI run
+/// Live Activity.
+///
+/// Compiled into BOTH the app and the widget extension (project.yml lists
+/// this file in the extension's sources): keep it free of app types.
 struct StackStageStrip: View {
 
     struct Segment: Identifiable, Hashable {
@@ -21,7 +25,50 @@ struct StackStageStrip: View {
         var isActive: Bool = false
     }
 
+    /// A stage as plain values: what a segment draws, without SwiftUI types,
+    /// so it can travel in a Live Activity's state (`Codable`, small).
+    struct Stage: Codable, Hashable, Sendable {
+        /// The name under the segment; `nil` for none.
+        var title: String?
+        var tone: Tone
+        var isHighlighted: Bool = false
+        var isActive: Bool = false
+    }
+
+    /// A segment's colour, by meaning.
+    enum Tone: String, Codable, Hashable, Sendable {
+        /// Done (passed, neutral): green.
+        case done
+        /// Running: blue.
+        case running
+        /// Failed: red.
+        case failed
+        /// Waiting for someone to approve or start it: orange.
+        case attention
+        /// Not started, or never will (queued, waiting, skipped): grey.
+        case pending
+
+        var color: Color {
+            switch self {
+            case .done:      return .green
+            case .running:   return .blue
+            case .failed:    return .red
+            case .attention: return .orange
+            case .pending:   return Color(.systemFill)
+            }
+        }
+    }
+
     let segments: [Segment]
+
+    /// The segments of `stages`, identified by position.
+    static func segments(_ stages: [Stage]) -> [Segment] {
+        stages.enumerated().map { index, stage in
+            Segment(id: "\(index)", title: stage.title, color: stage.tone.color,
+                    isHighlighted: stage.isHighlighted, isActive: stage.isActive)
+        }
+    }
+
     /// "Test, stage 2 of 3": VoiceOver's label, and the only text at
     /// accessibility sizes.
     let progressLabel: String

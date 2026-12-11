@@ -54,12 +54,21 @@ enum CILiveActivityContent {
             runId: run.id,
             host: CIRunActivityAttributes.Host(rawValue: repository.host.rawValue) ?? .github,
             repositoryName: repository.fullPath,
-            workflowName: run.name ?? repository.name,
-            ref: run.branch,
+            workflowName: truncated(run.name ?? repository.name, limit: maxLineLength),
+            ref: run.branch.map { truncated($0, limit: maxLineLength) },
             runNumber: run.runNumber.map { $0.hasPrefix("#") ? $0 : "#\($0)" },
-            deepLink: CILiveActivityLink.marked(link)
+            deepLink: CILiveActivityLink.marked(link),
+            title: truncated(TodayRunPresentation.title(run, repository: repository), limit: maxLineLength),
+            triggerLine: TodayRunPresentation.triggerLine(run, host: repository.host).map { truncated($0, limit: maxLineLength) },
+            repositoryShortName: truncated(repository.name, limit: maxLineLength)
         )
     }
+
+    /// The longest workflow name, branch, title, trigger or repository name
+    /// the attributes carry
+    /// (ActivityKit caps attributes and state together at 4 KB; one line
+    /// shows far less).
+    static let maxLineLength = 80
 
     static func state(for candidate: CILiveRunCandidate, now: Date) -> CIRunActivityAttributes.ContentState {
         let run = candidate.run
@@ -84,7 +93,11 @@ enum CILiveActivityContent {
                 let segment = progress.segments[index]
                 state.currentStep = segment.job ?? segment.name
                 state.stepIndex = counts.prefix(index).reduce(0, +) + 1
+                state.currentStage = segment.name.map { truncated($0) }
+                state.currentJob = segment.job.map { truncated($0) }
             }
+            state.stages = stages(of: progress)
+            state.stagesLabel = truncated(TodayRunPresentation.stripLabel(run, progress: progress), limit: 60)
         }
         if phase == .running, let startedAt = run.startedAt,
            let expected = expectedDuration(of: run, history: candidate.history) {
@@ -94,6 +107,29 @@ enum CILiveActivityContent {
             if end > now { state.expectedEndAt = end }
         }
         return state
+    }
+
+    /// The most stages a state carries (ActivityKit caps a state at 4 KB);
+    /// the sync already folds a run past `CodePipelineRunProgress.
+    /// maxSegments`, this only guards the payload.
+    static let maxStages = 8
+    /// The longest stage or job name a state carries.
+    static let maxNameLength = 24
+
+    /// The run's stages as the Home widget draws them (the same mapping,
+    /// `TodayRunPresentation.stages`), names shortened, at most `maxStages`.
+    static func stages(of progress: CodePipelineRunProgress) -> [StackStageStrip.Stage] {
+        TodayRunPresentation.stages(progress).prefix(maxStages).map { stage in
+            var stage = stage
+            stage.title = stage.title.map { truncated($0) }
+            return stage
+        }
+    }
+
+    /// `text` cut to `limit` characters, an ellipsis marking the cut.
+    static func truncated(_ text: String, limit: Int = maxNameLength) -> String {
+        guard text.count > limit else { return text }
+        return String(text.prefix(limit - 1)) + "…"
     }
 
     /// `nil` for a final state (shown until dismissed, never stale).

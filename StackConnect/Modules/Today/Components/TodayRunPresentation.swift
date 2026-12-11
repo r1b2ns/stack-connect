@@ -63,10 +63,19 @@ enum TodayRunPresentation {
             return [StackStageStrip.Segment(id: "run", title: nil, color: tint(phase), isHighlighted: true,
                                             isActive: phase == .running)]
         }
+        return StackStageStrip.segments(stages(progress))
+    }
+
+    /// The run's stages (or jobs) as plain values, the current one
+    /// highlighted: what `segments` draws, and what the CI run Live Activity
+    /// stores (`CILiveActivityContent`), so both read the same. Empty when
+    /// the stages are unknown.
+    static func stages(_ progress: CodePipelineRunProgress?) -> [StackStageStrip.Stage] {
+        guard let progress else { return [] }
         let current = progress.currentIndex
         return progress.segments.enumerated().map { index, segment in
-            StackStageStrip.Segment(id: "\(index)", title: segmentTitle(segment), color: color(segment.state),
-                                    isHighlighted: index == current, isActive: index == current && segment.state == .running)
+            StackStageStrip.Stage(title: segmentTitle(segment), tone: tone(segment.state),
+                                  isHighlighted: index == current, isActive: index == current && segment.state == .running)
         }
     }
 
@@ -77,12 +86,16 @@ enum TodayRunPresentation {
     }
 
     static func color(_ state: CodePipelineJobDisplayState) -> Color {
+        tone(state).color
+    }
+
+    static func tone(_ state: CodePipelineJobDisplayState) -> StackStageStrip.Tone {
         switch state {
-        case .succeeded, .neutral:                          return .green
-        case .running:                                      return .blue
-        case .failed:                                       return .red
-        case .manual:                                       return .orange
-        case .queued, .waiting, .notRun, .cancelled, .skipped: return Color(.systemFill)
+        case .succeeded, .neutral:                             return .done
+        case .running:                                         return .running
+        case .failed:                                          return .failed
+        case .manual:                                          return .attention
+        case .queued, .waiting, .notRun, .cancelled, .skipped: return .pending
         }
     }
 

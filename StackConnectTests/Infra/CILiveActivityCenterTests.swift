@@ -297,9 +297,9 @@ final class CILiveActivityCenterTests: XCTestCase {
         XCTAssertTrue(CILiveActivityContent.state(for: neutral, now: now).isFinal)
     }
 
-    // MARK: - Cap
+    // MARK: - One activity per run, no app cap
 
-    func testTheCapKeepsTheNewestRunsRunningFirst() async throws {
+    func testEveryLiveRunGetsItsOwnActivityRunningFirstNewestFirst() async throws {
         try await storeSnapshot([
             run("old", startedMinutesAgo: 30),
             run("new", startedMinutesAgo: 1),
@@ -310,25 +310,38 @@ final class CILiveActivityCenterTests: XCTestCase {
 
         await makeCenter().syncFinished(mode: .full)
 
-        XCTAssertEqual(CILiveActivityCenter.maxLiveActivities, 3)
-        XCTAssertEqual(activities.started.map(\.attributes.runId), ["new", "mid", "old"])
+        XCTAssertEqual(activities.started.map(\.attributes.runId), ["new", "mid", "old", "older", "queued"])
+        XCTAssertEqual(Set(activities.handles.map(\.runKey)).count, 5)
+        XCTAssertTrue(activities.endedImmediately.isEmpty)
     }
 
-    func testFinalActivitiesDoNotCountAgainstTheCap() async throws {
-        activities.handles = (1...3).map { index in
-            MockCILiveActivities.handle(for: CILiveRunCandidate(
-                accountId: account.id, repository: repository,
-                run: run("done\(index)", state: .completed, conclusion: .succeeded, startedMinutesAgo: 10, finishedMinutesAgo: 5)
-            ), now: now)
-        }
-        try await storeSnapshot([run("1")])
+    func testRunsOfTheSameWorkflowAreNotCollapsed() async throws {
+        try await storeSnapshot([run("1", startedMinutesAgo: 5), run("2", startedMinutesAgo: 2)])
 
         await makeCenter().syncFinished(mode: .full)
 
-        XCTAssertEqual(activities.started.map(\.attributes.runId), ["1"])
+        XCTAssertEqual(Set(activities.started.map(\.attributes.runId)), ["1", "2"])
     }
 
-    func testARunStartedFromTheAppMakesRoomPastTheCap() async throws {
+    func testARefusedRequestDoesNotStopTheOthersAndIsRetriedNextSync() async throws {
+        try await storeSnapshot([run("a", startedMinutesAgo: 3), run("b", startedMinutesAgo: 2), run("c", startedMinutesAgo: 1)])
+        activities.refusedRunIds = ["b"]
+        let center = makeCenter()
+
+        await center.syncFinished(mode: .full)
+
+        XCTAssertEqual(Set(activities.handles.map(\.attributes.runId)), ["a", "c"])
+        XCTAssertFalse(finishedRuns.contains(key("b")))
+
+        // A slot freed: the next foreground sync asks for "b" again.
+        activities.refusedRunIds = []
+        await center.syncFinished(mode: .full)
+
+        XCTAssertEqual(Set(activities.handles.map(\.attributes.runId)), ["a", "b", "c"])
+        XCTAssertEqual(activities.started.filter { $0.attributes.runId == "b" }.count, 1)
+    }
+
+    func testARunStartedFromTheAppEndsNoOtherActivity() async throws {
         try await storeSnapshot([run("a", startedMinutesAgo: 30), run("b", startedMinutesAgo: 20), run("c", startedMinutesAgo: 10)])
         let center = makeCenter()
         await center.syncFinished(mode: .full)
@@ -339,8 +352,8 @@ final class CILiveActivityCenterTests: XCTestCase {
                             returnedRun: mine)
         await center.startTask?.value
 
-        XCTAssertEqual(activities.endedImmediately, [key("a")])
-        XCTAssertEqual(Set(activities.handles.map(\.attributes.runId)), ["b", "c", "mine"])
+        XCTAssertTrue(activities.endedImmediately.isEmpty)
+        XCTAssertEqual(Set(activities.handles.map(\.attributes.runId)), ["a", "b", "c", "mine"])
     }
 
     // MARK: - Runs started from the app
@@ -480,6 +493,178 @@ final class CILiveActivityCenterTests: XCTestCase {
         let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: live, progress: waiting), now: now)
         XCTAssertEqual(state.phase, .waitingForApproval)
     }
+
+    // MARK: - Stages (the Home widget's strip)
+
+    private func gitLabProgress(_ states: [CodePipelineJobDisplayState], jobs: [String?] = [nil, "build_app", nil]) -> CodePipelineRunProgress {
+        let names = ["setup", "build", "update_jira"]
+        return CodePipelineRunProgress(runId: "1", segments: zip(names, zip(states, jobs)).map { name, pair in
+            .init(name: name, state: pair.0, job: pair.1)
+        }, isStages: true, fetchedAt: now)
+    }
+
+    func testStagesMatchTheHomeWidgetWithTheCurrentOneHighlighted() {
+        let progress = gitLabProgress([.succeeded, .running, .waiting])
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run("1"), progress: progress), now: now)
+
+        XCTAssertEqual(state.knownStages, TodayRunPresentation.stages(progress))
+        XCTAssertEqual(state.knownStages.map(\.title), ["setup", "build", "update_jira"])
+        XCTAssertEqual(state.knownStages.map(\.tone), [.done, .running, .pending])
+        XCTAssertEqual(state.knownStages.map(\.isHighlighted), [false, true, false])
+        XCTAssertEqual(state.knownStages.map(\.isActive), [false, true, false])
+        XCTAssertEqual(state.currentStage, "build")
+        XCTAssertEqual(state.currentJob, "build_app")
+        XCTAssertNotNil(state.stagesLabel)
+        // The strip's segments are the Home's segments.
+        XCTAssertEqual(StackStageStrip.segments(state.knownStages),
+                       TodayRunPresentation.segments(run("1"), progress: progress))
+    }
+
+    func testAFailedStageIsRedAndCurrent() {
+        let progress = gitLabProgress([.succeeded, .failed, .notRun], jobs: [nil, "build_app", nil])
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run("1"), progress: progress), now: now)
+
+        XCTAssertEqual(state.knownStages.map(\.tone), [.done, .failed, .pending])
+        XCTAssertEqual(state.knownStages.map(\.isHighlighted), [false, true, false])
+        XCTAssertEqual(state.knownStages[1].isActive, false)
+        XCTAssertEqual(state.currentStage, "build")
+    }
+
+    func testWithoutStagesTheStateFallsBackToTheBar() {
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run("1")), now: now)
+        XCTAssertNil(state.stages)
+        XCTAssertTrue(state.knownStages.isEmpty)
+        XCTAssertNil(state.currentStage)
+        XCTAssertNil(state.currentJob)
+    }
+
+    func testAFinalStateCarriesNoStages() {
+        let progress = gitLabProgress([.succeeded, .running, .waiting])
+        let done = run("1", state: .completed, conclusion: .succeeded, startedMinutesAgo: 10, finishedMinutesAgo: 1)
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: done, progress: progress), now: now)
+        XCTAssertTrue(state.knownStages.isEmpty)
+    }
+
+    func testLongNamesAreShortenedAndStagesCapped() {
+        let long = String(repeating: "x", count: 80)
+        let segments = (0..<12).map { CodePipelineRunProgress.Segment(name: "\(long)\($0)", state: .waiting) }
+        let progress = CodePipelineRunProgress(runId: "1", segments: segments, isStages: true, fetchedAt: now)
+        let stages = CILiveActivityContent.stages(of: progress)
+
+        XCTAssertEqual(stages.count, CILiveActivityContent.maxStages)
+        XCTAssertTrue(stages.allSatisfy { ($0.title?.count ?? 0) <= CILiveActivityContent.maxNameLength })
+        XCTAssertEqual(stages.first?.title?.last, "…")
+    }
+
+    func testAStateWithStagesStaysUnderTheActivityKitLimit() throws {
+        let long = String(repeating: "y", count: 80)
+        let segments = (0..<CodePipelineRunProgress.maxSegments).map {
+            CodePipelineRunProgress.Segment(name: "\(long)\($0)", state: .running, job: long)
+        }
+        let progress = CodePipelineRunProgress(runId: "1", segments: segments, isStages: true, fetchedAt: now)
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run("1"), progress: progress), now: now)
+        XCTAssertLessThan(try JSONEncoder().encode(state).count, 4096)
+    }
+
+    func testAStateEncodedBeforeStagesExistedStillDecodes() throws {
+        // What the previous build wrote: no stages, current stage, job or label.
+        let json = #"{"phase":"running","currentStep":"build_app","stepIndex":2,"stepCount":3,"completedFraction":0.33,"startedAt":0,"updatedAt":10}"#
+        let state = try JSONDecoder().decode(CIRunActivityAttributes.ContentState.self, from: Data(json.utf8))
+
+        XCTAssertEqual(state.phase, .running)
+        XCTAssertEqual(state.currentStep, "build_app")
+        XCTAssertNil(state.stages)
+        XCTAssertTrue(state.knownStages.isEmpty)
+        XCTAssertNil(state.currentStage)
+        XCTAssertNil(state.currentJob)
+        XCTAssertNil(state.stagesLabel)
+    }
+
+    func testAStateWithStagesRoundTrips() throws {
+        let progress = gitLabProgress([.succeeded, .running, .waiting])
+        let state = CILiveActivityContent.state(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run("1"), progress: progress), now: now)
+        let decoded = try JSONDecoder().decode(CIRunActivityAttributes.ContentState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(decoded, state)
+    }
+
+    // MARK: Widget row (title, trigger, footer, badge)
+
+    private func triggeredRun() -> CodePipelineRun {
+        var run = run("1", branch: "release/3.2", name: "Release")
+        run.author = "avery"
+        run.trigger = .push
+        return run
+    }
+
+    func testAttributesCarryTheWidgetRowsTitleTriggerAndFooter() {
+        let run = triggeredRun()
+        let attributes = CILiveActivityContent.attributes(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run))
+
+        XCTAssertEqual(attributes.title, TodayRunPresentation.title(run, repository: repository))
+        XCTAssertEqual(attributes.displayTitle, "Release #812")
+        XCTAssertEqual(attributes.triggerLine, TodayRunPresentation.triggerLine(run, host: repository.host))
+        XCTAssertEqual(attributes.repositoryShortName, "app")
+        XCTAssertEqual(attributes.footerLine, "GitHub · app")
+        XCTAssertEqual(attributes.host.brand, repository.host.brand)
+    }
+
+    func testARunWithoutTriggerOrBranchHasNoTriggerLine() {
+        var run = run("1")
+        run.branch = nil
+        let attributes = CILiveActivityContent.attributes(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run))
+        XCTAssertNil(attributes.triggerLine)
+    }
+
+    func testTheBadgeMatchesTheAppsForEveryHost() {
+        for host in CodeHostKind.allCases {
+            XCTAssertEqual(host.brand.rawValue, host.rawValue)
+            XCTAssertEqual(CIRunActivityAttributes.Host(rawValue: host.rawValue)?.brand, host.brand)
+            XCTAssertEqual(host.badgeText, host.brand.badgeText)
+            XCTAssertEqual(host.providerType.color, host.brand.color)
+        }
+    }
+
+    func testAttributesEncodedBeforeTheWidgetRowStillDecode() throws {
+        let attributes = CILiveActivityContent.attributes(for: CILiveRunCandidate(accountId: "a", repository: repository, run: triggeredRun()))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(attributes)) as? [String: Any])
+        for key in ["title", "triggerLine", "repositoryShortName"] {
+            object.removeValue(forKey: key)
+        }
+        let decoded = try JSONDecoder().decode(CIRunActivityAttributes.self, from: JSONSerialization.data(withJSONObject: object))
+
+        XCTAssertNil(decoded.title)
+        XCTAssertEqual(decoded.displayTitle, "Release")
+        XCTAssertEqual(decoded.footerLine, "GitHub · octo/app")
+    }
+
+    func testLongTitlesAndTriggersAreShortened() {
+        let long = String(repeating: "z", count: 300)
+        var run = triggeredRun()
+        run.name = long
+        run.branch = long
+        let attributes = CILiveActivityContent.attributes(for: CILiveRunCandidate(accountId: "a", repository: repository, run: run))
+        XCTAssertEqual(attributes.title?.count, CILiveActivityContent.maxLineLength)
+        XCTAssertEqual(attributes.triggerLine?.count, CILiveActivityContent.maxLineLength)
+        XCTAssertEqual(attributes.title?.last, "…")
+    }
+
+    func testAttributesAndAStateWithStagesStayUnderTheActivityKitLimit() throws {
+        let long = String(repeating: "y", count: 300)
+        var run = triggeredRun()
+        run.name = long
+        run.branch = long
+        run.author = long
+        // A long but real-world Azure DevOps path (organization/project/repository).
+        let longRepository = CodeHostFixtures.repository(.azureDevOps, path: "contoso-enterprise/white-label-mobile-platform/white-label-ios-application", id: "9")
+        let segments = (0..<CodePipelineRunProgress.maxSegments).map {
+            CodePipelineRunProgress.Segment(name: "\(long)\($0)", state: .running, job: long)
+        }
+        let progress = CodePipelineRunProgress(runId: "1", segments: segments, isStages: true, fetchedAt: now)
+        let candidate = CILiveRunCandidate(accountId: "a", repository: longRepository, run: run, progress: progress)
+        let attributes = try JSONEncoder().encode(CILiveActivityContent.attributes(for: candidate))
+        let state = try JSONEncoder().encode(CILiveActivityContent.state(for: candidate, now: now))
+        XCTAssertLessThan(attributes.count + state.count, 4096)
+    }
 }
 
 // MARK: - Mocks
@@ -504,6 +689,8 @@ final class MockCILiveActivities: CILiveActivityControlling {
     var areActivitiesEnabled = true
     var handles: [CILiveActivityHandle] = []
     var startError: Error?
+    /// Runs iOS refuses (its own limit reached).
+    var refusedRunIds: Set<String> = []
     private(set) var started: [Started] = []
     private(set) var updates: [Update] = []
     private(set) var endedImmediately: [String] = []
@@ -517,6 +704,7 @@ final class MockCILiveActivities: CILiveActivityControlling {
 
     func start(_ attributes: CIRunActivityAttributes, state: CIRunActivityAttributes.ContentState, staleDate: Date?) throws {
         if let startError { throw startError }
+        if refusedRunIds.contains(attributes.runId) { throw Refused() }
         started.append(Started(attributes: attributes, state: state, staleDate: staleDate))
         handles.append(CILiveActivityHandle(attributes: attributes, state: state))
     }

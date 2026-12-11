@@ -312,6 +312,13 @@ targets:
       # The CI run Live Activity's attributes: the app starts and updates
       # it, the extension draws it.
       - path: StackConnect/Infra/LiveActivity/Shared/CIRunActivityAttributes.swift
+      # The stage strip (and its Codable stage) the Live Activity stores and
+      # draws, shared with the app's Running Pipelines widget and Today.
+      - path: StackConnect/Infra/DS/StackStageStrip.swift
+      # The host badge and the status pill, drawn like the Running Pipelines
+      # widget's rows.
+      - path: StackConnect/Infra/DS/StackHostBadge.swift
+      - path: StackConnect/Infra/DS/StackCapsuleBadge.swift
 
     info:
       path: StackConnectWidget/Info.plist

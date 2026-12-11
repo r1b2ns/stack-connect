@@ -4,6 +4,10 @@ import SwiftUI
 /// role, "imported" or "expired" markers in the account lists.
 ///
 /// The text is rendered in `color` over a 15% tint of the same color.
+///
+/// Compiled into BOTH the app and the widget extension (project.yml lists
+/// this file in the extension's sources): the CI run Live Activity's status
+/// pill. Keep it free of app types.
 struct StackCapsuleBadge: View {
 
     let title: String

@@ -79,20 +79,30 @@ struct CIRunStatusLabel: View {
 
 /// Live: the elapsed time, counting on its own. Final: the run's duration.
 /// Nothing before the run started.
+///
+/// Never give it `.fixedSize()` (nor put it in a layout that asks for its
+/// ideal size): a timer text's ideal width is the widest value of its whole
+/// range, and with that modifier the lock screen drew the Live Activity as
+/// an empty card (background only, no text, no stages) while chronod still
+/// logged "reload: succeeded". Bisected in the simulator: the same view
+/// without `.fixedSize()` draws, with the same archive size (~380 KB, which
+/// was not the cause), and with a bounded range or `distantFuture` alike.
+/// Let it truncate in a flexible line instead (`CIRunStatusLine`).
 struct CIRunTimeText: View {
     let state: CIRunActivityAttributes.ContentState
 
     var body: some View {
-        Group {
-            if state.isFinal {
-                if let duration = state.duration {
-                    Text(Self.format(duration))
-                }
-            } else if let startedAt = state.startedAt {
-                Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
-            }
+        Self.text(state)
+            .monospacedDigit()
+    }
+
+    /// The time as one `Text`, so a line can concatenate it.
+    static func text(_ state: CIRunActivityAttributes.ContentState) -> Text {
+        if state.isFinal {
+            return Text(verbatim: state.duration.map(format) ?? "")
         }
-        .monospacedDigit()
+        guard let startedAt = state.startedAt else { return Text(verbatim: "") }
+        return Text(timerInterval: startedAt...Date.distantFuture, countsDown: false)
     }
 
     static func format(_ duration: TimeInterval) -> String {
@@ -104,9 +114,9 @@ struct CIRunTimeText: View {
 
 // MARK: - Progress
 
-/// The estimated progress (fills on its own until the expected end), else
-/// the share of finished stages, else an empty track for a live run; full
-/// in the phase color once final.
+/// Without stages: the estimated progress (fills on its own until the
+/// expected end), else the share of finished steps, else an empty track for
+/// a live run; full in the phase color once final.
 struct CIRunProgressBar: View {
     let state: CIRunActivityAttributes.ContentState
     var isStale = false
@@ -124,10 +134,36 @@ struct CIRunProgressBar: View {
     }
 }
 
-// MARK: - Step
+// MARK: - Stages
 
-/// "Build · Step 2 of 5", the stale notice, or nothing.
-struct CIRunStepLine: View {
+/// The run's stages as the Home's Running Pipelines widget draws them
+/// (`StackStageStrip`, the same view): done green, the current one blue,
+/// taller and its name in bold, failed red, not started grey; the names
+/// (with their icons or emoji, when the stage names carry them) under
+/// them. Without stages (`ContentState.knownStages` empty) the progress
+/// bar instead.
+struct CIRunStages: View {
+    let state: CIRunActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        if state.knownStages.isEmpty {
+            CIRunProgressBar(state: state, isStale: isStale)
+        } else {
+            StackStageStrip(segments: StackStageStrip.segments(state.knownStages),
+                            progressLabel: state.stagesLabel ?? state.phase.title,
+                            identifier: "ciLiveActivity.stageStrip")
+        }
+    }
+}
+
+// MARK: - Status line
+
+/// "build · build_app · 4:03" (stage · job · elapsed, ticking; the duration
+/// once final), the time alone when the stage is unknown, or "Open the app
+/// to refresh" when stale. One `Text`: it truncates as a whole and never
+/// asks the timer for its ideal width (see `CIRunTimeText`).
+struct CIRunStatusLine: View {
     let state: CIRunActivityAttributes.ContentState
     let isStale: Bool
 
@@ -135,81 +171,87 @@ struct CIRunStepLine: View {
         if isStale && !state.isFinal {
             Label(String(localized: "Open the app to refresh", comment: "CI run Live Activity: not updated for a while; opening the app updates it."),
                   systemImage: "arrow.clockwise")
-                .font(.caption2)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-        } else if !state.isFinal, let step = state.currentStep {
-            HStack(spacing: 4) {
-                Text(step)
-                    .lineLimit(1)
-                if let index = state.stepIndex, let count = state.stepCount, count > 1 {
-                    Text(verbatim: "·")
-                        .foregroundStyle(.tertiary)
-                    Text(String(localized: "Step \(index) of \(count)", comment: "CI run Live Activity: the stage the run is at, e.g. Step 2 of 5."))
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+        } else {
+            (Text(verbatim: prefix) + CIRunTimeText.text(state))
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .lineLimit(1)
         }
+    }
+
+    /// "build · build_app · ", or nothing.
+    private var prefix: String {
+        let step = [state.currentStage, state.currentJob].compactMap { $0 }.filter { !$0.isEmpty }
+        let parts = step.isEmpty ? [state.currentStep].compactMap { $0 }.filter { !$0.isEmpty } : step
+        guard !state.isFinal, !parts.isEmpty else { return "" }
+        return parts.joined(separator: " · ") + " · "
     }
 }
 
 // MARK: - Header
 
-/// "GitHub · owner/repo" over the workflow name and "main · #812".
-struct CIRunTitleBlock: View {
+/// The run's title ("Release #808") in bold, its status pill trailing, as
+/// the widget's row (`StackLiveRunView.buildHeader`).
+struct CIRunHeader: View {
     let attributes: CIRunActivityAttributes
+    let phase: CIRunActivityAttributes.Phase
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: "\(attributes.host.displayName) · \(attributes.repositoryName)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(attributes.displayTitle)
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
-            Text(attributes.workflowName)
-                .font(.subheadline)
-                .fontWeight(.semibold)
+            Spacer(minLength: 0)
+            StackCapsuleBadge(title: phase.title, color: phase.color)
                 .lineLimit(1)
-            if let refLine {
-                Label(refLine, systemImage: "arrow.triangle.branch")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
         }
     }
+}
 
-    private var refLine: String? {
-        let parts = [attributes.ref, attributes.runNumber].compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+/// The host's badge ("GL" on orange-red), as the widget's row.
+struct CIRunHostBadge: View {
+    let host: CIRunActivityAttributes.Host
+    var size: CGFloat = 32
+
+    var body: some View {
+        StackHostBadge(brand: host.brand, size: size, accessibilityName: host.displayName)
     }
 }
 
 // MARK: - Lock screen / banner
 
+/// One row of the Home's Running Pipelines widget (`StackLiveRunView`,
+/// style `.row`): the host badge; then the title and status pill, the stage
+/// strip, "build · build_app · 4:03", "push by avery on release/3.2" and
+/// "GitLab · trailhead-android".
 struct CIRunLockScreenView: View {
     let attributes: CIRunActivityAttributes
     let state: CIRunActivityAttributes.ContentState
     let isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
-                CIRunTitleBlock(attributes: attributes)
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
-                    CIRunStatusLabel(phase: state.phase)
-                    CIRunTimeText(state: state)
-                        .font(.caption)
+        HStack(alignment: .top, spacing: 10) {
+            CIRunHostBadge(host: attributes.host)
+            VStack(alignment: .leading, spacing: 5) {
+                CIRunHeader(attributes: attributes, phase: state.phase)
+                CIRunStages(state: state, isStale: isStale)
+                CIRunStatusLine(state: state, isStale: isStale)
+                if let trigger = attributes.triggerLine {
+                    Text(trigger)
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 80, alignment: .trailing)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
+                Text(attributes.footerLine)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            CIRunProgressBar(state: state, isStale: isStale)
-            CIRunStepLine(state: state, isStale: isStale)
         }
         .padding(14)
         .accessibilityElement(children: .combine)

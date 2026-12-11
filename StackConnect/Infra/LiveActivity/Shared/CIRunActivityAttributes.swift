@@ -5,7 +5,9 @@ import Foundation
 // file in the extension's sources): the app starts and updates the Live
 // Activity (`CILiveActivityCenter`), the extension draws it
 // (`CIRunLiveActivity`). Keep it free of app types: the extension can't see
-// them. Every value the lock screen needs is copied in here, ready to draw.
+// them (the stage strip, `StackStageStrip`, the host badge, `StackHostBadge`,
+// and the status pill, `StackCapsuleBadge`, are compiled into both too).
+// Every value the lock screen needs is copied in here, ready to draw.
 
 /// A Live Activity that follows one CI/CD run (a GitHub Actions workflow
 /// run, a GitLab pipeline, an Azure DevOps build) on the lock screen and in
@@ -25,6 +27,15 @@ struct CIRunActivityAttributes: ActivityAttributes {
             case .github:      return "GitHub"
             case .gitlab:      return "GitLab"
             case .azureDevOps: return "Azure DevOps"
+            }
+        }
+
+        /// The badge's letters and tint, as in the app (`CodeHostBadge`).
+        var brand: StackCodeHostBrand {
+            switch self {
+            case .github:      return .github
+            case .gitlab:      return .gitlab
+            case .azureDevOps: return .azureDevOps
             }
         }
     }
@@ -71,8 +82,25 @@ struct CIRunActivityAttributes: ActivityAttributes {
         var finishedAt: Date?
         /// When the app wrote this state.
         var updatedAt: Date
+        /// The run's stages (or jobs) as the Home's Running Pipelines widget
+        /// draws them (`TodayRunPresentation.stages`): one capsule each, the
+        /// current one highlighted. `nil` (or empty) when unknown, and in
+        /// states written by builds before it existed (an absent key decodes
+        /// as `nil`): the lock screen falls back to the progress bar.
+        var stages: [StackStageStrip.Stage]?
+        /// The stage the run is at ("build"), for "build · build_app · 41:23".
+        var currentStage: String?
+        /// The job running in it ("build_app"), when it says more than the
+        /// stage.
+        var currentJob: String?
+        /// VoiceOver's reading of the strip ("build, stage 2 of 3"), already
+        /// localized by the app.
+        var stagesLabel: String?
 
         var isFinal: Bool { phase.isFinal }
+
+        /// The stages to draw; empty when unknown.
+        var knownStages: [StackStageStrip.Stage] { stages ?? [] }
 
         /// The final duration, when both ends are known.
         var duration: TimeInterval? {
@@ -99,6 +127,21 @@ struct CIRunActivityAttributes: ActivityAttributes {
     /// What a tap opens: the run's detail in the app
     /// (`stackconnect://run/<accountId>/<repositoryId>/<runId>`).
     let deepLink: URL
+    /// The run's title as the Home's Running Pipelines widget writes it
+    /// ("Release #808": `TodayRunPresentation.title`). Optional, like the
+    /// two below: attributes encoded by builds before them still decode
+    /// (`displayTitle` falls back to the workflow name).
+    var title: String? = nil
+    /// "push by avery on release/3.2" (`TodayRunPresentation.triggerLine`).
+    var triggerLine: String? = nil
+    /// The repository's own name ("trailhead-ios"), for the footer.
+    var repositoryShortName: String? = nil
+
+    /// The title line: `title`, else the workflow name.
+    var displayTitle: String { title ?? workflowName }
+
+    /// "GitLab · trailhead-android", as the widget's footer.
+    var footerLine: String { "\(host.displayName) · \(repositoryShortName ?? repositoryName)" }
 
     static func runKey(accountId: String, repositoryId: String, runId: String) -> String {
         "\(accountId)|\(repositoryId)|\(runId)"
