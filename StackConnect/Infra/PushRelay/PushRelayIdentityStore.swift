@@ -1,7 +1,8 @@
 import Foundation
 
-/// Where this device's relay identity and the last push-to-start token sent
-/// live: the Keychain (the device secret authenticates every relay call).
+/// Where this device's relay identity and the last push-to-start and alert
+/// tokens sent live: the Keychain (the device secret authenticates every
+/// relay call).
 /// Readable after the first unlock (`KeychainAccessibilityPolicy.standard`),
 /// so the background launches iOS does for push-to-start can use them.
 @MainActor
@@ -11,6 +12,9 @@ protocol PushRelayIdentityStoring: AnyObject {
     /// Hex of the push-to-start token the relay last accepted.
     var lastPushToStartToken: String? { get }
     func saveLastPushToStartToken(_ token: String?)
+    /// Hex of the APNs device token (alert pushes) the relay last accepted.
+    var lastAlertToken: String? { get }
+    func saveLastAlertToken(_ token: String?)
     /// Forgets the identity and the last token (device deleted on the relay).
     func clear()
 }
@@ -20,6 +24,7 @@ final class PushRelayIdentityStore: PushRelayIdentityStoring {
 
     static let identityKey = "pushRelay.identity"
     static let pushToStartTokenKey = "pushRelay.lastPushToStartToken"
+    static let alertTokenKey = "pushRelay.lastAlertToken"
 
     private let keychain: KeyStorable
 
@@ -47,8 +52,21 @@ final class PushRelayIdentityStore: PushRelayIdentityStoring {
         }
     }
 
+    var lastAlertToken: String? {
+        keychain.string(forKey: Self.alertTokenKey)
+    }
+
+    func saveLastAlertToken(_ token: String?) {
+        if let token {
+            keychain.set(token, forKey: Self.alertTokenKey)
+        } else {
+            keychain.removeObject(forKey: Self.alertTokenKey)
+        }
+    }
+
     func clear() {
         keychain.removeObject(forKey: Self.identityKey)
         keychain.removeObject(forKey: Self.pushToStartTokenKey)
+        keychain.removeObject(forKey: Self.alertTokenKey)
     }
 }

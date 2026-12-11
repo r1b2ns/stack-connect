@@ -83,6 +83,17 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Push: a repository turned off (its webhook removed), same
     /// parameters.
     case disableCIPush = "disable_ci_push"
+    /// Settings › Push › Notifications: a code host alert category turned
+    /// on or off (`/v1/alert-prefs`), with `kind` (`PushAlertCategory` raw
+    /// value) and `enabled`; `success`, or `failure` with `error_category`.
+    case toggleAlertCategory = "toggle_alert_category"
+    /// The Approve / Reject action of a "Deploy waiting for approval" push,
+    /// with `verdict` (`approved` / `rejected`); `success`, or `failure`
+    /// with `error_category` (`forbidden`: the user can't review it,
+    /// `duplicate`: already reviewed, `network`, `server`,
+    /// `invalid_credentials`: account or token gone). Never a repository,
+    /// run or environment.
+    case reviewDeployment = "review_deployment"
 
     // MARK: Tip jar
     /// Sent with the outcome and `product_id` only: never a price, receipt or

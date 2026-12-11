@@ -15,6 +15,8 @@ extension FakeCodeHostProvider: CodeHostWebhookManaging {
 
     func updateWebhook(id: String, in repository: CodeRepository, config: CodeHostWebhookConfig) async throws {}
 
+    func updateWebhookEvents(id: String, in repository: CodeRepository, events: [String]) async throws {}
+
     func deleteWebhook(id: String, in repository: CodeRepository) async throws {}
 }
 #endif

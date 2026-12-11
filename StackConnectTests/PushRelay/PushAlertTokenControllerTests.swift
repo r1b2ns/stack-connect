@@ -1,0 +1,201 @@
+import XCTest
+import UserNotifications
+@testable import StackConnect
+
+/// `PushAlertTokenController`: notification permission and the APNs alert
+/// token forwarded to the relay only while the flag is ON, a repository is
+/// on and the device is registered; sent only when it changed; cleared
+/// (`alertToken: null`) when the flag turns OFF or the last repository goes;
+/// the webhook events synced once per launch.
+@MainActor
+final class PushAlertTokenControllerTests: XCTestCase {
+
+    private var relay: MockPushRelayClient!
+    private var store: InMemoryCIPushSubscriptionStore!
+    private var center: StubNotificationAuthorizationCenter!
+    private var permission: MockNotificationPermission!
+    private var registrar: MockRemoteNotificationRegistrar!
+    private var syncCalls = 0
+
+    override func setUp() {
+        super.setUp()
+        relay = MockPushRelayClient(identity: .fixture)
+        store = InMemoryCIPushSubscriptionStore([.fixture()])
+        center = StubNotificationAuthorizationCenter(status: .authorized)
+        permission = MockNotificationPermission(center: center)
+        registrar = MockRemoteNotificationRegistrar()
+        syncCalls = 0
+    }
+
+    private func makeController(flag: Bool = true, canPrompt: Bool = true) -> PushAlertTokenController {
+        PushAlertTokenController(relay: relay, subscriptions: store, authorizationCenter: center, permission: permission,
+                                 remoteRegistrar: registrar, canPrompt: { canPrompt },
+                                 syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
+                                 featureFlags: .testing([.ciLiveActivity: flag]))
+    }
+
+    private let token = Data([0xAB, 0x01, 0xFF])
+
+    // MARK: - Registration
+
+    func testRegistersForRemoteNotificationsWhenAllowed() async {
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertTrue(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertEqual(permission.requestCalls, 0, "Already answered: no prompt")
+    }
+
+    func testAsksPermissionWithTheFirstRepositoryWhenNeverAsked() async {
+        center.status = .notDetermined
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertEqual(permission.requestCalls, 1)
+        XCTAssertEqual(registrar.registerCalls, 1)
+    }
+
+    func testNeverPromptsFromABackgroundLaunch() async {
+        center.status = .notDetermined
+        let sut = makeController(canPrompt: false)
+
+        await sut.refresh()
+
+        XCTAssertEqual(permission.requestCalls, 0)
+        XCTAssertEqual(registrar.registerCalls, 0)
+    }
+
+    func testDeniedNotificationsDoNotRegister() async {
+        center.status = .denied
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertEqual(registrar.registerCalls, 0)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testNothingBeforeTheDeviceRegistered() async {
+        relay.identity = nil
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertFalse(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 0)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    // MARK: - Forwarding
+
+    func testForwardsTheHexDeviceToken() async {
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testDoesNotResendAnUnchangedToken() async {
+        relay.lastAlertToken = "ab01ff"
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testSendsANewToken() async {
+        relay.lastAlertToken = "0000"
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testATokenKnownBeforeTheFirstRepositoryIsSentWhenItIsTurnedOn() async {
+        store.items = []
+        let sut = makeController()
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty, "No repository on yet")
+
+        store.items = [.fixture()]
+        await sut.refresh()
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testAFailedSendIsRetriedWithTheNextToken() async {
+        relay.alertTokenError = .server(statusCode: 503)
+        let sut = makeController()
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+        XCTAssertNil(relay.lastAlertToken)
+
+        relay.alertTokenError = nil
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    // MARK: - Clearing
+
+    func testFlagOffClearsTheToken() async {
+        relay.lastAlertToken = "ab01ff"
+        let sut = makeController(flag: false)
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.alertTokensSent, [nil])
+        XCTAssertFalse(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 0)
+    }
+
+    func testLastRepositoryTurnedOffClearsTheToken() async {
+        relay.lastAlertToken = "ab01ff"
+        store.items = []
+        let sut = makeController()
+
+        await sut.refresh()
+
+        XCTAssertEqual(relay.alertTokensSent, [nil])
+    }
+
+    func testNothingToClearWhenTheRelayHasNoToken() async {
+        let sut = makeController(flag: false)
+
+        await sut.refresh()
+
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    // MARK: - Webhook events
+
+    func testWebhookEventsAreSyncedOncePerLaunchWhileOn() async {
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.refresh()
+
+        XCTAssertEqual(syncCalls, 1)
+    }
+
+    func testWebhookEventsAreNotSyncedWithTheFlagOff() async {
+        let sut = makeController(flag: false)
+
+        await sut.refresh()
+
+        XCTAssertEqual(syncCalls, 0)
+    }
+}

@@ -1,6 +1,7 @@
 import ActivityKit
 import Foundation
 import StackProtocols
+import UserNotifications
 
 // MARK: - Protocol
 
@@ -17,6 +18,11 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     func setScope(_ scope: CIPushScope, repositoryId: String, accountId: String) async
     /// The last failed action of the row, again.
     func retry(repositoryId: String, accountId: String) async
+    /// Reads again whether notifications are allowed (back from iOS
+    /// Settings).
+    func refreshNotificationAuthorization() async
+    /// Turns a code host alert category on or off (`PUT /v1/alert-prefs`).
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
 }
 
 // MARK: - UiState
@@ -78,8 +84,25 @@ struct PushSettingsUiState: Equatable {
     /// DEBUG builds: the owner id is shown (with a copy button) to add it
     /// to the relay's allowlist by hand.
     var showsOwnerId = false
+    /// The code host alert categories (`/v1/alert-prefs`); `nil` until read
+    /// (the device registers with the first repository).
+    var alertPreferences: PushAlertPreferences?
+    /// The categories couldn't be read, or the last change didn't go through.
+    var alertPreferencesError: String?
+    /// Categories whose change is in flight.
+    var updatingCategories: Set<PushAlertCategory> = []
+    /// Notifications are denied for the app in iOS Settings: alerts can't
+    /// show (Open Settings).
+    var areNotificationsDenied = false
 
     var hasGitHubAccounts: Bool { !accounts.isEmpty }
+
+    /// The Notifications section shows once the device is on the relay.
+    var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
+
+    func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
+        alertPreferences?.isOn(category) ?? true
+    }
 }
 
 // MARK: - Implementation
@@ -96,6 +119,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private let providers: (any CodeHostProviderMaking)?
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
+    private let notificationAuthorization: NotificationAuthorizationCenter
 
     init(
         storage: PersistentStorable? = nil,
@@ -105,8 +129,10 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         providers: (any CodeHostProviderMaking)? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
+        notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
     ) {
+        self.notificationAuthorization = notificationAuthorization
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.service = service ?? CIPushSubscriptionService.shared
@@ -137,11 +163,59 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         uiState.status = loadedStatus
         uiState.accounts = loadedSections.sections
         uiState.comingSoonHosts = loadedSections.comingSoon
+        await loadAlertPreferences()
+        await refreshNotificationAuthorization()
         uiState.isLoading = false
     }
 
     func refreshActivitiesAuthorization() {
         uiState.areActivitiesEnabled = areActivitiesEnabled()
+    }
+
+    func refreshNotificationAuthorization() async {
+        uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
+    }
+
+    // MARK: - Alert categories
+
+    /// `GET /v1/alert-prefs` once the device is on the relay.
+    private func loadAlertPreferences() async {
+        guard relay.isRegistered else {
+            uiState.alertPreferences = nil
+            uiState.alertPreferencesError = nil
+            return
+        }
+        do {
+            uiState.alertPreferences = try await relay.alertPreferences()
+            uiState.alertPreferencesError = nil
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushSettings] Alert preferences not read: \(relayError.category, privacy: .public)")
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+        }
+    }
+
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async {
+        guard let preferences = uiState.alertPreferences, !uiState.updatingCategories.contains(category),
+              preferences.isOn(category) != isOn else { return }
+        uiState.updatingCategories.insert(category)
+        uiState.alertPreferencesError = nil
+        // Shown at once; put back on failure.
+        uiState.alertPreferences?.categories[category] = isOn
+        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(category.rawValue),
+                                                    AnalyticsParameterKey.enabled: .bool(isOn)]
+        do {
+            uiState.alertPreferences = try await relay.updateAlertPreferences([category: isOn])
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
+            uiState.alertPreferences?.categories[category] = !isOn
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+            parameters[AnalyticsParameterKey.errorCategory] = .string(CIWebhookError.relay(relayError).analyticsCategory.rawValue)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
+        }
+        uiState.updatingCategories.remove(category)
     }
 
     private func loadStatus() async -> PushSettingsStatus {
@@ -287,10 +361,15 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             track(action, host: row.repository.host, failure: webhookError)
         }
         update(repositoryId: repositoryId, accountId: accountId) { $0.inFlight = nil }
-        // The first repository registered the device: its status now.
+        // The first repository registered the device: its status and alert
+        // categories now (and whether notifications were allowed).
         if !wasRegistered || uiState.status == .notRegistered {
             uiState.status = await loadStatus()
         }
+        if uiState.alertPreferences == nil {
+            await loadAlertPreferences()
+        }
+        await refreshNotificationAuthorization()
     }
 
     private func track(_ action: PushSettingsRowAction, host: CodeHostKind, failure: CIWebhookError?) {

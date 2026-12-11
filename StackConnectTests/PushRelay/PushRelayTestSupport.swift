@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 @testable import StackConnect
 
 // The stub transport of the code host tests answers the relay too.
@@ -10,6 +11,7 @@ extension StubCodeHostTransport: PushRelayTransport {}
 final class InMemoryPushRelayIdentityStore: PushRelayIdentityStoring {
     var identity: PushRelayIdentity?
     var lastPushToStartToken: String?
+    var lastAlertToken: String?
 
     init(identity: PushRelayIdentity? = nil, lastPushToStartToken: String? = nil) {
         self.identity = identity
@@ -24,9 +26,14 @@ final class InMemoryPushRelayIdentityStore: PushRelayIdentityStoring {
         lastPushToStartToken = token
     }
 
+    func saveLastAlertToken(_ token: String?) {
+        lastAlertToken = token
+    }
+
     func clear() {
         identity = nil
         lastPushToStartToken = nil
+        lastAlertToken = nil
     }
 }
 
@@ -42,6 +49,11 @@ final class MockPushRelayClient: PushRelayClienting {
 
     var identity: PushRelayIdentity?
     var lastPushToStartToken: String?
+    var lastAlertToken: String?
+    var alertTokenError: PushRelayError?
+    var preferences = PushAlertPreferences(categories: Dictionary(uniqueKeysWithValues: PushAlertCategory.allCases.map { ($0, true) }))
+    var preferencesError: PushRelayError?
+    var updatePreferencesError: PushRelayError?
     var status = PushRelayDeviceStatus(ownerId: "owner-1", deviceId: "device-1", environment: .sandbox,
                                        canPush: true, hasPushToStartToken: false)
     var statusError: PushRelayError?
@@ -59,6 +71,10 @@ final class MockPushRelayClient: PushRelayClienting {
     private(set) var activityTokensSent: [(runKey: String, token: String)] = []
     private(set) var createdHooks: [PushRelayHookRequest] = []
     private(set) var deletedHookIds: [String] = []
+    /// Every `alertToken` sent (`nil` = cleared).
+    private(set) var alertTokensSent: [String?] = []
+    private(set) var registeredAlertTokens: [String?] = []
+    private(set) var preferenceChanges: [[PushAlertCategory: Bool]] = []
 
     init(identity: PushRelayIdentity? = nil) {
         self.identity = identity
@@ -67,9 +83,10 @@ final class MockPushRelayClient: PushRelayClienting {
     var isRegistered: Bool { identity != nil }
     var ownerId: String? { identity?.ownerId }
 
-    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity {
+    func ensureRegistered(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity {
         if let identity { return identity }
         registerCalls += 1
+        registeredAlertTokens.append(alertToken)
         if let registerError { throw registerError }
         identity = .fixture
         return .fixture
@@ -92,8 +109,26 @@ final class MockPushRelayClient: PushRelayClienting {
         lastPushToStartToken = nil
     }
 
+    func updateAlertToken(_ token: String?) async throws {
+        if let alertTokenError { throw alertTokenError }
+        alertTokensSent.append(token)
+        lastAlertToken = token
+    }
+
     func deleteDevice() async throws {
         identity = nil
+    }
+
+    func alertPreferences() async throws -> PushAlertPreferences {
+        if let preferencesError { throw preferencesError }
+        return preferences
+    }
+
+    func updateAlertPreferences(_ changes: [PushAlertCategory: Bool]) async throws -> PushAlertPreferences {
+        preferenceChanges.append(changes)
+        if let updatePreferencesError { throw updatePreferencesError }
+        preferences.categories.merge(changes) { _, new in new }
+        return preferences
     }
 
     func registerActivityToken(runKey: String, token: String) async throws {
@@ -154,6 +189,53 @@ final class MockTokenObserver: LiveActivityTokenObserving {
     func refresh() async { refreshCalls += 1 }
 }
 
+@MainActor
+final class MockAlertTokenRefresher: PushAlertTokenRefreshing {
+    private(set) var refreshCalls = 0
+    func refresh() async { refreshCalls += 1 }
+}
+
+// MARK: - Notifications
+
+/// `NotificationAuthorizationCenter` with a scripted status.
+final class StubNotificationAuthorizationCenter: NotificationAuthorizationCenter, @unchecked Sendable {
+    var status: UNAuthorizationStatus
+    var grants = true
+
+    init(status: UNAuthorizationStatus) {
+        self.status = status
+    }
+
+    func authorizationStatus() async -> UNAuthorizationStatus { status }
+
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        status = grants ? .authorized : .denied
+        return grants
+    }
+}
+
+/// `NotificationPermissionRequesting` that answers from a stub center.
+@MainActor
+final class MockNotificationPermission: NotificationPermissionRequesting {
+    let center: StubNotificationAuthorizationCenter
+    private(set) var requestCalls = 0
+
+    init(center: StubNotificationAuthorizationCenter) {
+        self.center = center
+    }
+
+    func requestAuthorization(options: UNAuthorizationOptions) async -> Bool {
+        requestCalls += 1
+        return (try? await center.requestAuthorization(options: options)) ?? false
+    }
+}
+
+@MainActor
+final class MockRemoteNotificationRegistrar: RemoteNotificationRegistering {
+    private(set) var registerCalls = 0
+    func registerForRemoteNotifications() { registerCalls += 1 }
+}
+
 /// `CIPushSubscriptionManaging` with scripted answers.
 @MainActor
 final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
@@ -187,6 +269,12 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
     func removeAll(of account: AccountModel) async {
         removedAccounts.append(account.id)
         items.removeAll { $0.accountId == account.id }
+    }
+
+    private(set) var syncWebhookEventsCalls = 0
+
+    func syncWebhookEvents() async {
+        syncWebhookEventsCalls += 1
     }
 }
 

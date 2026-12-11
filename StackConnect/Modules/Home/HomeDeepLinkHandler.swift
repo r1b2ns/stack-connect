@@ -103,8 +103,9 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `projects` gates project links the same way, and `today` the
-    /// delivery and CI run links.
+    /// `projects` gates project links the same way, `today` the delivery
+    /// and CI run links, and `ciLiveActivity` the pull request and
+    /// repository links of the alert pushes.
     var featureFlags: FeatureFlags = .shared
     /// Where "project not found" is told to the projects list.
     var projectsNotices: ProjectsListNoticeRouter = .shared
@@ -161,7 +162,28 @@ struct HomeDeepLinkHandler {
                 }
                 await openToday(link)
             }
+        case .pullRequest, .repository:
+            // The code host alert pushes (flag `ciLiveActivity`).
+            guard featureFlags.isEnabled(.ciLiveActivity) else {
+                navigator.showHome()
+                return
+            }
+            Task { await openCodeHost(link) }
         }
+    }
+
+    /// Opens a pull request's detail (its repository while pull request
+    /// reviews are OFF) or a repository's home, else the Home (account gone).
+    /// Callers check the `ciLiveActivity` flag.
+    func openCodeHost(_ link: DeepLink) async {
+        guard let storage,
+              let route = await CodeHostDeepLinkResolver(storage: storage, featureFlags: featureFlags).route(for: link)
+        else {
+            Log.print.info("[DeepLink] Code host link to an unknown account or repository: opening the Home")
+            navigator.showHome()
+            return
+        }
+        navigator.show(route)
     }
 
     /// The run's detail from stored data, else read from its host (a CI Live

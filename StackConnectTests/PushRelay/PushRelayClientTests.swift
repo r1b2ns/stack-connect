@@ -103,6 +103,91 @@ final class PushRelayClientTests: XCTestCase {
         XCTAssertNil(store.lastPushToStartToken)
     }
 
+    // MARK: - Alert pushes (Phase 3)
+
+    func testEnsureRegisteredSendsTheAlertTokenWhenKnown() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/devices", method: "POST", status: 201, body: #"{"ownerId":"o-1","deviceId":"d-1","deviceSecret":"s"}"#)
+        let (client, store) = makeClient(transport)
+
+        try await client.ensureRegistered(pushToStartToken: nil, alertToken: "beef")
+
+        XCTAssertEqual(try json(XCTUnwrap(transport.requests.first))["alertToken"] as? String, "beef")
+        XCTAssertEqual(store.lastAlertToken, "beef")
+    }
+
+    func testEnsureRegisteredWithoutAlertTokenLeavesItOut() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/devices", method: "POST", status: 201, body: #"{"ownerId":"o-1","deviceId":"d-1","deviceSecret":"s"}"#)
+        let (client, store) = makeClient(transport)
+
+        try await client.ensureRegistered(pushToStartToken: nil)
+
+        XCTAssertNil(try json(XCTUnwrap(transport.requests.first))["alertToken"])
+        XCTAssertNil(store.lastAlertToken)
+    }
+
+    func testUpdateAlertTokenPutsAndRemembersIt() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/devices/me", method: "PUT", body: #"{"ok":true}"#)
+        let (client, store) = makeClient(transport, identity: .fixture)
+
+        try await client.updateAlertToken("a1b2")
+
+        let request = try XCTUnwrap(transport.requests(to: "/v1/devices/me").first)
+        XCTAssertEqual(request.httpMethod, "PUT")
+        XCTAssertEqual(try json(request)["alertToken"] as? String, "a1b2")
+        XCTAssertEqual(store.lastAlertToken, "a1b2")
+        XCTAssertEqual(client.lastAlertToken, "a1b2")
+    }
+
+    func testClearAlertTokenSendsNull() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/devices/me", method: "PUT", body: #"{"ok":true}"#)
+        let (client, store) = makeClient(transport, identity: .fixture)
+        store.lastAlertToken = "a1b2"
+
+        try await client.updateAlertToken(nil)
+
+        let body = try json(XCTUnwrap(transport.requests.first))
+        XCTAssertTrue(body["alertToken"] is NSNull, "null clears the token on the relay")
+        XCTAssertNil(store.lastAlertToken)
+    }
+
+    func testDeviceStatusReadsHasAlertTokenAndDefaultsToFalse() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/devices/me", method: "GET",
+                     body: #"{"ownerId":"o","deviceId":"d","environment":"sandbox","canPush":true,"hasPushToStartToken":false,"hasAlertToken":true}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+        let status = try await client.deviceStatus()
+        XCTAssertTrue(status.hasAlertToken)
+
+        let older = StubCodeHostTransport()
+        older.on("/v1/devices/me", method: "GET",
+                 body: #"{"ownerId":"o","deviceId":"d","environment":"sandbox","canPush":true,"hasPushToStartToken":false}"#)
+        let (olderClient, _) = makeClient(older, identity: .fixture)
+        let olderStatus = try await olderClient.deviceStatus()
+        XCTAssertFalse(olderStatus.hasAlertToken)
+    }
+
+    func testAlertPreferencesReadAndUpdateIgnoringUnknownCategories() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/alert-prefs", method: "GET", body: #"{"categories":{"review_requested":true,"pr_merged":false,"future_kind":true}}"#)
+        transport.on("/v1/alert-prefs", method: "PUT", body: #"{"categories":{"review_requested":true,"pr_merged":true}}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+
+        let read = try await client.alertPreferences()
+        XCTAssertEqual(read.categories, [.reviewRequested: true, .prMerged: false])
+        XCTAssertTrue(read.isOn(.release), "A category the relay leaves out is on")
+
+        let updated = try await client.updateAlertPreferences([.prMerged: true])
+
+        XCTAssertEqual(updated.categories, [.reviewRequested: true, .prMerged: true])
+        let put = try XCTUnwrap(transport.requests.first { $0.httpMethod == "PUT" })
+        XCTAssertEqual(try json(put)["categories"] as? [String: Bool], ["pr_merged": true], "Only the change is sent")
+        XCTAssertEqual(put.value(forHTTPHeaderField: "Authorization"), "Bearer secret-abc")
+    }
+
     func testDeleteDeviceForgetsTheIdentityEvenWhenAlreadyGone() async throws {
         let transport = StubCodeHostTransport()
         transport.on("/v1/devices/me", method: "DELETE", status: 401, body: #"{"error":"unauthorized"}"#)

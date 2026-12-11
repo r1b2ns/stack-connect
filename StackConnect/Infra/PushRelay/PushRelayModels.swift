@@ -52,6 +52,25 @@ struct PushRelayDeviceStatus: Codable, Equatable, Sendable {
     /// subscription later, plan Phase 7).
     let canPush: Bool
     let hasPushToStartToken: Bool
+    /// The relay holds this device's APNs token for alert pushes (code host
+    /// notifications, Phase 3). `false` when an older relay leaves it out.
+    var hasAlertToken = false
+}
+
+extension PushRelayDeviceStatus {
+    private enum CodingKeys: String, CodingKey {
+        case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(ownerId: try container.decode(String.self, forKey: .ownerId),
+                  deviceId: try container.decode(String.self, forKey: .deviceId),
+                  environment: try container.decode(PushRelayEnvironment.self, forKey: .environment),
+                  canPush: try container.decode(Bool.self, forKey: .canPush),
+                  hasPushToStartToken: try container.decode(Bool.self, forKey: .hasPushToStartToken),
+                  hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false)
+    }
 }
 
 // MARK: - Hooks

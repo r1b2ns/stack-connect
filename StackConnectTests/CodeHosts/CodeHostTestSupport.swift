@@ -17,6 +17,8 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
         let status: Int
         let headers: [String: String]
         let body: String
+        /// Matched only when the request's body contains it.
+        var bodyContains: String? = nil
     }
 
     private let lock = NSLock()
@@ -27,9 +29,11 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
         lock.withLock { _requests }
     }
 
-    func on(_ path: String, query: String? = nil, method: String? = nil, status: Int = 200, headers: [String: String] = [:], body: String) {
+    func on(_ path: String, query: String? = nil, method: String? = nil, status: Int = 200, headers: [String: String] = [:], body: String,
+            bodyContains: String? = nil) {
         lock.withLock {
-            routes.append(Route(path: path, queryContains: query, method: method, status: status, headers: headers, body: body))
+            routes.append(Route(path: path, queryContains: query, method: method, status: status, headers: headers, body: body,
+                                bodyContains: bodyContains))
         }
     }
 
@@ -40,6 +44,10 @@ final class StubCodeHostTransport: CodeHostHTTPTransport, @unchecked Sendable {
             return routes.first { route in
                 guard url.path == route.path else { return false }
                 if let method = route.method, method != (request.httpMethod ?? "GET") { return false }
+                if let fragment = route.bodyContains {
+                    let sent = request.httpBody.map { String(decoding: $0, as: UTF8.self) } ?? ""
+                    guard sent.contains(fragment) else { return false }
+                }
                 guard let fragment = route.queryContains else { return true }
                 return (url.query ?? "").removingPercentEncoding?.contains(fragment) ?? false
             }

@@ -143,6 +143,10 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case delivery = "delivery"
     /// A CI run's detail (flag `today`).
     case pipelineRun = "pipeline_run"
+    /// A pull request's detail (code host alert pushes, flag `ciLiveActivity`).
+    case pullRequest = "pull_request"
+    /// A repository's home (code host alert pushes, flag `ciLiveActivity`).
+    case repository = "repository"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -166,6 +170,8 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .today:        self = .today
         case .delivery:     self = .delivery
         case .pipelineRun:  self = .pipelineRun
+        case .pullRequest:  self = .pullRequest
+        case .repository:   self = .repository
         }
     }
 }

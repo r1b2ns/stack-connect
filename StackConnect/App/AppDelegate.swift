@@ -28,6 +28,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
 
         UNUserNotificationCenter.current().delegate = self
+        // The relay's alert pushes (flag `ciLiveActivity`): their categories
+        // (the deploy approval's Approve / Reject). Harmless while OFF: no
+        // push carries them then.
+        UNUserNotificationCenter.current().setNotificationCategories(PushNotificationCategory.all)
         // No permission prompt here: `NotificationPermissionPrompter` asks only
         // once the user has at least one account (started by `StackConnectApp`).
         // `notifications_enabled`: now and whenever the app becomes active
@@ -60,6 +64,16 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         scheduleBackgroundRefresh()
+    }
+
+    // MARK: - Remote notifications (alert pushes, flag `ciLiveActivity`)
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { @MainActor in await PushAlertTokenController.shared.didRegister(deviceToken: deviceToken) }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Task { @MainActor in PushAlertTokenController.shared.didFailToRegister(error) }
     }
 
     // MARK: - Background refresh
@@ -126,16 +140,28 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .list, .sound])
     }
 
-    // Route a notification tap into the app via its deep link payload.
+    // A tap opens the notification's deep link (`deeplink` of the local
+    // notifications, `sc.deepLink` of the relay's alert pushes); Approve /
+    // Reject of a deploy approval push reviews the deployment in the
+    // background, then completes.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if let raw = response.notification.request.content.userInfo["deeplink"] as? String,
-           let url = URL(string: raw) {
+        let outcome = NotificationResponseRouter.outcome(userInfo: response.notification.request.content.userInfo,
+                                                         actionIdentifier: response.actionIdentifier)
+        switch outcome {
+        case .open(let url):
             Task { @MainActor in DeepLinkRouter.shared.open(url, source: .notification) }
+            completionHandler()
+        case .reviewDeployment(let request):
+            Task { @MainActor in
+                await DeploymentApprovalHandler.shared.handle(request)
+                completionHandler()
+            }
+        case .none:
+            completionHandler()
         }
-        completionHandler()
     }
 }

@@ -39,9 +39,12 @@ protocol PushRelayClienting: AnyObject {
     var ownerId: String? { get }
     /// Hex of the push-to-start token the relay last accepted.
     var lastPushToStartToken: String? { get }
-    /// The stored identity, else `POST /v1/devices` (stored then).
+    /// Hex of the APNs device token (alert pushes) the relay last accepted.
+    var lastAlertToken: String? { get }
+    /// The stored identity, else `POST /v1/devices` with the tokens known
+    /// now (stored then).
     @discardableResult
-    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity
+    func ensureRegistered(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity
     /// `GET /v1/devices/me`.
     func deviceStatus() async throws -> PushRelayDeviceStatus
     /// `PUT /v1/devices/me` with the push-to-start token (hex).
@@ -49,6 +52,9 @@ protocol PushRelayClienting: AnyObject {
     /// `PUT /v1/devices/me` with no push-to-start token: the relay can no
     /// longer start an activity on this device (flag turned OFF).
     func clearPushToStartToken() async throws
+    /// `PUT /v1/devices/me` with `alertToken`: the hex APNs device token, or
+    /// `nil` (sent as `null`) so the relay stops sending alert pushes here.
+    func updateAlertToken(_ token: String?) async throws
     /// `DELETE /v1/devices/me`, then the identity is forgotten.
     func deleteDevice() async throws
     /// `POST /v1/activity-tokens`: the update token (hex) of the activity of
@@ -60,6 +66,20 @@ protocol PushRelayClienting: AnyObject {
     func hooks() async throws -> [PushRelayHookSummary]
     /// `DELETE /v1/hooks/{id}`.
     func deleteHook(id: String) async throws
+    /// `GET /v1/alert-prefs`: every category, defaults applied.
+    func alertPreferences() async throws -> PushAlertPreferences
+    /// `PUT /v1/alert-prefs` with the categories that change; the full map
+    /// back.
+    func updateAlertPreferences(_ changes: [PushAlertCategory: Bool]) async throws -> PushAlertPreferences
+}
+
+extension PushRelayClienting {
+    /// Registration without an alert token (the repository flow: the token
+    /// comes once notifications are allowed).
+    @discardableResult
+    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity {
+        try await ensureRegistered(pushToStartToken: pushToStartToken, alertToken: nil)
+    }
 }
 
 @MainActor
@@ -88,21 +108,24 @@ final class PushRelayClient: PushRelayClienting {
 
     var lastPushToStartToken: String? { identityStore.lastPushToStartToken }
 
+    var lastAlertToken: String? { identityStore.lastAlertToken }
+
     // MARK: - Devices
 
     @discardableResult
-    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity {
+    func ensureRegistered(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity {
         if let identity = identityStore.identity { return identity }
         struct Body: Encodable {
             let environment: PushRelayEnvironment
             let pushToStartToken: String?
+            let alertToken: String?
         }
         struct Answer: Decodable {
             let ownerId: String
             let deviceId: String
             let deviceSecret: String
         }
-        let data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken),
+        let data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken, alertToken: alertToken),
                                   authenticated: false)
         let answer = try decode(Answer.self, from: data)
         let identity = PushRelayIdentity(ownerId: answer.ownerId, deviceId: answer.deviceId,
@@ -110,6 +133,9 @@ final class PushRelayClient: PushRelayClienting {
         identityStore.save(identity)
         if let pushToStartToken {
             identityStore.saveLastPushToStartToken(pushToStartToken)
+        }
+        if let alertToken {
+            identityStore.saveLastAlertToken(alertToken)
         }
         Log.print.info("[PushRelay] Device registered (\(self.environment.rawValue, privacy: .public))")
         return identity
@@ -141,6 +167,32 @@ final class PushRelayClient: PushRelayClienting {
         _ = try await send("PUT", "/v1/devices/me", body: Body())
         identityStore.saveLastPushToStartToken(nil)
         Log.print.info("[PushRelay] Push-to-start token cleared")
+    }
+
+    func updateAlertToken(_ token: String?) async throws {
+        /// `null` clears it on the relay (`undefined` would keep it).
+        struct Body: Encodable {
+            let environment: PushRelayEnvironment
+            let alertToken: String?
+
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(environment, forKey: .environment)
+                if let alertToken {
+                    try container.encode(alertToken, forKey: .alertToken)
+                } else {
+                    try container.encodeNil(forKey: .alertToken)
+                }
+            }
+            enum CodingKeys: String, CodingKey { case environment, alertToken }
+        }
+        _ = try await send("PUT", "/v1/devices/me", body: Body(environment: environment, alertToken: token))
+        identityStore.saveLastAlertToken(token)
+        if let token {
+            Log.print.info("[PushRelay] Alert token sent: \(token.logPrefix, privacy: .public)")
+        } else {
+            Log.print.info("[PushRelay] Alert token cleared")
+        }
     }
 
     func deleteDevice() async throws {
@@ -181,6 +233,24 @@ final class PushRelayClient: PushRelayClienting {
     func deleteHook(id: String) async throws {
         _ = try await send("DELETE", "/v1/hooks/\(id)")
         Log.print.info("[PushRelay] Hook deleted")
+    }
+
+    // MARK: - Alert preferences
+
+    /// `{ "categories": { "<category>": true|false } }`.
+    private struct AlertPreferencesWire: Codable {
+        let categories: [String: Bool]
+    }
+
+    func alertPreferences() async throws -> PushAlertPreferences {
+        PushAlertPreferences(wire: try decode(AlertPreferencesWire.self, from: try await send("GET", "/v1/alert-prefs")).categories)
+    }
+
+    func updateAlertPreferences(_ changes: [PushAlertCategory: Bool]) async throws -> PushAlertPreferences {
+        let body = AlertPreferencesWire(categories: Dictionary(uniqueKeysWithValues: changes.map { ($0.key.rawValue, $0.value) }))
+        let answer = try decode(AlertPreferencesWire.self, from: try await send("PUT", "/v1/alert-prefs", body: body))
+        Log.print.info("[PushRelay] Alert preferences updated (\(changes.count) categories)")
+        return PushAlertPreferences(wire: answer.categories)
     }
 
     // MARK: - HTTP

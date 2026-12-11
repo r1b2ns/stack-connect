@@ -25,6 +25,12 @@ extension GitHubCodeHostProvider: CodeHostWebhookManaging {
         _ = try await client.write(.patch, try hookURL(id, in: repository), body: GitHubWebhookBody(name: nil, config: config))
     }
 
+    /// `PATCH` with `events` (and `active`) only: GitHub keeps `config`, so
+    /// the secret is untouched.
+    func updateWebhookEvents(id: String, in repository: CodeRepository, events: [String]) async throws {
+        _ = try await client.write(.patch, try hookURL(id, in: repository), body: GitHubWebhookEventsBody(events: events))
+    }
+
     /// A webhook already gone counts as deleted.
     func deleteWebhook(id: String, in repository: CodeRepository) async throws {
         do {
@@ -97,5 +103,16 @@ struct GitHubWebhookBody: Encodable {
         try container.encode(active, forKey: .active)
         try container.encode(events, forKey: .events)
         try container.encode(config, forKey: .config)
+    }
+}
+
+/// `PATCH` of a repository webhook's events only (no `config`, which
+/// GitHub would replace, secret included).
+struct GitHubWebhookEventsBody: Encodable {
+    let active = true
+    let events: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case active, events
     }
 }

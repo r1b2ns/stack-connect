@@ -53,7 +53,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         let post = try body(transport.requests.first { $0.httpMethod == "POST" })
         XCTAssertEqual(post["name"] as? String, "web")
         XCTAssertEqual(post["active"] as? Bool, true)
-        XCTAssertEqual(post["events"] as? [String], ["workflow_run", "workflow_job"])
+        XCTAssertEqual(post["events"] as? [String], GitHubCIWebhookRegistrar.events)
         let config = try XCTUnwrap(post["config"] as? [String: String])
         XCTAssertEqual(config, ["url": relayURL, "content_type": "json", "secret": "whsec", "insecure_ssl": "0"])
         XCTAssertEqual(transport.requests.first?.value(forHTTPHeaderField: "Authorization"), "Bearer ghp_test")
@@ -73,7 +73,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         let patch = try body(transport.requests(to: "\(hooksPath)/77").first)
         XCTAssertNil(patch["name"])
         XCTAssertEqual(patch["active"] as? Bool, true)
-        XCTAssertEqual(patch["events"] as? [String], ["workflow_run", "workflow_job"])
+        XCTAssertEqual(patch["events"] as? [String], GitHubCIWebhookRegistrar.events)
         XCTAssertEqual((patch["config"] as? [String: String])?["secret"], "whsec")
         XCTAssertEqual(relay.createdHooks.first?.scope, .all)
     }
@@ -220,6 +220,95 @@ final class CIWebhookRegistrarTests: XCTestCase {
 
         XCTAssertTrue(transport.requests.isEmpty)
         XCTAssertEqual(relay.deletedHookIds, ["hook-1"])
+    }
+
+    // MARK: - Events (Phase 3)
+
+    func testEventsAreTheElevenOfTheContract() {
+        XCTAssertEqual(GitHubCIWebhookRegistrar.events, [
+            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
+            "issue_comment", "deployment_status", "release", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
+        ])
+        XCTAssertEqual(GitHubCIWebhookRegistrar.eventsWithoutSecurity, [
+            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
+            "issue_comment", "deployment_status", "release"
+        ])
+    }
+
+    func testCreateRetriesWithoutTheSecurityEventsWhenGitHubRefusesThem() async throws {
+        transport.on(hooksPath, method: "GET", body: "[]")
+        transport.on(hooksPath, method: "POST", status: 422, body: #"{"message":"Validation Failed"}"#, bodyContains: "dependabot_alert")
+        transport.on(hooksPath, method: "POST", status: 201, body: #"{"id":77,"config":{"url":"https://relay.test/ci/github/hook-1"}}"#)
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+
+        let posts = transport.requests.filter { $0.httpMethod == "POST" }
+        XCTAssertEqual(posts.count, 2)
+        XCTAssertEqual(try body(posts[0])["events"] as? [String], GitHubCIWebhookRegistrar.events)
+        XCTAssertEqual(try body(posts[1])["events"] as? [String], GitHubCIWebhookRegistrar.eventsWithoutSecurity)
+        XCTAssertTrue(relay.deletedHookIds.isEmpty, "The relay hook stays")
+    }
+
+    func testAPatchRefusedTwiceIsRejected() async {
+        transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["push"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+        transport.on("\(hooksPath)/77", method: "PATCH", status: 422, body: "{}")
+
+        do {
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            XCTFail("Expected rejected")
+        } catch {
+            XCTAssertEqual(error as? CIWebhookError, .rejected(.github))
+        }
+        XCTAssertEqual(transport.requests(to: "\(hooksPath)/77").count, 2, "Once with, once without the security events")
+    }
+
+    func testUpdateEventsPatchesOnlyTheEventsOfAnOutdatedWebhook() async throws {
+        transport.on(hooksPath, method: "GET",
+                     body: #"[{"id":77,"events":["workflow_run","workflow_job"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+        transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
+
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+
+        XCTAssertTrue(updated)
+        let patch = try body(transport.requests(to: "\(hooksPath)/77").first)
+        XCTAssertEqual(patch["events"] as? [String], GitHubCIWebhookRegistrar.events)
+        XCTAssertEqual(patch["active"] as? Bool, true)
+        XCTAssertNil(patch["config"], "The secret is never sent again (the device doesn't keep it)")
+    }
+
+    func testUpdateEventsLeavesAnUpToDateWebhookAlone() async throws {
+        for events in [GitHubCIWebhookRegistrar.events, GitHubCIWebhookRegistrar.eventsWithoutSecurity.reversed()] {
+            setUpTransport()
+            let list = events.map { "\"\($0)\"" }.joined(separator: ",")
+            transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["# + list + #"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+
+            let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+
+            XCTAssertFalse(updated)
+            XCTAssertTrue(transport.requests.filter { $0.httpMethod == "PATCH" }.isEmpty)
+        }
+    }
+
+    func testUpdateEventsRetriesWithoutTheSecurityEvents() async throws {
+        transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["workflow_run"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+        transport.on("\(hooksPath)/77", method: "PATCH", status: 422, body: "{}", bodyContains: "secret_scanning_alert")
+        transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
+
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+
+        XCTAssertTrue(updated)
+        let patches = transport.requests(to: "\(hooksPath)/77")
+        XCTAssertEqual(patches.count, 2)
+        XCTAssertEqual(try body(patches[1])["events"] as? [String], GitHubCIWebhookRegistrar.eventsWithoutSecurity)
+    }
+
+    func testUpdateEventsSkipsAWebhookGoneFromTheHost() async throws {
+        transport.on(hooksPath, method: "GET", body: #"[{"id":5,"events":["push"],"config":{"url":"https://other.example/hook"}}]"#)
+
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+
+        XCTAssertFalse(updated)
+        XCTAssertTrue(transport.requests.filter { $0.httpMethod == "PATCH" }.isEmpty)
     }
 
     // MARK: - Messages

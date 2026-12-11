@@ -312974,6 +312974,366 @@
     },
     "StackConnect push service: shows your CI runs live on the Lock Screen." : {
       "comment" : "Network audit: purpose of the StackConnect relay (live CI runs over push)."
+    },
+    "Review requested" : {
+      "comment" : "Relay alert push (Phase 3): title when someone asks the user to review a pull request. Also a Settings › Push › Notifications toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review requested"
+          }
+        }
+      }
+    },
+    "%1$@ asked you to review #%2$@: %3$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a review request. 1: requester's login, 2: pull request number, 3: pull request title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ asked you to review #%2$@: %3$@"
+          }
+        }
+      }
+    },
+    "PR approved" : {
+      "comment" : "Relay alert push (Phase 3): title when the user's pull request is approved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR approved"
+          }
+        }
+      }
+    },
+    "%1$@ approved #%2$@: %3$@" : {
+      "comment" : "Relay alert push (Phase 3): body of an approval. 1: reviewer's login, 2: pull request number, 3: pull request title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ approved #%2$@: %3$@"
+          }
+        }
+      }
+    },
+    "Changes requested" : {
+      "comment" : "Relay alert push (Phase 3): title when changes are requested on the user's pull request.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes requested"
+          }
+        }
+      }
+    },
+    "%1$@ requested changes on #%2$@: %3$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a change request. 1: reviewer's login, 2: pull request number, 3: pull request title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ requested changes on #%2$@: %3$@"
+          }
+        }
+      }
+    },
+    "PR merged" : {
+      "comment" : "Relay alert push (Phase 3): title when someone merges the user's pull request.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR merged"
+          }
+        }
+      }
+    },
+    "%1$@ merged #%2$@: %3$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a merge. 1: login of who merged, 2: pull request number, 3: pull request title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ merged #%2$@: %3$@"
+          }
+        }
+      }
+    },
+    "New comment on #%1$@" : {
+      "comment" : "Relay alert push (Phase 3): title of a new comment on the user's pull request. 1: pull request number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New comment on #%1$@"
+          }
+        }
+      }
+    },
+    "%1$@: %2$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a new comment. 1: commenter's login, 2: the comment's first 140 characters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Check failed on #%1$@" : {
+      "comment" : "Relay alert push (Phase 3): title when a CI run of the user's pull request fails. 1: pull request number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check failed on #%1$@"
+          }
+        }
+      }
+    },
+    "%1$@ failed on %2$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a failed pull request check. 1: workflow name, 2: branch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ failed on %2$@"
+          }
+        }
+      }
+    },
+    "CI failed on %1$@" : {
+      "comment" : "Relay alert push (Phase 3): title when CI fails on the default branch. 1: branch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI failed on %1$@"
+          }
+        }
+      }
+    },
+    "%1$@ #%2$@ failed" : {
+      "comment" : "Relay alert push (Phase 3): body of a CI failure on the default branch. 1: workflow name, 2: run number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ #%2$@ failed"
+          }
+        }
+      }
+    },
+    "Deployed to %1$@" : {
+      "comment" : "Relay alert push (Phase 3): title of a successful deployment. 1: environment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployed to %1$@"
+          }
+        }
+      }
+    },
+    "%1$@ by %2$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a deployment (1: ref, 2: creator's login) or a release (1: release name, 2: author's login).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ by %2$@"
+          }
+        }
+      }
+    },
+    "Deployment to %1$@ failed" : {
+      "comment" : "Relay alert push (Phase 3): title of a failed deployment. 1: environment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment to %1$@ failed"
+          }
+        }
+      }
+    },
+    "Deploy waiting for approval" : {
+      "comment" : "Relay alert push (Phase 3): title when a deployment waits for a reviewer. Also a Settings › Push › Notifications toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deploy waiting for approval"
+          }
+        }
+      }
+    },
+    "%1$@ is waiting to deploy to %2$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a deployment waiting for approval. 1: workflow name, 2: job name or environment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is waiting to deploy to %2$@"
+          }
+        }
+      }
+    },
+    "Release %1$@ published" : {
+      "comment" : "Relay alert push (Phase 3): title of a published release. 1: tag.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release %1$@ published"
+          }
+        }
+      }
+    },
+    "Security alert: %1$@" : {
+      "comment" : "Relay alert push (Phase 3): title of a security alert. 1: severity (as GitHub names it).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security alert: %1$@"
+          }
+        }
+      }
+    },
+    "%1$@" : {
+      "comment" : "Relay alert push (Phase 3): body of a security alert. 1: the alert's summary.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@"
+          }
+        }
+      }
+    },
+    "Reviews on your pull requests" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when the user's pull request is approved or gets changes requested."
+    },
+    "Your pull request merged" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when someone else merges the user's pull request."
+    },
+    "Comments on your pull requests" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when someone comments on the user's pull request."
+    },
+    "Checks failing on your pull requests" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when a CI run of the user's pull request fails."
+    },
+    "CI failing on the default branch" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when CI fails on the repository's default branch."
+    },
+    "Deployment finished" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when a deployment succeeds or fails."
+    },
+    "Release published" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes when a release is published."
+    },
+    "Security alerts" : {
+      "comment" : "Settings › Push › Notifications: toggle for pushes on Dependabot, code scanning and secret scanning alerts."
+    },
+    "Someone asks you to review a pull request." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Review requested' toggle."
+    },
+    "Your pull request is approved or needs changes." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Reviews on your pull requests' toggle."
+    },
+    "Someone else merges your pull request." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Your pull request merged' toggle."
+    },
+    "Someone comments on your pull request." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Comments on your pull requests' toggle."
+    },
+    "A CI run of your pull request fails." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Checks failing on your pull requests' toggle."
+    },
+    "A CI run on the default branch fails, whoever started it." : {
+      "comment" : "Settings › Push › Notifications: description of the 'CI failing on the default branch' toggle."
+    },
+    "A deployment succeeds or fails." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Deployment finished' toggle."
+    },
+    "A deployment needs a reviewer. Approve or reject it from the notification." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Deploy waiting for approval' toggle."
+    },
+    "A new release is published." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Release published' toggle."
+    },
+    "Dependabot, code scanning or secret scanning finds something." : {
+      "comment" : "Settings › Push › Notifications: description of the 'Security alerts' toggle. Dependabot is a GitHub name: keep it as is."
+    },
+    "Pull requests" : {
+      "comment" : "Settings › Push › Notifications: group of the pull request alert toggles."
+    },
+    "CI" : {
+      "comment" : "Settings › Push › Notifications: group of the CI failure alert toggles."
+    },
+    "Deployments" : {
+      "comment" : "Settings › Push › Notifications: group of the deployment alert toggles."
+    },
+    "Releases & security" : {
+      "comment" : "Settings › Push › Notifications: group of the release and security alert toggles."
+    },
+    "Notifications" : {
+      "comment" : "Settings › Push: header of the code host alert toggles."
+    },
+    "Get a notification when something happens in the repositories turned on below." : {
+      "comment" : "Settings › Push › Notifications: what the alert toggles do."
+    },
+    "Notifications are off for StackConnect. Turn them on in Settings to get these alerts." : {
+      "comment" : "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."
+    },
+    "Approve" : {
+      "comment" : "Action of a 'Deploy waiting for approval' notification: approves the deployment on GitHub."
+    },
+    "Deployment not approved" : {
+      "comment" : "Local notification title: the Approve action of a deploy approval push failed."
+    },
+    "Deployment not rejected" : {
+      "comment" : "Local notification title: the Reject action of a deploy approval push failed."
+    },
+    "Your GitHub account can't review this deployment. You need to be one of the environment's required reviewers, and your token needs the Deployments permission." : {
+      "comment" : "Local notification body: the user may not review the deployment. 'Deployments' is a GitHub permission name: keep it as is."
+    },
+    "This deployment was already reviewed, or isn't waiting anymore." : {
+      "comment" : "Local notification body: the deployment no longer waits for a review."
+    },
+    "GitHub couldn't be reached. Open the run to try again." : {
+      "comment" : "Local notification body: network or server failure while reviewing a deployment."
+    },
+    "The GitHub account of this repository isn't connected in StackConnect anymore." : {
+      "comment" : "Local notification body: the account or its token is gone from the app."
     }
   },
   "version" : "1.1"

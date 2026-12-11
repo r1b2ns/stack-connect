@@ -33,6 +33,16 @@ import Foundation
 /// - `pipelineRun`  → `stackconnect://run/{accountId}/{repositoryId}/{runId}`
 ///   (a CI run's detail, flag `today`. Today when the run is no longer
 ///   stored, the Home while the flag is OFF)
+/// - `pullRequest`  → `stackconnect://pull-request/{accountId}/{repositoryId}/{number}`
+///   (a pull request's detail; the code host alert pushes, flag
+///   `ciLiveActivity`. The repository while pull request reviews are OFF,
+///   the Home while the flag is OFF or the account is gone)
+/// - `repository`   → `stackconnect://repository/{accountId}/{repositoryId}`
+///   (a repository's home; the code host alert pushes, flag
+///   `ciLiveActivity`. The Home while the flag is OFF or the account is gone)
+///
+/// Every segment is percent-encoded, alphanumerics only (the relay builds
+/// the push links the same way).
 enum DeepLink: Equatable {
     case home
     case reviews
@@ -48,6 +58,8 @@ enum DeepLink: Equatable {
     case today
     case delivery(accountId: String, repositoryId: String, runId: String)
     case pipelineRun(accountId: String, repositoryId: String, runId: String)
+    case pullRequest(accountId: String, repositoryId: String, number: Int)
+    case repository(accountId: String, repositoryId: String)
 
     static let scheme = "stackconnect"
 
@@ -90,6 +102,12 @@ enum DeepLink: Equatable {
         case let .pipelineRun(accountId, repositoryId, runId):
             components.host = "run"
             components.path = "/" + [accountId, repositoryId, runId].map(Self.encode).joined(separator: "/")
+        case let .pullRequest(accountId, repositoryId, number):
+            components.host = "pull-request"
+            components.path = "/" + [accountId, repositoryId, String(number)].map(Self.encode).joined(separator: "/")
+        case let .repository(accountId, repositoryId):
+            components.host = "repository"
+            components.path = "/" + [accountId, repositoryId].map(Self.encode).joined(separator: "/")
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -129,6 +147,11 @@ enum DeepLink: Equatable {
             self = .delivery(accountId: segments[0], repositoryId: segments[1], runId: segments[2])
         case "run" where segments.count >= 3:
             self = .pipelineRun(accountId: segments[0], repositoryId: segments[1], runId: segments[2])
+        case "pull-request" where segments.count >= 3:
+            guard let number = Int(segments[2]), number > 0 else { return nil }
+            self = .pullRequest(accountId: segments[0], repositoryId: segments[1], number: number)
+        case "repository" where segments.count >= 2:
+            self = .repository(accountId: segments[0], repositoryId: segments[1])
         default:
             return nil
         }

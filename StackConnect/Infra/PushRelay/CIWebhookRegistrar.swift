@@ -117,14 +117,44 @@ protocol CIWebhookRegistering: AnyObject {
     /// The host's webhook (found by URL; skipped without `account` or its
     /// token), then the relay's hook. Already gone counts as removed.
     func unregister(_ subscription: CIPushSubscription, account: AccountModel?) async throws
+    /// Brings the events of the repository's webhook (found by URL) up to
+    /// date (Phase 3 added the code host alert events): `true` when it was
+    /// patched. A webhook already up to date, or gone, is left alone.
+    @discardableResult
+    func updateEvents(of subscription: CIPushSubscription, account: AccountModel) async throws -> Bool
 }
 
-/// GitHub (`workflow_run`, `workflow_job`). GitLab and Azure DevOps throw
-/// `.hostNotSupported` until the relay takes them.
+/// GitHub. GitLab and Azure DevOps throw `.hostNotSupported` until the
+/// relay takes them.
 @MainActor
 final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
 
-    static let events = ["workflow_run", "workflow_job"]
+    /// Every event the relay handles (plan `push-subscription.md`, "Phase 3
+    /// contract"): the CI Live Activity's (`workflow_run`, `workflow_job`)
+    /// and the code host alerts'.
+    static let events = [
+        "workflow_run", "workflow_job",
+        "pull_request", "pull_request_review", "pull_request_review_comment", "issue_comment",
+        "deployment_status", "release",
+        "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
+    ]
+
+    /// The events GitHub may refuse (422) on a repository without the
+    /// security features: the webhook is then set without them.
+    static let securityEvents: Set<String> = ["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"]
+
+    /// `events` without the security ones.
+    static var eventsWithoutSecurity: [String] {
+        events.filter { !securityEvents.contains($0) }
+    }
+
+    /// A webhook carrying either list is up to date: the shorter one is
+    /// what a repository that refused the security events keeps (asking
+    /// again on every launch would only get the same 422).
+    static func isUpToDate(_ events: [String]) -> Bool {
+        let current = Set(events)
+        return current == Set(Self.events) || current == Set(eventsWithoutSecurity)
+    }
 
     private let relay: any PushRelayClienting
     private let providers: (any CodeHostProviderMaking)?
@@ -215,17 +245,57 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
         Log.print.info("[PushRelay] Webhook removed on \(host.rawValue, privacy: .public)")
     }
 
+    @discardableResult
+    func updateEvents(of subscription: CIPushSubscription, account: AccountModel) async throws -> Bool {
+        let host = subscription.host
+        guard host == .github else { return false }
+        guard let manager = factory.makeWebhookManager(for: account, keychain: keychain) else {
+            throw CIWebhookError.missingCredentials
+        }
+        let repository = Self.repository(of: subscription)
+        do {
+            let hooks = try await manager.webhooks(in: repository)
+            guard let match = hooks.first(where: { $0.url == subscription.hookURL }), !Self.isUpToDate(match.events) else {
+                return false
+            }
+            try await Self.withoutSecurityEventsOnRefusal { events in
+                try await manager.updateWebhookEvents(id: match.id, in: repository, events: events)
+            }
+            Log.print.info("[PushRelay] Webhook events updated on \(host.rawValue, privacy: .public)")
+            return true
+        } catch {
+            let mapped = CIWebhookError.from(error, host: host)
+            Log.print.notice("[PushRelay] Webhook events not updated: \(mapped.analyticsCategory.rawValue, privacy: .public)")
+            throw mapped
+        }
+    }
+
     // MARK: - Private
 
     /// `config.url` already on the host: updated (events, secret, active);
     /// else created.
     private func reconcile(_ hook: PushRelayHook, in repository: CodeRepository, manager: any CodeHostWebhookManaging) async throws {
-        let config = CodeHostWebhookConfig(url: hook.url, secret: hook.secret, events: Self.events)
         let existing = try await manager.webhooks(in: repository)
-        if let match = existing.first(where: { $0.url == hook.url }) {
-            try await manager.updateWebhook(id: match.id, in: repository, config: config)
-        } else {
-            _ = try await manager.createWebhook(in: repository, config: config)
+        let match = existing.first(where: { $0.url == hook.url })
+        try await Self.withoutSecurityEventsOnRefusal { events in
+            let config = CodeHostWebhookConfig(url: hook.url, secret: hook.secret, events: events)
+            if let match {
+                try await manager.updateWebhook(id: match.id, in: repository, config: config)
+            } else {
+                _ = try await manager.createWebhook(in: repository, config: config)
+            }
+        }
+    }
+
+    /// `write` with every event; when GitHub refuses them (422, the
+    /// repository has no security features for this token), once more
+    /// without the security events.
+    private static func withoutSecurityEventsOnRefusal(_ write: ([String]) async throws -> Void) async throws {
+        do {
+            try await write(events)
+        } catch CodeHostError.actionRejected {
+            Log.print.notice("[PushRelay] Security events refused: webhook set without them")
+            try await write(eventsWithoutSecurity)
         }
     }
 

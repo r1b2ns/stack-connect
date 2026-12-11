@@ -37,6 +37,7 @@ struct PushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
         List {
             buildHeaderSection()
             buildStatusSection()
+            buildNotificationsSections()
             buildAccountSections()
             buildComingSoonSection()
         }
@@ -50,9 +51,12 @@ struct PushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
         }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
-        // Back from iOS Settings: Live Activities may be allowed now.
+        // Back from iOS Settings: Live Activities or notifications may be
+        // allowed now.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { viewModel.refreshActivitiesAuthorization() }
+            guard phase == .active else { return }
+            viewModel.refreshActivitiesAuthorization()
+            Task { await viewModel.refreshNotificationAuthorization() }
         }
     }
 
@@ -97,6 +101,60 @@ struct PushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                     .foregroundStyle(.orange)
             }
         }
+    }
+
+    /// The code host alerts (once the device is on the relay): whether
+    /// notifications are allowed, then one toggle per category, grouped.
+    @ViewBuilder
+    private func buildNotificationsSections() -> some View {
+        if viewModel.uiState.showsNotifications {
+            Section {
+                StackNoticeRow(text: String(localized: "Get a notification when something happens in the repositories turned on below.",
+                                            comment: "Settings › Push › Notifications: what the alert toggles do."))
+                if viewModel.uiState.areNotificationsDenied {
+                    StackNoteBox(text: String(localized: "Notifications are off for StackConnect. Turn them on in Settings to get these alerts.",
+                                              comment: "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
+                        coordinator.openSystemSettings()
+                    }
+                    .accessibilityIdentifier("pushSettings.notifications.openSystemSettings")
+                }
+                if let message = viewModel.uiState.alertPreferencesError {
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+            } header: {
+                Text(String(localized: "Notifications", comment: "Settings › Push: header of the code host alert toggles."))
+            }
+            if viewModel.uiState.alertPreferences != nil {
+                ForEach(PushAlertCategoryGroup.allCases) { group in
+                    Section {
+                        ForEach(group.categories) { category in
+                            buildAlertCategoryToggle(category)
+                        }
+                    } header: {
+                        Text(group.title)
+                    }
+                }
+            }
+        }
+    }
+
+    private func buildAlertCategoryToggle(_ category: PushAlertCategory) -> some View {
+        let isUpdating = viewModel.uiState.updatingCategories.contains(category)
+        return Toggle(isOn: Binding(get: { viewModel.uiState.isAlertCategoryOn(category) },
+                                    set: { isOn in Task { await viewModel.setAlertCategory(category, isOn: isOn) } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(category.title)
+                Text(category.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .disabled(isUpdating)
+        .accessibilityIdentifier("pushSettings.alert.\(category.rawValue)")
     }
 
     @ViewBuilder

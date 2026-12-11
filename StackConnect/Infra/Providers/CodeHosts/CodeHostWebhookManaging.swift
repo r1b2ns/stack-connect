@@ -34,6 +34,9 @@ protocol CodeHostWebhookManaging: Sendable {
     func webhooks(in repository: CodeRepository) async throws -> [CodeHostWebhook]
     func createWebhook(in repository: CodeRepository, config: CodeHostWebhookConfig) async throws -> CodeHostWebhook
     func updateWebhook(id: String, in repository: CodeRepository, config: CodeHostWebhookConfig) async throws
+    /// Replaces the events of a webhook only, keeping its URL and secret
+    /// (the device never stores the secret).
+    func updateWebhookEvents(id: String, in repository: CodeRepository, events: [String]) async throws
     func deleteWebhook(id: String, in repository: CodeRepository) async throws
 }
 
