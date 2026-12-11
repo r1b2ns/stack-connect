@@ -89,18 +89,18 @@ enum ServiceRegistry {
     /// GitHub, GitLab and Azure DevOps: read-only, token-based, never
     /// exported (the token is personal), no role.
     private static func codeHostDescriptor(for provider: ProviderType) -> ServiceDescriptor {
-        // Brand-like tints under a white glyph (SF Symbols has no brand logos).
+        // Brand-like tints (`StackCodeHostBrand`) under a white glyph.
         let color: Color
         let iconName: String
         switch provider {
         case .gitlab:
-            color = Color(red: 0.89, green: 0.26, blue: 0.15)
+            color = StackCodeHostBrand.gitlab.color
             iconName = "arrow.triangle.branch"
         case .azureDevOps:
-            color = Color(red: 0.0, green: 0.47, blue: 0.84)
+            color = StackCodeHostBrand.azureDevOps.color
             iconName = "infinity"
         default:
-            color = Color(red: 0.14, green: 0.16, blue: 0.18)
+            color = StackCodeHostBrand.github.color
             iconName = "chevron.left.forwardslash.chevron.right"
         }
         return ServiceDescriptor(

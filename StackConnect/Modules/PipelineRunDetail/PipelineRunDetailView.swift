@@ -418,24 +418,23 @@ struct CodeHostBadge: View {
     var size: CGFloat = 40
 
     var body: some View {
-        Text(verbatim: host.badgeText)
-            .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(host.providerType.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-            .accessibilityLabel(Text(verbatim: host.displayName))
+        StackHostBadge(brand: host.brand, size: size, accessibilityName: host.displayName)
     }
 }
 
 extension CodeHostKind {
-    /// The badge's two letters (brand abbreviations, never translated).
-    var badgeText: String {
+    /// The host's badge letters and tint (`StackCodeHostBrand`, shared with
+    /// the CI run Live Activity).
+    var brand: StackCodeHostBrand {
         switch self {
-        case .github:      return "GH"
-        case .gitlab:      return "GL"
-        case .azureDevOps: return "Az"
+        case .github:      return .github
+        case .gitlab:      return .gitlab
+        case .azureDevOps: return .azureDevOps
         }
     }
+
+    /// The badge's two letters (brand abbreviations, never translated).
+    var badgeText: String { brand.badgeText }
 }
 
 // MARK: - Copy
