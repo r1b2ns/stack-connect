@@ -108,3 +108,36 @@ final class FakeDataModeTests: XCTestCase {
                        "The fake core resolves the personal team by this ID")
     }
 }
+
+#if DEBUG
+/// What a fresh fake session turns on and pins on the Home
+/// (`FakeDataBootstrap`).
+@MainActor
+final class FakeDataBootstrapSeedTests: XCTestCase {
+
+    func testTheSeededDashboardShowsRunningPipelinesFirst() {
+        let kinds = FakeDataBootstrap.seededDashboard().map(\.kind)
+
+        XCTAssertEqual(kinds.filter { $0 == .runningPipelines }.count, 1)
+        XCTAssertEqual(kinds.first, .runningPipelines, "At the top of the Home")
+        XCTAssertFalse(kinds.contains { $0.isProjectOnly })
+        XCTAssertEqual(Set(kinds), Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly }), "Every Home widget")
+    }
+
+    func testTheCodeHostFlagsAreOnInFakeModeButNotOnAnEmptyStore() {
+        let codeHostFlags: [FeatureFlag] = [.githubAccounts, .gitlabAccounts, .azureDevOpsAccounts]
+        let seeded = FakeDataBootstrap.sessionDefaults(for: FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:]))
+        let empty = FakeDataBootstrap.sessionDefaults(
+            for: FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeDataEmpty", "YES"], environment: [:])
+        )
+
+        for flag in codeHostFlags {
+            XCTAssertEqual(seeded[flag], true, "\(flag)")
+            XCTAssertNil(empty[flag], "\(flag)")
+        }
+        XCTAssertEqual(seeded[.googlePlayReleaseWrites], true)
+        XCTAssertEqual(empty[.googlePlayReleaseWrites], true)
+        XCTAssertNil(seeded[.googlePlayAccounts], "Google Play stays out (App Review 2.3.10)")
+    }
+}
+#endif

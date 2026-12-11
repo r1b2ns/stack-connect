@@ -45,6 +45,26 @@ final class FakeCodeHostTodayDataTests: XCTestCase {
         XCTAssertGreaterThan(cards.count, TodaySection.activity.limit, "enough for See All")
     }
 
+    /// The fake Home's Running Pipelines widget (seeded by
+    /// `FakeDataBootstrap`): a live run with stages on each host, read from
+    /// what the code host sync stores.
+    func testTheRunningPipelinesWidgetListsALiveRunWithStagesOnEveryHost() throws {
+        let seeded = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github, .gitlab, .azureDevOps])
+        let content = RunningPipelinesContent.build(snapshots: seeded.flatMap(\.1),
+                                                    syncedAccountIds: Set(seeded.map(\.0.accountId)), scope: .everything)
+        let runs = content.runs
+
+        XCTAssertGreaterThanOrEqual(runs.count, 3)
+        XCTAssertEqual(Set(runs.map(\.repository.host)), [.github, .gitlab, .azureDevOps])
+        XCTAssertTrue(runs.allSatisfy { $0.progress?.segments.isEmpty == false }, "Every live run draws its stages or jobs")
+        let gitlab = try XCTUnwrap(runs.first { $0.repository.host == .gitlab }?.progress)
+        XCTAssertTrue(gitlab.isStages)
+        XCTAssertEqual(gitlab.segments.map(\.name), ["setup", "build", "test", "update_jira"])
+        let azure = try XCTUnwrap(runs.first { $0.repository.host == .azureDevOps }?.progress)
+        XCTAssertTrue(azure.isStages)
+        XCTAssertEqual(azure.segments.map(\.name), ["Build", "Test", "Deploy"])
+    }
+
     func testTheProviderServesCommentsAndEventsSinceTheDate() async throws {
         let provider = FakeCodeHostProvider(host: .github, clock: clock)
         let trailhead = try XCTUnwrap(FakeCodeHostCatalog.repositories(for: .github, clock: clock)
