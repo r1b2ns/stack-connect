@@ -76,44 +76,18 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     /// Live Activities are off for the app: the runs can't show (Open
     /// Settings).
-    @ViewBuilder
     private func buildLiveActivitiesSection() -> some View {
-        if !viewModel.uiState.areActivitiesEnabled {
-            Section {
-                StackNoteBox(text: String(localized: "Live Activities are off for StackConnect. Turn them on in Settings to see your runs.",
-                                          comment: "Settings › Push: Live Activities are disabled for the app in iOS Settings."))
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                Button(String(localized: "Open Settings", comment: "Settings › Push: opens the app's page in iOS Settings to allow Live Activities.")) {
-                    coordinator.openSystemSettings()
-                }
-                .accessibilityIdentifier("pushSettings.openSystemSettings")
-            }
-        }
+        PushSettingsLiveActivitiesSection(
+            isEnabled: viewModel.uiState.areActivitiesEnabled,
+            message: String(localized: "Live Activities are off for StackConnect. Turn them on in Settings to see your runs.",
+                            comment: "Settings › Push: Live Activities are disabled for the app in iOS Settings."),
+            onOpenSettings: { coordinator.openSystemSettings() }
+        )
     }
 
-    @ViewBuilder
     private func buildStatusSection() -> some View {
-        switch viewModel.uiState.status {
-        case .loading, .notRegistered, .ready:
-            EmptyView()
-        case .notEnabled(let ownerId):
-            Section {
-                StackNoticeRow(text: String(localized: "Not enabled for this device yet.",
-                                            comment: "Settings › Push: the push service doesn't deliver to this device yet."))
-                if viewModel.uiState.showsOwnerId {
-                    StackCopyableRow(label: String(localized: "Owner ID", comment: "Settings › Push (debug builds only): this device's owner id on the push service."),
-                                     value: ownerId, isMonospaced: true, isStacked: true) {
-                        coordinator.copyToPasteboard(ownerId)
-                    }
-                }
-            }
-        case .unavailable(let message):
-            Section {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
-        }
+        PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
+                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) })
     }
 
     /// The code host alerts (once the device is on the relay): whether
@@ -142,7 +116,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 Text(String(localized: "Notifications", comment: "Settings › Push: header of the code host alert toggles."))
             }
             if viewModel.uiState.alertPreferences != nil {
-                ForEach(PushAlertCategoryGroup.allCases) { group in
+                ForEach(PushAlertCategoryGroup.codeHost) { group in
                     Section {
                         ForEach(group.categories) { category in
                             buildAlertCategoryToggle(category)
@@ -156,18 +130,10 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
     }
 
     private func buildAlertCategoryToggle(_ category: PushAlertCategory) -> some View {
-        let isUpdating = viewModel.uiState.updatingCategories.contains(category)
-        return Toggle(isOn: Binding(get: { viewModel.uiState.isAlertCategoryOn(category) },
-                                    set: { isOn in Task { await viewModel.setAlertCategory(category, isOn: isOn) } })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(category.title)
-                Text(category.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        PushAlertCategoryToggle(category: category, isOn: viewModel.uiState.isAlertCategoryOn(category),
+                                isUpdating: viewModel.uiState.updatingCategories.contains(category)) { isOn in
+            Task { await viewModel.setAlertCategory(category, isOn: isOn) }
         }
-        .disabled(isUpdating)
-        .accessibilityIdentifier("pushSettings.alert.\(category.rawValue)")
     }
 
     @ViewBuilder

@@ -1,0 +1,431 @@
+import ActivityKit
+import Foundation
+import StackProtocols
+import UserNotifications
+
+// MARK: - Protocol
+
+@MainActor
+protocol AppStorePushSettingsViewModelProtocol: ObservableObject {
+    var uiState: AppStorePushSettingsUiState { get set }
+    /// The relay status, the App Store Connect categories and the accounts'
+    /// apps (from the device: no App Store Connect call), then the last
+    /// delivery of every app on.
+    func load() async
+    /// Reads again whether Live Activities are allowed (back from iOS
+    /// Settings).
+    func refreshActivitiesAuthorization()
+    /// Reads again whether notifications are allowed (back from iOS
+    /// Settings).
+    func refreshNotificationAuthorization() async
+    func setEnabled(_ isOn: Bool, appId: String, accountId: String) async
+    /// The last failed action of the row, again.
+    func retry(appId: String, accountId: String) async
+    /// "Send test": a webhook ping (D14: enabled webhooks only).
+    func sendTest(appId: String, accountId: String) async
+    /// Turns an App Store Connect alert category on or off
+    /// (`PUT /v1/alert-prefs`); the webhooks' event types follow.
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
+}
+
+// MARK: - UiState
+
+/// A row's action in flight, or the one that failed (for Retry).
+enum AppStorePushRowAction: Equatable {
+    case enable
+    case disable
+    case test
+}
+
+/// What the app's last delivery says (the last week).
+enum AppStorePushDeliveryStatus: Equatable {
+    /// No delivery in the last week.
+    case none
+    case pending(Date?)
+    case succeeded(Date?)
+    case failed(Date?)
+    /// The deliveries couldn't be read.
+    case unavailable
+
+    init(_ delivery: AppStoreWebhookDelivery?) {
+        guard let delivery else {
+            self = .none
+            return
+        }
+        let date = delivery.sentDate ?? delivery.createdDate
+        switch delivery.state {
+        case .pending:   self = .pending(date)
+        case .succeeded: self = .succeeded(date)
+        case .failed:    self = .failed(date)
+        }
+    }
+}
+
+struct AppStorePushAppRow: Identifiable, Equatable {
+    let app: AppModel
+    var entry: AppStoreHookEntry?
+    var inFlight: AppStorePushRowAction?
+    var failedAction: AppStorePushRowAction?
+    var errorMessage: String?
+    /// "Send test" went through (App Store Connect accepted the ping).
+    var didSendTest = false
+    var lastDelivery: AppStorePushDeliveryStatus?
+
+    var id: String { app.id }
+    var isOn: Bool { entry != nil }
+    var isBusy: Bool { inFlight != nil }
+    /// D14: a disabled webhook drops pings, so "Send test" is offered only
+    /// for an enabled one.
+    var canSendTest: Bool { entry?.isEnabled == true && !isBusy }
+    /// The webhook exists but is turned off in App Store Connect.
+    var isWebhookDisabled: Bool { entry.map { !$0.isEnabled } ?? false }
+}
+
+struct AppStorePushAccountSection: Identifiable, Equatable {
+    let account: AccountModel
+    var apps: [AppStorePushAppRow] = []
+    /// D7: why the account's apps can't be turned on (an imported account).
+    var unavailableReason: String?
+
+    var id: String { account.id }
+    var isEligible: Bool { unavailableReason == nil }
+}
+
+struct AppStorePushSettingsUiState: Equatable {
+    var areActivitiesEnabled = true
+    var status: PushSettingsStatus = .loading
+    var isLoading = false
+    var accounts: [AppStorePushAccountSection] = []
+    /// DEBUG builds: the owner id is shown (with a copy button) to add it
+    /// to the relay's allowlist by hand.
+    var showsOwnerId = false
+    /// `/v1/alert-prefs`; `nil` until read (the device registers with the
+    /// first app or repository).
+    var alertPreferences: PushAlertPreferences?
+    var alertPreferencesError: String?
+    var updatingCategories: Set<PushAlertCategory> = []
+    var areNotificationsDenied = false
+    /// The app search (`StackSearch`): name and bundle id.
+    var searchQuery = ""
+
+    var hasAccounts: Bool { !accounts.isEmpty }
+
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// Every section when not searching, else the sections with a matching
+    /// app, each with its matches in the original order.
+    var visibleAccounts: [AppStorePushAccountSection] {
+        guard isSearching else { return accounts }
+        return accounts.compactMap { section in
+            let matches = StackSearch.filter(section.apps, query: searchQuery) { row in
+                [row.app.name, row.app.bundleId]
+            }
+            guard !matches.isEmpty else { return nil }
+            var filtered = section
+            filtered.apps = matches
+            return filtered
+        }
+    }
+
+    var visibleAppCount: Int {
+        visibleAccounts.reduce(0) { $0 + $1.apps.count }
+    }
+
+    var showsNoResults: Bool { isSearching && visibleAppCount == 0 }
+
+    var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
+
+    func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
+        alertPreferences?.isOn(category) ?? true
+    }
+}
+
+// MARK: - Implementation
+
+/// Settings › Push › App Store Connect (`AppStorePushSettingsView`): the
+/// relay status, the App Store Connect alert categories and, per App Store
+/// Connect account, its apps (each one's webhook on or off, "Send test" and
+/// the last delivery).
+@MainActor
+final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol {
+
+    @Published var uiState = AppStorePushSettingsUiState()
+
+    /// The webhooks brought in line with the categories, in the background,
+    /// chained. Exposed for the tests to wait on.
+    private(set) var eventTypesTask: Task<Void, Never>?
+
+    private let storage: PersistentStorable
+    private let service: AppStorePushManaging
+    private let relay: any PushRelayClienting
+    private let analytics: AnalyticsTracking
+    private let areActivitiesEnabled: () -> Bool
+    private let notificationAuthorization: NotificationAuthorizationCenter
+
+    init(
+        storage: PersistentStorable? = nil,
+        service: AppStorePushManaging? = nil,
+        relay: (any PushRelayClienting)? = nil,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
+        notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+    ) {
+        self.storage = storage ?? SwiftDataStorable.shared
+        self.service = service ?? AppStorePushService.shared
+        self.relay = relay ?? BackendEnvironment.pushRelay
+        self.analytics = analytics
+        self.areActivitiesEnabled = areActivitiesEnabled
+        self.notificationAuthorization = notificationAuthorization
+        uiState.showsOwnerId = showsOwnerId
+        uiState.areActivitiesEnabled = areActivitiesEnabled()
+    }
+
+    // MARK: - Load
+
+    func load() async {
+        uiState.isLoading = true
+        refreshActivitiesAuthorization()
+        uiState.status = await loadStatus()
+        uiState.accounts = await loadAccounts()
+        await loadAlertPreferences()
+        await refreshNotificationAuthorization()
+        uiState.isLoading = false
+        await loadDeliveries()
+    }
+
+    func refreshActivitiesAuthorization() {
+        uiState.areActivitiesEnabled = areActivitiesEnabled()
+    }
+
+    func refreshNotificationAuthorization() async {
+        uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
+    }
+
+    private func loadStatus() async -> PushSettingsStatus {
+        guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
+        guard relay.isRegistered else { return .notRegistered }
+        do {
+            let status = try await relay.deviceStatus()
+            return status.canPush ? .ready : .notEnabled(ownerId: status.ownerId)
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[AppStorePushSettings] Status not read: \(relayError.category, privacy: .public)")
+            return .unavailable(message: CIWebhookError.relay(relayError).message)
+        }
+    }
+
+    /// The App Store Connect accounts, by name; each with its stored apps
+    /// (favorites first, then by name), archived and filtered-out apps left
+    /// out, except an app still turned on (to turn it off).
+    private func loadAccounts() async -> [AppStorePushAccountSection] {
+        let accounts: [AccountModel]
+        let apps: [AppModel]
+        do {
+            accounts = try await storage.fetchAll(AccountModel.self)
+                .filter { $0.providerType == .apple }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            apps = try await storage.fetchAll(AppModel.self)
+        } catch {
+            Log.print.error("[AppStorePushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+        let entries = await service.entries()
+        return accounts.map { account in
+            let entriesByApp = Dictionary(entries.filter { $0.accountId == account.id }.map { ($0.appId, $0) },
+                                          uniquingKeysWith: { first, _ in first })
+            var listed = apps
+                .filter { $0.accountId == account.id && !$0.isArchived && account.allowsApp(bundleId: $0.bundleId) }
+                .sorted { lhs, rhs in
+                    if lhs.isFavorite != rhs.isFavorite { return lhs.isFavorite }
+                    return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+                }
+            let listedIds = Set(listed.map(\.id))
+            for entry in entriesByApp.values where !listedIds.contains(entry.appId) {
+                listed.insert(AppModel(id: entry.appId, name: entry.appName, bundleId: entry.bundleId, accountId: account.id,
+                                       iconUrl: entry.iconUrl), at: 0)
+            }
+            let reason: String? = account.origin == .created ? nil : AppStorePushError.importedAccount.message
+            return AppStorePushAccountSection(
+                account: account,
+                apps: listed.map { AppStorePushAppRow(app: $0, entry: entriesByApp[$0.id]) },
+                unavailableReason: reason
+            )
+        }
+    }
+
+    /// The last delivery of every app on, best effort.
+    private func loadDeliveries() async {
+        for section in uiState.accounts {
+            for row in section.apps {
+                guard let entry = row.entry else { continue }
+                await refreshDelivery(entry, account: section.account)
+            }
+        }
+    }
+
+    private func refreshDelivery(_ entry: AppStoreHookEntry, account: AccountModel) async {
+        let status: AppStorePushDeliveryStatus
+        do {
+            status = AppStorePushDeliveryStatus(try await service.lastDelivery(of: entry, account: account))
+        } catch {
+            Log.print.notice("[AppStorePushSettings] Deliveries not read: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
+            status = .unavailable
+        }
+        update(appId: entry.appId, accountId: entry.accountId) { $0.lastDelivery = status }
+    }
+
+    // MARK: - Alert categories
+
+    private func loadAlertPreferences() async {
+        guard relay.isRegistered else {
+            uiState.alertPreferences = nil
+            uiState.alertPreferencesError = nil
+            return
+        }
+        do {
+            let preferences = try await relay.alertPreferences()
+            uiState.alertPreferences = preferences
+            uiState.alertPreferencesError = nil
+            // The relay is the source of truth: the webhooks follow if needed.
+            applyToWebhooks(preferences)
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[AppStorePushSettings] Alert preferences not read: \(relayError.category, privacy: .public)")
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+        }
+    }
+
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async {
+        guard let preferences = uiState.alertPreferences, !uiState.updatingCategories.contains(category),
+              preferences.isOn(category) != isOn else { return }
+        uiState.updatingCategories.insert(category)
+        uiState.alertPreferencesError = nil
+        uiState.alertPreferences?.categories[category] = isOn
+        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(category.rawValue),
+                                                    AnalyticsParameterKey.enabled: .bool(isOn)]
+        do {
+            let saved = try await relay.updateAlertPreferences([category: isOn])
+            uiState.alertPreferences = saved
+            applyToWebhooks(saved)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsAppStoreConnect, result: .success, parameters: parameters))
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[AppStorePushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
+            uiState.alertPreferences?.categories[category] = !isOn
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+            parameters[AnalyticsParameterKey.errorCategory] = .string(AppStorePushError.relay(relayError).analyticsCategory.rawValue)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsAppStoreConnect, result: .failure, parameters: parameters))
+        }
+        uiState.updatingCategories.remove(category)
+    }
+
+    private func applyToWebhooks(_ preferences: PushAlertPreferences) {
+        let previous = eventTypesTask
+        let service = service
+        eventTypesTask = Task {
+            await previous?.value
+            await service.applyAlertPreferences(preferences)
+        }
+    }
+
+    // MARK: - Actions
+
+    func setEnabled(_ isOn: Bool, appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), !row.isBusy, row.isOn != isOn else { return }
+        await perform(isOn ? .enable : .disable, appId: appId, accountId: accountId)
+    }
+
+    func retry(appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), !row.isBusy, let action = row.failedAction else { return }
+        await perform(action, appId: appId, accountId: accountId)
+    }
+
+    func sendTest(appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), row.canSendTest else { return }
+        await perform(.test, appId: appId, accountId: accountId)
+    }
+
+    private func perform(_ action: AppStorePushRowAction, appId: String, accountId: String) async {
+        guard let section = uiState.accounts.first(where: { $0.id == accountId }),
+              let row = section.apps.first(where: { $0.id == appId }) else { return }
+        let account = section.account
+        let wasRegistered = relay.isRegistered
+        update(appId: appId, accountId: accountId) {
+            $0.inFlight = action
+            $0.errorMessage = nil
+            $0.failedAction = nil
+            $0.didSendTest = false
+        }
+        do {
+            switch action {
+            case .enable:
+                guard section.isEligible else { throw AppStorePushError.importedAccount }
+                let entry = try await service.enable(app: row.app, account: account)
+                update(appId: appId, accountId: accountId) {
+                    $0.entry = entry
+                    $0.lastDelivery = AppStorePushDeliveryStatus.none
+                }
+            case .disable:
+                if let entry = row.entry {
+                    try await service.disable(entry, account: account)
+                }
+                update(appId: appId, accountId: accountId) {
+                    $0.entry = nil
+                    $0.lastDelivery = nil
+                }
+            case .test:
+                guard let entry = row.entry else { break }
+                try await service.sendTest(entry, account: account)
+                update(appId: appId, accountId: accountId) { $0.didSendTest = true }
+            }
+            track(action, failure: nil)
+        } catch {
+            let pushError = AppStorePushError.from(error)
+            update(appId: appId, accountId: accountId) {
+                $0.errorMessage = pushError.message
+                $0.failedAction = action
+            }
+            track(action, failure: pushError)
+        }
+        update(appId: appId, accountId: accountId) { $0.inFlight = nil }
+        if action == .test, let entry = self.row(appId: appId, accountId: accountId)?.entry {
+            await refreshDelivery(entry, account: account)
+        }
+        // The first app registered the device: its status and categories now.
+        if !wasRegistered || uiState.status == .notRegistered {
+            uiState.status = await loadStatus()
+        }
+        if uiState.alertPreferences == nil {
+            await loadAlertPreferences()
+        }
+        await refreshNotificationAuthorization()
+    }
+
+    private func track(_ action: AppStorePushRowAction, failure: AppStorePushError?) {
+        let name: AnalyticsAction
+        switch action {
+        case .enable:  name = .enableAppStorePush
+        case .disable: name = .disableAppStorePush
+        case .test:    name = .sendAppStorePushTest
+        }
+        if let failure {
+            analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .failure,
+                                    parameters: [AnalyticsParameterKey.errorCategory: .string(failure.analyticsCategory.rawValue)]))
+        } else {
+            analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .success))
+        }
+    }
+
+    // MARK: - Rows
+
+    private func row(appId: String, accountId: String) -> AppStorePushAppRow? {
+        uiState.accounts.first { $0.id == accountId }?.apps.first { $0.id == appId }
+    }
+
+    private func update(appId: String, accountId: String, _ change: (inout AppStorePushAppRow) -> Void) {
+        guard let sectionIndex = uiState.accounts.firstIndex(where: { $0.id == accountId }),
+              let rowIndex = uiState.accounts[sectionIndex].apps.firstIndex(where: { $0.id == appId }) else { return }
+        change(&uiState.accounts[sectionIndex].apps[rowIndex])
+    }
+}

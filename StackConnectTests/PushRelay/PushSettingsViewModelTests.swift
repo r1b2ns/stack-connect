@@ -453,11 +453,21 @@ extension PushSettingsViewModelTests {
     func testCategoriesAreGroupedAndEachAppearsOnce() {
         let grouped = PushAlertCategoryGroup.allCases.flatMap(\.categories)
         XCTAssertEqual(Set(grouped), Set(PushAlertCategory.allCases))
-        XCTAssertEqual(grouped.count, 10)
+        XCTAssertEqual(grouped.count, 14)
         XCTAssertEqual(PushAlertCategory.allCases.map(\.rawValue), [
             "review_requested", "pr_review", "pr_merged", "pr_comment", "pr_check_failed",
-            "ci_failed_default", "deployment", "deployment_approval", "release", "security_alert"
+            "ci_failed_default", "deployment", "deployment_approval", "release", "security_alert",
+            "app_version_status", "build_processing", "testflight_review", "testflight_feedback"
         ])
+    }
+
+    /// The GitHub screen keeps only the code host categories; App Store
+    /// Connect's have their own screen.
+    func testGitHubScreenGroupsLeaveOutAppStoreConnect() {
+        XCTAssertFalse(PushAlertCategoryGroup.codeHost.contains(.appStoreConnect))
+        XCTAssertEqual(PushAlertCategoryGroup.codeHost.flatMap(\.categories), PushAlertCategory.codeHost)
+        XCTAssertEqual(PushAlertCategory.codeHost.count, 10)
+        XCTAssertEqual(PushAlertCategory.appStoreConnect, [.appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback])
     }
 }
 

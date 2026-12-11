@@ -34,7 +34,12 @@ final class PushWebhookEventsTests: XCTestCase {
             .deploymentApproval: base,
             .deployment: base + ["deployment_status"],
             .release: base + ["release"],
-            .securityAlert: base + ["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"]
+            .securityAlert: base + ["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"],
+            // App Store Connect's categories add nothing to a GitHub webhook.
+            .appVersionStatus: base,
+            .buildProcessing: base,
+            .testFlightReview: base,
+            .testFlightFeedback: base
         ]
         XCTAssertEqual(Set(expected.keys), Set(PushAlertCategory.allCases), "Every category is covered")
         for category in PushAlertCategory.allCases {

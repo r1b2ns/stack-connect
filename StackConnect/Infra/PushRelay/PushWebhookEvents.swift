@@ -40,6 +40,9 @@ enum PushWebhookEvents {
             return security
         case .prCheckFailed, .ciFailedDefault, .deploymentApproval:
             return []
+        case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback:
+            // App Store Connect's (`AppStoreWebhookEvents`).
+            return []
         }
     }
 

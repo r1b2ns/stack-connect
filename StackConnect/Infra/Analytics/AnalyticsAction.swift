@@ -87,6 +87,16 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// on or off (`/v1/alert-prefs`), with `kind` (`PushAlertCategory` raw
     /// value) and `enabled`; `success`, or `failure` with `error_category`.
     case toggleAlertCategory = "toggle_alert_category"
+    /// Settings › Push › App Store Connect: an app turned on (its webhook
+    /// and relay hook created); `success`, or `failure` with
+    /// `error_category`. Never an app id or name.
+    case enableAppStorePush = "enable_asc_push"
+    /// Settings › Push › App Store Connect: an app turned off, same
+    /// parameters.
+    case disableAppStorePush = "disable_asc_push"
+    /// Settings › Push › App Store Connect: "Send test" (a webhook ping);
+    /// `success`, or `failure` with `error_category`.
+    case sendAppStorePushTest = "send_asc_push_test"
     /// The Approve / Reject action of a "Deploy waiting for approval" push,
     /// with `verdict` (`approved` / `rejected`); `success`, or `failure`
     /// with `error_category` (`forbidden`: the user can't review it,

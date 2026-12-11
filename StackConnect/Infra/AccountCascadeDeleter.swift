@@ -43,7 +43,11 @@ import Foundation
 /// 9. for a code host, the webhooks of its repositories turned on in
 ///    Settings › Push (flag `ciLiveActivity`), on the host (with its token,
 ///    still stored) and on the relay, best effort
-///    (`CIPushSubscriptionManaging.removeAll(of:)`);
+///    (`CIPushSubscriptionManaging.removeAll(of:)`); for an App Store
+///    Connect account, the webhooks of its apps turned on in Settings ›
+///    Push › App Store Connect, on App Store Connect (with its key, still
+///    stored) and on the relay, best effort
+///    (`AppStorePushManaging.removeAll(of:)`);
 /// 10. the `AccountModel` itself (`account.id`);
 /// 11. the keychain credentials (`"credentials.<accountId>"`), a code host's
 ///    personal access token included (`CodeHostCredentials`);
@@ -77,7 +81,8 @@ enum AccountCascadeDeleter {
         keychain: KeyStorable,
         googleAuth: (any GoogleAuthServicing)? = nil,
         appleSessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared,
-        ciPushSubscriptions: (any CIPushSubscriptionManaging)? = CIPushSubscriptionService.forAccountDeletion
+        ciPushSubscriptions: (any CIPushSubscriptionManaging)? = CIPushSubscriptionService.forAccountDeletion,
+        appStorePush: (any AppStorePushManaging)? = AppStorePushService.forAccountDeletion
     ) async throws {
         // Read before the credentials go.
         let googleLoginId = GoogleLoginReferences.loginId(of: account, keychain: keychain)
@@ -208,6 +213,11 @@ enum AccountCascadeDeleter {
         // screen.
         if account.providerType.codeHost != nil, let ciPushSubscriptions {
             await ciPushSubscriptions.removeAll(of: account)
+        }
+        // Same for an App Store Connect account's apps (webhook, relay hook,
+        // App Group directory entry).
+        if account.providerType == .apple, let appStorePush {
+            await appStorePush.removeAll(of: account)
         }
 
         try await storage.delete(AccountModel.self, id: account.id)

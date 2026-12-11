@@ -76,6 +76,8 @@ enum CIWebhookError: Error, Equatable, Sendable {
             case .unauthorized, .notRegistered:
                 return String(localized: "This device is no longer set up for live CI runs. Turn the repository off and on again.",
                               comment: "Settings › Push: the push service no longer knows this device.")
+            case .notConfigured:
+                return PushRelayError.notConfiguredMessage
             case .notSupported:
                 return String(localized: "Live CI runs aren't available for this repository yet.",
                               comment: "Settings › Push: the push service doesn't support this repository's host yet.")

@@ -33,6 +33,9 @@ struct URLSessionPushRelayTransport: PushRelayTransport {
 /// Keychain's device secret.
 @MainActor
 protocol PushRelayClienting: AnyObject {
+    /// The build has a relay address (`PushRelayConfiguration`); without one
+    /// every call throws `.notConfigured` and Settings › Push says so.
+    var isConfigured: Bool { get }
     /// The device has an identity (it registered before).
     var isRegistered: Bool { get }
     /// The owner id, for the DEBUG allowlist hint; `nil` before registering.
@@ -41,6 +44,9 @@ protocol PushRelayClienting: AnyObject {
     var lastPushToStartToken: String? { get }
     /// Hex of the APNs device token (alert pushes) the relay last accepted.
     var lastAlertToken: String? { get }
+    /// Hex of the app review Live Activity's push-to-start token the relay
+    /// last accepted.
+    var lastReviewPushToStartToken: String? { get }
     /// The stored identity, else `POST /v1/devices` with the tokens known
     /// now (stored then).
     @discardableResult
@@ -55,17 +61,33 @@ protocol PushRelayClienting: AnyObject {
     /// `PUT /v1/devices/me` with `alertToken`: the hex APNs device token, or
     /// `nil` (sent as `null`) so the relay stops sending alert pushes here.
     func updateAlertToken(_ token: String?) async throws
+    /// `PUT /v1/devices/me` with `reviewPushToStartToken` (hex): the relay
+    /// can start the app review Live Activity (`AppReviewActivityAttributes`).
+    func updateReviewPushToStartToken(_ token: String) async throws
+    /// `PUT /v1/devices/me` with `reviewPushToStartToken: null`.
+    func clearReviewPushToStartToken() async throws
     /// `DELETE /v1/devices/me`, then the identity is forgotten.
     func deleteDevice() async throws
     /// `POST /v1/activity-tokens`: the update token (hex) of the activity of
     /// `runKey` (`CIRunActivityAttributes.runKey`).
     func registerActivityToken(runKey: String, token: String) async throws
+    /// `POST /v1/activity-tokens` `{kind: "review", activityKey, token}`: the
+    /// update token (hex) of an app review activity
+    /// (`AppReviewActivityAttributes.activityKey`).
+    func registerReviewActivityToken(activityKey: String, token: String) async throws
     /// `POST /v1/hooks`.
     func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook
     /// `GET /v1/hooks`.
     func hooks() async throws -> [PushRelayHookSummary]
     /// `DELETE /v1/hooks/{id}`.
     func deleteHook(id: String) async throws
+    /// `POST /v1/asc-hooks`: a new App Store Connect hook (URL and secret
+    /// for the app's webhook).
+    func createAppStoreHook() async throws -> PushRelayAppStoreHook
+    /// `GET /v1/asc-hooks`.
+    func appStoreHooks() async throws -> [PushRelayAppStoreHookSummary]
+    /// `DELETE /v1/asc-hooks/{id}`.
+    func deleteAppStoreHook(id: String) async throws
     /// `GET /v1/alert-prefs`: every category, defaults applied.
     func alertPreferences() async throws -> PushAlertPreferences
     /// `PUT /v1/alert-prefs` with the categories that change; the full map
@@ -85,13 +107,14 @@ extension PushRelayClienting {
 @MainActor
 final class PushRelayClient: PushRelayClienting {
 
-    private let baseURL: URL
+    /// `nil`: the build has no relay (every call throws `.notConfigured`).
+    private let baseURL: URL?
     private let transport: PushRelayTransport
     private let identityStore: PushRelayIdentityStoring
     private let environment: PushRelayEnvironment
 
     init(
-        baseURL: URL = PushRelayConfiguration.baseURL,
+        baseURL: URL? = PushRelayConfiguration.baseURL,
         transport: PushRelayTransport = URLSessionPushRelayTransport(),
         identityStore: PushRelayIdentityStoring? = nil,
         environment: PushRelayEnvironment = .current
@@ -102,6 +125,8 @@ final class PushRelayClient: PushRelayClienting {
         self.environment = environment
     }
 
+    var isConfigured: Bool { baseURL != nil }
+
     var isRegistered: Bool { identityStore.identity != nil }
 
     var ownerId: String? { identityStore.identity?.ownerId }
@@ -109,6 +134,8 @@ final class PushRelayClient: PushRelayClienting {
     var lastPushToStartToken: String? { identityStore.lastPushToStartToken }
 
     var lastAlertToken: String? { identityStore.lastAlertToken }
+
+    var lastReviewPushToStartToken: String? { identityStore.lastReviewPushToStartToken }
 
     // MARK: - Devices
 
@@ -195,6 +222,30 @@ final class PushRelayClient: PushRelayClienting {
         }
     }
 
+    func updateReviewPushToStartToken(_ token: String) async throws {
+        struct Body: Encodable {
+            let environment: PushRelayEnvironment
+            let reviewPushToStartToken: String
+        }
+        _ = try await send("PUT", "/v1/devices/me", body: Body(environment: environment, reviewPushToStartToken: token))
+        identityStore.saveLastReviewPushToStartToken(token)
+        Log.print.info("[PushRelay] Review push-to-start token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    func clearReviewPushToStartToken() async throws {
+        /// `null` clears it on the relay (`undefined` would keep it).
+        struct Body: Encodable {
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encodeNil(forKey: .reviewPushToStartToken)
+            }
+            enum CodingKeys: String, CodingKey { case reviewPushToStartToken }
+        }
+        _ = try await send("PUT", "/v1/devices/me", body: Body())
+        identityStore.saveLastReviewPushToStartToken(nil)
+        Log.print.info("[PushRelay] Review push-to-start token cleared")
+    }
+
     func deleteDevice() async throws {
         do {
             _ = try await send("DELETE", "/v1/devices/me")
@@ -214,6 +265,33 @@ final class PushRelayClient: PushRelayClienting {
         }
         _ = try await send("POST", "/v1/activity-tokens", body: Body(runKey: runKey, token: token))
         Log.print.info("[PushRelay] Activity token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    func registerReviewActivityToken(activityKey: String, token: String) async throws {
+        struct Body: Encodable {
+            let kind = "review"
+            let activityKey: String
+            let token: String
+        }
+        _ = try await send("POST", "/v1/activity-tokens", body: Body(activityKey: activityKey, token: token))
+        Log.print.info("[PushRelay] Review activity token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    // MARK: - App Store Connect hooks
+
+    func createAppStoreHook() async throws -> PushRelayAppStoreHook {
+        let hook = try decode(PushRelayAppStoreHook.self, from: try await send("POST", "/v1/asc-hooks", body: PushRelayEmptyBody()))
+        Log.print.info("[PushRelay] App Store Connect hook created")
+        return hook
+    }
+
+    func appStoreHooks() async throws -> [PushRelayAppStoreHookSummary] {
+        try decode([PushRelayAppStoreHookSummary].self, from: try await send("GET", "/v1/asc-hooks"))
+    }
+
+    func deleteAppStoreHook(id: String) async throws {
+        _ = try await send("DELETE", "/v1/asc-hooks/\(id)")
+        Log.print.info("[PushRelay] App Store Connect hook deleted")
     }
 
     // MARK: - Hooks
@@ -268,6 +346,7 @@ final class PushRelayClient: PushRelayClienting {
     /// status.
     private func exchange(_ method: String, _ path: String, body: (some Encodable)?,
                           authenticated: Bool = true) async throws -> (Data, HTTPURLResponse) {
+        guard let baseURL else { throw PushRelayError.notConfigured }
         guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { throw PushRelayError.invalidResponse }
         var request = URLRequest(url: url)
         request.httpMethod = method

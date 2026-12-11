@@ -119,8 +119,12 @@ struct StackConnectApp: App {
             // a repository is turned on in Settings › Push, and ends every
             // CI activity when the flag turns OFF. Never starts one itself.
             LiveActivityTokenObserver.shared.start()
-            // Code host alert pushes (same flag): while a repository is
-            // turned on, notification permission, the APNs device token
+            // App review Live Activities (same flag, Phase 4): the review
+            // push-to-start token while an App Store Connect app is on in
+            // Settings › Push › App Store Connect; OFF ends them.
+            LiveActivityTokenObserver.appReview.start()
+            // Code host and App Store Connect alert pushes (same flag): while
+            // a repository or an App Store Connect app is turned on, notification permission, the APNs device token
             // sent to the relay when it changed, and the webhooks' events
             // brought up to date once per launch. OFF clears the token.
             PushAlertTokenController.shared.start()

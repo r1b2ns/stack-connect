@@ -10,9 +10,28 @@ import Foundation
 
 enum PushRelayConfiguration {
 
-    /// The relay's base URL. Tests and the DEBUG fake data mode never reach
-    /// it (`BackendEnvironment.pushRelay`).
-    static let baseURL = URL(string: "https://relay.example.com")!
+    /// The Info.plist key carrying the relay's host (`PUSH_RELAY_HOST`, from
+    /// the git-ignored `Configs/Relay.xcconfig`).
+    static let infoPlistKey = "StackPushRelayHost"
+
+    /// The relay's base URL (`https://<host>`); `nil` when the build carries
+    /// no host: push is unavailable and no request is made. Tests and the
+    /// DEBUG fake data mode never reach it (`BackendEnvironment.pushRelay`).
+    static let baseURL: URL? = baseURL(infoDictionary: Bundle.main.infoDictionary)
+
+    /// The build has a relay.
+    static var isConfigured: Bool { baseURL != nil }
+
+    /// `https://<host>` from `infoDictionary`, `nil` when the key is missing,
+    /// empty, unexpanded (`$(...)`) or not a plain host.
+    static func baseURL(infoDictionary: [String: Any]?) -> URL? {
+        guard let host = (infoDictionary?[infoPlistKey] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !host.isEmpty, !host.contains("$("), !host.contains("/"), !host.contains(":") else { return nil }
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        return components.url
+    }
 }
 
 /// The APNs environment the device's tokens belong to: a DEBUG build
@@ -55,11 +74,14 @@ struct PushRelayDeviceStatus: Codable, Equatable, Sendable {
     /// The relay holds this device's APNs token for alert pushes (code host
     /// notifications, Phase 3). `false` when an older relay leaves it out.
     var hasAlertToken = false
+    /// The relay holds the app review Live Activity's push-to-start token
+    /// (Phase 4). `false` when an older relay leaves it out.
+    var hasReviewPushToStartToken = false
 }
 
 extension PushRelayDeviceStatus {
     private enum CodingKeys: String, CodingKey {
-        case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken
+        case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken, hasReviewPushToStartToken
     }
 
     init(from decoder: Decoder) throws {
@@ -69,7 +91,8 @@ extension PushRelayDeviceStatus {
                   environment: try container.decode(PushRelayEnvironment.self, forKey: .environment),
                   canPush: try container.decode(Bool.self, forKey: .canPush),
                   hasPushToStartToken: try container.decode(Bool.self, forKey: .hasPushToStartToken),
-                  hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false)
+                  hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false,
+                  hasReviewPushToStartToken: try container.decodeIfPresent(Bool.self, forKey: .hasReviewPushToStartToken) ?? false)
     }
 }
 
@@ -125,9 +148,31 @@ struct PushRelayHookSummary: Decodable, Equatable, Sendable {
     let url: String
 }
 
+// MARK: - App Store Connect hooks
+
+/// `POST /v1/asc-hooks` (plan `push-subscription.md`, "Phase 4 contract"):
+/// one hook per App Store Connect app, created by the device. The relay
+/// knows nothing else about the app (D3): no app id, no name.
+struct PushRelayAppStoreHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The webhook URL (`<origin>/asc/<hookId>`).
+    let url: String
+    /// The HMAC secret App Store Connect signs every delivery with.
+    let secret: String
+}
+
+/// One entry of `GET /v1/asc-hooks`.
+struct PushRelayAppStoreHookSummary: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+}
+
 // MARK: - Errors
 
 enum PushRelayError: Error, Equatable, Sendable {
+    /// The build carries no relay host (`PushRelayConfiguration`): push is
+    /// unavailable, nothing was sent.
+    case notConfigured
     /// No identity in the Keychain: the device never registered (or the
     /// Keychain can't be read now).
     case notRegistered
@@ -151,13 +196,14 @@ enum PushRelayError: Error, Equatable, Sendable {
     var isRetryable: Bool {
         switch self {
         case .rateLimited, .server, .offline, .network: return true
-        case .notRegistered, .unauthorized, .notFound, .notSupported, .rejected, .invalidResponse: return false
+        case .notConfigured, .notRegistered, .unauthorized, .notFound, .notSupported, .rejected, .invalidResponse: return false
         }
     }
 
     /// Fixed, non-identifying value for logs.
     var category: String {
         switch self {
+        case .notConfigured:   return "not_configured"
         case .notRegistered:   return "not_registered"
         case .unauthorized:    return "unauthorized"
         case .notFound:        return "not_found"
@@ -194,6 +240,14 @@ enum PushRelayError: Error, Equatable, Sendable {
         case 400..<500:  return .rejected(statusCode: status)
         default:         return .server(statusCode: status)
         }
+    }
+}
+
+extension PushRelayError {
+    /// Shown wherever push would start while the build has no relay host.
+    static var notConfiguredMessage: String {
+        String(localized: "Push isn't configured in this build of StackConnect.",
+               comment: "Settings › Push: the build has no push relay address, so push can't be turned on.")
     }
 }
 

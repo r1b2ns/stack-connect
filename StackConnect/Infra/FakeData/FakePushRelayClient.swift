@@ -10,8 +10,12 @@ final class FakePushRelayClient: PushRelayClienting {
     private var hooksById: [String: PushRelayHookSummary] = [:]
     private(set) var lastPushToStartToken: String?
     private(set) var lastAlertToken: String?
+    private(set) var lastReviewPushToStartToken: String?
+    private var appStoreHooksById: [String: PushRelayAppStoreHookSummary] = [:]
     private var preferences = PushAlertPreferences()
 
+    /// Always: the fake data mode never needs a real address.
+    var isConfigured: Bool { true }
     var isRegistered: Bool { identity != nil }
     var ownerId: String? { identity?.ownerId }
 
@@ -45,7 +49,35 @@ final class FakePushRelayClient: PushRelayClienting {
         lastAlertToken = token
     }
 
+    func updateReviewPushToStartToken(_ token: String) async throws {
+        lastReviewPushToStartToken = token
+    }
+
+    func clearReviewPushToStartToken() async throws {
+        lastReviewPushToStartToken = nil
+    }
+
+    func registerReviewActivityToken(activityKey: String, token: String) async throws {}
+
+    func createAppStoreHook() async throws -> PushRelayAppStoreHook {
+        guard identity != nil else { throw PushRelayError.notRegistered }
+        let id = UUID().uuidString.lowercased()
+        let url = "https://relay.invalid/asc/\(id)"
+        appStoreHooksById[id] = PushRelayAppStoreHookSummary(hookId: id, url: url)
+        return PushRelayAppStoreHook(hookId: id, url: url, secret: "fake")
+    }
+
+    func appStoreHooks() async throws -> [PushRelayAppStoreHookSummary] {
+        Array(appStoreHooksById.values)
+    }
+
+    func deleteAppStoreHook(id: String) async throws {
+        guard appStoreHooksById.removeValue(forKey: id) != nil else { throw PushRelayError.notFound }
+    }
+
     func deleteDevice() async throws {
+        appStoreHooksById = [:]
+        lastReviewPushToStartToken = nil
         identity = nil
         hooksById = [:]
         lastPushToStartToken = nil

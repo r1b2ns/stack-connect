@@ -12,6 +12,7 @@ final class InMemoryPushRelayIdentityStore: PushRelayIdentityStoring {
     var identity: PushRelayIdentity?
     var lastPushToStartToken: String?
     var lastAlertToken: String?
+    var lastReviewPushToStartToken: String?
 
     init(identity: PushRelayIdentity? = nil, lastPushToStartToken: String? = nil) {
         self.identity = identity
@@ -30,10 +31,15 @@ final class InMemoryPushRelayIdentityStore: PushRelayIdentityStoring {
         lastAlertToken = token
     }
 
+    func saveLastReviewPushToStartToken(_ token: String?) {
+        lastReviewPushToStartToken = token
+    }
+
     func clear() {
         identity = nil
         lastPushToStartToken = nil
         lastAlertToken = nil
+        lastReviewPushToStartToken = nil
     }
 }
 
@@ -50,6 +56,7 @@ final class MockPushRelayClient: PushRelayClienting {
     var identity: PushRelayIdentity?
     var lastPushToStartToken: String?
     var lastAlertToken: String?
+    var lastReviewPushToStartToken: String?
     var alertTokenError: PushRelayError?
     var preferences = PushAlertPreferences(categories: Dictionary(uniqueKeysWithValues: PushAlertCategory.allCases.map { ($0, true) }))
     var preferencesError: PushRelayError?
@@ -80,6 +87,7 @@ final class MockPushRelayClient: PushRelayClienting {
         self.identity = identity
     }
 
+    var isConfigured = true
     var isRegistered: Bool { identity != nil }
     var ownerId: String? { identity?.ownerId }
 
@@ -117,6 +125,54 @@ final class MockPushRelayClient: PushRelayClienting {
 
     func deleteDevice() async throws {
         identity = nil
+    }
+
+    // MARK: App Store Connect (Phase 4)
+
+    var reviewTokenError: PushRelayError?
+    var createAppStoreHookError: PushRelayError?
+    var deleteAppStoreHookError: PushRelayError?
+    /// The relay's App Store Connect hooks (`GET /v1/asc-hooks`).
+    var appStoreHookList: [PushRelayAppStoreHookSummary] = []
+    private var nextAppStoreHook = 1
+    private(set) var reviewPushToStartTokensSent: [String] = []
+    private(set) var reviewClearCalls = 0
+    private(set) var reviewActivityTokensSent: [(activityKey: String, token: String)] = []
+    private(set) var createdAppStoreHookIds: [String] = []
+    private(set) var deletedAppStoreHookIds: [String] = []
+
+    func updateReviewPushToStartToken(_ token: String) async throws {
+        if let reviewTokenError { throw reviewTokenError }
+        reviewPushToStartTokensSent.append(token)
+        lastReviewPushToStartToken = token
+    }
+
+    func clearReviewPushToStartToken() async throws {
+        reviewClearCalls += 1
+        lastReviewPushToStartToken = nil
+    }
+
+    func registerReviewActivityToken(activityKey: String, token: String) async throws {
+        if let reviewTokenError { throw reviewTokenError }
+        reviewActivityTokensSent.append((activityKey, token))
+    }
+
+    func createAppStoreHook() async throws -> PushRelayAppStoreHook {
+        if let createAppStoreHookError { throw createAppStoreHookError }
+        let id = "asc-\(nextAppStoreHook)"
+        nextAppStoreHook += 1
+        let hook = PushRelayAppStoreHook(hookId: id, url: "https://relay.test/asc/\(id)", secret: "secret-\(id)")
+        createdAppStoreHookIds.append(id)
+        appStoreHookList.append(PushRelayAppStoreHookSummary(hookId: id, url: hook.url))
+        return hook
+    }
+
+    func appStoreHooks() async throws -> [PushRelayAppStoreHookSummary] { appStoreHookList }
+
+    func deleteAppStoreHook(id: String) async throws {
+        deletedAppStoreHookIds.append(id)
+        if let deleteAppStoreHookError { throw deleteAppStoreHookError }
+        appStoreHookList.removeAll { $0.hookId == id }
     }
 
     func alertPreferences() async throws -> PushAlertPreferences {

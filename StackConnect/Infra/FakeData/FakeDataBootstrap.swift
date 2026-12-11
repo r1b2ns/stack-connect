@@ -102,6 +102,10 @@ enum FakeDataBootstrap {
         BackendEnvironment.codeHostProviders = FakeCodeHostProviderFactory(clock: clock)
         // Settings › Push never reaches the real relay with invented repositories.
         BackendEnvironment.pushRelay = FakePushRelayClient()
+        // Nor App Store Connect's webhook endpoints, and the demo apps' hooks
+        // never reach the App Group the extensions read.
+        BackendEnvironment.appStoreWebhooks = FakeAppStoreWebhookManagerFactory()
+        AppStoreHookDirectory.directoryOverride = directory.appendingPathComponent("PushAlerts", isDirectory: true)
 
         if mode.feedsHomeScreenWidgets {
             // `-StackFakeDataWidgets YES`: the WidgetKit extension can only read

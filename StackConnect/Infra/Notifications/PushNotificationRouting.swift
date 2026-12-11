@@ -10,6 +10,9 @@ enum PushNotificationCategory {
     static let codeHostAlert = "CODE_HOST_ALERT"
     /// "Deploy waiting for approval": Approve / Reject.
     static let deployApproval = "DEPLOY_APPROVAL"
+    /// App Store Connect alerts (Phase 4): no actions; the Notification
+    /// Service Extension writes their text and deep link.
+    static let appStoreConnectAlert = "ASC_ALERT"
 
     static let approveAction = "DEPLOY_APPROVE"
     static let rejectAction = "DEPLOY_REJECT"
@@ -30,6 +33,7 @@ enum PushNotificationCategory {
         )
         return [
             UNNotificationCategory(identifier: codeHostAlert, actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: appStoreConnectAlert, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: deployApproval, actions: [approve, reject], intentIdentifiers: [])
         ]
     }
@@ -114,10 +118,18 @@ enum NotificationResponseOutcome: Equatable {
 
 /// Decides what a notification response does from its payload and action:
 /// the relay's pushes carry `sc.deepLink`, the app's local notifications
-/// `deeplink`.
+/// `deeplink`. An App Store Connect push gets its link from the
+/// Notification Service Extension; when the extension couldn't run, the
+/// hook id is resolved here (`appStoreHookLink`).
 enum NotificationResponseRouter {
 
-    static func outcome(userInfo: [AnyHashable: Any], actionIdentifier: String) -> NotificationResponseOutcome {
+    /// The app of an App Store Connect hook, from the App Group directory.
+    static func appStoreHookLink(hookId: String) -> URL? {
+        AppStoreHookDirectory.shared.entry(hookId: hookId).map { DeepLink.app(accountId: $0.accountId, appId: $0.appId).url }
+    }
+
+    static func outcome(userInfo: [AnyHashable: Any], actionIdentifier: String,
+                        appStoreHookLink: (String) -> URL? = NotificationResponseRouter.appStoreHookLink(hookId:)) -> NotificationResponseOutcome {
         let payload = CodeHostAlertPayload(userInfo: userInfo)
         switch actionIdentifier {
         case PushNotificationCategory.approveAction, PushNotificationCategory.rejectAction:
@@ -131,6 +143,9 @@ enum NotificationResponseRouter {
                 return .open(url)
             }
             if let raw = userInfo["deeplink"] as? String, let url = URL(string: raw) {
+                return .open(url)
+            }
+            if let appStore = AppStoreAlertPayload(userInfo: userInfo), let url = appStoreHookLink(appStore.hookId) {
                 return .open(url)
             }
             return .none

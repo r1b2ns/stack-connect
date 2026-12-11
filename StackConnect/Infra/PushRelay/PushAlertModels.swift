@@ -19,8 +19,20 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
     case deploymentApproval = "deployment_approval"
     case release = "release"
     case securityAlert = "security_alert"
+    // App Store Connect (Phase 4): fed by the apps' webhooks.
+    case appVersionStatus = "app_version_status"
+    case buildProcessing = "build_processing"
+    case testFlightReview = "testflight_review"
+    case testFlightFeedback = "testflight_feedback"
 
     var id: String { rawValue }
+
+    /// The code host categories (Settings › Push › GitHub).
+    static var codeHost: [PushAlertCategory] { allCases.filter { $0.group.isCodeHost } }
+
+    /// The App Store Connect categories (Settings › Push › App Store
+    /// Connect).
+    static var appStoreConnect: [PushAlertCategory] { allCases.filter { $0.group == .appStoreConnect } }
 
     var group: PushAlertCategoryGroup {
         switch self {
@@ -28,6 +40,8 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
         case .prCheckFailed, .ciFailedDefault:                    return .ci
         case .deployment, .deploymentApproval:                    return .deployments
         case .release, .securityAlert:                            return .releasesAndSecurity
+        case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback:
+            return .appStoreConnect
         }
     }
 
@@ -53,6 +67,14 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
             return String(localized: "Release published", comment: "Settings › Push › Notifications: toggle for pushes when a release is published.")
         case .securityAlert:
             return String(localized: "Security alerts", comment: "Settings › Push › Notifications: toggle for pushes on Dependabot, code scanning and secret scanning alerts.")
+        case .appVersionStatus:
+            return String(localized: "App version status", comment: "Settings › Push › App Store Connect: toggle for pushes when an app version changes status (Waiting for Review, In Review, Ready for Distribution).")
+        case .buildProcessing:
+            return String(localized: "Build processing", comment: "Settings › Push › App Store Connect: toggle for pushes when an uploaded build finishes or fails processing.")
+        case .testFlightReview:
+            return String(localized: "TestFlight review", comment: "Settings › Push › App Store Connect: toggle for pushes when the TestFlight beta review of a build changes.")
+        case .testFlightFeedback:
+            return String(localized: "TestFlight feedback", comment: "Settings › Push › App Store Connect: toggle for pushes when a tester sends feedback or a crash report.")
         }
     }
 
@@ -78,6 +100,14 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
             return String(localized: "A new release is published.", comment: "Settings › Push › Notifications: description of the 'Release published' toggle.")
         case .securityAlert:
             return String(localized: "Dependabot, code scanning or secret scanning finds something.", comment: "Settings › Push › Notifications: description of the 'Security alerts' toggle. Dependabot is a GitHub name: keep it as is.")
+        case .appVersionStatus:
+            return String(localized: "A version moves through App Review, gets approved, rejected or goes live. Also follows the review live on the Lock Screen.", comment: "Settings › Push › App Store Connect: description of the 'App version status' toggle.")
+        case .buildProcessing:
+            return String(localized: "An uploaded build is ready, or failed processing.", comment: "Settings › Push › App Store Connect: description of the 'Build processing' toggle.")
+        case .testFlightReview:
+            return String(localized: "A build is approved or rejected for external testing.", comment: "Settings › Push › App Store Connect: description of the 'TestFlight review' toggle.")
+        case .testFlightFeedback:
+            return String(localized: "A tester sends screenshot feedback or a crash report.", comment: "Settings › Push › App Store Connect: description of the 'TestFlight feedback' toggle.")
         }
     }
 }
@@ -88,8 +118,15 @@ enum PushAlertCategoryGroup: String, CaseIterable, Sendable, Identifiable {
     case ci
     case deployments
     case releasesAndSecurity
+    /// App Store Connect's categories (their own screen).
+    case appStoreConnect
 
     var id: String { rawValue }
+
+    /// The groups of Settings › Push › GitHub.
+    static var codeHost: [PushAlertCategoryGroup] { allCases.filter(\.isCodeHost) }
+
+    var isCodeHost: Bool { self != .appStoreConnect }
 
     var title: String {
         switch self {
@@ -101,6 +138,8 @@ enum PushAlertCategoryGroup: String, CaseIterable, Sendable, Identifiable {
             return String(localized: "Deployments", comment: "Settings › Push › Notifications: group of the deployment alert toggles.")
         case .releasesAndSecurity:
             return String(localized: "Releases & security", comment: "Settings › Push › Notifications: group of the release and security alert toggles.")
+        case .appStoreConnect:
+            return String(localized: "App Store Connect")
         }
     }
 

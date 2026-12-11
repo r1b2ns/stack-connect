@@ -137,5 +137,7 @@ struct StackConnectWidgetBundle: WidgetBundle {
         ProjectHomeScreenWidget()
         // Started and updated by push from the relay (flag `ciLiveActivity`).
         CIRunLiveActivity()
+        // App review over push from the relay (same flag, Phase 4).
+        AppReviewLiveActivity()
     }
 }

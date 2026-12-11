@@ -9,12 +9,16 @@ final class PushSettingsHubViewModelTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var service: MockCIPushSubscriptionService!
+    private var appStorePush: MockAppStorePushService!
+    private var relay: MockPushRelayClient!
     private let github = CodeHostFixtures.account(.github, id: "gh.1")
 
     override func setUp() async throws {
         try await super.setUp()
         storage = MockPersistentStorable()
         service = MockCIPushSubscriptionService()
+        appStorePush = MockAppStorePushService()
+        relay = MockPushRelayClient()
     }
 
     override func tearDown() async throws {
@@ -24,7 +28,7 @@ final class PushSettingsHubViewModelTests: XCTestCase {
     }
 
     private func makeViewModel() -> PushSettingsHubViewModel {
-        PushSettingsHubViewModel(storage: storage, service: service)
+        PushSettingsHubViewModel(storage: storage, service: service, appStorePush: appStorePush, relay: relay)
     }
 
     func testStartsLoadingWithGitLabAndAzureComingSoon() {
@@ -90,6 +94,79 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.gitHub, .noAccount)
+    }
+}
+
+/// Settings › Push: the App Store Connect row's summary and the build
+/// without a relay (Phase 4).
+@MainActor
+final class PushSettingsHubAppStoreTests: XCTestCase {
+
+    private var storage: MockPersistentStorable!
+    private var appStorePush: MockAppStorePushService!
+    private var relay: MockPushRelayClient!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        storage = MockPersistentStorable()
+        appStorePush = MockAppStorePushService()
+        relay = MockPushRelayClient()
+    }
+
+    private func makeViewModel() -> PushSettingsHubViewModel {
+        PushSettingsHubViewModel(storage: storage, service: MockCIPushSubscriptionService(), appStorePush: appStorePush, relay: relay)
+    }
+
+    func testNoAppStoreConnectAccount() async {
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.appStoreConnect, .noAccount)
+    }
+
+    func testCountsTheAppsOnOfTheConnectedAccounts() async throws {
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await storage.save(account, id: account.id)
+        appStorePush.items = [
+            .fixture(hookId: "a", accountId: account.id, appId: "1"),
+            .fixture(hookId: "b", accountId: account.id, appId: "2"),
+            .fixture(hookId: "c", accountId: "deleted", appId: "3")
+        ]
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.appStoreConnect, .appsOn(2), "A deleted account's app doesn't count")
+    }
+
+    func testAnAccountWithNothingOnIsOff() async throws {
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await storage.save(account, id: account.id)
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.appStoreConnect, .appsOn(0))
+    }
+
+    func testABuildWithoutARelaySaysSo() async {
+        relay.isConfigured = false
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.isRelayConfigured)
+    }
+
+    func testAppStoreConnectRowPushesItsScreen() {
+        let sut = HomeCoordinator()
+        var routes: [HomeRoute] = []
+        sut.routeHandler = { routes.append($0) }
+
+        sut.navigateToPushSettingsAppStoreConnect()
+
+        XCTAssertEqual(routes, [.pushSettingsAppStoreConnect])
     }
 }
 

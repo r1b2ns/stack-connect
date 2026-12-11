@@ -1,0 +1,6 @@
+// The StackConnect push relay's host, without scheme or path
+// (for example relay.example.com). Copy this file to Configs/Relay.xcconfig
+// (git-ignored) and fill it in; Debug.xcconfig and Release.xcconfig include it.
+// Left empty, or without the file, the build has no push relay: Settings › Push
+// says push isn't configured and nothing reaches a relay.
+PUSH_RELAY_HOST =

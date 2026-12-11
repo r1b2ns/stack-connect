@@ -12,6 +12,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
 
     private var relay: MockPushRelayClient!
     private var store: InMemoryCIPushSubscriptionStore!
+    private var appStoreHooks: InMemoryAppStoreHookStore!
     private var center: StubNotificationAuthorizationCenter!
     private var permission: MockNotificationPermission!
     private var registrar: MockRemoteNotificationRegistrar!
@@ -21,6 +22,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
         super.setUp()
         relay = MockPushRelayClient(identity: .fixture)
         store = InMemoryCIPushSubscriptionStore([.fixture()])
+        appStoreHooks = InMemoryAppStoreHookStore()
         center = StubNotificationAuthorizationCenter(status: .authorized)
         permission = MockNotificationPermission(center: center)
         registrar = MockRemoteNotificationRegistrar()
@@ -28,7 +30,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
     }
 
     private func makeController(flag: Bool = true, canPrompt: Bool = true) -> PushAlertTokenController {
-        PushAlertTokenController(relay: relay, subscriptions: store, authorizationCenter: center, permission: permission,
+        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, authorizationCenter: center, permission: permission,
                                  remoteRegistrar: registrar, canPrompt: { canPrompt },
                                  syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
                                  featureFlags: .testing([.ciLiveActivity: flag]))
@@ -197,5 +199,33 @@ final class PushAlertTokenControllerTests: XCTestCase {
         await sut.refresh()
 
         XCTAssertEqual(syncCalls, 0)
+    }
+
+    // MARK: - App Store Connect (Phase 4)
+
+    /// An App Store Connect app turned on also wants alert pushes, with no
+    /// repository on.
+    func testAnEnabledAppStoreConnectAppKeepsTheTokenWithoutRepositories() async {
+        store.items = []
+        appStoreHooks.items = [.fixture()]
+        let controller = makeController()
+
+        await controller.refresh()
+        await controller.didRegister(deviceToken: token)
+
+        XCTAssertTrue(controller.isActive)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testADisabledAppStoreConnectHookDoesNotCount() async {
+        store.items = []
+        appStoreHooks.items = [.fixture(isEnabled: false)]
+        relay.lastAlertToken = "ab01ff"
+        let controller = makeController()
+
+        await controller.refresh()
+
+        XCTAssertFalse(controller.isActive)
+        XCTAssertEqual(relay.alertTokensSent, [nil], "Nothing on: the relay forgets the token")
     }
 }

@@ -15,6 +15,10 @@ protocol PushRelayIdentityStoring: AnyObject {
     /// Hex of the APNs device token (alert pushes) the relay last accepted.
     var lastAlertToken: String? { get }
     func saveLastAlertToken(_ token: String?)
+    /// Hex of the app review Live Activity's push-to-start token the relay
+    /// last accepted (Phase 4).
+    var lastReviewPushToStartToken: String? { get }
+    func saveLastReviewPushToStartToken(_ token: String?)
     /// Forgets the identity and the last token (device deleted on the relay).
     func clear()
 }
@@ -25,6 +29,7 @@ final class PushRelayIdentityStore: PushRelayIdentityStoring {
     static let identityKey = "pushRelay.identity"
     static let pushToStartTokenKey = "pushRelay.lastPushToStartToken"
     static let alertTokenKey = "pushRelay.lastAlertToken"
+    static let reviewPushToStartTokenKey = "pushRelay.lastReviewPushToStartToken"
 
     private let keychain: KeyStorable
 
@@ -64,7 +69,20 @@ final class PushRelayIdentityStore: PushRelayIdentityStoring {
         }
     }
 
+    var lastReviewPushToStartToken: String? {
+        keychain.string(forKey: Self.reviewPushToStartTokenKey)
+    }
+
+    func saveLastReviewPushToStartToken(_ token: String?) {
+        if let token {
+            keychain.set(token, forKey: Self.reviewPushToStartTokenKey)
+        } else {
+            keychain.removeObject(forKey: Self.reviewPushToStartTokenKey)
+        }
+    }
+
     func clear() {
+        keychain.removeObject(forKey: Self.reviewPushToStartTokenKey)
         keychain.removeObject(forKey: Self.identityKey)
         keychain.removeObject(forKey: Self.pushToStartTokenKey)
         keychain.removeObject(forKey: Self.alertTokenKey)

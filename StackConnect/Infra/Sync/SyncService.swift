@@ -112,6 +112,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let appleSessionStatus: AppleSessionStatusTracking
     /// Today's delivery step, after every leg (flag `today`).
     private let deliveryTargets: any DeliveryTargetsSyncing
+    /// App Store Connect alerts (flag `ciLiveActivity`): D9 (no local status
+    /// notification for an app with a hook) and D12 (failed deliveries
+    /// resent). `nil` in a unit-test host unless injected.
+    private let appStorePush: (any AppStorePushSyncing)?
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
     /// The run scheduled by `requestFollowUpSync` after `rootTask`.
@@ -131,8 +135,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         notificationPermission: NotificationPermissionRequesting? = nil,
         appleSessionStatus: AppleSessionStatusTracking? = nil,
         deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
+        appStorePush: (any AppStorePushSyncing)? = AppStorePushService.forSync,
         featureFlags: FeatureFlags = .shared
     ) {
+        self.appStorePush = appStorePush
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.appleConnectionFactory = appleConnectionFactory ?? { AppleAccountConnection(credentials: $0) }
@@ -408,8 +414,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the
         // foreground the user already sees these updates on screen.
+        // App Store Connect alerts (flag `ciLiveActivity`): an app with a
+        // webhook already got its status change pushed in real time (D9), and
+        // the deliveries the relay missed are resent (D12).
+        var statusChanges = changes.statusChanges
+        if featureFlags.isEnabled(.ciLiveActivity), let appStorePush {
+            statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
+            await appStorePush.syncDidFinish()
+        }
         if mode == .lightweight {
-            await LocalNotificationService.scheduleStatusChanges(changes.statusChanges)
+            await LocalNotificationService.scheduleStatusChanges(statusChanges)
             await LocalNotificationService.scheduleNewReviews(changes.newReviews)
         }
 

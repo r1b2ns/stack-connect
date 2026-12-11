@@ -1,0 +1,272 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct AppStorePushSettingsViewFactory {
+    static func build() -> some View {
+        AppStorePushSettingsEntry()
+    }
+}
+
+// MARK: - Entry
+
+private struct AppStorePushSettingsEntry: View {
+    @StateObject private var coordinator = PushSettingsCoordinator()
+    @StateObject private var viewModel = AppStorePushSettingsViewModel()
+
+    var body: some View {
+        AppStorePushSettingsView(viewModel: viewModel)
+            .environmentObject(coordinator)
+    }
+}
+
+// MARK: - View
+
+/// Settings › Push › App Store Connect (flag `ciLiveActivity`): the App
+/// Store Connect alert categories and, per App Store Connect account added on
+/// this device, its apps: each one's webhook on or off, "Send test" and the
+/// last delivery. Imported accounts say why they can't (D7). Pushed on the
+/// Settings stack (`HomeRoute.pushSettingsAppStoreConnect`) from Settings ›
+/// Push.
+struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var coordinator: PushSettingsCoordinator
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        List {
+            if !viewModel.uiState.isSearching {
+                buildHeaderSection()
+                buildLiveActivitiesSection()
+                buildStatusSection()
+                buildNotificationsSections()
+            }
+            buildAccountSections()
+        }
+        .navigationTitle(String(localized: "App Store Connect"))
+        .navigationBarTitleDisplayMode(.inline)
+        .stackSearchable(
+            text: $viewModel.uiState.searchQuery,
+            prompt: String(localized: "Search apps"),
+            resultCount: viewModel.uiState.visibleAppCount,
+            on: .pushSettingsAppStoreConnect
+        )
+        .trackScreen(.pushSettingsAppStoreConnect)
+        .overlay {
+            if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
+                ProgressView()
+            } else if viewModel.uiState.showsNoResults {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
+            }
+        }
+        .task { await viewModel.load() }
+        .refreshable { await viewModel.load() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            viewModel.refreshActivitiesAuthorization()
+            Task { await viewModel.refreshNotificationAuthorization() }
+        }
+    }
+
+    // MARK: - Sections
+
+    private func buildHeaderSection() -> some View {
+        Section {
+            StackNoticeRow(text: String(localized: "Get a notification the moment App Store Connect reports a change, and follow App Review live on the Lock Screen. Turn on the apps to follow.",
+                                        comment: "Settings › Push › App Store Connect: what the screen does."))
+        }
+    }
+
+    private func buildLiveActivitiesSection() -> some View {
+        PushSettingsLiveActivitiesSection(
+            isEnabled: viewModel.uiState.areActivitiesEnabled,
+            message: String(localized: "Live Activities are off for StackConnect. Turn them on in Settings to follow App Review on the Lock Screen.",
+                            comment: "Settings › Push › App Store Connect: Live Activities are disabled for the app in iOS Settings."),
+            onOpenSettings: { coordinator.openSystemSettings() }
+        )
+    }
+
+    private func buildStatusSection() -> some View {
+        PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
+                                  onCopyOwnerId: { coordinator.copyToPasteboard($0) })
+    }
+
+    /// Once the device is on the relay: whether notifications are allowed,
+    /// then the four App Store Connect categories.
+    @ViewBuilder
+    private func buildNotificationsSections() -> some View {
+        if viewModel.uiState.showsNotifications {
+            Section {
+                if viewModel.uiState.areNotificationsDenied {
+                    StackNoteBox(text: String(localized: "Notifications are off for StackConnect. Turn them on in Settings to get these alerts.",
+                                              comment: "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
+                        coordinator.openSystemSettings()
+                    }
+                    .accessibilityIdentifier("pushSettings.notifications.openSystemSettings")
+                }
+                if let message = viewModel.uiState.alertPreferencesError {
+                    PushSettingsWarningLabel(message: message)
+                }
+                if viewModel.uiState.alertPreferences != nil {
+                    ForEach(PushAlertCategory.appStoreConnect) { category in
+                        PushAlertCategoryToggle(category: category, isOn: viewModel.uiState.isAlertCategoryOn(category),
+                                                isUpdating: viewModel.uiState.updatingCategories.contains(category)) { isOn in
+                            Task { await viewModel.setAlertCategory(category, isOn: isOn) }
+                        }
+                    }
+                }
+            } header: {
+                Text(String(localized: "Notifications", comment: "Settings › Push: header of the code host alert toggles."))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildAccountSections() -> some View {
+        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
+            Section {
+                StackNoticeRow(text: String(localized: "Connect an App Store Connect account to get its alerts here.",
+                                            comment: "Settings › Push › App Store Connect: no App Store Connect account connected."))
+            }
+        }
+        ForEach(viewModel.uiState.visibleAccounts) { section in
+            Section {
+                if let reason = section.unavailableReason, !viewModel.uiState.isSearching {
+                    StackNoteBox(text: reason)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
+                if section.apps.isEmpty && !viewModel.uiState.isSearching {
+                    StackNoticeRow(text: String(localized: "No apps yet. They show here after the next sync.",
+                                                comment: "Settings › Push › App Store Connect: an account with no stored app."))
+                }
+                ForEach(section.apps) { row in
+                    AppStorePushAppRowView(
+                        row: row,
+                        isEligible: section.isEligible,
+                        onToggle: { isOn in Task { await viewModel.setEnabled(isOn, appId: row.id, accountId: section.id) } },
+                        onSendTest: { Task { await viewModel.sendTest(appId: row.id, accountId: section.id) } },
+                        onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } }
+                    )
+                }
+            } header: {
+                Text(section.account.name)
+            }
+        }
+    }
+}
+
+// MARK: - App row
+
+/// One app: its icon, name and bundle id with the toggle; once on, "Send
+/// test" and the last delivery; after a failure, the reason with Retry.
+private struct AppStorePushAppRowView: View {
+
+    let row: AppStorePushAppRow
+    let isEligible: Bool
+    let onToggle: (Bool) -> Void
+    let onSendTest: () -> Void
+    let onRetry: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(get: { row.inFlight.map { $0 == .enable } ?? row.isOn }, set: { onToggle($0) })) {
+                HStack(spacing: 10) {
+                    StackAppIcon(url: row.app.iconUrl.flatMap(URL.init(string:)), size: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.app.name)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(row.app.bundleId)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    if row.isBusy {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                }
+            }
+            // An imported account's app can still be turned off.
+            .disabled(row.isBusy || (!isEligible && !row.isOn))
+            .accessibilityIdentifier("pushSettings.asc.toggle.\(row.app.bundleId)")
+
+            if row.isOn {
+                buildDeliveryLine()
+            }
+
+            if let message = row.errorMessage {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    PushSettingsWarningLabel(message: message)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if row.failedAction != nil {
+                        Button(String(localized: "Retry"), action: onRetry)
+                            .font(.footnote)
+                            .buttonStyle(.borderless)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// The last delivery, and "Send test" (enabled webhooks only, D14).
+    private func buildDeliveryLine() -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if let text = deliveryText {
+                Label(text.title, systemImage: text.symbol)
+                    .font(.caption)
+                    .foregroundStyle(text.color)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            if row.entry?.isEnabled == true {
+                Button(String(localized: "Send Test", comment: "Settings › Push › App Store Connect: sends a test event to the app's webhook.")) {
+                    onSendTest()
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                .disabled(!row.canSendTest)
+                .accessibilityIdentifier("pushSettings.asc.test.\(row.app.bundleId)")
+            }
+        }
+    }
+
+    private var deliveryText: (title: String, symbol: String, color: Color)? {
+        if row.isWebhookDisabled {
+            return (String(localized: "Webhook turned off in App Store Connect", comment: "Settings › Push › App Store Connect: the app's webhook is disabled (D14), so nothing is delivered."),
+                    "pause.circle", .orange)
+        }
+        if row.didSendTest {
+            return (String(localized: "Test sent", comment: "Settings › Push › App Store Connect: App Store Connect accepted the test event."),
+                    "paperplane", .secondary)
+        }
+        switch row.lastDelivery {
+        case nil, .unavailable?:
+            return nil
+        case .none?:
+            return (String(localized: "No deliveries in the last week", comment: "Settings › Push › App Store Connect: the app's webhook delivered nothing in the last 7 days."),
+                    "tray", .secondary)
+        case .pending(let date)?:
+            return (Self.line(String(localized: "Delivery pending", comment: "Settings › Push › App Store Connect: App Store Connect is still delivering the last event."), date),
+                    "clock", .secondary)
+        case .succeeded(let date)?:
+            return (Self.line(String(localized: "Last delivery succeeded", comment: "Settings › Push › App Store Connect: the last event reached the push service."), date),
+                    "checkmark.circle", .green)
+        case .failed(let date)?:
+            return (Self.line(String(localized: "Last delivery failed", comment: "Settings › Push › App Store Connect: the last event didn't reach the push service (it is resent on the next sync)."), date),
+                    "exclamationmark.circle", .orange)
+        }
+    }
+
+    /// "Last delivery succeeded · 2 hr ago".
+    private static func line(_ title: String, _ date: Date?) -> String {
+        guard let date else { return title }
+        return "\(title) · \(date.formatted(.relative(presentation: .named)))"
+    }
+}

@@ -29,4 +29,9 @@ extension BackendEnvironment {
     /// The StackConnect relay (CI Live Activities over push). Replaced by
     /// an in-memory relay in the DEBUG fake data mode, at launch.
     static var pushRelay: any PushRelayClienting = PushRelayClient()
+
+    /// The App Store Connect webhook endpoints (App Store Connect alerts,
+    /// flag `ciLiveActivity`). Replaced by an in-memory backend in the DEBUG
+    /// fake data mode, at launch.
+    static var appStoreWebhooks: any AppStoreWebhookManagerMaking = CoreAppStoreWebhookManagerFactory()
 }

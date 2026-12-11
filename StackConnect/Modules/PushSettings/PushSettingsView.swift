@@ -21,8 +21,9 @@ private struct PushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push (flag `ciLiveActivity`): one shortcut per code host to
-/// its push settings. GitHub opens Settings › Push › GitHub
+/// Settings › Push (flag `ciLiveActivity`): App Store Connect (Settings ›
+/// Push › App Store Connect, `HomeRoute.pushSettingsAppStoreConnect`), then
+/// one shortcut per code host to its push settings. GitHub opens Settings › Push › GitHub
 /// (`HomeRoute.pushSettingsGitHub`, through `HomeCoordinator`); GitLab and
 /// Azure DevOps are coming soon. Pushed on the Settings stack
 /// (`HomeRoute.pushSettings`).
@@ -34,6 +35,7 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
     var body: some View {
         List {
             buildHeaderSection()
+            buildAppStoreConnectSection()
             buildHostsSection()
         }
         .navigationTitle(String(localized: "Push", comment: "Settings: row that opens Settings › Push (live CI runs on the Lock Screen), and that screen's title."))
@@ -49,6 +51,51 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
         Section {
             StackNoticeRow(text: String(localized: "Follow your CI runs live on the Lock Screen and in the Dynamic Island, from the moment they start. Turn on the repositories to follow.",
                                         comment: "Settings › Push: what the screen does."))
+            if !viewModel.uiState.isRelayConfigured {
+                StackNoteBox(text: PushRelayError.notConfiguredMessage)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .accessibilityIdentifier("pushSettings.notConfigured")
+            }
+        }
+    }
+
+    private func buildAppStoreConnectSection() -> some View {
+        Section {
+            StackTrackedButton(.pushSettingsAppStoreConnect, on: .pushSettings) {
+                homeCoordinator.navigateToPushSettingsAppStoreConnect()
+            } label: {
+                HStack(spacing: 12) {
+                    StackIconTile(systemName: "app.badge.fill", color: .blue, size: 28, font: .subheadline)
+                    Text(String(localized: "App Store Connect"))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if let summary = buildAppStoreConnectSummary() {
+                        Text(summary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("pushSettings.appStoreConnect")
+        }
+    }
+
+    private func buildAppStoreConnectSummary() -> String? {
+        switch viewModel.uiState.appStoreConnect {
+        case .loading:
+            return nil
+        case .noAccount:
+            return String(localized: "Not connected", comment: "Settings › Push: GitHub row, no GitHub account connected.")
+        case .appsOn(0):
+            return String(localized: "Off", comment: "Settings › Push: GitHub row, no repository turned on.")
+        case .appsOn(let count):
+            return String(localized: "\(count) apps on", comment: "Settings › Push: App Store Connect row, how many apps send App Store Connect alerts.")
         }
     }
 

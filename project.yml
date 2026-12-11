@@ -200,6 +200,9 @@ targets:
         # App Group (APP_GROUP_IDENTIFIER in Configs/*.xcconfig), read by
         # StackCore's AppGroup; must match StackConnect.entitlements.
         AppGroupIdentifier: "$(APP_GROUP_IDENTIFIER)"
+        # The push relay's host (PUSH_RELAY_HOST, Configs/Relay.xcconfig, git-
+        # ignored), read by PushRelayConfiguration. Empty: no relay in the build.
+        StackPushRelayHost: "$(PUSH_RELAY_HOST)"
         # Network audit (Settings › Privacy › Audit): Face ID before a recorded
         # token is revealed or put in a cURL export. App lock (Settings ›
         # Security › Require Face ID): Face ID to unlock the whole app.
@@ -266,6 +269,9 @@ targets:
         link: false
       - target: StackConnectWidgetExtension
         embed: true
+      # Rewrites the App Store Connect alert pushes (flag `ciLiveActivity`).
+      - target: StackConnectNotificationService
+        embed: true
 
     postBuildScripts:
       # Uploads the dSYM to Crashlytics (Firebase's documented `run` script from
@@ -324,6 +330,12 @@ targets:
       # widget's rows.
       - path: StackConnect/Infra/DS/StackHostBadge.swift
       - path: StackConnect/Infra/DS/StackCapsuleBadge.swift
+      # The app review Live Activity's attributes (Phase 4) and the App
+      # Group directory it reads the app's name, icon and version from.
+      - path: StackConnect/Infra/LiveActivity/Shared/AppReviewActivityAttributes.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
+      # The app's deep links (a tap opens the app's detail).
+      - path: StackConnect/Infra/Notifications/DeepLink.swift
 
     info:
       path: StackConnectWidget/Info.plist
@@ -360,6 +372,59 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         # Ships inside the app, also on Mac ("Designed for iPad").
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        SUPPORTS_MACCATALYST: NO
+
+    dependencies:
+      - package: StackCore
+
+  # Notification Service Extension (plan push-subscription.md, Phase 4): the
+  # relay's App Store Connect pushes name a hook id only (D3); this resolves
+  # it from the App Group to the app's name and writes the localized text
+  # and the deep link. Every other push passes through unchanged.
+  StackConnectNotificationService:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+
+    sources:
+      - path: StackConnectNotificationService
+      # Pure and shared with the app (its tests cover them).
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreAlertContent.swift
+      - path: StackConnect/Infra/Notifications/DeepLink.swift
+
+    info:
+      path: StackConnectNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: StackConnect
+        CFBundleName: "$(PRODUCT_NAME)"
+        # Same App Group as the app (APP_GROUP_IDENTIFIER), read by StackCore's
+        # AppGroup; must match StackConnectNotificationService.entitlements.
+        AppGroupIdentifier: "$(APP_GROUP_IDENTIFIER)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).NotificationService"
+
+    # The app's xcconfigs, like the widget: same marketing version, team,
+    # signing style and identity, App Group and bundle id prefix.
+    configFiles:
+      Debug: Configs/Debug.xcconfig
+      Release: Configs/Release.xcconfig
+
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: StackConnectNotificationService/StackConnectNotificationService.entitlements
+        # Its own match profile (App Group entitlement), like the widget's.
+        PROVISIONING_PROFILE_SPECIFIER: "$(NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER)"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        # The app's bundle id (from the xcconfig layer) plus ".notifications".
+        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).notifications"
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
 

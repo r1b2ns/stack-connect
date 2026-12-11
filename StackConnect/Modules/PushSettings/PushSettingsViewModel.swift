@@ -270,6 +270,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     }
 
     private func loadStatus() async -> PushSettingsStatus {
+        guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
         guard relay.isRegistered else { return .notRegistered }
         do {
             let status = try await relay.deviceStatus()

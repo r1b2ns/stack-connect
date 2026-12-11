@@ -57,6 +57,9 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
     let accounts: NetworkAuditAccountResolving?
     /// StackConnect's own identifiers, hidden before storage.
     let appIdentity: NetworkAuditAppIdentity
+    /// StackConnect's push relay, kept out of the log
+    /// (`NetworkAuditRelayMasker`).
+    let relayMasker: NetworkAuditRelayMasker
     private let now: @Sendable () -> Date
 
     init(
@@ -66,9 +69,11 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
         tokenExpiries: NetworkAuditTokenExpiryRegistry = NetworkAuditTokenExpiryRegistry(),
         accounts: NetworkAuditAccountResolving? = nil,
         appIdentity: NetworkAuditAppIdentity = .current,
+        relayMasker: NetworkAuditRelayMasker = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.appIdentity = appIdentity
+        self.relayMasker = relayMasker
         self.store = store
         self.settings = settings
         self.vault = vault
@@ -181,7 +186,10 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
         let url = exchange.url
         let host = url.host ?? url.absoluteString
         let catalog = NetworkAuditHostCatalog.entry(host: host, path: url.path)
-        let extraSecretFields = annotations?.extraSecretFields ?? []
+        // StackConnect's relay: no host, no URL, no revealable secret.
+        let isRelay = relayMasker.isRelay(host: host)
+        let extraSecretFields = (annotations?.extraSecretFields ?? [])
+            .union(isRelay ? NetworkAuditRelayMasker.relayBodyFields : [])
 
         var secrets: [String: String] = [:]
         var credential: NetworkAuditCredentialInfo?
@@ -256,9 +264,10 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
             date: exchange.startedAt,
             duration: exchange.duration,
             method: exchange.method.uppercased(),
-            url: NetworkAuditSecretMasker.maskURL(url),
-            host: host,
-            path: NetworkAuditSecretMasker.maskedPathAndQuery(url),
+            url: isRelay ? nil : relayMasker.maskRelayURLs(in: NetworkAuditSecretMasker.maskURL(url)),
+            host: isRelay ? NetworkAuditRelayMasker.label : host,
+            path: isRelay ? NetworkAuditRelayMasker.redactedPath(url.path)
+                : relayMasker.maskRelayURLs(in: NetworkAuditSecretMasker.maskedPathAndQuery(url)),
             statusCode: exchange.statusCode,
             statusText: nil,
             errorDescription: exchange.errorDescription,
@@ -270,12 +279,13 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
             origin: exchange.origin,
             purpose: exchange.purpose ?? catalog.purpose,
             accountName: exchange.accountName,
-            requestHeaders: requestHeaders,
-            responseHeaders: responseHeaders,
-            requestBody: requestBody,
-            responseBody: responseBody,
-            credential: credential,
-            sealedSecrets: isAppTelemetry ? nil : vault.seal(secrets),
+            requestHeaders: isRelay ? requestHeaders.map(Self.withoutPreview) : requestHeaders,
+            responseHeaders: isRelay ? responseHeaders.map(Self.withoutPreview) : responseHeaders,
+            // The relay URL never shows in another host's webhook bodies.
+            requestBody: requestBody.relayMasked(relayMasker),
+            responseBody: responseBody.relayMasked(relayMasker),
+            credential: isRelay ? nil : credential,
+            sealedSecrets: isAppTelemetry || isRelay ? nil : vault.seal(secrets),
             source: exchange.source == .rustCore ? .rustCore : .urlSession,
             operation: annotations?.operation,
             parentOrigin: annotations?.parentOrigin,
@@ -309,6 +319,13 @@ final class NetworkAuditRecorder: NetworkAuditExchangeSink, NetworkAuditLocalRec
             let fallback = decoded?.kind == kind ? decoded?.expiresAt : nil
             return NetworkAuditCredentialInfo(kind: kind, expiresAt: kind.isShortLivedKind ? (expiresAt ?? fallback) : nil)
         }
+    }
+
+    /// A relay header keeps no hint of its secret (the device secret).
+    static func withoutPreview(_ header: NetworkAuditHeader) -> NetworkAuditHeader {
+        var copy = header
+        copy.maskedPreview = nil
+        return copy
     }
 
     /// Key of a secret header inside the sealed box.

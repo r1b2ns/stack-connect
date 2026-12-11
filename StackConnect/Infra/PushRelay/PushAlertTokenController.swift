@@ -36,8 +36,8 @@ protocol PushAlertTokenRefreshing: AnyObject {
 /// the APNs device token to the relay (`PUT /v1/devices/me {alertToken}`)
 /// only when it changed (the last one sent is in the Keychain).
 ///
-/// - Flag `ciLiveActivity` OFF, or no repository turned on: the relay
-///   forgets the token (`alertToken: null`).
+/// - Flag `ciLiveActivity` OFF, or no repository nor App Store Connect app
+///   turned on: the relay forgets the token (`alertToken: null`).
 /// - Once per launch while ON: the webhooks' events are brought up to date
 ///   (`CIPushSubscriptionManaging.syncWebhookEvents`).
 /// - A background launch never shows the permission prompt.
@@ -54,6 +54,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
 
     private let injectedRelay: (any PushRelayClienting)?
     private let injectedSubscriptions: CIPushSubscriptionStoring?
+    private let injectedAppStoreHooks: AppStoreHookStoring?
     private let authorizationCenter: NotificationAuthorizationCenter
     private let injectedPermission: NotificationPermissionRequesting?
     private let remoteRegistrar: RemoteNotificationRegistering
@@ -72,6 +73,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     init(
         relay: (any PushRelayClienting)? = nil,
         subscriptions: CIPushSubscriptionStoring? = nil,
+        appStoreHooks: AppStoreHookStoring? = nil,
         authorizationCenter: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         permission: NotificationPermissionRequesting? = nil,
         remoteRegistrar: RemoteNotificationRegistering? = nil,
@@ -82,11 +84,15 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     ) {
         self.injectedRelay = relay
         self.injectedSubscriptions = subscriptions
+        self.injectedAppStoreHooks = appStoreHooks
         self.authorizationCenter = authorizationCenter
         self.injectedPermission = permission
         self.remoteRegistrar = remoteRegistrar ?? UIApplicationRemoteNotificationRegistrar()
         self.canPrompt = canPrompt
-        self.syncWebhookEvents = syncWebhookEvents ?? { await CIPushSubscriptionService.shared.syncWebhookEvents() }
+        self.syncWebhookEvents = syncWebhookEvents ?? {
+            await CIPushSubscriptionService.shared.syncWebhookEvents()
+            await AppStorePushService.shared.syncEventTypes()
+        }
         self.featureFlags = featureFlags
         self.isHostEnabled = isHostEnabled
     }
@@ -94,6 +100,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     /// Read late: the DEBUG fake data mode swaps them at launch.
     private var relay: any PushRelayClienting { injectedRelay ?? BackendEnvironment.pushRelay }
     private lazy var subscriptions: CIPushSubscriptionStoring = injectedSubscriptions ?? CIPushSubscriptionStore()
+    private lazy var appStoreHooks: AppStoreHookStoring = injectedAppStoreHooks ?? AppStoreHookStore()
     private var permission: NotificationPermissionRequesting { injectedPermission ?? NotificationPermissionService.shared }
 
     // MARK: - App wiring
@@ -116,7 +123,11 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
             await turnOff()
             return
         }
-        guard !(await subscriptions.subscriptions().isEmpty) else {
+        // A repository (code host alerts) or an App Store Connect app
+        // (Phase 4) turned on.
+        let hasRepositories = !(await subscriptions.subscriptions().isEmpty)
+        let hasApps = await appStoreHooks.entries().contains(where: \.isEnabled)
+        guard hasRepositories || hasApps else {
             await turnOff()
             return
         }

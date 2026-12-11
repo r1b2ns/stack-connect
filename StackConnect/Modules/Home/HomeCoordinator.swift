@@ -18,6 +18,9 @@ enum HomeRoute: Hashable {
     /// Settings › Push › GitHub: the GitHub push settings (flag
     /// `ciLiveActivity`).
     case pushSettingsGitHub
+    /// Settings › Push › App Store Connect: the App Store Connect alerts and
+    /// apps (flag `ciLiveActivity`).
+    case pushSettingsAppStoreConnect
     /// An Authenticator code's detail (flag `authenticator`).
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
@@ -245,6 +248,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToPushSettingsGitHub() {
         push(HomeRoute.pushSettingsGitHub)
+    }
+
+    func navigateToPushSettingsAppStoreConnect() {
+        push(HomeRoute.pushSettingsAppStoreConnect)
     }
 
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {

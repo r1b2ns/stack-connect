@@ -285,3 +285,82 @@ final class NetworkAuditURLProtocolTests: XCTestCase {
         XCTAssertEqual(NetworkAuditURLProtocol.httpVersion("http/1.1"), "HTTP/1.1")
     }
 }
+
+/// StackConnect's push relay never shows in the audit (host, URL, its
+/// secrets), and its URL is masked inside other hosts' webhook bodies; all
+/// at record time.
+final class NetworkAuditRecorderRelayTests: XCTestCase {
+
+    private var vault: NetworkAuditSecretVault!
+    private var sut: NetworkAuditRecorder!
+
+    override func setUp() {
+        super.setUp()
+        vault = NetworkAuditSecretVault(keychain: MockKeyStorable())
+        sut = NetworkAuditRecorder(store: MockNetworkAuditStore(), settings: MockNetworkAuditSettings(), vault: vault,
+                                   relayMasker: NetworkAuditRelayMasker(relayHost: "relay.example.test"),
+                                   now: { NetworkAuditFixtures.now })
+    }
+
+    func testRelayRequestsShowNoHostNoURLAndNoSecret() throws {
+        let event = sut.makeEvent(from: NetworkAuditFixtures.exchange(
+            url: "https://relay.example.test/v1/asc-hooks/abc123?x=1",
+            method: "POST",
+            authorization: "Bearer device-secret-value",
+            requestBody: Data(#"{"reviewPushToStartToken":"aabbcc","environment":"sandbox"}"#.utf8),
+            responseBody: Data(#"{"hookId":"abc123","url":"https://relay.example.test/asc/abc123","secret":"whsec-1"}"#.utf8)
+        ))
+
+        XCTAssertEqual(event.host, NetworkAuditRelayMasker.label)
+        XCTAssertNil(event.url)
+        XCTAssertEqual(event.path, "/v1/asc-hooks/…")
+        XCTAssertNil(event.sealedSecrets, "The device secret is never revealable")
+        XCTAssertNil(event.credential)
+        let auth = try XCTUnwrap(event.requestHeaders.first { $0.name == "Authorization" })
+        XCTAssertFalse(auth.value.contains("device-secret-value"))
+        XCTAssertNil(auth.maskedPreview)
+        let stored = String(describing: event.requestBody) + String(describing: event.responseBody)
+        XCTAssertFalse(stored.contains("relay.example.test"))
+        XCTAssertFalse(stored.contains("whsec-1"))
+        XCTAssertFalse(stored.contains("aabbcc"))
+        XCTAssertTrue(stored.contains("sandbox"), "The rest of the body stays readable")
+        let encoded = try XCTUnwrap(String(data: JSONEncoder().encode(event), encoding: .utf8))
+        XCTAssertFalse(encoded.contains("relay.example.test"), "Nothing stored names the relay")
+    }
+
+    func testGitHubWebhookBodiesMaskTheRelayURLOnly() throws {
+        let body = #"{"config":{"url":"https://relay.example.test/ci/github/h-1","content_type":"json"},"events":["push"]}"#
+        let list = #"[{"id":1,"config":{"url":"https:\/\/relay.example.test\/ci\/github\/h-1"}},{"id":2,"config":{"url":"https://ci.other.example/hook"}}]"#
+        let event = sut.makeEvent(from: NetworkAuditFixtures.exchange(
+            url: "https://api.github.com/repos/octo/hello/hooks", method: "POST",
+            requestBody: Data(body.utf8), responseBody: Data(list.utf8)
+        ))
+
+        XCTAssertEqual(event.host, "api.github.com")
+        let stored = String(describing: event.requestBody) + String(describing: event.responseBody)
+        XCTAssertFalse(stored.contains("relay.example.test"))
+        XCTAssertTrue(stored.contains(NetworkAuditRelayMasker.placeholder))
+        XCTAssertTrue(stored.contains("ci.other.example"), "Other webhooks stay as they are")
+    }
+
+    func testAppStoreConnectWebhookBodiesMaskTheRelayURL() {
+        let body = #"{"data":{"type":"webhooks","attributes":{"name":"StackConnect owner-1","url":"https://relay.example.test/asc/h-9","enabled":true}}}"#
+        let event = sut.makeEvent(from: NetworkAuditFixtures.exchange(
+            url: "https://api.appstoreconnect.apple.com/v1/webhooks", method: "POST", requestBody: Data(body.utf8)
+        ))
+
+        let stored = String(describing: event.requestBody)
+        XCTAssertFalse(stored.contains("relay.example.test"))
+        XCTAssertTrue(stored.contains(NetworkAuditRelayMasker.placeholder))
+        XCTAssertTrue(stored.contains("StackConnect owner-1"))
+    }
+
+    func testWithoutARelayHostNothingChanges() {
+        let recorder = NetworkAuditRecorder(store: MockNetworkAuditStore(), settings: MockNetworkAuditSettings(), vault: vault,
+                                            relayMasker: NetworkAuditRelayMasker(relayHost: nil), now: { NetworkAuditFixtures.now })
+
+        let event = recorder.makeEvent(from: NetworkAuditFixtures.exchange())
+
+        XCTAssertEqual(event.host, "api.appstoreconnect.apple.com")
+    }
+}
