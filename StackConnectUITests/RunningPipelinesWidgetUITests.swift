@@ -1,10 +1,10 @@
 import XCTest
 
-/// The Running Pipelines Home widget on fake data: added from Customize
-/// Widgets, it lists the GitHub run in progress (trailhead-ios, Release
-/// #808) and opens its run detail, with flag `today` ON (Home reached from
-/// Today) and OFF (Home is the first tab); with no code host flag it is
-/// still offered and asks to connect an account.
+/// The Running Pipelines Home widget on fake data: pinned by a fresh fake
+/// session (`FakeDataBootstrap.seededDashboard`), it lists the GitHub run in
+/// progress (trailhead-ios, Release #808) and opens its run detail, with
+/// flag `today` ON (Home reached from Today) and OFF (Home is the first tab);
+/// with no code host flag it stays and asks to connect an account.
 final class RunningPipelinesWidgetUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -26,7 +26,7 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
         XCTAssertTrue(allApps.waitForExistence(timeout: 60), "Today's All Apps and Accounts button")
         allApps.tap()
 
-        addTheWidgetAndOpenTheRunningPipeline()
+        openTheRunningPipeline()
     }
 
     /// Regression: the widget needed flag `today`. With it OFF the Home is
@@ -34,19 +34,16 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
     func testWithTodayOffTheWidgetShowsARunningPipelineThatOpensItsDetail() {
         app = launch(today: false)
 
-        addTheWidgetAndOpenTheRunningPipeline()
+        openTheRunningPipeline()
     }
 
-    /// Regression: with no code host flag the widget is still offered; no
+    /// Regression: with no code host flag the widget stays on the Home; no
     /// code host account is synced, so it asks to connect one.
-    func testWithNoCodeHostFlagTheWidgetIsOfferedAndAsksToConnectAnAccount() {
+    func testWithNoCodeHostFlagTheWidgetStaysAndAsksToConnectAnAccount() {
         app = launch(today: false, codeHosts: false)
 
         openCustomizeWidgets()
-        let add = app.buttons["customizeWidgets.add.runningPipelines"].firstMatch
-        XCTAssertTrue(scrollTo(add), "Running Pipelines offered in Customize Widgets")
-        add.tap()
-        XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Added to the active widgets")
+        XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Pinned by the fake session")
         app.buttons["Close"].firstMatch.tap()
 
         XCTAssertTrue(scrollTo(element("runningPipelines.noAccounts"), waitingUpTo: 30), "The widget asks to connect a code host account")
@@ -60,17 +57,10 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
         customize.tap()
     }
 
-    private func addTheWidgetAndOpenTheRunningPipeline() {
+    private func openTheRunningPipeline() {
+        // Pinned by the fresh fake session (`-StackFakeDataReset YES`).
         openCustomizeWidgets()
-
-        let add = app.buttons["customizeWidgets.add.runningPipelines"].firstMatch
-        XCTAssertTrue(scrollTo(add), "Running Pipelines offered in Customize Widgets")
-        // The gallery is grouped by account category: the widget sits in Code.
-        let codeSection = element("customizeWidgets.section.code")
-        XCTAssertTrue(codeSection.exists, "The gallery's Code section")
-        XCTAssertLessThanOrEqual(codeSection.frame.maxY, add.frame.minY, "Running Pipelines listed under the Code header")
-        add.tap()
-        XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Added to the active widgets")
+        XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Pinned by the fake session")
         app.buttons["Close"].firstMatch.tap()
 
         // With Today OFF the run arrives with the launch sync (no seeded

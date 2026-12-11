@@ -36,11 +36,14 @@ enum FakeDataBootstrap {
         }
 
         let container = try makeContainer(directory: directory)
+        // Before any flag read below: the code host accounts depend on them.
+        FeatureFlags.sessionDefaults.merge(sessionDefaults(for: mode)) { _, fake in fake }
         // No Google Play account unless `googlePlayAccounts` is ON (launch
         // argument): this mode is used to capture App Store screenshots. The
         // flag is deliberately NOT turned on through `sessionDefaults`.
         let includesGooglePlay = FeatureFlags.shared.isEnabled(.googlePlayAccounts)
-        // One Northwind account per code host whose flag is ON.
+        // One Northwind account per code host whose flag is ON (ON by
+        // default here, `sessionDefaults(for:)`).
         let codeHosts = Set(CodeHostKind.allCases.filter { FeatureFlags.shared.canAddAccounts(of: $0.providerType) })
         if !mode.startsEmpty {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
@@ -98,9 +101,6 @@ enum FakeDataBootstrap {
         BackendEnvironment.ratingSummaryFetcher = FakeRatingSummaryFetcher()
         BackendEnvironment.codeHostProviders = FakeCodeHostProviderFactory(clock: clock)
 
-        // Release writes run against the in-memory Play backend (plan R6).
-        FeatureFlags.sessionDefaults[.googlePlayReleaseWrites] = true
-
         if mode.feedsHomeScreenWidgets {
             // `-StackFakeDataWidgets YES`: the WidgetKit extension can only read
             // the App Group, so the snapshot and the icons go there (they replace
@@ -124,16 +124,45 @@ enum FakeDataBootstrap {
         return container
     }
 
+    /// The flags the fake data mode turns ON for the launch
+    /// (`FeatureFlags.sessionDefaults`: never persisted, a stored value such
+    /// as a `-featureFlag.X NO` launch argument still wins):
+    /// - `googlePlayReleaseWrites`: release writes run against the in-memory
+    ///   Play backend (plan R6).
+    /// - `githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts` (not with
+    ///   `-StackFakeDataEmpty YES`): the Northwind code host accounts are
+    ///   seeded and synced (`SyncService.isSynced`), so the seeded Running
+    ///   Pipelines widget lists their live runs. On an empty store they stay
+    ///   at their default (the account wizard's UI tests see the shipped
+    ///   Type step).
+    static func sessionDefaults(for mode: FakeDataMode) -> [FeatureFlag: Bool] {
+        var defaults: [FeatureFlag: Bool] = [.googlePlayReleaseWrites: true]
+        if !mode.startsEmpty {
+            for flag: FeatureFlag in [.githubAccounts, .gitlabAccounts, .azureDevOpsAccounts] {
+                defaults[flag] = true
+            }
+        }
+        return defaults
+    }
+
     /// A fresh fake session opens on a full dashboard (every Home widget):
     /// the Firebase Analytics widgets pin Trailhead (realtime, active users)
     /// and Mosaic Notes (stability), so the Home refreshes both projects.
-    /// Running Pipelines is left out (App Store screenshots keep their
-    /// dashboard): Customize Widgets adds it.
+    /// Running Pipelines comes first, at the top of the scroll: the Home
+    /// opens on the live CI runs of the GitHub, GitLab and Azure DevOps
+    /// accounts, then the store and analytics widgets. Only written when no layout is stored: an existing
+    /// fake session needs `-StackFakeDataReset YES` to get it.
     private static func seedDashboardIfNeeded(_ preferences: KeyStorable) {
         guard preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil else { return }
+        preferences.setObject(seededDashboard(), forKey: HomeViewModel.widgetsStorageKey)
+    }
+
+    /// The Home widgets of a fresh fake session, in order.
+    static func seededDashboard() -> [HomeWidgetConfiguration] {
         let trailhead = firebaseWidgetTarget(FakeFirebaseCatalog.trailhead)
         let mosaic = firebaseWidgetTarget(FakeFirebaseCatalog.mosaic)
-        let widgets = HomeWidgetKind.allCases.filter { !$0.isProjectOnly && $0 != .runningPipelines }.map { kind -> HomeWidgetConfiguration in
+        let kinds = [.runningPipelines] + HomeWidgetKind.allCases.filter { !$0.isProjectOnly && $0 != .runningPipelines }
+        return kinds.map { kind -> HomeWidgetConfiguration in
             switch kind {
             case .firebaseRealtime, .firebaseActiveUsers:
                 return HomeWidgetConfiguration(kind: kind, firebaseProject: trailhead)
@@ -143,7 +172,6 @@ enum FakeDataBootstrap {
                 return HomeWidgetConfiguration(kind: kind)
             }
         }
-        preferences.setObject(widgets, forKey: HomeViewModel.widgetsStorageKey)
     }
 
     private static func firebaseWidgetTarget(_ project: FakeFirebaseCatalog.Project) -> HomeWidgetFirebaseTarget {

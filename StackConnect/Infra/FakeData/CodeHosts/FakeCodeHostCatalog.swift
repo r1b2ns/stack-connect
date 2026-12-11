@@ -234,12 +234,21 @@ enum FakeCodeHostCatalog {
                 // The deploy that put 4.3.0 (4303) on Google Play's internal
                 // track (`FakeDeliveryCatalog`).
                 entry.recentRuns = [live, FakeDeliveryCatalog.playRun(repository: repository, clock: clock)]
+                // GitLab stages: setup and build done, test running,
+                // update_jira waiting for it (the Running Pipelines widget
+                // and Today's live run card draw them).
                 entry.jobs[live.id] = [
+                    CodePipelineJob(id: "42001-job-setup", runId: live.id, name: "setup", stage: "setup", state: .completed,
+                                    conclusion: .succeeded, rawStatus: "success", startedAt: latest.startedAt, finishedAt: clock.date(hoursAgo: 0.25),
+                                    webURL: live.webURL),
                     CodePipelineJob(id: "42001-job-build", runId: live.id, name: "assembleRelease", stage: "build", state: .completed,
-                                    conclusion: .succeeded, rawStatus: "success", startedAt: latest.startedAt, finishedAt: clock.date(hoursAgo: 0.05),
+                                    conclusion: .succeeded, rawStatus: "success", startedAt: clock.date(hoursAgo: 0.25), finishedAt: clock.date(hoursAgo: 0.05),
                                     webURL: live.webURL),
                     CodePipelineJob(id: "42001-job-test", runId: live.id, name: "testReleaseUnitTest", stage: "test", state: .running,
-                                    conclusion: nil, rawStatus: "running", startedAt: clock.date(hoursAgo: 0.05), finishedAt: nil, webURL: live.webURL)
+                                    conclusion: nil, rawStatus: "running", startedAt: clock.date(hoursAgo: 0.05), finishedAt: nil, webURL: live.webURL),
+                    CodePipelineJob(id: "42001-job-jira", runId: live.id, name: "update_jira", stage: "update_jira", state: .queued,
+                                    conclusion: nil, rawStatus: "created", startedAt: nil, finishedAt: nil, webURL: live.webURL,
+                                    hold: .previousStage)
                 ]
             }
             entry.pullRequests = entry.pullRequests.map { pull in

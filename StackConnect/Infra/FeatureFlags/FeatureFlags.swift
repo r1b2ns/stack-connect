@@ -209,20 +209,23 @@ enum FeatureFlag: String, CaseIterable {
     /// `github_accounts_enabled` (see `remoteConfigKey`), live.
     /// A stored value (e.g. the launch argument `-featureFlag.githubAccounts
     /// YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
+    /// Default: OFF; ON in the DEBUG fake data mode (session default,
+    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
     case githubAccounts = "featureFlag.githubAccounts"
 
     /// Gates adding NEW GitLab accounts (gitlab.com or self-managed), exactly
     /// like `githubAccounts`. Remote Config parameter `gitlab_accounts_enabled`.
     /// Launch argument `-featureFlag.gitlabAccounts YES`.
-    /// Default: OFF, including in the DEBUG fake data mode.
+    /// Default: OFF; ON in the DEBUG fake data mode (session default,
+    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
     case gitlabAccounts = "featureFlag.gitlabAccounts"
 
     /// Gates adding NEW Azure DevOps accounts (one organization each), exactly
     /// like `githubAccounts`. Remote Config parameter
     /// `azure_devops_accounts_enabled`. Launch argument
     /// `-featureFlag.azureDevOpsAccounts YES`.
-    /// Default: OFF, including in the DEBUG fake data mode.
+    /// Default: OFF; ON in the DEBUG fake data mode (session default,
+    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
     case azureDevOpsAccounts = "featureFlag.azureDevOpsAccounts"
 
     /// Gates Today (plan `today.md`): the first tab of the compact tab bar
@@ -392,7 +395,8 @@ struct FeatureFlags: @unchecked Sendable {
     /// Defaults for this launch only, applied between a stored value and the
     /// compiled-in default. Never persisted, so nothing leaks into a later
     /// launch. Set once at startup, before any screen exists — the DEBUG fake
-    /// data mode turns `googlePlayReleaseWrites` ON this way.
+    /// data mode turns `googlePlayReleaseWrites` and the code host account
+    /// flags ON this way (`FakeDataBootstrap.sessionDefaults(for:)`).
     nonisolated(unsafe) static var sessionDefaults: [FeatureFlag: Bool] = [:]
 
     #if DEBUG
