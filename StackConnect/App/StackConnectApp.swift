@@ -113,6 +113,10 @@ struct StackConnectApp: App {
             // Signs in again on its own, with the saved password, to an Apple
             // ID whose session expired (foreground only, once per expiry).
             AppleSessionAutoReauthenticator.shared.start()
+            // CI Live Activities (flag `ciLiveActivity`): follows the flag
+            // live (OFF ends them) and syncs on every return to the
+            // foreground; started and updated after each sync.
+            CILiveActivityCenter.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The project home-screen widget's snapshot (flag `projects`),
             // rewritten on project and account changes. While OFF it only
