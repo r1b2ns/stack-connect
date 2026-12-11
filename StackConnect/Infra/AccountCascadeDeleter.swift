@@ -40,13 +40,17 @@ import Foundation
 ///    of the account (`ProjectWidgetCacheEntry`), then its links in every project
 ///    (`ProjectStore.removeLinks(ofAccount:)`): only the links go, the
 ///    projects stay, even when left empty;
-/// 9. the `AccountModel` itself (`account.id`);
-/// 10. the keychain credentials (`"credentials.<accountId>"`), a code host's
+/// 9. for a code host, the webhooks of its repositories turned on in
+///    Settings › Push (flag `ciLiveActivity`), on the host (with its token,
+///    still stored) and on the relay, best effort
+///    (`CIPushSubscriptionManaging.removeAll(of:)`);
+/// 10. the `AccountModel` itself (`account.id`);
+/// 11. the keychain credentials (`"credentials.<accountId>"`), a code host's
 ///    personal access token included (`CodeHostCredentials`);
-/// 11. for an account signed in with Google, its Google login (revoked at
+/// 12. for an account signed in with Google, its Google login (revoked at
 ///    Google, best effort, and deleted from the Keychain) once no other
 ///    account uses it (`GoogleLoginReferences`);
-/// 12. for an account signed in with an Apple ID, the Apple ID's shared
+/// 13. for an account signed in with an Apple ID, the Apple ID's shared
 ///    session item (`appleSession.{appleId}`) and its expiry mark once no
 ///    other account uses it (`AppleSessionReferences`).
 ///
@@ -72,7 +76,8 @@ enum AccountCascadeDeleter {
         storage: PersistentStorable,
         keychain: KeyStorable,
         googleAuth: (any GoogleAuthServicing)? = nil,
-        appleSessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared
+        appleSessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared,
+        ciPushSubscriptions: (any CIPushSubscriptionManaging)? = CIPushSubscriptionService.forAccountDeletion
     ) async throws {
         // Read before the credentials go.
         let googleLoginId = GoogleLoginReferences.loginId(of: account, keychain: keychain)
@@ -196,6 +201,13 @@ enum AccountCascadeDeleter {
             try await ProjectStore.store(for: storage).removeLinks(ofAccount: account.id)
         } catch {
             Log.print.error("[AccountCascadeDeleter] Project links cleanup failed: \(error.localizedDescription, privacy: .public)")
+        }
+
+        // Best effort, before the token goes: the repositories' webhooks
+        // (host and relay), so no run of a deleted account reaches the lock
+        // screen.
+        if account.providerType.codeHost != nil, let ciPushSubscriptions {
+            await ciPushSubscriptions.removeAll(of: account)
         }
 
         try await storage.delete(AccountModel.self, id: account.id)

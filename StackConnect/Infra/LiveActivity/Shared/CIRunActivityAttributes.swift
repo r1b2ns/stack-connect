@@ -2,8 +2,9 @@ import ActivityKit
 import Foundation
 
 // Compiled into BOTH the app and the widget extension (project.yml lists this
-// file in the extension's sources): the app starts and updates the Live
-// Activity (`CILiveActivityCenter`), the extension draws it
+// file in the extension's sources): the StackConnect relay starts, updates
+// and ends the Live Activity over APNs push (it encodes this type as JSON,
+// a shared contract: `LiveActivityPushPayloadTests`), the extension draws it
 // (`CIRunLiveActivity`). Keep it free of app types: the extension can't see
 // them (the stage strip, `StackStageStrip`, the host badge, `StackHostBadge`,
 // and the status pill, `StackCapsuleBadge`, are compiled into both too).
@@ -11,8 +12,12 @@ import Foundation
 
 /// A Live Activity that follows one CI/CD run (a GitHub Actions workflow
 /// run, a GitLab pipeline, an Azure DevOps build) on the lock screen and in
-/// the Dynamic Island (flag `ciLiveActivity`). Started and updated by the app
-/// only (foreground and background refresh syncs): no push, no server.
+/// the Dynamic Island (flag `ciLiveActivity`). Started (push-to-start, iOS
+/// 17.2+), updated and ended only by APNs push from the StackConnect relay,
+/// fed by the webhooks of the repositories turned on in Settings › Push; the
+/// app never starts or updates one itself (`LiveActivityTokenObserver`
+/// forwards the push tokens). Dates in the JSON are seconds since 2001-01-01
+/// (ActivityKit decodes with a default `JSONDecoder`).
 struct CIRunActivityAttributes: ActivityAttributes {
 
     /// The code host of the run. Raw values match `CodeHostKind`.
@@ -80,7 +85,7 @@ struct CIRunActivityAttributes: ActivityAttributes {
         var expectedEndAt: Date?
         /// When the run ended (final states).
         var finishedAt: Date?
-        /// When the app wrote this state.
+        /// When the relay wrote this state.
         var updatedAt: Date
         /// The run's stages (or jobs) as the Home's Running Pipelines widget
         /// draws them (`TodayRunPresentation.stages`): one capsule each, the
@@ -93,8 +98,8 @@ struct CIRunActivityAttributes: ActivityAttributes {
         /// The job running in it ("build_app"), when it says more than the
         /// stage.
         var currentJob: String?
-        /// VoiceOver's reading of the strip ("build, stage 2 of 3"), already
-        /// localized by the app.
+        /// VoiceOver's reading of the strip ("build, stage 2 of 3"), written
+        /// by the relay (English for now).
         var stagesLabel: String?
 
         var isFinal: Bool { phase.isFinal }

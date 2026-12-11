@@ -111,6 +111,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
+    /// Settings › Push row (flag `ciLiveActivity`).
+    case pushSettings = "push_settings"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"

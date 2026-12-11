@@ -103,6 +103,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
+    /// Settings › Push: the CI Live Activity's repositories (flag
+    /// `ciLiveActivity`).
+    case pushSettings = "push_settings"
 
     // MARK: Apps
     case appList = "app_list"

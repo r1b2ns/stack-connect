@@ -135,7 +135,7 @@ struct StackConnectWidgetBundle: WidgetBundle {
         FirebaseActiveUsersWidget()
         FirebaseStabilityWidget()
         ProjectHomeScreenWidget()
-        // Started and updated by the app only (flag `ciLiveActivity`).
+        // Started and updated by push from the relay (flag `ciLiveActivity`).
         CIRunLiveActivity()
     }
 }

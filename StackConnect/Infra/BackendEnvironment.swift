@@ -22,3 +22,11 @@ enum BackendEnvironment {
     /// GitHub, GitLab and Azure DevOps REST APIs (code host accounts).
     nonisolated(unsafe) static var codeHostProviders: any CodeHostProviderMaking = LiveCodeHostProviderFactory()
 }
+
+@MainActor
+extension BackendEnvironment {
+
+    /// The StackConnect relay (CI Live Activities over push). Replaced by
+    /// an in-memory relay in the DEBUG fake data mode, at launch.
+    static var pushRelay: any PushRelayClienting = PushRelayClient()
+}

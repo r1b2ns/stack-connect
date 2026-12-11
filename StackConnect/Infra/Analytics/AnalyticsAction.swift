@@ -73,6 +73,17 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Security › Lock After, with `kind` (`AppLockInterval.analyticsValue`).
     case setAppLockInterval = "set_app_lock_interval"
 
+    // MARK: Push (flag `ciLiveActivity`)
+    /// Settings › Push: a repository turned on for live CI runs (its
+    /// webhook created on the host and the relay), or its scope changed.
+    /// `success`, or `failure` with
+    /// `error_category`. Always with `kind` (the host) and `scope` (`mine` /
+    /// `all`). Never a repository or login.
+    case enableCIPush = "enable_ci_push"
+    /// Settings › Push: a repository turned off (its webhook removed), same
+    /// parameters.
+    case disableCIPush = "disable_ci_push"
+
     // MARK: Tip jar
     /// Sent with the outcome and `product_id` only: never a price, receipt or
     /// transaction identifier.

@@ -52,6 +52,11 @@ enum NetworkAuditHostCatalog {
             break
         }
 
+        // The StackConnect relay (Settings › Push, flag `ciLiveActivity`).
+        if host == PushRelayConfiguration.baseURL.host?.lowercased() {
+            return Entry(category: .code, purpose: String(localized: "StackConnect push service: shows your CI runs live on the Lock Screen.", comment: "Network audit: purpose of the StackConnect relay (live CI runs over push)."))
+        }
+
         // Azure DevOps organizations on the older `{organization}.visualstudio.com`.
         if host.hasSuffix(".visualstudio.com") {
             return azureDevOps

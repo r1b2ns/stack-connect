@@ -274,13 +274,14 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeHostCIWrites = "featureFlag.codeHostCIWrites"
 
-    /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island,
-    /// `CILiveActivityCenter`): started by the app only, in the foreground,
-    /// for a run the person starts from the app (run workflow, restart) and
-    /// for the queued or running runs a foreground sync finds; updated after
-    /// every sync (foreground and background refresh); left on screen in its
-    /// final state. No server, no push. When turned OFF, every CI Live
-    /// Activity ends at once (`.immediate`) and none starts.
+    /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island)
+    /// over push: Settings › Push (`PushSettingsView`, per-repository
+    /// toggles that create the webhooks, `CIPushSubscriptionService`) and the
+    /// push token forwarding (`LiveActivityTokenObserver`). The activities
+    /// are started (push-to-start), updated and ended only by the
+    /// StackConnect relay; the app never starts or updates one. When turned
+    /// OFF, every CI Live Activity ends at once (`.immediate`), the token
+    /// forwarding stops and Settings › Push is hidden (the webhooks stay).
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
     /// `ci_live_activity_enabled` (see `remoteConfigKey`), live. A stored

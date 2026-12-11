@@ -312914,6 +312914,66 @@
           }
         }
       }
+    },
+    "Push" : {
+      "comment" : "Settings: row that opens Settings › Push (live CI runs on the Lock Screen), and that screen's title."
+    },
+    "Follow your CI runs live on the Lock Screen and in the Dynamic Island, from the moment they start. Turn on the repositories to follow." : {
+      "comment" : "Settings › Push: what the screen does."
+    },
+    "Live Activities are off for StackConnect. Turn them on in Settings to see your runs." : {
+      "comment" : "Settings › Push: Live Activities are disabled for the app in iOS Settings."
+    },
+    "Not enabled for this device yet." : {
+      "comment" : "Settings › Push: the push service doesn't deliver to this device yet."
+    },
+    "Owner ID" : {
+      "comment" : "Settings › Push (debug builds only): this device's owner id on the push service."
+    },
+    "Connect a GitHub account to follow its CI runs here." : {
+      "comment" : "Settings › Push: no GitHub account connected."
+    },
+    "Coming soon" : {
+      "comment" : "Settings › Push: a code host whose live CI runs aren't supported yet."
+    },
+    "Runs" : {
+      "comment" : "Settings › Push: picker of which runs of a repository show live (mine or all)."
+    },
+    "My runs" : {
+      "comment" : "Settings › Push: scope, only the runs the user started."
+    },
+    "All runs" : {
+      "comment" : "Settings › Push: scope, every run of the repository."
+    },
+    "Live CI runs for %@ are coming soon." : {
+      "comment" : "Settings › Push: a repository of a host the push service doesn't support yet. The placeholder is GitLab or Azure DevOps."
+    },
+    "This account's token is missing. Connect the account again, then try again." : {
+      "comment" : "Settings › Push: the code host account's token is gone from the Keychain."
+    },
+    "GitHub didn't allow a webhook here. You need to be an admin of this repository, and your token needs the admin:repo_hook scope (classic token) or the Webhooks: Read and write permission (fine-grained token)." : {
+      "comment" : "Settings › Push: GitHub answered 403/404 when creating the repository webhook. admin:repo_hook and 'Webhooks: Read and write' are GitHub names: keep them as is."
+    },
+    "%@ didn't allow a webhook here. Check that your token can manage webhooks and that you can administer this repository." : {
+      "comment" : "Settings › Push: the host refused to create the webhook (permission). The placeholder is GitLab or Azure DevOps."
+    },
+    "%@ refused the webhook. Try again later." : {
+      "comment" : "Settings › Push: the host refused the webhook (422). The placeholder is GitHub, GitLab or Azure DevOps."
+    },
+    "This device is no longer set up for live CI runs. Turn the repository off and on again." : {
+      "comment" : "Settings › Push: the push service no longer knows this device."
+    },
+    "Live CI runs aren't available for this repository yet." : {
+      "comment" : "Settings › Push: the push service doesn't support this repository's host yet."
+    },
+    "StackConnect's push service didn't answer. Try again in a moment." : {
+      "comment" : "Settings › Push: the push service failed (server error, rate limit, network)."
+    },
+    "Follow your CI runs live on the Lock Screen" : {
+      "comment" : "Settings: subtitle of the Push row."
+    },
+    "StackConnect push service: shows your CI runs live on the Lock Screen." : {
+      "comment" : "Network audit: purpose of the StackConnect relay (live CI runs over push)."
     }
   },
   "version" : "1.1"

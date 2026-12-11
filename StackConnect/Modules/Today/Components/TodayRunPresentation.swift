@@ -67,9 +67,9 @@ enum TodayRunPresentation {
     }
 
     /// The run's stages (or jobs) as plain values, the current one
-    /// highlighted: what `segments` draws, and what the CI run Live Activity
-    /// stores (`CILiveActivityContent`), so both read the same. Empty when
-    /// the stages are unknown.
+    /// highlighted: what `segments` draws (the CI run Live Activity, built by
+    /// the relay, follows the same mapping). Empty when the stages are
+    /// unknown.
     static func stages(_ progress: CodePipelineRunProgress?) -> [StackStageStrip.Stage] {
         guard let progress else { return [] }
         let current = progress.currentIndex

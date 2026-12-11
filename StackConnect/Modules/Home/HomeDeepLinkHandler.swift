@@ -173,11 +173,11 @@ struct HomeDeepLinkHandler {
             return true
         }
         guard var account = (try? await storage.fetch(AccountModel.self, id: accountId)) ?? nil,
-              let candidate = await CodeHostCILiveRunFetcher(storage: storage)
+              let found = await CodeHostRunLookup(storage: storage)
                 .run(id: runId, accountId: accountId, repositoryId: repositoryId)
         else { return false }
         account.fillMissingRules()
-        navigator.show(.pipelineRunDetail(run: candidate.run, repository: candidate.repository, account: account))
+        navigator.show(.pipelineRunDetail(run: found.run, repository: found.repository, account: account))
         return true
     }
 

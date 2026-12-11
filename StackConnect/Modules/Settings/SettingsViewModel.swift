@@ -24,6 +24,8 @@ struct SettingsUiState {
     var showsNetworkAudit: Bool = false
     /// Settings › Authenticator Settings (flag `authenticator`).
     var showsAuthenticator: Bool = false
+    /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
+    var showsPush: Bool = false
     /// The app-wide iCloud Sync row: a "coming soon" preview, shown OFF and
     /// disabled. Hidden in every build until the iCloud sync feature lands
     /// (see `SettingsViewModel.isICloudSyncPreviewBuild`).
@@ -75,6 +77,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.analyticsEnabled = analytics.isEnabled
         uiState.showsNetworkAudit = featureFlags.isEnabled(.networkAudit)
         uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
+        uiState.showsPush = featureFlags.isEnabled(.ciLiveActivity)
         uiState.showsICloudSync = showsICloudSync
 
         // Accounts added, imported or deleted, or a status changed.
@@ -85,11 +88,13 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: the Authenticator row follows in place.
+        // Remote Config changed a flag: the Authenticator and Push rows
+        // follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
                 self.uiState.showsAuthenticator = self.featureFlags.isEnabled(.authenticator)
+                self.uiState.showsPush = self.featureFlags.isEnabled(.ciLiveActivity)
             }
             .store(in: &cancellables)
     }

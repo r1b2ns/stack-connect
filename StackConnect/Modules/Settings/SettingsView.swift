@@ -54,6 +54,9 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                 buildICloudSyncSection()
             }
             buildAppStoreConnectSection()
+            if viewModel.uiState.showsPush {
+                buildPushSection()
+            }
             // Settings › Security: the app lock (every screen).
             AppLockSettingsSectionFactory.build()
             if viewModel.uiState.showsAuthenticator {
@@ -122,6 +125,25 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
         } header: {
             Text(String(localized: "App Store Connect"))
+        }
+    }
+
+    /// Settings › Push (flag `ciLiveActivity`): live CI runs on the Lock
+    /// Screen, per repository.
+    private func buildPushSection() -> some View {
+        Section {
+            StackTrackedButton(.pushSettings, on: .settings) {
+                homeCoordinator.navigateToPushSettings()
+            } label: {
+                StackListRow(
+                    icon: "bell.badge.fill",
+                    iconColor: .red,
+                    title: String(localized: "Push", comment: "Settings: row that opens Settings › Push (live CI runs on the Lock Screen), and that screen's title."),
+                    subtitle: String(localized: "Follow your CI runs live on the Lock Screen", comment: "Settings: subtitle of the Push row.")
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("settings.push")
         }
     }
 

@@ -1,0 +1,226 @@
+import Foundation
+@testable import StackConnect
+
+// The stub transport of the code host tests answers the relay too.
+extension StubCodeHostTransport: PushRelayTransport {}
+
+// MARK: - Identity store
+
+@MainActor
+final class InMemoryPushRelayIdentityStore: PushRelayIdentityStoring {
+    var identity: PushRelayIdentity?
+    var lastPushToStartToken: String?
+
+    init(identity: PushRelayIdentity? = nil, lastPushToStartToken: String? = nil) {
+        self.identity = identity
+        self.lastPushToStartToken = lastPushToStartToken
+    }
+
+    func save(_ identity: PushRelayIdentity) {
+        self.identity = identity
+    }
+
+    func saveLastPushToStartToken(_ token: String?) {
+        lastPushToStartToken = token
+    }
+
+    func clear() {
+        identity = nil
+        lastPushToStartToken = nil
+    }
+}
+
+extension PushRelayIdentity {
+    static let fixture = PushRelayIdentity(ownerId: "owner-1", deviceId: "device-1", deviceSecret: "secret-abc", environment: .sandbox)
+}
+
+// MARK: - Relay mock
+
+/// `PushRelayClienting` with scripted answers and recorded calls.
+@MainActor
+final class MockPushRelayClient: PushRelayClienting {
+
+    var identity: PushRelayIdentity?
+    var lastPushToStartToken: String?
+    var status = PushRelayDeviceStatus(ownerId: "owner-1", deviceId: "device-1", environment: .sandbox,
+                                       canPush: true, hasPushToStartToken: false)
+    var statusError: PushRelayError?
+    var registerError: PushRelayError?
+    var createHookError: PushRelayError?
+    var deleteHookError: PushRelayError?
+    var updateTokenError: PushRelayError?
+    var activityTokenError: PushRelayError?
+    var hookToReturn = PushRelayHook(hookId: "hook-1", url: "https://relay.test/ci/github/hook-1", secret: "whsec")
+    var hookIsNew = true
+
+    private(set) var registerCalls = 0
+    private(set) var pushToStartTokensSent: [String] = []
+    private(set) var clearCalls = 0
+    private(set) var activityTokensSent: [(runKey: String, token: String)] = []
+    private(set) var createdHooks: [PushRelayHookRequest] = []
+    private(set) var deletedHookIds: [String] = []
+
+    init(identity: PushRelayIdentity? = nil) {
+        self.identity = identity
+    }
+
+    var isRegistered: Bool { identity != nil }
+    var ownerId: String? { identity?.ownerId }
+
+    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity {
+        if let identity { return identity }
+        registerCalls += 1
+        if let registerError { throw registerError }
+        identity = .fixture
+        return .fixture
+    }
+
+    func deviceStatus() async throws -> PushRelayDeviceStatus {
+        if let statusError { throw statusError }
+        guard identity != nil else { throw PushRelayError.notRegistered }
+        return status
+    }
+
+    func updatePushToStartToken(_ token: String) async throws {
+        if let updateTokenError { throw updateTokenError }
+        pushToStartTokensSent.append(token)
+        lastPushToStartToken = token
+    }
+
+    func clearPushToStartToken() async throws {
+        clearCalls += 1
+        lastPushToStartToken = nil
+    }
+
+    func deleteDevice() async throws {
+        identity = nil
+    }
+
+    func registerActivityToken(runKey: String, token: String) async throws {
+        if let activityTokenError { throw activityTokenError }
+        activityTokensSent.append((runKey, token))
+    }
+
+    func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook {
+        createdHooks.append(request)
+        if let createHookError { throw createHookError }
+        var hook = hookToReturn
+        hook.isNew = hookIsNew
+        return hook
+    }
+
+    func hooks() async throws -> [PushRelayHookSummary] { [] }
+
+    func deleteHook(id: String) async throws {
+        deletedHookIds.append(id)
+        if let deleteHookError { throw deleteHookError }
+    }
+}
+
+// MARK: - Subscriptions
+
+@MainActor
+final class InMemoryCIPushSubscriptionStore: CIPushSubscriptionStoring {
+    var items: [CIPushSubscription]
+
+    init(_ items: [CIPushSubscription] = []) {
+        self.items = items
+    }
+
+    func subscriptions() async -> [CIPushSubscription] { items }
+
+    func save(_ subscription: CIPushSubscription) async {
+        items.removeAll { $0.repositoryId == subscription.repositoryId && $0.accountId == subscription.accountId }
+        items.append(subscription)
+    }
+
+    func remove(repositoryId: String, accountId: String) async {
+        items.removeAll { $0.repositoryId == repositoryId && $0.accountId == accountId }
+    }
+}
+
+extension CIPushSubscription {
+    static func fixture(accountId: String = "code.1", path: String = "octo/hello", scope: CIPushScope = .mine,
+                        hookId: String = "hook-1") -> CIPushSubscription {
+        CIPushSubscription(accountId: accountId, host: .github, repositoryId: "github:\(path)", repositoryName: path,
+                           scope: scope, hookId: hookId, hookURL: "https://relay.test/ci/github/\(hookId)",
+                           enabledAt: Date(timeIntervalSince1970: 1_800_000_000))
+    }
+}
+
+@MainActor
+final class MockTokenObserver: LiveActivityTokenObserving {
+    private(set) var refreshCalls = 0
+    func refresh() async { refreshCalls += 1 }
+}
+
+/// `CIPushSubscriptionManaging` with scripted answers.
+@MainActor
+final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
+    var items: [CIPushSubscription] = []
+    var enableError: CIWebhookError?
+    var disableError: CIWebhookError?
+    private(set) var enableCalls: [(repositoryId: String, scope: CIPushScope)] = []
+    private(set) var disableCalls: [String] = []
+    private(set) var removedAccounts: [String] = []
+    /// Registers the relay device on enable, as the real registrar does.
+    var relay: MockPushRelayClient?
+
+    func subscriptions() async -> [CIPushSubscription] { items }
+
+    func enable(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> CIPushSubscription {
+        enableCalls.append((repository.id, scope))
+        if let relay { _ = try await relay.ensureRegistered(pushToStartToken: nil) }
+        if let enableError { throw enableError }
+        let subscription = CIPushSubscription.fixture(accountId: account.id, path: repository.fullPath, scope: scope)
+        items.removeAll { $0.repositoryId == subscription.repositoryId }
+        items.append(subscription)
+        return subscription
+    }
+
+    func disable(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
+        disableCalls.append(subscription.repositoryId)
+        if let disableError { throw disableError }
+        items.removeAll { $0.repositoryId == subscription.repositoryId }
+    }
+
+    func removeAll(of account: AccountModel) async {
+        removedAccounts.append(account.id)
+        items.removeAll { $0.accountId == account.id }
+    }
+}
+
+// MARK: - ActivityKit
+
+@MainActor
+final class MockLiveActivityTokenSource: LiveActivityTokenSource {
+    var areActivitiesEnabled = true
+    var supportsPushToStart = true
+    var activityCount = 0
+    private(set) var endAllCalls = 0
+    private var pushToStartContinuation: AsyncStream<Data>.Continuation?
+    private var activityContinuation: AsyncStream<LiveActivityToken>.Continuation?
+
+    func pushToStartTokens() -> AsyncStream<Data>? {
+        guard supportsPushToStart else { return nil }
+        return AsyncStream { pushToStartContinuation = $0 }
+    }
+
+    func activityTokens() -> AsyncStream<LiveActivityToken> {
+        AsyncStream { activityContinuation = $0 }
+    }
+
+    func endAllImmediately() async -> Int {
+        endAllCalls += 1
+        defer { activityCount = 0 }
+        return activityCount
+    }
+
+    func emitPushToStart(_ token: Data) {
+        pushToStartContinuation?.yield(token)
+    }
+
+    func emitActivity(_ token: LiveActivityToken) {
+        activityContinuation?.yield(token)
+    }
+}

@@ -42,6 +42,9 @@ enum AnalyticsParameterKey {
     static let method = "method"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
+    /// Settings › Push: which runs of a repository start a Live Activity
+    /// (`CIPushScope` raw value: `mine` / `all`).
+    static let scope = "scope"
     static let hasAccountHolder = "has_account_holder"
     /// A star rating (1–5) used as a filter — never review content.
     static let rating = "rating"

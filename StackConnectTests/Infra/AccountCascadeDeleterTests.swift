@@ -435,4 +435,25 @@ final class AccountCascadeDeleterTests: XCTestCase {
         let rotation = try await storage.fetch(GooglePlayReviewRotation.self, id: rotationId)
         XCTAssertNil(rotation)
     }
+
+    // MARK: - CI push webhooks (flag `ciLiveActivity`)
+
+    func testDeletingACodeHostAccountRemovesItsWebhooksBeforeTheToken() async throws {
+        let github = AccountModel(name: "Octo", providerType: .github)
+        try await storage.save(github, id: github.id)
+        let service = MockCIPushSubscriptionService()
+
+        try await AccountCascadeDeleter.delete(github, storage: storage, keychain: keychain, ciPushSubscriptions: service)
+
+        XCTAssertEqual(service.removedAccounts, [github.id])
+    }
+
+    func testDeletingAStoreAccountLeavesTheWebhooksAlone() async throws {
+        try await storage.save(account, id: account.id)
+        let service = MockCIPushSubscriptionService()
+
+        try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, ciPushSubscriptions: service)
+
+        XCTAssertTrue(service.removedAccounts.isEmpty)
+    }
 }

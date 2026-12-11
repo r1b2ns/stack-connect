@@ -1,0 +1,250 @@
+import Foundation
+
+// MARK: - Transport
+
+/// Sends one HTTP request to the relay. Production uses
+/// `URLSessionPushRelayTransport` (a `URLSessionConfiguration.default`
+/// session, so the network audit records the calls, the `Authorization`
+/// header and the token / secret fields masked); tests answer from stubs.
+protocol PushRelayTransport: Sendable {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+}
+
+struct URLSessionPushRelayTransport: PushRelayTransport {
+
+    /// Lazy, so it's built after the network audit installed itself on the
+    /// default configuration.
+    static let session = URLSession(configuration: .default)
+
+    var session: URLSession = URLSessionPushRelayTransport.session
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw PushRelayError.invalidResponse }
+        return (data, http)
+    }
+}
+
+// MARK: - Client
+
+/// The relay's device API (plan `push-subscription.md`, Phase 2 T1). The
+/// device registers lazily, the first time a repository is turned on
+/// (`ensureRegistered`); every other call is authenticated with the
+/// Keychain's device secret.
+@MainActor
+protocol PushRelayClienting: AnyObject {
+    /// The device has an identity (it registered before).
+    var isRegistered: Bool { get }
+    /// The owner id, for the DEBUG allowlist hint; `nil` before registering.
+    var ownerId: String? { get }
+    /// Hex of the push-to-start token the relay last accepted.
+    var lastPushToStartToken: String? { get }
+    /// The stored identity, else `POST /v1/devices` (stored then).
+    @discardableResult
+    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity
+    /// `GET /v1/devices/me`.
+    func deviceStatus() async throws -> PushRelayDeviceStatus
+    /// `PUT /v1/devices/me` with the push-to-start token (hex).
+    func updatePushToStartToken(_ token: String) async throws
+    /// `PUT /v1/devices/me` with no push-to-start token: the relay can no
+    /// longer start an activity on this device (flag turned OFF).
+    func clearPushToStartToken() async throws
+    /// `DELETE /v1/devices/me`, then the identity is forgotten.
+    func deleteDevice() async throws
+    /// `POST /v1/activity-tokens`: the update token (hex) of the activity of
+    /// `runKey` (`CIRunActivityAttributes.runKey`).
+    func registerActivityToken(runKey: String, token: String) async throws
+    /// `POST /v1/hooks`.
+    func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook
+    /// `GET /v1/hooks`.
+    func hooks() async throws -> [PushRelayHookSummary]
+    /// `DELETE /v1/hooks/{id}`.
+    func deleteHook(id: String) async throws
+}
+
+@MainActor
+final class PushRelayClient: PushRelayClienting {
+
+    private let baseURL: URL
+    private let transport: PushRelayTransport
+    private let identityStore: PushRelayIdentityStoring
+    private let environment: PushRelayEnvironment
+
+    init(
+        baseURL: URL = PushRelayConfiguration.baseURL,
+        transport: PushRelayTransport = URLSessionPushRelayTransport(),
+        identityStore: PushRelayIdentityStoring? = nil,
+        environment: PushRelayEnvironment = .current
+    ) {
+        self.baseURL = baseURL
+        self.transport = transport
+        self.identityStore = identityStore ?? PushRelayIdentityStore()
+        self.environment = environment
+    }
+
+    var isRegistered: Bool { identityStore.identity != nil }
+
+    var ownerId: String? { identityStore.identity?.ownerId }
+
+    var lastPushToStartToken: String? { identityStore.lastPushToStartToken }
+
+    // MARK: - Devices
+
+    @discardableResult
+    func ensureRegistered(pushToStartToken: String?) async throws -> PushRelayIdentity {
+        if let identity = identityStore.identity { return identity }
+        struct Body: Encodable {
+            let environment: PushRelayEnvironment
+            let pushToStartToken: String?
+        }
+        struct Answer: Decodable {
+            let ownerId: String
+            let deviceId: String
+            let deviceSecret: String
+        }
+        let data = try await send("POST", "/v1/devices", body: Body(environment: environment, pushToStartToken: pushToStartToken),
+                                  authenticated: false)
+        let answer = try decode(Answer.self, from: data)
+        let identity = PushRelayIdentity(ownerId: answer.ownerId, deviceId: answer.deviceId,
+                                         deviceSecret: answer.deviceSecret, environment: environment)
+        identityStore.save(identity)
+        if let pushToStartToken {
+            identityStore.saveLastPushToStartToken(pushToStartToken)
+        }
+        Log.print.info("[PushRelay] Device registered (\(self.environment.rawValue, privacy: .public))")
+        return identity
+    }
+
+    func deviceStatus() async throws -> PushRelayDeviceStatus {
+        try decode(PushRelayDeviceStatus.self, from: try await send("GET", "/v1/devices/me"))
+    }
+
+    func updatePushToStartToken(_ token: String) async throws {
+        struct Body: Encodable {
+            let environment: PushRelayEnvironment
+            let pushToStartToken: String
+        }
+        _ = try await send("PUT", "/v1/devices/me", body: Body(environment: environment, pushToStartToken: token))
+        identityStore.saveLastPushToStartToken(token)
+        Log.print.info("[PushRelay] Push-to-start token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    func clearPushToStartToken() async throws {
+        /// `null` clears it on the relay (`undefined` would keep it).
+        struct Body: Encodable {
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encodeNil(forKey: .pushToStartToken)
+            }
+            enum CodingKeys: String, CodingKey { case pushToStartToken }
+        }
+        _ = try await send("PUT", "/v1/devices/me", body: Body())
+        identityStore.saveLastPushToStartToken(nil)
+        Log.print.info("[PushRelay] Push-to-start token cleared")
+    }
+
+    func deleteDevice() async throws {
+        do {
+            _ = try await send("DELETE", "/v1/devices/me")
+        } catch PushRelayError.unauthorized {
+            // Already gone on the relay.
+        }
+        identityStore.clear()
+        Log.print.info("[PushRelay] Device deleted")
+    }
+
+    // MARK: - Activities
+
+    func registerActivityToken(runKey: String, token: String) async throws {
+        struct Body: Encodable {
+            let runKey: String
+            let token: String
+        }
+        _ = try await send("POST", "/v1/activity-tokens", body: Body(runKey: runKey, token: token))
+        Log.print.info("[PushRelay] Activity token sent: \(token.logPrefix, privacy: .public)")
+    }
+
+    // MARK: - Hooks
+
+    func createHook(_ request: PushRelayHookRequest) async throws -> PushRelayHook {
+        let (data, response) = try await exchange("POST", "/v1/hooks", body: request)
+        var hook = try decode(PushRelayHook.self, from: data)
+        hook.isNew = response.statusCode == 201
+        Log.print.info("[PushRelay] Hook \(hook.isNew ? "created" : "found", privacy: .public) for \(request.host, privacy: .public)")
+        return hook
+    }
+
+    func hooks() async throws -> [PushRelayHookSummary] {
+        try decode([PushRelayHookSummary].self, from: try await send("GET", "/v1/hooks"))
+    }
+
+    func deleteHook(id: String) async throws {
+        _ = try await send("DELETE", "/v1/hooks/\(id)")
+        Log.print.info("[PushRelay] Hook deleted")
+    }
+
+    // MARK: - HTTP
+
+    private func send(_ method: String, _ path: String, authenticated: Bool = true) async throws -> Data {
+        try await exchange(method, path, body: Optional<PushRelayEmptyBody>.none, authenticated: authenticated).0
+    }
+
+    private func send(_ method: String, _ path: String, body: some Encodable, authenticated: Bool = true) async throws -> Data {
+        try await exchange(method, path, body: body, authenticated: authenticated).0
+    }
+
+    /// `method path` with `body` as JSON. Never logs the URL's ids, the body
+    /// or the secret: only the method, the path's first segments and the
+    /// status.
+    private func exchange(_ method: String, _ path: String, body: (some Encodable)?,
+                          authenticated: Bool = true) async throws -> (Data, HTTPURLResponse) {
+        guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { throw PushRelayError.invalidResponse }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 20
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if authenticated {
+            guard let identity = identityStore.identity else { throw PushRelayError.notRegistered }
+            request.setValue("Bearer \(identity.deviceSecret)", forHTTPHeaderField: "Authorization")
+        }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            do {
+                request.httpBody = try JSONEncoder().encode(body)
+            } catch {
+                throw PushRelayError.invalidResponse
+            }
+        }
+        let data: Data
+        let response: HTTPURLResponse
+        do {
+            (data, response) = try await transport.send(request)
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) failed: \(relayError.category, privacy: .public)")
+            throw relayError
+        }
+        if let error = PushRelayError.error(forStatus: response.statusCode) {
+            Log.print.error("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) failed: \(error.category, privacy: .public)")
+            throw error
+        }
+        return (data, response)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw PushRelayError.invalidResponse
+        }
+    }
+
+    /// `/v1/hooks/{id}` → `/v1/hooks`: no identifier in the logs.
+    static func logPath(_ path: String) -> String {
+        path.split(separator: "/").prefix(2).reduce("") { "\($0)/\($1)" }
+    }
+}
+
+/// The body of a call without one.
+struct PushRelayEmptyBody: Encodable {}
