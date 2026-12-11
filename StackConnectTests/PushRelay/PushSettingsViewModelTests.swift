@@ -240,6 +240,19 @@ extension PushSettingsViewModelTests {
         XCTAssertTrue(sut.uiState.isAlertCategoryOn(.reviewRequested))
         XCTAssertFalse(sut.uiState.isAlertCategoryOn(.release))
         XCTAssertTrue(sut.uiState.isAlertCategoryOn(.securityAlert), "Missing means on (the relay's default)")
+        await sut.webhookEventsTask?.value
+        XCTAssertEqual(service.appliedPreferences, [relay.preferences], "The relay's map is stored and the webhooks follow")
+    }
+
+    func testUnreadableCategoriesTouchNoWebhook() async {
+        relay.identity = .fixture
+        relay.preferencesError = .offline
+        let sut = makeViewModel()
+
+        await sut.load()
+        await sut.webhookEventsTask?.value
+
+        XCTAssertTrue(service.appliedPreferences.isEmpty)
     }
 
     func testTheFirstRepositoryLoadsTheAlertCategories() async {
@@ -260,6 +273,9 @@ extension PushSettingsViewModelTests {
 
         XCTAssertEqual(relay.preferenceChanges, [[.prComment: false]])
         XCTAssertFalse(sut.uiState.isAlertCategoryOn(.prComment))
+        await sut.webhookEventsTask?.value
+        XCTAssertEqual(service.appliedPreferences.last, relay.preferences, "The saved map goes to the webhooks")
+        XCTAssertFalse(service.appliedPreferences.last?.isOn(.prComment) ?? true)
         XCTAssertTrue(sut.uiState.updatingCategories.isEmpty)
         let event = try XCTUnwrap(analytics.actions(of: .toggleAlertCategory).first)
         XCTAssertEqual(event.parameters["kind"], .string("pr_comment"))
@@ -277,6 +293,9 @@ extension PushSettingsViewModelTests {
 
         XCTAssertTrue(sut.uiState.isAlertCategoryOn(.release))
         XCTAssertNotNil(sut.uiState.alertPreferencesError)
+        await sut.webhookEventsTask?.value
+        XCTAssertEqual(service.appliedPreferences.count, 1, "Only the map read on load: a refused save patches nothing")
+        XCTAssertTrue(service.appliedPreferences.allSatisfy { $0.isOn(.release) })
         let event = try XCTUnwrap(analytics.actions(of: .toggleAlertCategory).first)
         XCTAssertEqual(event.parameters["result"], .string("failure"))
         XCTAssertEqual(event.parameters["error_category"], .string("network"))
@@ -328,7 +347,8 @@ extension PushSettingsViewModelTests {
 }
 
 /// `CIPushSubscriptionService`: the list kept on the device and the token
-/// observer follow every change.
+/// observer follow every change; the webhook events follow the stored alert
+/// categories.
 @MainActor
 final class CIPushSubscriptionServiceTests: XCTestCase {
 
@@ -336,8 +356,10 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         var registerError: CIWebhookError?
         var unregisterError: CIWebhookError?
         private(set) var unregistered: [String] = []
+        private(set) var registeredEvents: [[String]] = []
 
-        func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> CIPushSubscription {
+        func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope, events: [String]) async throws -> CIPushSubscription {
+            registeredEvents.append(events)
             if let registerError { throw registerError }
             return .fixture(accountId: account.id, path: repository.fullPath, scope: scope)
         }
@@ -348,19 +370,37 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         }
 
         private(set) var updatedEvents: [String] = []
+        private(set) var patchedEvents: [String: [String]] = [:]
         var updateEventsError: CIWebhookError?
 
-        func updateEvents(of subscription: CIPushSubscription, account: AccountModel) async throws -> Bool {
+        func updateEvents(of subscription: CIPushSubscription, account: AccountModel, events: [String]) async throws -> Bool {
             updatedEvents.append(subscription.repositoryId)
+            patchedEvents[subscription.repositoryId] = events
             if let updateEventsError { throw updateEventsError }
             return true
         }
     }
 
+    private var preferences: InMemoryPushAlertPreferencesStore!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        preferences = InMemoryPushAlertPreferencesStore()
+    }
+
+    private func makeService(registrar: StubRegistrar = StubRegistrar(),
+                             store: InMemoryCIPushSubscriptionStore = InMemoryCIPushSubscriptionStore(),
+                             observer: MockTokenObserver = MockTokenObserver(),
+                             alerts: MockAlertTokenRefresher = MockAlertTokenRefresher(),
+                             storage: MockPersistentStorable = MockPersistentStorable()) -> CIPushSubscriptionService {
+        CIPushSubscriptionService(registrar: registrar, store: store, observer: observer, alerts: alerts,
+                                  storage: storage, preferences: preferences)
+    }
+
     func testEnableSavesAndRefreshesTheObserver() async throws {
         let store = InMemoryCIPushSubscriptionStore()
         let observer = MockTokenObserver()
-        let sut = CIPushSubscriptionService(registrar: StubRegistrar(), store: store, observer: observer, alerts: MockAlertTokenRefresher())
+        let sut = makeService(store: store, observer: observer)
 
         _ = try await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .all)
 
@@ -368,11 +408,30 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(observer.refreshCalls, 1)
     }
 
+    func testEnableUsesTheEventsOfTheStoredCategories() async throws {
+        preferences.stored = .all(false, except: [.release: true])
+        let registrar = StubRegistrar()
+        let sut = makeService(registrar: registrar)
+
+        _ = try await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .mine)
+
+        XCTAssertEqual(registrar.registeredEvents, [["workflow_run", "workflow_job", "release"]])
+    }
+
+    func testEnableWithNothingStoredUsesEveryEvent() async throws {
+        let registrar = StubRegistrar()
+        let sut = makeService(registrar: registrar)
+
+        _ = try await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .mine)
+
+        XCTAssertEqual(registrar.registeredEvents, [PushWebhookEvents.all], "Nothing known yet: every category counts as on")
+    }
+
     func testFailedEnableSavesNothing() async {
         let registrar = StubRegistrar()
         registrar.registerError = .missingPermission(.github)
         let store = InMemoryCIPushSubscriptionStore()
-        let sut = CIPushSubscriptionService(registrar: registrar, store: store, observer: MockTokenObserver(), alerts: MockAlertTokenRefresher())
+        let sut = makeService(registrar: registrar, store: store)
 
         _ = try? await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .mine)
 
@@ -382,7 +441,7 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
     func testDisableRemovesAndRefreshesTheObserver() async throws {
         let store = InMemoryCIPushSubscriptionStore([.fixture()])
         let observer = MockTokenObserver()
-        let sut = CIPushSubscriptionService(registrar: StubRegistrar(), store: store, observer: observer, alerts: MockAlertTokenRefresher())
+        let sut = makeService(store: store, observer: observer)
 
         try await sut.disable(.fixture(), account: CodeHostFixtures.account())
 
@@ -398,7 +457,7 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
             .fixture(accountId: "code.1", path: "octo/b"),
             .fixture(accountId: "other", path: "octo/c")
         ])
-        let sut = CIPushSubscriptionService(registrar: registrar, store: store, observer: MockTokenObserver(), alerts: MockAlertTokenRefresher())
+        let sut = makeService(registrar: registrar, store: store)
 
         await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"))
 
@@ -407,9 +466,8 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
     }
 
     func testEnableAndDisableRefreshTheAlertToken() async throws {
-        let store = InMemoryCIPushSubscriptionStore()
         let alerts = MockAlertTokenRefresher()
-        let sut = CIPushSubscriptionService(registrar: StubRegistrar(), store: store, observer: MockTokenObserver(), alerts: alerts)
+        let sut = makeService(alerts: alerts)
 
         _ = try await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .mine)
         try await sut.disable(.fixture(), account: CodeHostFixtures.account())
@@ -417,10 +475,16 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(alerts.refreshCalls, 2)
     }
 
-    func testSyncWebhookEventsUpdatesEveryRepositoryOfAStoredAccountBestEffort() async throws {
+    // MARK: - Webhook events
+
+    private func storageWithAccount() async throws -> MockPersistentStorable {
         let storage = MockPersistentStorable()
         let account = CodeHostFixtures.account(.github, id: "code.1")
         try await storage.save(account, id: account.id)
+        return storage
+    }
+
+    func testSyncWebhookEventsUpdatesEveryRepositoryOfAStoredAccountBestEffort() async throws {
         let registrar = StubRegistrar()
         registrar.updateEventsError = .codeHost(.offline, .github)
         let store = InMemoryCIPushSubscriptionStore([
@@ -428,14 +492,58 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
             .fixture(accountId: "gone", path: "octo/b"),
             .fixture(accountId: "code.1", path: "octo/c")
         ])
-        let sut = CIPushSubscriptionService(registrar: registrar, store: store, observer: MockTokenObserver(),
-                                            alerts: MockAlertTokenRefresher(), storage: storage)
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
 
         await sut.syncWebhookEvents()
 
         XCTAssertEqual(registrar.updatedEvents, ["github:octo/a", "github:octo/c"], "A failure doesn't stop the others; an unknown account is skipped")
         XCTAssertEqual(store.items.count, 3, "Nothing removed")
     }
+
+    func testSyncWebhookEventsUsesTheStoredCategories() async throws {
+        preferences.stored = .all(false, except: [.deployment: true, .securityAlert: true])
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a")])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+
+        await sut.syncWebhookEvents()
+
+        XCTAssertEqual(registrar.patchedEvents["github:octo/a"], [
+            "workflow_run", "workflow_job", "deployment_status", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
+        ])
+        XCTAssertEqual(preferences.saveCalls, 0, "The launch sync only reads the stored map")
+    }
+
+    func testChangedCategoriesAreStoredAndPatchEveryRepository() async throws {
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([
+            .fixture(accountId: "code.1", path: "octo/a"),
+            .fixture(accountId: "code.1", path: "octo/b")
+        ])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+        let changed = PushAlertPreferences.all(true, except: [.release: false])
+
+        await sut.applyAlertPreferences(changed)
+
+        XCTAssertEqual(preferences.stored, changed)
+        let expected = PushWebhookEvents.all.filter { $0 != "release" }
+        XCTAssertEqual(registrar.patchedEvents, ["github:octo/a": expected, "github:octo/b": expected])
+    }
+
+    func testCategoriesNeedingTheSameEventsAreStoredWithoutPatching() async throws {
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a")])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+        // CI failure alerts ride on the always-on workflow events.
+        let changed = PushAlertPreferences.all(true, except: [.ciFailedDefault: false])
+
+        await sut.applyAlertPreferences(changed)
+
+        XCTAssertEqual(preferences.stored, changed)
+        XCTAssertTrue(registrar.updatedEvents.isEmpty)
+    }
+
+    // MARK: - Stores
 
     func testStoreRoundTripsThroughStorage() async {
         let store = CIPushSubscriptionStore(storage: MockPersistentStorable())
@@ -448,5 +556,18 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         let items = await store.subscriptions()
         XCTAssertEqual(items.map(\.repositoryId), ["github:octo/a"])
         XCTAssertEqual(items.first?.scope, .all)
+    }
+
+    func testPreferencesStoreDefaultsToEveryCategoryOnAndRoundTrips() async {
+        let store = PushAlertPreferencesStore(storage: MockPersistentStorable())
+
+        let empty = await store.preferences()
+        XCTAssertTrue(PushAlertCategory.allCases.allSatisfy(empty.isOn), "Nothing stored: the relay's default (all on)")
+
+        let saved = PushAlertPreferences.all(true, except: [.prComment: false, .release: false])
+        await store.save(saved)
+
+        let read = await store.preferences()
+        XCTAssertEqual(read, saved)
     }
 }

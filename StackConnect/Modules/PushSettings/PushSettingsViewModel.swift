@@ -112,6 +112,11 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
 
     @Published var uiState = PushSettingsUiState()
 
+    /// The webhooks brought in line with the last categories known, in the
+    /// background (never blocks the screen); chained so changes apply in
+    /// order. Exposed for the tests to wait on.
+    private(set) var webhookEventsTask: Task<Void, Never>?
+
     private let storage: PersistentStorable
     private let keychain: KeyStorable
     private let service: CIPushSubscriptionManaging
@@ -186,8 +191,12 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             return
         }
         do {
-            uiState.alertPreferences = try await relay.alertPreferences()
+            let preferences = try await relay.alertPreferences()
+            uiState.alertPreferences = preferences
             uiState.alertPreferencesError = nil
+            // The relay is the source of truth (another device may have
+            // changed them): stored, and the webhooks follow if needed.
+            applyToWebhooks(preferences)
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Alert preferences not read: \(relayError.category, privacy: .public)")
@@ -205,7 +214,9 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(category.rawValue),
                                                     AnalyticsParameterKey.enabled: .bool(isOn)]
         do {
-            uiState.alertPreferences = try await relay.updateAlertPreferences([category: isOn])
+            let saved = try await relay.updateAlertPreferences([category: isOn])
+            uiState.alertPreferences = saved
+            applyToWebhooks(saved)
             analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
         } catch {
             let relayError = PushRelayError.from(error)
@@ -216,6 +227,17 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
         }
         uiState.updatingCategories.remove(category)
+    }
+
+    /// Stores `preferences` and patches the turned-on repositories' webhook
+    /// events, best effort (errors are logged by the service).
+    private func applyToWebhooks(_ preferences: PushAlertPreferences) {
+        let previous = webhookEventsTask
+        let service = service
+        webhookEventsTask = Task {
+            await previous?.value
+            await service.applyAlertPreferences(preferences)
+        }
     }
 
     private func loadStatus() async -> PushSettingsStatus {

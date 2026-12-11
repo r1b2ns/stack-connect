@@ -16,6 +16,9 @@ final class CIWebhookRegistrarTests: XCTestCase {
     private var storage: MockPersistentStorable!
     private let account = CodeHostFixtures.account(.github, id: "code.1")
     private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
+    /// Every category on.
+    private let allEvents = PushWebhookEvents.all
+    private let allEventsWithoutSecurity = PushWebhookEvents.withoutSecurity(PushWebhookEvents.all)
 
     override func setUp() async throws {
         try await super.setUp()
@@ -44,7 +47,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on(hooksPath, method: "POST", status: 201,
                      body: #"{"id":77,"active":true,"events":["workflow_run","workflow_job"],"config":{"url":"https://relay.test/ci/github/hook-1"}}"#)
 
-        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertEqual(relay.registerCalls, 1, "The device registers lazily, with the first repository")
         let request = try XCTUnwrap(relay.createdHooks.first)
@@ -53,7 +56,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         let post = try body(transport.requests.first { $0.httpMethod == "POST" })
         XCTAssertEqual(post["name"] as? String, "web")
         XCTAssertEqual(post["active"] as? Bool, true)
-        XCTAssertEqual(post["events"] as? [String], GitHubCIWebhookRegistrar.events)
+        XCTAssertEqual(post["events"] as? [String], allEvents)
         let config = try XCTUnwrap(post["config"] as? [String: String])
         XCTAssertEqual(config, ["url": relayURL, "content_type": "json", "secret": "whsec", "insecure_ssl": "0"])
         XCTAssertEqual(transport.requests.first?.value(forHTTPHeaderField: "Authorization"), "Bearer ghp_test")
@@ -67,13 +70,13 @@ final class CIWebhookRegistrarTests: XCTestCase {
                      body: #"[{"id":5,"active":true,"events":["push"],"config":{"url":"https://other.example/hook"}},{"id":77,"active":false,"events":["push"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
         transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
 
-        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .all)
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .all, events: allEvents)
 
         XCTAssertTrue(transport.requests.filter { $0.httpMethod == "POST" }.isEmpty, "No second webhook")
         let patch = try body(transport.requests(to: "\(hooksPath)/77").first)
         XCTAssertNil(patch["name"])
         XCTAssertEqual(patch["active"] as? Bool, true)
-        XCTAssertEqual(patch["events"] as? [String], GitHubCIWebhookRegistrar.events)
+        XCTAssertEqual(patch["events"] as? [String], allEvents)
         XCTAssertEqual((patch["config"] as? [String: String])?["secret"], "whsec")
         XCTAssertEqual(relay.createdHooks.first?.scope, .all)
     }
@@ -84,7 +87,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on(hooksPath, method: "GET", body: "[]")
         transport.on(hooksPath, method: "POST", status: 201, body: #"{"id":1,"config":{"url":"https://relay.test/ci/github/hook-1"}}"#)
 
-        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertEqual(relay.createdHooks.first?.actorLogins, ["mona"])
     }
@@ -94,7 +97,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
             setUpTransport()
             transport.on(hooksPath, method: "GET", status: status, body: #"{"message":"Not Found"}"#)
             do {
-                _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+                _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
                 XCTFail("Expected missingPermission for \(status)")
             } catch {
                 XCTAssertEqual(error as? CIWebhookError, .missingPermission(.github), "status \(status)")
@@ -107,7 +110,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on(hooksPath, method: "GET", status: 401, body: #"{"message":"Bad credentials"}"#)
 
         do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
             XCTFail("Expected invalidToken")
         } catch {
             XCTAssertEqual(error as? CIWebhookError, .invalidToken(.github))
@@ -119,7 +122,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on(hooksPath, method: "POST", status: 502, body: "")
 
         do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
             XCTFail("Expected a retryable error")
         } catch {
             let webhookError = error as? CIWebhookError
@@ -133,7 +136,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         relay.hookIsNew = false
         transport.on(hooksPath, method: "GET", status: 500, body: "")
 
-        _ = try? await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+        _ = try? await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertTrue(relay.deletedHookIds.isEmpty)
     }
@@ -142,7 +145,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         relay.createHookError = .server(statusCode: 500)
 
         do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
             XCTFail("Expected a relay error")
         } catch {
             XCTAssertEqual(error as? CIWebhookError, .relay(.server(statusCode: 500)))
@@ -154,7 +157,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         let gitlab = CodeHostFixtures.repository(.gitlab, path: "group/app")
 
         do {
-            _ = try await makeRegistrar().register(repository: gitlab, account: CodeHostFixtures.account(.gitlab), scope: .mine)
+            _ = try await makeRegistrar().register(repository: gitlab, account: CodeHostFixtures.account(.gitlab), scope: .mine, events: allEvents)
             XCTFail("Expected hostNotSupported")
         } catch {
             XCTAssertEqual(error as? CIWebhookError, .hostNotSupported(.gitlab))
@@ -166,7 +169,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         keychain.removeObject(forKey: CodeHostCredentials.storageKey(accountId: account.id))
 
         do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
             XCTFail("Expected missingCredentials")
         } catch {
             XCTAssertEqual(error as? CIWebhookError, .missingCredentials)
@@ -224,15 +227,28 @@ final class CIWebhookRegistrarTests: XCTestCase {
 
     // MARK: - Events (Phase 3)
 
-    func testEventsAreTheElevenOfTheContract() {
-        XCTAssertEqual(GitHubCIWebhookRegistrar.events, [
-            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
-            "issue_comment", "deployment_status", "release", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
-        ])
-        XCTAssertEqual(GitHubCIWebhookRegistrar.eventsWithoutSecurity, [
-            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
-            "issue_comment", "deployment_status", "release"
-        ])
+    func testRegisterSendsTheEventsItIsGiven() async throws {
+        transport.on(hooksPath, method: "GET", body: "[]")
+        transport.on(hooksPath, method: "POST", status: 201, body: #"{"id":77,"config":{"url":"https://relay.test/ci/github/hook-1"}}"#)
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: PushWebhookEvents.base)
+
+        let post = try body(transport.requests.first { $0.httpMethod == "POST" })
+        XCTAssertEqual(post["events"] as? [String], ["workflow_run", "workflow_job"])
+    }
+
+    func testAListWithoutSecurityEventsRefusedIsNotRetried() async {
+        transport.on(hooksPath, method: "GET", body: "[]")
+        transport.on(hooksPath, method: "POST", status: 422, body: #"{"message":"Validation Failed"}"#)
+
+        do {
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine,
+                                                   events: ["workflow_run", "workflow_job", "release"])
+            XCTFail("Expected rejected")
+        } catch {
+            XCTAssertEqual(error as? CIWebhookError, .rejected(.github))
+        }
+        XCTAssertEqual(transport.requests.filter { $0.httpMethod == "POST" }.count, 1)
     }
 
     func testCreateRetriesWithoutTheSecurityEventsWhenGitHubRefusesThem() async throws {
@@ -240,12 +256,12 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on(hooksPath, method: "POST", status: 422, body: #"{"message":"Validation Failed"}"#, bodyContains: "dependabot_alert")
         transport.on(hooksPath, method: "POST", status: 201, body: #"{"id":77,"config":{"url":"https://relay.test/ci/github/hook-1"}}"#)
 
-        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         let posts = transport.requests.filter { $0.httpMethod == "POST" }
         XCTAssertEqual(posts.count, 2)
-        XCTAssertEqual(try body(posts[0])["events"] as? [String], GitHubCIWebhookRegistrar.events)
-        XCTAssertEqual(try body(posts[1])["events"] as? [String], GitHubCIWebhookRegistrar.eventsWithoutSecurity)
+        XCTAssertEqual(try body(posts[0])["events"] as? [String], allEvents)
+        XCTAssertEqual(try body(posts[1])["events"] as? [String], allEventsWithoutSecurity)
         XCTAssertTrue(relay.deletedHookIds.isEmpty, "The relay hook stays")
     }
 
@@ -254,7 +270,7 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on("\(hooksPath)/77", method: "PATCH", status: 422, body: "{}")
 
         do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine)
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
             XCTFail("Expected rejected")
         } catch {
             XCTAssertEqual(error as? CIWebhookError, .rejected(.github))
@@ -267,22 +283,22 @@ final class CIWebhookRegistrarTests: XCTestCase {
                      body: #"[{"id":77,"events":["workflow_run","workflow_job"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
         transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
 
-        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: allEvents)
 
         XCTAssertTrue(updated)
         let patch = try body(transport.requests(to: "\(hooksPath)/77").first)
-        XCTAssertEqual(patch["events"] as? [String], GitHubCIWebhookRegistrar.events)
+        XCTAssertEqual(patch["events"] as? [String], allEvents)
         XCTAssertEqual(patch["active"] as? Bool, true)
         XCTAssertNil(patch["config"], "The secret is never sent again (the device doesn't keep it)")
     }
 
     func testUpdateEventsLeavesAnUpToDateWebhookAlone() async throws {
-        for events in [GitHubCIWebhookRegistrar.events, GitHubCIWebhookRegistrar.eventsWithoutSecurity.reversed()] {
+        for events in [allEvents, allEventsWithoutSecurity.reversed()] {
             setUpTransport()
             let list = events.map { "\"\($0)\"" }.joined(separator: ",")
             transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["# + list + #"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
 
-            let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+            let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: allEvents)
 
             XCTAssertFalse(updated)
             XCTAssertTrue(transport.requests.filter { $0.httpMethod == "PATCH" }.isEmpty)
@@ -294,18 +310,45 @@ final class CIWebhookRegistrarTests: XCTestCase {
         transport.on("\(hooksPath)/77", method: "PATCH", status: 422, body: "{}", bodyContains: "secret_scanning_alert")
         transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
 
-        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: allEvents)
 
         XCTAssertTrue(updated)
         let patches = transport.requests(to: "\(hooksPath)/77")
         XCTAssertEqual(patches.count, 2)
-        XCTAssertEqual(try body(patches[1])["events"] as? [String], GitHubCIWebhookRegistrar.eventsWithoutSecurity)
+        XCTAssertEqual(try body(patches[1])["events"] as? [String], allEventsWithoutSecurity)
+    }
+
+    func testUpdateEventsPatchesTheComputedList() async throws {
+        transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["# + allEvents.map { "\"\($0)\"" }.joined(separator: ",") + #"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+        transport.on("\(hooksPath)/77", method: "PATCH", body: #"{"id":77}"#)
+        let wanted = PushWebhookEvents.events(for: .all(false, except: [.prComment: true]))
+
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: wanted)
+
+        XCTAssertTrue(updated, "Every event no longer wanted goes")
+        let patch = try body(transport.requests(to: "\(hooksPath)/77").first)
+        XCTAssertEqual(patch["events"] as? [String],
+                       ["workflow_run", "workflow_job", "pull_request_review", "pull_request_review_comment", "issue_comment"])
+    }
+
+    func testUpdateEventsComparesWithTheComputedList() async throws {
+        let wanted = PushWebhookEvents.events(for: .all(false, except: [.release: true, .securityAlert: true]))
+        for current in [wanted, PushWebhookEvents.withoutSecurity(wanted).reversed()] {
+            setUpTransport()
+            let list = current.map { "\"\($0)\"" }.joined(separator: ",")
+            transport.on(hooksPath, method: "GET", body: #"[{"id":77,"events":["# + list + #"],"config":{"url":"https://relay.test/ci/github/hook-1"}}]"#)
+
+            let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: wanted)
+
+            XCTAssertFalse(updated, "\(current) is up to date")
+            XCTAssertTrue(transport.requests.filter { $0.httpMethod == "PATCH" }.isEmpty)
+        }
     }
 
     func testUpdateEventsSkipsAWebhookGoneFromTheHost() async throws {
         transport.on(hooksPath, method: "GET", body: #"[{"id":5,"events":["push"],"config":{"url":"https://other.example/hook"}}]"#)
 
-        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account)
+        let updated = try await makeRegistrar().updateEvents(of: .fixture(), account: account, events: allEvents)
 
         XCTAssertFalse(updated)
         XCTAssertTrue(transport.requests.filter { $0.httpMethod == "PATCH" }.isEmpty)

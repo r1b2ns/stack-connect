@@ -276,6 +276,41 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
     func syncWebhookEvents() async {
         syncWebhookEventsCalls += 1
     }
+
+    /// Every map handed over, in order.
+    private(set) var appliedPreferences: [PushAlertPreferences] = []
+
+    func applyAlertPreferences(_ preferences: PushAlertPreferences) async {
+        appliedPreferences.append(preferences)
+    }
+}
+
+// MARK: - Alert preferences
+
+@MainActor
+final class InMemoryPushAlertPreferencesStore: PushAlertPreferencesStoring {
+    var stored: PushAlertPreferences?
+    private(set) var saveCalls = 0
+
+    init(_ stored: PushAlertPreferences? = nil) {
+        self.stored = stored
+    }
+
+    func preferences() async -> PushAlertPreferences { stored ?? PushAlertPreferences() }
+
+    func save(_ preferences: PushAlertPreferences) async {
+        saveCalls += 1
+        stored = preferences
+    }
+}
+
+extension PushAlertPreferences {
+    /// Every category set to `isOn`, then `overrides`.
+    static func all(_ isOn: Bool, except overrides: [PushAlertCategory: Bool] = [:]) -> PushAlertPreferences {
+        var categories = Dictionary(uniqueKeysWithValues: PushAlertCategory.allCases.map { ($0, isOn) })
+        categories.merge(overrides) { _, new in new }
+        return PushAlertPreferences(categories: categories)
+    }
 }
 
 // MARK: - ActivityKit

@@ -1,0 +1,69 @@
+import XCTest
+@testable import StackConnect
+
+/// `PushWebhookEvents`: the alert categories on → the GitHub webhook events
+/// a repository subscribes to (every delivery is a relay request).
+final class PushWebhookEventsTests: XCTestCase {
+
+    private let base = ["workflow_run", "workflow_job"]
+
+    func testEveryCategoryOnIsTheElevenEventsOfTheContract() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true)), [
+            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
+            "issue_comment", "deployment_status", "release", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
+        ])
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true)), PushWebhookEvents.all)
+    }
+
+    func testNothingKnownCountsAsEveryCategoryOn() {
+        XCTAssertEqual(PushWebhookEvents.events(for: PushAlertPreferences()), PushWebhookEvents.all)
+    }
+
+    func testEveryCategoryOffKeepsOnlyTheLiveActivityEvents() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false)), base)
+    }
+
+    func testEachCategoryAlone() {
+        let expected: [PushAlertCategory: [String]] = [
+            .reviewRequested: base + ["pull_request"],
+            .prMerged: base + ["pull_request"],
+            .prReview: base + ["pull_request_review"],
+            .prComment: base + ["pull_request_review", "pull_request_review_comment", "issue_comment"],
+            .prCheckFailed: base,
+            .ciFailedDefault: base,
+            .deploymentApproval: base,
+            .deployment: base + ["deployment_status"],
+            .release: base + ["release"],
+            .securityAlert: base + ["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"]
+        ]
+        XCTAssertEqual(Set(expected.keys), Set(PushAlertCategory.allCases), "Every category is covered")
+        for category in PushAlertCategory.allCases {
+            XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [category: true])), expected[category],
+                           "\(category.rawValue) alone")
+        }
+    }
+
+    func testCategoriesSharingAnEventListItOnce() {
+        let events = PushWebhookEvents.events(for: .all(false, except: [.reviewRequested: true, .prMerged: true,
+                                                                        .prReview: true, .prComment: true]))
+        XCTAssertEqual(events, base + ["pull_request", "pull_request_review", "pull_request_review_comment", "issue_comment"])
+    }
+
+    func testWithoutSecurity() {
+        XCTAssertEqual(PushWebhookEvents.withoutSecurity(PushWebhookEvents.all), [
+            "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
+            "issue_comment", "deployment_status", "release"
+        ])
+        XCTAssertTrue(PushWebhookEvents.containsSecurity(PushWebhookEvents.all))
+        XCTAssertFalse(PushWebhookEvents.containsSecurity(base))
+    }
+
+    func testUpToDateIsTheComputedListOrItWithoutSecurityInAnyOrder() {
+        let wanted = PushWebhookEvents.events(for: .all(false, except: [.release: true, .securityAlert: true]))
+
+        XCTAssertTrue(PushWebhookEvents.isUpToDate(wanted.reversed(), wanted: wanted))
+        XCTAssertTrue(PushWebhookEvents.isUpToDate(base + ["release"], wanted: wanted))
+        XCTAssertFalse(PushWebhookEvents.isUpToDate(PushWebhookEvents.all, wanted: wanted), "Extra events cost relay requests")
+        XCTAssertFalse(PushWebhookEvents.isUpToDate(base, wanted: wanted))
+    }
+}
