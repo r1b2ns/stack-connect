@@ -96,8 +96,10 @@ enum DashboardEntryBuilder {
 
     /// Approved releases waiting for managed publishing, then staged rollouts
     /// from the tracks cache. A cached rollout is dropped when the (fresher)
-    /// summaries no longer list that release; without a tracks cache no
-    /// rollout row (and no bar) is shown.
+    /// summaries no longer list that release, or list it in a pre-publication
+    /// state (e.g. approved, not published: managed publishing with a staged
+    /// fraction already configured), so the release is not shown twice;
+    /// without a tracks cache no rollout row (and no bar) is shown.
     static func googlePlayAwaitingRelease(_ sources: [GooglePlayDashboardSource]) -> [DashboardEntry] {
         deduplicated(sources.flatMap { source -> [DashboardEntry] in
             let approved = lifecycleReleases(of: source)
@@ -138,12 +140,15 @@ enum DashboardEntryBuilder {
 
     private static func rolloutEntries(of source: GooglePlayDashboardSource) -> [DashboardEntry] {
         guard let tracks = source.tracks?.tracks else { return [] }
-        let liveKeys = source.summaries.map { Set($0.summaries.map(\.releaseKey)) }
+        // Lifecycle per release key from the (fresher) summaries; nil when there are none.
+        let lifecycles = source.summaries.map {
+            Dictionary($0.summaries.map { ($0.releaseKey, $0.lifecycleState) }, uniquingKeysWith: { first, _ in first })
+        }
         return GooglePlayTrackModel.sorted(tracks).flatMap { track in
             track.releases.compactMap { release -> DashboardEntry? in
                 guard let fraction = release.rolloutFraction else { return nil }
                 let key = release.releaseKey(track: track.track)
-                if let liveKeys, !liveKeys.contains(key) { return nil }
+                if let lifecycles, !isRollingOut(lifecycles[key]) { return nil }
                 let halted = release.status == .halted
                 let percent = fraction.formatted(.percent.precision(.fractionLength(0...1)))
                 let text = halted
@@ -168,6 +173,15 @@ enum DashboardEntryBuilder {
                     account: source.account
                 )
             }
+        }
+    }
+
+    /// A cached rollout is kept only while its summary is published (or unknown);
+    /// a missing summary or a pre-publication state means it is not live.
+    private static func isRollingOut(_ state: GooglePlayReleaseLifecycleState?) -> Bool {
+        switch state {
+        case .published, .unknown: return true
+        case .draft, .notSentForReview, .inReview, .approvedNotPublished, .notApproved, nil: return false
         }
     }
 

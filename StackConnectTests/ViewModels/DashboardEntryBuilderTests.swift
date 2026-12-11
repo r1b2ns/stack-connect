@@ -82,6 +82,22 @@ final class DashboardEntryBuilderTests: XCTestCase {
         XCTAssertTrue(DashboardEntryBuilder.googlePlayAwaitingRelease([source]).isEmpty)
     }
 
+    /// Regression: managed publishing with a staged fraction configured listed the
+    /// same release twice (approved row + rolling-out row with a bar).
+    func testApprovedReleaseWithCachedRolloutFractionIsOneApprovedRow() {
+        let source = playSource(
+            summaries: [summary("production", "3.05.01 (200191)", .approvedNotPublished, "200191")],
+            tracks: [GooglePlayTrackModel(track: "production", releases: [release("3.05.01 (200191)", .inProgress, "200191", fraction: 0.1)])]
+        )
+
+        let entries = DashboardEntryBuilder.googlePlayAwaitingRelease([source])
+
+        XCTAssertEqual(entries.count, 1)
+        let production = GooglePlayTrackKind(track: "production").displayName
+        XCTAssertEqual(entries.first?.statusText, String(localized: "\(production) · \(GooglePlayReleaseLifecycleState.approvedNotPublished.displayName)"))
+        XCTAssertNil(entries.first?.progress)
+    }
+
     func testSamePackageUnderTwoAccountsIsOneRow() {
         let other = AccountModel(id: "play-2", name: "Play 2", providerType: .googlePlay)
         let summaries = [summary("production", "1.0 (1)", .inReview, "1")]
