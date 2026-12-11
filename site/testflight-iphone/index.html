@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage TestFlight from your iPhone: groups, testers, builds</title>
+  <meta name="description" content="Manage TestFlight from your iPhone or iPad: create beta groups, invite testers, add builds, submit for beta review with What to Test, and read feedback. Free and open source.">
+  <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/">
+  <link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/">
+  <link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/testflight-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a6cff">
+  <meta name="apple-itunes-app" content="app-id=6761390987">
+  <link rel="icon" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+  <meta property="og:site_name" content="StackConnect">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Manage TestFlight from your iPhone: groups, testers, builds">
+  <meta property="og:description" content="Manage TestFlight from your iPhone or iPad: create beta groups, invite testers, add builds, submit for beta review with What to Test, and read feedback. Free and open source.">
+  <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/testflight-iphone/">
+  <meta property="og:image" content="https://r1b2ns.github.io/stack-connect/assets/og.png">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://r1b2ns.github.io/stack-connect/testflight-iphone/#page",
+      "url": "https://r1b2ns.github.io/stack-connect/testflight-iphone/",
+      "name": "Manage TestFlight from your iPhone: groups, testers, builds",
+      "description": "Manage TestFlight from your iPhone or iPad: create beta groups, invite testers, add builds, submit for beta review with What to Test, and read feedback. Free and open source.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "StackConnect",
+        "url": "https://r1b2ns.github.io/stack-connect/"
+      },
+      "about": {
+        "@id": "https://r1b2ns.github.io/stack-connect/#app"
+      },
+      "primaryImageOfPage": "https://r1b2ns.github.io/stack-connect/assets/shots/en/2.jpg"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StackConnect",
+          "item": "https://r1b2ns.github.io/stack-connect/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "TestFlight on iPhone",
+          "item": "https://r1b2ns.github.io/stack-connect/testflight-iphone/"
+        }
+      ]
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://r1b2ns.github.io/stack-connect/#app",
+      "name": "StackConnect",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "iOS 17, iPadOS 17",
+      "installUrl": "https://apps.apple.com/app/id6761390987",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I add TestFlight testers from my iPhone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Open a beta group in StackConnect and use Add Tester, Import CSV or Select Testers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I submit a build for beta review from my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Swipe the build in an external group, tap Submit and fill in What to Test."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is StackConnect free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It is free on the App Store and open source under the MIT license."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <nav class="topnav" aria-label="StackConnect">
+      <a href="../">StackConnect</a>
+      <a href="../app-store-connect-iphone/">App Store Connect on iPhone</a>
+      <a href="../app-store-reviews/">Reply to App Store reviews</a>
+      <a href="../testflight-iphone/" aria-current="page">TestFlight on iPhone</a>
+      <a href="../github-iphone/">GitHub on iPhone</a>
+      <a href="../gitlab-iphone/">GitLab on iPhone</a>
+      <a href="../azure-devops-iphone/">Azure DevOps on iPhone</a>
+      <a href="../firebase-iphone/">Firebase on iPhone</a>
+      <a href="../authenticator/">2FA authenticator</a>
+  </nav>
+  <header class="wrap page" style="position: relative;">
+    <a class="lang" href="https://r1b2ns.github.io/stack-connect/pt/testflight-iphone/" hreflang="pt-BR" lang="pt-BR">Português</a>
+    <a class="gh" href="https://github.com/r1b2ns/stack-connect" aria-label="StackConnect on GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <p class="crumbs" style="margin-top: 48px;"><a href="../">StackConnect</a> › TestFlight on iPhone</p>
+    <h1>Manage TestFlight from your iPhone</h1>
+    <p class="lead">Create beta groups, invite testers, add builds and submit them for beta review, all from your phone.</p>
+    <div class="cta">
+      <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=web-testflight-iphone&amp;mt=8">
+        <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="54">
+      </a>
+    </div>
+    <p class="note">Free and open source (MIT). iPhone and iPad, iOS 17 or later.</p>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>How to send a build to TestFlight testers on iPhone</h2>
+      <div class="split">
+        <ol class="steps">
+          <li>Install StackConnect and tap <strong>Add Account</strong> to connect App Store Connect.</li>
+          <li>Open your app and tap <strong>TestFlight</strong> to see <strong>Internal Testing</strong>, <strong>External Testing</strong>, <strong>All Builds</strong> and <strong>Feedback</strong>.</li>
+          <li>Tap <strong>+</strong> and <strong>New Beta Group</strong> to create a group. Turn on <strong>Enable automatic distribution</strong> if you want new builds to go out by themselves.</li>
+          <li>Open the group and use <strong>Add Tester</strong> to invite someone by email, or <strong>Import CSV</strong> for a list.</li>
+          <li>Tap <strong>Add Build</strong> to give the group a build. For external groups, swipe the build, tap <strong>Submit</strong> and fill in <strong>What to Test</strong>.</li>
+          <li>Use <strong>Edit Group Settings</strong> for the public link, tester limit and feedback, and swipe a build to <strong>Expire</strong> or <strong>Remove</strong> it.</li>
+        </ol>
+        <img src="../assets/shots/en/2.jpg" alt="StackConnect on iPhone: App Store Connect versions and their status" width="600" height="1304">
+      </div>
+    </section>
+
+    <section>
+      <h2>What you can do</h2>
+      <div class="grid">
+        <div class="card"><h3>Beta groups</h3><p>Internal and external groups, automatic distribution, public link and tester limit.</p></div>
+        <div class="card"><h3>Testers</h3><p>Invite by email, import a CSV, or pick team members for internal groups.</p></div>
+        <div class="card"><h3>Builds</h3><p>Add, remove and expire builds, and submit them for beta review with What to Test.</p></div>
+        <div class="card"><h3>Feedback</h3><p>Read what testers send from TestFlight.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <div class="grid">
+        <div class="card"><h3>Can I add TestFlight testers from my iPhone?</h3><p>Yes. Open a beta group in StackConnect and use Add Tester, Import CSV or Select Testers.</p></div>
+        <div class="card"><h3>Can I submit a build for beta review from my phone?</h3><p>Yes. Swipe the build in an external group, tap Submit and fill in What to Test.</p></div>
+        <div class="card"><h3>Is StackConnect free?</h3><p>Yes. It is free on the App Store and open source under the MIT license.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>More from StackConnect</h2>
+      <div class="grid">
+        <div class="card"><h3><a href="../app-store-connect-iphone/">App Store Connect on iPhone</a></h3><p>Submit versions for App Review, release them and follow their status.</p></div>
+        <div class="card"><h3><a href="../app-store-reviews/">Reply to App Store reviews</a></h3><p>Read and answer customer reviews from every storefront, with templates.</p></div>
+        <div class="card"><h3><a href="../github-iphone/">GitHub on iPhone</a></h3><p>Pull request reviews and GitHub Actions runs, live on your phone.</p></div>
+        <div class="card"><h3><a href="../gitlab-iphone/">GitLab on iPhone</a></h3><p>GitLab CI/CD pipelines and merge requests on your phone.</p></div>
+        <div class="card"><h3><a href="../azure-devops-iphone/">Azure DevOps on iPhone</a></h3><p>Azure Pipelines and pull requests from your phone.</p></div>
+        <div class="card"><h3><a href="../firebase-iphone/">Firebase on iPhone</a></h3><p>Remote Config, Cloud Messaging and realtime users on your phone.</p></div>
+        <div class="card"><h3><a href="../authenticator/">2FA authenticator</a></h3><p>Two-factor codes next to your apps, with import from Google Authenticator and Bitwarden.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <nav>
+      <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md">Privacy policy</a>
+      <a href="https://github.com/r1b2ns/stack-connect/issues">Support</a>
+    </nav>
+    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
+  </footer>
+  <script>
+    // Paid visits keep their own App Store campaign token (ct) so App Analytics
+    // shows each ad channel apart from organic website traffic. No cookies.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var src = (q.get("utm_source") || "").toLowerCase();
+      var ct = q.has("gclid") || src === "google" ? "google-ads"
+        : q.has("msclkid") || src === "bing" ? "bing-ads" : null;
+      if (!ct) return;
+      document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set("ct", ct);
+        a.href = u.toString();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebase Remote Config and Cloud Messaging on iPhone</title>
+  <meta name="description" content="Edit Firebase Remote Config parameters and conditions, publish changes, and send Cloud Messaging notifications from your iPhone or iPad. Realtime users widget. Free and open source.">
+  <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/">
+  <link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/">
+  <link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/firebase-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a6cff">
+  <meta name="apple-itunes-app" content="app-id=6761390987">
+  <link rel="icon" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+  <meta property="og:site_name" content="StackConnect">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Firebase Remote Config and Cloud Messaging on iPhone">
+  <meta property="og:description" content="Edit Firebase Remote Config parameters and conditions, publish changes, and send Cloud Messaging notifications from your iPhone or iPad. Realtime users widget. Free and open source.">
+  <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/firebase-iphone/">
+  <meta property="og:image" content="https://r1b2ns.github.io/stack-connect/assets/og.png">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://r1b2ns.github.io/stack-connect/firebase-iphone/#page",
+      "url": "https://r1b2ns.github.io/stack-connect/firebase-iphone/",
+      "name": "Firebase Remote Config and Cloud Messaging on iPhone",
+      "description": "Edit Firebase Remote Config parameters and conditions, publish changes, and send Cloud Messaging notifications from your iPhone or iPad. Realtime users widget. Free and open source.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "StackConnect",
+        "url": "https://r1b2ns.github.io/stack-connect/"
+      },
+      "about": {
+        "@id": "https://r1b2ns.github.io/stack-connect/#app"
+      },
+      "primaryImageOfPage": "https://r1b2ns.github.io/stack-connect/assets/shots/en/4.jpg"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StackConnect",
+          "item": "https://r1b2ns.github.io/stack-connect/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Firebase on iPhone",
+          "item": "https://r1b2ns.github.io/stack-connect/firebase-iphone/"
+        }
+      ]
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://r1b2ns.github.io/stack-connect/#app",
+      "name": "StackConnect",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "iOS 17, iPadOS 17",
+      "installUrl": "https://apps.apple.com/app/id6761390987",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I edit Firebase Remote Config from my iPhone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. StackConnect lets you create and edit parameters and conditions and publish them to Firebase."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I send a Firebase push notification from my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Create a campaign in Messaging, choose a topic, condition or app, and send it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is StackConnect free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It is free on the App Store and open source under the MIT license."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <nav class="topnav" aria-label="StackConnect">
+      <a href="../">StackConnect</a>
+      <a href="../app-store-connect-iphone/">App Store Connect on iPhone</a>
+      <a href="../app-store-reviews/">Reply to App Store reviews</a>
+      <a href="../testflight-iphone/">TestFlight on iPhone</a>
+      <a href="../github-iphone/">GitHub on iPhone</a>
+      <a href="../gitlab-iphone/">GitLab on iPhone</a>
+      <a href="../azure-devops-iphone/">Azure DevOps on iPhone</a>
+      <a href="../firebase-iphone/" aria-current="page">Firebase on iPhone</a>
+      <a href="../authenticator/">2FA authenticator</a>
+  </nav>
+  <header class="wrap page" style="position: relative;">
+    <a class="lang" href="https://r1b2ns.github.io/stack-connect/pt/firebase-iphone/" hreflang="pt-BR" lang="pt-BR">Português</a>
+    <a class="gh" href="https://github.com/r1b2ns/stack-connect" aria-label="StackConnect on GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <p class="crumbs" style="margin-top: 48px;"><a href="../">StackConnect</a> › Firebase on iPhone</p>
+    <h1>Firebase Remote Config on your iPhone</h1>
+    <p class="lead">Change a Remote Config value, add a condition and publish it, or send a push notification with Cloud Messaging, from your phone.</p>
+    <div class="cta">
+      <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=web-firebase-iphone&amp;mt=8">
+        <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="54">
+      </a>
+    </div>
+    <p class="note">Free and open source (MIT). iPhone and iPad, iOS 17 or later.</p>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>How to change Firebase Remote Config on iPhone</h2>
+      <div class="split">
+        <ol class="steps">
+          <li>Install StackConnect, tap <strong>Add Account</strong> and connect Firebase.</li>
+          <li>Open your project and, under <strong>Services</strong>, tap <strong>Remote Config</strong>.</li>
+          <li>Tap a parameter to change its default value, or tap <strong>+</strong> and <strong>New Parameter</strong> with a name, data type and default value.</li>
+          <li>Tap <strong>Add Condition Value</strong> to set a value for a condition. Create conditions under <strong>Conditions</strong> with <strong>New Condition</strong> and <strong>Add rule</strong>.</li>
+          <li>Tap <strong>Publish</strong> to send all parameters and conditions to Firebase.</li>
+          <li>To send a notification, open <strong>Messaging</strong>, tap <strong>New Campaign</strong>, pick a topic, condition or app, and tap <strong>Send</strong>.</li>
+        </ol>
+        <img src="../assets/shots/en/4.jpg" alt="StackConnect on iPhone: Firebase realtime users and CI/CD pipelines on the Home screen" width="600" height="1304">
+      </div>
+    </section>
+
+    <section>
+      <h2>What you can do</h2>
+      <div class="grid">
+        <div class="card"><h3>Remote Config</h3><p>Parameters, data types, default and conditional values, published in one tap.</p></div>
+        <div class="card"><h3>Conditions</h3><p>Build conditions with rules and use them across parameters.</p></div>
+        <div class="card"><h3>Cloud Messaging</h3><p>Send notifications to a topic, a condition or app users, with image and custom data.</p></div>
+        <div class="card"><h3>Realtime users</h3><p>Home Screen and in-app widgets with users in the last 30 minutes.</p></div>
+        <div class="card"><h3>Analytics</h3><p>Active users and stability for each Firebase project.</p></div>
+        <div class="card"><h3>Next to App Store Connect</h3><p>Your Firebase projects live in the same app as your App Store apps.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <div class="grid">
+        <div class="card"><h3>Can I edit Firebase Remote Config from my iPhone?</h3><p>Yes. StackConnect lets you create and edit parameters and conditions and publish them to Firebase.</p></div>
+        <div class="card"><h3>Can I send a Firebase push notification from my phone?</h3><p>Yes. Create a campaign in Messaging, choose a topic, condition or app, and send it.</p></div>
+        <div class="card"><h3>Is StackConnect free?</h3><p>Yes. It is free on the App Store and open source under the MIT license.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>More from StackConnect</h2>
+      <div class="grid">
+        <div class="card"><h3><a href="../app-store-connect-iphone/">App Store Connect on iPhone</a></h3><p>Submit versions for App Review, release them and follow their status.</p></div>
+        <div class="card"><h3><a href="../app-store-reviews/">Reply to App Store reviews</a></h3><p>Read and answer customer reviews from every storefront, with templates.</p></div>
+        <div class="card"><h3><a href="../testflight-iphone/">TestFlight on iPhone</a></h3><p>Beta groups, testers and builds, managed from your phone.</p></div>
+        <div class="card"><h3><a href="../github-iphone/">GitHub on iPhone</a></h3><p>Pull request reviews and GitHub Actions runs, live on your phone.</p></div>
+        <div class="card"><h3><a href="../gitlab-iphone/">GitLab on iPhone</a></h3><p>GitLab CI/CD pipelines and merge requests on your phone.</p></div>
+        <div class="card"><h3><a href="../azure-devops-iphone/">Azure DevOps on iPhone</a></h3><p>Azure Pipelines and pull requests from your phone.</p></div>
+        <div class="card"><h3><a href="../authenticator/">2FA authenticator</a></h3><p>Two-factor codes next to your apps, with import from Google Authenticator and Bitwarden.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <nav>
+      <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md">Privacy policy</a>
+      <a href="https://github.com/r1b2ns/stack-connect/issues">Support</a>
+    </nav>
+    StackConnect is an independent project and is not affiliated with, endorsed by or sponsored by Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. or Microsoft Corporation. App Store Connect and TestFlight are trademarks of Apple Inc. Firebase is a trademark of Google LLC. GitHub is a trademark of GitHub, Inc., GitLab is a trademark of GitLab Inc., and Azure DevOps is a trademark of Microsoft Corporation.
+  </footer>
+  <script>
+    // Paid visits keep their own App Store campaign token (ct) so App Analytics
+    // shows each ad channel apart from organic website traffic. No cookies.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var src = (q.get("utm_source") || "").toLowerCase();
+      var ct = q.has("gclid") || src === "google" ? "google-ads"
+        : q.has("msclkid") || src === "bing" ? "bing-ads" : null;
+      if (!ct) return;
+      document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set("ct", ct);
+        a.href = u.toString();
+      });
+    })();
+  </script>
+</body>
+</html>

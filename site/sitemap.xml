@@ -1,7 +1,129 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://r1b2ns.github.io/stack-connect/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/app-store-connect-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/app-store-connect-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/app-store-connect-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/app-store-connect-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/app-store-connect-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/app-store-connect-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/app-store-connect-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/app-store-connect-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/app-store-reviews/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/app-store-reviews/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/app-store-reviews/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/app-store-reviews/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/app-store-reviews/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/app-store-reviews/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/app-store-reviews/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/app-store-reviews/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/testflight-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/testflight-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/testflight-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/testflight-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/testflight-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/github-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/github-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/github-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/github-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/github-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/github-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/github-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/github-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/gitlab-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/gitlab-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/gitlab-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/gitlab-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/gitlab-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/gitlab-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/gitlab-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/gitlab-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/azure-devops-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/azure-devops-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/azure-devops-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/firebase-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/firebase-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/firebase-iphone/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/firebase-iphone/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/firebase-iphone/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/authenticator/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/authenticator/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/authenticator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/authenticator/"/>
+  </url>
+  <url>
+    <loc>https://r1b2ns.github.io/stack-connect/pt/authenticator/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/authenticator/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/authenticator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/authenticator/"/>
   </url>
 </urlset>

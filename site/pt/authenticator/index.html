@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autenticador 2FA com importação do Google Authenticator</title>
+  <meta name="description" content="Um autenticador embutido para códigos de dois fatores no iPhone e iPad. Adicione por QR code ou chave de configuração, ou importe do Google Authenticator e do Bitwarden. Gratuito e open source.">
+  <link rel="canonical" href="https://r1b2ns.github.io/stack-connect/pt/authenticator/">
+  <link rel="alternate" hreflang="en" href="https://r1b2ns.github.io/stack-connect/authenticator/">
+  <link rel="alternate" hreflang="pt-BR" href="https://r1b2ns.github.io/stack-connect/pt/authenticator/">
+  <link rel="alternate" hreflang="x-default" href="https://r1b2ns.github.io/stack-connect/authenticator/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0a6cff">
+  <meta name="apple-itunes-app" content="app-id=6761390987">
+  <link rel="icon" href="../../assets/icon.png">
+  <link rel="apple-touch-icon" href="../../assets/icon.png">
+  <meta property="og:site_name" content="StackConnect">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Autenticador 2FA com importação do Google Authenticator">
+  <meta property="og:description" content="Um autenticador embutido para códigos de dois fatores no iPhone e iPad. Adicione por QR code ou chave de configuração, ou importe do Google Authenticator e do Bitwarden. Gratuito e open source.">
+  <meta property="og:url" content="https://r1b2ns.github.io/stack-connect/pt/authenticator/">
+  <meta property="og:image" content="https://r1b2ns.github.io/stack-connect/assets/og.png">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://r1b2ns.github.io/stack-connect/pt/authenticator/#page",
+      "url": "https://r1b2ns.github.io/stack-connect/pt/authenticator/",
+      "name": "Autenticador 2FA com importação do Google Authenticator",
+      "description": "Um autenticador embutido para códigos de dois fatores no iPhone e iPad. Adicione por QR code ou chave de configuração, ou importe do Google Authenticator e do Bitwarden. Gratuito e open source.",
+      "inLanguage": "pt-BR",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "StackConnect",
+        "url": "https://r1b2ns.github.io/stack-connect/"
+      },
+      "about": {
+        "@id": "https://r1b2ns.github.io/stack-connect/#app"
+      },
+      "primaryImageOfPage": "https://r1b2ns.github.io/stack-connect/assets/shots/pt/3.jpg"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "StackConnect",
+          "item": "https://r1b2ns.github.io/stack-connect/pt/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Autenticador 2FA",
+          "item": "https://r1b2ns.github.io/stack-connect/pt/authenticator/"
+        }
+      ]
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://r1b2ns.github.io/stack-connect/#app",
+      "name": "StackConnect",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "iOS 17, iPadOS 17",
+      "installUrl": "https://apps.apple.com/app/id6761390987",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Dá para importar códigos do Google Authenticator?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Exporte suas contas no Google Authenticator e escaneie com o StackConnect os QR codes exibidos."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Dá para importar do Bitwarden?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Escolha uma exportação .json ou .csv sem criptografia do Bitwarden."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Onde ficam meus segredos 2FA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No Keychain do iOS, no seu aparelho. O StackConnect não tem servidor."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "O StackConnect é gratuito?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. É gratuito na App Store e open source sob a licença MIT."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <nav class="topnav" aria-label="StackConnect">
+      <a href="../../pt/">StackConnect</a>
+      <a href="../../pt/app-store-connect-iphone/">App Store Connect no iPhone</a>
+      <a href="../../pt/app-store-reviews/">Responder avaliações da App Store</a>
+      <a href="../../pt/testflight-iphone/">TestFlight no iPhone</a>
+      <a href="../../pt/github-iphone/">GitHub no iPhone</a>
+      <a href="../../pt/gitlab-iphone/">GitLab no iPhone</a>
+      <a href="../../pt/azure-devops-iphone/">Azure DevOps no iPhone</a>
+      <a href="../../pt/firebase-iphone/">Firebase no iPhone</a>
+      <a href="../../pt/authenticator/" aria-current="page">Autenticador 2FA</a>
+  </nav>
+  <header class="wrap page" style="position: relative;">
+    <a class="lang" href="https://r1b2ns.github.io/stack-connect/authenticator/" hreflang="en" lang="en">English</a>
+    <a class="gh" href="https://github.com/r1b2ns/stack-connect" aria-label="StackConnect no GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>GitHub</span>
+    </a>
+    <p class="crumbs" style="margin-top: 48px;"><a href="../../pt/">StackConnect</a> › Autenticador 2FA</p>
+    <h1>Seus códigos 2FA ao lado dos seus apps</h1>
+    <p class="lead">O StackConnect tem um autenticador embutido para o App Store Connect, seus hosts de código e qualquer outra conta. Traga seus códigos do Google Authenticator ou do Bitwarden em um minuto.</p>
+    <div class="cta">
+      <a href="https://apps.apple.com/app/apple-store/id6761390987?pt=128637380&amp;ct=web-pt-authenticator&amp;mt=8">
+        <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/pt-br" alt="Baixar na App Store" height="54">
+      </a>
+    </div>
+    <p class="note">Gratuito e open source (MIT). iPhone e iPad, iOS 17 ou superior.</p>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Como trazer seus códigos do Google Authenticator</h2>
+      <div class="split">
+        <ol class="steps">
+          <li>Instale o StackConnect e abra a aba <strong>Autenticador</strong>.</li>
+          <li>Toque em <strong>Adicionar código</strong> e escolha <strong>Importar do Google Authenticator</strong>.</li>
+          <li>No Google Authenticator, use a opção de transferir e exportar contas e selecione os códigos.</li>
+          <li>Escaneie com o StackConnect os QR codes exibidos. Confira os <strong>Códigos encontrados</strong> e toque em importar.</li>
+          <li>Do Bitwarden, escolha <strong>Importar do Bitwarden</strong> e selecione uma exportação .json ou .csv sem criptografia.</li>
+          <li>Para adicionar um código só, use <strong>Escanear QR code</strong>, <strong>Escolher foto</strong> ou <strong>Inserir chave de configuração</strong>.</li>
+        </ol>
+        <img src="../../assets/shots/pt/3.jpg" alt="Autenticador do StackConnect no iPhone: códigos de dois fatores ao lado dos seus apps" width="600" height="1304">
+      </div>
+    </section>
+
+    <section>
+      <h2>O que você pode fazer</h2>
+      <div class="grid">
+        <div class="card"><h3>Qualquer conta</h3><p>Códigos temporários para App Store Connect, GitHub, GitLab, Azure DevOps e qualquer outro serviço.</p></div>
+        <div class="card"><h3>Importação</h3><p>Dos QR codes de exportação do Google Authenticator e das exportações .json ou .csv do Bitwarden.</p></div>
+        <div class="card"><h3>Adicionar um código</h3><p>Escaneie um QR code, escolha uma foto dele ou digite a chave de configuração.</p></div>
+        <div class="card"><h3>Buscar e copiar</h3><p>Encontre um código pelo nome e copie com um toque.</p></div>
+        <div class="card"><h3>Ligado às suas contas</h3><p>Códigos ligados às suas contas do StackConnect aparecem agrupados com elas.</p></div>
+        <div class="card"><h3>Fica no seu aparelho</h3><p>Os segredos ficam no Keychain do iOS. Não existe servidor do StackConnect.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Perguntas</h2>
+      <div class="grid">
+        <div class="card"><h3>Dá para importar códigos do Google Authenticator?</h3><p>Sim. Exporte suas contas no Google Authenticator e escaneie com o StackConnect os QR codes exibidos.</p></div>
+        <div class="card"><h3>Dá para importar do Bitwarden?</h3><p>Sim. Escolha uma exportação .json ou .csv sem criptografia do Bitwarden.</p></div>
+        <div class="card"><h3>Onde ficam meus segredos 2FA?</h3><p>No Keychain do iOS, no seu aparelho. O StackConnect não tem servidor.</p></div>
+        <div class="card"><h3>O StackConnect é gratuito?</h3><p>Sim. É gratuito na App Store e open source sob a licença MIT.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mais do StackConnect</h2>
+      <div class="grid">
+        <div class="card"><h3><a href="../../pt/app-store-connect-iphone/">App Store Connect no iPhone</a></h3><p>Envie versões para a App Review, publique e acompanhe o status.</p></div>
+        <div class="card"><h3><a href="../../pt/app-store-reviews/">Responder avaliações da App Store</a></h3><p>Leia e responda avaliações de todas as lojas, com modelos de resposta.</p></div>
+        <div class="card"><h3><a href="../../pt/testflight-iphone/">TestFlight no iPhone</a></h3><p>Grupos beta, testadores e builds, direto do celular.</p></div>
+        <div class="card"><h3><a href="../../pt/github-iphone/">GitHub no iPhone</a></h3><p>Revisão de pull requests e execuções do GitHub Actions ao vivo no celular.</p></div>
+        <div class="card"><h3><a href="../../pt/gitlab-iphone/">GitLab no iPhone</a></h3><p>Pipelines do GitLab CI/CD e merge requests no celular.</p></div>
+        <div class="card"><h3><a href="../../pt/azure-devops-iphone/">Azure DevOps no iPhone</a></h3><p>Azure Pipelines e pull requests pelo celular.</p></div>
+        <div class="card"><h3><a href="../../pt/firebase-iphone/">Firebase no iPhone</a></h3><p>Remote Config, Cloud Messaging e usuários em tempo real no celular.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <nav>
+      <a href="https://github.com/r1b2ns/stack-connect">GitHub</a>
+      <a href="https://github.com/r1b2ns/stack-connect/blob/master/PRIVACY.md">Política de privacidade</a>
+      <a href="https://github.com/r1b2ns/stack-connect/issues">Suporte</a>
+    </nav>
+    O StackConnect é um projeto independente, sem afiliação, endosso ou patrocínio da Apple Inc., Google LLC, GitHub, Inc., GitLab Inc. ou Microsoft Corporation. App Store Connect e TestFlight são marcas da Apple Inc. Firebase é marca da Google LLC. GitHub é marca da GitHub, Inc., GitLab é marca da GitLab Inc. e Azure DevOps é marca da Microsoft Corporation.
+  </footer>
+  <script>
+    // Paid visits keep their own App Store campaign token (ct) so App Analytics
+    // shows each ad channel apart from organic website traffic. No cookies.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var src = (q.get("utm_source") || "").toLowerCase();
+      var ct = q.has("gclid") || src === "google" ? "google-ads"
+        : q.has("msclkid") || src === "bing" ? "bing-ads" : null;
+      if (!ct) return;
+      document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+        var u = new URL(a.href);
+        u.searchParams.set("ct", ct);
+        a.href = u.toString();
+      });
+    })();
+  </script>
+</body>
+</html>
