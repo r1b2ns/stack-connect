@@ -111,7 +111,7 @@ final class CodeHostAlertNotificationTests: XCTestCase {
             "Check failed on #%1$@", "%1$@ failed on %2$@",
             "CI failed on %1$@", "%1$@ #%2$@ failed",
             "Deployed to %1$@", "%1$@ by %2$@", "Deployment to %1$@ failed",
-            "Deploy waiting for approval", "%1$@ is waiting to deploy to %2$@",
+            "Deploy waiting for approval", "%1$@ is waiting for approval (%2$@)",
             "Release %1$@ published", "Security alert: %1$@", "%1$@"
         ]
         let missing = "__missing__"
