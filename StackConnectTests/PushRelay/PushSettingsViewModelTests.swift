@@ -143,6 +143,110 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.hasGitHubAccounts)
     }
 
+    // MARK: - Search
+
+    /// A second GitHub account ("gh.2") with "acme/café-web" and "acme/tools".
+    private func addSecondAccount() async throws {
+        let second = CodeHostFixtures.account(.github, id: "gh.2")
+        try await storage.save(second, id: second.id)
+        let cafe = CodeHostFixtures.repository(.github, path: "acme/café-web")
+        let tools = CodeHostFixtures.repository(.github, path: "acme/tools")
+        try await storage.save(CodeRepositoryListCache(accountId: second.id, repositories: [cafe, tools], fetchedAt: Date()),
+                               id: CodeRepositoryListCache.storageId(accountId: second.id))
+    }
+
+    private func visiblePaths(_ sut: PushSettingsViewModel) -> [String] {
+        sut.uiState.visibleAccounts.flatMap { $0.repositories.map(\.repository.fullPath) }
+    }
+
+    func testEmptyQueryShowsEveryRepository() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "   "
+
+        XCTAssertFalse(sut.uiState.isSearching, "Whitespace is not a search")
+        XCTAssertEqual(sut.uiState.visibleAccounts, sut.uiState.accounts)
+        XCTAssertEqual(sut.uiState.visibleRepositoryCount, 5)
+        XCTAssertFalse(sut.uiState.showsNoResults)
+    }
+
+    func testSearchMatchesTheFullName() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "octo/new"
+
+        XCTAssertEqual(visiblePaths(sut), ["octo/newest"])
+    }
+
+    func testSearchMatchesTheShortNameKeepingTheOrder() async throws {
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "e"
+
+        XCTAssertEqual(visiblePaths(sut), ["octo/watched", "octo/newest", "octo/older"], "Rows keep their order")
+        sut.uiState.searchQuery = "older"
+        XCTAssertEqual(visiblePaths(sut), ["octo/older"])
+    }
+
+    func testSearchIgnoresCaseAndDiacritics() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "CAFE"
+        XCTAssertEqual(visiblePaths(sut), ["acme/café-web"])
+
+        sut.uiState.searchQuery = "  Wätched "
+        XCTAssertEqual(visiblePaths(sut), ["octo/watched"])
+    }
+
+    func testSearchHidesAccountsWithoutAMatch() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "tools"
+
+        XCTAssertEqual(sut.uiState.visibleAccounts.map(\.id), ["gh.2"])
+        XCTAssertEqual(visiblePaths(sut), ["acme/tools"])
+        XCTAssertEqual(sut.uiState.accounts.count, 2, "The accounts themselves are untouched")
+    }
+
+    func testSearchWithoutAMatchShowsNoResults() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        sut.uiState.searchQuery = "nothing-like-this"
+
+        XCTAssertTrue(sut.uiState.isSearching)
+        XCTAssertTrue(sut.uiState.visibleAccounts.isEmpty)
+        XCTAssertEqual(sut.uiState.visibleRepositoryCount, 0)
+        XCTAssertTrue(sut.uiState.showsNoResults)
+    }
+
+    func testTogglingAFilteredRowActsOnThatRepository() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+        sut.uiState.searchQuery = "tools"
+        let section = try XCTUnwrap(sut.uiState.visibleAccounts.first)
+        let row = try XCTUnwrap(section.repositories.first)
+
+        await sut.setEnabled(true, repositoryId: row.id, accountId: section.id)
+
+        XCTAssertEqual(service.enableCalls.map(\.repositoryId), ["github:acme/tools"])
+        let stored = sut.uiState.accounts.first { $0.id == "gh.2" }?.repositories.first { $0.id == "github:acme/tools" }
+        XCTAssertEqual(stored?.isOn, true)
+        XCTAssertEqual(sut.uiState.visibleAccounts.first?.repositories.first?.isOn, true, "The filtered row shows it on")
+        XCTAssertTrue(sut.uiState.accounts.first { $0.id == github.id }?.repositories.allSatisfy { !$0.isOn } ?? false)
+    }
+
     // MARK: - Toggling
 
     func testTurningOnEnablesWithTheSelectedScopeAndRegistersTheDevice() async {

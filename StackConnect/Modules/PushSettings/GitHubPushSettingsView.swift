@@ -36,17 +36,29 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     var body: some View {
         List {
-            buildLiveActivitiesSection()
-            buildStatusSection()
-            buildNotificationsSections()
+            // While searching only the matching repositories show, like
+            // Settings › Accounts hides its other sections.
+            if !viewModel.uiState.isSearching {
+                buildLiveActivitiesSection()
+                buildStatusSection()
+                buildNotificationsSections()
+            }
             buildAccountSections()
         }
         .navigationTitle(CodeHostKind.github.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .stackSearchable(
+            text: $viewModel.uiState.searchQuery,
+            prompt: String(localized: "Search repositories", comment: "Code host account: placeholder of the repository search."),
+            resultCount: viewModel.uiState.visibleRepositoryCount,
+            on: .pushSettingsGitHub
+        )
         .trackScreen(.pushSettingsGitHub)
         .overlay {
             if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
                 ProgressView()
+            } else if viewModel.uiState.showsNoResults {
+                ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
             }
         }
         .task { await viewModel.load() }
@@ -160,15 +172,15 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildAccountSections() -> some View {
-        if !viewModel.uiState.isLoading && !viewModel.uiState.hasGitHubAccounts {
+        if !viewModel.uiState.isLoading && !viewModel.uiState.hasGitHubAccounts && !viewModel.uiState.isSearching {
             Section {
                 StackNoticeRow(text: String(localized: "Connect a GitHub account to follow its CI runs here.",
                                             comment: "Settings › Push: no GitHub account connected."))
             }
         }
-        ForEach(viewModel.uiState.accounts) { section in
+        ForEach(viewModel.uiState.visibleAccounts) { section in
             Section {
-                if let message = section.errorMessage {
+                if let message = section.errorMessage, !viewModel.uiState.isSearching {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundStyle(.orange)

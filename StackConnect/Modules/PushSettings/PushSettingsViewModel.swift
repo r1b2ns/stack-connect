@@ -91,8 +91,39 @@ struct PushSettingsUiState: Equatable {
     /// Notifications are denied for the app in iOS Settings: alerts can't
     /// show (Open Settings).
     var areNotificationsDenied = false
+    /// The repository search (`StackSearch`): owner/name and the short name.
+    var searchQuery = ""
 
     var hasGitHubAccounts: Bool { !accounts.isEmpty }
+
+    /// A query is typed: only the matching repositories show; the status,
+    /// notifications and Live Activities sections step aside.
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// The account sections shown: every section when not searching, else
+    /// only the sections with a matching repository, each with its matches in
+    /// the original order. Rows keep their ids, so actions on a filtered row
+    /// still reach the right repository in `accounts`.
+    var visibleAccounts: [PushSettingsAccountSection] {
+        guard isSearching else { return accounts }
+        return accounts.compactMap { section in
+            let matches = StackSearch.filter(section.repositories, query: searchQuery) { row in
+                [row.repository.fullPath, row.repository.name]
+            }
+            guard !matches.isEmpty else { return nil }
+            var filtered = section
+            filtered.repositories = matches
+            return filtered
+        }
+    }
+
+    /// The repositories shown (the search's result count).
+    var visibleRepositoryCount: Int {
+        visibleAccounts.reduce(0) { $0 + $1.repositories.count }
+    }
+
+    /// Searching and no repository matches.
+    var showsNoResults: Bool { isSearching && visibleRepositoryCount == 0 }
 
     /// The Notifications section shows once the device is on the relay.
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
