@@ -4473,6 +4473,7 @@
     },
     "Step %lld of %lld" : {
       "comment" : "CI run Live Activity: the stage the run is at, e.g. Step 2 of 5.",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
