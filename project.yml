@@ -205,6 +205,9 @@ targets:
         NSFaceIDUsageDescription: "StackConnect uses Face ID to unlock the app when the app lock is on, and before showing or exporting a token recorded in the network audit."
         # Authenticator (flag `authenticator`): scanning two-factor setup QR codes.
         NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes."
+        # CI run Live Activities (flag `ciLiveActivity`): started and updated
+        # by the app itself, no push (`CILiveActivityCenter`).
+        NSSupportsLiveActivities: true
 
     configFiles:
       Debug: Configs/Debug.xcconfig
@@ -306,6 +309,9 @@ targets:
       # Formatting locale shared with the app (the extension's own bundle
       # decides the language).
       - path: StackConnect/Infra/Extensions/AppLocale.swift
+      # The CI run Live Activity's attributes: the app starts and updates
+      # it, the extension draws it.
+      - path: StackConnect/Infra/LiveActivity/Shared/CIRunActivityAttributes.swift
 
     info:
       path: StackConnectWidget/Info.plist

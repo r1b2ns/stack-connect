@@ -271,6 +271,21 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeHostCIWrites = "featureFlag.codeHostCIWrites"
 
+    /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island,
+    /// `CILiveActivityCenter`): started by the app only, in the foreground,
+    /// for a run the person starts from the app (run workflow, restart) and
+    /// for the queued or running runs a foreground sync finds; updated after
+    /// every sync (foreground and background refresh); left on screen in its
+    /// final state. No server, no push. When turned OFF, every CI Live
+    /// Activity ends at once (`.immediate`) and none starts.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `ci_live_activity_enabled` (see `remoteConfigKey`), live. A stored
+    /// value (e.g. the launch argument `-featureFlag.ciLiveActivity YES`)
+    /// wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case ciLiveActivity = "featureFlag.ciLiveActivity"
+
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -279,7 +294,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
-             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites:
+             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -322,6 +337,8 @@ enum FeatureFlag: String, CaseIterable {
             return "code_browsing_enabled"
         case .codeHostCIWrites:
             return "code_host_ci_writes_enabled"
+        case .ciLiveActivity:
+            return "ci_live_activity_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

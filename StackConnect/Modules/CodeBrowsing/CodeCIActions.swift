@@ -121,6 +121,9 @@ final class CodeCIActionRunner {
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private let accessCache: CodeHostWriteAccessCache
+    /// Told about every run started here (flag `ciLiveActivity`: its Live
+    /// Activity).
+    private let runStartObserver: (any CIRunStartObserving)?
     private var writer: (any CodeHostCIWriting)?
 
     init(
@@ -130,7 +133,8 @@ final class CodeCIActionRunner {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        accessCache: CodeHostWriteAccessCache? = nil
+        accessCache: CodeHostWriteAccessCache? = nil,
+        runStartObserver: (any CIRunStartObserving)? = nil
     ) {
         self.account = account
         self.repository = repository
@@ -139,6 +143,7 @@ final class CodeCIActionRunner {
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
         self.accessCache = accessCache ?? .shared
+        self.runStartObserver = runStartObserver ?? CILiveActivityCenter.shared
     }
 
     /// Cached, else asked to the host (never throws); `.unknown` without a
@@ -192,6 +197,7 @@ final class CodeCIActionRunner {
             }
             analytics.track(.action(action.analyticsAction, on: screen, result: .success, parameters: parameters))
             Log.print.info("[CodeCIActions] \(action.analyticsAction.rawValue, privacy: .public) done on \(repository.host.rawValue, privacy: .public)")
+            runStartObserver?.ciRunStarted(accountId: account.id, repository: repository, action: action, returnedRun: run)
             return .succeeded(run)
         } catch {
             let codeHostError = CodeHostError.from(error)

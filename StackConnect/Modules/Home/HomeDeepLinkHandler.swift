@@ -140,13 +140,45 @@ struct HomeDeepLinkHandler {
             // Today is the root while its flag is ON (the first tab, the
             // split view's dashboard), the Home otherwise: the same root.
             navigator.showHome()
-        case .delivery, .pipelineRun:
+        case .delivery:
             guard featureFlags.isEnabled(.today) else {
                 navigator.showHome()
                 return
             }
             Task { await openToday(link) }
+        case let .pipelineRun(accountId, repositoryId, runId):
+            // Also the CI Live Activity's tap (flag `ciLiveActivity`), which
+            // may follow a run the sync doesn't store: read by id then.
+            let followsLiveActivities = featureFlags.isEnabled(.ciLiveActivity)
+            guard featureFlags.isEnabled(.today) || followsLiveActivities else {
+                navigator.showHome()
+                return
+            }
+            Task {
+                if followsLiveActivities,
+                   await openLiveActivityRun(link, accountId: accountId, repositoryId: repositoryId, runId: runId) {
+                    return
+                }
+                await openToday(link)
+            }
         }
+    }
+
+    /// The run's detail from stored data, else read from its host (a CI Live
+    /// Activity of an unwatched repository). `false` when neither works.
+    func openLiveActivityRun(_ link: DeepLink, accountId: String, repositoryId: String, runId: String) async -> Bool {
+        guard let storage else { return false }
+        if let route = await TodayDeepLinkResolver(storage: storage, featureFlags: featureFlags, now: now).route(for: link) {
+            navigator.show(route)
+            return true
+        }
+        guard var account = (try? await storage.fetch(AccountModel.self, id: accountId)) ?? nil,
+              let candidate = await CodeHostCILiveRunFetcher(storage: storage)
+                .run(id: runId, accountId: accountId, repositoryId: repositoryId)
+        else { return false }
+        account.fillMissingRules()
+        navigator.show(.pipelineRunDetail(run: candidate.run, repository: candidate.repository, account: account))
+        return true
     }
 
     /// Opens a delivery's tracker or a CI run's detail over Today, or Today

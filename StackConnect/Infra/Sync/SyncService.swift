@@ -112,6 +112,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let appleSessionStatus: AppleSessionStatusTracking
     /// Today's delivery step, after every leg (flag `today`).
     private let deliveryTargets: any DeliveryTargetsSyncing
+    /// The CI Live Activities (flag `ciLiveActivity`), after every run:
+    /// updated always, started only by a foreground (`.full`) run.
+    private let liveActivities: (any CILiveActivitySyncObserving)?
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
     /// The run scheduled by `requestFollowUpSync` after `rootTask`.
@@ -131,6 +134,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         notificationPermission: NotificationPermissionRequesting? = nil,
         appleSessionStatus: AppleSessionStatusTracking? = nil,
         deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
+        liveActivities: (any CILiveActivitySyncObserving)? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
@@ -150,6 +154,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.analytics = analytics ?? AnalyticsService.shared
         self.notificationPermission = notificationPermission ?? NotificationPermissionService.shared
         self.featureFlags = featureFlags
+        self.liveActivities = liveActivities ?? CILiveActivityCenter.shared
         self.appleSessionStatus = appleSessionStatus ?? AppleSessionStatusStore.shared
         self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(
             storage: self.storage, keychain: keychain, featureFlags: featureFlags,
@@ -404,6 +409,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // Today's deliveries: the store builds of the apps a watched
         // repository delivers to (`DeliveryTargetsSync`).
         await deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
+        // CI Live Activities: follow what the code host legs just stored.
+        await liveActivities?.syncFinished(mode: mode)
 
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the
