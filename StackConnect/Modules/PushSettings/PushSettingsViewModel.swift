@@ -78,9 +78,6 @@ struct PushSettingsUiState: Equatable {
     var status: PushSettingsStatus = .loading
     var isLoading = false
     var accounts: [PushSettingsAccountSection] = []
-    /// Code hosts of the user's other accounts, not supported yet ("coming
-    /// soon").
-    var comingSoonHosts: [CodeHostKind] = []
     /// DEBUG builds: the owner id is shown (with a copy button) to add it
     /// to the relay's allowlist by hand.
     var showsOwnerId = false
@@ -107,6 +104,8 @@ struct PushSettingsUiState: Equatable {
 
 // MARK: - Implementation
 
+/// Settings › Push › GitHub (`GitHubPushSettingsView`): the relay status,
+/// the code host alert categories and the GitHub accounts' repositories.
 @MainActor
 final class PushSettingsViewModel: PushSettingsViewModelProtocol {
 
@@ -166,8 +165,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         async let sections = loadAccounts()
         let (loadedStatus, loadedSections) = await (status, sections)
         uiState.status = loadedStatus
-        uiState.accounts = loadedSections.sections
-        uiState.comingSoonHosts = loadedSections.comingSoon
+        uiState.accounts = loadedSections
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
         uiState.isLoading = false
@@ -217,14 +215,14 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             let saved = try await relay.updateAlertPreferences([category: isOn])
             uiState.alertPreferences = saved
             applyToWebhooks(saved)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGitHub, result: .success, parameters: parameters))
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
             uiState.alertPreferences?.categories[category] = !isOn
             uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
             parameters[AnalyticsParameterKey.errorCategory] = .string(CIWebhookError.relay(relayError).analyticsCategory.rawValue)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGitHub, result: .failure, parameters: parameters))
         }
         uiState.updatingCategories.remove(category)
     }
@@ -252,22 +250,21 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
     }
 
-    private func loadAccounts() async -> (sections: [PushSettingsAccountSection], comingSoon: [CodeHostKind]) {
+    private func loadAccounts() async -> [PushSettingsAccountSection] {
         let accounts: [AccountModel]
         do {
             accounts = try await storage.fetchAll(AccountModel.self)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
-            return ([], [])
+            return []
         }
         let subscriptions = await service.subscriptions()
         var sections: [PushSettingsAccountSection] = []
         for account in accounts where account.providerType.codeHost == .github {
             sections.append(await section(for: account, subscriptions: subscriptions.filter { $0.accountId == account.id }))
         }
-        let comingSoon = Set(accounts.compactMap(\.providerType.codeHost)).subtracting([.github])
-        return (sections, CodeHostKind.allCases.filter { comingSoon.contains($0) })
+        return sections
     }
 
     /// Watched repositories first (in Today's order), then the others, the
@@ -406,9 +403,9 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         if let failure {
             parameters[AnalyticsParameterKey.errorCategory] = .string(failure.analyticsCategory.rawValue)
-            analytics.track(.action(name, on: .pushSettings, result: .failure, parameters: parameters))
+            analytics.track(.action(name, on: .pushSettingsGitHub, result: .failure, parameters: parameters))
         } else {
-            analytics.track(.action(name, on: .pushSettings, result: .success, parameters: parameters))
+            analytics.track(.action(name, on: .pushSettingsGitHub, result: .success, parameters: parameters))
         }
     }
 

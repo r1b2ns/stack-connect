@@ -275,7 +275,7 @@ enum FeatureFlag: String, CaseIterable {
     case codeHostCIWrites = "featureFlag.codeHostCIWrites"
 
     /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island)
-    /// over push: Settings › Push (`PushSettingsView`, per-repository
+    /// over push: Settings › Push › GitHub (`GitHubPushSettingsView`, per-repository
     /// toggles that create the webhooks, `CIPushSubscriptionService`) and the
     /// push token forwarding (`LiveActivityTokenObserver`). The activities
     /// are started (push-to-start), updated and ended only by the

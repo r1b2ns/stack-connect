@@ -29,6 +29,8 @@ struct HomeRouteView: View {
             NetworkAuditRetentionViewFactory.build()
         case .pushSettings:
             PushSettingsViewFactory.build()
+        case .pushSettingsGitHub:
+            GitHubPushSettingsViewFactory.build()
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:

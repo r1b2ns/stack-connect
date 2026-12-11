@@ -401,6 +401,25 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertFalse(buttons.contains(.select), "No generic fallback")
     }
 
+    // MARK: - Push (flag `ciLiveActivity`)
+
+    /// Settings › Push and Settings › Push › GitHub: stable snake_case
+    /// screens and row taps that fit Firebase's limits.
+    func testPushScreensAndButtonsAreTrackable() {
+        let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub]
+        let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub]
+        for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertTrue(screens.allSatisfy(AnalyticsScreen.allCases.contains))
+        XCTAssertTrue(buttons.allSatisfy(AnalyticsButton.allCases.contains))
+        XCTAssertEqual(AnalyticsScreen.pushSettingsGitHub.rawValue, "push_settings_github")
+        XCTAssertEqual(AnalyticsButton.pushSettingsGitHub.rawValue, "push_settings_github")
+        XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
+    }
+
     // MARK: - Tip jar
 
     /// `purchase_tip` / tip `load` payloads: product ID, outcome and error

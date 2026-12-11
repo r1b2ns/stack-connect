@@ -113,6 +113,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case networkAuditEventExport = "network_audit_event_export"
     /// Settings › Push row (flag `ciLiveActivity`).
     case pushSettings = "push_settings"
+    /// Settings › Push › GitHub row (flag `ciLiveActivity`).
+    case pushSettingsGitHub = "push_settings_github"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"

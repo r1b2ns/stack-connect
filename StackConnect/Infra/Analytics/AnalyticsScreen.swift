@@ -106,6 +106,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Settings › Push: the CI Live Activity's repositories (flag
     /// `ciLiveActivity`).
     case pushSettings = "push_settings"
+    /// Settings › Push › GitHub: the relay status, alert categories and
+    /// GitHub repositories (flag `ciLiveActivity`).
+    case pushSettingsGitHub = "push_settings_github"
 
     // MARK: Apps
     case appList = "app_list"

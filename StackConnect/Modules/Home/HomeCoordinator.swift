@@ -15,6 +15,9 @@ enum HomeRoute: Hashable {
     case networkAuditRetention
     /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
     case pushSettings
+    /// Settings › Push › GitHub: the GitHub push settings (flag
+    /// `ciLiveActivity`).
+    case pushSettingsGitHub
     /// An Authenticator code's detail (flag `authenticator`).
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
@@ -238,6 +241,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToPushSettings() {
         push(HomeRoute.pushSettings)
+    }
+
+    func navigateToPushSettingsGitHub() {
+        push(HomeRoute.pushSettingsGitHub)
     }
 
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {

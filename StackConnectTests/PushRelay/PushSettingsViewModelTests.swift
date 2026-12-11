@@ -1,7 +1,7 @@
 import XCTest
 @testable import StackConnect
 
-/// Settings › Push (`PushSettingsViewModel`): Live Activities off, the relay
+/// Settings › Push › GitHub (`PushSettingsViewModel`): Live Activities off, the relay
 /// status (not registered, not allowlisted, ready), the repositories of the
 /// GitHub accounts (watched first) and the toggles.
 @MainActor
@@ -124,14 +124,23 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(row?.scope, .all)
     }
 
-    func testOtherCodeHostsAreComingSoon() async throws {
+    func testOnlyGitHubAccountsListRepositories() async throws {
         try await storage.save(CodeHostFixtures.account(.gitlab, id: "gl.1"), id: "gl.1")
         let sut = makeViewModel()
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.comingSoonHosts, [.gitlab])
-        XCTAssertEqual(sut.uiState.accounts.map(\.id), [github.id], "Only GitHub accounts list repositories")
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [github.id], "GitLab is a coming soon row on Settings › Push")
+    }
+
+    func testNoGitHubAccountShowsTheConnectNotice() async throws {
+        try await storage.delete(AccountModel.self, id: github.id)
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.isLoading)
+        XCTAssertFalse(sut.uiState.hasGitHubAccounts)
     }
 
     // MARK: - Toggling
@@ -154,6 +163,7 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(event?.parameters["result"], .string("success"))
         XCTAssertEqual(event?.parameters["scope"], .string("all"))
         XCTAssertEqual(event?.parameters["kind"], .string("github"))
+        XCTAssertEqual(event?.parameters["screen_name"], .string("push_settings_github"), "Reported on the GitHub screen")
     }
 
     func testChangingTheScopeOfAnEnabledRepositoryUpdatesIt() async {
@@ -281,6 +291,7 @@ extension PushSettingsViewModelTests {
         XCTAssertEqual(event.parameters["kind"], .string("pr_comment"))
         XCTAssertEqual(event.parameters["enabled"], .bool(false))
         XCTAssertEqual(event.parameters["result"], .string("success"))
+        XCTAssertEqual(event.parameters["screen_name"], .string("push_settings_github"))
     }
 
     func testAFailedToggleIsPutBackWithAMessage() async throws {
