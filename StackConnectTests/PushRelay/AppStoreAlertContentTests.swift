@@ -233,7 +233,7 @@ final class AppReviewActivityPayloadTests: XCTestCase {
             let json = Data(#"{"state":"X","phase":"\#(raw)","since":0,"updatedAt":0}"#.utf8)
             XCTAssertEqual(try JSONDecoder().decode(AppReviewActivityAttributes.ContentState.self, from: json).phase, phase)
         }
-        XCTAssertEqual(AppReviewActivityAttributes.Phase.allCases.filter(\.isFinal), [.approved, .rejected, .ready])
+        XCTAssertEqual(AppReviewActivityAttributes.Phase.allCases.filter(\.isFinal), [.rejected, .ready])
     }
 
     func testAnUnknownPhaseDoesNotBreakTheUpdate() throws {

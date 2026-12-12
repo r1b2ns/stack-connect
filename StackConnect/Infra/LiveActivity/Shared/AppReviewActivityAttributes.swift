@@ -27,19 +27,23 @@ struct AppReviewActivityAttributes: ActivityAttributes {
         case waiting
         /// `IN_REVIEW`.
         case inReview
-        /// Approved, waiting for a release (`PENDING_DEVELOPER_RELEASE`,
-        /// `PENDING_APPLE_RELEASE`, `PROCESSING_FOR_DISTRIBUTION`).
+        /// Approved, waiting for a release (`ACCEPTED`,
+        /// `PENDING_DEVELOPER_RELEASE`, `PENDING_APPLE_RELEASE`,
+        /// `PROCESSING_FOR_DISTRIBUTION`).
         case approved
         /// `REJECTED`, `METADATA_REJECTED`, `INVALID_BINARY`.
         case rejected
-        /// `READY_FOR_DISTRIBUTION`.
+        /// `READY_FOR_DISTRIBUTION`, `READY_FOR_SALE`.
         case ready
 
-        /// The review is over: the activity shows its final state.
+        /// The review is over: the activity shows its final state (the
+        /// relay ends it). Approved is not: the relay updates the activity
+        /// through the release (waiting for release, releasing) and ends it
+        /// once the version is ready.
         var isFinal: Bool {
             switch self {
-            case .waiting, .inReview: return false
-            case .approved, .rejected, .ready: return true
+            case .waiting, .inReview, .approved: return false
+            case .rejected, .ready: return true
             }
         }
 

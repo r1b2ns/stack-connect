@@ -334,6 +334,9 @@ targets:
       # Group directory it reads the app's name, icon and version from.
       - path: StackConnect/Infra/LiveActivity/Shared/AppReviewActivityAttributes.swift
       - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
+      # The app review Live Activity's steps bar, folded from its state (pure,
+      # tested in the app's tests: AppReviewProgressTests).
+      - path: StackConnect/Infra/LiveActivity/Shared/AppReviewProgress.swift
       # The app's deep links (a tap opens the app's detail).
       - path: StackConnect/Infra/Notifications/DeepLink.swift
 
