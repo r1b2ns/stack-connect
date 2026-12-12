@@ -169,6 +169,19 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                 )
             }
             .foregroundStyle(.primary)
+
+            StackTrackedButton(.accountCredentials, on: .accountDetail) {
+                homeCoordinator.navigateToAccountCredentials(account)
+            } label: {
+                StackListRow(
+                    icon: "key.fill",
+                    iconColor: .orange,
+                    title: String(localized: "Credentials", comment: "Account wizard: short name of the credentials step."),
+                    subtitle: String(localized: "Keys and tokens saved in the Keychain", comment: "Account detail: what the Credentials screen shows.")
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("accountDetail.credentials")
         }
     }
 

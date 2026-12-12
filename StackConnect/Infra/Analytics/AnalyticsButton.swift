@@ -377,6 +377,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"
+    /// Settings › Accounts › an account: opens Credentials (the Keychain item).
+    case accountCredentials = "account_credentials"
+    /// Credentials: shows a masked secret (`kind`: the field, never the value).
+    case revealSecret = "reveal_secret"
+    /// Credentials: copies a secret (`kind`: the field, never the value).
+    case copySecret = "copy_secret"
 
     // MARK: Apps
     case app = "app"

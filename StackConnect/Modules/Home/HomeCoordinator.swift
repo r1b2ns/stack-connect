@@ -31,6 +31,8 @@ enum HomeRoute: Hashable {
     case projectServices(id: UUID)
     case accountSettings(AccountModel)
     case accountManagement(AccountModel)
+    /// Settings › Accounts › an account › Credentials: the Keychain item.
+    case accountCredentials(AccountModel)
     case certificatesList(AccountModel)
     case createCertificate(AccountModel)
     case certificateDetail(certificate: CertificateModel, account: AccountModel)
@@ -269,6 +271,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToAccountManagement(_ account: AccountModel) {
         push(HomeRoute.accountManagement(account))
+    }
+
+    func navigateToAccountCredentials(_ account: AccountModel) {
+        push(HomeRoute.accountCredentials(account))
     }
 
     func navigateToCertificatesList(_ account: AccountModel) {

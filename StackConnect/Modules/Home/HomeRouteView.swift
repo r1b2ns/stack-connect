@@ -45,6 +45,8 @@ struct HomeRouteView: View {
             AccountSettingsViewFactory.build(account: account)
         case .accountManagement(let account):
             AccountManagementViewFactory.build(account: account)
+        case .accountCredentials(let account):
+            AccountCredentialsViewFactory.build(account: account)
         case .certificatesList(let account):
             CertificatesListViewFactory.build(account: account)
         case .createCertificate(let account):

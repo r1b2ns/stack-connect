@@ -91,6 +91,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case settingsAccounts = "settings_accounts"
     /// Settings › Accounts › an account: status, info, export and delete.
     case accountDetail = "account_detail"
+    /// Settings › Accounts › an account › Credentials: the Keychain item.
+    case accountCredentials = "account_credentials"
     case accountSettings = "account_settings"
     case exportAccount = "export_account"
     case permissionPicker = "permission_picker"
