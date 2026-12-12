@@ -242,4 +242,22 @@ final class GooglePlayErrorDetailsTests: XCTestCase {
         XCTAssertEqual(GooglePlayErrorDetails.redactingSecrets(googleNotFoundMessage), googleNotFoundMessage)
         XCTAssertEqual(GooglePlayErrorDetails.redactingSecrets(missingAdminMessage), missingAdminMessage)
     }
+
+    // MARK: - App Store Connect–only cases
+
+    func testAWebhookErrorKeepsItsReasonAndStatus() {
+        let details = GooglePlayErrorDetails(error: StackError.Webhook(reason: .tooManyWebhooks, status: 409, message: "too many"), operation: .general)
+
+        XCTAssertEqual(details.kind, "StackError.Webhook(tooManyWebhooks)")
+        XCTAssertEqual(details.httpStatus, 409)
+        XCTAssertEqual(details.message, "too many")
+    }
+
+    func testAWebhookErrorReadsAsTheGenericGooglePlayMessage() {
+        // App Store Connect–only: never expected from Play, worded like the other such cases.
+        XCTAssertEqual(
+            GooglePlayErrorTranslator.friendlyMessage(for: StackError.Webhook(reason: .notFound, status: 404, message: "m")),
+            GooglePlayErrorTranslator.friendlyMessage(for: StackError.SessionExpired(message: "m"))
+        )
+    }
 }

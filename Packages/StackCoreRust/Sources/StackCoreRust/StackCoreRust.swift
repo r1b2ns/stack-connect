@@ -8948,6 +8948,15 @@ public protocol ProviderProtocol: AnyObject, Sendable {
      */
     func validate() async throws 
     
+    /**
+     * The Webhooks capability handle, or `None` when this provider does not
+     * serve App Store Connect webhooks. An App Store Connect account signed
+     * in with an Apple ID gets a handle whose calls fail with
+     * [`StackError::Unsupported`], and [`Self::capabilities`] leaves
+     * [`Capability::Webhooks`] out for it.
+     */
+    func webhooks()  -> Webhooks?
+    
 }
 /**
  * UniFFI-exported provider handle. A thin, binding-friendly wrapper around a
@@ -9387,6 +9396,21 @@ open func validate()async throws   {
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeStackError_lift
         )
+}
+    
+    /**
+     * The Webhooks capability handle, or `None` when this provider does not
+     * serve App Store Connect webhooks. An App Store Connect account signed
+     * in with an Apple ID gets a handle whose calls fail with
+     * [`StackError::Unsupported`], and [`Self::capabilities`] leaves
+     * [`Capability::Webhooks`] out for it.
+     */
+open func webhooks() -> Webhooks?  {
+    return try!  FfiConverterOptionTypeWebhooks.lift(try! rustCall() {
+    uniffi_stack_core_fn_method_provider_webhooks(
+            self.uniffiCloneHandle(),$0
+    )
+})
 }
     
 
@@ -11919,6 +11943,461 @@ public func FfiConverterTypeUsers_lift(_ handle: UInt64) throws -> Users {
 #endif
 public func FfiConverterTypeUsers_lower(_ value: Users) -> UInt64 {
     return FfiConverterTypeUsers.lower(value)
+}
+
+
+
+
+
+
+/**
+ * UniFFI-exported Webhooks capability handle: an app's App Store Connect
+ * webhooks, their test pings and deliveries, and the build uploads their
+ * `BUILD_UPLOAD_STATE_UPDATED` events point at. A thin, binding-friendly
+ * wrapper around a boxed [`WebhooksImpl`]; async work runs on the tokio
+ * runtime. Reached via [`crate::service::provider::Provider::webhooks`].
+ *
+ * Managing webhooks needs the Account Holder, Admin or App Manager role.
+ * Every call shares one error contract:
+ *
+ * # Errors
+ * [`StackError::Webhook`] for the failures the host explains specifically
+ * (see [`crate::WebhookErrorReason`]: 409 too many webhooks, 409 invalid
+ * attribute, 401, 403, 404, 429, 5xx; **after a 5xx a write may have been
+ * applied**, so read back before retrying); [`StackError::PendingAgreements`]
+ * on a pending-agreements 403; [`StackError::Http`] on any other non-2xx;
+ * [`StackError::Decode`] on a 2xx body that is not a JSON:API document;
+ * [`StackError::Network`] on transport failure; [`StackError::Unsupported`]
+ * (without a request) for an account signed in with an Apple ID.
+ */
+public protocol WebhooksProtocol: AnyObject, Sendable {
+    
+    /**
+     * Creates a webhook for `create.app_id`. Returns it with
+     * `app_id = create.app_id` (App Store Connect's answer omits the app and
+     * the secret).
+     *
+     * # Errors
+     * See [`Webhooks`]; typically `TooManyWebhooks` on the 11th webhook of
+     * an app and `InvalidAttribute` on a non-HTTPS URL.
+     */
+    func createWebhook(create: WebhookCreate) async throws  -> WebhookInfo
+    
+    /**
+     * Deletes a webhook.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func deleteWebhook(webhookId: String) async throws 
+    
+    /**
+     * Reads a build upload (the resource of a `BUILD_UPLOAD_STATE_UPDATED`
+     * event): version string, build number and state.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func fetchBuildUpload(buildUploadId: String) async throws  -> BuildUploadInfo
+    
+    /**
+     * Reads one webhook's configuration (never its secret). Its `app_id` is
+     * set only when App Store Connect includes the `app` relationship.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func fetchWebhook(webhookId: String) async throws  -> WebhookInfo
+    
+    /**
+     * Lists the deliveries of a webhook created at or after `created_since`
+     * (an ISO8601 date such as `2026-12-10`, or a date-time with offset;
+     * App Store Connect requires this filter), at most `limit` (`0` returns
+     * an empty list without a request).
+     *
+     * # Errors
+     * See [`Webhooks`]; a malformed `created_since` is App Store Connect's
+     * 400 ([`StackError::Http`]).
+     */
+    func fetchWebhookDeliveries(webhookId: String, createdSince: String, limit: UInt32) async throws  -> [WebhookDeliveryInfo]
+    
+    /**
+     * Lists every webhook of `app_id` (at most 10), each with its `app_id`.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func fetchWebhooks(appId: String) async throws  -> [WebhookInfo]
+    
+    /**
+     * Sends a test event (`webhookPingCreated`) to a webhook and returns the
+     * ping's id. A ping to a disabled webhook is accepted and silently
+     * dropped, so offer it only for enabled webhooks.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func pingWebhook(webhookId: String) async throws  -> String
+    
+    /**
+     * Resends the delivery `delivery_id` to the webhook's **current** URL,
+     * with the original event (same event id). Returns the new delivery.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func redeliverWebhookDelivery(deliveryId: String) async throws  -> WebhookDeliveryInfo
+    
+    /**
+     * Changes the attributes `update` sets (enable/disable, rename, move the
+     * URL, rotate the secret, replace the event types); takes effect
+     * immediately. An empty `update` sends no change and returns the
+     * webhook as [`Self::fetch_webhook`] reads it.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+    func updateWebhook(webhookId: String, update: WebhookUpdate) async throws  -> WebhookInfo
+    
+}
+/**
+ * UniFFI-exported Webhooks capability handle: an app's App Store Connect
+ * webhooks, their test pings and deliveries, and the build uploads their
+ * `BUILD_UPLOAD_STATE_UPDATED` events point at. A thin, binding-friendly
+ * wrapper around a boxed [`WebhooksImpl`]; async work runs on the tokio
+ * runtime. Reached via [`crate::service::provider::Provider::webhooks`].
+ *
+ * Managing webhooks needs the Account Holder, Admin or App Manager role.
+ * Every call shares one error contract:
+ *
+ * # Errors
+ * [`StackError::Webhook`] for the failures the host explains specifically
+ * (see [`crate::WebhookErrorReason`]: 409 too many webhooks, 409 invalid
+ * attribute, 401, 403, 404, 429, 5xx; **after a 5xx a write may have been
+ * applied**, so read back before retrying); [`StackError::PendingAgreements`]
+ * on a pending-agreements 403; [`StackError::Http`] on any other non-2xx;
+ * [`StackError::Decode`] on a 2xx body that is not a JSON:API document;
+ * [`StackError::Network`] on transport failure; [`StackError::Unsupported`]
+ * (without a request) for an account signed in with an Apple ID.
+ */
+open class Webhooks: WebhooksProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_stack_core_fn_clone_webhooks(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_stack_core_fn_free_webhooks(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Creates a webhook for `create.app_id`. Returns it with
+     * `app_id = create.app_id` (App Store Connect's answer omits the app and
+     * the secret).
+     *
+     * # Errors
+     * See [`Webhooks`]; typically `TooManyWebhooks` on the 11th webhook of
+     * an app and `InvalidAttribute` on a non-HTTPS URL.
+     */
+open func createWebhook(create: WebhookCreate)async throws  -> WebhookInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_create_webhook(
+                    self.uniffiCloneHandle(),
+                    FfiConverterTypeWebhookCreate_lower(create)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeWebhookInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Deletes a webhook.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func deleteWebhook(webhookId: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_delete_webhook(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(webhookId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_void,
+            completeFunc: ffi_stack_core_rust_future_complete_void,
+            freeFunc: ffi_stack_core_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Reads a build upload (the resource of a `BUILD_UPLOAD_STATE_UPDATED`
+     * event): version string, build number and state.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func fetchBuildUpload(buildUploadId: String)async throws  -> BuildUploadInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_fetch_build_upload(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(buildUploadId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeBuildUploadInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Reads one webhook's configuration (never its secret). Its `app_id` is
+     * set only when App Store Connect includes the `app` relationship.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func fetchWebhook(webhookId: String)async throws  -> WebhookInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_fetch_webhook(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(webhookId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeWebhookInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Lists the deliveries of a webhook created at or after `created_since`
+     * (an ISO8601 date such as `2026-12-10`, or a date-time with offset;
+     * App Store Connect requires this filter), at most `limit` (`0` returns
+     * an empty list without a request).
+     *
+     * # Errors
+     * See [`Webhooks`]; a malformed `created_since` is App Store Connect's
+     * 400 ([`StackError::Http`]).
+     */
+open func fetchWebhookDeliveries(webhookId: String, createdSince: String, limit: UInt32)async throws  -> [WebhookDeliveryInfo]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_fetch_webhook_deliveries(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(webhookId),FfiConverterString.lower(createdSince),FfiConverterUInt32.lower(limit)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeWebhookDeliveryInfo.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Lists every webhook of `app_id` (at most 10), each with its `app_id`.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func fetchWebhooks(appId: String)async throws  -> [WebhookInfo]  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_fetch_webhooks(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeWebhookInfo.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Sends a test event (`webhookPingCreated`) to a webhook and returns the
+     * ping's id. A ping to a disabled webhook is accepted and silently
+     * dropped, so offer it only for enabled webhooks.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func pingWebhook(webhookId: String)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_ping_webhook(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(webhookId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Resends the delivery `delivery_id` to the webhook's **current** URL,
+     * with the original event (same event id). Returns the new delivery.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func redeliverWebhookDelivery(deliveryId: String)async throws  -> WebhookDeliveryInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_redeliver_webhook_delivery(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(deliveryId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeWebhookDeliveryInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Changes the attributes `update` sets (enable/disable, rename, move the
+     * URL, rotate the secret, replace the event types); takes effect
+     * immediately. An empty `update` sends no change and returns the
+     * webhook as [`Self::fetch_webhook`] reads it.
+     *
+     * # Errors
+     * See [`Webhooks`].
+     */
+open func updateWebhook(webhookId: String, update: WebhookUpdate)async throws  -> WebhookInfo  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_update_webhook(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(webhookId),FfiConverterTypeWebhookUpdate_lower(update)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeWebhookInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhooks: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = Webhooks
+
+    public static func lift(_ handle: UInt64) throws -> Webhooks {
+        return Webhooks(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: Webhooks) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Webhooks {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: Webhooks, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhooks_lift(_ handle: UInt64) throws -> Webhooks {
+    return try FfiConverterTypeWebhooks.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhooks_lower(_ value: Webhooks) -> UInt64 {
+    return FfiConverterTypeWebhooks.lower(value)
 }
 
 
@@ -14608,6 +15087,104 @@ public func FfiConverterTypeBuildInfo_lift(_ buf: RustBuffer) throws -> BuildInf
 #endif
 public func FfiConverterTypeBuildInfo_lower(_ value: BuildInfo) -> RustBuffer {
     return FfiConverterTypeBuildInfo.lower(value)
+}
+
+
+/**
+ * A build upload (`buildUploads`), the resource of a
+ * `BUILD_UPLOAD_STATE_UPDATED` event, reduced to what an alert shows.
+ * `state` is the raw `BuildUploadState` (`AWAITING_UPLOAD`, `PROCESSING`,
+ * `FAILED`, `COMPLETE`, ...).
+ */
+public struct BuildUploadInfo: Equatable, Hashable {
+    public var id: String
+    /**
+     * `cfBundleShortVersionString` (e.g. `"2.6.1"`).
+     */
+    public var versionString: String?
+    /**
+     * `cfBundleVersion` (e.g. `"1796857730"`).
+     */
+    public var buildNumber: String?
+    public var state: String?
+    /**
+     * Raw `platform` (`IOS`, `MAC_OS`, ...).
+     */
+    public var platform: String?
+    public var createdDate: String?
+    public var uploadedDate: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * `cfBundleShortVersionString` (e.g. `"2.6.1"`).
+         */versionString: String?, 
+        /**
+         * `cfBundleVersion` (e.g. `"1796857730"`).
+         */buildNumber: String?, state: String?, 
+        /**
+         * Raw `platform` (`IOS`, `MAC_OS`, ...).
+         */platform: String?, createdDate: String?, uploadedDate: String?) {
+        self.id = id
+        self.versionString = versionString
+        self.buildNumber = buildNumber
+        self.state = state
+        self.platform = platform
+        self.createdDate = createdDate
+        self.uploadedDate = uploadedDate
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BuildUploadInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBuildUploadInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BuildUploadInfo {
+        return
+            try BuildUploadInfo(
+                id: FfiConverterString.read(from: &buf), 
+                versionString: FfiConverterOptionString.read(from: &buf), 
+                buildNumber: FfiConverterOptionString.read(from: &buf), 
+                state: FfiConverterOptionString.read(from: &buf), 
+                platform: FfiConverterOptionString.read(from: &buf), 
+                createdDate: FfiConverterOptionString.read(from: &buf), 
+                uploadedDate: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BuildUploadInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.versionString, into: &buf)
+        FfiConverterOptionString.write(value.buildNumber, into: &buf)
+        FfiConverterOptionString.write(value.state, into: &buf)
+        FfiConverterOptionString.write(value.platform, into: &buf)
+        FfiConverterOptionString.write(value.createdDate, into: &buf)
+        FfiConverterOptionString.write(value.uploadedDate, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBuildUploadInfo_lift(_ buf: RustBuffer) throws -> BuildUploadInfo {
+    return try FfiConverterTypeBuildUploadInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBuildUploadInfo_lower(_ value: BuildUploadInfo) -> RustBuffer {
+    return FfiConverterTypeBuildUploadInfo.lower(value)
 }
 
 
@@ -17910,6 +18487,362 @@ public func FfiConverterTypeUserInfo_lower(_ value: UserInfo) -> RustBuffer {
     return FfiConverterTypeUserInfo.lower(value)
 }
 
+
+/**
+ * What a new webhook is created with (`POST /v1/webhooks`). App Store
+ * Connect requires an HTTPS `url` without user or password (else
+ * [`crate::WebhookErrorReason::InvalidAttribute`]) and allows 10 webhooks
+ * per app ([`crate::WebhookErrorReason::TooManyWebhooks`]).
+ *
+ * `Debug` redacts `secret`.
+ */
+public struct WebhookCreate: Equatable, Hashable {
+    public var appId: String
+    public var name: String
+    public var url: String
+    /**
+     * The HMAC-SHA256 key App Store Connect signs every delivery with
+     * (`x-apple-signature`). Write-only.
+     */
+    public var secret: String
+    public var eventTypes: [WebhookEventType]
+    public var enabled: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(appId: String, name: String, url: String, 
+        /**
+         * The HMAC-SHA256 key App Store Connect signs every delivery with
+         * (`x-apple-signature`). Write-only.
+         */secret: String, eventTypes: [WebhookEventType], enabled: Bool) {
+        self.appId = appId
+        self.name = name
+        self.url = url
+        self.secret = secret
+        self.eventTypes = eventTypes
+        self.enabled = enabled
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WebhookCreate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookCreate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookCreate {
+        return
+            try WebhookCreate(
+                appId: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                secret: FfiConverterString.read(from: &buf), 
+                eventTypes: FfiConverterSequenceTypeWebhookEventType.read(from: &buf), 
+                enabled: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WebhookCreate, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.appId, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.secret, into: &buf)
+        FfiConverterSequenceTypeWebhookEventType.write(value.eventTypes, into: &buf)
+        FfiConverterBool.write(value.enabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookCreate_lift(_ buf: RustBuffer) throws -> WebhookCreate {
+    return try FfiConverterTypeWebhookCreate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookCreate_lower(_ value: WebhookCreate) -> RustBuffer {
+    return FfiConverterTypeWebhookCreate.lower(value)
+}
+
+
+/**
+ * One delivery of a webhook (`webhookDeliveries`): what App Store Connect
+ * sent and what the endpoint answered. Dates are raw ISO8601 in Pacific time
+ * with an offset. The record carries no event id (resending reuses the
+ * original event's id, see [`crate::Webhooks::redeliver_webhook_delivery`]).
+ */
+public struct WebhookDeliveryInfo: Equatable, Hashable {
+    public var id: String
+    public var createdDate: String?
+    public var sentDate: String?
+    public var deliveryState: WebhookDeliveryState?
+    public var errorMessage: String?
+    /**
+     * Whether this delivery is a resend of an earlier one.
+     */
+    public var redelivery: Bool?
+    /**
+     * The URL the delivery was sent to (`request.url`).
+     */
+    public var requestUrl: String?
+    /**
+     * The endpoint's HTTP status (`response.httpStatusCode`).
+     */
+    public var responseStatusCode: Int32?
+    /**
+     * The endpoint's answer body (`response.body`).
+     */
+    public var responseBody: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, createdDate: String?, sentDate: String?, deliveryState: WebhookDeliveryState?, errorMessage: String?, 
+        /**
+         * Whether this delivery is a resend of an earlier one.
+         */redelivery: Bool?, 
+        /**
+         * The URL the delivery was sent to (`request.url`).
+         */requestUrl: String?, 
+        /**
+         * The endpoint's HTTP status (`response.httpStatusCode`).
+         */responseStatusCode: Int32?, 
+        /**
+         * The endpoint's answer body (`response.body`).
+         */responseBody: String?) {
+        self.id = id
+        self.createdDate = createdDate
+        self.sentDate = sentDate
+        self.deliveryState = deliveryState
+        self.errorMessage = errorMessage
+        self.redelivery = redelivery
+        self.requestUrl = requestUrl
+        self.responseStatusCode = responseStatusCode
+        self.responseBody = responseBody
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WebhookDeliveryInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookDeliveryInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookDeliveryInfo {
+        return
+            try WebhookDeliveryInfo(
+                id: FfiConverterString.read(from: &buf), 
+                createdDate: FfiConverterOptionString.read(from: &buf), 
+                sentDate: FfiConverterOptionString.read(from: &buf), 
+                deliveryState: FfiConverterOptionTypeWebhookDeliveryState.read(from: &buf), 
+                errorMessage: FfiConverterOptionString.read(from: &buf), 
+                redelivery: FfiConverterOptionBool.read(from: &buf), 
+                requestUrl: FfiConverterOptionString.read(from: &buf), 
+                responseStatusCode: FfiConverterOptionInt32.read(from: &buf), 
+                responseBody: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WebhookDeliveryInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.createdDate, into: &buf)
+        FfiConverterOptionString.write(value.sentDate, into: &buf)
+        FfiConverterOptionTypeWebhookDeliveryState.write(value.deliveryState, into: &buf)
+        FfiConverterOptionString.write(value.errorMessage, into: &buf)
+        FfiConverterOptionBool.write(value.redelivery, into: &buf)
+        FfiConverterOptionString.write(value.requestUrl, into: &buf)
+        FfiConverterOptionInt32.write(value.responseStatusCode, into: &buf)
+        FfiConverterOptionString.write(value.responseBody, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookDeliveryInfo_lift(_ buf: RustBuffer) throws -> WebhookDeliveryInfo {
+    return try FfiConverterTypeWebhookDeliveryInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookDeliveryInfo_lower(_ value: WebhookDeliveryInfo) -> RustBuffer {
+    return FfiConverterTypeWebhookDeliveryInfo.lower(value)
+}
+
+
+/**
+ * A webhook of an app, as App Store Connect reports it. The `secret` is never
+ * returned by App Store Connect, so it is not here.
+ *
+ * `app_id` comes from the webhook's `app` relationship when present, else
+ * from the request that produced the record (the app whose webhooks were
+ * listed, the app a webhook was created for); `None` only when neither says.
+ * Attributes App Store Connect omits are `None` (`event_types` empty).
+ */
+public struct WebhookInfo: Equatable, Hashable {
+    public var id: String
+    public var appId: String?
+    public var name: String?
+    public var url: String?
+    public var enabled: Bool?
+    public var eventTypes: [WebhookEventType]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, appId: String?, name: String?, url: String?, enabled: Bool?, eventTypes: [WebhookEventType]) {
+        self.id = id
+        self.appId = appId
+        self.name = name
+        self.url = url
+        self.enabled = enabled
+        self.eventTypes = eventTypes
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WebhookInfo: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookInfo {
+        return
+            try WebhookInfo(
+                id: FfiConverterString.read(from: &buf), 
+                appId: FfiConverterOptionString.read(from: &buf), 
+                name: FfiConverterOptionString.read(from: &buf), 
+                url: FfiConverterOptionString.read(from: &buf), 
+                enabled: FfiConverterOptionBool.read(from: &buf), 
+                eventTypes: FfiConverterSequenceTypeWebhookEventType.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WebhookInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterOptionString.write(value.appId, into: &buf)
+        FfiConverterOptionString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.url, into: &buf)
+        FfiConverterOptionBool.write(value.enabled, into: &buf)
+        FfiConverterSequenceTypeWebhookEventType.write(value.eventTypes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookInfo_lift(_ buf: RustBuffer) throws -> WebhookInfo {
+    return try FfiConverterTypeWebhookInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookInfo_lower(_ value: WebhookInfo) -> RustBuffer {
+    return FfiConverterTypeWebhookInfo.lower(value)
+}
+
+
+/**
+ * A partial change of a webhook (`PATCH /v1/webhooks/{id}`): only the fields
+ * that are `Some` are sent. An `event_types` of `Some` replaces the whole
+ * subscription list.
+ *
+ * `Debug` redacts `secret`.
+ */
+public struct WebhookUpdate: Equatable, Hashable {
+    public var name: String?
+    public var url: String?
+    /**
+     * A new signing secret (rotation). Write-only.
+     */
+    public var secret: String?
+    public var eventTypes: [WebhookEventType]?
+    public var enabled: Bool?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String?, url: String?, 
+        /**
+         * A new signing secret (rotation). Write-only.
+         */secret: String?, eventTypes: [WebhookEventType]?, enabled: Bool?) {
+        self.name = name
+        self.url = url
+        self.secret = secret
+        self.eventTypes = eventTypes
+        self.enabled = enabled
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension WebhookUpdate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookUpdate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookUpdate {
+        return
+            try WebhookUpdate(
+                name: FfiConverterOptionString.read(from: &buf), 
+                url: FfiConverterOptionString.read(from: &buf), 
+                secret: FfiConverterOptionString.read(from: &buf), 
+                eventTypes: FfiConverterOptionSequenceTypeWebhookEventType.read(from: &buf), 
+                enabled: FfiConverterOptionBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: WebhookUpdate, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.name, into: &buf)
+        FfiConverterOptionString.write(value.url, into: &buf)
+        FfiConverterOptionString.write(value.secret, into: &buf)
+        FfiConverterOptionSequenceTypeWebhookEventType.write(value.eventTypes, into: &buf)
+        FfiConverterOptionBool.write(value.enabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookUpdate_lift(_ buf: RustBuffer) throws -> WebhookUpdate {
+    return try FfiConverterTypeWebhookUpdate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookUpdate_lower(_ value: WebhookUpdate) -> RustBuffer {
+    return FfiConverterTypeWebhookUpdate.lower(value)
+}
+
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
@@ -18441,6 +19374,11 @@ public enum Capability: Equatable, Hashable {
      * ([`BetaFeedback`]).
      */
     case betaFeedback
+    /**
+     * An app's App Store Connect webhooks, their pings and deliveries, and
+     * build uploads ([`Webhooks`]). API-key accounts only.
+     */
+    case webhooks
 
 
 
@@ -18507,6 +19445,8 @@ public struct FfiConverterTypeCapability: FfiConverterRustBuffer {
         case 22: return .playUsers
         
         case 23: return .betaFeedback
+        
+        case 24: return .webhooks
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -18606,6 +19546,10 @@ public struct FfiConverterTypeCapability: FfiConverterRustBuffer {
         
         case .betaFeedback:
             writeInt(&buf, Int32(23))
+        
+        
+        case .webhooks:
+            writeInt(&buf, Int32(24))
         
         }
     }
@@ -19860,6 +20804,19 @@ public enum StackError: Swift.Error, Equatable, Hashable, Foundation.LocalizedEr
      */
     case SessionExpired(message: String
     )
+    /**
+     * An App Store Connect webhook endpoint (`/v1/webhooks`,
+     * `/v1/webhookPings`, `/v1/webhookDeliveries`, `/v1/buildUploads`)
+     * refused the request for a reason the host shows specifically: see
+     * [`WebhookErrorReason`]. `status` is the HTTP status and `message` App
+     * Store Connect's `errors[].detail` (or the raw body when it has none).
+     * Any other failure of these endpoints stays [`StackError::Http`]; a
+     * pending-agreements 403 stays [`StackError::PendingAgreements`].
+     *
+     * Appended last: both bindings encode a variant by its position.
+     */
+    case Webhook(reason: WebhookErrorReason, status: UInt16, message: String
+    )
 
     
 
@@ -19918,6 +20875,11 @@ public struct FfiConverterTypeStackError: FfiConverterRustBuffer {
             message: try FfiConverterString.read(from: &buf)
             )
         case 10: return .SessionExpired(
+            message: try FfiConverterString.read(from: &buf)
+            )
+        case 11: return .Webhook(
+            reason: try FfiConverterTypeWebhookErrorReason.read(from: &buf), 
+            status: try FfiConverterUInt16.read(from: &buf), 
             message: try FfiConverterString.read(from: &buf)
             )
 
@@ -19980,6 +20942,13 @@ public struct FfiConverterTypeStackError: FfiConverterRustBuffer {
         
         case let .SessionExpired(message):
             writeInt(&buf, Int32(10))
+            FfiConverterString.write(message, into: &buf)
+            
+        
+        case let .Webhook(reason,status,message):
+            writeInt(&buf, Int32(11))
+            FfiConverterTypeWebhookErrorReason.write(reason, into: &buf)
+            FfiConverterUInt16.write(status, into: &buf)
             FfiConverterString.write(message, into: &buf)
             
         }
@@ -21025,6 +21994,434 @@ public func FfiConverterTypeTestingLevel_lower(_ value: TestingLevel) -> RustBuf
 }
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * The outcome of one webhook delivery (`deliveryState`). Append only.
+ */
+
+public enum WebhookDeliveryState: Equatable, Hashable {
+    
+    case succeeded
+    case failed
+    /**
+     * App Store Connect is still waiting for the endpoint's answer.
+     */
+    case pending
+    /**
+     * A raw state the core does not know, kept verbatim.
+     */
+    case unknown(raw: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WebhookDeliveryState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookDeliveryState: FfiConverterRustBuffer {
+    typealias SwiftType = WebhookDeliveryState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookDeliveryState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .succeeded
+        
+        case 2: return .failed
+        
+        case 3: return .pending
+        
+        case 4: return .unknown(raw: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: WebhookDeliveryState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .succeeded:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .pending:
+            writeInt(&buf, Int32(3))
+        
+        
+        case let .unknown(raw):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(raw, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookDeliveryState_lift(_ buf: RustBuffer) throws -> WebhookDeliveryState {
+    return try FfiConverterTypeWebhookDeliveryState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookDeliveryState_lower(_ value: WebhookDeliveryState) -> RustBuffer {
+    return FfiConverterTypeWebhookDeliveryState.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Why an App Store Connect webhook request failed ([`StackError::Webhook`]).
+ *
+ * Append only: both bindings encode a variant by its position.
+ */
+
+public enum WebhookErrorReason: Equatable, Hashable {
+    
+    /**
+     * HTTP 409 `STATE_ERROR.TOO_MANY_WEBHOOKS`: the app already has the
+     * maximum number of webhooks (10). Nothing was created.
+     */
+    case tooManyWebhooks
+    /**
+     * HTTP 409 `ENTITY_ERROR.ATTRIBUTE.INVALID`: an attribute was rejected,
+     * e.g. a URL that is not HTTPS or carries a user and password.
+     */
+    case invalidAttribute
+    /**
+     * HTTP 403: the key's role may not manage webhooks (Account Holder,
+     * Admin or App Manager required).
+     */
+    case forbidden
+    /**
+     * HTTP 401: App Store Connect did not accept the key.
+     */
+    case unauthorized
+    /**
+     * HTTP 404: the webhook, delivery, app or build upload does not exist
+     * (or is not visible to the key).
+     */
+    case notFound
+    /**
+     * HTTP 429: App Store Connect's rate limit.
+     */
+    case rateLimited
+    /**
+     * HTTP 5xx. **The request may still have been applied**: read the
+     * state back (e.g. list the app's webhooks) before retrying a write.
+     */
+    case serverError
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WebhookErrorReason: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookErrorReason: FfiConverterRustBuffer {
+    typealias SwiftType = WebhookErrorReason
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookErrorReason {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .tooManyWebhooks
+        
+        case 2: return .invalidAttribute
+        
+        case 3: return .forbidden
+        
+        case 4: return .unauthorized
+        
+        case 5: return .notFound
+        
+        case 6: return .rateLimited
+        
+        case 7: return .serverError
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: WebhookErrorReason, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .tooManyWebhooks:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .invalidAttribute:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .forbidden:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .unauthorized:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .notFound:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .rateLimited:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .serverError:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookErrorReason_lift(_ buf: RustBuffer) throws -> WebhookErrorReason {
+    return try FfiConverterTypeWebhookErrorReason.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookErrorReason_lower(_ value: WebhookErrorReason) -> RustBuffer {
+    return FfiConverterTypeWebhookErrorReason.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * An event a webhook can subscribe to (App Store Connect's
+ * `WebhookEventType`). The twelve documented values plus [`Self::Unknown`],
+ * which carries any other raw value verbatim so a type Apple adds later
+ * round-trips (read back, then written again) instead of being dropped.
+ *
+ * Serializes as the raw App Store Connect string
+ * (`APP_STORE_VERSION_APP_VERSION_STATE_UPDATED`, ...). Convert with
+ * [`webhook_event_type_raw`] / [`webhook_event_type_from_raw`].
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum WebhookEventType: Equatable, Hashable {
+    
+    /**
+     * `APP_STORE_VERSION_APP_VERSION_STATE_UPDATED`: an app version changed
+     * status.
+     */
+    case appStoreVersionAppVersionStateUpdated
+    /**
+     * `BUILD_UPLOAD_STATE_UPDATED`: a build upload changed state (resource:
+     * `buildUploads`, see [`crate::Webhooks::fetch_build_upload`]).
+     */
+    case buildUploadStateUpdated
+    /**
+     * `BUILD_BETA_DETAIL_EXTERNAL_BUILD_STATE_UPDATED`: a build's external
+     * TestFlight state changed.
+     */
+    case buildBetaDetailExternalBuildStateUpdated
+    /**
+     * `BETA_FEEDBACK_SCREENSHOT_SUBMISSION_CREATED`.
+     */
+    case betaFeedbackScreenshotSubmissionCreated
+    /**
+     * `BETA_FEEDBACK_CRASH_SUBMISSION_CREATED`.
+     */
+    case betaFeedbackCrashSubmissionCreated
+    /**
+     * `BACKGROUND_ASSET_VERSION_STATE_UPDATED`.
+     */
+    case backgroundAssetVersionStateUpdated
+    /**
+     * `BACKGROUND_ASSET_VERSION_INTERNAL_BETA_RELEASE_CREATED`.
+     */
+    case backgroundAssetVersionInternalBetaReleaseCreated
+    /**
+     * `BACKGROUND_ASSET_VERSION_EXTERNAL_BETA_RELEASE_STATE_UPDATED`.
+     */
+    case backgroundAssetVersionExternalBetaReleaseStateUpdated
+    /**
+     * `BACKGROUND_ASSET_VERSION_APP_STORE_RELEASE_STATE_UPDATED`.
+     */
+    case backgroundAssetVersionAppStoreReleaseStateUpdated
+    /**
+     * `ALTERNATIVE_DISTRIBUTION_PACKAGE_VERSION_CREATED` (marketplace apps).
+     */
+    case alternativeDistributionPackageVersionCreated
+    /**
+     * `ALTERNATIVE_DISTRIBUTION_PACKAGE_AVAILABLE_UPDATED` (marketplace apps).
+     */
+    case alternativeDistributionPackageAvailableUpdated
+    /**
+     * `ALTERNATIVE_DISTRIBUTION_TERRITORY_AVAILABILITY_UPDATED` (marketplace
+     * apps).
+     */
+    case alternativeDistributionTerritoryAvailabilityUpdated
+    /**
+     * A raw event type the core does not know, kept verbatim.
+     */
+    case unknown(raw: String
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension WebhookEventType: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeWebhookEventType: FfiConverterRustBuffer {
+    typealias SwiftType = WebhookEventType
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> WebhookEventType {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .appStoreVersionAppVersionStateUpdated
+        
+        case 2: return .buildUploadStateUpdated
+        
+        case 3: return .buildBetaDetailExternalBuildStateUpdated
+        
+        case 4: return .betaFeedbackScreenshotSubmissionCreated
+        
+        case 5: return .betaFeedbackCrashSubmissionCreated
+        
+        case 6: return .backgroundAssetVersionStateUpdated
+        
+        case 7: return .backgroundAssetVersionInternalBetaReleaseCreated
+        
+        case 8: return .backgroundAssetVersionExternalBetaReleaseStateUpdated
+        
+        case 9: return .backgroundAssetVersionAppStoreReleaseStateUpdated
+        
+        case 10: return .alternativeDistributionPackageVersionCreated
+        
+        case 11: return .alternativeDistributionPackageAvailableUpdated
+        
+        case 12: return .alternativeDistributionTerritoryAvailabilityUpdated
+        
+        case 13: return .unknown(raw: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: WebhookEventType, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .appStoreVersionAppVersionStateUpdated:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .buildUploadStateUpdated:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .buildBetaDetailExternalBuildStateUpdated:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .betaFeedbackScreenshotSubmissionCreated:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .betaFeedbackCrashSubmissionCreated:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .backgroundAssetVersionStateUpdated:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .backgroundAssetVersionInternalBetaReleaseCreated:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .backgroundAssetVersionExternalBetaReleaseStateUpdated:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .backgroundAssetVersionAppStoreReleaseStateUpdated:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .alternativeDistributionPackageVersionCreated:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .alternativeDistributionPackageAvailableUpdated:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .alternativeDistributionTerritoryAvailabilityUpdated:
+            writeInt(&buf, Int32(12))
+        
+        
+        case let .unknown(raw):
+            writeInt(&buf, Int32(13))
+            FfiConverterString.write(raw, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookEventType_lift(_ buf: RustBuffer) throws -> WebhookEventType {
+    return try FfiConverterTypeWebhookEventType.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeWebhookEventType_lower(_ value: WebhookEventType) -> RustBuffer {
+    return FfiConverterTypeWebhookEventType.lower(value)
+}
+
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -21820,6 +23217,30 @@ fileprivate struct FfiConverterOptionTypeUsers: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeWebhooks: FfiConverterRustBuffer {
+    typealias SwiftType = Webhooks?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeWebhooks.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeWebhooks.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAgeRatingDeclarationInfo: FfiConverterRustBuffer {
     typealias SwiftType = AgeRatingDeclarationInfo?
 
@@ -22180,6 +23601,30 @@ fileprivate struct FfiConverterOptionTypeTesterGroupDetails: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeWebhookDeliveryState: FfiConverterRustBuffer {
+    typealias SwiftType = WebhookDeliveryState?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeWebhookDeliveryState.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeWebhookDeliveryState.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]?
 
@@ -22220,6 +23665,30 @@ fileprivate struct FfiConverterOptionSequenceTypeLocalizedTextInfo: FfiConverter
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterSequenceTypeLocalizedTextInfo.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionSequenceTypeWebhookEventType: FfiConverterRustBuffer {
+    typealias SwiftType = [WebhookEventType]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeWebhookEventType.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeWebhookEventType.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -23428,6 +24897,56 @@ fileprivate struct FfiConverterSequenceTypeUserInfo: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeWebhookDeliveryInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [WebhookDeliveryInfo]
+
+    public static func write(_ value: [WebhookDeliveryInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeWebhookDeliveryInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [WebhookDeliveryInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [WebhookDeliveryInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeWebhookDeliveryInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeWebhookInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [WebhookInfo]
+
+    public static func write(_ value: [WebhookInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeWebhookInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [WebhookInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [WebhookInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeWebhookInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAppleCodeMethod: FfiConverterRustBuffer {
     typealias SwiftType = [AppleCodeMethod]
 
@@ -23570,6 +25089,31 @@ fileprivate struct FfiConverterSequenceTypeTeamRole: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeTeamRole.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeWebhookEventType: FfiConverterRustBuffer {
+    typealias SwiftType = [WebhookEventType]
+
+    public static func write(_ value: [WebhookEventType], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeWebhookEventType.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [WebhookEventType] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [WebhookEventType]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeWebhookEventType.read(from: &buf))
         }
         return seq
     }
@@ -23762,6 +25306,30 @@ private func uniffiForeignFutureDroppedCallback(handle: UInt64) {
 // For testing
 public func uniffiForeignFutureHandleCountStackCore() -> Int {
     UNIFFI_FOREIGN_FUTURE_HANDLE_MAP.count
+}
+/**
+ * The [`WebhookEventType`] of a raw App Store Connect string, e.g. the
+ * `eventType` a relay forwards; [`WebhookEventType::Unknown`] for any other
+ * value. Offline.
+ */
+public func webhookEventTypeFromRaw(raw: String) -> WebhookEventType  {
+    return try!  FfiConverterTypeWebhookEventType_lift(try! rustCall() {
+    uniffi_stack_core_fn_func_webhook_event_type_from_raw(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * The raw App Store Connect string of `event_type`
+ * (`APP_STORE_VERSION_APP_VERSION_STATE_UPDATED`, ...; the raw value of
+ * [`WebhookEventType::Unknown`]). Offline.
+ */
+public func webhookEventTypeRaw(eventType: WebhookEventType) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_stack_core_fn_func_webhook_event_type_raw(
+        FfiConverterTypeWebhookEventType_lower(eventType),$0
+    )
+})
 }
 /**
  * Every service the core can connect today. Drives the host's service picker.
@@ -23958,6 +25526,12 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_stack_core_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_stack_core_checksum_func_webhook_event_type_from_raw() != 23536) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_func_webhook_event_type_raw() != 54809) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_func_available_services() != 22553) {
         return InitializationResult.apiChecksumMismatch
@@ -24427,6 +26001,33 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_users_update_user_visible_apps() != 21035) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_stack_core_checksum_method_webhooks_create_webhook() != 581) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_delete_webhook() != 41506) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_fetch_build_upload() != 38856) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_fetch_webhook() != 14849) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_fetch_webhook_deliveries() != 3833) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_fetch_webhooks() != 53630) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_ping_webhook() != 20654) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_redeliver_webhook_delivery() != 46802) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_update_webhook() != 48385) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_stack_core_checksum_method_provider_accessibility_declarations() != 36559) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -24503,6 +26104,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_provider_validate() != 30212) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_provider_webhooks() != 51934) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_syncservice_sync_apps() != 30671) {

@@ -3,8 +3,8 @@ import Foundation
 // The App Store Connect webhook API (plan `realtime-push-alerts.md` §1 and
 // §8, D6): `POST/GET/PATCH/DELETE /v1/webhooks`, `POST /v1/webhookPings`,
 // `GET /v1/webhooks/{id}/deliveries`, `POST /v1/webhookDeliveries`. The calls
-// are made with the user's own key, by the Rust core (part 2 binds this
-// protocol to it); the app only sees these types.
+// are made with the user's own key, by the Rust core
+// (`CoreAppStoreWebhookManager`); the app only sees these types.
 
 // MARK: - Event types
 
@@ -164,15 +164,40 @@ protocol AppStoreWebhookManagerMaking {
     func makeManager(for account: AccountModel, keychain: KeyStorable) -> (any AppStoreWebhookManaging)?
 }
 
-/// The production factory.
+/// The production factory: the Rust core's `Webhooks` capability, reached
+/// through the account's App Store Connect provider built from its stored
+/// key (`AppleAccountConnection`, like every other core-backed feature).
 @MainActor
 struct CoreAppStoreWebhookManagerFactory: AppStoreWebhookManagerMaking {
 
+    /// `nil` = `BackendEnvironment.coreProviders`, read when a manager is
+    /// built. Injected by tests.
+    private let coreProviders: (any CoreProviderMaking)?
+
+    init(coreProviders: (any CoreProviderMaking)? = nil) {
+        self.coreProviders = coreProviders
+    }
+
     func makeManager(for account: AccountModel, keychain: KeyStorable) -> (any AppStoreWebhookManaging)? {
         guard account.providerType == .apple else { return nil }
-        // TODO(core): return the Rust core-backed implementation (part 2),
-        // built like `RustCoreProviderFactory` from the account's stored key.
-        // Until then App Store Connect alerts answer "not available yet".
-        return nil
+        guard let credentials: AppleCredentials = keychain.object(forKey: "credentials.\(account.id)") else {
+            Log.print.notice("[AppStoreWebhooks] No stored credentials for the account")
+            return nil
+        }
+        let connection = AppleAccountConnection(
+            credentials: credentials,
+            coreProviders: coreProviders ?? BackendEnvironment.coreProviders
+        )
+        do {
+            guard let core = try connection.webhooksCapability() else {
+                // An Apple ID session account: the endpoints need an API key.
+                Log.print.notice("[AppStoreWebhooks] Webhooks capability not available for the account")
+                return nil
+            }
+            return CoreAppStoreWebhookManager(core: core)
+        } catch {
+            Log.print.error("[AppStoreWebhooks] Couldn't connect the account: \(AnalyticsErrorCategory(connectionError: error).rawValue, privacy: .public)")
+            return nil
+        }
     }
 }

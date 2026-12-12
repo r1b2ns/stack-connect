@@ -81,6 +81,14 @@ final class AppleIdSignInViewModelTests: XCTestCase {
         try await storage.fetchAll(AccountModel.self)
     }
 
+    // MARK: - Copy
+
+    func testAWebhookErrorReadsAsTheMappersMessage() {
+        let error = StackError.Webhook(reason: .forbidden, status: 403, message: "m")
+
+        XCTAssertEqual(AppleIdSignInViewModel.message(for: error, stage: .password), error.userFacingMessage)
+    }
+
     // MARK: - Screen 1
 
     func testStartsOnTheCredentialsScreen() {

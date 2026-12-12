@@ -252,10 +252,51 @@ final class UserFacingErrorMapperTests: XCTestCase {
             .SubmissionNotRemovable(message: Self.asc403Body),
             .ReleaseNotFound(message: Self.asc403Body),
             .SessionExpired(message: Self.asc403Body),
+            .Webhook(reason: .invalidAttribute, status: 409, message: Self.asc403Body),
         ]
         for error in cases {
             assertReadable(error.userFacingMessage, "\(error)")
         }
+    }
+
+    // MARK: - Webhook errors
+
+    func testWebhookTooManyWebhooksSaysTheLimitOfTen() {
+        let mapped = UserFacingErrorMapper.map(StackError.Webhook(reason: .tooManyWebhooks, status: 409, message: "STATE_ERROR.TOO_MANY_WEBHOOKS"))
+
+        XCTAssertEqual(mapped.title, AppStorePushError.tooManyWebhooks.message)
+        XCTAssertTrue(mapped.title.contains("10"), mapped.title)
+        XCTAssertNil(mapped.detail)
+    }
+
+    func testWebhookInvalidAttributeNeverShowsAppleText() {
+        // Apple's detail may echo the webhook's URL (the relay host): never shown.
+        let mapped = UserFacingErrorMapper.map(StackError.Webhook(reason: .invalidAttribute, status: 409, message: "The URL https://relay.example.invalid/h/abc must use HTTPS"))
+
+        XCTAssertEqual(mapped.title, String(localized: "App Store Connect refused the webhook's settings."))
+        XCTAssertNil(mapped.detail)
+        XCTAssertFalse(mapped.message.contains("relay.example.invalid"))
+    }
+
+    func testWebhookReasonsMapToTheirCopy() {
+        let cases: [(WebhookErrorReason, UInt16, String)] = [
+            (.forbidden, 403, AppStorePushError.missingRole.message),
+            (.unauthorized, 401, UserFacingErrorMapper.Copy.invalidCredentials),
+            (.notFound, 404, UserFacingErrorMapper.Copy.httpStatus(404)),
+            (.rateLimited, 429, UserFacingErrorMapper.Copy.httpStatus(429)),
+            (.serverError, 503, UserFacingErrorMapper.Copy.httpStatus(503)),
+        ]
+        for (reason, status, expected) in cases {
+            let mapped = UserFacingErrorMapper.map(StackError.Webhook(reason: reason, status: status, message: "server words"))
+            XCTAssertEqual(mapped.title, expected, "\(reason)")
+            XCTAssertNil(mapped.detail, "\(reason)")
+        }
+    }
+
+    func testWebhookServerErrorOutsideFiveHundredsUsesTheFiveHundredCopy() {
+        let mapped = UserFacingErrorMapper.map(StackError.Webhook(reason: .serverError, status: 0, message: ""))
+
+        XCTAssertEqual(mapped.title, UserFacingErrorMapper.Copy.httpStatus(500))
     }
 
     // MARK: - Other errors

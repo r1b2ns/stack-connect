@@ -10,6 +10,16 @@ import UserNotifications
 /// detail (`sc.deepLink`, `DeepLink.app`). The relay's generic text
 /// (`title-loc-key` / `loc-key`) stays when the hook is unknown here or
 /// time runs out. Every other push (GitHub alerts) passes through as is.
+///
+/// Build-upload alerts are not enriched with the build's version and number
+/// (`Webhooks.fetchBuildUpload` in the core) here, on purpose: the account's
+/// key lives in the app's own Keychain access group (no
+/// `keychain-access-groups` entitlement, so the extension can't read it
+/// without moving every stored key to a shared group and re-issuing the
+/// signing profiles), and linking the Rust core (a ~74 MB static library
+/// with its own async runtime) would put the extension at risk of its
+/// ~24 MB memory limit. The alert opens the app's detail, which lists its
+/// builds.
 final class NotificationService: UNNotificationServiceExtension {
 
     private var contentHandler: ((UNNotificationContent) -> Void)?

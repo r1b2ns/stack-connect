@@ -1677,6 +1677,89 @@
         }
       }
     },
+    "App Store Connect refused the webhook's settings." : {
+      "comment" : "Error shown when App Store Connect rejects a webhook attribute (e.g. a URL that isn't HTTPS).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect hat die Einstellungen des Webhooks abgelehnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect rechazó la configuración del webhook."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect rechazó la configuración del webhook."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect a refusé les réglages du webhook."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect ha rifiutato le impostazioni del webhook."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect が Webhook の設定を拒否しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect가 웹훅 설정을 거부했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect heeft de instellingen van de webhook geweigerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect recusou as configurações do webhook."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O App Store Connect recusou as definições do webhook."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect отклонил настройки веб-хука."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect avvisade webhookens inställningar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect 拒絕了 Webhook 的設定。"
+          }
+        }
+      }
+    },
     "App Store Connect refused the webhook. Try again later." : {
       "comment" : "Settings › Push › App Store Connect: App Store Connect refused the webhook's attributes (409).",
       "localizations" : {

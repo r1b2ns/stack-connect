@@ -972,7 +972,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             return String(localized: "App Store Connect didn't accept the new sign-in. Try again.")
         case .Decode:
             return String(localized: "Apple returned an unexpected response. Try again later.")
-        case .Unsupported, .PendingAgreements, .SubmissionNotRemovable, .ReleaseNotFound:
+        case .Unsupported, .PendingAgreements, .SubmissionNotRemovable, .ReleaseNotFound, .Webhook:
             return stackError.userFacingMessage
         }
     }

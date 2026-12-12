@@ -167,6 +167,16 @@ extension AnalyticsErrorCategory {
             self = .server
         case .Unsupported, .SubmissionNotRemovable, .ReleaseNotFound:
             self = .unknown
+        case .Webhook(let reason, _, _):
+            // An App Store Connect webhook endpoint refused the request: the
+            // server checked the attributes, so an invalid one isn't
+            // `.validation` (local only).
+            switch reason {
+            case .unauthorized:                                      self = .invalidCredentials
+            case .forbidden:                                         self = .forbidden
+            case .serverError:                                       self = .server
+            case .tooManyWebhooks, .invalidAttribute, .notFound, .rateLimited: self = .unknown
+            }
         }
     }
 

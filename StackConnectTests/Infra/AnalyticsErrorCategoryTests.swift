@@ -33,7 +33,14 @@ final class AnalyticsErrorCategoryTests: XCTestCase {
             (.Http(status: 404, message: "m"), .unknown),
             (.Http(status: 429, message: "m"), .unknown),
             (.Decode(message: "m"), .server),
-            (.Unsupported(message: "m"), .unknown)
+            (.Unsupported(message: "m"), .unknown),
+            (.Webhook(reason: .unauthorized, status: 401, message: "m"), .invalidCredentials),
+            (.Webhook(reason: .forbidden, status: 403, message: "m"), .forbidden),
+            (.Webhook(reason: .serverError, status: 502, message: "m"), .server),
+            (.Webhook(reason: .tooManyWebhooks, status: 409, message: "m"), .unknown),
+            (.Webhook(reason: .invalidAttribute, status: 409, message: "m"), .unknown),
+            (.Webhook(reason: .notFound, status: 404, message: "m"), .unknown),
+            (.Webhook(reason: .rateLimited, status: 429, message: "m"), .unknown)
         ]
         for (error, expected) in cases {
             XCTAssertEqual(AnalyticsErrorCategory(connectionError: error), expected, "\(error)")

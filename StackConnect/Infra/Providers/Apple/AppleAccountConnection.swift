@@ -2359,6 +2359,17 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         try await callRustCore { try await body(syncService) }
     }
 
+    // MARK: - Webhooks
+
+    /// The account's App Store Connect webhooks capability
+    /// (`CoreAppStoreWebhookManager`), `nil` when the core doesn't offer it
+    /// for this account (an Apple ID session account: the endpoints need an
+    /// API key). The handle's errors are the core's raw `StackError`s: the
+    /// webhook manager maps them itself.
+    func webhooksCapability() throws -> (any WebhooksProtocol)? {
+        try rustCoreProvider().webhooks()
+    }
+
     // MARK: - Rust core
 
     /// Lazily builds and caches the Rust core `Provider` for App Store Connect,

@@ -246,6 +246,9 @@ struct GooglePlayErrorDetails: Equatable, Sendable {
         case .SessionExpired(let message):
             // App Store Connect–only (Apple ID session); never expected from Play.
             return Facts(kind: "StackError.SessionExpired", message: message)
+        case .Webhook(let reason, let status, let message):
+            // App Store Connect–only (webhook endpoints); never expected from Play.
+            return Facts(kind: "StackError.Webhook(\(reason))", status: Int(status), message: message)
         }
     }
 
