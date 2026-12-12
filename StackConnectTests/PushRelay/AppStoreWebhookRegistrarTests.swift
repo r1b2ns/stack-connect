@@ -185,16 +185,49 @@ final class AppStoreWebhookRegistrarTests: XCTestCase {
         XCTAssertTrue(relay.createdAppStoreHookIds.isEmpty)
     }
 
-    func testWithoutTheWebhookEndpointsItIsUnavailable() async {
+    /// Regression: no manager used to read "aren't available in this version
+    /// yet", wrong since the core provides the endpoints. For an Apple ID
+    /// session account it now says an API key is needed.
+    func testWithoutAManagerAnAppleIdSessionAccountNeedsAnAPIKey() async {
+        factory.manager = nil
+        let sessionAccount = AccountModel(name: "Dana (Apple ID)", providerType: .apple, authMethod: .appleIdSignIn)
+
+        do {
+            _ = try await makeRegistrar().register(app: app, account: sessionAccount, eventTypes: AppStoreWebhookEvents.base)
+            XCTFail("Expected apiKeyRequired")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .apiKeyRequired)
+            XCTAssertEqual((error as? AppStorePushError)?.message,
+                           "App Store Connect alerts need an account connected with an API key.")
+        }
+        XCTAssertTrue(relay.createdAppStoreHookIds.isEmpty)
+    }
+
+    /// Regression: an API key account without a manager (key gone from the
+    /// Keychain, or connecting failed) is asked to connect again.
+    func testWithoutAManagerAnAPIKeyAccountIsMissingItsKey() async {
         factory.manager = nil
 
         do {
             _ = try await makeRegistrar().register(app: app, account: account, eventTypes: AppStoreWebhookEvents.base)
-            XCTFail("Expected unavailable")
+            XCTFail("Expected missingCredentials")
         } catch {
-            XCTAssertEqual(error as? AppStorePushError, .unavailable)
+            XCTAssertEqual(error as? AppStorePushError, .missingCredentials)
         }
         XCTAssertTrue(relay.createdAppStoreHookIds.isEmpty)
+    }
+
+    func testWithoutAManagerSendTestNeedsAnAPIKeyForAnAppleIdSessionAccount() async {
+        factory.manager = nil
+        let sessionAccount = AccountModel(name: "Dana (Apple ID)", providerType: .apple, authMethod: .appleIdSignIn)
+        let entry = AppStoreHookEntry.fixture(hookId: "h", accountId: sessionAccount.id, appId: app.id)
+
+        do {
+            try await makeRegistrar().ping(entry, account: sessionAccount)
+            XCTFail("Expected apiKeyRequired")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .apiKeyRequired)
+        }
     }
 
     // MARK: - Unregister

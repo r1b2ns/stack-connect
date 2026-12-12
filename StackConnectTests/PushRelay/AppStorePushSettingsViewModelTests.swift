@@ -69,6 +69,27 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
                        AppStorePushError.importedAccount.message)
     }
 
+    /// Regression: an Apple ID session account was listed as eligible and
+    /// only failed on the toggle, with "aren't available in this version yet".
+    func testAppleIdSessionAccountsSayAnAPIKeyIsNeededAndCannotTurnAppsOn() async throws {
+        let session = AccountModel(name: "Dana (Apple ID)", providerType: .apple, authMethod: .appleIdSignIn)
+        try await storage.save(session, id: session.id)
+        try await saveApp(.ascFixture(id: "d", accountId: session.id))
+        let sut = makeViewModel()
+        await sut.load()
+
+        let section = try XCTUnwrap(sut.uiState.accounts.first { $0.id == session.id })
+        XCTAssertFalse(section.isEligible)
+        XCTAssertEqual(section.unavailableReason, AppStorePushError.apiKeyRequired.message)
+        XCTAssertTrue(sut.uiState.accounts.first { $0.id == account.id }?.isEligible ?? false)
+
+        await sut.setEnabled(true, appId: "d", accountId: session.id)
+
+        XCTAssertTrue(service.enabledAppIds.isEmpty)
+        XCTAssertEqual(sut.uiState.accounts.first { $0.id == session.id }?.apps.first?.errorMessage,
+                       AppStorePushError.apiKeyRequired.message)
+    }
+
     func testAnAppTurnedOnButNoLongerStoredStillShows() async throws {
         service.items = [.fixture(hookId: "h", accountId: account.id, appId: "gone", appName: "Gone App")]
         let sut = makeViewModel()

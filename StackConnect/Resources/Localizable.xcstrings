@@ -1345,85 +1345,85 @@
         }
       }
     },
-    "App Store Connect alerts aren't available in this version yet." : {
-      "comment" : "Settings › Push › App Store Connect: the app can't manage App Store Connect webhooks yet.",
+    "App Store Connect alerts need an account connected with an API key." : {
+      "comment" : "Settings › Push › App Store Connect: the account was added with an Apple ID, and App Store Connect webhooks need an API key.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect-Benachrichtigungen sind in dieser Version noch nicht verfügbar."
+            "value" : "App Store Connect-Benachrichtigungen erfordern einen Account, der mit einem API-Schlüssel verbunden ist."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las alertas de App Store Connect aún no están disponibles en esta versión."
+            "value" : "Las alertas de App Store Connect requieren una cuenta conectada con una clave de API."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las alertas de App Store Connect aún no están disponibles en esta versión."
+            "value" : "Las alertas de App Store Connect requieren una cuenta conectada con una clave de API."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les alertes App Store Connect ne sont pas encore disponibles dans cette version."
+            "value" : "Les alertes App Store Connect nécessitent un compte connecté avec une clé d’API."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli avvisi di App Store Connect non sono ancora disponibili in questa versione."
+            "value" : "Gli avvisi di App Store Connect richiedono un account collegato con una chiave API."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect の通知はこのバージョンではまだ利用できません。"
+            "value" : "App Store Connect の通知には、API キーで接続されたアカウントが必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect 알림은 이 버전에서 아직 사용할 수 없습니다."
+            "value" : "App Store Connect 알림을 사용하려면 API 키로 연결된 계정이 필요합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect-meldingen zijn in deze versie nog niet beschikbaar."
+            "value" : "App Store Connect-meldingen vereisen een account dat is verbonden met een API-sleutel."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os alertas do App Store Connect ainda não estão disponíveis nesta versão."
+            "value" : "Os alertas do App Store Connect precisam de uma conta conectada com uma chave de API."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os alertas do App Store Connect ainda não estão disponíveis nesta versão."
+            "value" : "Os alertas do App Store Connect precisam de uma conta ligada com uma chave de API."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Уведомления App Store Connect пока недоступны в этой версии."
+            "value" : "Для уведомлений App Store Connect нужна учетная запись, подключенная с ключом API."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store Connect-aviseringar är inte tillgängliga i den här versionen än."
+            "value" : "App Store Connect-aviseringar kräver ett konto som är anslutet med en API-nyckel."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本尚未提供 App Store Connect 通知。"
+            "value" : "App Store Connect 通知需要使用以 API 金鑰連接的帳號。"
           }
         }
       }

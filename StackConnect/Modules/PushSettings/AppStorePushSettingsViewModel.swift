@@ -84,7 +84,8 @@ struct AppStorePushAppRow: Identifiable, Equatable {
 struct AppStorePushAccountSection: Identifiable, Equatable {
     let account: AccountModel
     var apps: [AppStorePushAppRow] = []
-    /// D7: why the account's apps can't be turned on (an imported account).
+    /// Why the account's apps can't be turned on: an imported account (D7),
+    /// or an Apple ID session account (the webhooks need an API key).
     var unavailableReason: String?
 
     var id: String { account.id }
@@ -215,6 +216,15 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         }
     }
 
+    /// Why an account's apps can't be turned on, known without a request:
+    /// an imported account (D7), or an Apple ID session account (the webhook
+    /// endpoints need an API key). `nil` = eligible.
+    static func eligibilityError(for account: AccountModel) -> AppStorePushError? {
+        if account.origin != .created { return .importedAccount }
+        if account.isAppleIdSession { return .apiKeyRequired }
+        return nil
+    }
+
     /// The App Store Connect accounts, by name; each with its stored apps
     /// (favorites first, then by name), archived and filtered-out apps left
     /// out, except an app still turned on (to turn it off).
@@ -245,7 +255,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
                 listed.insert(AppModel(id: entry.appId, name: entry.appName, bundleId: entry.bundleId, accountId: account.id,
                                        iconUrl: entry.iconUrl), at: 0)
             }
-            let reason: String? = account.origin == .created ? nil : AppStorePushError.importedAccount.message
+            let reason = Self.eligibilityError(for: account)?.message
             return AppStorePushAccountSection(
                 account: account,
                 apps: listed.map { AppStorePushAppRow(app: $0, entry: entriesByApp[$0.id]) },
@@ -360,7 +370,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         do {
             switch action {
             case .enable:
-                guard section.isEligible else { throw AppStorePushError.importedAccount }
+                if let error = Self.eligibilityError(for: account) { throw error }
                 let entry = try await service.enable(app: row.app, account: account)
                 update(appId: appId, accountId: accountId) {
                     $0.entry = entry

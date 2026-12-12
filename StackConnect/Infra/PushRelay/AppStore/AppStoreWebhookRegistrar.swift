@@ -6,9 +6,9 @@ import Foundation
 /// tested. Each case reads as a localized message on the app's row in
 /// Settings › Push › App Store Connect.
 enum AppStorePushError: Error, Equatable, Sendable {
-    /// The webhook endpoints aren't available in this build (the core
-    /// doesn't provide them yet).
-    case unavailable
+    /// The account can't use the webhook endpoints: it was added with an
+    /// Apple ID session, and they need an App Store Connect API key.
+    case apiKeyRequired
     /// D7: an imported account shares its key with teammates.
     case importedAccount
     /// The account's key is gone from the Keychain.
@@ -35,7 +35,7 @@ enum AppStorePushError: Error, Equatable, Sendable {
         switch self {
         case .appStoreConnect(let error): return error.isRetryable
         case .relay(let error):           return error.isRetryable
-        case .unavailable, .importedAccount, .missingCredentials, .tooManyWebhooks, .missingRole,
+        case .apiKeyRequired, .importedAccount, .missingCredentials, .tooManyWebhooks, .missingRole,
              .invalidCredentials, .rejected, .appNotFound, .webhookDisabled:
             return false
         }
@@ -44,7 +44,7 @@ enum AppStorePushError: Error, Equatable, Sendable {
     /// For analytics (`error_category`) and logs.
     var analyticsCategory: AnalyticsErrorCategory {
         switch self {
-        case .unavailable, .importedAccount, .webhookDisabled: return .unknown
+        case .apiKeyRequired, .importedAccount, .webhookDisabled: return .unknown
         case .missingCredentials, .invalidCredentials:         return .invalidCredentials
         case .missingRole:                                     return .forbidden
         case .tooManyWebhooks, .rejected:                      return .validation
@@ -67,9 +67,9 @@ enum AppStorePushError: Error, Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .unavailable:
-            return String(localized: "App Store Connect alerts aren't available in this version yet.",
-                          comment: "Settings › Push › App Store Connect: the app can't manage App Store Connect webhooks yet.")
+        case .apiKeyRequired:
+            return String(localized: "App Store Connect alerts need an account connected with an API key.",
+                          comment: "Settings › Push › App Store Connect: the account was added with an Apple ID, and App Store Connect webhooks need an API key.")
         case .importedAccount:
             return String(localized: "Alerts work only with accounts you added on this device. An imported account shares its key with your team, and each device would add its own webhook to every app.",
                           comment: "Settings › Push › App Store Connect: why an imported account's apps can't be turned on.")
@@ -348,7 +348,10 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
 
     private func makeManager(for account: AccountModel) throws -> any AppStoreWebhookManaging {
         guard let manager = (managers ?? BackendEnvironment.appStoreWebhooks).makeManager(for: account, keychain: keychain) else {
-            throw AppStorePushError.unavailable
+            // No manager: an Apple ID session account (the endpoints need an
+            // API key), or a key gone from the Keychain or no longer usable,
+            // which connecting the account again fixes.
+            throw account.isAppleIdSession ? AppStorePushError.apiKeyRequired : AppStorePushError.missingCredentials
         }
         return manager
     }

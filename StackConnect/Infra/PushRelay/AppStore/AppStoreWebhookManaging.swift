@@ -159,8 +159,9 @@ protocol AppStoreWebhookManaging: AnyObject {
 /// Builds the manager of an App Store Connect account from its stored key.
 @MainActor
 protocol AppStoreWebhookManagerMaking {
-    /// `nil` when the account has no usable credentials, or the webhook
-    /// endpoints aren't available in this build.
+    /// `nil` when the account can't use the webhook endpoints: an Apple ID
+    /// session account (they need an API key), a key missing from the
+    /// Keychain, or a connection that failed.
     func makeManager(for account: AccountModel, keychain: KeyStorable) -> (any AppStoreWebhookManaging)?
 }
 
