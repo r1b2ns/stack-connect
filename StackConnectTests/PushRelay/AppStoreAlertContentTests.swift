@@ -81,6 +81,44 @@ final class AppStoreAlertContentTests: XCTestCase {
         XCTAssertEqual(AppStoreAlertContent.resolve(crash, entry: entry)?.body, "New TestFlight crash report")
     }
 
+    // MARK: - Test event
+
+    /// App Store Connect's "Send Test" (`webhookPingCreated`).
+    private func testEventUserInfo(event: String? = "webhookPingCreated", kind: String? = "test") -> [AnyHashable: Any] {
+        var sc: [String: Any] = ["v": 1, "host": "appStoreConnect", "hookId": "h-1"]
+        sc["event"] = event
+        sc["kind"] = kind
+        return ["aps": ["alert": ["title-loc-key": "App Store Connect",
+                                  "loc-key": "Test alert: App Store Connect alerts are working"]], "sc": sc]
+    }
+
+    func testTheTestEventIsATest() throws {
+        let payload = try XCTUnwrap(AppStoreAlertPayload(userInfo: testEventUserInfo(kind: nil)))
+
+        XCTAssertEqual(payload.eventKind, .test)
+    }
+
+    func testTheTestKindIsATest() throws {
+        let payload = try XCTUnwrap(AppStoreAlertPayload(userInfo: testEventUserInfo(event: nil)))
+
+        XCTAssertEqual(payload.eventKind, .test)
+    }
+
+    func testATestEventWithAKnownHookNamesTheApp() throws {
+        let payload = try XCTUnwrap(AppStoreAlertPayload(userInfo: testEventUserInfo()))
+
+        let text = try XCTUnwrap(AppStoreAlertContent.resolve(payload, entry: entry))
+        XCTAssertEqual(text.title, "Trailhead")
+        XCTAssertEqual(text.body, "Test alert: alerts for this app are working")
+        XCTAssertEqual(text.deepLink, DeepLink.app(accountId: "acc-1", appId: "app-1").url)
+    }
+
+    func testATestEventWithAnUnknownHookKeepsTheRelayText() throws {
+        let payload = try XCTUnwrap(AppStoreAlertPayload(userInfo: testEventUserInfo()))
+
+        XCTAssertNil(AppStoreAlertContent.resolve(payload, entry: nil))
+    }
+
     /// D3: unresolved on this device → the relay's generic text stays.
     func testAnUnknownHookKeepsTheRelayText() throws {
         let payload = try XCTUnwrap(AppStoreAlertPayload(userInfo: userInfo(

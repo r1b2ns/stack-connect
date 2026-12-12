@@ -15,7 +15,7 @@ struct AppStoreAlertPayload: Equatable, Sendable {
     static let host = "appStoreConnect"
 
     /// The alert category (`app_version_status`, `build_processing`,
-    /// `testflight_review`, `testflight_feedback`).
+    /// `testflight_review`, `testflight_feedback`, `test`).
     let kind: String?
     let hookId: String
     /// `data.type` of the App Store Connect delivery
@@ -55,12 +55,14 @@ struct AppStoreAlertPayload: Equatable, Sendable {
         case "buildBetaDetailExternalBuildStateUpdated": return .testFlightReview
         case "betaFeedbackScreenshotSubmissionCreated": return .feedbackScreenshot
         case "betaFeedbackCrashSubmissionCreated":      return .feedbackCrash
+        case "webhookPingCreated":                      return .test
         default:
             switch kind {
             case "app_version_status":  return .appVersionState
             case "build_processing":    return .buildUpload
             case "testflight_review":   return .testFlightReview
             case "testflight_feedback": return .feedbackScreenshot
+            case "test":                return .test
             default:                    return .unknown
             }
         }
@@ -73,6 +75,9 @@ enum AppStoreAlertEventKind: Equatable, Sendable {
     case testFlightReview
     case feedbackScreenshot
     case feedbackCrash
+    /// App Store Connect's test event ("Send Test" in Settings › Push ›
+    /// App Store Connect, `webhookPingCreated`).
+    case test
     case unknown
 }
 
@@ -137,6 +142,9 @@ enum AppStoreAlertContent {
             return String(localized: "New TestFlight feedback", comment: "App Store Connect push body: a tester sent screenshot feedback.")
         case .feedbackCrash:
             return String(localized: "New TestFlight crash report", comment: "App Store Connect push body: a tester sent a crash report.")
+        case .test:
+            return String(localized: "Test alert: alerts for this app are working",
+                          comment: "App Store Connect push body: App Store Connect's test event (Send Test in Settings › Push › App Store Connect) reached this device.")
         case .unknown:
             return nil
         }
