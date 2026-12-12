@@ -253,6 +253,9 @@ protocol LiveActivityTokenObserving: AnyObject {
 ///   can't start a new activity until the flag is back ON.
 /// - Never starts or updates an activity: the relay alone does.
 /// - Does nothing in a unit-test host.
+/// - Before forwarding starts, the relay's device status is read (once per
+///   launch, `reconcileSentTokens()`): a push-to-start token the relay lost
+///   is sent again.
 ///
 /// One instance per kind of activity (`LiveActivityTokenChannel`): `shared`
 /// for the CI runs, `appReview` for the App Store reviews (Phase 4: its own
@@ -338,6 +341,12 @@ final class LiveActivityTokenObserver: LiveActivityTokenObserving {
         guard isWanted, relay.isRegistered else {
             stopForwarding()
             return
+        }
+        if !isForwarding {
+            // Before the token stream starts (it yields the current token
+            // first): a token the relay lost is forgotten here, so it's
+            // sent again instead of skipped as unchanged.
+            await relay.reconcileSentTokens()
         }
         startForwarding()
     }

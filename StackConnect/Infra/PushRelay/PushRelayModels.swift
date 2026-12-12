@@ -96,6 +96,54 @@ extension PushRelayDeviceStatus {
     }
 }
 
+/// The tokens the app remembers sending to the relay (Keychain, so they're
+/// sent only when they change). The relay can lose one (two concurrent
+/// `PUT /v1/devices/me` overwrote each other): the app then forgets it and
+/// sends it again (`PushRelayClienting.reconcileSentTokens()`).
+struct PushRelaySentTokens: OptionSet, Sendable {
+    let rawValue: Int
+
+    /// The CI Live Activity's push-to-start token.
+    static let pushToStart = PushRelaySentTokens(rawValue: 1 << 0)
+    /// The APNs device token for alert pushes.
+    static let alert = PushRelaySentTokens(rawValue: 1 << 1)
+    /// The app review Live Activity's push-to-start token.
+    static let reviewPushToStart = PushRelaySentTokens(rawValue: 1 << 2)
+
+    /// Which of the cached tokens (`nil`: never sent) are set.
+    init(lastPushToStartToken: String?, lastAlertToken: String?, lastReviewPushToStartToken: String?) {
+        self = []
+        if lastPushToStartToken != nil { insert(.pushToStart) }
+        if lastAlertToken != nil { insert(.alert) }
+        if lastReviewPushToStartToken != nil { insert(.reviewPushToStart) }
+    }
+
+    init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    /// For logs: never the tokens themselves.
+    var logDescription: String {
+        var names: [String] = []
+        if contains(.pushToStart) { names.append("CI push-to-start") }
+        if contains(.alert) { names.append("alert") }
+        if contains(.reviewPushToStart) { names.append("review push-to-start") }
+        return names.joined(separator: ", ")
+    }
+}
+
+extension PushRelayDeviceStatus {
+    /// The tokens in `sent` (cached as accepted) the relay reports it no
+    /// longer holds.
+    func missing(_ sent: PushRelaySentTokens) -> PushRelaySentTokens {
+        var missing: PushRelaySentTokens = []
+        if sent.contains(.pushToStart), !hasPushToStartToken { missing.insert(.pushToStart) }
+        if sent.contains(.alert), !hasAlertToken { missing.insert(.alert) }
+        if sent.contains(.reviewPushToStart), !hasReviewPushToStartToken { missing.insert(.reviewPushToStart) }
+        return missing
+    }
+}
+
 // MARK: - Hooks
 
 /// Which runs of a repository start a Live Activity.

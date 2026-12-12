@@ -106,6 +106,54 @@ final class LiveActivityTokenObserverTests: XCTestCase {
         XCTAssertEqual(relay.pushToStartTokensSent, ["aa"])
     }
 
+    // MARK: - Relay lost the token (regression)
+
+    func testPushToStartTokenTheRelayLostIsSentAgain() async {
+        relay.lastPushToStartToken = "deadbeef"
+        relay.relayHeldTokens = []
+        let observer = makeObserver()
+        await observer.refresh()
+
+        source.emitPushToStart(Data([0xde, 0xad, 0xbe, 0xef]))
+
+        await waitUntil { relay.pushToStartTokensSent == ["deadbeef"] }
+        XCTAssertEqual(relay.reconcileCalls, 1)
+    }
+
+    func testPushToStartTokenTheRelayHoldsIsNotSentAgain() async {
+        relay.lastPushToStartToken = "deadbeef"
+        relay.relayHeldTokens = [.pushToStart]
+        let observer = makeObserver()
+        await observer.refresh()
+
+        await observer.forwardPushToStartToken(Data([0xde, 0xad, 0xbe, 0xef]))
+
+        XCTAssertEqual(relay.reconcileCalls, 1)
+        XCTAssertTrue(relay.pushToStartTokensSent.isEmpty)
+    }
+
+    func testFailedStatusReadKeepsTheCachedPushToStartToken() async {
+        relay.lastPushToStartToken = "deadbeef"
+        relay.relayHeldTokens = []
+        relay.statusError = .network
+        let observer = makeObserver()
+        await observer.refresh()
+
+        await observer.forwardPushToStartToken(Data([0xde, 0xad, 0xbe, 0xef]))
+        await observer.forwardPushToStartToken(Data([0x01]))
+
+        XCTAssertTrue(observer.isForwarding, "Forwarding goes on")
+        XCTAssertEqual(relay.pushToStartTokensSent, ["01"])
+    }
+
+    func testStatusIsReadOnlyWhenForwardingStarts() async {
+        let observer = makeObserver()
+        await observer.refresh()
+        await observer.refresh()
+
+        XCTAssertEqual(relay.reconcileCalls, 1)
+    }
+
     func testNothingIsSentWhileNotForwarding() async {
         store.items = []
         let observer = makeObserver()

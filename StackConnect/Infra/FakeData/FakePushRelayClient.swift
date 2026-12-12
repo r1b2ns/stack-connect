@@ -34,8 +34,12 @@ final class FakePushRelayClient: PushRelayClienting {
         guard let identity else { throw PushRelayError.notRegistered }
         return PushRelayDeviceStatus(ownerId: identity.ownerId, deviceId: identity.deviceId, environment: identity.environment,
                                      canPush: true, hasPushToStartToken: lastPushToStartToken != nil,
-                                     hasAlertToken: lastAlertToken != nil)
+                                     hasAlertToken: lastAlertToken != nil,
+                                     hasReviewPushToStartToken: lastReviewPushToStartToken != nil)
     }
+
+    /// In memory, the relay never loses a token.
+    func reconcileSentTokens() async {}
 
     func updatePushToStartToken(_ token: String) async throws {
         lastPushToStartToken = token

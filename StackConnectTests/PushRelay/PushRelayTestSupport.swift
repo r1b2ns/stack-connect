@@ -106,6 +106,30 @@ final class MockPushRelayClient: PushRelayClienting {
         return status
     }
 
+    /// The tokens the relay still holds, for `reconcileSentTokens()`;
+    /// `nil`: every token the app sent (nothing to forget).
+    var relayHeldTokens: PushRelaySentTokens?
+    /// `reconcileSentTokens()` calls (each one a status read).
+    private(set) var reconcileCalls = 0
+
+    /// Like the real client: reads the status (`statusError` fails it and
+    /// keeps the cache) and forgets the cached tokens the relay lacks.
+    func reconcileSentTokens() async {
+        reconcileCalls += 1
+        guard let relayHeldTokens else { return }
+        guard let base = try? await deviceStatus() else { return }
+        let status = PushRelayDeviceStatus(ownerId: base.ownerId, deviceId: base.deviceId, environment: base.environment,
+                                           canPush: base.canPush,
+                                           hasPushToStartToken: relayHeldTokens.contains(.pushToStart),
+                                           hasAlertToken: relayHeldTokens.contains(.alert),
+                                           hasReviewPushToStartToken: relayHeldTokens.contains(.reviewPushToStart))
+        let missing = status.missing(PushRelaySentTokens(lastPushToStartToken: lastPushToStartToken, lastAlertToken: lastAlertToken,
+                                                         lastReviewPushToStartToken: lastReviewPushToStartToken))
+        if missing.contains(.pushToStart) { lastPushToStartToken = nil }
+        if missing.contains(.alert) { lastAlertToken = nil }
+        if missing.contains(.reviewPushToStart) { lastReviewPushToStartToken = nil }
+    }
+
     func updatePushToStartToken(_ token: String) async throws {
         if let updateTokenError { throw updateTokenError }
         pushToStartTokensSent.append(token)

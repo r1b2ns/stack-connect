@@ -63,6 +63,45 @@ final class AppReviewTokenForwardingTests: XCTestCase {
         XCTAssertTrue(relay.pushToStartTokensSent.isEmpty, "The CI token is untouched")
     }
 
+    // MARK: - Relay lost the token (regression)
+
+    func testReviewTokenTheRelayLostIsSentAgain() async {
+        relay.lastReviewPushToStartToken = "cafe"
+        relay.lastPushToStartToken = "beef"
+        relay.relayHeldTokens = [.pushToStart]
+        let observer = makeObserver()
+        await observer.refresh()
+
+        await observer.forwardPushToStartToken(Data([0xca, 0xfe]))
+
+        XCTAssertEqual(relay.reviewPushToStartTokensSent, ["cafe"])
+        XCTAssertEqual(relay.lastPushToStartToken, "beef", "The CI token the relay holds stays cached")
+    }
+
+    func testReviewTokenTheRelayHoldsIsNotSentAgain() async {
+        relay.lastReviewPushToStartToken = "cafe"
+        relay.relayHeldTokens = [.reviewPushToStart]
+        let observer = makeObserver()
+        await observer.refresh()
+
+        await observer.forwardPushToStartToken(Data([0xca, 0xfe]))
+
+        XCTAssertTrue(relay.reviewPushToStartTokensSent.isEmpty)
+    }
+
+    func testFailedStatusReadKeepsTheCachedReviewToken() async {
+        relay.lastReviewPushToStartToken = "cafe"
+        relay.relayHeldTokens = []
+        relay.statusError = .server(statusCode: 500)
+        let observer = makeObserver()
+        await observer.refresh()
+
+        await observer.forwardPushToStartToken(Data([0xca, 0xfe]))
+
+        XCTAssertTrue(observer.isForwarding)
+        XCTAssertTrue(relay.reviewPushToStartTokensSent.isEmpty)
+    }
+
     func testActivityTokensUseTheReviewKindOncePerToken() async {
         let observer = makeObserver()
         await observer.refresh()

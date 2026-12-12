@@ -53,6 +53,13 @@ protocol PushRelayClienting: AnyObject {
     func ensureRegistered(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity
     /// `GET /v1/devices/me`.
     func deviceStatus() async throws -> PushRelayDeviceStatus
+    /// Once per launch, before forwarding: reads `GET /v1/devices/me` and
+    /// forgets every cached token (`lastPushToStartToken`, `lastAlertToken`,
+    /// `lastReviewPushToStartToken`) the relay no longer holds, so the next
+    /// one is sent again instead of being skipped as unchanged. Concurrent
+    /// callers share the one read. Never throws: a failed read keeps the
+    /// cache as it is (and is tried again by the next call).
+    func reconcileSentTokens() async
     /// `PUT /v1/devices/me` with the push-to-start token (hex).
     func updatePushToStartToken(_ token: String) async throws
     /// `PUT /v1/devices/me` with no push-to-start token: the relay can no
@@ -112,6 +119,9 @@ final class PushRelayClient: PushRelayClienting {
     private let transport: PushRelayTransport
     private let identityStore: PushRelayIdentityStoring
     private let environment: PushRelayEnvironment
+    /// `reconcileSentTokens()`: the read in flight or done this launch
+    /// (`true`: done; `false`: failed, so the next call reads again).
+    private var reconciliation: Task<Bool, Never>?
 
     init(
         baseURL: URL? = PushRelayConfiguration.baseURL,
@@ -170,6 +180,44 @@ final class PushRelayClient: PushRelayClienting {
 
     func deviceStatus() async throws -> PushRelayDeviceStatus {
         try decode(PushRelayDeviceStatus.self, from: try await send("GET", "/v1/devices/me"))
+    }
+
+    func reconcileSentTokens() async {
+        let task: Task<Bool, Never>
+        if let reconciliation {
+            task = reconciliation
+        } else {
+            task = Task { [weak self] in
+                guard let self else { return false }
+                return await self.readStatusAndForgetLostTokens()
+            }
+            reconciliation = task
+        }
+        // A failed read: the next call reads again.
+        if await !task.value, reconciliation == task {
+            reconciliation = nil
+        }
+    }
+
+    /// `true` once the relay's status was read (whatever it said).
+    private func readStatusAndForgetLostTokens() async -> Bool {
+        let sent = PushRelaySentTokens(lastPushToStartToken: identityStore.lastPushToStartToken,
+                                       lastAlertToken: identityStore.lastAlertToken,
+                                       lastReviewPushToStartToken: identityStore.lastReviewPushToStartToken)
+        let status: PushRelayDeviceStatus
+        do {
+            status = try await deviceStatus()
+        } catch {
+            Log.print.error("[PushRelay] Sent tokens not checked: \(PushRelayError.from(error).category, privacy: .public)")
+            return false
+        }
+        let missing = status.missing(sent)
+        guard !missing.isEmpty else { return true }
+        if missing.contains(.pushToStart) { identityStore.saveLastPushToStartToken(nil) }
+        if missing.contains(.alert) { identityStore.saveLastAlertToken(nil) }
+        if missing.contains(.reviewPushToStart) { identityStore.saveLastReviewPushToStartToken(nil) }
+        Log.print.info("[PushRelay] Relay lost tokens, sending them again: \(missing.logDescription, privacy: .public)")
+        return true
     }
 
     func updatePushToStartToken(_ token: String) async throws {
@@ -253,6 +301,7 @@ final class PushRelayClient: PushRelayClienting {
             // Already gone on the relay.
         }
         identityStore.clear()
+        reconciliation = nil
         Log.print.info("[PushRelay] Device deleted")
     }
 

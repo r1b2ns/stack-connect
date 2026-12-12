@@ -124,6 +124,56 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
 
+    // MARK: - Relay lost the token (regression)
+
+    func testAnAlertTokenTheRelayLostIsSentAgain() async {
+        relay.lastAlertToken = "ab01ff"
+        relay.relayHeldTokens = []
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testAnAlertTokenKnownThisLaunchIsResentOnceTheRelayIsFoundToHaveLostIt() async {
+        relay.lastAlertToken = "ab01ff"
+        let sut = makeController()
+        await sut.didRegister(deviceToken: token)
+        relay.relayHeldTokens = []
+
+        await sut.refresh()
+
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
+    }
+
+    func testAnAlertTokenTheRelayHoldsIsNotSentAgain() async {
+        relay.lastAlertToken = "ab01ff"
+        relay.relayHeldTokens = [.alert]
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(relay.reconcileCalls, 1)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    func testAFailedStatusReadKeepsTheCachedAlertToken() async {
+        relay.lastAlertToken = "ab01ff"
+        relay.relayHeldTokens = []
+        relay.statusError = .network
+        let sut = makeController()
+        await sut.refresh()
+
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertTrue(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
     func testATokenKnownBeforeTheFirstRepositoryIsSentWhenItIsTurnedOn() async {
         store.items = []
         let sut = makeController()

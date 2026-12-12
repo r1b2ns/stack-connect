@@ -145,6 +145,9 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
             Log.print.info("[PushAlerts] Notifications not allowed: no alert token")
             return
         }
+        // Once per launch: a token the relay lost is forgotten, so the one
+        // below (or APNs' callback) is sent again.
+        await relay.reconcileSentTokens()
         remoteRegistrar.registerForRemoteNotifications()
         // Already known this launch (a repository turned on later): APNs
         // may not call back again.
