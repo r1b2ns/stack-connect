@@ -329402,6 +329402,670 @@
           }
         }
       }
+    },
+    "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the Edit subscriptions permission in this project." : {
+      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). 'Service Hooks (Read & write)' and 'Edit subscriptions' are Azure DevOps names: keep them as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps hat hier keine Service Hooks erlaubt. Dein Token braucht den Scope Service Hooks (Read & write), und du brauchst in diesem Projekt die Berechtigung Edit subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas el permiso Edit subscriptions en este proyecto."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas el permiso Edit subscriptions en este proyecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps n’a pas autorisé de service hooks ici. Votre jeton a besoin du scope Service Hooks (Read & write), et vous avez besoin de l’autorisation Edit subscriptions dans ce projet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps non ha consentito i service hook qui. Il tuo token deve avere lo scope Service Hooks (Read & write) e ti serve l’autorizzazione Edit subscriptions in questo progetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps でここにサービスフックを作成できませんでした。トークンに Service Hooks (Read & write) スコープが必要で、このプロジェクトで Edit subscriptions 権限も必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps에서 여기에 서비스 후크를 허용하지 않았습니다. 토큰에 Service Hooks (Read & write) 범위가 필요하며, 이 프로젝트에서 Edit subscriptions 권한이 있어야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps stond hier geen service hooks toe. Je token heeft de scope Service Hooks (Read & write) nodig, en je hebt in dit project de machtiging Edit subscriptions nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Azure DevOps não permitiu service hooks aqui. Seu token precisa do escopo Service Hooks (Read & write), e você precisa da permissão Edit subscriptions neste projeto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Azure DevOps não permitiu service hooks aqui. O seu token precisa do âmbito Service Hooks (Read & write) e precisa da permissão Edit subscriptions neste projeto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps не разрешил здесь service hooks. Токену нужен scope Service Hooks (Read & write), а вам — разрешение Edit subscriptions в этом проекте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps tillät inga service hooks här. Din token behöver scopet Service Hooks (Read & write), och du behöver behörigheten Edit subscriptions i det här projektet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps 不允許在這裡建立服務勾點。你的權杖需要 Service Hooks (Read & write) 範圍，且你在此專案中需要 Edit subscriptions 權限。"
+          }
+        }
+      }
+    },
+    "Your Azure DevOps account can't approve this run. You need to be one of the approvers of this stage, and your token needs the Build (Read & execute) scope." : {
+      "comment" : "Local notification body: the user may not approve the Azure DevOps run. 'Build (Read & execute)' is an Azure DevOps scope name: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Azure DevOps-Account kann diesen Lauf nicht genehmigen. Du musst einer der Genehmiger dieser Phase sein, und dein Token braucht den Scope Build (Read & execute)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta de Azure DevOps no puede aprobar esta ejecución. Debes ser uno de los aprobadores de esta fase y tu token necesita el scope Build (Read & execute)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta de Azure DevOps no puede aprobar esta ejecución. Debes ser uno de los aprobadores de esta fase y tu token necesita el scope Build (Read & execute)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte Azure DevOps ne peut pas approuver cette exécution. Vous devez être l’un des approbateurs de cette étape, et votre jeton doit avoir le scope Build (Read & execute)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account Azure DevOps non può approvare questa esecuzione. Devi essere uno degli approvatori di questa fase e il tuo token deve avere lo scope Build (Read & execute)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Azure DevOps アカウントではこの実行を承認できません。このステージの承認者である必要があり、トークンには Build (Read & execute) スコープが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Azure DevOps 계정으로는 이 실행을 승인할 수 없습니다. 이 단계의 승인자여야 하며, 토큰에 Build (Read & execute) 범위가 있어야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je Azure DevOps-account kan deze run niet goedkeuren. Je moet een van de goedkeurders van deze fase zijn en je token heeft de scope Build (Read & execute) nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta do Azure DevOps não pode aprovar esta execução. Você precisa ser um dos aprovadores deste estágio, e seu token precisa do escopo Build (Read & execute)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sua conta do Azure DevOps não pode aprovar esta execução. Tem de ser um dos aprovadores desta fase e o seu token precisa do âmbito Build (Read & execute)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш аккаунт Azure DevOps не может одобрить этот запуск. Нужно быть одним из утверждающих этого этапа, а токену нужен scope Build (Read & execute)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditt Azure DevOps-konto kan inte godkänna den här körningen. Du måste vara en av godkännarna för det här steget, och din token behöver scopet Build (Read & execute)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Azure DevOps 帳號無法核准此執行。你必須是此階段的核准者之一，且權杖需要 Build (Read & execute) 範圍。"
+          }
+        }
+      }
+    },
+    "Azure DevOps couldn't be reached. Open the run to try again." : {
+      "comment" : "Local notification body: network or server failure while approving an Azure DevOps run.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps ist nicht erreichbar. Öffne den Lauf, um es erneut zu versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con Azure DevOps. Abre la ejecución para intentarlo de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con Azure DevOps. Abre la ejecución para intentarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre Azure DevOps. Ouvrez l’exécution pour réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere Azure DevOps. Apri l’esecuzione per riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps に接続できませんでした。実行を開いてもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps에 연결할 수 없습니다. 실행을 열어 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps is niet bereikbaar. Open de run om het opnieuw te proberen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar o Azure DevOps. Abra a execução para tentar novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível contactar o Azure DevOps. Abra a execução para tentar novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с Azure DevOps. Откройте запуск, чтобы повторить попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att nå Azure DevOps. Öppna körningen för att försöka igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 Azure DevOps。請開啟此執行以重試。"
+          }
+        }
+      }
+    },
+    "The Azure DevOps account of this repository isn't connected in StackConnect anymore." : {
+      "comment" : "Local notification body: the Azure DevOps account or its token is gone from the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Azure DevOps-Account dieses Repositorys ist in StackConnect nicht mehr verbunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de Azure DevOps de este repositorio ya no está conectada en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de Azure DevOps de este repositorio ya no está conectada en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte Azure DevOps de ce dépôt n’est plus connecté dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’account Azure DevOps di questo repository non è più collegato in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリの Azure DevOps アカウントは StackConnect に接続されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소의 Azure DevOps 계정이 더 이상 StackConnect에 연결되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het Azure DevOps-account van deze repository is niet meer verbonden in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta do Azure DevOps deste repositório não está mais conectada no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta do Azure DevOps deste repositório já não está ligada no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт Azure DevOps этого репозитория больше не подключен в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps-kontot för det här repot är inte längre anslutet i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Azure DevOps 帳號已不再連接到 StackConnect。"
+          }
+        }
+      }
+    },
+    "Azure DevOps doesn't let you approve a run you started. Ask another approver." : {
+      "comment" : "Local notification body: Azure DevOps refused the approval because the user started the run.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps erlaubt nicht, einen Lauf zu genehmigen, den du gestartet hast. Bitte einen anderen Genehmiger."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps no te permite aprobar una ejecución que iniciaste. Pide a otro aprobador."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps no te permite aprobar una ejecución que iniciaste. Pide a otro aprobador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps ne vous permet pas d’approuver une exécution que vous avez lancée. Demandez à un autre approbateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps non ti consente di approvare un’esecuzione che hai avviato. Chiedi a un altro approvatore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps では自分が開始した実行を承認できません。別の承認者に依頼してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps에서는 자신이 시작한 실행을 승인할 수 없습니다. 다른 승인자에게 요청하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps laat je geen run goedkeuren die je zelf hebt gestart. Vraag een andere goedkeurder."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Azure DevOps não permite que você aprove uma execução que você iniciou. Peça a outro aprovador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Azure DevOps não permite que aprove uma execução que iniciou. Peça a outro aprovador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps не позволяет одобрять запуск, который вы начали. Попросите другого утверждающего."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps låter dig inte godkänna en körning som du startade. Be en annan godkännare."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps 不允許你核准自己啟動的執行。請找其他核准者。"
+          }
+        }
+      }
+    },
+    "Connect an Azure DevOps account to follow its CI runs here." : {
+      "comment" : "Settings › Push › Azure DevOps: no Azure DevOps account connected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde einen Azure DevOps-Account, um seine CI-Läufe hier zu verfolgen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de Azure DevOps para seguir aquí sus ejecuciones de CI."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de Azure DevOps para seguir aquí sus ejecuciones de CI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez un compte Azure DevOps pour suivre ici ses exécutions CI."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un account Azure DevOps per seguire qui le sue esecuzioni CI."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps アカウントを接続すると、ここで CI の実行を追跡できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps 계정을 연결하면 여기에서 CI 실행을 확인할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind een Azure DevOps-account om de CI-runs ervan hier te volgen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte uma conta do Azure DevOps para acompanhar as execuções de CI aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue uma conta do Azure DevOps para acompanhar aqui as execuções de CI."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите аккаунт Azure DevOps, чтобы следить здесь за его запусками CI."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut ett Azure DevOps-konto för att följa dess CI-körningar här."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接 Azure DevOps 帳號，即可在這裡追蹤其 CI 執行。"
+          }
+        }
+      }
+    },
+    "To send alerts and follow CI runs live, the token needs the Service Hooks scope with Read & write. To approve runs, it also needs Build with Read & execute. Repositories, pull requests and runs keep working without them." : {
+      "comment" : "Settings › Push, Azure DevOps: why turning a repository on needs a new token. Service Hooks, Build, Read & write and Read & execute are Azure DevOps' scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Benachrichtigungen und Live-CI-Läufe braucht das Token den Scope Service Hooks mit Read & write. Zum Genehmigen von Läufen braucht es außerdem Build mit Read & execute. Repositorys, Pull Requests und Läufe funktionieren auch ohne sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar alertas y seguir las ejecuciones de CI en vivo, el token necesita el scope Service Hooks con Read & write. Para aprobar ejecuciones, también necesita Build con Read & execute. Los repositorios, los pull requests y las ejecuciones siguen funcionando sin ellos."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar alertas y seguir las ejecuciones de CI en vivo, el token necesita el scope Service Hooks con Read & write. Para aprobar ejecuciones, también necesita Build con Read & execute. Los repositorios, los pull requests y las ejecuciones siguen funcionando sin ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour envoyer des alertes et suivre les exécutions CI en direct, le jeton a besoin du scope Service Hooks avec Read & write. Pour approuver des exécutions, il lui faut aussi Build avec Read & execute. Les dépôts, pull requests et exécutions fonctionnent sans eux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per inviare avvisi e seguire le esecuzioni CI dal vivo, il token deve avere lo scope Service Hooks con Read & write. Per approvare le esecuzioni, serve anche Build con Read & execute. Repository, pull request ed esecuzioni funzionano anche senza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知を送り CI の実行をライブで追跡するには、トークンに Service Hooks スコープの Read & write が必要です。実行を承認するには Build の Read & execute も必要です。リポジトリ、プルリクエスト、実行はなくても使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림을 보내고 CI 실행을 실시간으로 확인하려면 토큰에 Service Hooks 범위의 Read & write가 필요합니다. 실행을 승인하려면 Build의 Read & execute도 필요합니다. 저장소, 풀 리퀘스트, 실행은 없어도 계속 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om meldingen te sturen en CI-runs live te volgen, heeft het token de scope Service Hooks met Read & write nodig. Om runs goed te keuren, heeft het ook Build met Read & execute nodig. Repository's, pull requests en runs werken ook zonder."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar alertas e acompanhar as execuções de CI ao vivo, o token precisa do escopo Service Hooks com Read & write. Para aprovar execuções, também precisa de Build com Read & execute. Repositórios, pull requests e execuções continuam funcionando sem eles."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para enviar alertas e acompanhar as execuções de CI em direto, o token precisa do âmbito Service Hooks com Read & write. Para aprovar execuções, também precisa de Build com Read & execute. Repositórios, pull requests e execuções continuam a funcionar sem eles."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы отправлять уведомления и следить за запусками CI в реальном времени, токену нужен scope Service Hooks с Read & write. Чтобы одобрять запуски, нужен также Build с Read & execute. Репозитории, pull request и запуски работают и без них."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För att skicka aviseringar och följa CI-körningar live behöver token scopet Service Hooks med Read & write. För att godkänna körningar behöver den också Build med Read & execute. Repon, pull requests och körningar fungerar utan dem."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要傳送提醒並即時追蹤 CI 執行，權杖需要具備 Read & write 的 Service Hooks 範圍。若要核准執行，也需要具備 Read & execute 的 Build。沒有這些權限時，儲存庫、提取要求和執行仍可正常使用。"
+          }
+        }
+      }
+    },
+    "Your token can't manage service hooks. Add the Service Hooks (Read & write) and Build (Read & execute) scopes, then try again." : {
+      "comment" : "Settings › Push, Azure DevOps: a repository stays off because the token lacks the push scopes. 'Service Hooks (Read & write)' and 'Build (Read & execute)' are Azure DevOps' scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Token kann keine Service Hooks verwalten. Füge die Scopes Service Hooks (Read & write) und Build (Read & execute) hinzu und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu token no puede gestionar service hooks. Añade los scopes Service Hooks (Read & write) y Build (Read & execute) e inténtalo de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu token no puede administrar service hooks. Agrega los scopes Service Hooks (Read & write) y Build (Read & execute) e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre jeton ne peut pas gérer les service hooks. Ajoutez les scopes Service Hooks (Read & write) et Build (Read & execute), puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo token non può gestire i service hook. Aggiungi gli scope Service Hooks (Read & write) e Build (Read & execute), poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトークンではサービスフックを管理できません。Service Hooks (Read & write) と Build (Read & execute) のスコープを追加してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰으로 서비스 후크를 관리할 수 없습니다. Service Hooks (Read & write) 및 Build (Read & execute) 범위를 추가한 후 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je token kan geen service hooks beheren. Voeg de scopes Service Hooks (Read & write) en Build (Read & execute) toe en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu token não pode gerenciar service hooks. Adicione os escopos Service Hooks (Read & write) e Build (Read & execute) e tente novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu token não pode gerir service hooks. Adicione os âmbitos Service Hooks (Read & write) e Build (Read & execute) e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш токен не может управлять service hooks. Добавьте scope Service Hooks (Read & write) и Build (Read & execute), затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din token kan inte hantera service hooks. Lägg till scopen Service Hooks (Read & write) och Build (Read & execute) och försök igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的權杖無法管理服務勾點。請加入 Service Hooks (Read & write) 和 Build (Read & execute) 範圍，然後再試一次。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

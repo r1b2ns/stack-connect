@@ -23,10 +23,11 @@ private struct PushSettingsEntry: View {
 
 /// Settings › Push (flag `ciLiveActivity`): App Store Connect (Settings ›
 /// Push › App Store Connect, `HomeRoute.pushSettingsAppStoreConnect`), then
-/// one shortcut per code host to its push settings. GitHub and GitLab open
-/// Settings › Push › GitHub / GitLab (`HomeRoute.pushSettingsGitHub` /
-/// `.pushSettingsGitLab`, through `HomeCoordinator`); Azure DevOps is coming
-/// soon. Pushed on the Settings stack
+/// one shortcut per code host to its push settings: Settings › Push ›
+/// GitHub / GitLab / Azure DevOps (`HomeRoute.pushSettingsGitHub` /
+/// `.pushSettingsGitLab` / `.pushSettingsAzureDevOps`, through
+/// `HomeCoordinator`). The Azure DevOps row shows only once an Azure DevOps
+/// account is connected. Pushed on the Settings stack
 /// (`HomeRoute.pushSettings`).
 struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
@@ -105,19 +106,22 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
         Section {
             buildHostRow(.github)
             buildHostRow(.gitlab)
+            if viewModel.uiState.showsAzureDevOps {
+                buildHostRow(.azureDevOps)
+            }
             ForEach(viewModel.uiState.comingSoonHosts, id: \.self) { host in
                 buildComingSoonRow(host)
             }
         }
     }
 
-    /// GitHub or GitLab: opens the host's push settings.
+    /// GitHub, GitLab or Azure DevOps: opens the host's push settings.
     private func buildHostRow(_ host: CodeHostKind) -> some View {
-        StackTrackedButton(host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub, on: .pushSettings) {
-            if host == .gitlab {
-                homeCoordinator.navigateToPushSettingsGitLab()
-            } else {
-                homeCoordinator.navigateToPushSettingsGitHub()
+        StackTrackedButton(host.pushSettingsButton, on: .pushSettings) {
+            switch host {
+            case .github:      homeCoordinator.navigateToPushSettingsGitHub()
+            case .gitlab:      homeCoordinator.navigateToPushSettingsGitLab()
+            case .azureDevOps: homeCoordinator.navigateToPushSettingsAzureDevOps()
             }
         } label: {
             HStack(spacing: 12) {
@@ -125,7 +129,7 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
                 Text(host.displayName)
                     .foregroundStyle(.primary)
                 Spacer()
-                if let summary = buildHostSummary(host == .gitlab ? viewModel.uiState.gitLab : viewModel.uiState.gitHub) {
+                if let summary = buildHostSummary(viewModel.uiState.summary(of: host)) {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

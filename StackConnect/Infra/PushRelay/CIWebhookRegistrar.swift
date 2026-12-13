@@ -5,7 +5,7 @@ import Foundation
 /// Why a repository's webhook could not be created or removed. Each case
 /// reads as a localized message on its repository's row in Settings › Push.
 enum CIWebhookError: Error, Equatable, Sendable {
-    /// The relay doesn't take this host yet (Azure DevOps).
+    /// The relay doesn't take this host.
     case hostNotSupported(CodeHostKind)
     /// The account's token is gone from the Keychain.
     case missingCredentials
@@ -58,7 +58,10 @@ enum CIWebhookError: Error, Equatable, Sendable {
             case .github:
                 return String(localized: "GitHub didn't allow a webhook here. You need to be an admin of this repository, and your token needs the admin:repo_hook scope (classic token) or the Webhooks: Read and write permission (fine-grained token).",
                               comment: "Settings › Push: GitHub answered 403/404 when creating the repository webhook. admin:repo_hook and 'Webhooks: Read and write' are GitHub names: keep them as is.")
-            case .gitlab, .azureDevOps:
+            case .azureDevOps:
+                return String(localized: "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the Edit subscriptions permission in this project.",
+                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). 'Service Hooks (Read & write)' and 'Edit subscriptions' are Azure DevOps names: keep them as is.")
+            case .gitlab:
                 return String(localized: "\(host.displayName) didn't allow a webhook here. Check that your token can manage webhooks and that you can administer this repository.",
                               comment: "Settings › Push: the host refused to create the webhook (permission). The placeholder is GitLab or Azure DevOps.")
             }
@@ -128,16 +131,17 @@ protocol CIWebhookRegistering: AnyObject {
     func updateEvents(of subscription: CIPushSubscription, account: AccountModel, events: [String]) async throws -> Bool
 }
 
-/// GitHub and GitLab (plan `push-subscription.md`, "Phase 3 contract" and
-/// "Phase 3 contract: GitLab"). Azure DevOps throws `.hostNotSupported`
-/// until the relay takes it. The events it is given are the host's own
-/// (`PushWebhookEvents.events(for:host:)`): GitHub event names, or GitLab
-/// project hook flags.
+/// GitHub, GitLab and Azure DevOps (plan `push-subscription.md`, "Phase 3
+/// contract", "Phase 3 contract: GitLab" and "Phase 3 contract: Azure
+/// DevOps"). The events it is given are the host's own
+/// (`PushWebhookEvents.events(for:host:)`): GitHub event names, GitLab
+/// project hook flags, or Azure DevOps service hook event types (one
+/// subscription each).
 @MainActor
 final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
 
     /// The hosts whose repositories can be turned on in Settings › Push.
-    static let supportedHosts: Set<CodeHostKind> = [.github, .gitlab]
+    static let supportedHosts: Set<CodeHostKind> = [.github, .gitlab, .azureDevOps]
 
     private let relay: any PushRelayClienting
     private let providers: (any CodeHostProviderMaking)?
@@ -170,21 +174,9 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
             throw CIWebhookError.missingCredentials
         }
         do {
-            let actor = try await actorIdentity(of: account, host: host)
+            let request = try await hookRequest(repository: repository, account: account, scope: scope)
             try await relay.ensureRegistered(pushToStartToken: nil)
-            let externalId = repository.externalId.isEmpty ? nil : repository.externalId
-            let hook = try await relay.createHook(PushRelayHookRequest(
-                host: host.rawValue,
-                accountId: account.id,
-                repositoryId: repository.id,
-                repositoryName: repository.fullPath,
-                scope: scope,
-                actorLogins: actor.logins,
-                // GitLab only: the relay matches deliveries on the project
-                // id and names merge request authors by user id.
-                actorIds: host == .gitlab ? actor.ids : nil,
-                externalRepositoryId: host == .gitlab ? externalId : nil
-            ))
+            let hook = try await relay.createHook(request)
             do {
                 try await reconcile(hook, in: repository, events: events, manager: manager)
             } catch {
@@ -198,7 +190,8 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
             return CIPushSubscription(accountId: account.id, host: host, repositoryId: repository.id,
                                       repositoryName: repository.fullPath, scope: scope, hookId: hook.hookId,
                                       hookURL: hook.url, enabledAt: now(),
-                                      externalId: host == .gitlab ? externalId : nil)
+                                      externalId: request.externalRepositoryId,
+                                      externalProjectId: request.externalProjectId)
         } catch {
             let mapped = CIWebhookError.from(error, host: host)
             Log.print.error("[PushRelay] Webhook not created: \(mapped.analyticsCategory.rawValue, privacy: .public)")
@@ -247,6 +240,15 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
             guard let match = hooks.first(where: { $0.url == subscription.hookURL }), !PushWebhookEvents.isUpToDate(match.events, wanted: events) else {
                 return false
             }
+            if !manager.canAddEventsWithoutSecret && !Set(events).isSubset(of: Set(match.events)) {
+                // Azure DevOps: a new event is a new subscription, which
+                // needs the secret. The relay gives the same hook (id and
+                // secret) again, and the subscriptions are reconciled.
+                _ = try await register(repository: Self.repository(of: subscription), account: account,
+                                       scope: subscription.scope, events: events)
+                Log.print.info("[PushRelay] Webhook events updated on \(host.rawValue, privacy: .public) (\(events.count) events)")
+                return true
+            }
             try await Self.withoutSecurityEventsOnRefusal(events) { events in
                 try await manager.updateWebhookEvents(id: match.id, in: repository, events: events)
             }
@@ -290,6 +292,42 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
         }
     }
 
+    /// The relay's hook request for `repository`. GitLab adds the user id
+    /// and the project id; Azure DevOps reads from the host the repository
+    /// and project GUIDs, the default branch and the user's identity GUID
+    /// and unique name (`CodeHostPushHookDescribing`).
+    private func hookRequest(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> PushRelayHookRequest {
+        let host = repository.host
+        var request: PushRelayHookRequest
+        if host == .azureDevOps {
+            guard let describer = factory.makePushHookDescriber(for: account, keychain: keychain) else {
+                throw CIWebhookError.missingCredentials
+            }
+            let details = try await describer.pushHookDetails(for: repository)
+            request = PushRelayHookRequest(host: host.rawValue, accountId: account.id, repositoryId: repository.id,
+                                           repositoryName: repository.fullPath, scope: scope, actorLogins: details.actorLogins,
+                                           actorIds: details.actorIds, externalRepositoryId: details.externalRepositoryId)
+            request.externalProjectId = details.externalProjectId
+            request.defaultBranch = details.defaultBranch
+            return request
+        }
+        let actor = try await actorIdentity(of: account, host: host)
+        let externalId = repository.externalId.isEmpty ? nil : repository.externalId
+        request = PushRelayHookRequest(
+            host: host.rawValue,
+            accountId: account.id,
+            repositoryId: repository.id,
+            repositoryName: repository.fullPath,
+            scope: scope,
+            actorLogins: actor.logins,
+            // GitLab only: the relay matches deliveries on the project id
+            // and names merge request authors by user id.
+            actorIds: host == .gitlab ? actor.ids.map(String.init) : nil,
+            externalRepositoryId: host == .gitlab ? externalId : nil
+        )
+        return request
+    }
+
     /// Who "mine" is on the relay: the login (lowercased) and, on GitLab,
     /// the numeric user id.
     private struct ActorIdentity {
@@ -322,7 +360,8 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
     }
 
     /// Enough of the repository for the hooks endpoints: its full path and,
-    /// on GitLab, the project id when stored (else the path is used).
+    /// on GitLab, the project id (Azure DevOps: the repository GUID) when
+    /// stored (else the path is used).
     static func repository(of subscription: CIPushSubscription) -> CodeRepository {
         CodeRepository(host: subscription.host, externalId: subscription.externalId ?? "", fullPath: subscription.repositoryName,
                        name: subscription.repositoryName.split(separator: "/").last.map(String.init) ?? subscription.repositoryName,

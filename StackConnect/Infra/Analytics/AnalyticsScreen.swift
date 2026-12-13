@@ -114,6 +114,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Settings › Push › GitLab: the relay status, alert categories and
     /// GitLab repositories (flag `ciLiveActivity`).
     case pushSettingsGitLab = "push_settings_gitlab"
+    /// Settings › Push › Azure DevOps: the relay status, alert categories
+    /// and Azure DevOps repositories (flag `ciLiveActivity`).
+    case pushSettingsAzureDevOps = "push_settings_azure_devops"
     /// Settings › Push › App Store Connect: the App Store Connect alert
     /// categories and apps (flag `ciLiveActivity`).
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"

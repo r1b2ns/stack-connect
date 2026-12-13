@@ -51,7 +51,8 @@ struct CodeHostAlertPayload: Equatable, Sendable {
 
     struct Approval: Equatable, Sendable {
         /// GitHub: the run whose deployments wait. GitLab: the deployment's
-        /// job (the deployment carries no pipeline id).
+        /// job (the deployment carries no pipeline id). Azure DevOps: the
+        /// run (build) id when the relay knows it, else empty.
         let runId: String
         /// The environment's name; absent when the relay doesn't know it
         /// (`workflow_job` carries none): every pending deployment of the
@@ -61,6 +62,9 @@ struct CodeHostAlertPayload: Equatable, Sendable {
         /// environment, projectId}`); `nil` on GitHub (`{runId,
         /// environment}`).
         var gitLab: GitLabDeploymentTarget? = nil
+        /// Azure DevOps' approval (`sc.approval = {approvalId, projectId,
+        /// runId?, stageName?, environment?}`); `nil` on the other hosts.
+        var azure: AzureApprovalTarget? = nil
     }
 
     let kind: String?
@@ -91,11 +95,21 @@ struct CodeHostAlertPayload: Equatable, Sendable {
         approval = (sc["approval"] as? [String: Any]).flatMap { Self.approval(from: $0, host: sc["host"] as? String) }
     }
 
-    /// GitHub's `{runId, environment?}`, or GitLab's `{deploymentId, jobId,
-    /// environment, projectId}` (told apart by `sc.host`, else by
-    /// `deploymentId`). `nil` when what the review needs is missing.
+    /// GitHub's `{runId, environment?}`, GitLab's `{deploymentId, jobId,
+    /// environment, projectId}`, or Azure DevOps' `{approvalId, projectId,
+    /// runId?, stageName?, environment?}` (told apart by `sc.host`, else by
+    /// `deploymentId` / `approvalId`). `nil` when what the review needs is
+    /// missing.
     private static func approval(from approval: [String: Any], host: String?) -> Approval? {
         let environment = (approval["environment"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let isAzure = host.map { $0 == CodeHostKind.azureDevOps.rawValue } ?? (approval["approvalId"] != nil)
+        if isAzure {
+            guard let approvalId = nonEmpty(approval["approvalId"]), let projectId = nonEmpty(approval["projectId"]) else { return nil }
+            // Azure names an environment only for an environment check:
+            // the stage stands for it otherwise.
+            return Approval(runId: nonEmpty(approval["runId"]) ?? "", environment: environment ?? nonEmpty(approval["stageName"]),
+                            azure: AzureApprovalTarget(projectId: projectId, approvalId: approvalId))
+        }
         let isGitLab = host.map { $0 == CodeHostKind.gitlab.rawValue } ?? (approval["deploymentId"] != nil)
         if isGitLab {
             guard let deploymentId = nonEmpty(approval["deploymentId"]), let projectId = nonEmpty(approval["projectId"]) else { return nil }
@@ -133,11 +147,20 @@ struct GitLabDeploymentTarget: Equatable, Sendable {
     let jobId: String?
 }
 
+/// An Azure DevOps pipeline approval waiting, as the relay names it.
+struct AzureApprovalTarget: Equatable, Sendable {
+    /// The project's GUID (the Approvals API is per project).
+    let projectId: String
+    let approvalId: String
+}
+
 /// A deployment review asked from a push action.
 struct DeploymentReviewRequest: Equatable, Sendable {
     let accountId: String
     let repositoryId: String
     /// GitHub: the run. GitLab: the job (`gitLab` says what to review).
+    /// Azure DevOps: the run when known (`azure` says what to review),
+    /// else empty.
     let runId: String
     let environment: String?
     let state: CodeDeploymentReviewState
@@ -145,9 +168,14 @@ struct DeploymentReviewRequest: Equatable, Sendable {
     /// from the Live Activity (which knows the pipeline and its waiting job,
     /// not the deployment: the handler looks it up, `approvalJobId`).
     var gitLab: GitLabDeploymentTarget? = nil
+    /// Azure DevOps' approval, from the push; `nil` on the other hosts, and
+    /// for a review from the Live Activity (`approvalJobId` then carries
+    /// the approval id, the project comes from the repository).
+    var azure: AzureApprovalTarget? = nil
     /// GitLab, Live Activity: the job waiting (manual / blocked deploy job)
     /// whose blocked deployment is reviewed; `runId` is then the pipeline.
-    /// `nil`: the newest blocked deployment of the pipeline.
+    /// `nil`: the newest blocked deployment of the pipeline. Azure DevOps,
+    /// Live Activity: the pending approval's id.
     var approvalJobId: String? = nil
     /// Where the review was asked from (analytics `source`).
     var source: AnalyticsDeploymentReviewSource = .notification
@@ -195,7 +223,7 @@ enum NotificationResponseRouter {
             let state: CodeDeploymentReviewState = actionIdentifier == PushNotificationCategory.approveAction ? .approved : .rejected
             return .reviewDeployment(DeploymentReviewRequest(accountId: accountId, repositoryId: repositoryId,
                                                              runId: approval.runId, environment: approval.environment, state: state,
-                                                             gitLab: approval.gitLab))
+                                                             gitLab: approval.gitLab, azure: approval.azure))
         case UNNotificationDefaultActionIdentifier:
             if let url = payload?.deepLink, url.scheme == DeepLink.scheme {
                 return .open(url)

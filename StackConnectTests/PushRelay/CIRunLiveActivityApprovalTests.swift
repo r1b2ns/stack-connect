@@ -40,6 +40,7 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
 
     private let gitHubKey = "7C4F2B9E-3A1D-4E8B-9F6A-2D5C8E1B0A47|github:octo/hello|123"
     private let gitLabKey = "gl.1|gitlab:group/sub/app|4567"
+    private let azureKey = "az.1|azureDevOps:fabrikam/Fabrikam/app|2710088"
 
     // MARK: - Content state
 
@@ -174,7 +175,48 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
         XCTAssertEqual(request.runId, "4567")
     }
 
-    func testAzureDevOpsAndMalformedKeysAreNotSent() async {
+    func testAzureDevOpsApproveSendsTheApprovalIdOfTheRun() async throws {
+        let handler = RecordingApprovalHandler()
+        let performer = CIRunApprovalPerformer(handler: handler, activities: FakeCIRunActivityUpdater())
+
+        let outcome = await performer.perform(CIRunApprovalAction(runKey: azureKey, approvalJobId: "aab27959", verdict: .approve))
+
+        XCTAssertEqual(outcome, .reviewed(count: 1))
+        let request = try XCTUnwrap(handler.requests.first)
+        XCTAssertEqual(request.accountId, "az.1")
+        XCTAssertEqual(request.repositoryId, "azureDevOps:fabrikam/Fabrikam/app")
+        XCTAssertEqual(request.runId, "2710088")
+        XCTAssertEqual(request.host, .azureDevOps)
+        XCTAssertEqual(request.approvalJobId, "aab27959", "The relay's approvalJobId carries the Azure approval id")
+        XCTAssertNil(request.azure, "The handler finds the project")
+        XCTAssertEqual(request.state, .approved)
+        XCTAssertEqual(request.source, .liveActivity)
+    }
+
+    func testAzureDevOpsTapShowsSubmittingAndPutsTheButtonsBackOnFailure() async throws {
+        let handler = RecordingApprovalHandler()
+        let activities = FakeCIRunActivityUpdater()
+        let waiting = try waitingState()
+        activities.states[azureKey] = waiting
+        var stateWhileSending: CIRunActivityAttributes.ContentState?
+        handler.onHandle = { stateWhileSending = activities.states[self.azureKey] }
+        let performer = CIRunApprovalPerformer(handler: handler, activities: activities)
+
+        let rejected = await performer.perform(CIRunApprovalAction(runKey: azureKey, approvalJobId: "aab27959", verdict: .reject))
+
+        XCTAssertEqual(rejected, .reviewed(count: 1))
+        XCTAssertEqual(stateWhileSending?.submittingVerdict, .reject, "Rejecting… shows before the call")
+        XCTAssertEqual(activities.states[azureKey], waiting.submitting(.reject), "Left for the relay's next push")
+
+        activities.states[azureKey] = waiting
+        handler.outcome = .notAllowed
+        let failed = await performer.perform(CIRunApprovalAction(runKey: azureKey, approvalJobId: "aab27959", verdict: .approve))
+
+        XCTAssertEqual(failed, .notAllowed)
+        XCTAssertEqual(activities.states[azureKey], waiting, "Approve / Reject shown again")
+    }
+
+    func testAzureDevOpsWithoutAnApprovalIdAndMalformedKeysAreNotSent() async {
         let handler = RecordingApprovalHandler()
         let performer = CIRunApprovalPerformer(handler: handler, activities: FakeCIRunActivityUpdater())
 

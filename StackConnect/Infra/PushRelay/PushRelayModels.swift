@@ -156,8 +156,7 @@ enum CIPushScope: String, Codable, Sendable, CaseIterable, Hashable {
 
 /// `POST /v1/hooks`.
 struct PushRelayHookRequest: Encodable, Equatable, Sendable {
-    /// `CodeHostKind.rawValue`: "github" or "gitlab" (Azure DevOps answers
-    /// 501 for now).
+    /// `CodeHostKind.rawValue`: "github", "gitlab" or "azureDevOps".
     let host: String
     /// The app's local account id.
     let accountId: String
@@ -168,15 +167,27 @@ struct PushRelayHookRequest: Encodable, Equatable, Sendable {
     let scope: CIPushScope
     /// The user's logins on the host, lowercased (scope `mine`).
     let actorLogins: [String]
-    /// GitLab: the user's numeric id (`GET /user` → `id`). Merge request
-    /// and note deliveries name the author only by id: without it the
-    /// relay never raises `pr_review`, `pr_merged` nor `pr_comment`. Left
+    /// The user's ids on the host. GitLab: the numeric user id (`GET /user`
+    /// → `id`), sent as a string of digits; merge request and note
+    /// deliveries name the author only by id: without it the relay never
+    /// raises `pr_review`, `pr_merged` nor `pr_comment`. Azure DevOps: the
+    /// identity GUID (`_apis/connectionData` → `authenticatedUser.id`),
+    /// what pull request payloads name `createdBy` / `reviewers` by. Left
     /// out (`nil`) for GitHub.
-    var actorIds: [Int]? = nil
-    /// GitLab: the numeric project id (`CodeRepository.externalId`), what
-    /// the relay matches deliveries on (it survives renames and moves).
-    /// Left out (`nil`) for GitHub.
+    var actorIds: [String]? = nil
+    /// GitLab: the numeric project id; Azure DevOps: the Git repository
+    /// GUID (`CodeRepository.externalId`). What the relay matches
+    /// deliveries on (it survives renames and moves). Left out (`nil`) for
+    /// GitHub.
     var externalRepositoryId: String? = nil
+    /// Azure DevOps: the project GUID (deliveries from another project are
+    /// ignored). Left out (`nil`) for the other hosts.
+    var externalProjectId: String? = nil
+    /// Azure DevOps: the repository's default branch, without
+    /// `refs/heads/` (pipeline payloads don't carry it: without it the
+    /// relay never raises `ci_failed_default`). Left out for the other
+    /// hosts.
+    var defaultBranch: String? = nil
 }
 
 /// The answer of `POST /v1/hooks`: what the webhook on the host must carry.

@@ -66,7 +66,7 @@ final class GitLabCIWebhookRegistrarTests: XCTestCase {
 
         XCTAssertEqual(relay.createdHooks.first, PushRelayHookRequest(
             host: "gitlab", accountId: "gl.1", repositoryId: "gitlab:group/app", repositoryName: "group/app",
-            scope: .mine, actorLogins: ["root"], actorIds: [7], externalRepositoryId: "15"
+            scope: .mine, actorLogins: ["root"], actorIds: ["7"], externalRepositoryId: "15"
         ))
         let post = try body(transport.requests.first { $0.httpMethod == "POST" })
         XCTAssertEqual(post["url"] as? String, relayURL)
@@ -84,10 +84,10 @@ final class GitLabCIWebhookRegistrarTests: XCTestCase {
 
     func testTheRelayBodyCarriesTheGitLabFields() throws {
         let request = PushRelayHookRequest(host: "gitlab", accountId: "gl.1", repositoryId: "gitlab:group/app", repositoryName: "group/app",
-                                           scope: .mine, actorLogins: ["root"], actorIds: [7], externalRepositoryId: "15")
+                                           scope: .mine, actorLogins: ["root"], actorIds: ["7"], externalRepositoryId: "15")
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
 
-        XCTAssertEqual(json["actorIds"] as? [Int], [7])
+        XCTAssertEqual(json["actorIds"] as? [String], ["7"], "Digits as a string: the relay takes numeric ids and GUIDs alike")
         XCTAssertEqual(json["externalRepositoryId"] as? String, "15")
 
         let github = PushRelayHookRequest(host: "github", accountId: "c", repositoryId: "github:o/r", repositoryName: "o/r",
@@ -138,7 +138,7 @@ final class GitLabCIWebhookRegistrarTests: XCTestCase {
         _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertEqual(relay.createdHooks.first?.actorLogins, ["mona"])
-        XCTAssertEqual(relay.createdHooks.first?.actorIds, [42])
+        XCTAssertEqual(relay.createdHooks.first?.actorIds, ["42"])
     }
 
     func testForbiddenIsMissingPermission() async {
@@ -166,19 +166,6 @@ final class GitLabCIWebhookRegistrarTests: XCTestCase {
             XCTAssertEqual(error as? CIWebhookError, .missingPermission(.gitlab))
         }
         XCTAssertEqual(transport.requests.filter { $0.httpMethod == "POST" }.count, 1, "A GitLab list is never retried")
-    }
-
-    func testAzureDevOpsIsStillNotSupported() async {
-        let azure = CodeHostFixtures.repository(.azureDevOps, path: "org/app")
-
-        do {
-            _ = try await makeRegistrar().register(repository: azure, account: CodeHostFixtures.account(.azureDevOps), scope: .mine,
-                                                   events: [])
-            XCTFail("Expected hostNotSupported")
-        } catch {
-            XCTAssertEqual(error as? CIWebhookError, .hostNotSupported(.azureDevOps))
-        }
-        XCTAssertTrue(relay.createdHooks.isEmpty)
     }
 
     // MARK: - Events

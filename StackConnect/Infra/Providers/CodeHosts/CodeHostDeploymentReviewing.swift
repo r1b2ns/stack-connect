@@ -120,3 +120,34 @@ extension CodeHostProviderMaking {
         return makeBlockedDeploymentFinder(credentials: credentials)
     }
 }
+
+// MARK: - Pipeline approvals (Azure DevOps)
+
+/// Azure DevOps pipeline approvals (plan `push-subscription.md`, "Phase 3
+/// contract: Azure DevOps"): the "Approve" / "Reject" actions of a "Deploy
+/// waiting for approval" push, and of a CI run Live Activity waiting for an
+/// approval, run on the device with the user's own token
+/// (`PATCH {project}/_apis/pipelines/approvals`).
+///
+/// Permissions: the token needs the "Build (Read & execute)" scope, and its
+/// user must be an approver of the stage's check (environment or
+/// resource). Azure DevOps answers 401 / 403 otherwise, or 400 with its
+/// reason.
+protocol CodeHostPipelineApproving: Sendable {
+    /// Approves or rejects the pending approval `approvalId` of project
+    /// `projectId` (its GUID, or its name). Throws
+    /// `CodeDeploymentApprovalError` when the host says why it refused,
+    /// else `CodeHostError`.
+    func submitPipelineApproval(approvalId: String, projectId: String, state: CodeDeploymentReviewState,
+                                comment: String) async throws
+}
+
+extension CodeHostProviderMaking {
+
+    /// The pipeline approval side of `account`, or `nil` when its
+    /// credentials are gone from the Keychain or its host has none.
+    @MainActor
+    func makePipelineApprover(for account: AccountModel, keychain: KeyStorable) -> (any CodeHostPipelineApproving)? {
+        makeProvider(for: account, keychain: keychain) as? any CodeHostPipelineApproving
+    }
+}

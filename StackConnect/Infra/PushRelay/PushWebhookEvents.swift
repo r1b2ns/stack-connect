@@ -60,13 +60,13 @@ enum PushWebhookEvents {
     }
 
     /// The events of `host`'s webhook for `preferences`: GitHub's event
-    /// names, or GitLab's project hook flags (`GitLab`). Empty for a host
-    /// without webhooks (Azure DevOps).
+    /// names, GitLab's project hook flags (`GitLab`), or Azure DevOps'
+    /// service hook event types (`AzureDevOps`).
     static func events(for preferences: PushAlertPreferences, host: CodeHostKind) -> [String] {
         switch host {
         case .github:      return events(for: preferences)
         case .gitlab:      return GitLab.events(for: preferences)
-        case .azureDevOps: return []
+        case .azureDevOps: return AzureDevOps.events(for: preferences)
         }
     }
 
@@ -112,6 +112,71 @@ enum PushWebhookEvents {
         }
 
         /// `base` plus the flags of every category on, in `all`'s order.
+        static func events(for preferences: PushAlertPreferences) -> [String] {
+            var wanted = Set(base)
+            for category in PushAlertCategory.allCases where preferences.isOn(category) {
+                wanted.formUnion(events(for: category))
+            }
+            return all.filter { wanted.contains($0) }
+        }
+    }
+
+    // MARK: - Azure DevOps
+
+    /// Azure DevOps' service hook event types (plan `push-subscription.md`,
+    /// "Phase 3 contract: Azure DevOps"): one service hook subscription per
+    /// event type, all delivering to the relay's hook URL.
+    enum AzureDevOps {
+
+        /// The CI Live Activity's, and the `pr_check_failed`,
+        /// `ci_failed_default` and `deployment_approval` alerts': always on.
+        static let base = [
+            "ms.vss-pipelines.run-state-changed-event",
+            "ms.vss-pipelines.stage-state-changed-event",
+            "ms.vss-pipelines.job-state-changed-event",
+            "build.complete",
+            "ms.vss-pipelinechecks-events.approval-pending",
+            "ms.vss-pipelinechecks-events.approval-completed"
+        ]
+
+        /// Every event type the app subscribes to, in the order they are
+        /// created (11).
+        static let all = base + [
+            "git.pullrequest.created",
+            "git.pullrequest.updated",
+            "git.pullrequest.merged",
+            "ms.vss-code.git-pullrequest-comment-event",
+            "git.push"
+        ]
+
+        /// The event types `category` needs on top of `base`.
+        static func events(for category: PushAlertCategory) -> [String] {
+            switch category {
+            case .reviewRequested:
+                return ["git.pullrequest.created", "git.pullrequest.updated"]
+            case .prReview:
+                return ["git.pullrequest.updated"]
+            case .prMerged:
+                return ["git.pullrequest.updated", "git.pullrequest.merged"]
+            case .prComment:
+                return ["ms.vss-code.git-pullrequest-comment-event"]
+            case .release:
+                // New tags.
+                return ["git.push"]
+            case .prCheckFailed, .ciFailedDefault, .deploymentApproval:
+                // Carried by `base`.
+                return []
+            case .deployment, .securityAlert:
+                // Not sent for Azure DevOps.
+                return []
+            case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
+                 .revenue, .revenueRenewals, .backgroundSync:
+                return []
+            }
+        }
+
+        /// `base` plus the event types of every category on, in `all`'s
+        /// order.
         static func events(for preferences: PushAlertPreferences) -> [String] {
             var wanted = Set(base)
             for category in PushAlertCategory.allCases where preferences.isOn(category) {

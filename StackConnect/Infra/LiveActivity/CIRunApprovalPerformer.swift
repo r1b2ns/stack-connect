@@ -49,8 +49,10 @@ final class ActivityKitCIRunActivityUpdater: CIRunActivityUpdating {
 /// - GitHub: the run, no environment (every environment the user may approve).
 /// - GitLab: the pipeline and its waiting job; the handler looks up the
 ///   job's blocked deployment (none: the job waits for a manual run only).
-/// - Azure DevOps: no approvals from the Live Activity (the relay never sets
-///   `waitingForApproval` for it); refused as `unavailable`.
+/// - Azure DevOps: the pending approval, whose id the relay sends in
+///   `approvalJobId`; the handler approves or rejects it through the
+///   Approvals API of the repository's project. Without an approval id the
+///   tap is refused as `unavailable`.
 ///
 /// Before the review is sent, the run's activity switches to a local
 /// "submitting" state (`ContentState.submittingVerdict`: "Approving…" /
@@ -114,8 +116,8 @@ final class CIRunApprovalPerformer {
         await activities.update(runKey: runKey, to: submission.previous)
     }
 
-    /// The review a tap asks for; `nil` when the run key can't be read or
-    /// names a host without Live Activity approvals.
+    /// The review a tap asks for; `nil` when the run key can't be read, or
+    /// names an Azure DevOps run without an approval id.
     static func request(for action: CIRunApprovalAction) -> DeploymentReviewRequest? {
         guard let run = action.run else { return nil }
         let state: CodeDeploymentReviewState = action.verdict == .approve ? .approved : .rejected
@@ -128,7 +130,11 @@ final class CIRunApprovalPerformer {
         case .gitlab?:
             request.approvalJobId = action.approvalJobId.flatMap { $0.isEmpty ? nil : $0 }
             return request
-        case .azureDevOps?, nil:
+        case .azureDevOps?:
+            guard let approvalId = action.approvalJobId, !approvalId.isEmpty else { return nil }
+            request.approvalJobId = approvalId
+            return request
+        case nil:
             return nil
         }
     }

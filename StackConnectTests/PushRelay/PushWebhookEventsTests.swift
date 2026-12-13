@@ -87,7 +87,52 @@ final class PushWebhookEventsTests: XCTestCase {
 
     func testHostListsDiffer() {
         XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .github), PushWebhookEvents.all)
-        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .azureDevOps), [])
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .azureDevOps), PushWebhookEvents.AzureDevOps.all)
+    }
+
+    // MARK: - Azure DevOps
+
+    func testAzureDevOpsSubscribesToElevenEventTypesWithEveryCategoryOn() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .azureDevOps), [
+            "ms.vss-pipelines.run-state-changed-event",
+            "ms.vss-pipelines.stage-state-changed-event",
+            "ms.vss-pipelines.job-state-changed-event",
+            "build.complete",
+            "ms.vss-pipelinechecks-events.approval-pending",
+            "ms.vss-pipelinechecks-events.approval-completed",
+            "git.pullrequest.created",
+            "git.pullrequest.updated",
+            "git.pullrequest.merged",
+            "ms.vss-code.git-pullrequest-comment-event",
+            "git.push"
+        ])
+    }
+
+    func testAzureDevOpsKeepsThePipelineAndApprovalEventsWithEveryCategoryOff() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false), host: .azureDevOps), PushWebhookEvents.AzureDevOps.base)
+        XCTAssertEqual(PushWebhookEvents.AzureDevOps.base.count, 6)
+    }
+
+    func testAzureDevOpsEventTypesPerCategory() {
+        let base = PushWebhookEvents.AzureDevOps.base
+        let expected: [PushAlertCategory: [String]] = [
+            .reviewRequested: base + ["git.pullrequest.created", "git.pullrequest.updated"],
+            .prReview: base + ["git.pullrequest.updated"],
+            .prMerged: base + ["git.pullrequest.updated", "git.pullrequest.merged"],
+            .prComment: base + ["ms.vss-code.git-pullrequest-comment-event"],
+            .release: base + ["git.push"],
+            .deploymentApproval: base,
+            .deployment: base,
+            .securityAlert: base
+        ]
+        for (category, events) in expected {
+            XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [category: true]), host: .azureDevOps), events,
+                           "\(category.rawValue) alone")
+        }
+    }
+
+    func testEveryAzureDevOpsEventTypeHasAPublisher() {
+        XCTAssertEqual(AzureServiceHookEvent.catalog.map(\.eventType), PushWebhookEvents.AzureDevOps.all)
     }
 
     func testWithoutSecurity() {

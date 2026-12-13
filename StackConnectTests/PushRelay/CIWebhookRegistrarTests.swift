@@ -153,16 +153,8 @@ final class CIWebhookRegistrarTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty, "GitHub is not touched")
     }
 
-    func testAzureDevOpsIsNotSupportedYet() async {
-        let azure = CodeHostFixtures.repository(.azureDevOps, path: "org/app")
-
-        do {
-            _ = try await makeRegistrar().register(repository: azure, account: CodeHostFixtures.account(.azureDevOps), scope: .mine, events: allEvents)
-            XCTFail("Expected hostNotSupported")
-        } catch {
-            XCTAssertEqual(error as? CIWebhookError, .hostNotSupported(.azureDevOps))
-        }
-        XCTAssertTrue(relay.createdHooks.isEmpty)
+    func testEveryCodeHostIsSupported() {
+        XCTAssertEqual(CodeHostCIWebhookRegistrar.supportedHosts, Set(CodeHostKind.allCases))
     }
 
     func testMissingTokenIsMissingCredentials() async {

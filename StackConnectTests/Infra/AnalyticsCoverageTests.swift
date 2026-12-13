@@ -407,8 +407,10 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// Settings › Push and Settings › Push › GitHub: stable snake_case
     /// screens and row taps that fit Firebase's limits.
     func testPushScreensAndButtonsAreTrackable() {
-        let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAppStoreConnect]
-        let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAppStoreConnect]
+        let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
+                                          .pushSettingsAppStoreConnect]
+        let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
+                                          .pushSettingsAppStoreConnect]
         let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest,
                                           .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
@@ -421,6 +423,8 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(AnalyticsButton.pushSettingsGitHub.rawValue, "push_settings_github")
         XCTAssertEqual(AnalyticsScreen.pushSettingsGitLab.rawValue, "push_settings_gitlab")
         XCTAssertEqual(AnalyticsButton.pushSettingsGitLab.rawValue, "push_settings_gitlab")
+        XCTAssertEqual(AnalyticsScreen.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
+        XCTAssertEqual(AnalyticsButton.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
         XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
         XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
     }

@@ -33,6 +33,8 @@ struct HomeRouteView: View {
             GitHubPushSettingsViewFactory.build()
         case .pushSettingsGitLab:
             GitHubPushSettingsViewFactory.build(host: .gitlab)
+        case .pushSettingsAzureDevOps:
+            GitHubPushSettingsViewFactory.build(host: .azureDevOps)
         case .pushSettingsAppStoreConnect:
             AppStorePushSettingsViewFactory.build()
         case .authenticatorAccount(let id):

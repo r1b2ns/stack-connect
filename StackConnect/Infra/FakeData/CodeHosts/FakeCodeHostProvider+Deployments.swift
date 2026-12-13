@@ -36,4 +36,12 @@ extension FakeCodeHostProvider: CodeHostBlockedDeploymentFinding {
         "1"
     }
 }
+
+/// Azure DevOps pipeline approvals in the fake data mode: accepted and
+/// forgotten.
+extension FakeCodeHostProvider: CodeHostPipelineApproving {
+
+    func submitPipelineApproval(approvalId: String, projectId: String, state: CodeDeploymentReviewState,
+                                comment: String) async throws {}
+}
 #endif

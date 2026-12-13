@@ -7,8 +7,9 @@ import Foundation
 ///
 /// The repository comes from Today's snapshot, else the account's stored
 /// list, else (GitHub and GitLab, whose calls can take the full path) from
-/// the id itself: the relay alerts for every repository turned on in Settings ›
-/// Push, watched or not.
+/// the id itself, else (Azure DevOps, whose calls need the repository GUID)
+/// from the repository turned on in Settings › Push: the relay alerts for
+/// every repository turned on there, watched or not.
 @MainActor
 struct CodeHostDeepLinkResolver {
 
@@ -78,7 +79,21 @@ struct CodeHostDeepLinkResolver {
         if let repository = cache?.repositories.first(where: { $0.id == repositoryId }) {
             return (account, repository, nil)
         }
-        guard let repository = Self.repository(fromId: repositoryId), repository.host == host else { return nil }
+        if let repository = Self.repository(fromId: repositoryId), repository.host == host {
+            return (account, repository, nil)
+        }
+        guard let repository = await Self.pushRepository(id: repositoryId, accountId: accountId, storage: storage),
+              repository.host == host else { return nil }
         return (account, repository, nil)
+    }
+
+    /// The repository turned on in Settings › Push, with its host id
+    /// (Azure DevOps: the repository GUID); `nil` when it isn't on, or was
+    /// stored without its id.
+    static func pushRepository(id repositoryId: String, accountId: String, storage: PersistentStorable) async -> CodeRepository? {
+        let subscription = await CIPushSubscriptionStore(storage: storage).subscriptions()
+            .first { $0.accountId == accountId && $0.repositoryId == repositoryId }
+        guard let subscription, let externalId = subscription.externalId, !externalId.isEmpty else { return nil }
+        return CodeHostCIWebhookRegistrar.repository(of: subscription)
     }
 }

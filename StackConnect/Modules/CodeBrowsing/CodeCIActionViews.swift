@@ -88,6 +88,9 @@ enum CodeWritePurpose: Equatable {
     /// Merge a pull request (the merge sheet): the merge's permissions,
     /// and that nothing was merged.
     case merge
+    /// Turn push on for a repository (Settings › Push, Azure DevOps): the
+    /// service hook and approval scopes.
+    case push
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -96,6 +99,7 @@ enum CodeWritePurpose: Equatable {
         case .pullRequests: return CodeReviewCopy.readOnlyMessage(host)
         case .review:       return CodeReviewCopy.readOnlyMessage(host) + "\n\n" + CodeReviewCopy.reviewNotSent
         case .merge:        return CodeMergeCopy.readOnlyMessage(host)
+        case .push:         return PushSettingsCopy.pushScopesMessage(host)
         }
     }
 
@@ -105,19 +109,21 @@ enum CodeWritePurpose: Equatable {
         case .ci:                    return CodeCIActionsCopy.writePermission(host)
         case .pullRequests, .review: return CodeReviewCopy.writePermission(host)
         case .merge:                 return CodeMergeCopy.writePermission(host)
+        case .push:                  return PushSettingsCopy.pushScopes(host)
         }
     }
 }
 
 extension View {
     /// Presents `flow`: the "This token only reads" sheet (for `purpose`),
-    /// then, after "Update Token", the account's reconnect wizard. The
-    /// callbacks feed the owner's `CodeReadOnlyTokenFlow`.
+    /// then, after "Update Token", the account's reconnect wizard (none
+    /// without `account`). The callbacks feed the owner's
+    /// `CodeReadOnlyTokenFlow`.
     func codeReadOnlyTokenFlow(
         _ flow: CodeReadOnlyTokenFlow,
         host: CodeHostKind,
         purpose: CodeWritePurpose,
-        account: AccountModel,
+        account: AccountModel?,
         onCloseSheet: @escaping (Bool) -> Void,
         onSheetDismiss: @escaping () -> Void,
         onTokenUpdateFinished: @escaping () -> Void
@@ -138,8 +144,10 @@ extension View {
                 get: { flow.isShowingTokenUpdate },
                 set: { if !$0, flow.isShowingTokenUpdate { onTokenUpdateFinished() } }
             )) {
-                AccountWizardViewFactory.build(entry: .reconnect(account)) {
-                    onTokenUpdateFinished()
+                if let account {
+                    AccountWizardViewFactory.build(entry: .reconnect(account)) {
+                        onTokenUpdateFinished()
+                    }
                 }
             }
     }

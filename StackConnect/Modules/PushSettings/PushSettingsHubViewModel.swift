@@ -6,7 +6,7 @@ import StackProtocols
 @MainActor
 protocol PushSettingsHubViewModelProtocol: ObservableObject {
     var uiState: PushSettingsHubUiState { get set }
-    /// The GitHub, GitLab and App Store Connect rows' summaries, from the device
+    /// The GitHub, GitLab, Azure DevOps and App Store Connect rows' summaries, from the device
     /// only (stored accounts, turned-on repositories and apps); then, once
     /// the device is on the relay, the "Background checks" toggle
     /// (`GET /v1/alert-prefs`).
@@ -18,7 +18,7 @@ protocol PushSettingsHubViewModelProtocol: ObservableObject {
 
 // MARK: - UiState
 
-/// A code host row's secondary text (GitHub, GitLab).
+/// A code host row's secondary text (GitHub, GitLab, Azure DevOps).
 enum PushSettingsGitHubSummary: Equatable {
     case loading
     /// No account of the host connected (its screen says how to add one).
@@ -40,6 +40,9 @@ enum PushSettingsAppStoreSummary: Equatable {
 struct PushSettingsHubUiState: Equatable {
     var gitHub: PushSettingsGitHubSummary = .loading
     var gitLab: PushSettingsGitHubSummary = .loading
+    /// Shown only once an Azure DevOps account is connected (the accounts
+    /// themselves are behind flag `azureDevOpsAccounts`).
+    var azureDevOps: PushSettingsGitHubSummary = .loading
     var appStoreConnect: PushSettingsAppStoreSummary = .loading
     /// The code hosts not supported yet, in `CodeHostKind` order ("Coming
     /// soon"), shown whether or not the user has an account on them.
@@ -54,14 +57,30 @@ struct PushSettingsHubUiState: Equatable {
     var backgroundSyncError: String?
 
     var showsBackgroundSync: Bool { backgroundSync != nil }
+
+    /// The Azure DevOps row: at least one Azure DevOps account is stored.
+    var showsAzureDevOps: Bool {
+        if case .repositoriesOn = azureDevOps { return true }
+        return false
+    }
+
+    /// The summary of `host`'s row.
+    func summary(of host: CodeHostKind) -> PushSettingsGitHubSummary {
+        switch host {
+        case .github:      return gitHub
+        case .gitlab:      return gitLab
+        case .azureDevOps: return azureDevOps
+        }
+    }
 }
 
 // MARK: - Implementation
 
 /// Settings › Push: App Store Connect (`HomeRoute.pushSettingsAppStoreConnect`),
-/// then one row per code host. GitHub and GitLab open their settings
-/// (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab`); Azure DevOps
-/// is coming soon.
+/// then one row per code host. GitHub, GitLab and Azure DevOps open their
+/// settings (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab` /
+/// `.pushSettingsAzureDevOps`); the Azure DevOps row shows only once an
+/// Azure DevOps account is connected.
 @MainActor
 final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
@@ -104,6 +123,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
             uiState.gitHub = .noAccount
             uiState.gitLab = .noAccount
+            uiState.azureDevOps = .noAccount
             uiState.appStoreConnect = .noAccount
             return
         }
@@ -111,6 +131,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         let subscriptions = await service.subscriptions()
         uiState.gitHub = Self.summary(of: .github, accounts: accounts, subscriptions: subscriptions)
         uiState.gitLab = Self.summary(of: .gitlab, accounts: accounts, subscriptions: subscriptions)
+        uiState.azureDevOps = Self.summary(of: .azureDevOps, accounts: accounts, subscriptions: subscriptions)
     }
 
     /// `host`'s repositories on. Only the accounts still connected count (a

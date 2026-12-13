@@ -4,7 +4,8 @@ import SwiftUI
 
 @MainActor
 struct GitHubPushSettingsViewFactory {
-    /// Settings › Push › GitHub, or › GitLab (the same screen for its host).
+    /// Settings › Push › GitHub, › GitLab or › Azure DevOps (the same screen
+    /// for its host).
     static func build(host: CodeHostKind = .github) -> some View {
         GitHubPushSettingsEntry(host: host)
     }
@@ -28,12 +29,12 @@ private struct GitHubPushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push › GitHub or GitLab (flag `ciLiveActivity`): everything
+/// Settings › Push › GitHub, GitLab or Azure DevOps (flag `ciLiveActivity`): everything
 /// about the host's pushes. The relay status, the code host alert
 /// categories and the repositories whose CI runs follow live on the Lock
 /// Screen and in the Dynamic Island, each with its scope (my runs / all
 /// runs). Pushed on the Settings stack (`HomeRoute.pushSettingsGitHub` /
-/// `.pushSettingsGitLab`) from Settings › Push.
+/// `.pushSettingsGitLab` / `.pushSettingsAzureDevOps`) from Settings › Push.
 struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -67,6 +68,13 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
             }
         }
+        // Azure DevOps: the token lacks the push scopes ("Update Token").
+        .codeReadOnlyTokenFlow(
+            viewModel.uiState.tokenFlow, host: viewModel.uiState.host, purpose: .push, account: viewModel.uiState.tokenAccount,
+            onCloseSheet: { viewModel.closeTokenSheet(updateToken: $0) },
+            onSheetDismiss: { viewModel.tokenSheetDidDismiss() },
+            onTokenUpdateFinished: { Task { await viewModel.tokenUpdateDidFinish() } }
+        )
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
         // Back from iOS Settings: Live Activities or notifications may be
@@ -78,9 +86,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
         }
     }
 
-    private var screen: AnalyticsScreen {
-        viewModel.uiState.host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub
-    }
+    private var screen: AnalyticsScreen { viewModel.uiState.host.pushSettingsScreen }
 
     // MARK: - Sections
 
@@ -181,7 +187,10 @@ private extension GitHubPushSettingsView {
         case .gitlab:
             return String(localized: "Connect a GitLab account to follow its CI runs here.",
                           comment: "Settings › Push › GitLab: no GitLab account connected.")
-        case .github, .azureDevOps:
+        case .azureDevOps:
+            return String(localized: "Connect an Azure DevOps account to follow its CI runs here.",
+                          comment: "Settings › Push › Azure DevOps: no Azure DevOps account connected.")
+        case .github:
             return String(localized: "Connect a GitHub account to follow its CI runs here.",
                           comment: "Settings › Push: no GitHub account connected.")
         }

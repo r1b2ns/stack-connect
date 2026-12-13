@@ -77,8 +77,9 @@ final class LocalDeploymentReviewNotifier: DeploymentReviewNotifying {
         content.title = text.title
         content.body = text.body
         content.sound = .default
-        // A GitLab deployment names no pipeline: its repository opens.
-        let link: DeepLink = request.gitLab == nil
+        // A GitLab deployment names no pipeline, an Azure DevOps approval
+        // not always: their repository opens.
+        let link: DeepLink = request.gitLab == nil && !request.runId.isEmpty
             ? .pipelineRun(accountId: request.accountId, repositoryId: request.repositoryId, runId: request.runId)
             : .repository(accountId: request.accountId, repositoryId: request.repositoryId)
         content.userInfo = ["deeplink": link.url.absoluteString]
@@ -94,6 +95,9 @@ final class LocalDeploymentReviewNotifier: DeploymentReviewNotifying {
                      host: CodeHostKind = .github) -> (title: String, body: String)? {
         if host == .gitlab {
             return gitLabText(for: outcome, state: state)
+        }
+        if host == .azureDevOps {
+            return azureText(for: outcome, state: state)
         }
         let title = state == .approved
             ? String(localized: "Deployment not approved", comment: "Local notification title: the Approve action of a deploy approval push failed.")
@@ -116,6 +120,32 @@ final class LocalDeploymentReviewNotifier: DeploymentReviewNotifying {
         case .manualActionOnly, .selfApprovalNotAllowed, .approvedJobNotStarted:
             // GitLab only.
             return gitLabText(for: outcome, state: state)
+        }
+    }
+
+    private static func azureText(for outcome: DeploymentReviewOutcome, state: CodeDeploymentReviewState) -> (title: String, body: String)? {
+        let title = state == .approved
+            ? String(localized: "Deployment not approved", comment: "Local notification title: the Approve action of a deploy approval push failed.")
+            : String(localized: "Deployment not rejected", comment: "Local notification title: the Reject action of a deploy approval push failed.")
+        switch outcome {
+        case .reviewed:
+            return nil
+        case .notAllowed:
+            return (title, String(localized: "Your Azure DevOps account can't approve this run. You need to be one of the approvers of this stage, and your token needs the Build (Read & execute) scope.",
+                                  comment: "Local notification body: the user may not approve the Azure DevOps run. 'Build (Read & execute)' is an Azure DevOps scope name: keep it as is."))
+        case .alreadyDecided, .manualActionOnly, .approvedJobNotStarted:
+            // The last two are GitLab's: never for Azure DevOps.
+            return (title, String(localized: "This deployment was already reviewed, or isn't waiting anymore.",
+                                  comment: "Local notification body: the deployment no longer waits for a review."))
+        case .unreachable:
+            return (title, String(localized: "Azure DevOps couldn't be reached. Open the run to try again.",
+                                  comment: "Local notification body: network or server failure while approving an Azure DevOps run."))
+        case .unavailable:
+            return (title, String(localized: "The Azure DevOps account of this repository isn't connected in StackConnect anymore.",
+                                  comment: "Local notification body: the Azure DevOps account or its token is gone from the app."))
+        case .selfApprovalNotAllowed:
+            return (title, String(localized: "Azure DevOps doesn't let you approve a run you started. Ask another approver.",
+                                  comment: "Local notification body: Azure DevOps refused the approval because the user started the run."))
         }
     }
 
@@ -167,8 +197,10 @@ protocol DeploymentApprovalHandling: AnyObject {
 /// the push names one, all of them otherwise), and sends the review.
 /// GitLab ("Phase 3 contract: GitLab"): Approve checks the deployment still
 /// waits for an approval (not only for a manual job), approves it, then,
-/// once no approval is missing, plays its job; Reject only rejects. A
-/// failure posts a local notification saying why. Flag `ciLiveActivity`.
+/// once no approval is missing, plays its job; Reject only rejects. Azure
+/// DevOps ("Phase 3 contract: Azure DevOps"): approves or rejects the
+/// pending approval through the Approvals API. A failure posts a local
+/// notification saying why. Flag `ciLiveActivity`.
 @MainActor
 final class DeploymentApprovalHandler: DeploymentApprovalHandling {
 
@@ -227,6 +259,19 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
                   let approver = providers.makeDeploymentApprover(for: account, keychain: keychain)
             else { return .unavailable }
             return await reviewGitLab(target, state: request.state, approver: approver)
+        }
+        if request.host == .azureDevOps {
+            guard account.providerType.codeHost == .azureDevOps,
+                  let approver = providers.makePipelineApprover(for: account, keychain: keychain),
+                  let target = await azureTarget(for: request)
+            else { return .unavailable }
+            do {
+                try await approver.submitPipelineApproval(approvalId: target.approvalId, projectId: target.projectId,
+                                                          state: request.state, comment: "")
+                return .reviewed(count: 1)
+            } catch {
+                return DeploymentReviewOutcome.from(error)
+            }
         }
         if request.host == .gitlab {
             // The Live Activity: the pipeline and its waiting job are known,
@@ -343,6 +388,30 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
         } catch {
             return .ended(DeploymentReviewOutcome.from(error))
         }
+    }
+
+    /// Azure DevOps: the push's approval; from the Live Activity, its
+    /// approval id (`approvalJobId`) in the repository's project: the GUID
+    /// stored when the repository was turned on, else the project's name
+    /// (the Approvals API takes either). `nil` without an approval id.
+    private func azureTarget(for request: DeploymentReviewRequest) async -> AzureApprovalTarget? {
+        if let target = request.azure { return target }
+        guard let approvalId = request.approvalJobId, !approvalId.isEmpty else { return nil }
+        let stored = await CIPushSubscriptionStore(storage: storage).subscriptions()
+            .first { $0.accountId == request.accountId && $0.repositoryId == request.repositoryId }
+        if let projectId = stored?.externalProjectId, !projectId.isEmpty {
+            return AzureApprovalTarget(projectId: projectId, approvalId: approvalId)
+        }
+        guard let project = Self.azureProjectName(repositoryId: request.repositoryId) else { return nil }
+        return AzureApprovalTarget(projectId: project, approvalId: approvalId)
+    }
+
+    /// "azureDevOps:org/project/repo" → "project".
+    static func azureProjectName(repositoryId: String) -> String? {
+        guard let separator = repositoryId.firstIndex(of: ":") else { return nil }
+        let parts = repositoryId[repositoryId.index(after: separator)...].split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 3, !parts[1].isEmpty else { return nil }
+        return String(parts[1])
     }
 
     /// From Today's snapshot, else the stored list, else the id itself.

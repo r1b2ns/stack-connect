@@ -23,6 +23,14 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     func refreshNotificationAuthorization() async
     /// Turns a code host alert category on or off (`PUT /v1/alert-prefs`).
     func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
+    /// Azure DevOps: the "missing scopes" sheet's buttons, "Update Token"
+    /// (`updateToken`) or "Not Now".
+    func closeTokenSheet(updateToken: Bool)
+    /// The sheet is gone: the account's token wizard opens when asked.
+    func tokenSheetDidDismiss()
+    /// The token wizard closed: the scopes are checked again and, when they
+    /// are there now, the repository waiting for them is turned on.
+    func tokenUpdateDidFinish() async
 }
 
 // MARK: - UiState
@@ -96,6 +104,11 @@ struct PushSettingsUiState: Equatable {
     var areNotificationsDenied = false
     /// The repository search (`StackSearch`): owner/name and the short name.
     var searchQuery = ""
+    /// Azure DevOps: the token lacks the push scopes. The sheet says which,
+    /// then "Update Token" opens the account's token wizard.
+    var tokenFlow = CodeReadOnlyTokenFlow()
+    /// The account whose token the sheet and the wizard are about.
+    var tokenAccount: AccountModel?
 
     /// At least one account of `host` is connected.
     var hasAccounts: Bool { !accounts.isEmpty }
@@ -134,9 +147,16 @@ struct PushSettingsUiState: Equatable {
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
     /// The toggles of `group` on this host's screen: GitLab sends no
-    /// security alerts (the relay leaves them out), so that toggle hides.
+    /// security alerts, Azure DevOps neither security nor deployment alerts
+    /// (the relay leaves them out), so those toggles hide.
     func shownCategories(of group: PushAlertCategoryGroup) -> [PushAlertCategory] {
-        group.categories.filter { host != .gitlab || $0 != .securityAlert }
+        group.categories.filter { category in
+            switch host {
+            case .github:      return true
+            case .gitlab:      return category != .securityAlert
+            case .azureDevOps: return category != .securityAlert && category != .deployment
+            }
+        }
     }
 
     func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
@@ -146,9 +166,17 @@ struct PushSettingsUiState: Equatable {
 
 // MARK: - Implementation
 
-/// Settings › Push › GitHub or GitLab (`GitHubPushSettingsView`, built for
-/// `host`): the relay status, the code host alert categories and the
-/// host's accounts' repositories.
+/// Settings › Push › GitHub, GitLab or Azure DevOps (`GitHubPushSettingsView`,
+/// built for `host`): the relay status, the code host alert categories and
+/// the host's accounts' repositories.
+///
+/// Azure DevOps personal access tokens carry scopes reading doesn't need:
+/// turning a repository on first checks, once per account and screen, that
+/// the token can manage service hooks (`CodeHostPushScopeChecking`). When it
+/// can't, nothing is turned on: a sheet names the scopes to add and offers
+/// the account's token wizard ("Update Token", which replaces the token in
+/// the Keychain); once it closes the scopes are checked again and the
+/// repository is turned on. Account setup and reading are unchanged.
 @MainActor
 final class PushSettingsViewModel: PushSettingsViewModelProtocol {
 
@@ -168,6 +196,10 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
     private let host: CodeHostKind
+    /// Azure DevOps accounts whose token passed the push scope check.
+    private var accountsWithPushScopes: Set<String> = []
+    /// The repository turned on once the token has the push scopes.
+    private var pendingEnable: (repositoryId: String, accountId: String, scope: CIPushScope)?
 
     init(
         host: CodeHostKind = .github,
@@ -196,7 +228,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     }
 
     /// The analytics screen of `host`'s settings.
-    private var screen: AnalyticsScreen { host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub }
+    private var screen: AnalyticsScreen { host.pushSettingsScreen }
 
     static var isDebugBuild: Bool {
         #if DEBUG
@@ -405,6 +437,10 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             $0.errorMessage = nil
             $0.failedAction = nil
         }
+        if case .enable(let scope) = action, !(await hasPushScopes(account, repositoryId: repositoryId, scope: scope)) {
+            update(repositoryId: repositoryId, accountId: accountId) { $0.inFlight = nil }
+            return
+        }
         do {
             switch action {
             case .enable(let scope):
@@ -457,6 +493,89 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             analytics.track(.action(name, on: screen, result: .failure, parameters: parameters))
         } else {
             analytics.track(.action(name, on: screen, result: .success, parameters: parameters))
+        }
+    }
+
+    // MARK: - Push scopes (Azure DevOps)
+
+    /// `true` when the account's token may manage the webhooks, or its host
+    /// has no scopes to check. Missing scopes: the sheet, with the
+    /// repository kept for after the token update. A probe that fails for
+    /// another reason shows on the row (Retry).
+    private func hasPushScopes(_ account: AccountModel, repositoryId: String, scope: CIPushScope) async -> Bool {
+        guard host == .azureDevOps, !accountsWithPushScopes.contains(account.id) else { return true }
+        guard let checker = (providers ?? BackendEnvironment.codeHostProviders).makePushScopeChecker(for: account, keychain: keychain) else {
+            return true
+        }
+        do {
+            switch try await checker.checkPushScopes() {
+            case .granted:
+                accountsWithPushScopes.insert(account.id)
+                return true
+            case .missing:
+                Log.print.notice("[PushSettings] Azure DevOps token lacks the push scopes: asking for a new one")
+                pendingEnable = (repositoryId, account.id, scope)
+                uiState.tokenAccount = account
+                uiState.tokenFlow.showSheet()
+                analytics.track(.action(.enableCIPush, on: screen, result: .failure, parameters: [
+                    AnalyticsParameterKey.kind: .string(host.providerType.rawValue),
+                    AnalyticsParameterKey.scope: .string(scope.rawValue),
+                    AnalyticsParameterKey.errorCategory: .string(AnalyticsErrorCategory.forbidden.rawValue)
+                ]))
+                return false
+            }
+        } catch {
+            let codeHostError = CodeHostError.from(error)
+            Log.print.error("[PushSettings] Push scopes not checked: \(codeHostError.category, privacy: .public)")
+            update(repositoryId: repositoryId, accountId: account.id) {
+                $0.errorMessage = codeHostError.message(host: host)
+                $0.failedAction = .enable(scope)
+            }
+            return false
+        }
+    }
+
+    func closeTokenSheet(updateToken: Bool) {
+        // SwiftUI also writes `false` through the sheet's binding once a
+        // button closed it: that late call changes nothing.
+        guard uiState.tokenFlow.isShowingSheet else { return }
+        uiState.tokenFlow.closeSheet(updateToken: updateToken)
+        if !updateToken {
+            showMissingScopes()
+        }
+    }
+
+    func tokenSheetDidDismiss() {
+        uiState.tokenFlow.sheetDidDismiss()
+    }
+
+    func tokenUpdateDidFinish() async {
+        guard uiState.tokenFlow.isShowingTokenUpdate else { return }
+        uiState.tokenFlow.tokenUpdateDidFinish()
+        guard let pending = pendingEnable else { return }
+        // Checked again with the token the wizard left in the Keychain.
+        accountsWithPushScopes.remove(pending.accountId)
+        guard let account = uiState.accounts.first(where: { $0.id == pending.accountId })?.account,
+              let checker = (providers ?? BackendEnvironment.codeHostProviders).makePushScopeChecker(for: account, keychain: keychain),
+              (try? await checker.checkPushScopes()) == .granted else {
+            Log.print.notice("[PushSettings] Azure DevOps token still lacks the push scopes")
+            showMissingScopes()
+            return
+        }
+        accountsWithPushScopes.insert(account.id)
+        pendingEnable = nil
+        uiState.tokenAccount = nil
+        await perform(.enable(pending.scope), repositoryId: pending.repositoryId, accountId: pending.accountId)
+    }
+
+    /// The repository waiting for the scopes says why it stays off (Retry
+    /// checks again).
+    private func showMissingScopes() {
+        guard let pending = pendingEnable else { return }
+        pendingEnable = nil
+        update(repositoryId: pending.repositoryId, accountId: pending.accountId) {
+            $0.errorMessage = PushSettingsCopy.missingPushScopes(host)
+            $0.failedAction = .enable(pending.scope)
         }
     }
 

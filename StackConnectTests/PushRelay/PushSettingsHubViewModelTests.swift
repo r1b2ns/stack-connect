@@ -32,12 +32,62 @@ final class PushSettingsHubViewModelTests: XCTestCase {
                                  revenueHooks: InMemoryAppStoreRevenueHookStore(), relay: relay)
     }
 
-    func testStartsLoadingWithAzureComingSoon() {
+    func testStartsLoadingWithNoHostComingSoon() {
         let sut = makeViewModel()
 
         XCTAssertEqual(sut.uiState.gitHub, .loading)
         XCTAssertEqual(sut.uiState.gitLab, .loading)
-        XCTAssertEqual(sut.uiState.comingSoonHosts, [.azureDevOps], "GitHub and GitLab are supported")
+        XCTAssertEqual(sut.uiState.azureDevOps, .loading)
+        XCTAssertFalse(sut.uiState.showsAzureDevOps, "Hidden until an Azure DevOps account is known")
+        XCTAssertEqual(sut.uiState.comingSoonHosts, [], "GitHub, GitLab and Azure DevOps are supported")
+    }
+
+    // MARK: - Azure DevOps row
+
+    func testAzureDevOpsRowIsHiddenWithoutAnAzureDevOpsAccount() async throws {
+        try await storage.save(github, id: github.id)
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.azureDevOps, .noAccount)
+        XCTAssertFalse(sut.uiState.showsAzureDevOps)
+    }
+
+    func testAzureDevOpsRowShowsOnceAnAccountExistsAndCountsItsRepositories() async throws {
+        let azure = CodeHostFixtures.account(.azureDevOps, id: "az.1")
+        try await storage.save(azure, id: azure.id)
+        service.items = [
+            CIPushSubscription(accountId: azure.id, host: .azureDevOps, repositoryId: "azureDevOps:org/Project/app",
+                               repositoryName: "org/Project/app", scope: .mine, hookId: "h3", hookURL: "https://relay.test/ci/azure/h3",
+                               enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "repo-guid", externalProjectId: "project-guid"),
+            .fixture(accountId: "gone", path: "octo/orphan", hookId: "h4")
+        ]
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.azureDevOps, .repositoriesOn(1))
+        XCTAssertTrue(sut.uiState.showsAzureDevOps)
+        XCTAssertEqual(sut.uiState.summary(of: .azureDevOps), .repositoriesOn(1))
+        XCTAssertEqual(sut.uiState.gitHub, .noAccount)
+    }
+
+    func testAzureDevOpsAccountWithNothingOnStillShowsTheRow() async throws {
+        try await storage.save(CodeHostFixtures.account(.azureDevOps, id: "az.1"), id: "az.1")
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.azureDevOps, .repositoriesOn(0))
+        XCTAssertTrue(sut.uiState.showsAzureDevOps)
+    }
+
+    func testAzureDevOpsRowAnalyticsAreStable() {
+        XCTAssertEqual(CodeHostKind.azureDevOps.pushSettingsButton, .pushSettingsAzureDevOps)
+        XCTAssertEqual(CodeHostKind.azureDevOps.pushSettingsScreen, .pushSettingsAzureDevOps)
+        XCTAssertEqual(CodeHostKind.gitlab.pushSettingsScreen, .pushSettingsGitLab)
+        XCTAssertEqual(CodeHostKind.github.pushSettingsButton, .pushSettingsGitHub)
     }
 
     func testCountsTheRepositoriesOnOfTheConnectedGitLabAccounts() async throws {
@@ -66,7 +116,7 @@ final class PushSettingsHubViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.gitHub, .noAccount)
         XCTAssertEqual(sut.uiState.gitLab, .repositoriesOn(0), "A GitLab account with nothing on")
-        XCTAssertEqual(sut.uiState.comingSoonHosts, [.azureDevOps], "Shown with or without an account on them")
+        XCTAssertEqual(sut.uiState.comingSoonHosts, [], "Nothing is coming soon anymore")
     }
 
     func testGitHubAccountWithNothingOnIsOff() async throws {
