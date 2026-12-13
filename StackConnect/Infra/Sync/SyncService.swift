@@ -131,6 +131,11 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let notificationScheduler: any SyncNotificationScheduling
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
+    /// The deadline `rootTask` runs under (`nil`: none).
+    private var rootTaskDeadline: ContinuousClock.Instant?
+    /// A lightweight call with a deadline joined `rootTask` (a run without
+    /// one): it schedules the background notifications at its end too.
+    private var inFlightRunSchedulesNotifications = false
     /// Bumped by every run and by a run that stopped at its deadline, so a
     /// leg left running past it never marks its account in progress again.
     private var runGeneration = 0
@@ -215,27 +220,73 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     ///     (and cancels them), keeps what the finished ones brought, always
     ///     schedules their notifications (lightweight) and skips the
     ///     network post-steps. `nil` (the default): no limit, as before. A
-    ///     call coalesced into a run in flight doesn't change that run.
+    ///     call coalesced into a run in flight doesn't change that run's
+    ///     legs; a call with a deadline joining a run without one waits for
+    ///     it only until its deadline (see `syncAll(...deadline:)`).
     @discardableResult
     func syncAll(mode: SyncMode = .full, trigger: SyncTrigger? = nil, screen: AnalyticsScreen? = .home) -> Task<Void, Never> {
         syncAll(mode: mode, trigger: trigger, screen: screen, deadline: nil)
     }
 
     /// `syncAll(mode:trigger:screen:)`, bounded by `deadline` (see above).
+    ///
+    /// A call with a deadline (a silent push) that finds a run without one
+    /// in flight (e.g. a foreground sync still running when the app went to
+    /// the background) doesn't start a second run and doesn't wait for that
+    /// one blindly: its task waits for the run only until `deadline`, then
+    /// returns while the run goes on (`state.isSyncing` still `true`). A
+    /// lightweight caller also makes that run schedule the background
+    /// notifications when it finishes, as its own run would have.
     @discardableResult
     func syncAll(mode: SyncMode, trigger: SyncTrigger?, screen: AnalyticsScreen?,
                  deadline: ContinuousClock.Instant?) -> Task<Void, Never> {
         if let rootTask {
-            Log.print.info("[Sync] syncAll coalesced into in-flight sync")
-            return rootTask
+            guard let deadline, rootTaskDeadline == nil else {
+                Log.print.info("[Sync] syncAll coalesced into in-flight sync")
+                return rootTask
+            }
+            if mode == .lightweight { inFlightRunSchedulesNotifications = true }
+            Log.print.notice("[Sync] syncAll with a deadline joined an in-flight sync without one: waiting for it until the deadline")
+            return Task {
+                let finished = await Self.wait(for: rootTask, until: deadline)
+                if !finished {
+                    Log.print.notice("[Sync] Deadline reached while the joined sync is still running: returning without it")
+                }
+            }
         }
         let trigger = trigger ?? (mode == .lightweight ? .background : .foreground)
+        inFlightRunSchedulesNotifications = false
         let task = Task { [weak self] in
             await self?.performSyncAll(mode: mode, trigger: trigger, screen: screen, deadline: deadline)
             self?.rootTask = nil
+            self?.rootTaskDeadline = nil
         }
         rootTask = task
+        rootTaskDeadline = deadline
         return task
+    }
+
+    /// Waits for `task` until `deadline`: `true` when it finished first.
+    /// Never cancels `task`; cancelling the caller ends the wait.
+    private nonisolated static func wait(for task: Task<Void, Never>, until deadline: ContinuousClock.Instant) async -> Bool {
+        let (events, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let waiter = Task.detached {
+            await task.value
+            continuation.yield(true)
+        }
+        let timer = Task.detached {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            continuation.yield(false)
+        }
+        var finished = false
+        for await event in events {
+            finished = event
+            break
+        }
+        timer.cancel()
+        waiter.cancel()
+        continuation.finish()
+        return finished
     }
 
     /// Unlike `syncAll`, never joins the run in flight (which started before
@@ -483,7 +534,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
             await timed("app store push", logs: logsTimings) { await appStorePush.syncDidFinish() }
         }
-        if mode == .lightweight {
+        // A silent push that joined this (foreground) run while the app was
+        // in the background wanted its notifications too.
+        if mode == .lightweight || inFlightRunSchedulesNotifications {
+            if mode != .lightweight {
+                Log.print.notice("[Sync] Scheduling the background notifications a joined silent push asked for")
+            }
+            inFlightRunSchedulesNotifications = false
             await notificationScheduler.scheduleStatusChanges(statusChanges)
             await notificationScheduler.scheduleNewReviews(changes.newReviews)
         }

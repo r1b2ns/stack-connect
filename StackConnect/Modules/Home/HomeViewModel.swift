@@ -173,6 +173,10 @@ final class HomeViewModel: HomeViewModelProtocol {
     private let statusResolver: AccountStatusResolving
     /// The Firebase Analytics widgets' snapshot (read and refreshed).
     private let firebaseWidgets: FirebaseAnalyticsWidgetRefreshing
+    /// Holds the screen-start sync while the app is in the background (a
+    /// silent push launch builds the scene there): it runs once the app
+    /// becomes active, so the push's bounded run isn't replaced by it.
+    private let foregroundGate: ForegroundWorkGating
     private var cancellables = Set<AnyCancellable>()
 
     /// Preferences key of the dashboard layout (also seeded by the DEBUG fake data mode).
@@ -207,8 +211,10 @@ final class HomeViewModel: HomeViewModelProtocol {
         autoReauth: (any AppleSessionAutoReauthenticating)? = nil,
         statusResolver: AccountStatusResolving? = nil,
         firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        flagChanges: AnyPublisher<Void, Never>? = nil,
+        foregroundGate: ForegroundWorkGating? = nil
     ) {
+        self.foregroundGate = foregroundGate ?? ForegroundWorkGate(notificationCenter: notificationCenter)
         self.autoReauth = autoReauth
         self.storage = storage ?? SwiftDataStorable.shared
         self.featureFlags = featureFlags
@@ -307,8 +313,12 @@ final class HomeViewModel: HomeViewModelProtocol {
             .store(in: &cancellables)
     }
 
+    /// The screen-start sync (Home, Today, the split dashboard). Deferred
+    /// until the app is active when it is in the background.
     func triggerSync() {
-        syncService.syncAll(trigger: .foreground, screen: .home)
+        foregroundGate.runInForeground("Home foreground sync") { [weak self] in
+            self?.syncService.syncAll(trigger: .foreground, screen: .home)
+        }
     }
 
     /// Pull-to-refresh. Tracked as a `refresh` action with the sync outcome.

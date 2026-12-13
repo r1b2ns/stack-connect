@@ -51,10 +51,17 @@ final class SyncServiceBackgroundRunner: BackgroundSyncRunning {
         return Self.result(of: service.state)
     }
 
-    /// A run without store accounts brought nothing; one that stopped at
-    /// its deadline brought new data when at least one store leg finished
-    /// (its notifications were scheduled); otherwise any failure fails it.
+    /// A run still going (the push joined a foreground sync without a
+    /// deadline and stopped waiting at its own) brought nothing yet and
+    /// failed nothing; a run without store accounts brought nothing; one
+    /// that stopped at its deadline brought new data when at least one store
+    /// leg finished (its notifications were scheduled); otherwise any
+    /// failure fails it.
     static func result(of state: SyncState) -> BackgroundSyncResult {
+        if state.isSyncing {
+            Log.print.notice("[SilentPush] The joined sync is still running at the deadline: no data yet")
+            return .noData
+        }
         guard state.lastRunAccountCount > 0 else { return .noData }
         if state.lastRunTimedOut {
             return state.lastRunSyncedAccountCount > 0 ? .newData : .failed

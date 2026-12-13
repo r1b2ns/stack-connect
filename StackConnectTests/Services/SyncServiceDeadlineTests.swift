@@ -144,6 +144,67 @@ final class SyncServiceDeadlineTests: XCTestCase {
         XCTAssertEqual(notifications.newReviewCalls, 0)
     }
 
+    // MARK: - Regression: a silent push joining a foreground run
+
+    /// Regression (device log of a silent push cold launch): the push's
+    /// bounded run coalesced into a foreground run without a deadline,
+    /// waited for all of it and iOS expired the background time first. It
+    /// now waits only until its own deadline and reports no data yet.
+    func testADeadlineCallJoiningARunWithoutOneReturnsByItsDeadline() async throws {
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+        let (_, slowConnection) = try await makeSlowAccount()
+        let foreground = sut.syncAll(mode: .full, trigger: .foreground, screen: .home)
+        try await waitUntil { self.sut.state.isSyncing }
+
+        let start = ContinuousClock.now
+        let deadline = start.advanced(by: .milliseconds(300))
+        let result = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: deadline)
+        let elapsed = ContinuousClock.now - start
+
+        XCTAssertLessThan(elapsed, .seconds(2), "Returned by its deadline, not when the joined run ended")
+        XCTAssertGreaterThanOrEqual(elapsed, .milliseconds(250), "Waited for the joined run until its deadline")
+        XCTAssertEqual(result, .noData, "The joined run is still going: nothing failed, nothing new yet")
+        XCTAssertTrue(sut.state.isSyncing, "The foreground run goes on, uncancelled")
+        XCTAssertTrue(notifications.statusChanges.isEmpty)
+
+        // The foreground run, once over, schedules the notifications the
+        // (lightweight) silent push asked for.
+        await slowConnection.validateGate?.open()
+        await foreground.value
+        XCTAssertFalse(sut.state.lastRunTimedOut, "The foreground run kept no deadline")
+        XCTAssertTrue(sut.state.lastRunSucceeded)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"])
+        XCTAssertEqual(notifications.newReviews.map(\.reviewId), ["r1"])
+    }
+
+    func testADeadlineCallJoiningARunThatEndsInTimeReportsItsResult() async throws {
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+        let foreground = sut.syncAll(mode: .full, trigger: .foreground, screen: .home)
+
+        let deadline = ContinuousClock.now.advanced(by: .seconds(30))
+        let result = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: deadline)
+        await foreground.value
+
+        XCTAssertEqual(result, .newData)
+        XCTAssertFalse(sut.state.isSyncing)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"])
+        XCTAssertEqual(notifications.statusChangeCalls, 1)
+    }
+
+    /// The notifications a joined silent push asked for are that run's
+    /// only: the next foreground run schedules none.
+    func testTheNextForegroundRunSchedulesNoNotifications() async throws {
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+        let foreground = sut.syncAll(mode: .full, trigger: .foreground, screen: .home)
+        _ = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: .now.advanced(by: .seconds(30)))
+        await foreground.value
+        XCTAssertEqual(notifications.statusChangeCalls, 1)
+
+        await sut.syncAll(mode: .full).value
+
+        XCTAssertEqual(notifications.statusChangeCalls, 1)
+    }
+
     // MARK: - Lightweight per-platform icons
 
     /// The Rust core's builds call pages through every build of an app (282
