@@ -264,6 +264,36 @@ struct CIRunApprovalButtons: View {
     }
 }
 
+/// "Approving…" / "Rejecting…" in Approve / Reject's place, from the tap
+/// until the relay's next push (`ContentState.submittingVerdict`, written by
+/// the app).
+struct CIRunApprovalSubmittingView: View {
+    let verdict: CIRunApprovalVerdict
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView()
+                .controlSize(.mini)
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ciLiveActivity.submitting")
+    }
+
+    private var title: String {
+        switch verdict {
+        case .approve:
+            return String(localized: "Approving…", comment: "CI run Live Activity: shown in place of Approve / Reject after tapping Approve, while the approval is sent.")
+        case .reject:
+            return String(localized: "Rejecting…", comment: "CI run Live Activity: shown in place of Approve / Reject after tapping Reject, while the rejection is sent.")
+        }
+    }
+}
+
 // MARK: - Lock screen / banner
 
 /// One row of the Home's Running Pipelines widget (`StackLiveRunView`,
@@ -280,6 +310,7 @@ struct CIRunLockScreenView: View {
 
     var body: some View {
         let showsApproval = state.showsApprovalActions(isStale: isStale)
+        let submittingVerdict = state.showsSubmission ? state.submittingVerdict : nil
         HStack(alignment: .top, spacing: 10) {
             CIRunHostBadge(host: attributes.host)
             VStack(alignment: .leading, spacing: 5) {
@@ -289,13 +320,16 @@ struct CIRunLockScreenView: View {
                     CIRunHeader(attributes: attributes, phase: state.phase)
                     CIRunStages(state: state, isStale: isStale)
                     CIRunStatusLine(state: state, isStale: isStale)
-                    if !showsApproval {
+                    if !showsApproval && submittingVerdict == nil {
                         buildDetails()
                     }
                 }
                 .accessibilityElement(children: .combine)
                 if showsApproval {
                     CIRunApprovalButtons(attributes: attributes, state: state)
+                        .padding(.top, 2)
+                } else if let submittingVerdict {
+                    CIRunApprovalSubmittingView(verdict: submittingVerdict)
                         .padding(.top, 2)
                 }
             }

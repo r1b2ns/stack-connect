@@ -107,15 +107,34 @@ struct CIRunActivityAttributes: ActivityAttributes {
         /// review (`ApproveCIRunDeploymentIntent`). `nil` when unknown, and in
         /// states written by relays before it existed.
         var approvalJobId: String?
+        /// Set only by the app, never by the relay: the user tapped Approve
+        /// or Reject and the review is being sent (`CIRunApprovalPerformer`).
+        /// The buttons give way to "Approving…" / "Rejecting…" until the
+        /// relay's next push, which carries no such key (it decodes as
+        /// `nil`) and so replaces it; a failed review restores the state
+        /// from before the tap.
+        var submittingVerdict: CIRunApprovalVerdict?
 
         var isFinal: Bool { phase.isFinal }
 
         /// Approve / Reject are drawn only while a stage waits for an
-        /// approval and the state is current: a stale activity (not updated
-        /// for a while) may show a decision already taken, and a final one
-        /// has nothing left to approve.
+        /// approval, the state is current and no review is being sent: a
+        /// stale activity (not updated for a while) may show a decision
+        /// already taken, and a final one has nothing left to approve.
         func showsApprovalActions(isStale: Bool) -> Bool {
-            phase == .waitingForApproval && !isStale
+            phase == .waitingForApproval && !isStale && submittingVerdict == nil
+        }
+
+        /// "Approving…" / "Rejecting…" in the buttons' place.
+        var showsSubmission: Bool {
+            phase == .waitingForApproval && submittingVerdict != nil
+        }
+
+        /// This state while the review `verdict` is being sent.
+        func submitting(_ verdict: CIRunApprovalVerdict) -> Self {
+            var state = self
+            state.submittingVerdict = verdict
+            return state
         }
 
         /// The stages to draw; empty when unknown.

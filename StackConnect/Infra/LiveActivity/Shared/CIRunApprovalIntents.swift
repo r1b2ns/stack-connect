@@ -9,8 +9,9 @@ import Foundation
 // with `WIDGET_EXTENSION` set, so its copy of `perform()` does nothing (it is
 // never called there: the app's copy runs). Keep the rest free of app types.
 
-/// What a Live Activity review decides.
-enum CIRunApprovalVerdict: String, Sendable {
+/// What a Live Activity review decides. Codable: the app writes it into the
+/// activity's local "submitting" state (`ContentState.submittingVerdict`).
+enum CIRunApprovalVerdict: String, Codable, Hashable, Sendable {
     case approve
     case reject
 }

@@ -5,10 +5,28 @@ import XCTest
 private final class RecordingApprovalHandler: DeploymentApprovalHandling {
     private(set) var requests: [DeploymentReviewRequest] = []
     var outcome: DeploymentReviewOutcome = .reviewed(count: 1)
+    /// Runs while the review is "sent" (a relay push arriving meanwhile).
+    var onHandle: (() -> Void)?
 
     func handle(_ request: DeploymentReviewRequest) async -> DeploymentReviewOutcome {
         requests.append(request)
+        onHandle?()
         return outcome
+    }
+}
+
+/// The run's Live Activities, in memory (`CIRunActivityUpdating`).
+@MainActor
+private final class FakeCIRunActivityUpdater: CIRunActivityUpdating {
+    var states: [String: CIRunActivityAttributes.ContentState] = [:]
+    private(set) var updates: [CIRunActivityAttributes.ContentState] = []
+
+    func state(runKey: String) -> CIRunActivityAttributes.ContentState? { states[runKey] }
+
+    func update(runKey: String, to state: CIRunActivityAttributes.ContentState) async {
+        guard states[runKey] != nil else { return }
+        states[runKey] = state
+        updates.append(state)
     }
 }
 
@@ -114,7 +132,7 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
 
     func testGitHubApproveReviewsTheRunInEveryEnvironmentTheUserMayApprove() async throws {
         let handler = RecordingApprovalHandler()
-        let performer = CIRunApprovalPerformer(handler: handler)
+        let performer = CIRunApprovalPerformer(handler: handler, activities: FakeCIRunActivityUpdater())
 
         let outcome = await performer.perform(CIRunApprovalAction(runKey: gitHubKey, approvalJobId: "999", verdict: .approve))
 
@@ -133,7 +151,7 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
     func testGitLabRejectNamesThePipelineAndItsWaitingJob() async throws {
         let handler = RecordingApprovalHandler()
         handler.outcome = .manualActionOnly
-        let performer = CIRunApprovalPerformer(handler: handler)
+        let performer = CIRunApprovalPerformer(handler: handler, activities: FakeCIRunActivityUpdater())
 
         let outcome = await performer.perform(CIRunApprovalAction(runKey: gitLabKey, approvalJobId: "380", verdict: .reject))
 
@@ -158,7 +176,7 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
 
     func testAzureDevOpsAndMalformedKeysAreNotSent() async {
         let handler = RecordingApprovalHandler()
-        let performer = CIRunApprovalPerformer(handler: handler)
+        let performer = CIRunApprovalPerformer(handler: handler, activities: FakeCIRunActivityUpdater())
 
         let azure = await performer.perform(CIRunApprovalAction(runKey: "a|azureDevOps:org/project/repo|1", approvalJobId: nil, verdict: .approve))
         let malformed = await performer.perform(CIRunApprovalAction(runKey: "broken", approvalJobId: nil, verdict: .approve))
@@ -173,5 +191,94 @@ final class CIRunLiveActivityApprovalTests: XCTestCase {
 
         XCTAssertEqual(request.source, .notification)
         XCTAssertNil(request.approvalJobId)
+    }
+
+    // MARK: - Submitting state
+
+    private func waitingState() throws -> CIRunActivityAttributes.ContentState {
+        try state(#"{"phase":"waitingForApproval","updatedAt":818690975,"approvalJobId":"380"}"#)
+    }
+
+    func testSubmittingStateIsNeverSentByTheRelayAndDecodesAsNil() throws {
+        // The relay's content-state has no such key: its next push replaces
+        // the local "submitting" state.
+        let decoded = try waitingState()
+
+        XCTAssertNil(decoded.submittingVerdict)
+        XCTAssertTrue(decoded.showsApprovalActions(isStale: false))
+        XCTAssertFalse(decoded.showsSubmission)
+    }
+
+    func testSubmittingStateHidesTheButtonsAndRoundTrips() throws {
+        let submitting = try waitingState().submitting(.reject)
+
+        XCTAssertFalse(submitting.showsApprovalActions(isStale: false))
+        XCTAssertTrue(submitting.showsSubmission)
+        XCTAssertEqual(submitting.submittingVerdict, .reject)
+        let decoded = try JSONDecoder().decode(CIRunActivityAttributes.ContentState.self, from: JSONEncoder().encode(submitting))
+        XCTAssertEqual(decoded, submitting)
+    }
+
+    func testTapShowsSubmittingBeforeTheReviewIsSentAndLeavesItOnSuccess() async throws {
+        let handler = RecordingApprovalHandler()
+        let activities = FakeCIRunActivityUpdater()
+        let waiting = try waitingState()
+        activities.states[gitLabKey] = waiting
+        var stateWhileSending: CIRunActivityAttributes.ContentState?
+        handler.onHandle = { stateWhileSending = activities.states[self.gitLabKey] }
+        let performer = CIRunApprovalPerformer(handler: handler, activities: activities)
+
+        let outcome = await performer.perform(CIRunApprovalAction(runKey: gitLabKey, approvalJobId: "380", verdict: .approve))
+
+        XCTAssertEqual(outcome, .reviewed(count: 1))
+        XCTAssertEqual(stateWhileSending?.submittingVerdict, .approve, "Shown before the handler runs")
+        XCTAssertEqual(activities.states[gitLabKey], waiting.submitting(.approve), "Left for the relay's next push")
+        XCTAssertEqual(activities.updates.count, 1)
+    }
+
+    func testFailedReviewPutsTheButtonsBack() async throws {
+        for failure: DeploymentReviewOutcome in [.unreachable, .notAllowed, .unavailable, .alreadyDecided, .manualActionOnly] {
+            let handler = RecordingApprovalHandler()
+            handler.outcome = failure
+            let activities = FakeCIRunActivityUpdater()
+            let waiting = try waitingState()
+            activities.states[gitHubKey] = waiting
+            let performer = CIRunApprovalPerformer(handler: handler, activities: activities)
+
+            let outcome = await performer.perform(CIRunApprovalAction(runKey: gitHubKey, approvalJobId: nil, verdict: .reject))
+
+            XCTAssertEqual(outcome, failure)
+            XCTAssertEqual(activities.updates, [waiting.submitting(.reject), waiting], "\(failure)")
+            XCTAssertEqual(activities.states[gitHubKey], waiting)
+            XCTAssertTrue(activities.states[gitHubKey]?.showsApprovalActions(isStale: false) ?? false)
+        }
+    }
+
+    func testFailureDoesNotOverwriteARelayPushThatArrivedMeanwhile() async throws {
+        let handler = RecordingApprovalHandler()
+        handler.outcome = .unreachable
+        let activities = FakeCIRunActivityUpdater()
+        activities.states[gitHubKey] = try waitingState()
+        let fromRelay = try state(#"{"phase":"running","updatedAt":818691000}"#)
+        handler.onHandle = { activities.states[self.gitHubKey] = fromRelay }
+        let performer = CIRunApprovalPerformer(handler: handler, activities: activities)
+
+        _ = await performer.perform(CIRunApprovalAction(runKey: gitHubKey, approvalJobId: nil, verdict: .approve))
+
+        XCTAssertEqual(activities.states[gitHubKey], fromRelay)
+    }
+
+    func testNoActivityOrNotWaitingIsLeftAlone() async throws {
+        let handler = RecordingApprovalHandler()
+        handler.outcome = .unreachable
+        let activities = FakeCIRunActivityUpdater()
+        activities.states[gitLabKey] = try state(#"{"phase":"running","updatedAt":0}"#)
+        let performer = CIRunApprovalPerformer(handler: handler, activities: activities)
+
+        _ = await performer.perform(CIRunApprovalAction(runKey: gitLabKey, approvalJobId: nil, verdict: .approve))
+        _ = await performer.perform(CIRunApprovalAction(runKey: gitHubKey, approvalJobId: nil, verdict: .approve))
+
+        XCTAssertTrue(activities.updates.isEmpty)
+        XCTAssertEqual(handler.requests.count, 2, "The review is still sent")
     }
 }

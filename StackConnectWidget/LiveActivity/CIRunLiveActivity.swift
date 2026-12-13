@@ -38,6 +38,8 @@ struct CIRunLiveActivity: Widget {
                         CIRunStages(state: context.state, isStale: context.isStale)
                         if context.state.showsApprovalActions(isStale: context.isStale) {
                             CIRunApprovalButtons(attributes: context.attributes, state: context.state)
+                        } else if context.state.showsSubmission, let verdict = context.state.submittingVerdict {
+                            CIRunApprovalSubmittingView(verdict: verdict)
                         } else {
                             CIRunStatusLine(state: context.state, isStale: context.isStale)
                         }
