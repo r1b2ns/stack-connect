@@ -15,6 +15,11 @@ struct CIPushSubscription: Codable, Equatable, Hashable, Sendable {
     /// The webhook's delivery URL (found again on the host by it).
     let hookURL: String
     var enabledAt: Date
+    /// GitLab: the numeric project id (`CodeRepository.externalId`), for the
+    /// hooks endpoints once the repository list is gone. `nil` for GitHub,
+    /// and in lists stored before it existed (the project's path is used
+    /// then).
+    var externalId: String? = nil
 }
 
 /// The repositories turned on in Settings › Push, kept on the device so a

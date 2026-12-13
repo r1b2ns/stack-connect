@@ -5,7 +5,7 @@ import Foundation
 /// Why a repository's webhook could not be created or removed. Each case
 /// reads as a localized message on its repository's row in Settings › Push.
 enum CIWebhookError: Error, Equatable, Sendable {
-    /// The relay doesn't take this host yet (GitLab, Azure DevOps).
+    /// The relay doesn't take this host yet (Azure DevOps).
     case hostNotSupported(CodeHostKind)
     /// The account's token is gone from the Keychain.
     case missingCredentials
@@ -128,10 +128,16 @@ protocol CIWebhookRegistering: AnyObject {
     func updateEvents(of subscription: CIPushSubscription, account: AccountModel, events: [String]) async throws -> Bool
 }
 
-/// GitHub. GitLab and Azure DevOps throw `.hostNotSupported` until the
-/// relay takes them.
+/// GitHub and GitLab (plan `push-subscription.md`, "Phase 3 contract" and
+/// "Phase 3 contract: GitLab"). Azure DevOps throws `.hostNotSupported`
+/// until the relay takes it. The events it is given are the host's own
+/// (`PushWebhookEvents.events(for:host:)`): GitHub event names, or GitLab
+/// project hook flags.
 @MainActor
-final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
+final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
+
+    /// The hosts whose repositories can be turned on in Settings › Push.
+    static let supportedHosts: Set<CodeHostKind> = [.github, .gitlab]
 
     private let relay: any PushRelayClienting
     private let providers: (any CodeHostProviderMaking)?
@@ -159,20 +165,25 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
 
     func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope, events: [String]) async throws -> CIPushSubscription {
         let host = repository.host
-        guard host == .github else { throw CIWebhookError.hostNotSupported(host) }
+        guard Self.supportedHosts.contains(host) else { throw CIWebhookError.hostNotSupported(host) }
         guard let manager = factory.makeWebhookManager(for: account, keychain: keychain) else {
             throw CIWebhookError.missingCredentials
         }
         do {
-            let logins = try await actorLogins(of: account)
+            let actor = try await actorIdentity(of: account, host: host)
             try await relay.ensureRegistered(pushToStartToken: nil)
+            let externalId = repository.externalId.isEmpty ? nil : repository.externalId
             let hook = try await relay.createHook(PushRelayHookRequest(
                 host: host.rawValue,
                 accountId: account.id,
                 repositoryId: repository.id,
                 repositoryName: repository.fullPath,
                 scope: scope,
-                actorLogins: logins
+                actorLogins: actor.logins,
+                // GitLab only: the relay matches deliveries on the project
+                // id and names merge request authors by user id.
+                actorIds: host == .gitlab ? actor.ids : nil,
+                externalRepositoryId: host == .gitlab ? externalId : nil
             ))
             do {
                 try await reconcile(hook, in: repository, events: events, manager: manager)
@@ -186,7 +197,8 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
             Log.print.info("[PushRelay] Webhook ready on \(host.rawValue, privacy: .public) (scope \(scope.rawValue, privacy: .public))")
             return CIPushSubscription(accountId: account.id, host: host, repositoryId: repository.id,
                                       repositoryName: repository.fullPath, scope: scope, hookId: hook.hookId,
-                                      hookURL: hook.url, enabledAt: now())
+                                      hookURL: hook.url, enabledAt: now(),
+                                      externalId: host == .gitlab ? externalId : nil)
         } catch {
             let mapped = CIWebhookError.from(error, host: host)
             Log.print.error("[PushRelay] Webhook not created: \(mapped.analyticsCategory.rawValue, privacy: .public)")
@@ -196,7 +208,7 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
 
     func unregister(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
         let host = subscription.host
-        if let account, host == .github, let manager = factory.makeWebhookManager(for: account, keychain: keychain) {
+        if let account, Self.supportedHosts.contains(host), let manager = factory.makeWebhookManager(for: account, keychain: keychain) {
             let repository = Self.repository(of: subscription)
             do {
                 let hooks = try await manager.webhooks(in: repository)
@@ -225,7 +237,7 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
     @discardableResult
     func updateEvents(of subscription: CIPushSubscription, account: AccountModel, events: [String]) async throws -> Bool {
         let host = subscription.host
-        guard host == .github else { return false }
+        guard Self.supportedHosts.contains(host) else { return false }
         guard let manager = factory.makeWebhookManager(for: account, keychain: keychain) else {
             throw CIWebhookError.missingCredentials
         }
@@ -267,7 +279,8 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
 
     /// `write` with `events`; when GitHub refuses a list with security
     /// events (422, the repository has no security features for this
-    /// token), once more without them. A list without them is not retried.
+    /// token), once more without them. A list without them (every GitLab
+    /// list) is not retried.
     private static func withoutSecurityEventsOnRefusal(_ events: [String], _ write: ([String]) async throws -> Void) async throws {
         do {
             try await write(events)
@@ -277,21 +290,41 @@ final class GitHubCIWebhookRegistrar: CIWebhookRegistering {
         }
     }
 
-    /// The account's login, lowercased: Today's stored user, else `GET /user`.
-    private func actorLogins(of account: AccountModel) async throws -> [String] {
+    /// Who "mine" is on the relay: the login (lowercased) and, on GitLab,
+    /// the numeric user id.
+    private struct ActorIdentity {
+        let logins: [String]
+        let ids: [Int]
+    }
+
+    /// Today's stored user, else `GET /user`. GitLab also needs the user id:
+    /// a stored user without it (written before it was kept) is read again.
+    private func actorIdentity(of account: AccountModel, host: CodeHostKind) async throws -> ActorIdentity {
         let snapshot = (try? await storage.fetch(CodeHostAccountSnapshot.self, id: CodeHostAccountSnapshot.storageId(accountId: account.id))) ?? nil
-        if let login = snapshot?.user?.login, !login.isEmpty {
-            return [login.lowercased()]
+        if let user = snapshot?.user, let identity = Self.identity(of: user, host: host) {
+            return identity
         }
         guard let provider = factory.makeProvider(for: account, keychain: keychain) else {
             throw CIWebhookError.missingCredentials
         }
-        return [try await provider.currentUser().login.lowercased()]
+        let user = try await provider.currentUser()
+        return Self.identity(of: user, host: host) ?? ActorIdentity(logins: [user.login.lowercased()], ids: [])
     }
 
-    /// Enough of the repository for the hooks endpoints (its full path).
+    /// `nil` when `user` lacks what `host` needs (a login; on GitLab, a
+    /// numeric id too).
+    private static func identity(of user: CodeHostUser, host: CodeHostKind) -> ActorIdentity? {
+        guard !user.login.isEmpty else { return nil }
+        let logins = [user.login.lowercased()]
+        guard host == .gitlab else { return ActorIdentity(logins: logins, ids: []) }
+        guard let id = user.id.flatMap(Int.init), id > 0 else { return nil }
+        return ActorIdentity(logins: logins, ids: [id])
+    }
+
+    /// Enough of the repository for the hooks endpoints: its full path and,
+    /// on GitLab, the project id when stored (else the path is used).
     static func repository(of subscription: CIPushSubscription) -> CodeRepository {
-        CodeRepository(host: subscription.host, externalId: "", fullPath: subscription.repositoryName,
+        CodeRepository(host: subscription.host, externalId: subscription.externalId ?? "", fullPath: subscription.repositoryName,
                        name: subscription.repositoryName.split(separator: "/").last.map(String.init) ?? subscription.repositoryName,
                        visibility: .private)
     }

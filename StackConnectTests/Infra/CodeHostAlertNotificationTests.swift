@@ -75,6 +75,80 @@ final class CodeHostAlertNotificationTests: XCTestCase {
                                                                  runId: "123", environment: nil, state: .rejected)))
     }
 
+    // MARK: - GitLab approval
+
+    private func gitLabApprovalPush(_ approval: [String: Any], host: String? = "gitlab") -> [AnyHashable: Any] {
+        var sc: [String: Any] = ["v": 1, "kind": "deployment_approval", "accountId": "gl.1",
+                                 "repositoryId": "gitlab:gitlab-org/gitlab-test",
+                                 "deepLink": "stackconnect://repository/gl%2E1/gitlab%3Agitlab%2Dorg%2Fgitlab%2Dtest",
+                                 "approval": approval]
+        if let host { sc["host"] = host }
+        return ["aps": ["category": "DEPLOY_APPROVAL"], "sc": sc]
+    }
+
+    func testParsesTheGitLabApproval() throws {
+        let push = gitLabApprovalPush(["deploymentId": "15", "jobId": "380", "environment": "production", "projectId": "1"])
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+
+        XCTAssertEqual(payload.host, "gitlab")
+        XCTAssertEqual(payload.approval?.gitLab, GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380"))
+        XCTAssertEqual(payload.approval?.environment, "production")
+    }
+
+    func testGitLabApprovalIdsMayBeNumbersAndTheHostMayBeMissing() throws {
+        let push = gitLabApprovalPush(["deploymentId": 15, "jobId": 380, "projectId": 1], host: nil)
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+
+        XCTAssertEqual(payload.approval?.gitLab, GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380"),
+                       "Told apart by deploymentId without sc.host")
+        XCTAssertNil(payload.approval?.environment)
+    }
+
+    func testAGitLabApprovalWithoutItsProjectIsIgnored() throws {
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: gitLabApprovalPush(["deploymentId": "15", "jobId": "380"])))
+
+        XCTAssertNil(payload.approval)
+        XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: gitLabApprovalPush(["deploymentId": "15"]),
+                                                          actionIdentifier: PushNotificationCategory.approveAction), .none)
+    }
+
+    func testGitLabApproveAndRejectBecomeGitLabReviews() {
+        let push = gitLabApprovalPush(["deploymentId": "15", "jobId": "380", "environment": "production", "projectId": "1"])
+        let target = GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380")
+
+        let approve = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: PushNotificationCategory.approveAction)
+        let reject = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: PushNotificationCategory.rejectAction)
+
+        XCTAssertEqual(approve, .reviewDeployment(DeploymentReviewRequest(accountId: "gl.1", repositoryId: "gitlab:gitlab-org/gitlab-test",
+                                                                          runId: "380", environment: "production", state: .approved,
+                                                                          gitLab: target)))
+        XCTAssertEqual(reject, .reviewDeployment(DeploymentReviewRequest(accountId: "gl.1", repositoryId: "gitlab:gitlab-org/gitlab-test",
+                                                                         runId: "380", environment: "production", state: .rejected,
+                                                                         gitLab: target)))
+        guard case .reviewDeployment(let request) = approve else { return }
+        XCTAssertEqual(request.host, .gitlab)
+    }
+
+    func testAGitHubApprovalHasNoGitLabTarget() throws {
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: alertPush(category: "DEPLOY_APPROVAL", approval: ["runId": "123"])))
+
+        XCTAssertNil(payload.approval?.gitLab)
+    }
+
+    @MainActor
+    func testGitLabRepositoryIdsResolveByPath() throws {
+        let repository = try XCTUnwrap(CodeHostDeepLinkResolver.repository(fromId: "gitlab:group/sub/app"))
+
+        XCTAssertEqual(repository.host, .gitlab)
+        XCTAssertEqual(repository.fullPath, "group/sub/app")
+        XCTAssertEqual(repository.name, "app")
+        XCTAssertEqual(repository.externalId, "group%2Fsub%2Fapp", "GitLab's API takes the encoded path for the id")
+        XCTAssertEqual(repository.id, "gitlab:group/sub/app")
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "gitlab:app"))
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "azureDevOps:org/app"))
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "github:a/b/c"))
+    }
+
     func testAnActionWithoutApprovalDoesNothing() {
         XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: alertPush(), actionIdentifier: PushNotificationCategory.approveAction), .none)
     }

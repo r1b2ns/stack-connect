@@ -115,6 +115,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettings = "push_settings"
     /// Settings › Push › GitHub row (flag `ciLiveActivity`).
     case pushSettingsGitHub = "push_settings_github"
+    /// Settings › Push › GitLab row (flag `ciLiveActivity`).
+    case pushSettingsGitLab = "push_settings_gitlab"
     /// Settings › Push › App Store Connect row (flag `ciLiveActivity`).
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
 

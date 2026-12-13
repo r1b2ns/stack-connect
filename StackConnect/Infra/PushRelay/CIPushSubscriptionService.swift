@@ -61,7 +61,7 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
 
     /// Built on first use: the DEBUG fake data mode swaps the backends at
     /// launch, before.
-    private lazy var registrar: CIWebhookRegistering = injectedRegistrar ?? GitHubCIWebhookRegistrar()
+    private lazy var registrar: CIWebhookRegistering = injectedRegistrar ?? CodeHostCIWebhookRegistrar()
     private lazy var store: CIPushSubscriptionStoring = injectedStore ?? CIPushSubscriptionStore()
     private lazy var preferences: PushAlertPreferencesStoring = injectedPreferences ?? PushAlertPreferencesStore()
     private var observer: LiveActivityTokenObserving { injectedObserver ?? LiveActivityTokenObserver.shared }
@@ -73,7 +73,7 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
     }
 
     func enable(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> CIPushSubscription {
-        let events = PushWebhookEvents.events(for: await preferences.preferences())
+        let events = PushWebhookEvents.events(for: await preferences.preferences(), host: repository.host)
         let subscription = try await registrar.register(repository: repository, account: account, scope: scope, events: events)
         await store.save(subscription)
         await observer.refresh()
@@ -105,22 +105,28 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
     }
 
     func syncWebhookEvents() async {
-        await updateEveryWebhook(events: PushWebhookEvents.events(for: await preferences.preferences()))
+        await updateEveryWebhook(preferences: await preferences.preferences(), hosts: CodeHostCIWebhookRegistrar.supportedHosts)
     }
 
     func applyAlertPreferences(_ newPreferences: PushAlertPreferences) async {
-        let previous = PushWebhookEvents.events(for: await preferences.preferences())
+        let previous = await preferences.preferences()
         await preferences.save(newPreferences)
-        let events = PushWebhookEvents.events(for: newPreferences)
-        guard events != previous else { return }
-        Log.print.info("[PushRelay] Alert categories changed: webhooks set to \(events.count) events")
-        await updateEveryWebhook(events: events)
+        // Only the hosts whose list changed (a GitHub-only category leaves
+        // the GitLab hooks alone, and the other way round).
+        let changed = CodeHostCIWebhookRegistrar.supportedHosts.filter { host in
+            PushWebhookEvents.events(for: newPreferences, host: host) != PushWebhookEvents.events(for: previous, host: host)
+        }
+        guard !changed.isEmpty else { return }
+        Log.print.info("[PushRelay] Alert categories changed: webhooks of \(changed.count) hosts updated")
+        await updateEveryWebhook(preferences: newPreferences, hosts: changed)
     }
 
-    /// Every turned-on GitHub repository whose account is still stored.
-    private func updateEveryWebhook(events: [String]) async {
-        for subscription in await store.subscriptions() where subscription.host == .github {
+    /// Every turned-on repository of `hosts` whose account is still stored,
+    /// with its host's events for `preferences`.
+    private func updateEveryWebhook(preferences: PushAlertPreferences, hosts: Set<CodeHostKind>) async {
+        for subscription in await store.subscriptions() where hosts.contains(subscription.host) {
             guard let account = (try? await storage.fetch(AccountModel.self, id: subscription.accountId)) ?? nil else { continue }
+            let events = PushWebhookEvents.events(for: preferences, host: subscription.host)
             do {
                 try await registrar.updateEvents(of: subscription, account: account, events: events)
             } catch {

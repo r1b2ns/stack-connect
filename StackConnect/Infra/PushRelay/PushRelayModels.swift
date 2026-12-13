@@ -156,18 +156,27 @@ enum CIPushScope: String, Codable, Sendable, CaseIterable, Hashable {
 
 /// `POST /v1/hooks`.
 struct PushRelayHookRequest: Encodable, Equatable, Sendable {
-    /// `CodeHostKind.rawValue`: "github" (GitLab and Azure DevOps answer 501
-    /// for now).
+    /// `CodeHostKind.rawValue`: "github" or "gitlab" (Azure DevOps answers
+    /// 501 for now).
     let host: String
     /// The app's local account id.
     let accountId: String
-    /// `CodeRepository.id` ("github:owner/name").
+    /// `CodeRepository.id` ("github:owner/name", "gitlab:group/app").
     let repositoryId: String
     /// `CodeRepository.fullPath` ("owner/name").
     let repositoryName: String
     let scope: CIPushScope
     /// The user's logins on the host, lowercased (scope `mine`).
     let actorLogins: [String]
+    /// GitLab: the user's numeric id (`GET /user` → `id`). Merge request
+    /// and note deliveries name the author only by id: without it the
+    /// relay never raises `pr_review`, `pr_merged` nor `pr_comment`. Left
+    /// out (`nil`) for GitHub.
+    var actorIds: [Int]? = nil
+    /// GitLab: the numeric project id (`CodeRepository.externalId`), what
+    /// the relay matches deliveries on (it survives renames and moves).
+    /// Left out (`nil`) for GitHub.
+    var externalRepositoryId: String? = nil
 }
 
 /// The answer of `POST /v1/hooks`: what the webhook on the host must carry.

@@ -6,7 +6,7 @@ import StackProtocols
 @MainActor
 protocol PushSettingsHubViewModelProtocol: ObservableObject {
     var uiState: PushSettingsHubUiState { get set }
-    /// The GitHub and App Store Connect rows' summaries, from the device
+    /// The GitHub, GitLab and App Store Connect rows' summaries, from the device
     /// only (stored accounts, turned-on repositories and apps); then, once
     /// the device is on the relay, the "Background checks" toggle
     /// (`GET /v1/alert-prefs`).
@@ -18,12 +18,12 @@ protocol PushSettingsHubViewModelProtocol: ObservableObject {
 
 // MARK: - UiState
 
-/// The GitHub row's secondary text.
+/// A code host row's secondary text (GitHub, GitLab).
 enum PushSettingsGitHubSummary: Equatable {
     case loading
-    /// No GitHub account connected (the GitHub screen says how to add one).
+    /// No account of the host connected (its screen says how to add one).
     case noAccount
-    /// How many repositories of the GitHub accounts are turned on (0: off).
+    /// How many repositories of the host's accounts are turned on (0: off).
     case repositoriesOn(Int)
 }
 
@@ -39,13 +39,14 @@ enum PushSettingsAppStoreSummary: Equatable {
 
 struct PushSettingsHubUiState: Equatable {
     var gitHub: PushSettingsGitHubSummary = .loading
+    var gitLab: PushSettingsGitHubSummary = .loading
     var appStoreConnect: PushSettingsAppStoreSummary = .loading
     /// The code hosts not supported yet, in `CodeHostKind` order ("Coming
     /// soon"), shown whether or not the user has an account on them.
     /// The build has a push relay (`PushRelayConfiguration`); without one
     /// the screen says push isn't configured.
     var isRelayConfigured = true
-    var comingSoonHosts: [CodeHostKind] = CodeHostKind.allCases.filter { $0 != .github }
+    var comingSoonHosts: [CodeHostKind] = CodeHostKind.allCases.filter { !CodeHostCIWebhookRegistrar.supportedHosts.contains($0) }
     /// "Background checks" (`background_sync`); `nil` (hidden) until the
     /// device is on the relay and its categories are known.
     var backgroundSync: Bool?
@@ -58,8 +59,9 @@ struct PushSettingsHubUiState: Equatable {
 // MARK: - Implementation
 
 /// Settings › Push: App Store Connect (`HomeRoute.pushSettingsAppStoreConnect`),
-/// then one row per code host. Only GitHub opens its settings
-/// (`HomeRoute.pushSettingsGitHub`); the others are coming soon.
+/// then one row per code host. GitHub and GitLab open their settings
+/// (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab`); Azure DevOps
+/// is coming soon.
 @MainActor
 final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
@@ -98,21 +100,23 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         } catch {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
             uiState.gitHub = .noAccount
+            uiState.gitLab = .noAccount
             uiState.appStoreConnect = .noAccount
             return
         }
         await loadAppStoreConnect(accounts)
-        let gitHubIds = Set(accounts.filter { $0.providerType.codeHost == .github }.map(\.id))
-        guard !gitHubIds.isEmpty else {
-            uiState.gitHub = .noAccount
-            return
-        }
-        // Only the accounts still connected count (a deleted account's
-        // repositories are turned off with it).
-        let count = await service.subscriptions()
-            .filter { $0.host == .github && gitHubIds.contains($0.accountId) }
-            .count
-        uiState.gitHub = .repositoriesOn(count)
+        let subscriptions = await service.subscriptions()
+        uiState.gitHub = Self.summary(of: .github, accounts: accounts, subscriptions: subscriptions)
+        uiState.gitLab = Self.summary(of: .gitlab, accounts: accounts, subscriptions: subscriptions)
+    }
+
+    /// `host`'s repositories on. Only the accounts still connected count (a
+    /// deleted account's repositories are turned off with it).
+    private static func summary(of host: CodeHostKind, accounts: [AccountModel],
+                                subscriptions: [CIPushSubscription]) -> PushSettingsGitHubSummary {
+        let ids = Set(accounts.filter { $0.providerType.codeHost == host }.map(\.id))
+        guard !ids.isEmpty else { return .noAccount }
+        return .repositoriesOn(subscriptions.filter { $0.host == host && ids.contains($0.accountId) }.count)
     }
 
     // MARK: - Background checks

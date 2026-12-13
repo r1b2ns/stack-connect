@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 
-/// Settings › Push in the fake data mode: every GitHub repository accepts
+/// Settings › Push in the fake data mode: every GitHub and GitLab repository accepts
 /// its webhook, nothing is kept (no call leaves the device).
 extension FakeCodeHostProvider: CodeHostWebhookManaging {
 

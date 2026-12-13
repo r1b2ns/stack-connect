@@ -428,7 +428,8 @@ struct CodeHostUser: Codable, Hashable, Sendable {
     let login: String
     var displayName: String?
     /// Azure DevOps: the token owner's identity id (`connectionData`), what
-    /// a pull request's reviewers are keyed by. `nil` elsewhere.
+    /// a pull request's reviewers are keyed by. GitLab: the numeric user id
+    /// (`GET /user`), sent to the push relay. `nil` on GitHub.
     var id: String? = nil
 
     /// The account name the wizard proposes.

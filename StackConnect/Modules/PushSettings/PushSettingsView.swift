@@ -23,9 +23,10 @@ private struct PushSettingsEntry: View {
 
 /// Settings › Push (flag `ciLiveActivity`): App Store Connect (Settings ›
 /// Push › App Store Connect, `HomeRoute.pushSettingsAppStoreConnect`), then
-/// one shortcut per code host to its push settings. GitHub opens Settings › Push › GitHub
-/// (`HomeRoute.pushSettingsGitHub`, through `HomeCoordinator`); GitLab and
-/// Azure DevOps are coming soon. Pushed on the Settings stack
+/// one shortcut per code host to its push settings. GitHub and GitLab open
+/// Settings › Push › GitHub / GitLab (`HomeRoute.pushSettingsGitHub` /
+/// `.pushSettingsGitLab`, through `HomeCoordinator`); Azure DevOps is coming
+/// soon. Pushed on the Settings stack
 /// (`HomeRoute.pushSettings`).
 struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
@@ -102,23 +103,29 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
     private func buildHostsSection() -> some View {
         Section {
-            buildGitHubRow()
+            buildHostRow(.github)
+            buildHostRow(.gitlab)
             ForEach(viewModel.uiState.comingSoonHosts, id: \.self) { host in
                 buildComingSoonRow(host)
             }
         }
     }
 
-    private func buildGitHubRow() -> some View {
-        StackTrackedButton(.pushSettingsGitHub, on: .pushSettings) {
-            homeCoordinator.navigateToPushSettingsGitHub()
+    /// GitHub or GitLab: opens the host's push settings.
+    private func buildHostRow(_ host: CodeHostKind) -> some View {
+        StackTrackedButton(host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub, on: .pushSettings) {
+            if host == .gitlab {
+                homeCoordinator.navigateToPushSettingsGitLab()
+            } else {
+                homeCoordinator.navigateToPushSettingsGitHub()
+            }
         } label: {
             HStack(spacing: 12) {
-                CodeHostBadge(host: .github, size: 28)
-                Text(CodeHostKind.github.displayName)
+                CodeHostBadge(host: host, size: 28)
+                Text(host.displayName)
                     .foregroundStyle(.primary)
                 Spacer()
-                if let summary = buildGitHubSummary() {
+                if let summary = buildHostSummary(host == .gitlab ? viewModel.uiState.gitLab : viewModel.uiState.gitHub) {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -131,11 +138,11 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
             .contentShape(Rectangle())
         }
         .foregroundStyle(.primary)
-        .accessibilityIdentifier("pushSettings.github")
+        .accessibilityIdentifier("pushSettings.\(host.rawValue)")
     }
 
-    private func buildGitHubSummary() -> String? {
-        switch viewModel.uiState.gitHub {
+    private func buildHostSummary(_ summary: PushSettingsGitHubSummary) -> String? {
+        switch summary {
         case .loading:
             return nil
         case .noAccount:

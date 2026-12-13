@@ -8,7 +8,7 @@ import UserNotifications
 @MainActor
 protocol PushSettingsViewModelProtocol: ObservableObject {
     var uiState: PushSettingsUiState { get set }
-    /// The relay status, the GitHub accounts' repositories and which ones
+    /// The relay status, the host's accounts' repositories and which ones
     /// are on.
     func load() async
     /// Reads again whether Live Activities are allowed (back from iOS
@@ -74,6 +74,9 @@ struct PushSettingsAccountSection: Identifiable, Equatable {
 }
 
 struct PushSettingsUiState: Equatable {
+    /// The code host the screen is about (Settings › Push › GitHub or
+    /// GitLab).
+    var host: CodeHostKind = .github
     var areActivitiesEnabled = true
     var status: PushSettingsStatus = .loading
     var isLoading = false
@@ -94,7 +97,9 @@ struct PushSettingsUiState: Equatable {
     /// The repository search (`StackSearch`): owner/name and the short name.
     var searchQuery = ""
 
-    var hasGitHubAccounts: Bool { !accounts.isEmpty }
+    /// At least one account of `host` is connected.
+    var hasAccounts: Bool { !accounts.isEmpty }
+    var hasGitHubAccounts: Bool { hasAccounts }
 
     /// A query is typed: only the matching repositories show; the status,
     /// notifications and Live Activities sections step aside.
@@ -128,6 +133,12 @@ struct PushSettingsUiState: Equatable {
     /// The Notifications section shows once the device is on the relay.
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
+    /// The toggles of `group` on this host's screen: GitLab sends no
+    /// security alerts (the relay leaves them out), so that toggle hides.
+    func shownCategories(of group: PushAlertCategoryGroup) -> [PushAlertCategory] {
+        group.categories.filter { host != .gitlab || $0 != .securityAlert }
+    }
+
     func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
         alertPreferences?.isOn(category) ?? true
     }
@@ -135,8 +146,9 @@ struct PushSettingsUiState: Equatable {
 
 // MARK: - Implementation
 
-/// Settings › Push › GitHub (`GitHubPushSettingsView`): the relay status,
-/// the code host alert categories and the GitHub accounts' repositories.
+/// Settings › Push › GitHub or GitLab (`GitHubPushSettingsView`, built for
+/// `host`): the relay status, the code host alert categories and the
+/// host's accounts' repositories.
 @MainActor
 final class PushSettingsViewModel: PushSettingsViewModelProtocol {
 
@@ -155,8 +167,10 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
+    private let host: CodeHostKind
 
     init(
+        host: CodeHostKind = .github,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         service: CIPushSubscriptionManaging? = nil,
@@ -168,6 +182,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
     ) {
         self.notificationAuthorization = notificationAuthorization
+        self.host = host
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.service = service ?? CIPushSubscriptionService.shared
@@ -175,9 +190,13 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         self.providers = providers
         self.analytics = analytics
         self.areActivitiesEnabled = areActivitiesEnabled
+        uiState.host = host
         uiState.showsOwnerId = showsOwnerId
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
+
+    /// The analytics screen of `host`'s settings.
+    private var screen: AnalyticsScreen { host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub }
 
     static var isDebugBuild: Bool {
         #if DEBUG
@@ -246,14 +265,14 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             let saved = try await relay.updateAlertPreferences([category: isOn])
             uiState.alertPreferences = saved
             applyToWebhooks(saved)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGitHub, result: .success, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: screen, result: .success, parameters: parameters))
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
             uiState.alertPreferences?.categories[category] = !isOn
             uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
             parameters[AnalyticsParameterKey.errorCategory] = .string(CIWebhookError.relay(relayError).analyticsCategory.rawValue)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGitHub, result: .failure, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: screen, result: .failure, parameters: parameters))
         }
         uiState.updatingCategories.remove(category)
     }
@@ -293,7 +312,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         let subscriptions = await service.subscriptions()
         var sections: [PushSettingsAccountSection] = []
-        for account in accounts where account.providerType.codeHost == .github {
+        for account in accounts where account.providerType.codeHost == host {
             sections.append(await section(for: account, subscriptions: subscriptions.filter { $0.accountId == account.id }))
         }
         return sections
@@ -310,7 +329,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[PushSettings] Repositories not read: \(codeHostError.category, privacy: .public)")
-            section.errorMessage = codeHostError.message(host: .github)
+            section.errorMessage = codeHostError.message(host: host)
             repositories = []
         }
         let snapshot = (try? await storage.fetch(CodeHostAccountSnapshot.self, id: CodeHostAccountSnapshot.storageId(accountId: account.id))) ?? nil
@@ -337,7 +356,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         let listed = Set(repositories.map(\.id))
         for subscription in subscriptions where !listed.contains(subscription.repositoryId) {
-            rows.insert(PushSettingsRepositoryRow(repository: GitHubCIWebhookRegistrar.repository(of: subscription), isWatched: false,
+            rows.insert(PushSettingsRepositoryRow(repository: CodeHostCIWebhookRegistrar.repository(of: subscription), isWatched: false,
                                                   subscription: subscription, scope: subscription.scope), at: 0)
         }
         section.repositories = rows
@@ -435,9 +454,9 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         if let failure {
             parameters[AnalyticsParameterKey.errorCategory] = .string(failure.analyticsCategory.rawValue)
-            analytics.track(.action(name, on: .pushSettingsGitHub, result: .failure, parameters: parameters))
+            analytics.track(.action(name, on: screen, result: .failure, parameters: parameters))
         } else {
-            analytics.track(.action(name, on: .pushSettingsGitHub, result: .success, parameters: parameters))
+            analytics.track(.action(name, on: screen, result: .success, parameters: parameters))
         }
     }
 

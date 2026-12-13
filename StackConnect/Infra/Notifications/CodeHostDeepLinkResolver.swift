@@ -6,8 +6,8 @@ import Foundation
 /// gone or isn't the repository's host; the handler then opens the Home.
 ///
 /// The repository comes from Today's snapshot, else the account's stored
-/// list, else (GitHub, whose calls only need the full path) from the id
-/// itself: the relay alerts for every repository turned on in Settings ›
+/// list, else (GitHub and GitLab, whose calls can take the full path) from
+/// the id itself: the relay alerts for every repository turned on in Settings ›
 /// Push, watched or not.
 @MainActor
 struct CodeHostDeepLinkResolver {
@@ -40,13 +40,26 @@ struct CodeHostDeepLinkResolver {
     }
 
     /// "github:owner/name" → a GitHub repository known by its path only.
+    /// "gitlab:group/sub/app" → a GitLab project known by its path: its
+    /// URL-encoded path stands for the project id (GitLab's API takes
+    /// either).
     static func repository(fromId repositoryId: String) -> CodeRepository? {
         guard let separator = repositoryId.firstIndex(of: ":"),
-              let host = CodeHostKind(rawValue: String(repositoryId[..<separator])), host == .github else { return nil }
+              let host = CodeHostKind(rawValue: String(repositoryId[..<separator])) else { return nil }
         let fullPath = String(repositoryId[repositoryId.index(after: separator)...])
-        let parts = fullPath.split(separator: "/")
-        guard parts.count == 2, let name = parts.last else { return nil }
-        return CodeRepository(host: host, externalId: "", fullPath: fullPath, name: String(name), visibility: .private)
+        let parts = fullPath.split(separator: "/", omittingEmptySubsequences: false)
+        guard let name = parts.last, parts.allSatisfy({ !$0.isEmpty }) else { return nil }
+        switch host {
+        case .github:
+            guard parts.count == 2 else { return nil }
+            return CodeRepository(host: host, externalId: "", fullPath: fullPath, name: String(name), visibility: .private)
+        case .gitlab:
+            guard parts.count >= 2 else { return nil }
+            return CodeRepository(host: host, externalId: CodeHostHTTPClient.segment(fullPath), fullPath: fullPath,
+                                  name: String(name), visibility: .private)
+        case .azureDevOps:
+            return nil
+        }
     }
 
     // MARK: - Private

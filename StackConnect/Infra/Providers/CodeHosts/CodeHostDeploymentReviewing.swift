@@ -42,3 +42,59 @@ extension CodeHostProviderMaking {
         makeProvider(for: account, keychain: keychain) as? any CodeHostDeploymentReviewing
     }
 }
+
+// MARK: - Deployment approvals (GitLab)
+
+/// A deployment as an approval needs to see it (GitLab:
+/// `GET /projects/:id/deployments/:deployment_id`).
+struct CodeDeploymentApprovalStatus: Equatable, Sendable {
+    /// GitLab's raw status ("blocked", "running", "success", …).
+    let status: String
+    /// Approvals still missing before it can go on (0 when it needs none,
+    /// or has them all).
+    let pendingApprovalCount: Int
+
+    /// Waiting: for approvals, or for someone to run its manual job.
+    var isBlocked: Bool { status == "blocked" }
+    /// Waiting for approvals (not only for a manual job).
+    var awaitsApproval: Bool { isBlocked && pendingApprovalCount > 0 }
+}
+
+/// Why GitLab refused an approval, when it says why.
+enum CodeDeploymentApprovalError: Error, Equatable, Sendable {
+    /// The user started the deployment, and the protected environment
+    /// doesn't allow self-approval.
+    case selfApprovalNotAllowed
+    /// The user isn't an approver of the protected environment.
+    case notAllowed
+}
+
+/// Deployment approvals (plan `push-subscription.md`, "Phase 3 contract:
+/// GitLab"): the "Approve" / "Reject" actions of a GitLab "Deploy waiting
+/// for approval" push run on the device with the user's own token. GitLab
+/// only (protected environments with required approvals).
+///
+/// Permissions: the token needs the `api` scope, and its user must be an
+/// approver of the protected environment; playing the job needs the
+/// Developer role (and the right to deploy to the environment).
+protocol CodeHostDeploymentApproving: Sendable {
+    /// The deployment `deploymentId` of project `projectId`.
+    func deploymentApprovalStatus(deploymentId: String, projectId: String) async throws -> CodeDeploymentApprovalStatus
+    /// Approves or rejects it. Throws `CodeDeploymentApprovalError` when
+    /// GitLab says why it refused, else `CodeHostError`.
+    func submitDeploymentApproval(deploymentId: String, projectId: String, state: CodeDeploymentReviewState,
+                                  comment: String) async throws
+    /// Starts the manual job `jobId` (`POST /jobs/:id/play`).
+    func playJob(id jobId: String, projectId: String) async throws
+}
+
+extension CodeHostProviderMaking {
+
+    /// The deployment approval side of `account`, or `nil` when its
+    /// credentials are gone from the Keychain or its host has none.
+    @MainActor
+    func makeDeploymentApprover(for account: AccountModel, keychain: KeyStorable) -> (any CodeHostDeploymentApproving)? {
+        guard let credentials = CodeHostCredentials.load(accountId: account.id, keychain: keychain) else { return nil }
+        return makeDeploymentApprover(credentials: credentials)
+    }
+}

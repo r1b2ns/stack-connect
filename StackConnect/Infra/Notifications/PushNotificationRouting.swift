@@ -50,11 +50,17 @@ enum PushNotificationCategory {
 struct CodeHostAlertPayload: Equatable, Sendable {
 
     struct Approval: Equatable, Sendable {
+        /// GitHub: the run whose deployments wait. GitLab: the deployment's
+        /// job (the deployment carries no pipeline id).
         let runId: String
         /// The environment's name; absent when the relay doesn't know it
         /// (`workflow_job` carries none): every pending deployment of the
         /// run the user can approve is reviewed then.
         let environment: String?
+        /// GitLab's deployment (`sc.approval = {deploymentId, jobId,
+        /// environment, projectId}`); `nil` on GitHub (`{runId,
+        /// environment}`).
+        var gitLab: GitLabDeploymentTarget? = nil
     }
 
     let kind: String?
@@ -82,12 +88,27 @@ struct CodeHostAlertPayload: Equatable, Sendable {
         accountId = sc["accountId"] as? String
         repositoryId = sc["repositoryId"] as? String
         deepLink = (sc["deepLink"] as? String).flatMap(URL.init(string:))
-        if let approval = sc["approval"] as? [String: Any], let runId = Self.string(approval["runId"]), !runId.isEmpty {
-            let environment = (approval["environment"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            self.approval = Approval(runId: runId, environment: environment)
-        } else {
-            approval = nil
+        approval = (sc["approval"] as? [String: Any]).flatMap { Self.approval(from: $0, host: sc["host"] as? String) }
+    }
+
+    /// GitHub's `{runId, environment?}`, or GitLab's `{deploymentId, jobId,
+    /// environment, projectId}` (told apart by `sc.host`, else by
+    /// `deploymentId`). `nil` when what the review needs is missing.
+    private static func approval(from approval: [String: Any], host: String?) -> Approval? {
+        let environment = (approval["environment"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let isGitLab = host.map { $0 == CodeHostKind.gitlab.rawValue } ?? (approval["deploymentId"] != nil)
+        if isGitLab {
+            guard let deploymentId = nonEmpty(approval["deploymentId"]), let projectId = nonEmpty(approval["projectId"]) else { return nil }
+            let jobId = nonEmpty(approval["jobId"])
+            return Approval(runId: jobId ?? "", environment: environment,
+                            gitLab: GitLabDeploymentTarget(projectId: projectId, deploymentId: deploymentId, jobId: jobId))
         }
+        guard let runId = nonEmpty(approval["runId"]) else { return nil }
+        return Approval(runId: runId, environment: environment)
+    }
+
+    private static func nonEmpty(_ value: Any?) -> String? {
+        string(value).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// A string, or a number sent as one.
@@ -102,13 +123,31 @@ struct CodeHostAlertPayload: Equatable, Sendable {
 
 // MARK: - Response routing
 
+/// A GitLab deployment waiting for approval, as the relay names it.
+struct GitLabDeploymentTarget: Equatable, Sendable {
+    /// GitLab's numeric project id.
+    let projectId: String
+    let deploymentId: String
+    /// The deployment's job, played once no approval is missing; `nil`
+    /// when the relay didn't send it (the job is then left to the user).
+    let jobId: String?
+}
+
 /// A deployment review asked from a push action.
 struct DeploymentReviewRequest: Equatable, Sendable {
     let accountId: String
     let repositoryId: String
+    /// GitHub: the run. GitLab: the job (`gitLab` says what to review).
     let runId: String
     let environment: String?
     let state: CodeDeploymentReviewState
+    /// GitLab's deployment; `nil` for a GitHub run.
+    var gitLab: GitLabDeploymentTarget? = nil
+
+    /// The host, from the repository id ("gitlab:group/app").
+    var host: CodeHostKind? {
+        repositoryId.split(separator: ":", maxSplits: 1).first.flatMap { CodeHostKind(rawValue: String($0)) }
+    }
 }
 
 /// What a notification response does.
@@ -147,7 +186,8 @@ enum NotificationResponseRouter {
                   let repositoryId = payload.repositoryId else { return .none }
             let state: CodeDeploymentReviewState = actionIdentifier == PushNotificationCategory.approveAction ? .approved : .rejected
             return .reviewDeployment(DeploymentReviewRequest(accountId: accountId, repositoryId: repositoryId,
-                                                             runId: approval.runId, environment: approval.environment, state: state))
+                                                             runId: approval.runId, environment: approval.environment, state: state,
+                                                             gitLab: approval.gitLab))
         case UNNotificationDefaultActionIdentifier:
             if let url = payload?.deepLink, url.scheme == DeepLink.scheme {
                 return .open(url)

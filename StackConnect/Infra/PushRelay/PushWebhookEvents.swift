@@ -1,7 +1,7 @@
 import Foundation
 
-/// Which GitHub webhook events a repository turned on in Settings › Push
-/// subscribes to, from the alert categories the person keeps on. Every
+/// Which webhook events (GitHub) or project hook flags (GitLab) a
+/// repository turned on in Settings › Push subscribes to, from the alert categories the person keeps on. Every
 /// delivery is a relay request (counted against the relay's daily quota,
 /// even when it raises no alert), so a webhook only carries the events
 /// something on the device needs. Pure: no I/O.
@@ -57,6 +57,68 @@ enum PushWebhookEvents {
             wanted.formUnion(events(for: category))
         }
         return all.filter { wanted.contains($0) }
+    }
+
+    /// The events of `host`'s webhook for `preferences`: GitHub's event
+    /// names, or GitLab's project hook flags (`GitLab`). Empty for a host
+    /// without webhooks (Azure DevOps).
+    static func events(for preferences: PushAlertPreferences, host: CodeHostKind) -> [String] {
+        switch host {
+        case .github:      return events(for: preferences)
+        case .gitlab:      return GitLab.events(for: preferences)
+        case .azureDevOps: return []
+        }
+    }
+
+    // MARK: - GitLab
+
+    /// GitLab's project hook flags (plan `push-subscription.md`, "Phase 3
+    /// contract: GitLab"), named as the hooks API names them: each one is a
+    /// boolean of `POST` / `PUT /projects/:id/hooks`. Push events stay off.
+    enum GitLab {
+
+        /// The CI Live Activity's: job events give per-job progress,
+        /// pipeline events the run's status (and the `pr_check_failed` /
+        /// `ci_failed_default` alerts).
+        static let base = ["pipeline_events", "job_events"]
+
+        /// Every flag the app sets, in the order the lists are sent.
+        static let all = base + [
+            "merge_requests_events", "note_events", "deployment_events", "releases_events", "tag_push_events"
+        ]
+
+        /// The flags `category` needs on top of `base`.
+        static func events(for category: PushAlertCategory) -> [String] {
+            switch category {
+            case .reviewRequested, .prReview, .prMerged:
+                return ["merge_requests_events"]
+            case .prComment:
+                return ["note_events"]
+            case .deployment, .deploymentApproval:
+                // "Deploy waiting for approval" is a `blocked` Deployment
+                // Hook on GitLab (a job event on GitHub).
+                return ["deployment_events"]
+            case .release:
+                return ["releases_events", "tag_push_events"]
+            case .prCheckFailed, .ciFailedDefault:
+                return []
+            case .securityAlert:
+                // Not sent for GitLab (vulnerability hooks are Ultimate only).
+                return []
+            case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
+                 .revenue, .revenueRenewals, .backgroundSync:
+                return []
+            }
+        }
+
+        /// `base` plus the flags of every category on, in `all`'s order.
+        static func events(for preferences: PushAlertPreferences) -> [String] {
+            var wanted = Set(base)
+            for category in PushAlertCategory.allCases where preferences.isOn(category) {
+                wanted.formUnion(events(for: category))
+            }
+            return all.filter { wanted.contains($0) }
+        }
     }
 
     /// `events` without the security ones (what a repository that refused

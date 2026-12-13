@@ -7399,7 +7399,7 @@
       }
     },
     "%1$@ is waiting for approval (%2$@)" : {
-      "comment" : "Relay alert push (Phase 3): body of a deployment waiting for approval. 1: workflow name, 2: job name.",
+      "comment" : "Relay alert push (Phase 3): body of a deployment waiting for approval. GitHub: 1 workflow name, 2 job name. GitLab: 1 ref, 2 environment.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -328313,6 +328313,760 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的小費正在等待核准，核准後即會完成。"
+          }
+        }
+      }
+    },
+    "Deployment to %1$@ canceled" : {
+      "comment" : "Relay alert push (Phase 3, GitLab): title of a canceled deployment. 1: environment.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereitstellung in %1$@ abgebrochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment to %1$@ canceled"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se canceló el despliegue en %1$@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se canceló el despliegue en %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déploiement sur %1$@ annulé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuzione su %1$@ annullata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ へのデプロイがキャンセルされました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 배포 취소됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment naar %1$@ geannuleerd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implantação em %1$@ cancelada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implantação em %1$@ cancelada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развертывание в %1$@ отменено"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Driftsättning till %1$@ avbröts"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部署到 %1$@ 已取消"
+          }
+        }
+      }
+    },
+    "Connect a GitLab account to follow its CI runs here." : {
+      "comment" : "Settings › Push › GitLab: no GitLab account connected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde einen GitLab-Account, um seine CI-Läufe hier zu verfolgen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de GitLab para seguir aquí sus ejecuciones de CI."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de GitLab para seguir aquí sus ejecuciones de CI."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez un compte GitLab pour suivre ses exécutions CI ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un account GitLab per seguirne qui le esecuzioni CI."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab アカウントを接続すると、ここで CI の実行を追跡できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab 계정을 연결하면 여기에서 CI 실행을 확인할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel een GitLab-account om de CI-runs ervan hier te volgen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte uma conta do GitLab para acompanhar as execuções de CI dela aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue uma conta do GitLab para acompanhar aqui as respetivas execuções de CI."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите аккаунт GitLab, чтобы следить здесь за его запусками CI."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut ett GitLab-konto för att följa dess CI-körningar här."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結 GitLab 帳號，即可在這裡追蹤其 CI 執行。"
+          }
+        }
+      }
+    },
+    "Your GitLab account can't approve this deployment. You need to be an approver of the protected environment, and your token needs the api scope." : {
+      "comment" : "Local notification body: the user may not approve the GitLab deployment. 'api' is a GitLab token scope: keep it as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein GitLab-Account kann diese Bereitstellung nicht genehmigen. Du musst Genehmiger der geschützten Umgebung sein, und dein Token braucht den Scope api."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta de GitLab no puede aprobar este despliegue. Debes ser aprobador del entorno protegido y tu token necesita el alcance api."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta de GitLab no puede aprobar este despliegue. Debes ser aprobador del entorno protegido y tu token necesita el alcance api."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte GitLab ne peut pas approuver ce déploiement. Vous devez être approbateur de l’environnement protégé, et votre jeton doit avoir la portée api."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account GitLab non può approvare questa distribuzione. Devi essere un approvatore dell’ambiente protetto e il tuo token deve avere lo scope api."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この GitLab アカウントではこのデプロイを承認できません。保護環境の承認者である必要があり、トークンには api スコープが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 GitLab 계정으로는 이 배포를 승인할 수 없습니다. 보호된 환경의 승인자여야 하며, 토큰에 api 범위가 있어야 합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je GitLab-account kan deze deployment niet goedkeuren. Je moet goedkeurder van de beschermde omgeving zijn en je token heeft de scope api nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta do GitLab não pode aprovar esta implantação. Você precisa ser aprovador do ambiente protegido, e seu token precisa do escopo api."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sua conta do GitLab não pode aprovar esta implantação. Tem de ser aprovador do ambiente protegido e o seu token precisa do âmbito api."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш аккаунт GitLab не может одобрить это развертывание. Нужно быть утверждающим защищенного окружения, а токену нужна область api."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditt GitLab-konto kan inte godkänna den här driftsättningen. Du måste vara godkännare av den skyddade miljön, och din token behöver omfånget api."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 GitLab 帳號無法核准此部署。你必須是受保護環境的核准者，且權杖需要 api 範圍。"
+          }
+        }
+      }
+    },
+    "GitLab couldn't be reached. Open the repository to try again." : {
+      "comment" : "Local notification body: network or server failure while reviewing a GitLab deployment.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab ist nicht erreichbar. Öffne das Repository, um es erneut zu versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con GitLab. Abre el repositorio para intentarlo de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con GitLab. Abre el repositorio para intentarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre GitLab. Ouvrez le dépôt pour réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile raggiungere GitLab. Apri il repository per riprovare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab に接続できませんでした。リポジトリを開いてもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab에 연결할 수 없습니다. 저장소를 열어 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab is niet bereikbaar. Open de repository om het opnieuw te proberen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar o GitLab. Abra o repositório para tentar novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível contactar o GitLab. Abra o repositório para tentar novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось связаться с GitLab. Откройте репозиторий, чтобы повторить попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick inte att nå GitLab. Öppna repot för att försöka igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連線到 GitLab。請開啟儲存庫以重試。"
+          }
+        }
+      }
+    },
+    "The GitLab account of this repository isn't connected in StackConnect anymore." : {
+      "comment" : "Local notification body: the GitLab account or its token is gone from the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der GitLab-Account dieses Repositorys ist nicht mehr mit StackConnect verbunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de GitLab de este repositorio ya no está conectada en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de GitLab de este repositorio ya no está conectada en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte GitLab de ce dépôt n’est plus connecté dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’account GitLab di questo repository non è più collegato in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリの GitLab アカウントは StackConnect に接続されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소의 GitLab 계정이 더 이상 StackConnect에 연결되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het GitLab-account van deze repository is niet meer gekoppeld in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta do GitLab deste repositório não está mais conectada no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta do GitLab deste repositório já não está ligada no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт GitLab этого репозитория больше не подключен в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab-kontot för det här repot är inte längre anslutet i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 GitLab 帳號已不再連結至 StackConnect。"
+          }
+        }
+      }
+    },
+    "This deployment is waiting for someone to run its manual job, not for an approval. Run the job in GitLab." : {
+      "comment" : "Local notification body: Approve was tapped on a GitLab deployment that only waits for a manual job.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Bereitstellung wartet darauf, dass jemand ihren manuellen Job startet, nicht auf eine Genehmigung. Starte den Job in GitLab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este despliegue espera a que alguien ejecute su job manual, no una aprobación. Ejecuta el job en GitLab."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este despliegue espera a que alguien ejecute su job manual, no una aprobación. Ejecuta el job en GitLab."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce déploiement attend que quelqu’un lance son job manuel, pas une approbation. Lancez le job dans GitLab."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa distribuzione attende che qualcuno avvii il suo job manuale, non un’approvazione. Avvia il job in GitLab."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデプロイは承認ではなく、手動ジョブの実行を待っています。GitLab でジョブを実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 배포는 승인이 아니라 수동 작업 실행을 기다리고 있습니다. GitLab에서 작업을 실행하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze deployment wacht tot iemand de handmatige job start, niet op een goedkeuring. Start de job in GitLab."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta implantação está esperando alguém executar o job manual, não uma aprovação. Execute o job no GitLab."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta implantação está à espera de que alguém execute o job manual, não de uma aprovação. Execute o job no GitLab."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это развертывание ждет запуска ручного задания, а не одобрения. Запустите задание в GitLab."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här driftsättningen väntar på att någon kör dess manuella jobb, inte på ett godkännande. Kör jobbet i GitLab."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此部署正在等待有人執行其手動作業，而非等待核准。請在 GitLab 中執行該作業。"
+          }
+        }
+      }
+    },
+    "GitLab doesn't let you approve your own deployment. Ask another approver, or allow self-approval in the protected environment's settings." : {
+      "comment" : "Local notification body: GitLab refused the approval because the user started the deployment.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab erlaubt nicht, deine eigene Bereitstellung zu genehmigen. Bitte einen anderen Genehmiger oder erlaube Selbstgenehmigung in den Einstellungen der geschützten Umgebung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab no te permite aprobar tu propio despliegue. Pide a otro aprobador o permite la autoaprobación en la configuración del entorno protegido."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab no te permite aprobar tu propio despliegue. Pide a otro aprobador o permite la autoaprobación en la configuración del entorno protegido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab ne vous permet pas d’approuver votre propre déploiement. Demandez à un autre approbateur, ou autorisez l’auto-approbation dans les réglages de l’environnement protégé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab non ti consente di approvare la tua distribuzione. Chiedi a un altro approvatore o consenti l’autoapprovazione nelle impostazioni dell’ambiente protetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab では自分のデプロイを承認できません。別の承認者に依頼するか、保護環境の設定で自己承認を許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab에서는 자신의 배포를 승인할 수 없습니다. 다른 승인자에게 요청하거나 보호된 환경 설정에서 자체 승인을 허용하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab laat je je eigen deployment niet goedkeuren. Vraag een andere goedkeurder, of sta zelfgoedkeuring toe in de instellingen van de beschermde omgeving."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitLab não permite que você aprove sua própria implantação. Peça a outro aprovador ou permita a autoaprovação nos ajustes do ambiente protegido."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitLab não permite que aprove a sua própria implantação. Peça a outro aprovador ou permita a autoaprovação nas definições do ambiente protegido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab не позволяет одобрять собственное развертывание. Попросите другого утверждающего или разрешите самоодобрение в настройках защищенного окружения."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab låter dig inte godkänna din egen driftsättning. Be en annan godkännare, eller tillåt självgodkännande i den skyddade miljöns inställningar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab 不允許你核准自己的部署。請找其他核准者，或在受保護環境的設定中允許自行核准。"
+          }
+        }
+      }
+    },
+    "Deployment approved" : {
+      "comment" : "Local notification title: a GitLab deployment was approved, but its job didn't start.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereitstellung genehmigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despliegue aprobado"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Despliegue aprobado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déploiement approuvé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distribuzione approvata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デプロイを承認しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배포 승인됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deployment goedgekeurd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implantação aprovada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implantação aprovada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развертывание одобрено"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Driftsättning godkänd"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已核准部署"
+          }
+        }
+      }
+    },
+    "The deployment was approved, but its job didn't start. Run it in GitLab." : {
+      "comment" : "Local notification body: a GitLab deployment was approved, but starting its manual job failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bereitstellung wurde genehmigt, aber ihr Job ist nicht gestartet. Starte ihn in GitLab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El despliegue se aprobó, pero su job no se inició. Ejecútalo en GitLab."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El despliegue se aprobó, pero su job no se inició. Ejecútalo en GitLab."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déploiement a été approuvé, mais son job n’a pas démarré. Lancez-le dans GitLab."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La distribuzione è stata approvata, ma il suo job non è partito. Avvialo in GitLab."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デプロイは承認されましたが、ジョブは開始されませんでした。GitLab で実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배포가 승인되었지만 작업이 시작되지 않았습니다. GitLab에서 실행하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De deployment is goedgekeurd, maar de job is niet gestart. Start hem in GitLab."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A implantação foi aprovada, mas o job não começou. Execute-o no GitLab."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A implantação foi aprovada, mas o job não começou. Execute-o no GitLab."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Развертывание одобрено, но его задание не запустилось. Запустите его в GitLab."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Driftsättningen godkändes, men dess jobb startade inte. Kör det i GitLab."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部署已核准，但其作業未開始。請在 GitLab 中執行。"
           }
         }
       }

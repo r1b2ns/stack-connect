@@ -4,8 +4,9 @@ import SwiftUI
 
 @MainActor
 struct GitHubPushSettingsViewFactory {
-    static func build() -> some View {
-        GitHubPushSettingsEntry()
+    /// Settings › Push › GitHub, or › GitLab (the same screen for its host).
+    static func build(host: CodeHostKind = .github) -> some View {
+        GitHubPushSettingsEntry(host: host)
     }
 }
 
@@ -13,7 +14,11 @@ struct GitHubPushSettingsViewFactory {
 
 private struct GitHubPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
-    @StateObject private var viewModel = PushSettingsViewModel()
+    @StateObject private var viewModel: PushSettingsViewModel
+
+    init(host: CodeHostKind) {
+        _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host))
+    }
 
     var body: some View {
         GitHubPushSettingsView(viewModel: viewModel)
@@ -23,11 +28,12 @@ private struct GitHubPushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push › GitHub (flag `ciLiveActivity`): everything about the
-/// GitHub pushes. The relay status, the code host alert categories and the
-/// repositories whose CI runs follow live on the Lock Screen and in the
-/// Dynamic Island, each with its scope (my runs / all runs). Pushed on the
-/// Settings stack (`HomeRoute.pushSettingsGitHub`) from Settings › Push.
+/// Settings › Push › GitHub or GitLab (flag `ciLiveActivity`): everything
+/// about the host's pushes. The relay status, the code host alert
+/// categories and the repositories whose CI runs follow live on the Lock
+/// Screen and in the Dynamic Island, each with its scope (my runs / all
+/// runs). Pushed on the Settings stack (`HomeRoute.pushSettingsGitHub` /
+/// `.pushSettingsGitLab`) from Settings › Push.
 struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -45,15 +51,15 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             }
             buildAccountSections()
         }
-        .navigationTitle(CodeHostKind.github.displayName)
+        .navigationTitle(viewModel.uiState.host.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
             text: $viewModel.uiState.searchQuery,
             prompt: String(localized: "Search repositories", comment: "Code host account: placeholder of the repository search."),
             resultCount: viewModel.uiState.visibleRepositoryCount,
-            on: .pushSettingsGitHub
+            on: screen
         )
-        .trackScreen(.pushSettingsGitHub)
+        .trackScreen(screen)
         .overlay {
             if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
                 ProgressView()
@@ -70,6 +76,10 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             viewModel.refreshActivitiesAuthorization()
             Task { await viewModel.refreshNotificationAuthorization() }
         }
+    }
+
+    private var screen: AnalyticsScreen {
+        viewModel.uiState.host == .gitlab ? .pushSettingsGitLab : .pushSettingsGitHub
     }
 
     // MARK: - Sections
@@ -118,7 +128,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             if viewModel.uiState.alertPreferences != nil {
                 ForEach(PushAlertCategoryGroup.codeHost) { group in
                     Section {
-                        ForEach(group.categories) { category in
+                        ForEach(viewModel.uiState.shownCategories(of: group)) { category in
                             buildAlertCategoryToggle(category)
                         }
                     } header: {
@@ -138,10 +148,9 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildAccountSections() -> some View {
-        if !viewModel.uiState.isLoading && !viewModel.uiState.hasGitHubAccounts && !viewModel.uiState.isSearching {
+        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
             Section {
-                StackNoticeRow(text: String(localized: "Connect a GitHub account to follow its CI runs here.",
-                                            comment: "Settings › Push: no GitHub account connected."))
+                StackNoticeRow(text: buildNoAccountText())
             }
         }
         ForEach(viewModel.uiState.visibleAccounts) { section in
@@ -162,6 +171,19 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             } header: {
                 Text(section.account.name)
             }
+        }
+    }
+}
+
+private extension GitHubPushSettingsView {
+    func buildNoAccountText() -> String {
+        switch viewModel.uiState.host {
+        case .gitlab:
+            return String(localized: "Connect a GitLab account to follow its CI runs here.",
+                          comment: "Settings › Push › GitLab: no GitLab account connected.")
+        case .github, .azureDevOps:
+            return String(localized: "Connect a GitHub account to follow its CI runs here.",
+                          comment: "Settings › Push: no GitHub account connected.")
         }
     }
 }

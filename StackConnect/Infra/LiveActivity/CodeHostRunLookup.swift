@@ -28,13 +28,13 @@ struct CodeHostRunLookup {
     }
 
     /// From Today's snapshot of the repository, else the account's
-    /// repository list.
+    /// repository list, else (GitHub, GitLab) the id itself.
     private func repository(id repositoryId: String, accountId: String) async -> CodeRepository? {
         let snapshotId = CodeHostRepositorySnapshot.storageId(accountId: accountId, repositoryId: repositoryId)
         if let snapshot = (try? await storage.fetch(CodeHostRepositorySnapshot.self, id: snapshotId)) ?? nil {
             return snapshot.repository
         }
         let cache = (try? await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: accountId))) ?? nil
-        return cache?.repositories.first { $0.id == repositoryId }
+        return cache?.repositories.first { $0.id == repositoryId } ?? CodeHostDeepLinkResolver.repository(fromId: repositoryId)
     }
 }

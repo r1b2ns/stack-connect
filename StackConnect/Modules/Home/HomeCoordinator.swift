@@ -18,6 +18,9 @@ enum HomeRoute: Hashable {
     /// Settings › Push › GitHub: the GitHub push settings (flag
     /// `ciLiveActivity`).
     case pushSettingsGitHub
+    /// Settings › Push › GitLab: the GitLab push settings (flag
+    /// `ciLiveActivity`).
+    case pushSettingsGitLab
     /// Settings › Push › App Store Connect: the App Store Connect alerts and
     /// apps (flag `ciLiveActivity`).
     case pushSettingsAppStoreConnect
@@ -250,6 +253,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToPushSettingsGitHub() {
         push(HomeRoute.pushSettingsGitHub)
+    }
+
+    func navigateToPushSettingsGitLab() {
+        push(HomeRoute.pushSettingsGitLab)
     }
 
     func navigateToPushSettingsAppStoreConnect() {

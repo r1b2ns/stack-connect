@@ -133,6 +133,43 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.accounts.map(\.id), [github.id], "GitLab is a coming soon row on Settings › Push")
     }
 
+    // MARK: - GitLab screen
+
+    func testTheGitLabScreenListsTheGitLabAccountsOnly() async throws {
+        let gitlab = CodeHostFixtures.account(.gitlab, id: "gl.1")
+        try await storage.save(gitlab, id: gitlab.id)
+        let project = CodeHostFixtures.repository(.gitlab, path: "group/app", id: "15")
+        try await storage.save(CodeRepositoryListCache(accountId: gitlab.id, repositories: [project], fetchedAt: Date()),
+                               id: CodeRepositoryListCache.storageId(accountId: gitlab.id))
+        let sut = PushSettingsViewModel(host: .gitlab, storage: storage, keychain: keychain, service: service, relay: relay,
+                                        providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .gitlab)),
+                                        analytics: analytics, areActivitiesEnabled: { true },
+                                        notificationAuthorization: notificationCenter, showsOwnerId: false)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.host, .gitlab)
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [gitlab.id])
+        XCTAssertEqual(sut.uiState.accounts.first?.repositories.map(\.id), ["gitlab:group/app"])
+        XCTAssertTrue(sut.uiState.hasAccounts)
+
+        await sut.setEnabled(true, repositoryId: "gitlab:group/app", accountId: gitlab.id)
+
+        let event = try XCTUnwrap(analytics.actions(of: .enableCIPush).first)
+        XCTAssertEqual(event.parameters["screen_name"], .string("push_settings_gitlab"))
+        XCTAssertEqual(event.parameters["kind"], .string(ProviderType.gitlab.rawValue))
+    }
+
+    func testTheGitLabScreenHidesTheSecurityAlertToggle() {
+        var state = PushSettingsUiState()
+        XCTAssertTrue(state.shownCategories(of: .releasesAndSecurity).contains(.securityAlert))
+
+        state.host = .gitlab
+
+        XCTAssertEqual(state.shownCategories(of: .releasesAndSecurity), [.release], "GitLab sends no security alerts")
+        XCTAssertEqual(state.shownCategories(of: .deployments), PushAlertCategoryGroup.deployments.categories)
+    }
+
     func testNoGitHubAccountShowsTheConnectNotice() async throws {
         try await storage.delete(AccountModel.self, id: github.id)
         let sut = makeViewModel()
@@ -672,6 +709,42 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(preferences.stored, changed)
         let expected = PushWebhookEvents.all.filter { $0 != "release" }
         XCTAssertEqual(registrar.patchedEvents, ["github:octo/a": expected, "github:octo/b": expected])
+    }
+
+    func testGitLabRepositoriesGetGitLabFlags() async throws {
+        let storage = try await storageWithAccount()
+        let gitlab = CodeHostFixtures.account(.gitlab, id: "gl.1")
+        try await storage.save(gitlab, id: gitlab.id)
+        let onGitLab = CIPushSubscription(accountId: gitlab.id, host: .gitlab, repositoryId: "gitlab:group/app", repositoryName: "group/app",
+                                          scope: .mine, hookId: "h2", hookURL: "https://relay.test/ci/gitlab/h2",
+                                          enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "15")
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a"), onGitLab])
+        let sut = makeService(registrar: registrar, store: store, storage: storage)
+
+        await sut.applyAlertPreferences(.all(true, except: [.prComment: false]))
+
+        XCTAssertEqual(registrar.patchedEvents["gitlab:group/app"],
+                       ["pipeline_events", "job_events", "merge_requests_events", "deployment_events", "releases_events", "tag_push_events"])
+        XCTAssertEqual(registrar.patchedEvents["github:octo/a"],
+                       PushWebhookEvents.all.filter { !["pull_request_review_comment", "issue_comment"].contains($0) })
+    }
+
+    func testAGitHubOnlyChangeLeavesTheGitLabHooksAlone() async throws {
+        let storage = try await storageWithAccount()
+        let gitlab = CodeHostFixtures.account(.gitlab, id: "gl.1")
+        try await storage.save(gitlab, id: gitlab.id)
+        let onGitLab = CIPushSubscription(accountId: gitlab.id, host: .gitlab, repositoryId: "gitlab:group/app", repositoryName: "group/app",
+                                          scope: .mine, hookId: "h2", hookURL: "https://relay.test/ci/gitlab/h2",
+                                          enabledAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a"), onGitLab])
+        let sut = makeService(registrar: registrar, store: store, storage: storage)
+
+        // Security alerts: GitHub events only.
+        await sut.applyAlertPreferences(.all(true, except: [.securityAlert: false]))
+
+        XCTAssertEqual(registrar.updatedEvents, ["github:octo/a"])
     }
 
     func testCategoriesNeedingTheSameEventsAreStoredWithoutPatching() async throws {

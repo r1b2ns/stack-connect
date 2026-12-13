@@ -31,11 +31,29 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         PushSettingsHubViewModel(storage: storage, service: service, appStorePush: appStorePush, relay: relay)
     }
 
-    func testStartsLoadingWithGitLabAndAzureComingSoon() {
+    func testStartsLoadingWithAzureComingSoon() {
         let sut = makeViewModel()
 
         XCTAssertEqual(sut.uiState.gitHub, .loading)
-        XCTAssertEqual(sut.uiState.comingSoonHosts, [.gitlab, .azureDevOps], "GitHub is the only supported host")
+        XCTAssertEqual(sut.uiState.gitLab, .loading)
+        XCTAssertEqual(sut.uiState.comingSoonHosts, [.azureDevOps], "GitHub and GitLab are supported")
+    }
+
+    func testCountsTheRepositoriesOnOfTheConnectedGitLabAccounts() async throws {
+        let gitlab = CodeHostFixtures.account(.gitlab, id: "gl.1")
+        try await storage.save(github, id: github.id)
+        try await storage.save(gitlab, id: gitlab.id)
+        var onGitLab = CIPushSubscription.fixture(accountId: gitlab.id, path: "group/app", hookId: "h2")
+        onGitLab = CIPushSubscription(accountId: onGitLab.accountId, host: .gitlab, repositoryId: "gitlab:group/app",
+                                      repositoryName: "group/app", scope: .mine, hookId: "h2", hookURL: "https://relay.test/ci/gitlab/h2",
+                                      enabledAt: onGitLab.enabledAt, externalId: "15")
+        service.items = [.fixture(accountId: github.id, path: "octo/one", hookId: "h1"), onGitLab]
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.gitHub, .repositoriesOn(1))
+        XCTAssertEqual(sut.uiState.gitLab, .repositoriesOn(1))
     }
 
     func testNoGitHubAccount() async throws {
@@ -46,7 +64,8 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.gitHub, .noAccount)
-        XCTAssertEqual(sut.uiState.comingSoonHosts, [.gitlab, .azureDevOps], "Shown with or without an account on them")
+        XCTAssertEqual(sut.uiState.gitLab, .repositoriesOn(0), "A GitLab account with nothing on")
+        XCTAssertEqual(sut.uiState.comingSoonHosts, [.azureDevOps], "Shown with or without an account on them")
     }
 
     func testGitHubAccountWithNothingOnIsOff() async throws {
@@ -193,6 +212,16 @@ final class PushSettingsNavigationTests: XCTestCase {
 
         XCTAssertEqual(routes, [.pushSettingsGitHub])
         XCTAssertTrue(sut.path.isEmpty)
+    }
+
+    func testGitLabScreenRouteGoesThroughTheRouteHandler() {
+        let sut = HomeCoordinator()
+        var routes: [HomeRoute] = []
+        sut.routeHandler = { routes.append($0) }
+
+        sut.navigateToPushSettingsGitLab()
+
+        XCTAssertEqual(routes, [.pushSettingsGitLab])
     }
 
     /// iPad: Settings › Push opens in the detail column, the GitHub screen

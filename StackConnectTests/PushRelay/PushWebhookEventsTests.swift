@@ -57,6 +57,39 @@ final class PushWebhookEventsTests: XCTestCase {
         XCTAssertEqual(events, base + ["pull_request", "pull_request_review", "pull_request_review_comment", "issue_comment"])
     }
 
+    // MARK: - GitLab
+
+    func testGitLabFlagsPerCategory() {
+        let base = PushWebhookEvents.GitLab.base
+        XCTAssertEqual(base, ["pipeline_events", "job_events"])
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .gitlab), PushWebhookEvents.GitLab.all)
+        XCTAssertEqual(PushWebhookEvents.events(for: PushAlertPreferences(), host: .gitlab), PushWebhookEvents.GitLab.all,
+                       "Nothing known yet: every category counts as on")
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false), host: .gitlab), base)
+        let expected: [PushAlertCategory: [String]] = [
+            .reviewRequested: base + ["merge_requests_events"],
+            .prReview: base + ["merge_requests_events"],
+            .prMerged: base + ["merge_requests_events"],
+            .prComment: base + ["note_events"],
+            .deployment: base + ["deployment_events"],
+            .deploymentApproval: base + ["deployment_events"],
+            .release: base + ["releases_events", "tag_push_events"],
+            .securityAlert: base,
+            .prCheckFailed: base,
+            .ciFailedDefault: base
+        ]
+        for (category, events) in expected {
+            XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [category: true]), host: .gitlab), events,
+                           "\(category.rawValue) alone")
+        }
+        XCTAssertFalse(PushWebhookEvents.containsSecurity(PushWebhookEvents.GitLab.all), "No GitLab list is retried without security")
+    }
+
+    func testHostListsDiffer() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .github), PushWebhookEvents.all)
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .azureDevOps), [])
+    }
+
     func testWithoutSecurity() {
         XCTAssertEqual(PushWebhookEvents.withoutSecurity(PushWebhookEvents.all), [
             "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
