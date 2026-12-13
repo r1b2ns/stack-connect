@@ -5689,8 +5689,9 @@ public protocol BuildsProtocol: AnyObject, Sendable {
     func fetchBuildDetail(buildId: String) async throws  -> BuildDetailInfo
     
     /**
-     * Lists the builds for `app_id`, newest first (by upload date), up to
-     * `limit`.
+     * Lists the newest `limit` builds for `app_id`, newest first (by upload
+     * date). `limit` is the total returned, not a page size: pages are read
+     * only until `limit` builds are in hand, and `0` returns an empty list.
      *
      * # Errors
      * [`StackError::Http`] on a non-2xx page, [`StackError::Decode`] on malformed
@@ -5925,8 +5926,9 @@ open func fetchBuildDetail(buildId: String)async throws  -> BuildDetailInfo  {
 }
     
     /**
-     * Lists the builds for `app_id`, newest first (by upload date), up to
-     * `limit`.
+     * Lists the newest `limit` builds for `app_id`, newest first (by upload
+     * date). `limit` is the total returned, not a page size: pages are read
+     * only until `limit` builds are in hand, and `0` returns an empty list.
      *
      * # Errors
      * [`StackError::Http`] on a non-2xx page, [`StackError::Decode`] on malformed
@@ -26202,7 +26204,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_builds_fetch_build_detail() != 49084) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_stack_core_checksum_method_builds_fetch_builds() != 166) {
+    if (uniffi_stack_core_checksum_method_builds_fetch_builds() != 27626) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_builds_fetch_builds_for_group() != 60366) {
