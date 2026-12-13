@@ -27,6 +27,8 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     private(set) var fetchedVersionsForAppIds: [String] = []
     private(set) var fetchedIconForAppIds: [String] = []
     private(set) var fetchedReviewsForAppIds: [String] = []
+    /// The `limit` of every `fetchRecentReviews` call, in call order.
+    private(set) var fetchedReviewLimits: [Int] = []
     private(set) var fetchedPhasedForVersionIds: [String] = []
     private(set) var fetchedBuildsForAppIds: [String] = []
     private(set) var fetchedCertificatesCount = 0
@@ -69,6 +71,7 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     func fetchRecentReviews(appId: String, limit: Int) async throws -> [CustomerReviewModel] {
         lock.lock(); defer { lock.unlock() }
         fetchedReviewsForAppIds.append(appId)
+        fetchedReviewLimits.append(limit)
         return Array((reviews[appId] ?? []).prefix(limit))
     }
 

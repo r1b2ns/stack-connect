@@ -279,7 +279,7 @@ final class GooglePlayAccountSyncTests: XCTestCase {
         _ = await sync(mode: .lightweight)
         let firstRun = connection.reviewsPageRequests.map(\.packageName)
         XCTAssertEqual(Set(firstRun), Set(packages.prefix(20)))
-        XCTAssertEqual(connection.reviewsPageRequests.first?.limit, 3)
+        XCTAssertEqual(connection.reviewsPageRequests.first?.limit, 10, "The newest page of 10, as in a full run")
 
         _ = await sync(mode: .lightweight)
         let secondRun = connection.reviewsPageRequests.dropFirst(20).map(\.packageName)

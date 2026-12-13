@@ -219,7 +219,9 @@ struct GooglePlayAccountSync: Sendable {
         }
         guard !selected.isEmpty else { return (0, []) }
 
-        let limit = mode == .lightweight ? 3 : 10
+        // The newest page of 10 in both modes (one request per app): a smaller
+        // background page missed new-review notifications between runs.
+        let limit = 10
         var saved = 0
         var newReviews: [SyncChange.NewReview] = []
         var pending = selected[...]

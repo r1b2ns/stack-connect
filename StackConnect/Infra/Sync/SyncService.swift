@@ -57,8 +57,11 @@ struct SyncState: Equatable {
 
 enum SyncMode: Sendable {
     /// Apps, enrichment, reviews, phased. Used at foreground launch + pull-to-refresh.
+    /// Reviews: the newest page of 10 per app.
     case full
-    /// Apps + enrichment + phased only — skips reviews to fit in BG refresh budgets.
+    /// Apps + enrichment + phased, and the newest page of 10 reviews per app
+    /// (one paged call, `links.next` never followed), to fit in background
+    /// refresh and silent push budgets.
     case lightweight
 }
 
@@ -984,11 +987,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             )
 
             // Reviews are synced in both modes so the widget's Recent Reviews
-            // stays fresh; lightweight (background) fetches fewer per app to stay
-            // within the background budget.
+            // stays fresh: the newest page of 10 per app, one request each. A
+            // smaller background page missed the new-review notifications of
+            // busier apps between two silent pushes.
             let reviewResult = await syncReviews(
                 for: activeApps,
-                limit: mode == .lightweight ? 3 : 10,
+                limit: 10,
                 connection: connection,
                 storage: storage
             )
