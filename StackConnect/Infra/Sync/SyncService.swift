@@ -551,14 +551,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     /// The end of a run with a deadline: the notifications first (they are
     /// what a background wake is for), then the post-steps while time is
-    /// left. The local widget snapshot always runs; each network step
-    /// (deliveries, App Store push resends, widget icons) runs only until the
-    /// deadline, where it is cancelled and the run ends normally: the
-    /// notifications are already scheduled and the next run does the rest.
+    /// left. Each post-step is skipped when no time is left and otherwise
+    /// runs only until the deadline, where it is cancelled and the run ends
+    /// normally: the notifications are already scheduled and the next run
+    /// does the rest. A step past the run's deadline would push the whole
+    /// background wake past the time iOS gives it.
     ///
-    /// Order: Today's deliveries (they post notifications) and the App Store
-    /// push recovery (D12: alerts the relay missed) come before the widget
-    /// icons, which are cosmetic (the widget shows a placeholder until the
+    /// Order: the widget snapshot first (local, what the widgets show); then
+    /// Today's deliveries (they post notifications) and the App Store push
+    /// recovery (D12: alerts the relay missed), before the widget icons,
+    /// which are cosmetic (the widget shows a placeholder until the
     /// next run caches them).
     private func finishBoundedRun(_ changes: SyncChange, mode: SyncMode, deadline: ContinuousClock.Instant,
                                   timedOut: Bool, logsTimings: Bool) async {
@@ -573,7 +575,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             Log.print.notice("[Sync] Scheduled \(statusChanges.count, privacy: .public) status change(s) and \(changes.newReviews.count, privacy: .public) new review(s)")
         }
 
-        let storage = self.storage
         func hasTime(_ step: String) -> Bool {
             guard !timedOut, clock.now < deadline, !Task.isCancelled else {
                 Log.print.notice("[Sync] Post-step \(step, privacy: .public) skipped: no time left")
@@ -581,7 +582,18 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             }
             return true
         }
-        await timed("widget snapshot", logs: logsTimings) { await self.widgetSnapshotWriter(storage) }
+        // First among the post-steps (it is local and what the widgets
+        // show), but bounded like the others: a snapshot that overruns
+        // the deadline is no longer waited for. Its files are written
+        // atomically (`WidgetDashboardSnapshotStore.save`,
+        // `ProjectWidgetSnapshotStore.save`), so an abandoned write leaves
+        // the previous snapshot or the new one, never a torn file.
+        if hasTime("widget snapshot") {
+            await timed("widget snapshot", until: deadline, logs: logsTimings) { [weak self] in
+                guard let self else { return }
+                await self.widgetSnapshotWriter(self.storage)
+            }
+        }
         let failedAccountIds = changes.failedAccountIds
         if hasTime("delivery targets") {
             await timed("delivery targets", until: deadline, logs: logsTimings) { [weak self] in

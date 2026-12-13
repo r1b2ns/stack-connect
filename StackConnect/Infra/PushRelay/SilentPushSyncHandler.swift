@@ -112,8 +112,12 @@ final class UIApplicationBackgroundExecution: BackgroundExecutionProviding {
 final class SilentPushSyncHandler {
 
     static let kind = "sync"
-    /// iOS gives a background push about 30 seconds.
-    nonisolated static let defaultTimeout: Duration = .seconds(25)
+    /// iOS gives a background push about 30 seconds, but a cold push launch
+    /// can leave less than 25 s from this callback (seen on device: ~24.7 s),
+    /// and `backgroundTimeRemaining` doesn't tell while the app still counts
+    /// as foreground. 20 s (a 17 s sync deadline) keeps the run, its
+    /// post-steps and the completion inside that.
+    nonisolated static let defaultTimeout: Duration = .seconds(20)
     /// Kept back from `backgroundTimeRemaining` to call the completion in time.
     nonisolated static let safetyMargin: Duration = .seconds(3)
     /// The shortest run worth starting.

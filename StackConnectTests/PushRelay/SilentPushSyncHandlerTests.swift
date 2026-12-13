@@ -237,6 +237,19 @@ final class SilentPushSyncHandlerTests: XCTestCase {
         XCTAssertLessThan(offset, .seconds(15))
     }
 
+    /// Regression (device log): a cold push launch left ~24.7 s from the
+    /// callback while `backgroundTimeRemaining` still read "foreground", so
+    /// the 25 s default applied; the 22 s sync deadline plus an unbounded
+    /// widget snapshot ran past iOS's limit and the completion came too late.
+    func testTheDefaultsLeaveTheRunWellInsideACutShortWake() {
+        XCTAssertEqual(SilentPushSyncHandler.defaultTimeout, .seconds(20))
+        XCTAssertEqual(SilentPushSyncHandler.budget(remaining: .greatestFiniteMagnitude,
+                                                    timeout: SilentPushSyncHandler.defaultTimeout),
+                       .seconds(20), "Foreground: the default applies")
+        XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: SilentPushSyncHandler.defaultTimeout), .seconds(17))
+        XCTAssertLessThan(SilentPushSyncHandler.defaultTimeout, .milliseconds(24_700))
+    }
+
     func testSyncBudgetKeepsAMarginOrHalfOfAShortBudget() {
         XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: .seconds(25), margin: .seconds(3)), .seconds(22))
         XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: .seconds(4), margin: .seconds(3)), .seconds(2))

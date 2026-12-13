@@ -15,6 +15,7 @@ final class SyncServiceDeadlineTests: XCTestCase {
     private var connections: [String: MockAppleAccountSyncing] = [:]
     private var notifications: RecordingSyncNotificationScheduler!
     private var snapshotWrites = 0
+    private var snapshotFinishes = 0
 
     override func setUp() async throws {
         try await super.setUp()
@@ -23,6 +24,7 @@ final class SyncServiceDeadlineTests: XCTestCase {
         connections = [:]
         notifications = RecordingSyncNotificationScheduler()
         snapshotWrites = 0
+        snapshotFinishes = 0
         sut = StackConnect.SyncService(
             storage: storage,
             keychain: keychain,
@@ -71,7 +73,7 @@ final class SyncServiceDeadlineTests: XCTestCase {
         XCTAssertEqual(sut.state.lastRunUnfinishedAccountCount, 1)
         XCTAssertEqual(sut.state.lastRunSyncedAccountCount, 1)
         XCTAssertFalse(sut.state.lastRunSucceeded)
-        XCTAssertEqual(snapshotWrites, 1, "The local widget snapshot still runs")
+        XCTAssertEqual(snapshotWrites, 0, "Past the deadline even the local widget snapshot is skipped")
 
         // The cancelled leg, once its (uncancellable) call returns, writes
         // nothing and never marks its account in progress again.
@@ -234,6 +236,58 @@ final class SyncServiceDeadlineTests: XCTestCase {
         XCTAssertEqual(push.finished, 0, "Cancelled, never finished")
     }
 
+    /// Regression (device log, silent push cold launch): one leg ran into the
+    /// deadline, the notifications were scheduled, then the widget snapshot
+    /// (unbounded) took 2.6 s more and iOS expired the wake: `.failed`. Past
+    /// the deadline the snapshot is now skipped and the run returns at once.
+    func testAWidgetSnapshotIsSkippedWhenTheLegsEndPastTheDeadline() async throws {
+        sut = makeSUT(widgetSnapshotWriter: { [weak self] _ in
+            self?.snapshotWrites += 1
+            try? await Task.sleep(for: .seconds(5))
+        })
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+        _ = try await makeSlowAccount()
+
+        let start = ContinuousClock.now
+        let deadline = start.advanced(by: .milliseconds(400))
+        let result = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: deadline)
+        let elapsed = ContinuousClock.now - start
+
+        XCTAssertEqual(snapshotWrites, 0, "No time left: the snapshot never starts")
+        XCTAssertLessThan(elapsed, .milliseconds(400) + .seconds(1), "Returned right after the deadline")
+        XCTAssertEqual(result, .newData)
+        XCTAssertTrue(sut.state.lastRunTimedOut)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"], "The notifications still go first")
+    }
+
+    /// With time left the snapshot starts, but a slow one is no longer waited
+    /// for past the deadline (its files are written atomically, so the
+    /// abandoned write can't leave a torn file behind).
+    func testASlowWidgetSnapshotStopsAtTheDeadline() async throws {
+        let gate = AsyncGate()
+        sut = makeSUT(widgetSnapshotWriter: { [weak self] _ in
+            self?.snapshotWrites += 1
+            await gate.wait()
+            self?.snapshotFinishes += 1
+        })
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+
+        let start = ContinuousClock.now
+        let deadline = start.advanced(by: .milliseconds(600))
+        let result = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: deadline)
+        let elapsed = ContinuousClock.now - start
+
+        XCTAssertEqual(snapshotWrites, 1, "There was time: the snapshot started")
+        XCTAssertEqual(snapshotFinishes, 0, "Not waited for")
+        XCTAssertGreaterThanOrEqual(elapsed, .milliseconds(500), "Waited for it up to the deadline")
+        XCTAssertLessThan(elapsed, .milliseconds(600) + .seconds(1), "Returned by the deadline")
+        XCTAssertEqual(result, .newData, "Every leg finished: a post-step stopped at the deadline fails nothing")
+        XCTAssertFalse(sut.state.lastRunTimedOut)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"], "Scheduled before the post-steps")
+        await gate.open()
+        try await waitUntil { snapshotFinishes == 1 }
+    }
+
     /// A post-step that ignores cancellation is still not waited for.
     func testAPostStepThatIgnoresCancellationIsNotWaitedForPastTheDeadline() async throws {
         let push = HangingAppStorePushSync(mode: .gate(AsyncGate()))
@@ -326,6 +380,21 @@ final class SyncServiceDeadlineTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// A service whose widget snapshot is `widgetSnapshotWriter`.
+    private func makeSUT(widgetSnapshotWriter: @escaping StackConnect.SyncService.WidgetSnapshotWriting) -> StackConnect.SyncService {
+        StackConnect.SyncService(
+            storage: storage,
+            keychain: keychain,
+            appleConnectionFactory: { [weak self] credentials in
+                self?.connections[credentials.issuerID] ?? MockAppleAccountSyncing()
+            },
+            widgetSnapshotWriter: widgetSnapshotWriter,
+            analytics: MockAnalyticsTracker(),
+            notificationScheduler: notifications,
+            featureFlags: .googlePlayOn
+        )
+    }
 
     /// A service with `ciLiveActivity` ON and `appStorePush` as its App Store
     /// Connect alerts.
