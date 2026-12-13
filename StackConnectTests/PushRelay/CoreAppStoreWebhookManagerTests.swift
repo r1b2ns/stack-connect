@@ -73,6 +73,56 @@ final class CoreAppStoreWebhookManagerTests: XCTestCase {
         XCTAssertFalse(updated.isEnabled)
     }
 
+    // MARK: - Server notification URLs
+
+    func testServerNotificationURLsMapTheCoreRecordBlankAsNil() async throws {
+        core.serverNotificationResult = AppServerNotificationUrls(productionUrl: "https://own.example.com/asn", productionVersion: "V2",
+                                                                  sandboxUrl: "  ", sandboxVersion: nil)
+
+        let urls = try await sut.serverNotificationURLs(appId: "app-1")
+
+        XCTAssertEqual(core.fetchServerNotificationAppIds, ["app-1"])
+        XCTAssertEqual(urls, AppStoreServerNotificationURLs(productionUrl: "https://own.example.com/asn", productionVersion: "V2"))
+        XCTAssertFalse(urls.areBothURLsEmpty)
+        XCTAssertTrue(AppStoreServerNotificationURLs(productionUrl: " ", sandboxUrl: nil).areBothURLsEmpty)
+    }
+
+    func testUpdateServerNotificationURLsSendsKeepSetAndClear() async throws {
+        core.serverNotificationResult = AppServerNotificationUrls(productionUrl: nil, productionVersion: nil,
+                                                                  sandboxUrl: "https://hooks.example.com/r", sandboxVersion: "V2")
+        var changes = AppStoreServerNotificationURLChanges()
+        changes.productionUrl = .clear
+        changes.productionVersion = .clear
+        changes.sandboxUrl = .set("https://hooks.example.com/r")
+
+        let urls = try await sut.updateServerNotificationURLs(appId: "app-1", changes: changes)
+
+        XCTAssertEqual(core.serverNotificationUpdates.count, 1)
+        XCTAssertEqual(core.serverNotificationUpdates.first?.appId, "app-1")
+        XCTAssertEqual(core.serverNotificationUpdates.first?.update,
+                       AppServerNotificationUrlsUpdate(productionUrl: .clear, productionVersion: .clear,
+                                                       sandboxUrl: .set(value: "https://hooks.example.com/r"), sandboxVersion: .keep))
+        XCTAssertEqual(urls.sandboxUrl, "https://hooks.example.com/r")
+        XCTAssertNil(urls.productionUrl)
+    }
+
+    func testServerNotificationErrorsMapLikeTheWebhooks() async {
+        core.error = .Webhook(reason: .forbidden, status: 403, message: "forbidden")
+
+        do {
+            _ = try await sut.serverNotificationURLs(appId: "app-1")
+            XCTFail("Expected forbidden")
+        } catch {
+            XCTAssertEqual(error as? AppStoreWebhookError, .forbidden)
+            XCTAssertEqual(AppStorePushError.from(error), .missingRole)
+        }
+    }
+
+    func testAnEmptyChangeListIsEmpty() {
+        XCTAssertTrue(AppStoreServerNotificationURLChanges().isEmpty)
+        XCTAssertFalse(AppStoreServerNotificationURLChanges(sandboxVersion: .clear).isEmpty)
+    }
+
     func testUpdateMapsEveryAttribute() {
         let update = AppStoreWebhookCoreMapping.update(
             AppStoreWebhookChanges(name: "n", url: "https://u.example.com", secret: "k", eventTypes: [], isEnabled: true)
@@ -393,6 +443,22 @@ private final class MockCoreWebhooks: WebhooksProtocol, @unchecked Sendable {
         try failIfNeeded()
         updates.append((webhookId, update))
         return webhookResult
+    }
+
+    var serverNotificationResult = AppServerNotificationUrls(productionUrl: nil, productionVersion: nil, sandboxUrl: nil, sandboxVersion: nil)
+    private(set) var fetchServerNotificationAppIds: [String] = []
+    private(set) var serverNotificationUpdates: [(appId: String, update: AppServerNotificationUrlsUpdate)] = []
+
+    func fetchServerNotificationUrls(appId: String) async throws -> AppServerNotificationUrls {
+        try failIfNeeded()
+        fetchServerNotificationAppIds.append(appId)
+        return serverNotificationResult
+    }
+
+    func updateServerNotificationUrls(appId: String, update: AppServerNotificationUrlsUpdate) async throws -> AppServerNotificationUrls {
+        try failIfNeeded()
+        serverNotificationUpdates.append((appId, update))
+        return serverNotificationResult
     }
 }
 

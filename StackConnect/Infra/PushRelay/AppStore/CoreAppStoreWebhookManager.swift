@@ -60,6 +60,19 @@ final class CoreAppStoreWebhookManager: AppStoreWebhookManaging {
         _ = try await call("resend") { try await self.core.redeliverWebhookDelivery(deliveryId: id) }
     }
 
+    func serverNotificationURLs(appId: String) async throws -> AppStoreServerNotificationURLs {
+        let urls = try await call("server_notification_urls.fetch") { try await self.core.fetchServerNotificationUrls(appId: appId) }
+        return AppStoreWebhookCoreMapping.serverNotificationURLs(urls)
+    }
+
+    func updateServerNotificationURLs(appId: String, changes: AppStoreServerNotificationURLChanges) async throws -> AppStoreServerNotificationURLs {
+        let update = AppStoreWebhookCoreMapping.serverNotificationUpdate(changes)
+        let urls = try await call("server_notification_urls.update") {
+            try await self.core.updateServerNotificationUrls(appId: appId, update: update)
+        }
+        return AppStoreWebhookCoreMapping.serverNotificationURLs(urls)
+    }
+
     // MARK: - Private
 
     /// Runs a core call, turning its `StackError` into `AppStoreWebhookError`.
@@ -113,6 +126,38 @@ enum AppStoreWebhookCoreMapping {
             eventTypes: changes.eventTypes?.map(eventType(raw:)),
             enabled: changes.isEnabled
         )
+    }
+
+    // MARK: Server notification URLs
+
+    /// A blank field reads as `nil` (empty in App Store Connect).
+    static func serverNotificationURLs(_ urls: AppServerNotificationUrls) -> AppStoreServerNotificationURLs {
+        func nonBlank(_ value: String?) -> String? {
+            AppStoreServerNotificationURLs.isBlank(value) ? nil : value
+        }
+        return AppStoreServerNotificationURLs(
+            productionUrl: nonBlank(urls.productionUrl),
+            productionVersion: nonBlank(urls.productionVersion),
+            sandboxUrl: nonBlank(urls.sandboxUrl),
+            sandboxVersion: nonBlank(urls.sandboxVersion)
+        )
+    }
+
+    static func serverNotificationUpdate(_ changes: AppStoreServerNotificationURLChanges) -> AppServerNotificationUrlsUpdate {
+        AppServerNotificationUrlsUpdate(
+            productionUrl: fieldChange(changes.productionUrl),
+            productionVersion: fieldChange(changes.productionVersion),
+            sandboxUrl: fieldChange(changes.sandboxUrl),
+            sandboxVersion: fieldChange(changes.sandboxVersion)
+        )
+    }
+
+    static func fieldChange(_ change: AppStoreServerNotificationFieldChange) -> ServerNotificationFieldChange {
+        switch change {
+        case .keep:           return .keep
+        case .set(let value): return .set(value: value)
+        case .clear:          return .clear
+        }
     }
 
     // MARK: Event types

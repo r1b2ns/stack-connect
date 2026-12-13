@@ -24,6 +24,11 @@ enum AppStoreWebhookEvents {
                     AppStoreWebhookEventType.feedbackCrashCreated.rawValue]
         case .appVersionStatus:
             return []
+        case .backgroundSync, .revenue, .revenueRenewals:
+            // Not webhook events: the relay sends the silent pushes itself
+            // and gets the App Store Server Notifications on its revenue
+            // hooks.
+            return []
         case .reviewRequested, .prReview, .prMerged, .prComment, .prCheckFailed, .ciFailedDefault,
              .deployment, .deploymentApproval, .release, .securityAlert:
             return []

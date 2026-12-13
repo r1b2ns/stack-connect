@@ -62,6 +62,75 @@ final class PushRelayClientAppStoreTests: XCTestCase {
         }
     }
 
+    // MARK: - Revenue hooks
+
+    func testCreateRevenueHookPostsAuthenticatedWithAnEmptyBodyAndDecodes() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/revenue-hooks", method: "POST", status: 201,
+                     body: #"{"hookId":"r-1","url":"https://relay.test/revenue/r-1"}"#)
+        let (client, _) = makeClient(transport)
+
+        let hook = try await client.createRevenueHook()
+
+        XCTAssertEqual(hook, PushRelayRevenueHook(hookId: "r-1", url: "https://relay.test/revenue/r-1"))
+        let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/v1/revenue-hooks")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-abc")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        XCTAssertEqual(try json(request).count, 0, "No app id or name reaches the relay")
+    }
+
+    func testListAndDeleteRevenueHooks() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/revenue-hooks", method: "GET",
+                     body: #"[{"hookId":"r-1","url":"https://relay.test/revenue/r-1"},{"hookId":"r-2","url":"https://relay.test/revenue/r-2"}]"#)
+        transport.on("/v1/revenue-hooks/r-1", method: "DELETE", status: 204, body: "")
+        let (client, _) = makeClient(transport)
+
+        let hooks = try await client.revenueHooks()
+        try await client.deleteRevenueHook(id: "r-1")
+
+        XCTAssertEqual(hooks.map(\.hookId), ["r-1", "r-2"])
+        XCTAssertEqual(hooks.first?.url, "https://relay.test/revenue/r-1")
+        XCTAssertEqual(transport.requests.first?.httpMethod, "GET")
+        XCTAssertNil(transport.requests.first?.httpBody)
+        XCTAssertEqual(transport.requests.last?.httpMethod, "DELETE")
+        XCTAssertEqual(transport.requests.last?.url?.path, "/v1/revenue-hooks/r-1")
+        XCTAssertEqual(transport.requests.last?.value(forHTTPHeaderField: "Authorization"), "Bearer secret-abc")
+    }
+
+    func testTooManyRevenueHooksIsARejection() async {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/revenue-hooks", method: "POST", status: 409, body: #"{"error":"too many revenue hooks"}"#)
+        let (client, _) = makeClient(transport)
+
+        do {
+            _ = try await client.createRevenueHook()
+            XCTFail("Expected a rejection")
+        } catch {
+            XCTAssertEqual(error as? PushRelayError, .rejected(statusCode: 409))
+        }
+    }
+
+    func testRevenueHookCallsNeedTheDeviceIdentity() async {
+        let transport = StubCodeHostTransport()
+        let client = PushRelayClient(baseURL: base, transport: transport, identityStore: InMemoryPushRelayIdentityStore(),
+                                     environment: .sandbox)
+
+        do {
+            _ = try await client.createRevenueHook()
+            XCTFail("Expected notRegistered")
+        } catch {
+            XCTAssertEqual(error as? PushRelayError, .notRegistered)
+        }
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    func testRevenueHookLogPathHasNoId() {
+        XCTAssertEqual(PushRelayClient.logPath("/v1/revenue-hooks/r-1"), "/v1/revenue-hooks")
+    }
+
     // MARK: - Review tokens
 
     func testReviewPushToStartTokenIsPutAndRemembered() async throws {
@@ -142,6 +211,30 @@ final class PushRelayClientAppStoreTests: XCTestCase {
         XCTAssertFalse(preferences.isOn(.buildProcessing))
         XCTAssertTrue(preferences.isOn(.testFlightReview))
         XCTAssertFalse(preferences.isOn(.testFlightFeedback))
+    }
+
+    func testTheBackgroundSyncCategoryDecodesAndDefaultsToOn() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/alert-prefs", method: "GET",
+                     body: #"{"categories":{"background_sync":false}}"#)
+        let (client, _) = makeClient(transport)
+
+        let preferences = try await client.alertPreferences()
+
+        XCTAssertFalse(preferences.isOn(.backgroundSync))
+        XCTAssertTrue(PushAlertPreferences().isOn(.backgroundSync), "Not listed: the relay's default (on)")
+    }
+
+    func testUpdatingBackgroundSyncSendsOnlyThatCategory() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/alert-prefs", method: "PUT", body: #"{"categories":{"background_sync":false}}"#)
+        let (client, _) = makeClient(transport)
+
+        let saved = try await client.updateAlertPreferences([.backgroundSync: false])
+
+        XCTAssertFalse(saved.isOn(.backgroundSync))
+        let body = try json(XCTUnwrap(transport.requests.first))
+        XCTAssertEqual(body["categories"] as? [String: Bool], ["background_sync": false])
     }
 
     // MARK: - Configuration (host from the build, never in git)

@@ -95,6 +95,13 @@ protocol PushRelayClienting: AnyObject {
     func appStoreHooks() async throws -> [PushRelayAppStoreHookSummary]
     /// `DELETE /v1/asc-hooks/{id}`.
     func deleteAppStoreHook(id: String) async throws
+    /// `POST /v1/revenue-hooks`: a new revenue hook (the URL for an app's
+    /// App Store Server Notifications). 409 past 20 per owner.
+    func createRevenueHook() async throws -> PushRelayRevenueHook
+    /// `GET /v1/revenue-hooks`.
+    func revenueHooks() async throws -> [PushRelayRevenueHook]
+    /// `DELETE /v1/revenue-hooks/{id}`.
+    func deleteRevenueHook(id: String) async throws
     /// `GET /v1/alert-prefs`: every category, defaults applied.
     func alertPreferences() async throws -> PushAlertPreferences
     /// `PUT /v1/alert-prefs` with the categories that change; the full map
@@ -341,6 +348,23 @@ final class PushRelayClient: PushRelayClienting {
     func deleteAppStoreHook(id: String) async throws {
         _ = try await send("DELETE", "/v1/asc-hooks/\(id)")
         Log.print.info("[PushRelay] App Store Connect hook deleted")
+    }
+
+    // MARK: - Revenue hooks
+
+    func createRevenueHook() async throws -> PushRelayRevenueHook {
+        let hook = try decode(PushRelayRevenueHook.self, from: try await send("POST", "/v1/revenue-hooks", body: PushRelayEmptyBody()))
+        Log.print.info("[PushRelay] Revenue hook created")
+        return hook
+    }
+
+    func revenueHooks() async throws -> [PushRelayRevenueHook] {
+        try decode([PushRelayRevenueHook].self, from: try await send("GET", "/v1/revenue-hooks"))
+    }
+
+    func deleteRevenueHook(id: String) async throws {
+        _ = try await send("DELETE", "/v1/revenue-hooks/\(id)")
+        Log.print.info("[PushRelay] Revenue hook deleted")
     }
 
     // MARK: - Hooks

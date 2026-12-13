@@ -29,6 +29,22 @@ final class NotificationService: UNNotificationServiceExtension {
         self.contentHandler = contentHandler
         self.original = request.content
         let content = request.content
+        // A revenue push (App Store Server Notifications of an app with
+        // "Revenue alerts" on): its own hook directory, the app's name as
+        // the title, the event and price worded here, a tap opens the app.
+        if let revenue = AppStoreRevenueAlertPayload(userInfo: content.userInfo) {
+            let text = AppStoreRevenueAlertContent.resolve(revenue, entry: AppStoreRevenueHookDirectory.shared.entry(hookId: revenue.hookId),
+                                                           fallbackBody: content.body)
+            guard let text, let mutable = content.mutableCopy() as? UNMutableNotificationContent else {
+                deliver(content)
+                return
+            }
+            mutable.title = text.title
+            mutable.body = text.body
+            mutable.userInfo = AppStoreAlertContent.userInfo(content.userInfo, deepLink: text.deepLink)
+            deliver(mutable)
+            return
+        }
         guard let payload = AppStoreAlertPayload(userInfo: content.userInfo),
               let text = AppStoreAlertContent.resolve(payload, entry: AppStoreHookDirectory.shared.entry(hookId: payload.hookId)),
               let mutable = content.mutableCopy() as? UNMutableNotificationContent else {

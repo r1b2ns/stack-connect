@@ -39,7 +39,10 @@ final class PushWebhookEventsTests: XCTestCase {
             .appVersionStatus: base,
             .buildProcessing: base,
             .testFlightReview: base,
-            .testFlightFeedback: base
+            .testFlightFeedback: base,
+            .revenue: base,
+            .revenueRenewals: base,
+            .backgroundSync: base
         ]
         XCTAssertEqual(Set(expected.keys), Set(PushAlertCategory.allCases), "Every category is covered")
         for category in PushAlertCategory.allCases {

@@ -26,6 +26,11 @@ protocol AppStorePushSettingsViewModelProtocol: ObservableObject {
     /// Turns an App Store Connect alert category on or off
     /// (`PUT /v1/alert-prefs`); the webhooks' event types follow.
     func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
+    /// "Revenue alerts" of an app: its App Store Server Notifications URLs
+    /// set to a relay revenue hook (only when both are empty), or cleared.
+    func setRevenueAlerts(_ isOn: Bool, appId: String, accountId: String) async
+    /// The last failed "Revenue alerts" change of the row, again.
+    func retryRevenueAlerts(appId: String, accountId: String) async
 }
 
 // MARK: - UiState
@@ -61,6 +66,26 @@ enum AppStorePushDeliveryStatus: Equatable {
     }
 }
 
+/// Why an app's "Revenue alerts" are off (not an error).
+enum AppStoreRevenueNotice: Equatable {
+    /// The app already sends its App Store Server Notifications elsewhere:
+    /// StackConnect never replaces that URL (nor shows it).
+    case urlInUse
+    /// The hook's URL was changed in App Store Connect since: turned off.
+    case changedInAppStoreConnect
+
+    var message: String {
+        switch self {
+        case .urlInUse:
+            return String(localized: "This app already sends its App Store Server Notifications to another URL, like your own server. StackConnect won't replace it, so revenue alerts stay off.",
+                          comment: "Settings › Push › App Store Connect: 'Revenue alerts' can't be turned on because the app's App Store Server Notifications URL is already set. 'App Store Server Notifications' is Apple's feature name.")
+        case .changedInAppStoreConnect:
+            return String(localized: "Revenue alerts were turned off because this app's App Store Server Notifications URL was changed in App Store Connect.",
+                          comment: "Settings › Push › App Store Connect: the URL StackConnect set was replaced in App Store Connect, so 'Revenue alerts' turned off.")
+        }
+    }
+}
+
 struct AppStorePushAppRow: Identifiable, Equatable {
     let app: AppModel
     var entry: AppStoreHookEntry?
@@ -70,8 +95,17 @@ struct AppStorePushAppRow: Identifiable, Equatable {
     /// "Send test" went through (App Store Connect accepted the ping).
     var didSendTest = false
     var lastDelivery: AppStorePushDeliveryStatus?
+    /// "Revenue alerts": the relay revenue hook set as the app's App Store
+    /// Server Notifications URL.
+    var revenueEntry: AppStoreRevenueHookEntry?
+    var revenueInFlight: AppStorePushRowAction?
+    var revenueFailedAction: AppStorePushRowAction?
+    var revenueErrorMessage: String?
+    var revenueNotice: AppStoreRevenueNotice?
 
     var id: String { app.id }
+    var isRevenueOn: Bool { revenueEntry != nil }
+    var isRevenueBusy: Bool { revenueInFlight != nil }
     var isOn: Bool { entry != nil }
     var isBusy: Bool { inFlight != nil }
     /// D14: a disabled webhook drops pings, so "Send test" is offered only
@@ -137,7 +171,7 @@ struct AppStorePushSettingsUiState: Equatable {
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
     func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
-        alertPreferences?.isOn(category) ?? true
+        alertPreferences?.isOn(category) ?? category.isOnByDefault
     }
 }
 
@@ -162,6 +196,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
+    private let revenue: AppStoreRevenueAlertManaging
 
     init(
         storage: PersistentStorable? = nil,
@@ -170,11 +205,13 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
+        revenue: AppStoreRevenueAlertManaging? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
         self.service = service ?? AppStorePushService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
+        self.revenue = revenue ?? AppStoreRevenueAlertService.shared
         self.analytics = analytics
         self.areActivitiesEnabled = areActivitiesEnabled
         self.notificationAuthorization = notificationAuthorization
@@ -189,10 +226,12 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         refreshActivitiesAuthorization()
         uiState.status = await loadStatus()
         uiState.accounts = await loadAccounts()
+        await loadRevenueEntries()
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
         uiState.isLoading = false
         await loadDeliveries()
+        await reconcileRevenue()
     }
 
     func refreshActivitiesAuthorization() {
@@ -424,6 +463,120 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
                                     parameters: [AnalyticsParameterKey.errorCategory: .string(failure.analyticsCategory.rawValue)]))
         } else {
             analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .success))
+        }
+    }
+
+    // MARK: - Revenue alerts
+
+    /// Each app's revenue hook; an app no longer listed (archived) but
+    /// still on is shown, to turn it off.
+    private func loadRevenueEntries() async {
+        let entries = await revenue.entries()
+        for entry in entries {
+            guard let sectionIndex = uiState.accounts.firstIndex(where: { $0.id == entry.accountId }) else { continue }
+            if !uiState.accounts[sectionIndex].apps.contains(where: { $0.id == entry.appId }) {
+                let app = AppModel(id: entry.appId, name: entry.appName, bundleId: "", accountId: entry.accountId)
+                uiState.accounts[sectionIndex].apps.insert(AppStorePushAppRow(app: app), at: 0)
+            }
+            update(appId: entry.appId, accountId: entry.accountId) { $0.revenueEntry = entry }
+        }
+    }
+
+    /// Every app on, its URLs read back: a hook whose URL was changed in
+    /// App Store Connect turns off (and goes).
+    private func reconcileRevenue() async {
+        for section in uiState.accounts where section.isEligible {
+            for row in section.apps {
+                guard let entry = row.revenueEntry, !row.isRevenueBusy else { continue }
+                if await revenue.reconcile(entry, account: section.account) == .dropped {
+                    update(appId: entry.appId, accountId: entry.accountId) {
+                        $0.revenueEntry = nil
+                        $0.revenueNotice = .changedInAppStoreConnect
+                    }
+                }
+            }
+        }
+    }
+
+    func setRevenueAlerts(_ isOn: Bool, appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), !row.isRevenueBusy, row.isRevenueOn != isOn else { return }
+        await performRevenue(isOn ? .enable : .disable, appId: appId, accountId: accountId)
+    }
+
+    func retryRevenueAlerts(appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), !row.isRevenueBusy, let action = row.revenueFailedAction else { return }
+        await performRevenue(action, appId: appId, accountId: accountId)
+    }
+
+    private func performRevenue(_ action: AppStorePushRowAction, appId: String, accountId: String) async {
+        guard let section = uiState.accounts.first(where: { $0.id == accountId }),
+              let row = section.apps.first(where: { $0.id == appId }) else { return }
+        let account = section.account
+        let wasRegistered = relay.isRegistered
+        update(appId: appId, accountId: accountId) {
+            $0.revenueInFlight = action
+            $0.revenueErrorMessage = nil
+            $0.revenueFailedAction = nil
+            $0.revenueNotice = nil
+        }
+        let name: AnalyticsAction = action == .disable ? .disableRevenueAlerts : .enableRevenueAlerts
+        do {
+            switch action {
+            case .enable:
+                if let error = Self.eligibilityError(for: account) { throw error }
+                switch try await revenue.enable(app: row.app, account: account) {
+                case .enabled(let entry):
+                    update(appId: appId, accountId: accountId) { $0.revenueEntry = entry }
+                    analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .success))
+                case .urlInUse:
+                    update(appId: appId, accountId: accountId) { $0.revenueNotice = .urlInUse }
+                    analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .failure,
+                                            parameters: [AnalyticsParameterKey.errorCategory: .string(AnalyticsErrorCategory.duplicate.rawValue)]))
+                }
+            case .disable:
+                if let entry = row.revenueEntry {
+                    try await revenue.disable(entry, account: account)
+                }
+                update(appId: appId, accountId: accountId) { $0.revenueEntry = nil }
+                analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .success))
+            case .test:
+                break
+            }
+        } catch {
+            let pushError = AppStorePushError.from(error)
+            update(appId: appId, accountId: accountId) {
+                $0.revenueErrorMessage = Self.revenueMessage(for: pushError)
+                $0.revenueFailedAction = action
+            }
+            analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .failure,
+                                    parameters: [AnalyticsParameterKey.errorCategory: .string(pushError.analyticsCategory.rawValue)]))
+        }
+        update(appId: appId, accountId: accountId) { $0.revenueInFlight = nil }
+        // The first app registered the device: its status and categories now.
+        if !wasRegistered || uiState.status == .notRegistered {
+            uiState.status = await loadStatus()
+        }
+        if uiState.alertPreferences == nil {
+            await loadAlertPreferences()
+        }
+        await refreshNotificationAuthorization()
+    }
+
+    /// The row's message: worded for the server notification URLs where
+    /// the webhook wording wouldn't fit.
+    static func revenueMessage(for error: AppStorePushError) -> String {
+        switch error {
+        case .missingRole:
+            return String(localized: "This key can't change the app's App Store Server Notifications URL. Use a key with the Account Holder, Admin or App Manager role.",
+                          comment: "Settings › Push › App Store Connect: 'Revenue alerts' failed with 403. Account Holder, Admin and App Manager are App Store Connect role names.")
+        case .rejected:
+            return String(localized: "App Store Connect refused the App Store Server Notifications URL. Try again later.",
+                          comment: "Settings › Push › App Store Connect: App Store Connect refused to set the app's server notification URL (409/422).")
+        case .relay(.rejected(statusCode: 409)):
+            return String(localized: "Revenue alerts are on for 20 apps, the most allowed. Turn one off, then try again.",
+                          comment: "Settings › Push › App Store Connect: the push service refused a 21st revenue hook.")
+        default:
+            return error.message
         }
     }
 

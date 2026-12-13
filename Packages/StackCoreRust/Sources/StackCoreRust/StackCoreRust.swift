@@ -11952,8 +11952,9 @@ public func FfiConverterTypeUsers_lower(_ value: Users) -> UInt64 {
 
 /**
  * UniFFI-exported Webhooks capability handle: an app's App Store Connect
- * webhooks, their test pings and deliveries, and the build uploads their
- * `BUILD_UPLOAD_STATE_UPDATED` events point at. A thin, binding-friendly
+ * webhooks, their test pings and deliveries, the build uploads their
+ * `BUILD_UPLOAD_STATE_UPDATED` events point at, and the app's App Store
+ * Server Notifications URLs. A thin, binding-friendly
  * wrapper around a boxed [`WebhooksImpl`]; async work runs on the tokio
  * runtime. Reached via [`crate::service::provider::Provider::webhooks`].
  *
@@ -11999,6 +12000,17 @@ public protocol WebhooksProtocol: AnyObject, Sendable {
      * See [`Webhooks`].
      */
     func fetchBuildUpload(buildUploadId: String) async throws  -> BuildUploadInfo
+    
+    /**
+     * Reads an app's App Store Server Notifications URLs (production and
+     * sandbox, each with its `"V1"`/`"V2"` version); a field that is empty
+     * in App Store Connect is `None`. Needs the Account Holder, Admin or
+     * App Manager role.
+     *
+     * # Errors
+     * See [`Webhooks`]; `NotFound` for an unknown app.
+     */
+    func fetchServerNotificationUrls(appId: String) async throws  -> AppServerNotificationUrls
     
     /**
      * Reads one webhook's configuration (never its secret). Its `app_id` is
@@ -12049,6 +12061,23 @@ public protocol WebhooksProtocol: AnyObject, Sendable {
     func redeliverWebhookDelivery(deliveryId: String) async throws  -> WebhookDeliveryInfo
     
     /**
+     * Changes an app's App Store Server Notifications URLs: only the fields
+     * of `update` that are not `Keep` are sent, a `Clear` as `null`; takes
+     * effect immediately and returns the URLs as App Store Connect now
+     * reports them. An empty `update` sends no change and returns the URLs
+     * as [`Self::fetch_server_notification_urls`] reads them.
+     *
+     * The call overwrites whatever is set: to only fill an empty field,
+     * read first and send a change for the `None` fields alone.
+     *
+     * # Errors
+     * See [`Webhooks`]; typically `InvalidAttribute` (409/422) on a URL that
+     * is not HTTPS or a version other than `"V1"`/`"V2"`. Error messages
+     * never echo the URLs `update` sets.
+     */
+    func updateServerNotificationUrls(appId: String, update: AppServerNotificationUrlsUpdate) async throws  -> AppServerNotificationUrls
+    
+    /**
      * Changes the attributes `update` sets (enable/disable, rename, move the
      * URL, rotate the secret, replace the event types); takes effect
      * immediately. An empty `update` sends no change and returns the
@@ -12062,8 +12091,9 @@ public protocol WebhooksProtocol: AnyObject, Sendable {
 }
 /**
  * UniFFI-exported Webhooks capability handle: an app's App Store Connect
- * webhooks, their test pings and deliveries, and the build uploads their
- * `BUILD_UPLOAD_STATE_UPDATED` events point at. A thin, binding-friendly
+ * webhooks, their test pings and deliveries, the build uploads their
+ * `BUILD_UPLOAD_STATE_UPDATED` events point at, and the app's App Store
+ * Server Notifications URLs. A thin, binding-friendly
  * wrapper around a boxed [`WebhooksImpl`]; async work runs on the tokio
  * runtime. Reached via [`crate::service::provider::Provider::webhooks`].
  *
@@ -12207,6 +12237,32 @@ open func fetchBuildUpload(buildUploadId: String)async throws  -> BuildUploadInf
 }
     
     /**
+     * Reads an app's App Store Server Notifications URLs (production and
+     * sandbox, each with its `"V1"`/`"V2"` version); a field that is empty
+     * in App Store Connect is `None`. Needs the Account Holder, Admin or
+     * App Manager role.
+     *
+     * # Errors
+     * See [`Webhooks`]; `NotFound` for an unknown app.
+     */
+open func fetchServerNotificationUrls(appId: String)async throws  -> AppServerNotificationUrls  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_fetch_server_notification_urls(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appId)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeAppServerNotificationUrls_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
      * Reads one webhook's configuration (never its secret). Its `app_id` is
      * set only when App Store Connect includes the `app` relationship.
      *
@@ -12325,6 +12381,38 @@ open func redeliverWebhookDelivery(deliveryId: String)async throws  -> WebhookDe
             completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
             freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
             liftFunc: FfiConverterTypeWebhookDeliveryInfo_lift,
+            errorHandler: FfiConverterTypeStackError_lift
+        )
+}
+    
+    /**
+     * Changes an app's App Store Server Notifications URLs: only the fields
+     * of `update` that are not `Keep` are sent, a `Clear` as `null`; takes
+     * effect immediately and returns the URLs as App Store Connect now
+     * reports them. An empty `update` sends no change and returns the URLs
+     * as [`Self::fetch_server_notification_urls`] reads them.
+     *
+     * The call overwrites whatever is set: to only fill an empty field,
+     * read first and send a change for the `None` fields alone.
+     *
+     * # Errors
+     * See [`Webhooks`]; typically `InvalidAttribute` (409/422) on a URL that
+     * is not HTTPS or a version other than `"V1"`/`"V2"`. Error messages
+     * never echo the URLs `update` sets.
+     */
+open func updateServerNotificationUrls(appId: String, update: AppServerNotificationUrlsUpdate)async throws  -> AppServerNotificationUrls  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_stack_core_fn_method_webhooks_update_server_notification_urls(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(appId),FfiConverterTypeAppServerNotificationUrlsUpdate_lower(update)
+                )
+            },
+            pollFunc: ffi_stack_core_rust_future_poll_rust_buffer,
+            completeFunc: ffi_stack_core_rust_future_complete_rust_buffer,
+            freeFunc: ffi_stack_core_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeAppServerNotificationUrls_lift,
             errorHandler: FfiConverterTypeStackError_lift
         )
 }
@@ -13771,6 +13859,200 @@ public func FfiConverterTypeAppReviewDetailInfo_lift(_ buf: RustBuffer) throws -
 #endif
 public func FfiConverterTypeAppReviewDetailInfo_lower(_ value: AppReviewDetailInfo) -> RustBuffer {
     return FfiConverterTypeAppReviewDetailInfo.lower(value)
+}
+
+
+/**
+ * An app's App Store Server Notifications URLs, as App Store Connect reports
+ * them. Every field is `None` when App Store Connect omits the attribute (or
+ * sends `null`, i.e. the field is empty in App Store Connect).
+ *
+ * `*_version` is App Store Connect's raw notification version: `"V1"` or
+ * `"V2"` today, any other value kept verbatim.
+ *
+ * `Debug` redacts both URLs.
+ */
+public struct AppServerNotificationUrls: Equatable, Hashable {
+    /**
+     * `subscriptionStatusUrl`: the production URL.
+     */
+    public var productionUrl: String?
+    /**
+     * `subscriptionStatusUrlVersion`: `"V1"` or `"V2"`.
+     */
+    public var productionVersion: String?
+    /**
+     * `subscriptionStatusUrlForSandbox`: the sandbox URL.
+     */
+    public var sandboxUrl: String?
+    /**
+     * `subscriptionStatusUrlVersionForSandbox`: `"V1"` or `"V2"`.
+     */
+    public var sandboxVersion: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `subscriptionStatusUrl`: the production URL.
+         */productionUrl: String?, 
+        /**
+         * `subscriptionStatusUrlVersion`: `"V1"` or `"V2"`.
+         */productionVersion: String?, 
+        /**
+         * `subscriptionStatusUrlForSandbox`: the sandbox URL.
+         */sandboxUrl: String?, 
+        /**
+         * `subscriptionStatusUrlVersionForSandbox`: `"V1"` or `"V2"`.
+         */sandboxVersion: String?) {
+        self.productionUrl = productionUrl
+        self.productionVersion = productionVersion
+        self.sandboxUrl = sandboxUrl
+        self.sandboxVersion = sandboxVersion
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AppServerNotificationUrls: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppServerNotificationUrls: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppServerNotificationUrls {
+        return
+            try AppServerNotificationUrls(
+                productionUrl: FfiConverterOptionString.read(from: &buf), 
+                productionVersion: FfiConverterOptionString.read(from: &buf), 
+                sandboxUrl: FfiConverterOptionString.read(from: &buf), 
+                sandboxVersion: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AppServerNotificationUrls, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.productionUrl, into: &buf)
+        FfiConverterOptionString.write(value.productionVersion, into: &buf)
+        FfiConverterOptionString.write(value.sandboxUrl, into: &buf)
+        FfiConverterOptionString.write(value.sandboxVersion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppServerNotificationUrls_lift(_ buf: RustBuffer) throws -> AppServerNotificationUrls {
+    return try FfiConverterTypeAppServerNotificationUrls.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppServerNotificationUrls_lower(_ value: AppServerNotificationUrls) -> RustBuffer {
+    return FfiConverterTypeAppServerNotificationUrls.lower(value)
+}
+
+
+/**
+ * A partial change of an app's App Store Server Notifications URLs
+ * (`PATCH /v1/apps/{id}`): only the fields that are not
+ * [`ServerNotificationFieldChange::Keep`] are sent, a
+ * [`ServerNotificationFieldChange::Clear`] as JSON `null`.
+ *
+ * A version is `"V1"` or `"V2"`; App Store Connect rejects any other value
+ * ([`crate::WebhookErrorReason::InvalidAttribute`]), as it does a URL that is
+ * not HTTPS.
+ *
+ * `Debug` redacts the URLs.
+ */
+public struct AppServerNotificationUrlsUpdate: Equatable, Hashable {
+    /**
+     * `subscriptionStatusUrl`.
+     */
+    public var productionUrl: ServerNotificationFieldChange
+    /**
+     * `subscriptionStatusUrlVersion`.
+     */
+    public var productionVersion: ServerNotificationFieldChange
+    /**
+     * `subscriptionStatusUrlForSandbox`.
+     */
+    public var sandboxUrl: ServerNotificationFieldChange
+    /**
+     * `subscriptionStatusUrlVersionForSandbox`.
+     */
+    public var sandboxVersion: ServerNotificationFieldChange
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `subscriptionStatusUrl`.
+         */productionUrl: ServerNotificationFieldChange, 
+        /**
+         * `subscriptionStatusUrlVersion`.
+         */productionVersion: ServerNotificationFieldChange, 
+        /**
+         * `subscriptionStatusUrlForSandbox`.
+         */sandboxUrl: ServerNotificationFieldChange, 
+        /**
+         * `subscriptionStatusUrlVersionForSandbox`.
+         */sandboxVersion: ServerNotificationFieldChange) {
+        self.productionUrl = productionUrl
+        self.productionVersion = productionVersion
+        self.sandboxUrl = sandboxUrl
+        self.sandboxVersion = sandboxVersion
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AppServerNotificationUrlsUpdate: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAppServerNotificationUrlsUpdate: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AppServerNotificationUrlsUpdate {
+        return
+            try AppServerNotificationUrlsUpdate(
+                productionUrl: FfiConverterTypeServerNotificationFieldChange.read(from: &buf), 
+                productionVersion: FfiConverterTypeServerNotificationFieldChange.read(from: &buf), 
+                sandboxUrl: FfiConverterTypeServerNotificationFieldChange.read(from: &buf), 
+                sandboxVersion: FfiConverterTypeServerNotificationFieldChange.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AppServerNotificationUrlsUpdate, into buf: inout [UInt8]) {
+        FfiConverterTypeServerNotificationFieldChange.write(value.productionUrl, into: &buf)
+        FfiConverterTypeServerNotificationFieldChange.write(value.productionVersion, into: &buf)
+        FfiConverterTypeServerNotificationFieldChange.write(value.sandboxUrl, into: &buf)
+        FfiConverterTypeServerNotificationFieldChange.write(value.sandboxVersion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppServerNotificationUrlsUpdate_lift(_ buf: RustBuffer) throws -> AppServerNotificationUrlsUpdate {
+    return try FfiConverterTypeAppServerNotificationUrlsUpdate.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAppServerNotificationUrlsUpdate_lower(_ value: AppServerNotificationUrlsUpdate) -> RustBuffer {
+    return FfiConverterTypeAppServerNotificationUrlsUpdate.lower(value)
 }
 
 
@@ -20672,6 +20954,97 @@ public func FfiConverterTypeReleaseStatus_lower(_ value: ReleaseStatus) -> RustB
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * What an update does to one server-notification attribute.
+ *
+ * Append only (both bindings encode variants by position).
+ */
+
+public enum ServerNotificationFieldChange: Equatable, Hashable {
+    
+    /**
+     * Leave the attribute as it is: it is not sent.
+     */
+    case keep
+    /**
+     * Set the attribute to `value`.
+     */
+    case set(value: String
+    )
+    /**
+     * Empty the attribute: it is sent as JSON `null`.
+     */
+    case clear
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension ServerNotificationFieldChange: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeServerNotificationFieldChange: FfiConverterRustBuffer {
+    typealias SwiftType = ServerNotificationFieldChange
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ServerNotificationFieldChange {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .keep
+        
+        case 2: return .set(value: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .clear
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ServerNotificationFieldChange, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .keep:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .set(value):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(value, into: &buf)
+            
+        
+        case .clear:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeServerNotificationFieldChange_lift(_ buf: RustBuffer) throws -> ServerNotificationFieldChange {
+    return try FfiConverterTypeServerNotificationFieldChange.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeServerNotificationFieldChange_lower(_ value: ServerNotificationFieldChange) -> RustBuffer {
+    return FfiConverterTypeServerNotificationFieldChange.lower(value)
+}
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Which external service a connected account talks to. Exported across the FFI;
  * designed to grow as new plugins land (Firebase, AWS, GitHub, …).
  *
@@ -20806,10 +21179,13 @@ public enum StackError: Swift.Error, Equatable, Hashable, Foundation.LocalizedEr
     )
     /**
      * An App Store Connect webhook endpoint (`/v1/webhooks`,
-     * `/v1/webhookPings`, `/v1/webhookDeliveries`, `/v1/buildUploads`)
-     * refused the request for a reason the host shows specifically: see
-     * [`WebhookErrorReason`]. `status` is the HTTP status and `message` App
-     * Store Connect's `errors[].detail` (or the raw body when it has none).
+     * `/v1/webhookPings`, `/v1/webhookDeliveries`, `/v1/buildUploads`), or
+     * the App Store Server Notifications URLs of an app (`/v1/apps/{id}`
+     * through [`crate::Webhooks`]), refused the request for a reason the
+     * host shows specifically: see [`WebhookErrorReason`]. `status` is the
+     * HTTP status and `message` App Store Connect's `errors[].detail` (or the
+     * raw body when it has none); for the server-notification URLs the
+     * message never echoes a URL the request set.
      * Any other failure of these endpoints stays [`StackError::Http`]; a
      * pending-agreements 403 stays [`StackError::PendingAgreements`].
      *
@@ -22104,12 +22480,14 @@ public enum WebhookErrorReason: Equatable, Hashable {
     case tooManyWebhooks
     /**
      * HTTP 409 `ENTITY_ERROR.ATTRIBUTE.INVALID`: an attribute was rejected,
-     * e.g. a URL that is not HTTPS or carries a user and password.
+     * e.g. a URL that is not HTTPS or carries a user and password. For the
+     * App Store Server Notifications URLs also any `ENTITY_ERROR.ATTRIBUTE.*`
+     * 409 and any 422 (e.g. a version other than `V1`/`V2`).
      */
     case invalidAttribute
     /**
-     * HTTP 403: the key's role may not manage webhooks (Account Holder,
-     * Admin or App Manager required).
+     * HTTP 403: the key's role may not manage webhooks or the app's server
+     * notification URLs (Account Holder, Admin or App Manager required).
      */
     case forbidden
     /**
@@ -26010,6 +26388,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_stack_core_checksum_method_webhooks_fetch_build_upload() != 38856) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_stack_core_checksum_method_webhooks_fetch_server_notification_urls() != 40948) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_stack_core_checksum_method_webhooks_fetch_webhook() != 14849) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -26023,6 +26404,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_webhooks_redeliver_webhook_delivery() != 46802) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_stack_core_checksum_method_webhooks_update_server_notification_urls() != 37865) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_stack_core_checksum_method_webhooks_update_webhook() != 48385) {

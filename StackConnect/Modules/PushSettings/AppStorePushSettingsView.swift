@@ -94,7 +94,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
     }
 
     /// Once the device is on the relay: whether notifications are allowed,
-    /// then the four App Store Connect categories.
+    /// then the App Store Connect categories.
     @ViewBuilder
     private func buildNotificationsSections() -> some View {
         if viewModel.uiState.showsNotifications {
@@ -149,7 +149,9 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                         isEligible: section.isEligible,
                         onToggle: { isOn in Task { await viewModel.setEnabled(isOn, appId: row.id, accountId: section.id) } },
                         onSendTest: { Task { await viewModel.sendTest(appId: row.id, accountId: section.id) } },
-                        onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } }
+                        onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } },
+                        onRevenueToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, appId: row.id, accountId: section.id) } },
+                        onRevenueRetry: { Task { await viewModel.retryRevenueAlerts(appId: row.id, accountId: section.id) } }
                     )
                 }
             } header: {
@@ -163,6 +165,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
 
 /// One app: its icon, name and bundle id with the toggle; once on, "Send
 /// test" and the last delivery; after a failure, the reason with Retry.
+/// Under it, "Revenue alerts" (its App Store Server Notifications).
 private struct AppStorePushAppRowView: View {
 
     let row: AppStorePushAppRow
@@ -170,6 +173,8 @@ private struct AppStorePushAppRowView: View {
     let onToggle: (Bool) -> Void
     let onSendTest: () -> Void
     let onRetry: () -> Void
+    let onRevenueToggle: (Bool) -> Void
+    let onRevenueRetry: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -211,8 +216,53 @@ private struct AppStorePushAppRowView: View {
                     }
                 }
             }
+
+            if isEligible || row.isRevenueOn {
+                buildRevenueSection()
+            }
         }
         .padding(.vertical, 2)
+    }
+
+    /// "Revenue alerts": the toggle, then why it's off or what failed.
+    @ViewBuilder
+    private func buildRevenueSection() -> some View {
+        Divider()
+        Toggle(isOn: Binding(get: { row.revenueInFlight.map { $0 == .enable } ?? row.isRevenueOn }, set: { onRevenueToggle($0) })) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Revenue alerts", comment: "Settings › Push › App Store Connect: per-app toggle that sends the app's App Store Server Notifications (purchases, subscriptions, refunds) to StackConnect."))
+                        .font(.subheadline)
+                    Text(String(localized: "Uses the app's App Store Server Notifications URL, only when it has none.",
+                                comment: "Settings › Push › App Store Connect: caption of the per-app 'Revenue alerts' toggle. 'App Store Server Notifications' is Apple's feature name."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if row.isRevenueBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+        }
+        // An imported account's app can still be turned off.
+        .disabled(row.isRevenueBusy || (!isEligible && !row.isRevenueOn))
+        .accessibilityIdentifier("pushSettings.asc.revenue.\(row.app.id)")
+
+        if let notice = row.revenueNotice {
+            StackNoteBox(text: notice.message)
+        }
+        if let message = row.revenueErrorMessage {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                PushSettingsWarningLabel(message: message)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if row.revenueFailedAction != nil {
+                    Button(String(localized: "Retry"), action: onRevenueRetry)
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                }
+            }
+        }
     }
 
     /// The last delivery, and "Send test" (enabled webhooks only, D14).

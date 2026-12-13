@@ -328,6 +328,19 @@ final class NetworkAuditRecorderRelayTests: XCTestCase {
         XCTAssertFalse(encoded.contains("relay.example.test"), "Nothing stored names the relay")
     }
 
+    func testRevenueHookRequestsShowNoIdNorURL() throws {
+        let event = sut.makeEvent(from: NetworkAuditFixtures.exchange(
+            url: "https://relay.example.test/v1/revenue-hooks", method: "POST", requestBody: Data("{}".utf8),
+            responseBody: Data(#"{"hookId":"r-1","url":"https://relay.example.test/revenue/r-1"}"#.utf8)
+        ))
+        let deletion = sut.makeEvent(from: NetworkAuditFixtures.exchange(url: "https://relay.example.test/v1/revenue-hooks/r-1", method: "DELETE"))
+
+        XCTAssertEqual(event.host, NetworkAuditRelayMasker.label)
+        XCTAssertEqual(deletion.path, "/v1/revenue-hooks/…")
+        let encoded = try XCTUnwrap(String(data: JSONEncoder().encode(event), encoding: .utf8))
+        XCTAssertFalse(encoded.contains("relay.example.test"))
+    }
+
     func testGitHubWebhookBodiesMaskTheRelayURLOnly() throws {
         let body = #"{"config":{"url":"https://relay.example.test/ci/github/h-1","content_type":"json"},"events":["push"]}"#
         let list = #"[{"id":1,"config":{"url":"https:\/\/relay.example.test\/ci\/github\/h-1"}},{"id":2,"config":{"url":"https://ci.other.example/hook"}}]"#

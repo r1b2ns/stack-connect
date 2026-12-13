@@ -358,6 +358,13 @@ final class AppStoreWebhookEventsTests: XCTestCase {
         XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: PushAlertPreferences()).count, 5)
     }
 
+    /// The background checks come from the relay's own silent pushes: no
+    /// webhook event.
+    func testBackgroundChecksAddNoEventType() {
+        XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: .all(false, except: [.backgroundSync: true])),
+                       AppStoreWebhookEvents.base)
+    }
+
     func testCodeHostCategoriesDoNotChangeTheEventTypes() {
         XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: .all(false, except: [.release: true, .prReview: true])),
                        AppStoreWebhookEvents.base)

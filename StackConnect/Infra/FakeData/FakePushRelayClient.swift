@@ -79,7 +79,28 @@ final class FakePushRelayClient: PushRelayClienting {
         guard appStoreHooksById.removeValue(forKey: id) != nil else { throw PushRelayError.notFound }
     }
 
+    private var revenueHooksById: [String: PushRelayRevenueHook] = [:]
+
+    /// Like the relay: 20 per owner at most.
+    func createRevenueHook() async throws -> PushRelayRevenueHook {
+        guard identity != nil else { throw PushRelayError.notRegistered }
+        guard revenueHooksById.count < 20 else { throw PushRelayError.rejected(statusCode: 409) }
+        let id = UUID().uuidString.lowercased()
+        let hook = PushRelayRevenueHook(hookId: id, url: "https://relay.invalid/revenue/\(id)")
+        revenueHooksById[id] = hook
+        return hook
+    }
+
+    func revenueHooks() async throws -> [PushRelayRevenueHook] {
+        Array(revenueHooksById.values)
+    }
+
+    func deleteRevenueHook(id: String) async throws {
+        guard revenueHooksById.removeValue(forKey: id) != nil else { throw PushRelayError.notFound }
+    }
+
     func deleteDevice() async throws {
+        revenueHooksById = [:]
         appStoreHooksById = [:]
         lastReviewPushToStartToken = nil
         identity = nil

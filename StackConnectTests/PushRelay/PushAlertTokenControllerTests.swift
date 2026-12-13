@@ -13,6 +13,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
     private var relay: MockPushRelayClient!
     private var store: InMemoryCIPushSubscriptionStore!
     private var appStoreHooks: InMemoryAppStoreHookStore!
+    private var revenueHooks: InMemoryAppStoreRevenueHookStore!
     private var center: StubNotificationAuthorizationCenter!
     private var permission: MockNotificationPermission!
     private var registrar: MockRemoteNotificationRegistrar!
@@ -23,6 +24,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
         relay = MockPushRelayClient(identity: .fixture)
         store = InMemoryCIPushSubscriptionStore([.fixture()])
         appStoreHooks = InMemoryAppStoreHookStore()
+        revenueHooks = InMemoryAppStoreRevenueHookStore()
         center = StubNotificationAuthorizationCenter(status: .authorized)
         permission = MockNotificationPermission(center: center)
         registrar = MockRemoteNotificationRegistrar()
@@ -30,7 +32,7 @@ final class PushAlertTokenControllerTests: XCTestCase {
     }
 
     private func makeController(flag: Bool = true, canPrompt: Bool = true) -> PushAlertTokenController {
-        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, authorizationCenter: center, permission: permission,
+        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks, authorizationCenter: center, permission: permission,
                                  remoteRegistrar: registrar, canPrompt: { canPrompt },
                                  syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
                                  featureFlags: .testing([.ciLiveActivity: flag]))
@@ -277,5 +279,19 @@ final class PushAlertTokenControllerTests: XCTestCase {
 
         XCTAssertFalse(controller.isActive)
         XCTAssertEqual(relay.alertTokensSent, [nil], "Nothing on: the relay forgets the token")
+    }
+
+    /// An app with "Revenue alerts" on (no webhook, no repository) also
+    /// wants alert pushes.
+    func testAnAppWithRevenueAlertsKeepsTheTokenWithoutRepositoriesOrWebhooks() async {
+        store.items = []
+        revenueHooks.items = [.fixture(accountId: "acc-1")]
+        let controller = makeController()
+
+        await controller.refresh()
+        await controller.didRegister(deviceToken: token)
+
+        XCTAssertTrue(controller.isActive)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
 }

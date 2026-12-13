@@ -270,6 +270,10 @@ enum NetworkAuditOperationCatalog {
             return String(localized: "Apple ID session · switch team", comment: "Network audit origin: the core's apple_session.select_team.")
         case "apple_session.portal_team":
             return String(localized: "Apple ID session · Developer Portal team", comment: "Network audit origin: the core's apple_session.portal_team.")
+        case "webhooks.fetch_server_notification_urls":
+            return String(localized: "App Store Server Notifications · read URLs", comment: "Network audit origin: the core reads an app's App Store Server Notifications URLs (Revenue alerts). 'App Store Server Notifications' is Apple's feature name.")
+        case "webhooks.update_server_notification_urls":
+            return String(localized: "App Store Server Notifications · set URLs", comment: "Network audit origin: the core changes an app's App Store Server Notifications URLs (Revenue alerts). 'App Store Server Notifications' is Apple's feature name.")
         case "unknown":
             return String(localized: "Unlisted core call", comment: "Network audit origin: a core exchange outside every documented operation.")
         default:

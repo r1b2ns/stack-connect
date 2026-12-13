@@ -192,6 +192,14 @@ targets:
         # by AnalyticsService (CrashlyticsProvider) only for a user whose
         # analytics setting is ON.
         FirebaseCrashlyticsCollectionEnabled: false
+        # No GoogleUtilities app delegate proxy (GoogleAppMeasurement turns it
+        # on): it isa-swizzles SwiftUI's app delegate and its
+        # application(_:didReceiveRemoteNotification:fetchCompletionHandler:)
+        # finds no forwarding target behind @UIApplicationDelegateAdaptor, so
+        # the relay's silent `sync` pushes were answered NoData without ever
+        # reaching AppDelegate (SilentPushSyncHandler). SwiftUI forwards every
+        # delegate call to AppDelegate itself.
+        GoogleUtilitiesAppDelegateProxyEnabled: false
         # Sign in with Google: the iOS OAuth client ID, from GOOGLE_OAUTH_CLIENT_ID
         # in Configs/Debug.xcconfig / Configs/Release.xcconfig. The redirect uses
         # the reversed client ID through ASWebAuthenticationSession, so no URL
@@ -395,6 +403,8 @@ targets:
       # Pure and shared with the app (its tests cover them).
       - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
       - path: StackConnect/Infra/PushRelay/Shared/AppStoreAlertContent.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreRevenueHookDirectory.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreRevenueAlertContent.swift
       - path: StackConnect/Infra/Notifications/DeepLink.swift
 
     info:

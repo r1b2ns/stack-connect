@@ -17,6 +17,8 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
         case ping(id: String)
         case deliveries(id: String)
         case resend(id: String)
+        case fetchServerNotificationURLs(appId: String)
+        case updateServerNotificationURLs(appId: String, changes: AppStoreServerNotificationURLChanges)
     }
 
     /// Webhooks per app id.
@@ -33,6 +35,10 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
     var pingError: AppStoreWebhookError?
     var deliveriesError: AppStoreWebhookError?
     var resendError: AppStoreWebhookError?
+    /// App Store Server Notifications URLs per app id.
+    var serverNotificationURLsByApp: [String: AppStoreServerNotificationURLs] = [:]
+    var fetchServerNotificationURLsError: AppStoreWebhookError?
+    var updateServerNotificationURLsError: AppStoreWebhookError?
     var appliesBeforeFailing = false
     /// A ping of an enabled webhook records a succeeded delivery.
     var pingRecordsDelivery = true
@@ -119,6 +125,44 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
             AppStoreWebhookDelivery(id: makeId(), state: .succeeded, createdDate: now(), sentDate: now(), isRedelivery: true,
                                     httpStatusCode: 200)
         )
+    }
+
+    func serverNotificationURLs(appId: String) async throws -> AppStoreServerNotificationURLs {
+        calls.append(.fetchServerNotificationURLs(appId: appId))
+        if let error = fetchServerNotificationURLsError {
+            fetchServerNotificationURLsError = nil
+            throw error
+        }
+        return serverNotificationURLsByApp[appId] ?? AppStoreServerNotificationURLs()
+    }
+
+    /// Like App Store Connect: HTTPS URLs and `V1` / `V2` versions only.
+    func updateServerNotificationURLs(appId: String, changes: AppStoreServerNotificationURLChanges) async throws -> AppStoreServerNotificationURLs {
+        calls.append(.updateServerNotificationURLs(appId: appId, changes: changes))
+        if let error = updateServerNotificationURLsError {
+            updateServerNotificationURLsError = nil
+            throw error
+        }
+        var urls = serverNotificationURLsByApp[appId] ?? AppStoreServerNotificationURLs()
+        func apply(_ change: AppStoreServerNotificationFieldChange, to value: inout String?, isURL: Bool) throws {
+            switch change {
+            case .keep:
+                return
+            case .clear:
+                value = nil
+            case .set(let new):
+                if isURL ? !new.hasPrefix("https://") : !["V1", "V2"].contains(new) {
+                    throw AppStoreWebhookError.invalidAttribute(nil)
+                }
+                value = new
+            }
+        }
+        try apply(changes.productionUrl, to: &urls.productionUrl, isURL: true)
+        try apply(changes.productionVersion, to: &urls.productionVersion, isURL: false)
+        try apply(changes.sandboxUrl, to: &urls.sandboxUrl, isURL: true)
+        try apply(changes.sandboxVersion, to: &urls.sandboxVersion, isURL: false)
+        serverNotificationURLsByApp[appId] = urls
+        return urls
     }
 
     // MARK: - Private

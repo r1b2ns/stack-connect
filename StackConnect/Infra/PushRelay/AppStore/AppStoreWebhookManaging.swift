@@ -92,6 +92,56 @@ struct AppStoreWebhookDelivery: Equatable, Sendable, Identifiable {
     }
 }
 
+// MARK: - App Store Server Notifications
+
+/// An app's App Store Server Notifications URLs (`subscriptionStatusUrl*`
+/// of `GET /v1/apps/{id}`): production and sandbox, each with its `"V1"` /
+/// `"V2"` version. An empty field is `nil`.
+struct AppStoreServerNotificationURLs: Equatable, Sendable {
+    var productionUrl: String?
+    var productionVersion: String?
+    var sandboxUrl: String?
+    var sandboxVersion: String?
+
+    init(productionUrl: String? = nil, productionVersion: String? = nil, sandboxUrl: String? = nil, sandboxVersion: String? = nil) {
+        self.productionUrl = productionUrl
+        self.productionVersion = productionVersion
+        self.sandboxUrl = sandboxUrl
+        self.sandboxVersion = sandboxVersion
+    }
+
+    /// Neither URL is set (blank counts as unset): nothing to overwrite.
+    var areBothURLsEmpty: Bool {
+        Self.isBlank(productionUrl) && Self.isBlank(sandboxUrl)
+    }
+
+    static func isBlank(_ value: String?) -> Bool {
+        (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+/// One attribute of `AppStoreServerNotificationURLChanges`.
+enum AppStoreServerNotificationFieldChange: Equatable, Sendable {
+    /// Not sent: App Store Connect keeps what it has.
+    case keep
+    case set(String)
+    /// Sent as `null`: emptied.
+    case clear
+}
+
+/// `PATCH /v1/apps/{id}` of the server notification URLs: only the fields
+/// that aren't `.keep` are sent. It overwrites whatever is set.
+struct AppStoreServerNotificationURLChanges: Equatable, Sendable {
+    var productionUrl: AppStoreServerNotificationFieldChange = .keep
+    var productionVersion: AppStoreServerNotificationFieldChange = .keep
+    var sandboxUrl: AppStoreServerNotificationFieldChange = .keep
+    var sandboxVersion: AppStoreServerNotificationFieldChange = .keep
+
+    var isEmpty: Bool {
+        [productionUrl, productionVersion, sandboxUrl, sandboxVersion].allSatisfy { $0 == .keep }
+    }
+}
+
 // MARK: - Errors
 
 /// What the webhook endpoints answer, typed (the core maps Apple's statuses
@@ -154,6 +204,13 @@ protocol AppStoreWebhookManaging: AnyObject {
     func deliveries(webhookId: String, since: Date) async throws -> [AppStoreWebhookDelivery]
     /// `POST /v1/webhookDeliveries` with the delivery as `template`.
     func resendDelivery(id: String) async throws
+    /// The app's App Store Server Notifications URLs (API key only; Account
+    /// Holder, Admin or App Manager).
+    func serverNotificationURLs(appId: String) async throws -> AppStoreServerNotificationURLs
+    /// Changes the app's App Store Server Notifications URLs: only the
+    /// fields that aren't `.keep`. Returns them as App Store Connect now
+    /// reports them.
+    func updateServerNotificationURLs(appId: String, changes: AppStoreServerNotificationURLChanges) async throws -> AppStoreServerNotificationURLs
 }
 
 /// Builds the manager of an App Store Connect account from its stored key.

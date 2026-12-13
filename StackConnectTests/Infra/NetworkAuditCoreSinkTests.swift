@@ -120,6 +120,34 @@ final class NetworkAuditCoreSinkTests: XCTestCase {
         XCTAssertNil(NetworkAuditOperationCatalog.purpose("reviews.fetch_customer_reviews"))
     }
 
+    /// "Revenue alerts": the core reads and sets an app's App Store Server
+    /// Notifications URLs; the relay's hook URL in those bodies never shows.
+    func testServerNotificationURLOperationsAreNamedAndMaskTheRelayURL() throws {
+        XCTAssertEqual(NetworkAuditOperationCatalog.title("webhooks.fetch_server_notification_urls"),
+                       String(localized: "App Store Server Notifications · read URLs"))
+        XCTAssertEqual(NetworkAuditOperationCatalog.title("webhooks.update_server_notification_urls"),
+                       String(localized: "App Store Server Notifications · set URLs"))
+        let masking = NetworkAuditRecorder(store: store, settings: settings, vault: vault,
+                                           relayMasker: NetworkAuditRelayMasker(relayHost: "relay.example.test"),
+                                           now: { NetworkAuditFixtures.now })
+        let body = #"{"data":{"type":"apps","id":"1","attributes":{"subscriptionStatusUrl":"https://relay.example.test/revenue/r-1","subscriptionStatusUrlVersion":"V2","subscriptionStatusUrlForSandbox":"https:\/\/relay.example.test\/revenue\/r-1","subscriptionStatusUrlVersionForSandbox":"V2"}}}"#
+        for operation in ["webhooks.fetch_server_notification_urls", "webhooks.update_server_notification_urls"] {
+            let (exchange, annotations) = try XCTUnwrap(NetworkAuditCoreEntryMapper.map(entry(
+                operation: operation, method: operation.hasPrefix("webhooks.update") ? "PATCH" : "GET",
+                url: "https://api.appstoreconnect.apple.com/v1/apps/1",
+                requestBody: operation.hasPrefix("webhooks.update") ? body : nil,
+                requestBodyState: operation.hasPrefix("webhooks.update") ? .captured : .empty,
+                responseBody: body
+            )))
+            let event = masking.makeEvent(from: exchange, annotations: annotations)
+
+            let stored = try encoded(event)
+            XCTAssertFalse(stored.contains("relay.example.test"), operation)
+            XCTAssertTrue(stored.contains("subscriptionStatusUrlVersion"), "The rest stays readable")
+            XCTAssertEqual(event.host, "api.appstoreconnect.apple.com")
+        }
+    }
+
     func testPurposeFallsBackToTheHostCatalog() throws {
         let known = try makeEvent(entry(operation: "provider.validate"))
         let other = try makeEvent(entry())

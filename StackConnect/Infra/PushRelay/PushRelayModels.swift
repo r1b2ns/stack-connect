@@ -215,6 +215,20 @@ struct PushRelayAppStoreHookSummary: Decodable, Equatable, Sendable {
     let url: String
 }
 
+// MARK: - Revenue hooks
+
+/// `POST /v1/revenue-hooks` (and each entry of `GET /v1/revenue-hooks`): a
+/// relay endpoint for one app's App Store Server Notifications V2. Like the
+/// App Store Connect hooks, the relay knows no app id or name: the device
+/// maps the hook id back (`AppStoreRevenueHookDirectory`). At most 20 per
+/// owner (409).
+struct PushRelayRevenueHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The URL set as the app's server notification URL. Never logged nor
+    /// shown.
+    let url: String
+}
+
 // MARK: - Errors
 
 enum PushRelayError: Error, Equatable, Sendable {

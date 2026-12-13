@@ -97,6 +97,15 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Push › App Store Connect: "Send test" (a webhook ping);
     /// `success`, or `failure` with `error_category`.
     case sendAppStorePushTest = "send_asc_push_test"
+    /// Settings › Push › App Store Connect: an app's "Revenue alerts" turned
+    /// on (a relay revenue hook set as its App Store Server Notifications
+    /// URL); `success`, or `failure` with `error_category` (`duplicate`: the
+    /// app already sends them to another URL, left as it is). Never an app
+    /// id, name or URL.
+    case enableRevenueAlerts = "enable_revenue_alerts"
+    /// Settings › Push › App Store Connect: an app's "Revenue alerts" turned
+    /// off, same parameters.
+    case disableRevenueAlerts = "disable_revenue_alerts"
     /// The Approve / Reject action of a "Deploy waiting for approval" push,
     /// with `verdict` (`approved` / `rejected`); `success`, or `failure`
     /// with `error_category` (`forbidden`: the user can't review it,

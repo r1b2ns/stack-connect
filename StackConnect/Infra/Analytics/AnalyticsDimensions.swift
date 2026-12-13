@@ -79,6 +79,9 @@ enum SyncTrigger: String, CaseIterable, Sendable {
     case foreground = "foreground"
     /// The background refresh task (`BGAppRefreshTask`).
     case background = "background"
+    /// The relay's silent push (`sc.kind == "sync"`, "Background checks"
+    /// in Settings › Push): the same work as `background`.
+    case silentPush = "silent_push"
     /// The user asked for it (pull to refresh).
     case manual = "manual"
 }

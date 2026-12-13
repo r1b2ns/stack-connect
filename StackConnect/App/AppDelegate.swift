@@ -76,6 +76,42 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         Task { @MainActor in PushAlertTokenController.shared.didFailToRegister(error) }
     }
 
+    /// The relay's silent `sync` pushes ("Background checks"): the
+    /// background refresh's work, bounded (`SilentPushSyncHandler`). Any
+    /// other push: no data.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        guard SilentPushSyncHandler.isSyncPush(userInfo) else {
+            Log.print.debug("[SilentPush] Remote notification ignored: not a sync push")
+            completionHandler(.noData)
+            return
+        }
+        nonisolated(unsafe) let userInfo = userInfo
+        Task { @MainActor in
+            let result = await SilentPushSyncHandler.shared.handle(userInfo: userInfo) ?? .noData
+            completionHandler(result.fetchResult)
+        }
+    }
+
+    /// A background wake with no payload: the Simulator's `simctl push` of a
+    /// content-available payload arrives here (SpringBoard's background
+    /// fetch task carries no notification), not in
+    /// `didReceiveRemoteNotification`. The app never sets a minimum
+    /// background fetch interval, so iOS sends no other fetch: the same
+    /// bounded sync as a `sync` push.
+    func application(
+        _ application: UIApplication,
+        performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        Task { @MainActor in
+            let result = await SilentPushSyncHandler.shared.handleBackgroundWake()
+            completionHandler(result.fetchResult)
+        }
+    }
+
     // MARK: - Background refresh
 
     private func registerBackgroundRefresh() {

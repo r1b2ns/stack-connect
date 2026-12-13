@@ -37,6 +37,7 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
             buildHeaderSection()
             buildAppStoreConnectSection()
             buildHostsSection()
+            buildBackgroundSyncSection()
         }
         .navigationTitle(String(localized: "Push", comment: "Settings: row that opens Settings › Push (live CI runs on the Lock Screen), and that screen's title."))
         .navigationBarTitleDisplayMode(.inline)
@@ -143,6 +144,26 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
             return String(localized: "Off", comment: "Settings › Push: GitHub row, no repository turned on.")
         case .repositoriesOn(let count):
             return String(localized: "\(count) repositories on", comment: "Settings › Push: GitHub row, how many repositories follow their CI runs live.")
+        }
+    }
+
+    /// "Background checks" (`background_sync`), once the device is on the
+    /// relay.
+    @ViewBuilder
+    private func buildBackgroundSyncSection() -> some View {
+        if viewModel.uiState.showsBackgroundSync {
+            Section {
+                PushAlertCategoryToggle(category: .backgroundSync, isOn: viewModel.uiState.backgroundSync ?? true,
+                                        isUpdating: viewModel.uiState.isUpdatingBackgroundSync) { isOn in
+                    Task { await viewModel.setBackgroundSync(isOn) }
+                }
+                if let message = viewModel.uiState.backgroundSyncError {
+                    PushSettingsWarningLabel(message: message)
+                }
+            } footer: {
+                Text(String(localized: "Wakes StackConnect now and then to check for new App Store reviews and for changes in sources without real-time alerts, like Google Play and Firebase. iOS decides when each check runs.",
+                            comment: "Settings › Push: footer of the 'Background checks' toggle."))
+            }
         }
     }
 

@@ -453,12 +453,28 @@ extension PushSettingsViewModelTests {
     func testCategoriesAreGroupedAndEachAppearsOnce() {
         let grouped = PushAlertCategoryGroup.allCases.flatMap(\.categories)
         XCTAssertEqual(Set(grouped), Set(PushAlertCategory.allCases))
-        XCTAssertEqual(grouped.count, 14)
+        XCTAssertEqual(grouped.count, 17)
         XCTAssertEqual(PushAlertCategory.allCases.map(\.rawValue), [
             "review_requested", "pr_review", "pr_merged", "pr_comment", "pr_check_failed",
             "ci_failed_default", "deployment", "deployment_approval", "release", "security_alert",
-            "app_version_status", "build_processing", "testflight_review", "testflight_feedback"
+            "app_version_status", "build_processing", "testflight_review", "testflight_feedback",
+            "revenue", "revenue_renewals", "background_sync"
         ])
+    }
+
+    /// "Revenue" is on and "Subscription renewals" off until the relay says
+    /// otherwise; neither needs a webhook event.
+    func testRevenueCategoriesDefaults() {
+        let unset = PushAlertPreferences()
+        XCTAssertTrue(unset.isOn(.revenue))
+        XCTAssertFalse(unset.isOn(.revenueRenewals))
+        XCTAssertTrue(PushAlertPreferences(categories: [.revenueRenewals: true]).isOn(.revenueRenewals))
+        XCTAssertEqual(PushAlertPreferences(wire: ["revenue": false, "revenue_renewals": true]).categories,
+                       [.revenue: false, .revenueRenewals: true])
+        XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: .revenue), [])
+        XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: .revenueRenewals), [])
+        XCTAssertEqual(PushWebhookEvents.events(for: .revenue), [])
+        XCTAssertFalse(AppStorePushSettingsUiState().isAlertCategoryOn(.revenueRenewals), "Off before the relay answers")
     }
 
     /// The GitHub screen keeps only the code host categories; App Store
@@ -467,7 +483,10 @@ extension PushSettingsViewModelTests {
         XCTAssertFalse(PushAlertCategoryGroup.codeHost.contains(.appStoreConnect))
         XCTAssertEqual(PushAlertCategoryGroup.codeHost.flatMap(\.categories), PushAlertCategory.codeHost)
         XCTAssertEqual(PushAlertCategory.codeHost.count, 10)
-        XCTAssertEqual(PushAlertCategory.appStoreConnect, [.appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback])
+        XCTAssertEqual(PushAlertCategory.appStoreConnect, [.appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
+                                                           .revenue, .revenueRenewals])
+        XCTAssertFalse(PushAlertCategoryGroup.codeHost.contains(.background))
+        XCTAssertEqual(PushAlertCategoryGroup.background.categories, [.backgroundSync])
     }
 }
 
@@ -687,7 +706,9 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         let store = PushAlertPreferencesStore(storage: MockPersistentStorable())
 
         let empty = await store.preferences()
-        XCTAssertTrue(PushAlertCategory.allCases.allSatisfy(empty.isOn), "Nothing stored: the relay's default (all on)")
+        XCTAssertTrue(PushAlertCategory.allCases.allSatisfy { empty.isOn($0) == $0.isOnByDefault },
+                      "Nothing stored: the relay's defaults (all on but subscription renewals)")
+        XCTAssertFalse(empty.isOn(.revenueRenewals))
 
         let saved = PushAlertPreferences.all(true, except: [.prComment: false, .release: false])
         await store.save(saved)

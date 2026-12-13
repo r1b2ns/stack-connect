@@ -128,6 +128,7 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
     private let injectedAlerts: PushAlertTokenRefreshing?
     private let injectedStorage: PersistentStorable?
     private let injectedPreferences: PushAlertPreferencesStoring?
+    private let injectedRevenue: AppStoreRevenueAlertManaging?
     private let now: () -> Date
 
     init(
@@ -137,6 +138,7 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         alerts: PushAlertTokenRefreshing? = nil,
         storage: PersistentStorable? = nil,
         preferences: PushAlertPreferencesStoring? = nil,
+        revenue: AppStoreRevenueAlertManaging? = nil,
         now: @escaping () -> Date = { Date() }
     ) {
         self.injectedRegistrar = registrar
@@ -145,6 +147,7 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         self.injectedAlerts = alerts
         self.injectedStorage = storage
         self.injectedPreferences = preferences
+        self.injectedRevenue = revenue
         self.now = now
     }
 
@@ -178,6 +181,11 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
     }
 
     func removeAll(of account: AccountModel) async {
+        // "Revenue alerts" of the account's apps too (their URLs and relay
+        // hooks). Never the shared service in a unit-test host.
+        if let revenue = injectedRevenue ?? (Self.isUnitTestHost ? nil : AppStoreRevenueAlertService.shared) {
+            await revenue.removeAll(of: account)
+        }
         let owned = await store.entries().filter { $0.accountId == account.id }
         guard !owned.isEmpty else { return }
         for entry in owned {

@@ -199,6 +199,34 @@ final class MockPushRelayClient: PushRelayClienting {
         appStoreHookList.removeAll { $0.hookId == id }
     }
 
+    // MARK: Revenue hooks
+
+    var createRevenueHookError: PushRelayError?
+    var deleteRevenueHookError: PushRelayError?
+    /// The relay's revenue hooks (`GET /v1/revenue-hooks`).
+    var revenueHookList: [PushRelayRevenueHook] = []
+    private var nextRevenueHook = 1
+    private(set) var createdRevenueHookIds: [String] = []
+    private(set) var deletedRevenueHookIds: [String] = []
+
+    func createRevenueHook() async throws -> PushRelayRevenueHook {
+        if let createRevenueHookError { throw createRevenueHookError }
+        let id = "rev-\(nextRevenueHook)"
+        nextRevenueHook += 1
+        let hook = PushRelayRevenueHook(hookId: id, url: "https://relay.test/revenue/\(id)")
+        createdRevenueHookIds.append(id)
+        revenueHookList.append(hook)
+        return hook
+    }
+
+    func revenueHooks() async throws -> [PushRelayRevenueHook] { revenueHookList }
+
+    func deleteRevenueHook(id: String) async throws {
+        deletedRevenueHookIds.append(id)
+        if let deleteRevenueHookError { throw deleteRevenueHookError }
+        revenueHookList.removeAll { $0.hookId == id }
+    }
+
     func alertPreferences() async throws -> PushAlertPreferences {
         if let preferencesError { throw preferencesError }
         return preferences

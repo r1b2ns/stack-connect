@@ -6,9 +6,14 @@ import StackProtocols
 @MainActor
 protocol PushSettingsHubViewModelProtocol: ObservableObject {
     var uiState: PushSettingsHubUiState { get set }
-    /// The GitHub row's summary, from the device only (stored accounts and
-    /// turned-on repositories): no network.
+    /// The GitHub and App Store Connect rows' summaries, from the device
+    /// only (stored accounts, turned-on repositories and apps); then, once
+    /// the device is on the relay, the "Background checks" toggle
+    /// (`GET /v1/alert-prefs`).
     func load() async
+    /// Turns the relay's silent background pushes on or off
+    /// (`background_sync`, `PUT /v1/alert-prefs`).
+    func setBackgroundSync(_ isOn: Bool) async
 }
 
 // MARK: - UiState
@@ -41,6 +46,13 @@ struct PushSettingsHubUiState: Equatable {
     /// the screen says push isn't configured.
     var isRelayConfigured = true
     var comingSoonHosts: [CodeHostKind] = CodeHostKind.allCases.filter { $0 != .github }
+    /// "Background checks" (`background_sync`); `nil` (hidden) until the
+    /// device is on the relay and its categories are known.
+    var backgroundSync: Bool?
+    var isUpdatingBackgroundSync = false
+    var backgroundSyncError: String?
+
+    var showsBackgroundSync: Bool { backgroundSync != nil }
 }
 
 // MARK: - Implementation
@@ -58,17 +70,28 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     private let appStorePush: AppStorePushManaging
 
     private let relay: any PushRelayClienting
+    private let preferences: PushAlertPreferencesStoring
+    private let analytics: AnalyticsTracking
 
     init(storage: PersistentStorable? = nil, service: CIPushSubscriptionManaging? = nil, appStorePush: AppStorePushManaging? = nil,
-         relay: (any PushRelayClienting)? = nil) {
+         relay: (any PushRelayClienting)? = nil, preferences: PushAlertPreferencesStoring? = nil,
+         analytics: AnalyticsTracking = AnalyticsService.shared) {
+        let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
-        self.storage = storage ?? SwiftDataStorable.shared
+        self.storage = storage
+        self.preferences = preferences ?? PushAlertPreferencesStore(storage: storage)
+        self.analytics = analytics
         self.service = service ?? CIPushSubscriptionService.shared
         self.appStorePush = appStorePush ?? AppStorePushService.shared
     }
 
     func load() async {
         uiState.isRelayConfigured = relay.isConfigured
+        await loadSummaries()
+        await loadBackgroundSync()
+    }
+
+    private func loadSummaries() async {
         let accounts: [AccountModel]
         do {
             accounts = try await storage.fetchAll(AccountModel.self)
@@ -91,6 +114,56 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             .count
         uiState.gitHub = .repositoriesOn(count)
     }
+
+    // MARK: - Background checks
+
+    /// The stored value first (no wait), then the relay's (the source of
+    /// truth). Hidden before the device registers with its first app or
+    /// repository: the relay has no categories for it yet.
+    private func loadBackgroundSync() async {
+        guard relay.isConfigured, relay.isRegistered else {
+            uiState.backgroundSync = nil
+            return
+        }
+        if uiState.backgroundSync == nil {
+            uiState.backgroundSync = await preferences.preferences().isOn(.backgroundSync)
+        }
+        do {
+            let current = try await relay.alertPreferences()
+            await preferences.save(current)
+            uiState.backgroundSync = current.isOn(.backgroundSync)
+            uiState.backgroundSyncError = nil
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushSettings] Alert preferences not read: \(relayError.category, privacy: .public)")
+            uiState.backgroundSyncError = CIWebhookError.relay(relayError).message
+        }
+    }
+
+    func setBackgroundSync(_ isOn: Bool) async {
+        guard let current = uiState.backgroundSync, current != isOn, !uiState.isUpdatingBackgroundSync else { return }
+        uiState.isUpdatingBackgroundSync = true
+        uiState.backgroundSyncError = nil
+        uiState.backgroundSync = isOn
+        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(PushAlertCategory.backgroundSync.rawValue),
+                                                    AnalyticsParameterKey.enabled: .bool(isOn)]
+        do {
+            let saved = try await relay.updateAlertPreferences([.backgroundSync: isOn])
+            await preferences.save(saved)
+            uiState.backgroundSync = saved.isOn(.backgroundSync)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[PushSettings] Background checks not saved: \(relayError.category, privacy: .public)")
+            uiState.backgroundSync = !isOn
+            uiState.backgroundSyncError = CIWebhookError.relay(relayError).message
+            parameters[AnalyticsParameterKey.errorCategory] = .string(AppStorePushError.relay(relayError).analyticsCategory.rawValue)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
+        }
+        uiState.isUpdatingBackgroundSync = false
+    }
+
+    // MARK: - Summaries
 
     /// Apps on of the App Store Connect accounts still connected.
     private func loadAppStoreConnect(_ accounts: [AccountModel]) async {

@@ -408,7 +408,8 @@ final class AnalyticsCoverageTests: XCTestCase {
     func testPushScreensAndButtonsAreTrackable() {
         let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsAppStoreConnect]
         let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsAppStoreConnect]
-        let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest]
+        let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest,
+                                          .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
             XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
             XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
