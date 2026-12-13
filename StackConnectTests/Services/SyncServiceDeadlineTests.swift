@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 import StackProtocols
 @testable import StackConnect
 
@@ -205,6 +206,90 @@ final class SyncServiceDeadlineTests: XCTestCase {
         XCTAssertEqual(notifications.statusChangeCalls, 1)
     }
 
+    // MARK: - Regression: a post-step ran past the deadline
+
+    /// Regression (device log, silent push cold launch): every leg finished
+    /// and the notifications were scheduled, but the App Store push post-step
+    /// (D12: deliveries read hook by hook) only checked the deadline before
+    /// it started, ran 8 s past it and iOS expired the wake: `.failed`. Each
+    /// network post-step now stops at the deadline and the run ends normally.
+    func testAHangingAppStorePushPostStepIsCancelledAtTheDeadline() async throws {
+        let push = HangingAppStorePushSync(mode: .sleeps)
+        sut = makeSUT(appStorePush: push)
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+
+        let start = ContinuousClock.now
+        let deadline = start.advanced(by: .milliseconds(600))
+        let result = await SyncServiceBackgroundRunner(service: sut).runBackgroundSync(deadline: deadline)
+        let elapsed = ContinuousClock.now - start
+
+        XCTAssertEqual(push.started, 1, "The post-step started while there was time")
+        XCTAssertLessThan(elapsed, .milliseconds(600) + .seconds(1), "Returned by the deadline, not when the post-step ended")
+        XCTAssertEqual(result, .newData, "Every leg finished: a post-step stopped at the deadline fails nothing")
+        XCTAssertFalse(sut.state.lastRunTimedOut, "No leg was left unfinished")
+        XCTAssertTrue(sut.state.lastRunSucceeded)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"], "Scheduled before the post-steps")
+        XCTAssertEqual(notifications.newReviews.map(\.reviewId), ["r1"])
+        try await waitUntil { push.cancelled == 1 }
+        XCTAssertEqual(push.finished, 0, "Cancelled, never finished")
+    }
+
+    /// A post-step that ignores cancellation is still not waited for.
+    func testAPostStepThatIgnoresCancellationIsNotWaitedForPastTheDeadline() async throws {
+        let push = HangingAppStorePushSync(mode: .gate(AsyncGate()))
+        sut = makeSUT(appStorePush: push)
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+
+        let start = ContinuousClock.now
+        let result = await SyncServiceBackgroundRunner(service: sut)
+            .runBackgroundSync(deadline: start.advanced(by: .milliseconds(500)))
+        let elapsed = ContinuousClock.now - start
+
+        XCTAssertLessThan(elapsed, .milliseconds(500) + .seconds(1))
+        XCTAssertEqual(result, .newData)
+        XCTAssertEqual(push.started, 1)
+        XCTAssertEqual(push.finished, 0)
+        await push.gate?.open()
+        try await waitUntil { push.finished == 1 }
+    }
+
+    /// The silent push handler, end to end: the wake of the device log now
+    /// answers `.newData` before its own timeout instead of `.failed`.
+    func testTheSilentPushHandlerReportsNewDataWhenOnlyAPostStepRunsLong() async throws {
+        let push = HangingAppStorePushSync(mode: .sleeps)
+        sut = makeSUT(appStorePush: push)
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+        let handler = SilentPushSyncHandler(runner: SyncServiceBackgroundRunner(service: sut),
+                                            backgroundExecution: ForegroundExecution(),
+                                            featureFlags: .testing([.ciLiveActivity: true]),
+                                            timeout: .milliseconds(1500), syncDeadlineMargin: .milliseconds(700))
+
+        let result = await handler.handle(userInfo: ["aps": ["content-available": 1], "sc": ["v": 1, "kind": "sync"]])
+
+        XCTAssertEqual(result, .newData, "Before the fix the handler's timeout answered .failed")
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"])
+    }
+
+    /// Without a deadline (a foreground run) the post-step is awaited.
+    func testWithoutADeadlineTheRunAwaitsTheAppStorePushPostStep() async throws {
+        let push = HangingAppStorePushSync(mode: .gate(AsyncGate()))
+        sut = makeSUT(appStorePush: push)
+        _ = try await makeFastAccountWithAStatusChangeAndANewReview()
+
+        let task = sut.syncAll(mode: .lightweight)
+        try await waitUntil { push.started == 1 }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(push.finished, 0)
+        XCTAssertTrue(notifications.statusChanges.isEmpty, "Unbounded: the notifications come after the post-step")
+
+        await push.gate?.open()
+        await task.value
+
+        XCTAssertEqual(push.finished, 1)
+        XCTAssertEqual(push.cancelled, 0)
+        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["app-1"])
+    }
+
     // MARK: - Lightweight per-platform icons
 
     /// The Rust core's builds call pages through every build of an app (282
@@ -241,6 +326,23 @@ final class SyncServiceDeadlineTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// A service with `ciLiveActivity` ON and `appStorePush` as its App Store
+    /// Connect alerts.
+    private func makeSUT(appStorePush: any AppStorePushSyncing) -> StackConnect.SyncService {
+        StackConnect.SyncService(
+            storage: storage,
+            keychain: keychain,
+            appleConnectionFactory: { [weak self] credentials in
+                self?.connections[credentials.issuerID] ?? MockAppleAccountSyncing()
+            },
+            widgetSnapshotWriter: { [weak self] _ in self?.snapshotWrites += 1 },
+            analytics: MockAnalyticsTracker(),
+            appStorePush: appStorePush,
+            notificationScheduler: notifications,
+            featureFlags: .testing([.googlePlayAccounts: true, .ciLiveActivity: true])
+        )
+    }
 
     /// An Apple account whose app goes from "Prepare for Submission" to
     /// "Ready for Sale", with one review never seen before.
@@ -338,4 +440,59 @@ final class RecordingSyncNotificationScheduler: SyncNotificationScheduling {
         newReviewCalls += 1
         newReviews += reviews
     }
+}
+
+/// An App Store push sync whose `syncDidFinish` runs long: a cancellable
+/// sleep, or a gate that ignores cancellation.
+@MainActor
+private final class HangingAppStorePushSync: AppStorePushSyncing {
+    enum Mode {
+        case sleeps
+        case gate(AsyncGate)
+    }
+
+    private let mode: Mode
+    private(set) var started = 0
+    private(set) var finished = 0
+    private(set) var cancelled = 0
+
+    init(mode: Mode) {
+        self.mode = mode
+    }
+
+    var gate: AsyncGate? {
+        if case let .gate(gate) = mode { return gate }
+        return nil
+    }
+
+    func hookedAppKeys() async -> Set<String> { [] }
+
+    func syncDidFinish() async {
+        started += 1
+        switch mode {
+        case .sleeps:
+            do {
+                try await Task.sleep(for: .seconds(30))
+                finished += 1
+            } catch {
+                cancelled += 1
+            }
+        case let .gate(gate):
+            await gate.wait()
+            finished += 1
+        }
+    }
+}
+
+/// The app in the foreground: no background time limit, no expiration.
+@MainActor
+private final class ForegroundExecution: BackgroundExecutionProviding {
+    var backgroundTimeRemaining: TimeInterval { .greatestFiniteMagnitude }
+
+    func beginBackgroundTask(withName name: String,
+                             expirationHandler: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier {
+        UIBackgroundTaskIdentifier(rawValue: 1)
+    }
+
+    func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {}
 }

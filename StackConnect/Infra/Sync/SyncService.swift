@@ -551,9 +551,15 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     /// The end of a run with a deadline: the notifications first (they are
     /// what a background wake is for), then the post-steps while time is
-    /// left. Past the deadline only the local widget snapshot still runs;
-    /// the network steps (widget icons, deliveries, App Store push resends)
-    /// wait for the next run.
+    /// left. The local widget snapshot always runs; each network step
+    /// (deliveries, App Store push resends, widget icons) runs only until the
+    /// deadline, where it is cancelled and the run ends normally: the
+    /// notifications are already scheduled and the next run does the rest.
+    ///
+    /// Order: Today's deliveries (they post notifications) and the App Store
+    /// push recovery (D12: alerts the relay missed) come before the widget
+    /// icons, which are cosmetic (the widget shows a placeholder until the
+    /// next run caches them).
     private func finishBoundedRun(_ changes: SyncChange, mode: SyncMode, deadline: ContinuousClock.Instant,
                                   timedOut: Bool, logsTimings: Bool) async {
         var statusChanges = changes.statusChanges
@@ -576,17 +582,68 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             return true
         }
         await timed("widget snapshot", logs: logsTimings) { await self.widgetSnapshotWriter(storage) }
-        if hasTime("widget icons") {
-            await timed("widget icons", logs: logsTimings) { await self.preloadWidgetIcons() }
-        }
+        let failedAccountIds = changes.failedAccountIds
         if hasTime("delivery targets") {
-            await timed("delivery targets", logs: logsTimings) {
-                await self.deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
+            await timed("delivery targets", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.deliveryTargets.run(failedAccountIds: failedAccountIds, notifies: mode == .lightweight)
             }
         }
-        if let appStorePush, hasTime("app store push") {
-            await timed("app store push", logs: logsTimings) { await appStorePush.syncDidFinish() }
+        if appStorePush != nil, hasTime("app store push") {
+            await timed("app store push", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.appStorePush?.syncDidFinish()
+            }
         }
+        if hasTime("widget icons") {
+            await timed("widget icons", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.preloadWidgetIcons()
+            }
+        }
+    }
+
+    /// Runs `body` until `deadline` at most: then it is cancelled and no
+    /// longer waited for (a step that ignores cancellation finishes on its
+    /// own, unobserved). Cancelling the calling task stops it the same way.
+    private func timed(_ step: String, until deadline: ContinuousClock.Instant, logs: Bool,
+                       _ body: @escaping @MainActor @Sendable () async -> Void) async {
+        let start = clock.now
+        let finished = await Self.race(body, until: deadline)
+        guard finished else {
+            Log.print.notice("[Sync] Post-step \(step, privacy: .public) stopped at the deadline after \((self.clock.now - start).seconds, format: .fixed(precision: 1), privacy: .public) s")
+            return
+        }
+        if logs {
+            Log.print.notice("[Sync] Post-step \(step, privacy: .public) in \((self.clock.now - start).seconds, format: .fixed(precision: 1), privacy: .public) s")
+        }
+    }
+
+    /// `true` when `body` finished before `deadline`; otherwise (or when the
+    /// calling task is cancelled) `body` is cancelled and `false` returned
+    /// right away, without waiting for it to stop.
+    private static func race(_ body: @escaping @MainActor @Sendable () async -> Void,
+                             until deadline: ContinuousClock.Instant) async -> Bool {
+        enum Event: Sendable { case finished, deadline }
+        let (events, continuation) = AsyncStream.makeStream(of: Event.self)
+        let work = Task { @MainActor in
+            await body()
+            continuation.yield(.finished)
+        }
+        let timer = Task.detached {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            continuation.yield(.deadline)
+        }
+        // `nil`: the calling task was cancelled.
+        var first: Event?
+        for await event in events {
+            first = event
+            break
+        }
+        timer.cancel()
+        continuation.finish()
+        guard first == .finished else {
+            work.cancel()
+            return false
+        }
+        return true
     }
 
     /// Runs `body`, logging how long it took when `logs`.

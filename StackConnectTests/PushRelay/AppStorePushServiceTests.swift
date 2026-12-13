@@ -36,6 +36,11 @@ final class AppStorePushServiceTests: XCTestCase {
                                    storage: storage, preferences: preferences, now: { [unowned self] in self.now })
     }
 
+    private func makeService(registrar: AppStoreWebhookRegistering) -> AppStorePushService {
+        AppStorePushService(registrar: registrar, store: store, observer: observer, alerts: alerts,
+                            storage: storage, preferences: preferences, now: { [unowned self] in self.now })
+    }
+
     private func app(_ id: String = "app-1") -> AppModel {
         AppModel.ascFixture(id: id, accountId: account.id)
     }
@@ -184,6 +189,84 @@ final class AppStorePushServiceTests: XCTestCase {
         XCTAssertTrue(manager.calls.isEmpty)
     }
 
+    // MARK: - D12: cancellation (a background run's deadline)
+
+    /// Regression (device log): a silent push run's deadline cancelled the
+    /// App Store push post-step. The pass stops reading further hooks, and
+    /// only the hooks fully read get a new `lastCheckedAt`: the others keep
+    /// theirs, so their missed deliveries are still resent next time.
+    func testCancellationStopsBeforeTheNextHookAndKeepsOnlyTheReadHooksChecked() async throws {
+        let earlier = now.addingTimeInterval(-2 * 24 * 3600)
+        try await storage.save(AppStoreDeliveryRecoveryRecord(lastCheckedAt: ["h-a": earlier, "h-b": earlier]),
+                               id: AppStorePushService.recoveryStorageId)
+        store.items = [
+            .fixture(hookId: "h-a", accountId: account.id, appId: "app-a", webhookId: "wh-a"),
+            .fixture(hookId: "h-b", accountId: account.id, appId: "app-b", webhookId: "wh-b"),
+            .fixture(hookId: "h-c", accountId: account.id, appId: "app-c", webhookId: "wh-c")
+        ]
+        let registrar = ScriptedWebhookRegistrar()
+        registrar.deliveries = ["h-a": [AppStoreWebhookDelivery(id: "lost-a", state: .failed, createdDate: now)],
+                                "h-b": [AppStoreWebhookDelivery(id: "lost-b", state: .failed, createdDate: now)],
+                                "h-c": [AppStoreWebhookDelivery(id: "lost-c", state: .failed, createdDate: now)]]
+        // The deadline hits once the first hook is done.
+        registrar.cancelAfterResend = "lost-c"
+        let service = makeService(registrar: registrar)
+
+        await Task { await service.resendFailedDeliveries() }.value
+
+        XCTAssertEqual(registrar.readHookIds, ["h-c"], "Never checked first; nothing read after the cancellation")
+        XCTAssertEqual(registrar.resentIds, ["lost-c"])
+        let record = try await storage.fetch(AppStoreDeliveryRecoveryRecord.self, id: AppStorePushService.recoveryStorageId)
+        XCTAssertEqual(record?.lastCheckedAt["h-c"], now, "The hook read is checked")
+        XCTAssertEqual(record?.lastCheckedAt["h-a"], earlier, "Unread hooks keep their last check")
+        XCTAssertEqual(record?.lastCheckedAt["h-b"], earlier)
+        XCTAssertEqual(record?.resent["h-c"], ["lost-c"])
+
+        // The next pass reads the hooks it missed, and resends their deliveries.
+        registrar.cancelAfterResend = nil
+        now.addTimeInterval(1800)
+        await service.resendFailedDeliveries()
+
+        XCTAssertEqual(registrar.readHookIds, ["h-c", "h-a", "h-b", "h-c"], "Checked longest ago first")
+        XCTAssertEqual(registrar.resentIds, ["lost-c", "lost-a", "lost-b"], "Nothing resent twice")
+    }
+
+    /// A hook whose resends were cut short keeps its last check: the
+    /// delivery not resent yet is read again next time.
+    func testAHookCancelledMidResendKeepsItsLastCheck() async throws {
+        store.items = [.fixture(hookId: "h-a", accountId: account.id, appId: "app-a", webhookId: "wh-a")]
+        let registrar = ScriptedWebhookRegistrar()
+        registrar.deliveries = ["h-a": [AppStoreWebhookDelivery(id: "first", state: .failed, createdDate: now),
+                                        AppStoreWebhookDelivery(id: "second", state: .failed, createdDate: now)]]
+        registrar.cancelAfterResend = "first"
+        let service = makeService(registrar: registrar)
+
+        await Task { await service.resendFailedDeliveries() }.value
+
+        XCTAssertEqual(registrar.resentIds, ["first"])
+        let record = try await storage.fetch(AppStoreDeliveryRecoveryRecord.self, id: AppStorePushService.recoveryStorageId)
+        XCTAssertNil(record?.lastCheckedAt["h-a"], "Not fully read: no new check")
+        XCTAssertEqual(record?.resent["h-a"], ["first"], "What was resent is remembered")
+
+        registrar.cancelAfterResend = nil
+        await service.resendFailedDeliveries()
+
+        XCTAssertEqual(registrar.resentIds, ["first", "second"])
+    }
+
+    func testSyncDidFinishStopsAtCancellation() async throws {
+        store.items = [.fixture(hookId: "h-a", accountId: account.id, appId: "app-a", webhookId: "wh-a")]
+        let registrar = ScriptedWebhookRegistrar()
+        let service = makeService(registrar: registrar)
+
+        await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await service.syncDidFinish()
+        }.value
+
+        XCTAssertTrue(registrar.readHookIds.isEmpty, "A cancelled run reads no deliveries")
+    }
+
     // MARK: - Directory refresh
 
     func testSyncRefreshesNamesAndVersionsFromTheStoredApps() async throws {
@@ -211,5 +294,41 @@ final class AppStorePushServiceTests: XCTestCase {
         let last = try await service.lastDelivery(of: entry, account: account)
 
         XCTAssertEqual(last?.id, "newer")
+    }
+}
+
+/// Deliveries per hook id, recorded reads and resends; cancels the calling
+/// task right after resending `cancelAfterResend` (a deadline hitting then).
+@MainActor
+private final class ScriptedWebhookRegistrar: AppStoreWebhookRegistering {
+    private struct Unsupported: Error {}
+
+    var deliveries: [String: [AppStoreWebhookDelivery]] = [:]
+    var cancelAfterResend: String?
+    private(set) var readHookIds: [String] = []
+    private(set) var resentIds: [String] = []
+
+    func register(app: AppModel, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry {
+        throw Unsupported()
+    }
+
+    func unregister(_ entry: AppStoreHookEntry, account: AccountModel?) async throws {}
+
+    func updateEventTypes(of entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry? {
+        nil
+    }
+
+    func ping(_ entry: AppStoreHookEntry, account: AccountModel) async throws {}
+
+    func deliveries(of entry: AppStoreHookEntry, account: AccountModel, since: Date) async throws -> [AppStoreWebhookDelivery] {
+        readHookIds.append(entry.hookId)
+        return deliveries[entry.hookId] ?? []
+    }
+
+    func resend(deliveryId: String, account: AccountModel) async throws {
+        resentIds.append(deliveryId)
+        if deliveryId == cancelAfterResend {
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
     }
 }

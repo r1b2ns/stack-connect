@@ -96,6 +96,8 @@ protocol AppStorePushSyncing: AnyObject {
     func hookedAppKeys() async -> Set<String>
     /// After a sync: the directory's names, icons and version strings
     /// follow the stored apps, and failed deliveries are resent (D12).
+    /// Cancellation (a background run's deadline) stops it between hooks;
+    /// the hooks not read are read first next time.
     func syncDidFinish() async
 }
 
@@ -250,13 +252,18 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         let entries = await store.entries()
         guard !entries.isEmpty else { return }
         await refreshDirectory(entries)
+        guard !Task.isCancelled else { return }
         await resendFailedDeliveries()
     }
 
     /// Names, bundle ids, icons and version strings from the stored apps,
-    /// so the extensions show what the app shows.
+    /// so the extensions show what the app shows. Stops at cancellation.
     func refreshDirectory(_ entries: [AppStoreHookEntry]) async {
         for entry in entries {
+            guard !Task.isCancelled else {
+                Log.print.notice("[AppStorePush] Directory refresh stopped: cancelled")
+                return
+            }
             guard let app = (try? await storage.fetch(AppModel.self, id: "\(entry.accountId).\(entry.appId)")) ?? nil else { continue }
             var updated = entry
             updated.appName = app.name
@@ -273,40 +280,74 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
     /// them (`POST /v1/webhookDeliveries`): every `FAILED` one of each
     /// enabled hook since its last check (a day of margin, a week at most),
     /// once each. Resends (`redelivery`) aren't resent again.
+    ///
+    /// The hooks checked longest ago (never first) go first, and cancellation
+    /// stops the pass between hooks: only the hooks fully read get a new
+    /// `lastCheckedAt`, so a pass cut short by a background deadline never
+    /// hides the deliveries of the hooks it didn't reach, which the next pass
+    /// reads first.
     func resendFailedDeliveries() async {
-        let entries = await store.entries().filter(\.isEnabled)
-        guard !entries.isEmpty else { return }
+        let enabled = await store.entries().filter(\.isEnabled)
+        guard !enabled.isEmpty else { return }
         let stored = (try? await storage.fetch(AppStoreDeliveryRecoveryRecord.self, id: Self.recoveryStorageId)) ?? nil
         var record = stored ?? AppStoreDeliveryRecoveryRecord()
         let checkedAt = now()
         let oldest = checkedAt.addingTimeInterval(-Self.deliveryWindow)
+        let entries = Self.byOldestCheck(enabled, lastCheckedAt: record.lastCheckedAt)
         var resentCount = 0
+        var stoppedEarly = false
         for entry in entries {
+            guard !Task.isCancelled else {
+                stoppedEarly = true
+                break
+            }
             guard let account = await account(id: entry.accountId) else { continue }
             let since = max((record.lastCheckedAt[entry.hookId] ?? oldest).addingTimeInterval(-Self.deliveryMargin), oldest)
             let deliveries: [AppStoreWebhookDelivery]
             do {
                 deliveries = try await registrar.deliveries(of: entry, account: account, since: since)
             } catch {
+                if Task.isCancelled {
+                    stoppedEarly = true
+                    break
+                }
                 Log.print.notice("[AppStorePush] Deliveries not read: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
                 continue
             }
             // Only the ids still in the window are worth remembering.
             var resent = Set(record.resent[entry.hookId] ?? []).intersection(deliveries.map(\.id))
+            var interrupted = false
             for delivery in deliveries where delivery.state == .failed && !delivery.isRedelivery && !resent.contains(delivery.id) {
+                guard !Task.isCancelled else {
+                    interrupted = true
+                    break
+                }
                 do {
                     try await registrar.resend(deliveryId: delivery.id, account: account)
                     resent.insert(delivery.id)
                     resentCount += 1
                 } catch {
+                    if Task.isCancelled {
+                        interrupted = true
+                        break
+                    }
                     Log.print.notice("[AppStorePush] Delivery not resent: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
                 }
             }
             record.resent[entry.hookId] = resent.sorted()
+            // A resend cut short by cancellation leaves the hook's check
+            // where it was: its missed deliveries are read again next time.
+            if interrupted {
+                stoppedEarly = true
+                break
+            }
             record.lastCheckedAt[entry.hookId] = checkedAt
         }
+        if stoppedEarly {
+            Log.print.notice("[AppStorePush] Delivery check stopped: cancelled")
+        }
         // Hooks turned off since are forgotten.
-        let live = Set(entries.map(\.hookId))
+        let live = Set(enabled.map(\.hookId))
         record.resent = record.resent.filter { live.contains($0.key) }
         record.lastCheckedAt = record.lastCheckedAt.filter { live.contains($0.key) }
         do {
@@ -317,6 +358,16 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         if resentCount > 0 {
             Log.print.info("[AppStorePush] \(resentCount, privacy: .public) failed deliveries resent")
         }
+    }
+
+    /// `entries` with the never checked first, then the checked longest ago;
+    /// ties keep their order.
+    static func byOldestCheck(_ entries: [AppStoreHookEntry], lastCheckedAt: [String: Date]) -> [AppStoreHookEntry] {
+        entries.enumerated().sorted { lhs, rhs in
+            let left = lastCheckedAt[lhs.element.hookId] ?? .distantPast
+            let right = lastCheckedAt[rhs.element.hookId] ?? .distantPast
+            return left == right ? lhs.offset < rhs.offset : left < right
+        }.map(\.element)
     }
 
     // MARK: - Private
