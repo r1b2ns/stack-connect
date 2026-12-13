@@ -329486,6 +329486,89 @@
         }
       }
     },
+    "Your token is fine, but you can't create service hooks in this project. A project admin can grant you Edit subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator." : {
+      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permission. 'Edit subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Token ist in Ordnung, aber du kannst in diesem Projekt keine Service Hooks erstellen. Ein Projektadmin kann dir Edit subscriptions unter Project Settings › Service hooks › Security erteilen oder dich zum Project Administrator machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte Edit subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte Edit subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre jeton est correct, mais vous ne pouvez pas créer de service hooks dans ce projet. Un administrateur du projet peut vous accorder Edit subscriptions dans Project Settings › Service hooks › Security, ou vous nommer Project Administrator."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo token va bene, ma non puoi creare service hook in questo progetto. Un amministratore del progetto può concederti Edit subscriptions in Project Settings › Service hooks › Security, oppure renderti Project Administrator."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トークンに問題はありませんが、このプロジェクトでサービスフックを作成する権限がありません。プロジェクト管理者が Project Settings › Service hooks › Security で Edit subscriptions を付与するか、あなたを Project Administrator にできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰에는 문제가 없지만 이 프로젝트에서 서비스 후크를 만들 수 없습니다. 프로젝트 관리자가 Project Settings › Service hooks › Security에서 Edit subscriptions 권한을 부여하거나 회원님을 Project Administrator로 지정할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je token is in orde, maar je kunt in dit project geen service hooks maken. Een projectbeheerder kan je Edit subscriptions geven in Project Settings › Service hooks › Security, of je Project Administrator maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu token está certo, mas você não pode criar service hooks neste projeto. Um admin do projeto pode conceder Edit subscriptions em Project Settings › Service hooks › Security, ou tornar você Project Administrator."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu token está correto, mas não pode criar service hooks neste projeto. Um administrador do projeto pode conceder-lhe Edit subscriptions em Project Settings › Service hooks › Security, ou torná-lo Project Administrator."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С токеном всё в порядке, но у вас нет права создавать service hooks в этом проекте. Администратор проекта может выдать вам Edit subscriptions в Project Settings › Service hooks › Security или сделать вас Project Administrator."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din token är i ordning, men du kan inte skapa service hooks i det här projektet. En projektadministratör kan ge dig Edit subscriptions under Project Settings › Service hooks › Security, eller göra dig till Project Administrator."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的權杖沒有問題，但你無法在此專案中建立服務勾點。專案管理員可以在 Project Settings › Service hooks › Security 中授予你 Edit subscriptions，或將你設為 Project Administrator。"
+          }
+        }
+      }
+    },
     "Your Azure DevOps account can't approve this run. You need to be one of the approvers of this stage, and your token needs the Build (Read & execute) scope." : {
       "comment" : "Local notification body: the user may not approve the Azure DevOps run. 'Build (Read & execute)' is an Azure DevOps scope name: keep it as is.",
       "localizations" : {

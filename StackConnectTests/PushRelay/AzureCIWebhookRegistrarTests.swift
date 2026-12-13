@@ -61,10 +61,10 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
     }
 
     /// Each POST answers its own subscription id (`sub-<event>`).
-    private func acceptCreates(failing failingEvent: String? = nil) {
+    private func acceptCreates(failing failingEvent: String? = nil, status failingStatus: Int = 403) {
         for event in allEvents {
             if event == failingEvent {
-                transport.on(subscriptionsPath, method: "POST", status: 403, body: #"{"message":"denied"}"#, bodyContains: #""eventType":"\#(event)""#)
+                transport.on(subscriptionsPath, method: "POST", status: failingStatus, body: #"{"message":"denied"}"#, bodyContains: #""eventType":"\#(event)""#)
             } else {
                 transport.on(subscriptionsPath, method: "POST", body: #"{"id":"sub-\#(event)","eventType":"\#(event)"}"#,
                              bodyContains: #""eventType":"\#(event)""#)
@@ -238,9 +238,10 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
         do {
             _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
-            XCTFail("Expected missingPermission")
+            XCTFail("Expected missingProjectPermission")
         } catch {
-            XCTAssertEqual(error as? CIWebhookError, .missingPermission(.azureDevOps))
+            XCTAssertEqual(error as? CIWebhookError, .missingProjectPermission(.azureDevOps),
+                           "The list worked: a refused create is the project permission, not the token's scope")
             XCTAssertFalse((error as? CIWebhookError)?.message.isEmpty ?? true)
         }
         XCTAssertEqual(Set(deletedIds()), [
@@ -249,6 +250,39 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
             "sub-ms.vss-pipelines.job-state-changed-event"
         ])
         XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook created just now goes")
+    }
+
+    /// Regression: a Full access token (the list answers 200) whose user
+    /// lacks the project's "Edit subscriptions" permission got a 403 on the
+    /// create and was told to add the Service Hooks scope.
+    func testACreateForbiddenAfterTheListIsTheEditSubscriptionsPermission() async throws {
+        try await assertCreateRefusedIsTheProjectPermission(status: 403)
+    }
+
+    func testACreateUnauthorizedAfterTheListIsTheEditSubscriptionsPermission() async throws {
+        try await assertCreateRefusedIsTheProjectPermission(status: 401)
+    }
+
+    private func assertCreateRefusedIsTheProjectPermission(status: Int, file: StaticString = #filePath, line: UInt = #line) async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        listed([])
+        acceptCreates(failing: "ms.vss-pipelines.stage-state-changed-event", status: status)
+        transport.on(subscriptionsPath + "/sub-ms.vss-pipelines.run-state-changed-event", method: "DELETE", status: 204, body: "")
+
+        do {
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+            XCTFail("Expected missingProjectPermission", file: file, line: line)
+        } catch {
+            let webhookError = try XCTUnwrap(error as? CIWebhookError, file: file, line: line)
+            XCTAssertEqual(webhookError, .missingProjectPermission(.azureDevOps), file: file, line: line)
+            XCTAssertEqual(webhookError.analyticsCategory, .forbidden, file: file, line: line)
+            XCTAssertFalse(webhookError.isRetryable, file: file, line: line)
+            XCTAssertTrue(webhookError.message.contains("Edit subscriptions"), webhookError.message, file: file, line: line)
+            XCTAssertTrue(webhookError.message.contains("Project Administrator"), webhookError.message, file: file, line: line)
+            XCTAssertFalse(webhookError.message.contains("Service Hooks (Read & write)"), "Not the token's scope", file: file, line: line)
+        }
+        XCTAssertEqual(deletedIds(), ["sub-ms.vss-pipelines.run-state-changed-event"], "The subscription created before goes", file: file, line: line)
+        XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook created just now goes", file: file, line: line)
     }
 
     func testForbiddenListIsMissingPermission() async {

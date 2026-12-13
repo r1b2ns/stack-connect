@@ -12,6 +12,11 @@ enum CIWebhookError: Error, Equatable, Sendable {
     /// 403 / 404 on the hooks endpoints: the token lacks the webhook
     /// permission, or the user isn't an admin of the repository.
     case missingPermission(CodeHostKind)
+    /// The token has the scope (the scope probe passed), but the host refused
+    /// the webhook for the user's own permission in the project (Azure
+    /// DevOps: "Edit subscriptions"). A new token doesn't help: an admin
+    /// does.
+    case missingProjectPermission(CodeHostKind)
     /// 401: the token was refused.
     case invalidToken(CodeHostKind)
     /// The host refused the webhook itself (422).
@@ -25,7 +30,8 @@ enum CIWebhookError: Error, Equatable, Sendable {
         switch self {
         case .codeHost: return true
         case .relay(let error): return error.isRetryable
-        case .hostNotSupported, .missingCredentials, .missingPermission, .invalidToken, .rejected: return false
+        case .hostNotSupported, .missingCredentials, .missingPermission, .missingProjectPermission, .invalidToken, .rejected:
+            return false
         }
     }
 
@@ -34,7 +40,7 @@ enum CIWebhookError: Error, Equatable, Sendable {
         switch self {
         case .hostNotSupported, .rejected:      return .unknown
         case .missingCredentials, .invalidToken: return .invalidCredentials
-        case .missingPermission:                return .forbidden
+        case .missingPermission, .missingProjectPermission: return .forbidden
         case .codeHost(let error, _):           return error.analyticsFailure.category
         case .relay(let error):
             switch error {
@@ -64,6 +70,14 @@ enum CIWebhookError: Error, Equatable, Sendable {
             case .gitlab:
                 return String(localized: "\(host.displayName) didn't allow a webhook here. Check that your token can manage webhooks and that you can administer this repository.",
                               comment: "Settings › Push: the host refused to create the webhook (permission). The placeholder is GitLab or Azure DevOps.")
+            }
+        case .missingProjectPermission(let host):
+            switch host {
+            case .azureDevOps:
+                return String(localized: "Your token is fine, but you can't create service hooks in this project. A project admin can grant you Edit subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator.",
+                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permission. 'Edit subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.")
+            case .github, .gitlab:
+                return CIWebhookError.missingPermission(host).message
             }
         case .invalidToken(let host):
             return CodeHostError.invalidToken.message(host: host)
@@ -95,6 +109,9 @@ enum CIWebhookError: Error, Equatable, Sendable {
         if let error = error as? CIWebhookError { return error }
         if let error = error as? PushRelayError {
             return error == .notSupported ? .hostNotSupported(host) : .relay(error)
+        }
+        if error is AzureServiceHookError {
+            return .missingProjectPermission(host)
         }
         switch CodeHostError.from(error) {
         case .invalidToken:

@@ -38,6 +38,31 @@ private final class TokenScopedTransport: CodeHostHTTPTransport, @unchecked Send
     }
 }
 
+/// `CIPushSubscriptionManaging` over a real `CodeHostCIWebhookRegistrar`
+/// (the Azure service hooks over a stub), for the errors it maps.
+@MainActor
+private final class RegistrarBackedSubscriptionService: CIPushSubscriptionManaging {
+    private let registrar: CodeHostCIWebhookRegistrar
+
+    init(registrar: CodeHostCIWebhookRegistrar) {
+        self.registrar = registrar
+    }
+
+    func subscriptions() async -> [CIPushSubscription] { [] }
+
+    func enable(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> CIPushSubscription {
+        try await registrar.register(repository: repository, account: account, scope: scope, events: PushWebhookEvents.AzureDevOps.all)
+    }
+
+    func disable(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
+        try await registrar.unregister(subscription, account: account)
+    }
+
+    func removeAll(of account: AccountModel) async {}
+    func syncWebhookEvents() async {}
+    func applyAlertPreferences(_ preferences: PushAlertPreferences) async {}
+}
+
 /// Settings › Push › Azure DevOps (`PushSettingsViewModel` for
 /// `.azureDevOps`): turning a repository on first checks the token's push
 /// scopes; without them nothing is turned on and the "This Token Only
@@ -252,5 +277,51 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
 
         XCTAssertEqual(service.enableCalls.map(\.repositoryId), ["github:octo/app"])
         XCTAssertTrue(transport.tokens.isEmpty)
+    }
+
+    // MARK: - Project permission
+
+    /// Regression: the scope probe passed (Full access token), then Azure
+    /// refused the subscription (403: the user lacks "Edit subscriptions" in
+    /// the project). The row says so; no token sheet; the subscription made
+    /// before and the new relay hook are rolled back.
+    func testACreateRefusedAfterTheProbeShowsTheProjectPermissionAndNoTokenSheet() async throws {
+        let subscriptionsPath = "/fabrikam/_apis/hooks/subscriptions"
+        let hooks = StubCodeHostTransport()
+        hooks.on(subscriptionsPath, method: "GET", body: #"{"count":0,"value":[]}"#)
+        hooks.on("/fabrikam/_apis/hooks/consumers/webHooks/actions/httpRequest", method: "GET",
+                 body: #"{"inputDescriptors":[{"id":"basicAuthUsername"},{"id":"basicAuthPassword"}]}"#)
+        hooks.on("/fabrikam/Fabrikam/_apis/git/repositories/repo-guid", method: "GET",
+                 body: #"{"id":"repo-guid","name":"app","defaultBranch":"refs/heads/main","project":{"id":"PROJECT-GUID","name":"Fabrikam"}}"#)
+        hooks.on("/fabrikam/_apis/connectionData", method: "GET", body: #"{"authenticatedUser":{"id":"user-guid"}}"#)
+        hooks.on(subscriptionsPath, method: "POST", body: #"{"id":"sub-run","eventType":"ms.vss-pipelines.run-state-changed-event"}"#,
+                 bodyContains: #""eventType":"ms.vss-pipelines.run-state-changed-event""#)
+        hooks.on(subscriptionsPath, method: "POST", status: 403, body: #"{"message":"denied"}"#)
+        hooks.on(subscriptionsPath + "/sub-run", method: "DELETE", status: 204, body: "")
+        relay.hookToReturn = PushRelayHook(hookId: "hook-1", url: "https://relay.test/ci/azure/hook-1", secret: "whsec")
+        let providers = LiveCodeHostProviderFactory(transport: hooks)
+        let registrar = CodeHostCIWebhookRegistrar(relay: relay, providers: providers, keychain: keychain, storage: storage)
+        let sut = PushSettingsViewModel(host: .azureDevOps, storage: storage, keychain: keychain,
+                                        service: RegistrarBackedSubscriptionService(registrar: registrar), relay: relay,
+                                        providers: providers, analytics: analytics, areActivitiesEnabled: { true },
+                                        notificationAuthorization: StubNotificationAuthorizationCenter(status: .authorized),
+                                        showsOwnerId: false)
+        await sut.load()
+
+        await sut.setEnabled(true, repositoryId: repositoryId, accountId: azure.id)
+
+        XCTAssertFalse(sut.uiState.tokenFlow.isShowingSheet, "The token has the scope: no \"This Token Only Reads\" sheet")
+        XCTAssertFalse(sut.uiState.tokenFlow.isShowingTokenUpdate)
+        XCTAssertNil(sut.uiState.tokenAccount)
+        XCTAssertEqual(row(sut)?.isOn, false)
+        XCTAssertEqual(row(sut)?.errorMessage, CIWebhookError.missingProjectPermission(.azureDevOps).message)
+        XCTAssertNotEqual(row(sut)?.errorMessage, PushSettingsCopy.missingPushScopes(.azureDevOps))
+        XCTAssertEqual(row(sut)?.failedAction, .enable(.mine))
+        let deleted = hooks.requests.filter { $0.httpMethod == "DELETE" }.compactMap { $0.url?.lastPathComponent }
+        XCTAssertEqual(deleted, ["sub-run"], "The subscription created before the refusal is rolled back")
+        XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook created just now goes")
+        let event = try XCTUnwrap(analytics.actions(of: .enableCIPush).last)
+        XCTAssertEqual(event.parameters["result"], .string("failure"))
+        XCTAssertEqual(event.parameters["error_category"], .string(AnalyticsErrorCategory.forbidden.rawValue))
     }
 }
