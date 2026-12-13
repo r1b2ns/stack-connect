@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "What's New",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Authenticator",
-      "description": "Generate the two-factor codes for your accounts right inside StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "New Widgets",
-      "description": "Pin Firebase Analytics numbers — realtime users, active users and stability — to your Home and the iOS home screen, and follow running pipelines."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD Tracking",
-      "description": "Follow GitHub, GitLab and Azure DevOps pipelines as they run, with stages, elapsed time and branch.",
-      "featureFlag": "githubAccounts"
+      "title": "Live CI Runs",
+      "description": "Follow your GitHub and GitLab CI runs live on the Lock Screen and in the Dynamic Island, and approve or reject a waiting deployment right from there.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Search in Every List",
-      "description": "Find what you need faster with a search field on every list: builds, testers, reviews, versions and more."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Code Alerts",
+      "description": "Get notified about pull request reviews, failed runs, releases and deployments from GitHub and GitLab, and approve or reject a waiting deployment right from the notification.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "App Review, Live",
+      "description": "Follow your app's review on the Lock Screen and get an alert as soon as its status changes.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Revenue Alerts",
+      "description": "Get notified about purchases, new subscriptions, renewals, refunds, cancellations and billing problems as they happen.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

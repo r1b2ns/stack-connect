@@ -7,7 +7,9 @@ import UserNotifications
 /// registered categories.
 final class CodeHostAlertNotificationTests: XCTestCase {
 
-    private let link = "stackconnect://pull-request/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect/42"
+    /// As the relay builds it (`appLink`): each segment percent-encoded,
+    /// alphanumerics only, then every "%" encoded again.
+    private let link = "stackconnect://pull-request/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect/42"
 
     private func alertPush(category: String = "CODE_HOST_ALERT", approval: [String: Any]? = nil) -> [AnyHashable: Any] {
         var sc: [String: Any] = ["v": 1, "kind": "review_requested", "host": "github", "accountId": "code.1",
@@ -258,11 +260,14 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
     }
 
     func testParsesLinksAsTheRelayBuildsThem() {
-        // Each segment percent-encoded, alphanumerics only.
-        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect/42")!),
-                       .pullRequest(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect", number: 42))
-        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://repository/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect")!),
+        // The relay's `appLink`: each segment percent-encoded, alphanumerics
+        // only, then "%" → "%25" (its tests' expectations, verbatim).
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/A%252D1/github%253Ar1b2ns%252Fstack%252Dconnect/42")!),
+                       .pullRequest(accountId: "A-1", repositoryId: "github:r1b2ns/stack-connect", number: 42))
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://repository/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect")!),
                        .repository(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect"))
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/0B6F4C2E%252D1A7D%252D4E39%252D9C51%252D2D8E4F6A7B90/gitlab%253Agitlab%252Dorg%252Fgitlab%252Dtest/1")!),
+                       .pullRequest(accountId: "0B6F4C2E-1A7D-4E39-9C51-2D8E4F6A7B90", repositoryId: "gitlab:gitlab-org/gitlab-test", number: 1))
     }
 
     func testRejectsIncompleteOrNonNumericPullRequestLinks() {

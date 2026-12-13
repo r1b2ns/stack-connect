@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Nyheter",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Autentiserare",
-      "description": "Skapa tvåfaktorskoderna för dina konton direkt i StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Nya widgetar",
-      "description": "Fäst siffror från Firebase Analytics – användare i realtid, aktiva användare och stabilitet – på din Hem-vy och iOS hemskärm, och följ pipelines som körs."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD-uppföljning",
-      "description": "Följ pipelines i GitHub, GitLab och Azure DevOps medan de körs, med steg, förfluten tid och gren.",
-      "featureFlag": "githubAccounts"
+      "title": "CI live",
+      "description": "Följ dina CI-körningar på GitHub och GitLab live på låsskärmen och i Dynamic Island, och godkänn eller avvisa en väntande driftsättning direkt där.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Sök i alla listor",
-      "description": "Hitta det du behöver snabbare med ett sökfält i varje lista: byggen, testare, recensioner, versioner och mer."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Kodaviseringar",
+      "description": "Få aviseringar om granskningar av pull requests, misslyckade körningar, releaser och driftsättningar från GitHub och GitLab, och godkänn eller avvisa en väntande driftsättning direkt i aviseringen.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "Appgranskning live",
+      "description": "Följ granskningen av din app på låsskärmen och få en avisering så fort dess status ändras.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Intäktsaviseringar",
+      "description": "Få aviseringar om köp, nya prenumerationer, förnyelser, återbetalningar, uppsägningar och betalningsproblem så fort de sker.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

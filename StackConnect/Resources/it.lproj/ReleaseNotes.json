@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Novità",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Autenticatore",
-      "description": "Genera i codici di autenticazione a due fattori dei tuoi account direttamente in StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Nuovi widget",
-      "description": "Fissa i numeri di Firebase Analytics — utenti in tempo reale, utenti attivi e stabilità — nella tua Home e nella schermata Home di iOS, e segui le pipeline in esecuzione."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "Monitoraggio CI/CD",
-      "description": "Segui le pipeline di GitHub, GitLab e Azure DevOps mentre girano, con fasi, tempo trascorso e branch.",
-      "featureFlag": "githubAccounts"
+      "title": "CI in tempo reale",
+      "description": "Segui le esecuzioni CI di GitHub e GitLab in tempo reale sulla schermata di blocco e nella Dynamic Island, e approva o rifiuta un deployment in attesa direttamente da lì.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Ricerca in ogni lista",
-      "description": "Trova più in fretta ciò che ti serve con un campo di ricerca in ogni lista: build, tester, recensioni, versioni e altro."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Avvisi sul codice",
+      "description": "Ricevi notifiche su revisioni delle pull request, esecuzioni non riuscite, release e deployment di GitHub e GitLab, e approva o rifiuta un deployment in attesa direttamente dalla notifica.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "Revisione dell’app in tempo reale",
+      "description": "Segui la revisione della tua app sulla schermata di blocco e ricevi un avviso non appena cambia stato.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Avvisi sui ricavi",
+      "description": "Ricevi notifiche su acquisti, nuovi abbonamenti, rinnovi, rimborsi, disdette e problemi di fatturazione non appena avvengono.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

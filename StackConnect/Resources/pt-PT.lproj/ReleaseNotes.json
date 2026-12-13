@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Novidades",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Autenticador",
-      "description": "Gere os códigos de autenticação de dois fatores das suas contas diretamente no StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Novos Widgets",
-      "description": "Afixe números do Firebase Analytics — utilizadores em tempo real, utilizadores ativos e estabilidade — no seu Início e no ecrã principal do iOS, e acompanhe pipelines em execução."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "Acompanhamento de CI/CD",
-      "description": "Acompanhe pipelines do GitHub, GitLab e Azure DevOps enquanto correm, com etapas, tempo decorrido e branch.",
-      "featureFlag": "githubAccounts"
+      "title": "CI em direto",
+      "description": "Acompanhe as suas execuções de CI do GitHub e do GitLab em direto no ecrã bloqueado e na Dynamic Island, e aprove ou rejeite uma implementação pendente aí mesmo.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Pesquisa em Todas as Listas",
-      "description": "Encontre o que precisa mais depressa com um campo de pesquisa em cada lista: builds, testadores, avaliações, versões e mais."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Alertas de código",
+      "description": "Receba avisos de revisões de pull requests, execuções com falha, versões e implementações do GitHub e do GitLab, e aprove ou rejeite uma implementação pendente diretamente na notificação.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "Revisão da app em direto",
+      "description": "Acompanhe a revisão da sua app no ecrã bloqueado e receba um alerta assim que o estado mudar.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Alertas de receita",
+      "description": "Receba avisos de compras, novas subscrições, renovações, reembolsos, cancelamentos e problemas de faturação assim que acontecem.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

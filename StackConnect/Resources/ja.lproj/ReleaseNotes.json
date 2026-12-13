@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "新機能",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "認証アプリ",
-      "description": "アカウントの2ファクタ認証コードをStackConnect内で直接生成できます。",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "新しいウィジェット",
-      "description": "Firebase Analyticsの数値（リアルタイムユーザー、アクティブユーザー、安定性）をホームとiOSのホーム画面に固定し、実行中のパイプラインも確認できます。"
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CDの追跡",
-      "description": "GitHub、GitLab、Azure DevOpsのパイプラインを、ステージ・経過時間・ブランチとともに実行中に確認できます。",
-      "featureFlag": "githubAccounts"
+      "title": "CI をリアルタイムで",
+      "description": "GitHub と GitLab の CI 実行をロック画面と Dynamic Island でリアルタイムに確認し、承認待ちのデプロイをその場で承認または却下できます。",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "すべてのリストで検索",
-      "description": "すべてのリストに検索フィールドを追加しました。ビルド、テスター、レビュー、バージョンなどをすばやく見つけられます。"
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "コードのアラート",
+      "description": "GitHub と GitLab のプルリクエストのレビュー、失敗した実行、リリース、デプロイの通知を受け取り、承認待ちのデプロイを通知から直接承認または却下できます。",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "App 審査をリアルタイムで",
+      "description": "App の審査をロック画面で確認し、ステータスが変わるとすぐにアラートを受け取れます。",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "収益アラート",
+      "description": "購入、新規サブスクリプション、更新、返金、解約、請求の問題を、発生と同時に通知します。",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

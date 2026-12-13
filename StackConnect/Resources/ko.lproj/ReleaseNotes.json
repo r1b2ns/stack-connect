@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "새로운 기능",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "인증기",
-      "description": "계정의 2단계 인증 코드를 StackConnect 안에서 바로 생성하세요.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "새로운 위젯",
-      "description": "Firebase Analytics 수치(실시간 사용자, 활성 사용자, 안정성)를 홈과 iOS 홈 화면에 고정하고, 실행 중인 파이프라인도 확인하세요."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD 추적",
-      "description": "GitHub, GitLab, Azure DevOps 파이프라인을 단계, 경과 시간, 브랜치와 함께 실행 중에 확인하세요.",
-      "featureFlag": "githubAccounts"
+      "title": "실시간 CI",
+      "description": "GitHub와 GitLab의 CI 실행을 잠금 화면과 Dynamic Island에서 실시간으로 확인하고, 대기 중인 배포를 그 자리에서 바로 승인하거나 거부하세요.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "모든 목록에서 검색",
-      "description": "모든 목록에 검색 필드가 생겨 빌드, 테스터, 리뷰, 버전 등을 더 빠르게 찾을 수 있습니다."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "코드 알림",
+      "description": "GitHub와 GitLab의 풀 리퀘스트 리뷰, 실패한 실행, 릴리스와 배포 알림을 받고, 대기 중인 배포를 알림에서 바로 승인하거나 거부하세요.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "실시간 앱 심사",
+      "description": "잠금 화면에서 앱 심사를 확인하고 상태가 바뀌는 즉시 알림을 받으세요.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "수익 알림",
+      "description": "구매, 신규 구독, 갱신, 환불, 취소, 결제 문제가 생기는 즉시 알림을 받으세요.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",

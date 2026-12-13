@@ -1,32 +1,34 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Nieuw",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Authenticator",
-      "description": "Genereer de codes voor tweestapsverificatie van je accounts direct in StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Nieuwe widgets",
-      "description": "Zet Firebase Analytics-cijfers — realtime gebruikers, actieve gebruikers en stabiliteit — op je Home en het iOS-beginscherm, en volg lopende pipelines."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD volgen",
-      "description": "Volg GitHub-, GitLab- en Azure DevOps-pipelines terwijl ze draaien, met fasen, verstreken tijd en branch.",
-      "featureFlag": "githubAccounts"
+      "title": "CI live",
+      "description": "Volg je CI-runs op GitHub en GitLab live op het toegangsscherm en in het Dynamic Island, en keur een wachtende deployment daar meteen goed of af.",
+      "featureFlag": "ciLiveActivity"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Zoeken in elke lijst",
-      "description": "Vind sneller wat je zoekt met een zoekveld in elke lijst: builds, testers, beoordelingen, versies en meer."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Codemeldingen",
+      "description": "Ontvang meldingen over pull-requestreviews, mislukte runs, releases en deployments van GitHub en GitLab, en keur een wachtende deployment goed of af vanuit de melding.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "App-beoordeling live",
+      "description": "Volg de beoordeling van je app op het toegangsscherm en ontvang een melding zodra de status verandert.",
+      "featureFlag": "ciLiveActivity"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Omzetmeldingen",
+      "description": "Ontvang meldingen over aankopen, nieuwe abonnementen, verlengingen, terugbetalingen, opzeggingen en betalingsproblemen zodra ze gebeuren.",
+      "featureFlag": "ciLiveActivity"
     },
     {
       "icon": "ladybug.fill",
