@@ -77,6 +77,7 @@ final class DeploymentApprovalHandlerTests: XCTestCase {
         let event = analytics.actions(of: .reviewDeployment).first
         XCTAssertEqual(event?.parameters["result"], .string("success"))
         XCTAssertEqual(event?.parameters["verdict"], .string("approved"))
+        XCTAssertEqual(event?.parameters["source"], .string("notification"))
     }
 
     func testWithoutAnEnvironmentNameEveryApprovableDeploymentIsReviewed() async throws {

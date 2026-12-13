@@ -359,3 +359,14 @@ extension AccountAuthMethod {
         }
     }
 }
+
+// MARK: - Deployment reviews
+
+/// Where a deployment review was asked from (`source` of
+/// `review_deployment`).
+enum AnalyticsDeploymentReviewSource: String, CaseIterable, Sendable {
+    /// The Approve / Reject action of a "Deploy waiting for approval" push.
+    case notification = "notification"
+    /// The Approve / Reject button of the CI run Live Activity.
+    case liveActivity = "live_activity"
+}

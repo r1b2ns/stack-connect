@@ -49,7 +49,53 @@ extension GitLabCodeHostProvider: CodeHostDeploymentApproving {
     }
 }
 
+// MARK: - Blocked deployment lookup
+
+/// The CI run Live Activity names the pipeline and its waiting job: the
+/// deployment an approval goes to is the blocked one of that job.
+extension GitLabCodeHostProvider: CodeHostBlockedDeploymentFinding {
+
+    /// How many of the newest blocked deployments are searched: a job
+    /// waiting now is among the latest ones.
+    static let blockedDeploymentPageSize = 50
+
+    /// `GET /projects/:id/deployments?status=blocked`, newest first; the one
+    /// whose job (`deployable`) is `jobId`, else (no job known) the newest of
+    /// pipeline `pipelineId`.
+    func blockedDeploymentId(jobId: String?, pipelineId: String, projectId: String) async throws -> String? {
+        let listURL = try url("/projects/\(CodeHostHTTPClient.segment(projectId))/deployments", query: [
+            ("status", "blocked"),
+            ("order_by", "created_at"),
+            ("sort", "desc"),
+            ("per_page", String(Self.blockedDeploymentPageSize))
+        ])
+        let (deployments, _) = try await client.get([GitLabBlockedDeployment].self, from: listURL)
+        let match: GitLabBlockedDeployment?
+        if let jobId, !jobId.isEmpty {
+            match = deployments.first { $0.deployable?.id.map(String.init) == jobId }
+        } else {
+            match = deployments.first { $0.deployable?.pipeline?.id.map(String.init) == pipelineId }
+        }
+        return match.map { String($0.id) }
+    }
+}
+
 // MARK: - Wire types
+
+/// A deployment of the blocked list: its id, its job and the job's pipeline.
+struct GitLabBlockedDeployment: Decodable {
+    struct Deployable: Decodable {
+        struct Pipeline: Decodable {
+            let id: Int?
+        }
+
+        let id: Int?
+        let pipeline: Pipeline?
+    }
+
+    let id: Int
+    let deployable: Deployable?
+}
 
 /// The parts of a deployment an approval reads. `pending_approval_count`
 /// (GitLab 16.x+) first; on older instances, the rules of

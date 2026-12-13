@@ -27,4 +27,13 @@ extension FakeCodeHostProvider: CodeHostDeploymentApproving {
 
     func playJob(id jobId: String, projectId: String) async throws {}
 }
+
+/// The Live Activity's GitLab lookup in the fake data mode: every waiting
+/// job has a blocked deployment.
+extension FakeCodeHostProvider: CodeHostBlockedDeploymentFinding {
+
+    func blockedDeploymentId(jobId: String?, pipelineId: String, projectId: String) async throws -> String? {
+        "1"
+    }
+}
 #endif

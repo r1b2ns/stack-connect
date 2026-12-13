@@ -141,8 +141,16 @@ struct DeploymentReviewRequest: Equatable, Sendable {
     let runId: String
     let environment: String?
     let state: CodeDeploymentReviewState
-    /// GitLab's deployment; `nil` for a GitHub run.
+    /// GitLab's deployment; `nil` for a GitHub run, and for a GitLab review
+    /// from the Live Activity (which knows the pipeline and its waiting job,
+    /// not the deployment: the handler looks it up, `approvalJobId`).
     var gitLab: GitLabDeploymentTarget? = nil
+    /// GitLab, Live Activity: the job waiting (manual / blocked deploy job)
+    /// whose blocked deployment is reviewed; `runId` is then the pipeline.
+    /// `nil`: the newest blocked deployment of the pipeline.
+    var approvalJobId: String? = nil
+    /// Where the review was asked from (analytics `source`).
+    var source: AnalyticsDeploymentReviewSource = .notification
 
     /// The host, from the repository id ("gitlab:group/app").
     var host: CodeHostKind? {

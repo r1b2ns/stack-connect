@@ -38,6 +38,7 @@ final class AnalyticsCoverageTests: XCTestCase {
             + AnalyticsSidebarDestination.allCases.map(\.rawValue)
             + AnalyticsUILayout.allCases.map(\.rawValue)
             + AnalyticsReviewsFilter.allCases.map(\.rawValue)
+            + AnalyticsDeploymentReviewSource.allCases.map(\.rawValue)
         for raw in raws {
             XCTAssertNotNil(raw.range(of: "^[a-z0-9][a-z0-9_]*$", options: .regularExpression), raw)
         }

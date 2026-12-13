@@ -98,3 +98,25 @@ extension CodeHostProviderMaking {
         return makeDeploymentApprover(credentials: credentials)
     }
 }
+
+/// Finds the deployment a CI job waits on (GitLab), for the CI run Live
+/// Activity's Approve / Reject: its state names the pipeline and the job
+/// waiting, not the deployment an approval is sent to.
+protocol CodeHostBlockedDeploymentFinding: Sendable {
+    /// The id of the blocked deployment of job `jobId` in project
+    /// `projectId`; without a job, the newest blocked deployment of pipeline
+    /// `pipelineId`. `nil` when none is blocked: the job waits to be run by
+    /// hand, not for an approval (or it isn't waiting anymore).
+    func blockedDeploymentId(jobId: String?, pipelineId: String, projectId: String) async throws -> String?
+}
+
+extension CodeHostProviderMaking {
+
+    /// The blocked deployment lookup of `account`, or `nil` when its
+    /// credentials are gone from the Keychain or its host has none.
+    @MainActor
+    func makeBlockedDeploymentFinder(for account: AccountModel, keychain: KeyStorable) -> (any CodeHostBlockedDeploymentFinding)? {
+        guard let credentials = CodeHostCredentials.load(accountId: account.id, keychain: keychain) else { return nil }
+        return makeBlockedDeploymentFinder(credentials: credentials)
+    }
+}

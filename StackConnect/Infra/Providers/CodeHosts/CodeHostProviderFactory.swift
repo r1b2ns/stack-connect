@@ -29,6 +29,11 @@ protocol CodeHostProviderMaking: Sendable {
     /// its provider has none. Default: the provider itself when it conforms
     /// to `CodeHostDeploymentApproving`.
     func makeDeploymentApprover(credentials: CodeHostCredentials) -> (any CodeHostDeploymentApproving)?
+
+    /// The blocked deployment lookup of the account (GitLab), or `nil` when
+    /// its provider has none. Default: the provider itself when it conforms
+    /// to `CodeHostBlockedDeploymentFinding`.
+    func makeBlockedDeploymentFinder(credentials: CodeHostCredentials) -> (any CodeHostBlockedDeploymentFinding)?
 }
 
 extension CodeHostProviderMaking {
@@ -43,6 +48,10 @@ extension CodeHostProviderMaking {
 
     func makeDeploymentApprover(credentials: CodeHostCredentials) -> (any CodeHostDeploymentApproving)? {
         makeProvider(credentials: credentials) as? any CodeHostDeploymentApproving
+    }
+
+    func makeBlockedDeploymentFinder(credentials: CodeHostCredentials) -> (any CodeHostBlockedDeploymentFinding)? {
+        makeProvider(credentials: credentials) as? any CodeHostBlockedDeploymentFinding
     }
 
     /// The provider of `account`'s stored credentials, or `nil` when they are

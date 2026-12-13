@@ -101,8 +101,22 @@ struct CIRunActivityAttributes: ActivityAttributes {
         /// VoiceOver's reading of the strip ("build, stage 2 of 3"), written
         /// by the relay (English for now).
         var stagesLabel: String?
+        /// The job waiting while `phase` is `waitingForApproval` (GitLab: the
+        /// manual / blocked deploy job; GitHub: the job waiting on its
+        /// environment), what the lock screen's Approve / Reject buttons
+        /// review (`ApproveCIRunDeploymentIntent`). `nil` when unknown, and in
+        /// states written by relays before it existed.
+        var approvalJobId: String?
 
         var isFinal: Bool { phase.isFinal }
+
+        /// Approve / Reject are drawn only while a stage waits for an
+        /// approval and the state is current: a stale activity (not updated
+        /// for a while) may show a decision already taken, and a final one
+        /// has nothing left to approve.
+        func showsApprovalActions(isStale: Bool) -> Bool {
+            phase == .waitingForApproval && !isStale
+        }
 
         /// The stages to draw; empty when unknown.
         var knownStages: [StackStageStrip.Stage] { stages ?? [] }

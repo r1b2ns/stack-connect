@@ -32,9 +32,15 @@ struct CIRunLiveActivity: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                    // Waiting for an approval: Approve / Reject take the
+                    // status line's place (the pill already says it waits).
                     VStack(alignment: .leading, spacing: 6) {
                         CIRunStages(state: context.state, isStale: context.isStale)
-                        CIRunStatusLine(state: context.state, isStale: context.isStale)
+                        if context.state.showsApprovalActions(isStale: context.isStale) {
+                            CIRunApprovalButtons(attributes: context.attributes, state: context.state)
+                        } else {
+                            CIRunStatusLine(state: context.state, isStale: context.isStale)
+                        }
                     }
                     .padding(.horizontal, 4)
                 }
@@ -81,6 +87,16 @@ private extension CIRunActivityAttributes.ContentState {
         ],
         currentStage: "build", currentJob: "build_app", stagesLabel: "build, stage 2 of 3"
     )
+    static let waitingForApproval = CIRunActivityAttributes.ContentState(
+        phase: .waitingForApproval, currentStep: "deploy_prod", stepIndex: 3, stepCount: 3, completedFraction: 2.0 / 3,
+        startedAt: .now.addingTimeInterval(-1260), updatedAt: .now,
+        stages: [
+            .init(title: "build", tone: .done),
+            .init(title: "test", tone: .done),
+            .init(title: "deploy", tone: .attention, isHighlighted: true)
+        ],
+        currentStage: "deploy", currentJob: "deploy_prod", stagesLabel: "deploy, stage 3 of 3", approvalJobId: "380"
+    )
     static let failed = CIRunActivityAttributes.ContentState(
         phase: .failed, completedFraction: 1, startedAt: .now.addingTimeInterval(-600),
         finishedAt: .now.addingTimeInterval(-30), updatedAt: .now
@@ -91,6 +107,7 @@ private extension CIRunActivityAttributes.ContentState {
     CIRunLiveActivity()
 } contentStates: {
     CIRunActivityAttributes.ContentState.stages
+    CIRunActivityAttributes.ContentState.waitingForApproval
     CIRunActivityAttributes.ContentState.running
     CIRunActivityAttributes.ContentState.failed
 }
@@ -99,5 +116,6 @@ private extension CIRunActivityAttributes.ContentState {
     CIRunLiveActivity()
 } contentStates: {
     CIRunActivityAttributes.ContentState.stages
+    CIRunActivityAttributes.ContentState.waitingForApproval
     CIRunActivityAttributes.ContentState.running
 }

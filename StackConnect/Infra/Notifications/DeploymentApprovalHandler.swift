@@ -205,7 +205,7 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
     @discardableResult
     func handle(_ request: DeploymentReviewRequest) async -> DeploymentReviewOutcome {
         let outcome = await review(request)
-        track(outcome, state: request.state)
+        track(outcome, state: request.state, source: request.source)
         switch outcome {
         case .reviewed(let count):
             Log.print.info("[PushAlerts] Deployment \(request.state.rawValue, privacy: .public) (\(count) environments)")
@@ -226,6 +226,20 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
             guard account.providerType.codeHost == .gitlab, request.host == .gitlab,
                   let approver = providers.makeDeploymentApprover(for: account, keychain: keychain)
             else { return .unavailable }
+            return await reviewGitLab(target, state: request.state, approver: approver)
+        }
+        if request.host == .gitlab {
+            // The Live Activity: the pipeline and its waiting job are known,
+            // the deployment is looked up.
+            guard account.providerType.codeHost == .gitlab,
+                  let approver = providers.makeDeploymentApprover(for: account, keychain: keychain),
+                  let finder = providers.makeBlockedDeploymentFinder(for: account, keychain: keychain)
+            else { return .unavailable }
+            let target: GitLabDeploymentTarget
+            switch await gitLabTarget(for: request, finder: finder) {
+            case .found(let found): target = found
+            case .ended(let outcome): return outcome
+            }
             return await reviewGitLab(target, state: request.state, approver: approver)
         }
         guard account.providerType.codeHost == .github,
@@ -300,6 +314,37 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
         return .reviewed(count: 1)
     }
 
+    private enum GitLabTargetLookup {
+        case found(GitLabDeploymentTarget)
+        /// The review ends here, with this outcome.
+        case ended(DeploymentReviewOutcome)
+    }
+
+    /// GitLab, Live Activity: the blocked deployment of the waiting job
+    /// (`approvalJobId`; else the newest of pipeline `runId`) in the
+    /// repository's project. None blocked: the job only waits to be run by
+    /// hand (`manualActionOnly`), nothing is approved.
+    private func gitLabTarget(for request: DeploymentReviewRequest,
+                              finder: any CodeHostBlockedDeploymentFinding) async -> GitLabTargetLookup {
+        guard let repository = await repository(id: request.repositoryId, accountId: request.accountId) else {
+            return .ended(.unavailable)
+        }
+        // A stored repository holds GitLab's numeric project id; one built
+        // from its id alone, the percent-encoded path. The provider encodes
+        // it once: pass it raw.
+        let projectId = repository.externalId.removingPercentEncoding ?? repository.externalId
+        do {
+            guard let deploymentId = try await finder.blockedDeploymentId(jobId: request.approvalJobId, pipelineId: request.runId,
+                                                                          projectId: projectId) else {
+                Log.print.notice("[PushAlerts] GitLab job has no blocked deployment: it waits for a manual run only")
+                return .ended(.manualActionOnly)
+            }
+            return .found(GitLabDeploymentTarget(projectId: projectId, deploymentId: deploymentId, jobId: request.approvalJobId))
+        } catch {
+            return .ended(DeploymentReviewOutcome.from(error))
+        }
+    }
+
     /// From Today's snapshot, else the stored list, else the id itself.
     private func repository(id repositoryId: String, accountId: String) async -> CodeRepository? {
         let snapshotId = CodeHostRepositorySnapshot.storageId(accountId: accountId, repositoryId: repositoryId)
@@ -313,8 +358,12 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
         return CodeHostDeepLinkResolver.repository(fromId: repositoryId)
     }
 
-    private func track(_ outcome: DeploymentReviewOutcome, state: CodeDeploymentReviewState) {
-        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.verdict: .string(state.rawValue)]
+    private func track(_ outcome: DeploymentReviewOutcome, state: CodeDeploymentReviewState,
+                       source: AnalyticsDeploymentReviewSource) {
+        var parameters: [String: AnalyticsValue] = [
+            AnalyticsParameterKey.verdict: .string(state.rawValue),
+            AnalyticsParameterKey.source: .string(source.rawValue)
+        ]
         if let category = outcome.analyticsCategory {
             parameters[AnalyticsParameterKey.errorCategory] = .string(category.rawValue)
             analytics.track(.action(.reviewDeployment, on: nil, result: .failure, parameters: parameters))

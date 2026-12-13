@@ -222,38 +222,99 @@ struct CIRunHostBadge: View {
     }
 }
 
+// MARK: - Approval
+
+/// Approve and Reject, side by side, while a stage waits for an approval
+/// (`ContentState.showsApprovalActions`). Each runs its `LiveActivityIntent`
+/// in the app once the iPhone is unlocked (`requiresAuthentication`); the
+/// relay's next push draws the run's new state. Same words as the "Deploy
+/// waiting for approval" notification's actions.
+struct CIRunApprovalButtons: View {
+    let attributes: CIRunActivityAttributes
+    let state: CIRunActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(intent: RejectCIRunDeploymentIntent(runKey: attributes.runKey, approvalJobId: state.approvalJobId)) {
+                buildLabel(String(localized: "Reject", comment: "CI run Live Activity button: rejects the deployment waiting for approval (needs the iPhone unlocked)."),
+                           systemImage: "xmark")
+            }
+            .tint(.red)
+            .accessibilityLabel(String(localized: "Reject deployment", comment: "App Intent title of the CI run Live Activity's Reject button (hidden from Shortcuts), and VoiceOver label of that button."))
+            .accessibilityIdentifier("ciLiveActivity.reject")
+
+            Button(intent: ApproveCIRunDeploymentIntent(runKey: attributes.runKey, approvalJobId: state.approvalJobId)) {
+                buildLabel(String(localized: "Approve", comment: "CI run Live Activity button: approves the deployment waiting for approval (needs the iPhone unlocked)."),
+                           systemImage: "checkmark")
+            }
+            .tint(.green)
+            .accessibilityLabel(String(localized: "Approve deployment", comment: "App Intent title of the CI run Live Activity's Approve button (hidden from Shortcuts), and VoiceOver label of that button."))
+            .accessibilityIdentifier("ciLiveActivity.approve")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+    }
+
+    private func buildLabel(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity)
+    }
+}
+
 // MARK: - Lock screen / banner
 
 /// One row of the Home's Running Pipelines widget (`StackLiveRunView`,
 /// style `.row`): the host badge; then the title and status pill, the stage
 /// strip, "build · build_app · 4:03", "push by avery on release/3.2" and
-/// "GitLab · trailhead-android".
+/// "GitLab · trailhead-android". While a stage waits for an approval, the
+/// trigger and footer lines give their room to Approve / Reject (the lock
+/// screen's Live Activity is at most 160 pt tall); the badge already names
+/// the host.
 struct CIRunLockScreenView: View {
     let attributes: CIRunActivityAttributes
     let state: CIRunActivityAttributes.ContentState
     let isStale: Bool
 
     var body: some View {
+        let showsApproval = state.showsApprovalActions(isStale: isStale)
         HStack(alignment: .top, spacing: 10) {
             CIRunHostBadge(host: attributes.host)
             VStack(alignment: .leading, spacing: 5) {
-                CIRunHeader(attributes: attributes, phase: state.phase)
-                CIRunStages(state: state, isStale: isStale)
-                CIRunStatusLine(state: state, isStale: isStale)
-                if let trigger = attributes.triggerLine {
-                    Text(trigger)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                // One VoiceOver element for the run; the buttons stay apart
+                // so each can be activated.
+                VStack(alignment: .leading, spacing: 5) {
+                    CIRunHeader(attributes: attributes, phase: state.phase)
+                    CIRunStages(state: state, isStale: isStale)
+                    CIRunStatusLine(state: state, isStale: isStale)
+                    if !showsApproval {
+                        buildDetails()
+                    }
                 }
-                Text(attributes.footerLine)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                .accessibilityElement(children: .combine)
+                if showsApproval {
+                    CIRunApprovalButtons(attributes: attributes, state: state)
+                        .padding(.top, 2)
+                }
             }
         }
         .padding(14)
-        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func buildDetails() -> some View {
+        if let trigger = attributes.triggerLine {
+            Text(trigger)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        Text(attributes.footerLine)
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }

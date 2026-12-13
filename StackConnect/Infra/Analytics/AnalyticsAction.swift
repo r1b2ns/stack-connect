@@ -107,11 +107,15 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// off, same parameters.
     case disableRevenueAlerts = "disable_revenue_alerts"
     /// The Approve / Reject action of a "Deploy waiting for approval" push,
-    /// with `verdict` (`approved` / `rejected`); `success`, or `failure`
+    /// or the Approve / Reject button of the CI run Live Activity, with
+    /// `verdict` (`approved` / `rejected`) and `source`
+    /// (`AnalyticsDeploymentReviewSource`: `notification`,
+    /// `live_activity`); `success`, or `failure`
     /// with `error_category` (`forbidden`: the user can't review it,
     /// `duplicate`: already reviewed, `network`, `server`,
-    /// `invalid_credentials`: account or token gone). Never a repository,
-    /// run or environment.
+    /// `invalid_credentials`: account or token gone, `validation`: a GitLab
+    /// job waiting to be run, not approved). Never a repository, run or
+    /// environment.
     case reviewDeployment = "review_deployment"
 
     // MARK: Tip jar

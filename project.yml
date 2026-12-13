@@ -331,6 +331,10 @@ targets:
       # The CI run Live Activity's attributes: the relay starts and updates
       # it over APNs push, the extension draws it.
       - path: StackConnect/Infra/LiveActivity/Shared/CIRunActivityAttributes.swift
+      # The CI run Live Activity's Approve / Reject intents (`Button(intent:)`):
+      # the extension only builds them; the system runs `perform()` in the app
+      # (its copy; the extension's is empty under WIDGET_EXTENSION).
+      - path: StackConnect/Infra/LiveActivity/Shared/CIRunApprovalIntents.swift
       # The stage strip (and its Codable stage) the Live Activity stores and
       # draws, shared with the app's Running Pipelines widget and Today.
       - path: StackConnect/Infra/DS/StackStageStrip.swift
@@ -380,6 +384,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).widget"
         PRODUCT_NAME: "$(TARGET_NAME)"
         SWIFT_VERSION: "5.0"
+        # Code shared with the app that must not reach app-only types
+        # (`CIRunApprovalIntents.swift`'s `perform()`).
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         # Ships inside the app, also on Mac ("Designed for iPad").
