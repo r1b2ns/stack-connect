@@ -53,15 +53,54 @@ final class SyncServiceBackgroundRunner: BackgroundSyncRunning {
     }
 }
 
+/// The background time iOS gives the app, and background tasks to hold it:
+/// `UIApplication` in the app, a fake in tests.
+@MainActor
+protocol BackgroundExecutionProviding: AnyObject {
+    /// `.greatestFiniteMagnitude` in the foreground.
+    var backgroundTimeRemaining: TimeInterval { get }
+    func beginBackgroundTask(withName name: String,
+                             expirationHandler: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier
+    func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier)
+}
+
+/// `UIApplication.shared`'s background time and tasks.
+@MainActor
+final class UIApplicationBackgroundExecution: BackgroundExecutionProviding {
+
+    var backgroundTimeRemaining: TimeInterval { UIApplication.shared.backgroundTimeRemaining }
+
+    func beginBackgroundTask(withName name: String,
+                             expirationHandler: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier {
+        UIApplication.shared.beginBackgroundTask(withName: name) {
+            // UIKit calls it on the main thread.
+            MainActor.assumeIsolated { expirationHandler() }
+        }
+    }
+
+    func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {
+        UIApplication.shared.endBackgroundTask(identifier)
+    }
+}
+
 /// `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`
 /// for the relay's `sync` pushes. Never runs in the DEBUG fake data mode nor
 /// in a unit-test host (`isHostEnabled`), nor while `ciLiveActivity` is OFF.
+///
+/// A run is bounded by the time iOS actually has left (a cold push launch can
+/// eat most of the ~30 s), held by a background task whose expiration ends
+/// it: the completion is called exactly once, whichever comes first of the
+/// run, the deadline and the expiration.
 @MainActor
 final class SilentPushSyncHandler {
 
     static let kind = "sync"
     /// iOS gives a background push about 30 seconds.
-    static let defaultTimeout: Duration = .seconds(25)
+    nonisolated static let defaultTimeout: Duration = .seconds(25)
+    /// Kept back from `backgroundTimeRemaining` to call the completion in time.
+    nonisolated static let safetyMargin: Duration = .seconds(3)
+    /// The shortest run worth starting.
+    nonisolated static let minimumBudget: Duration = .seconds(1)
 
     static let shared: SilentPushSyncHandler = {
         let isUnitTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -74,32 +113,66 @@ final class SilentPushSyncHandler {
     }()
 
     private let injectedRunner: BackgroundSyncRunning?
+    private let injectedBackgroundExecution: BackgroundExecutionProviding?
     private let featureFlags: FeatureFlags
     private let isHostEnabled: Bool
     private let timeout: Duration
+    private let safetyMargin: Duration
+    private let minimumBudget: Duration
     /// One run at a time: a push arriving during a run shares it.
-    private var inFlight: Task<BackgroundSyncResult, Never>?
+    private var inFlight: Run?
 
-    init(runner: BackgroundSyncRunning? = nil, featureFlags: FeatureFlags = .shared, isHostEnabled: Bool = true,
-         timeout: Duration = SilentPushSyncHandler.defaultTimeout) {
+    init(runner: BackgroundSyncRunning? = nil, backgroundExecution: BackgroundExecutionProviding? = nil,
+         featureFlags: FeatureFlags = .shared, isHostEnabled: Bool = true,
+         timeout: Duration = SilentPushSyncHandler.defaultTimeout,
+         safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
+         minimumBudget: Duration = SilentPushSyncHandler.minimumBudget) {
         self.injectedRunner = runner
+        self.injectedBackgroundExecution = backgroundExecution
         self.featureFlags = featureFlags
         self.isHostEnabled = isHostEnabled
         self.timeout = timeout
+        self.safetyMargin = safetyMargin
+        self.minimumBudget = minimumBudget
     }
 
     private lazy var runner: BackgroundSyncRunning = injectedRunner ?? SyncServiceBackgroundRunner()
+    private lazy var backgroundExecution: BackgroundExecutionProviding =
+        injectedBackgroundExecution ?? UIApplicationBackgroundExecution()
 
     /// Whether `userInfo` is a relay `sync` push.
     nonisolated static func isSyncPush(_ userInfo: [AnyHashable: Any]) -> Bool {
         (userInfo["sc"] as? [String: Any])?["kind"] as? String == kind
     }
 
+    /// The run's time: `timeout`, or less when iOS has less left
+    /// (`remaining` minus `safetyMargin`, at least `minimumBudget`). `nil`
+    /// when nothing worth a run is left. `remaining` is
+    /// `.greatestFiniteMagnitude` in the foreground: `timeout`.
+    nonisolated static func budget(remaining: TimeInterval, timeout: Duration,
+                                   safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
+                                   minimumBudget: Duration = SilentPushSyncHandler.minimumBudget) -> Duration? {
+        guard remaining.isFinite, remaining < TimeInterval.greatestFiniteMagnitude / 2 else { return timeout }
+        guard remaining > minimumBudget.timeInterval else { return nil }
+        let available = Duration.seconds(remaining) - safetyMargin
+        return min(timeout, max(minimumBudget, available))
+    }
+
     /// `nil` when the push isn't a `sync` one (the caller answers `.noData`);
-    /// else the run's result, `.failed` past the timeout.
+    /// else the run's result, `.failed` past the deadline or the expiration.
     func handle(userInfo: [AnyHashable: Any]) async -> BackgroundSyncResult? {
         guard Self.isSyncPush(userInfo) else { return nil }
         return await run(source: "push")
+    }
+
+    /// As `handle(userInfo:)`, calling `completion` exactly once and
+    /// synchronously on expiration (iOS suspends the app right after). `false`
+    /// (and no call) when the push isn't a `sync` one.
+    @discardableResult
+    func handle(userInfo: [AnyHashable: Any], completion: @escaping @MainActor (BackgroundSyncResult) -> Void) -> Bool {
+        guard Self.isSyncPush(userInfo) else { return false }
+        run(source: "push", completion: completion)
+        return true
     }
 
     /// A background wake without a payload
@@ -112,63 +185,109 @@ final class SilentPushSyncHandler {
         await run(source: "background wake")
     }
 
+    /// As `handleBackgroundWake()`, calling `completion` exactly once.
+    func handleBackgroundWake(completion: @escaping @MainActor (BackgroundSyncResult) -> Void) {
+        run(source: "background wake", completion: completion)
+    }
+
     private func run(source: String) async -> BackgroundSyncResult {
+        await withCheckedContinuation { continuation in
+            run(source: source) { continuation.resume(returning: $0) }
+        }
+    }
+
+    private func run(source: String, completion: @escaping @MainActor (BackgroundSyncResult) -> Void) {
         guard isHostEnabled else {
             Log.print.debug("[SilentPush] Sync push ignored: unit-test host or fake data mode")
-            return .noData
+            completion(.noData)
+            return
         }
         guard featureFlags.isEnabled(.ciLiveActivity) else {
             Log.print.debug("[SilentPush] Sync push ignored: ciLiveActivity is off")
-            return .noData
+            completion(.noData)
+            return
         }
         if let inFlight {
-            return await inFlight.value
+            inFlight.waiters.append(completion)
+            return
         }
         Log.print.notice("[SilentPush] Sync push received (\(source, privacy: .public))")
-        let task = Task { await self.runBounded() }
-        inFlight = task
-        let result = await task.value
-        inFlight = nil
-        Log.print.notice("[SilentPush] Sync finished: \(String(describing: result), privacy: .public)")
-        return result
+
+        let execution = backgroundExecution
+        // Read before the background task, which may change it.
+        let remaining = execution.backgroundTimeRemaining
+        guard let budget = Self.budget(remaining: remaining, timeout: timeout, safetyMargin: safetyMargin,
+                                       minimumBudget: minimumBudget) else {
+            Log.print.warning("[SilentPush] No background time left (\(remaining, privacy: .public) s)")
+            Log.print.notice("[SilentPush] Sync finished: failed")
+            completion(.failed)
+            return
+        }
+        Log.print.notice("[SilentPush] Sync budget: \(budget.timeInterval, format: .fixed(precision: 1), privacy: .public) s")
+
+        let run = Run(completion: completion)
+        inFlight = run
+        let identifier = execution.beginBackgroundTask(withName: "SilentPushSync") { [weak self, weak run] in
+            guard let self, let run else { return }
+            Log.print.warning("[SilentPush] Background time expired")
+            self.finish(run, with: .failed)
+        }
+        if run.isFinished {
+            // Expired while beginning: end it now.
+            if identifier != .invalid { execution.endBackgroundTask(identifier) }
+            return
+        }
+        run.backgroundTask = identifier
+
+        let runner = runner
+        run.work = Task { [weak self] in
+            let result = await runner.runBackgroundSync()
+            self?.finish(run, with: result)
+        }
+        run.deadline = Task { [weak self] in
+            try? await Task.sleep(for: budget)
+            guard !Task.isCancelled, let self, !run.isFinished else { return }
+            Log.print.warning("[SilentPush] Sync timed out")
+            self.finish(run, with: .failed)
+        }
     }
 
-    /// The run, or `.failed` (and the run cancelled) once `timeout` passes,
-    /// without waiting for the cancelled run to wind down.
-    private func runBounded() async -> BackgroundSyncResult {
-        let runner = runner
-        let timeout = timeout
-        return await withCheckedContinuation { continuation in
-            let gate = ResumeOnce(continuation)
-            let work = Task { @MainActor in
-                gate.resume(with: await runner.runBackgroundSync())
-            }
-            Task { @MainActor in
-                try? await Task.sleep(for: timeout)
-                if gate.resume(with: .failed) {
-                    Log.print.warning("[SilentPush] Sync timed out")
-                    work.cancel()
-                }
-            }
+    /// The first call wins: cancels the run and the deadline, ends the
+    /// background task, answers every waiter once.
+    private func finish(_ run: Run, with result: BackgroundSyncResult) {
+        guard !run.isFinished else { return }
+        run.isFinished = true
+        if inFlight === run { inFlight = nil }
+        run.work?.cancel()
+        run.deadline?.cancel()
+        Log.print.notice("[SilentPush] Sync finished: \(String(describing: result), privacy: .public)")
+        let waiters = run.waiters
+        run.waiters = []
+        waiters.forEach { $0(result) }
+        if let identifier = run.backgroundTask, identifier != .invalid {
+            run.backgroundTask = nil
+            backgroundExecution.endBackgroundTask(identifier)
         }
     }
 }
 
-/// Resumes a continuation once: the first of the run and the timeout wins.
+/// One bounded run and whoever waits for it.
 @MainActor
-private final class ResumeOnce {
-    private var continuation: CheckedContinuation<BackgroundSyncResult, Never>?
+private final class Run {
+    var waiters: [@MainActor (BackgroundSyncResult) -> Void]
+    var work: Task<Void, Never>?
+    var deadline: Task<Void, Never>?
+    var backgroundTask: UIBackgroundTaskIdentifier?
+    var isFinished = false
 
-    init(_ continuation: CheckedContinuation<BackgroundSyncResult, Never>) {
-        self.continuation = continuation
+    init(completion: @escaping @MainActor (BackgroundSyncResult) -> Void) {
+        waiters = [completion]
     }
+}
 
-    /// `true` when this call resumed it.
-    @discardableResult
-    func resume(with result: BackgroundSyncResult) -> Bool {
-        guard let continuation else { return false }
-        self.continuation = nil
-        continuation.resume(returning: result)
-        return true
+private extension Duration {
+    var timeInterval: TimeInterval {
+        let (seconds, attoseconds) = components
+        return TimeInterval(seconds) + TimeInterval(attoseconds) / 1e18
     }
 }

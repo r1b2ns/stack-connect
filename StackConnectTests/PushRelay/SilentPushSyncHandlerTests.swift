@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import StackConnect
 
 /// The relay's silent `sync` pushes ("Background checks"):
@@ -9,9 +10,13 @@ final class SilentPushSyncHandlerTests: XCTestCase {
     private let syncPush: [AnyHashable: Any] = ["aps": ["content-available": 1], "sc": ["v": 1, "kind": "sync"]]
 
     private func makeHandler(_ runner: StubBackgroundSyncRunner, flag: Bool = true, isHostEnabled: Bool = true,
-                             timeout: Duration = .seconds(5)) -> SilentPushSyncHandler {
-        SilentPushSyncHandler(runner: runner, featureFlags: .testing([.ciLiveActivity: flag]), isHostEnabled: isHostEnabled,
-                              timeout: timeout)
+                             timeout: Duration = .seconds(5),
+                             execution: FakeBackgroundExecution = FakeBackgroundExecution(),
+                             safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
+                             minimumBudget: Duration = SilentPushSyncHandler.minimumBudget) -> SilentPushSyncHandler {
+        SilentPushSyncHandler(runner: runner, backgroundExecution: execution,
+                              featureFlags: .testing([.ciLiveActivity: flag]), isHostEnabled: isHostEnabled,
+                              timeout: timeout, safetyMargin: safetyMargin, minimumBudget: minimumBudget)
     }
 
     func testASyncPushRunsTheSyncAndReportsItsResult() async {
@@ -101,6 +106,118 @@ final class SilentPushSyncHandlerTests: XCTestCase {
         XCTAssertEqual(runner.runs, 1)
     }
 
+    // MARK: - Budget from the time iOS has left (regression: a cold push
+    // launch ate ~26 s of the ~30 s, the fixed 25 s timeout never fired and
+    // iOS suspended the app before the completion handler was called)
+
+    func testTheBudgetComesFromTheTimeLeft() {
+        XCTAssertEqual(SilentPushSyncHandler.budget(remaining: 5, timeout: .seconds(25)), .seconds(2))
+        XCTAssertEqual(SilentPushSyncHandler.budget(remaining: 29, timeout: .seconds(25)), .seconds(25))
+        XCTAssertEqual(SilentPushSyncHandler.budget(remaining: 3.5, timeout: .seconds(25)), .seconds(1), "Floor")
+        XCTAssertEqual(SilentPushSyncHandler.budget(remaining: .greatestFiniteMagnitude, timeout: .seconds(25)),
+                       .seconds(25), "Foreground")
+        XCTAssertNil(SilentPushSyncHandler.budget(remaining: 0, timeout: .seconds(25)))
+        XCTAssertNil(SilentPushSyncHandler.budget(remaining: 0.5, timeout: .seconds(25)))
+    }
+
+    func testASlowRunFailsAtTheBudgetTakenFromTheTimeLeft() async {
+        // 0.5 s left - 0.3 s margin = 0.2 s budget, far below the 5 s timeout.
+        let runner = StubBackgroundSyncRunner(result: .newData, delay: .seconds(10))
+        let execution = FakeBackgroundExecution(remaining: 0.5)
+        let sut = makeHandler(runner, timeout: .seconds(5), execution: execution,
+                              safetyMargin: .milliseconds(300), minimumBudget: .milliseconds(100))
+        let clock = ContinuousClock()
+        let start = clock.now
+        var answers: [BackgroundSyncResult] = []
+
+        let result: BackgroundSyncResult = await withCheckedContinuation { continuation in
+            sut.handleBackgroundWake { result in
+                answers.append(result)
+                continuation.resume(returning: result)
+            }
+        }
+
+        XCTAssertEqual(result, .failed)
+        XCTAssertLessThan(clock.now - start, .seconds(2), "Answers at the budget, not at the 5 s timeout")
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(answers, [.failed], "Completion called exactly once")
+        XCTAssertTrue(runner.wasCancelled)
+        XCTAssertEqual(execution.began, 1)
+        XCTAssertEqual(execution.ended, execution.identifiers)
+    }
+
+    func testInTheForegroundTheDefaultTimeoutApplies() async {
+        let runner = StubBackgroundSyncRunner(result: .newData, delay: .milliseconds(300))
+        let execution = FakeBackgroundExecution(remaining: .greatestFiniteMagnitude)
+        // A margin larger than the run: only the default timeout must apply.
+        let sut = makeHandler(runner, timeout: .seconds(5), execution: execution, safetyMargin: .seconds(100))
+
+        let answer = await sut.handle(userInfo: syncPush)
+
+        XCTAssertEqual(answer, .newData)
+        XCTAssertEqual(execution.ended, execution.identifiers)
+    }
+
+    func testWithNoTimeLeftItFailsAtOnceWithoutRunning() async {
+        let runner = StubBackgroundSyncRunner(result: .newData)
+        let execution = FakeBackgroundExecution(remaining: 0)
+        let sut = makeHandler(runner, execution: execution)
+        var answers: [BackgroundSyncResult] = []
+
+        let handled = sut.handle(userInfo: syncPush) { answers.append($0) }
+
+        XCTAssertTrue(handled)
+        XCTAssertEqual(answers, [.failed], "Called synchronously")
+        XCTAssertEqual(runner.runs, 0)
+        XCTAssertEqual(execution.began, 0)
+    }
+
+    func testOnExpirationTheCompletionIsCalledOnceAndTheTaskEnded() async {
+        let runner = StubBackgroundSyncRunner(result: .newData, delay: .seconds(10))
+        let execution = FakeBackgroundExecution(remaining: 25)
+        let sut = makeHandler(runner, timeout: .seconds(5), execution: execution)
+        var answers: [BackgroundSyncResult] = []
+
+        sut.handle(userInfo: syncPush) { answers.append($0) }
+        await Task.yield()
+        execution.expire()
+
+        XCTAssertEqual(answers, [.failed], "Called synchronously in the expiration handler")
+        XCTAssertEqual(execution.ended, execution.identifiers)
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(answers, [.failed], "Never called again")
+        XCTAssertTrue(runner.wasCancelled)
+        XCTAssertEqual(execution.ended.count, 1)
+
+        // A new push after the expiration starts a new run.
+        runner.delay = nil
+        let next = await sut.handle(userInfo: syncPush)
+        XCTAssertEqual(next, .newData)
+        XCTAssertEqual(runner.runs, 2)
+    }
+
+    func testAFinishedRunCallsTheCompletionOnceAndEndsTheTask() async {
+        let runner = StubBackgroundSyncRunner(result: .newData)
+        let execution = FakeBackgroundExecution(remaining: 25)
+        let sut = makeHandler(runner, timeout: .milliseconds(200), execution: execution)
+        var answers: [BackgroundSyncResult] = []
+
+        let result: BackgroundSyncResult = await withCheckedContinuation { continuation in
+            sut.handle(userInfo: syncPush) { result in
+                answers.append(result)
+                continuation.resume(returning: result)
+            }
+        }
+        // Past the deadline and an (illegal) late expiration: nothing more.
+        try? await Task.sleep(for: .milliseconds(300))
+        execution.expire()
+
+        XCTAssertEqual(result, .newData)
+        XCTAssertEqual(answers, [.newData])
+        XCTAssertEqual(execution.ended, execution.identifiers)
+        XCTAssertEqual(execution.ended.count, 1)
+    }
+
     func testFetchResults() {
         XCTAssertEqual(BackgroundSyncResult.newData.fetchResult, .newData)
         XCTAssertEqual(BackgroundSyncResult.noData.fetchResult, .noData)
@@ -111,7 +228,7 @@ final class SilentPushSyncHandlerTests: XCTestCase {
 @MainActor
 private final class StubBackgroundSyncRunner: BackgroundSyncRunning {
     let result: BackgroundSyncResult
-    let delay: Duration?
+    var delay: Duration?
     private(set) var runs = 0
     private(set) var wasCancelled = false
 
@@ -131,5 +248,36 @@ private final class StubBackgroundSyncRunner: BackgroundSyncRunning {
             }
         }
         return result
+    }
+}
+
+/// The time left and background tasks, without `UIApplication`.
+@MainActor
+private final class FakeBackgroundExecution: BackgroundExecutionProviding {
+    var backgroundTimeRemaining: TimeInterval
+    private(set) var identifiers: [UIBackgroundTaskIdentifier] = []
+    private(set) var ended: [UIBackgroundTaskIdentifier] = []
+    private var expirationHandlers: [@MainActor () -> Void] = []
+    var began: Int { identifiers.count }
+
+    init(remaining: TimeInterval = .greatestFiniteMagnitude) {
+        backgroundTimeRemaining = remaining
+    }
+
+    func beginBackgroundTask(withName name: String,
+                             expirationHandler: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier {
+        let identifier = UIBackgroundTaskIdentifier(rawValue: identifiers.count + 1)
+        identifiers.append(identifier)
+        expirationHandlers.append(expirationHandler)
+        return identifier
+    }
+
+    func endBackgroundTask(_ identifier: UIBackgroundTaskIdentifier) {
+        ended.append(identifier)
+    }
+
+    /// What iOS does when the time runs out.
+    func expire() {
+        expirationHandlers.forEach { $0() }
     }
 }

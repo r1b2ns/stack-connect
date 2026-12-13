@@ -89,10 +89,13 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             completionHandler(.noData)
             return
         }
-        nonisolated(unsafe) let userInfo = userInfo
-        Task { @MainActor in
-            let result = await SilentPushSyncHandler.shared.handle(userInfo: userInfo) ?? .noData
-            completionHandler(result.fetchResult)
+        // UIKit calls this on the main thread: the handler calls the
+        // completion exactly once, synchronously when iOS's time expires.
+        MainActor.assumeIsolated {
+            let handled = SilentPushSyncHandler.shared.handle(userInfo: userInfo) { result in
+                completionHandler(result.fetchResult)
+            }
+            if !handled { completionHandler(.noData) }
         }
     }
 
@@ -106,9 +109,10 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
-        Task { @MainActor in
-            let result = await SilentPushSyncHandler.shared.handleBackgroundWake()
-            completionHandler(result.fetchResult)
+        MainActor.assumeIsolated {
+            SilentPushSyncHandler.shared.handleBackgroundWake { result in
+                completionHandler(result.fetchResult)
+            }
         }
     }
 
