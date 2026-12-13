@@ -218,6 +218,55 @@ final class SilentPushSyncHandlerTests: XCTestCase {
         XCTAssertEqual(execution.ended.count, 1)
     }
 
+    /// Regression: the sync got no deadline of its own, so one slow leg made
+    /// the handler cancel the whole run (and lose every notification).
+    func testTheRunnerGetsADeadlineBeforeTheHandlersOwn() async {
+        let runner = StubBackgroundSyncRunner(result: .newData)
+        let execution = FakeBackgroundExecution(remaining: 20)
+        let sut = makeHandler(runner, timeout: .seconds(25), execution: execution)
+        let before = ContinuousClock.now
+
+        _ = await sut.handle(userInfo: syncPush)
+
+        // Budget: 20 s - 3 s (safety margin) = 17 s; the sync's: 17 - 3 = 14 s.
+        guard let deadline = runner.deadlines.first ?? nil else {
+            return XCTFail("The runner got no deadline")
+        }
+        let offset = before.duration(to: deadline)
+        XCTAssertGreaterThanOrEqual(offset, .seconds(14))
+        XCTAssertLessThan(offset, .seconds(15))
+    }
+
+    func testSyncBudgetKeepsAMarginOrHalfOfAShortBudget() {
+        XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: .seconds(25), margin: .seconds(3)), .seconds(22))
+        XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: .seconds(4), margin: .seconds(3)), .seconds(2))
+        XCTAssertEqual(SilentPushSyncHandler.syncBudget(within: .seconds(1), margin: .seconds(3)), .milliseconds(500))
+    }
+
+    // MARK: - SyncServiceBackgroundRunner's result
+
+    func testRunnerResultOfAFinishedRun() {
+        var state = SyncState()
+        XCTAssertEqual(SyncServiceBackgroundRunner.result(of: state), .noData, "No store accounts")
+        state.lastRunAccountCount = 2
+        XCTAssertEqual(SyncServiceBackgroundRunner.result(of: state), .newData)
+        state.lastRunFailedAccountCount = 1
+        XCTAssertEqual(SyncServiceBackgroundRunner.result(of: state), .failed)
+    }
+
+    /// A run that stopped at its deadline with finished legs scheduled their
+    /// notifications: new data, not a failure.
+    func testRunnerResultOfAPartialRun() {
+        var state = SyncState()
+        state.lastRunAccountCount = 3
+        state.lastRunTimedOut = true
+        state.lastRunUnfinishedAccountCount = 1
+        XCTAssertEqual(SyncServiceBackgroundRunner.result(of: state), .newData)
+
+        state.lastRunFailedAccountCount = 2
+        XCTAssertEqual(SyncServiceBackgroundRunner.result(of: state), .failed, "Nothing finished cleanly")
+    }
+
     func testFetchResults() {
         XCTAssertEqual(BackgroundSyncResult.newData.fetchResult, .newData)
         XCTAssertEqual(BackgroundSyncResult.noData.fetchResult, .noData)
@@ -231,14 +280,16 @@ private final class StubBackgroundSyncRunner: BackgroundSyncRunning {
     var delay: Duration?
     private(set) var runs = 0
     private(set) var wasCancelled = false
+    private(set) var deadlines: [ContinuousClock.Instant?] = []
 
     init(result: BackgroundSyncResult, delay: Duration? = nil) {
         self.result = result
         self.delay = delay
     }
 
-    func runBackgroundSync() async -> BackgroundSyncResult {
+    func runBackgroundSync(deadline: ContinuousClock.Instant?) async -> BackgroundSyncResult {
         runs += 1
+        deadlines.append(deadline)
         if let delay {
             do {
                 try await Task.sleep(for: delay)

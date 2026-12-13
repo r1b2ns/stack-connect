@@ -25,8 +25,9 @@ enum BackgroundSyncResult: Equatable, Sendable {
 /// Runs the background refresh's work once.
 @MainActor
 protocol BackgroundSyncRunning: AnyObject {
-    /// Cancellation stops the run.
-    func runBackgroundSync() async -> BackgroundSyncResult
+    /// Cancellation stops the run. By `deadline` the run stops waiting for
+    /// what is still running and reports what finished (`nil`: no limit).
+    func runBackgroundSync(deadline: ContinuousClock.Instant?) async -> BackgroundSyncResult
 }
 
 /// `SyncService`'s lightweight run, as the `BGAppRefreshTask` does it.
@@ -39,16 +40,25 @@ final class SyncServiceBackgroundRunner: BackgroundSyncRunning {
         self.service = service ?? .shared
     }
 
-    func runBackgroundSync() async -> BackgroundSyncResult {
-        let task = service.syncAll(mode: .lightweight, trigger: .silentPush, screen: nil)
+    func runBackgroundSync(deadline: ContinuousClock.Instant?) async -> BackgroundSyncResult {
+        let task = service.syncAll(mode: .lightweight, trigger: .silentPush, screen: nil, deadline: deadline)
         await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
         if Task.isCancelled { return .failed }
-        let state = service.state
+        return Self.result(of: service.state)
+    }
+
+    /// A run without store accounts brought nothing; one that stopped at
+    /// its deadline brought new data when at least one store leg finished
+    /// (its notifications were scheduled); otherwise any failure fails it.
+    static func result(of state: SyncState) -> BackgroundSyncResult {
         guard state.lastRunAccountCount > 0 else { return .noData }
+        if state.lastRunTimedOut {
+            return state.lastRunSyncedAccountCount > 0 ? .newData : .failed
+        }
         return state.lastRunSucceeded ? .newData : .failed
     }
 }
@@ -101,6 +111,10 @@ final class SilentPushSyncHandler {
     nonisolated static let safetyMargin: Duration = .seconds(3)
     /// The shortest run worth starting.
     nonisolated static let minimumBudget: Duration = .seconds(1)
+    /// Kept back from the budget for the sync's own deadline, so it stops
+    /// waiting, schedules its notifications and returns before the run's
+    /// deadline cancels it.
+    nonisolated static let syncDeadlineMargin: Duration = .seconds(3)
 
     static let shared: SilentPushSyncHandler = {
         let isUnitTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -119,6 +133,7 @@ final class SilentPushSyncHandler {
     private let timeout: Duration
     private let safetyMargin: Duration
     private let minimumBudget: Duration
+    private let syncDeadlineMargin: Duration
     /// One run at a time: a push arriving during a run shares it.
     private var inFlight: Run?
 
@@ -126,7 +141,9 @@ final class SilentPushSyncHandler {
          featureFlags: FeatureFlags = .shared, isHostEnabled: Bool = true,
          timeout: Duration = SilentPushSyncHandler.defaultTimeout,
          safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
-         minimumBudget: Duration = SilentPushSyncHandler.minimumBudget) {
+         minimumBudget: Duration = SilentPushSyncHandler.minimumBudget,
+         syncDeadlineMargin: Duration = SilentPushSyncHandler.syncDeadlineMargin) {
+        self.syncDeadlineMargin = syncDeadlineMargin
         self.injectedRunner = runner
         self.injectedBackgroundExecution = backgroundExecution
         self.featureFlags = featureFlags
@@ -156,6 +173,13 @@ final class SilentPushSyncHandler {
         guard remaining > minimumBudget.timeInterval else { return nil }
         let available = Duration.seconds(remaining) - safetyMargin
         return min(timeout, max(minimumBudget, available))
+    }
+
+    /// The sync's own time within `budget`: `budget` minus `margin`, or half
+    /// of `budget` when that leaves less than half.
+    nonisolated static func syncBudget(within budget: Duration,
+                                       margin: Duration = SilentPushSyncHandler.syncDeadlineMargin) -> Duration {
+        max(budget - margin, budget / 2)
     }
 
     /// `nil` when the push isn't a `sync` one (the caller answers `.noData`);
@@ -240,8 +264,9 @@ final class SilentPushSyncHandler {
         run.backgroundTask = identifier
 
         let runner = runner
+        let syncDeadline = ContinuousClock.now.advanced(by: Self.syncBudget(within: budget, margin: syncDeadlineMargin))
         run.work = Task { [weak self] in
-            let result = await runner.runBackgroundSync()
+            let result = await runner.runBackgroundSync(deadline: syncDeadline)
             self?.finish(run, with: result)
         }
         run.deadline = Task { [weak self] in

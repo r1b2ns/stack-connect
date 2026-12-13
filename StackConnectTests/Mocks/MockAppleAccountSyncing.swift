@@ -19,6 +19,8 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     var fetchAppsError: Error?
     /// When set, `validateCredentials()` throws this instead of succeeding.
     var validateCredentialsError: Error?
+    /// When set, `validateCredentials()` waits for it to open (a slow leg).
+    var validateGate: AsyncGate?
 
     private(set) var validateCredentialsCount = 0
     private(set) var fetchedAppListCount = 0
@@ -32,6 +34,8 @@ final class MockAppleAccountSyncing: AppleAccountSyncing, @unchecked Sendable {
     private let lock = NSLock()
 
     func validateCredentials() async throws {
+        // Like a Rust core call: ignores cancellation until the gate opens.
+        if let validateGate { await validateGate.wait() }
         lock.lock(); defer { lock.unlock() }
         validateCredentialsCount += 1
         if let validateCredentialsError { throw validateCredentialsError }

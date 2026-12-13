@@ -109,7 +109,8 @@ protocol DeliveryBuildsFetching {
 }
 
 /// The App Store Connect builds call (the Rust core's `GET /v1/builds?filter[app]=…&sort=-uploadedDate`
-/// with the pre-release version included), with the account's stored key.
+/// with the pre-release version included, first page only), with the
+/// account's stored key.
 @MainActor
 struct DeliveryBuildsService: DeliveryBuildsFetching {
     let keychain: KeyStorable
@@ -118,6 +119,12 @@ struct DeliveryBuildsService: DeliveryBuildsFetching {
         guard let credentials: AppleCredentials = keychain.object(forKey: "credentials.\(account.id)") else {
             throw ProjectWidgetServiceError.noCredentials
         }
-        return try await AppleAccountConnection(credentials: credentials).fetchBuilds(appId: appId, limit: DeliveryTestFlightBuilds.limit)
+        // One page: the Rust core's `fetchBuilds` follows every `links.next`
+        // (its `limit` is the page size), which read every build of the app
+        // in pages of `limit` on each sync.
+        let page = try await AppleAccountConnection(credentials: credentials).fetchBuildsPage(
+            appId: appId, platform: nil, limit: DeliveryTestFlightBuilds.limit, pageAfterResponse: nil
+        )
+        return page.builds
     }
 }

@@ -245,6 +245,9 @@ struct GooglePlayAccountSync: Sendable {
             let page = try await connection.fetchCustomerReviewsPage(
                 packageName: app.packageName, filterRating: nil, limit: limit, pageToken: nil
             )
+            // Cancelled at the run's deadline: left for the next run to save
+            // (and notify as new).
+            guard !Task.isCancelled else { return (0, []) }
             var saved = 0
             var new: [SyncChange.NewReview] = []
             for var review in page.reviews {
