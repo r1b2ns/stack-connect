@@ -82,7 +82,8 @@ enum AccountCascadeDeleter {
         googleAuth: (any GoogleAuthServicing)? = nil,
         appleSessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared,
         ciPushSubscriptions: (any CIPushSubscriptionManaging)? = CIPushSubscriptionService.forAccountDeletion,
-        appStorePush: (any AppStorePushManaging)? = AppStorePushService.forAccountDeletion
+        appStorePush: (any AppStorePushManaging)? = AppStorePushService.forAccountDeletion,
+        googlePlayRevenue: (any GooglePlayRevenueAlertManaging)? = GooglePlayRevenueAlertService.forAccountDeletion
     ) async throws {
         // Read before the credentials go.
         let googleLoginId = GoogleLoginReferences.loginId(of: account, keychain: keychain)
@@ -218,6 +219,11 @@ enum AccountCascadeDeleter {
         // App Group directory entry).
         if account.providerType == .apple, let appStorePush {
             await appStorePush.removeAll(of: account)
+        }
+        // And a Google Play account's revenue alerts (Pub/Sub subscription,
+        // relay hook, App Group directory entry), while its key is there.
+        if account.providerType == .googlePlay, let googlePlayRevenue {
+            await googlePlayRevenue.removeAll(of: account)
         }
 
         try await storage.delete(AccountModel.self, id: account.id)

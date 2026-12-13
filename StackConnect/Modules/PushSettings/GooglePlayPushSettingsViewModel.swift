@@ -1,0 +1,394 @@
+import Foundation
+import StackProtocols
+import UserNotifications
+
+// MARK: - Protocol
+
+@MainActor
+protocol GooglePlayPushSettingsViewModelProtocol: ObservableObject {
+    var uiState: GooglePlayPushSettingsUiState { get set }
+    /// The relay status, the revenue categories and the Google Play
+    /// accounts with their apps (from the device: no Google call).
+    func load() async
+    /// Reads again whether notifications are allowed (back from iOS
+    /// Settings).
+    func refreshNotificationAuthorization() async
+    /// An account's "Revenue alerts": on runs the Pub/Sub setup and opens
+    /// the Play Console step; off removes the subscription and the hook.
+    func setRevenueAlerts(_ isOn: Bool, accountId: String) async
+    /// The last failed change of the account, again.
+    func retry(accountId: String) async
+    /// A hook category of the account (`PATCH`). Turning renewals on also
+    /// turns the owner's "Subscription renewals" on (both are needed).
+    func setCategory(_ category: GooglePlayRevenueCategory, isOn: Bool, accountId: String) async
+    /// An owner-level revenue switch (`revenue` / `revenue_renewals`,
+    /// shared with the App Store revenue alerts).
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
+    /// Opens the Play Console step of an account that is on.
+    func showSetup(accountId: String)
+    /// Polls the relay until Play Console's test notification arrives (3 s,
+    /// up to 3 min); runs while the setup sheet is visible.
+    func waitForTestNotification() async
+    func dismissSetup()
+    /// The topic was copied (by the coordinator): the sheet says so.
+    func didCopyTopic()
+}
+
+// MARK: - UiState
+
+/// An account's action in flight, or the one that failed (for Retry).
+enum GooglePlayRevenueRowAction: Equatable {
+    case enable
+    case disable
+}
+
+struct GooglePlayPushAccountSection: Identifiable, Equatable {
+    let account: AccountModel
+    /// The account's apps (archived ones left out), by name.
+    var apps: [GooglePlayRevenueHookApp] = []
+    var entry: GooglePlayRevenueHookEntry?
+    var inFlight: GooglePlayRevenueRowAction?
+    var failedAction: GooglePlayRevenueRowAction?
+    var errorMessage: String?
+    var updatingCategories: Set<GooglePlayRevenueCategory> = []
+    var categoryError: String?
+    /// Why the account can't turn revenue alerts on (imported, Google
+    /// sign-in); `nil` = eligible.
+    var unavailableReason: String?
+
+    var id: String { account.id }
+    var isOn: Bool { entry != nil }
+    var isBusy: Bool { inFlight != nil }
+    var isEligible: Bool { unavailableReason == nil }
+
+    func isCategoryOn(_ category: GooglePlayRevenueCategory) -> Bool {
+        entry?.isOn(category) ?? category.isOnByDefault
+    }
+}
+
+/// Where the Play Console step stands.
+enum GooglePlayRevenueTestState: Equatable {
+    case waiting
+    case received
+    case timedOut
+    case failed(String)
+}
+
+/// The setup sheet: the topic to paste in Play Console and whether its test
+/// notification arrived.
+struct GooglePlayRevenueSetup: Identifiable, Equatable {
+    let accountId: String
+    let accountName: String
+    let topicName: String
+    var state: GooglePlayRevenueTestState = .waiting
+    var didCopy = false
+
+    var id: String { accountId }
+}
+
+struct GooglePlayPushSettingsUiState: Equatable {
+    var status: PushSettingsStatus = .loading
+    var isLoading = false
+    var accounts: [GooglePlayPushAccountSection] = []
+    var showsOwnerId = false
+    /// `/v1/alert-prefs`; `nil` until read.
+    var alertPreferences: PushAlertPreferences?
+    var alertPreferencesError: String?
+    var updatingAlertCategories: Set<PushAlertCategory> = []
+    var areNotificationsDenied = false
+    var setup: GooglePlayRevenueSetup?
+
+    var hasAccounts: Bool { !accounts.isEmpty }
+    var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
+
+    /// The owner-level switches that gate Google Play revenue alerts too.
+    static let alertCategories: [PushAlertCategory] = [.revenue, .revenueRenewals]
+
+    func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
+        alertPreferences?.isOn(category) ?? category.isOnByDefault
+    }
+}
+
+// MARK: - Implementation
+
+/// Settings › Push › Google Play (`GooglePlayPushSettingsView`): per Google
+/// Play account, "Revenue alerts" on or off (Pub/Sub setup in the account's
+/// project), its categories and the Play Console step.
+@MainActor
+final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProtocol {
+
+    @Published var uiState = GooglePlayPushSettingsUiState()
+
+    private let storage: PersistentStorable
+    private let service: GooglePlayRevenueAlertManaging
+    private let relay: any PushRelayClienting
+    private let keychain: KeyStorable
+    private let analytics: AnalyticsTracking
+    private let notificationAuthorization: NotificationAuthorizationCenter
+
+    init(
+        storage: PersistentStorable? = nil,
+        service: GooglePlayRevenueAlertManaging? = nil,
+        relay: (any PushRelayClienting)? = nil,
+        keychain: KeyStorable = KeychainStorable.shared,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+    ) {
+        self.storage = storage ?? SwiftDataStorable.shared
+        self.service = service ?? GooglePlayRevenueAlertService.shared
+        self.relay = relay ?? BackendEnvironment.pushRelay
+        self.keychain = keychain
+        self.analytics = analytics
+        self.notificationAuthorization = notificationAuthorization
+        uiState.showsOwnerId = showsOwnerId
+    }
+
+    // MARK: - Load
+
+    func load() async {
+        uiState.isLoading = true
+        uiState.status = await loadStatus()
+        uiState.accounts = await loadAccounts()
+        await loadAlertPreferences()
+        await refreshNotificationAuthorization()
+        uiState.isLoading = false
+    }
+
+    func refreshNotificationAuthorization() async {
+        uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
+    }
+
+    private func loadStatus() async -> PushSettingsStatus {
+        guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
+        guard relay.isRegistered else { return .notRegistered }
+        do {
+            let status = try await relay.deviceStatus()
+            return status.canPush ? .ready : .notEnabled(ownerId: status.ownerId)
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[GooglePlayPushSettings] Status not read: \(relayError.category, privacy: .public)")
+            return .unavailable(message: CIWebhookError.relay(relayError).message)
+        }
+    }
+
+    /// Why an account can't turn revenue alerts on, known without a
+    /// request: imported (D7), or added with Google sign-in (no key to call
+    /// Pub/Sub with). `nil` = eligible.
+    func eligibilityError(for account: AccountModel) -> GooglePlayRevenueAlertError? {
+        if account.origin != .created { return .importedAccount }
+        if let credentials: GooglePlayCredentials = keychain.object(forKey: "credentials.\(account.id)"),
+           credentials.googleLoginId != nil,
+           credentials.serviceAccountJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return .pubSub(.serviceAccountRequired)
+        }
+        return nil
+    }
+
+    /// The Google Play accounts by name, each with its stored apps
+    /// (archived ones left out) and its hook.
+    private func loadAccounts() async -> [GooglePlayPushAccountSection] {
+        let accounts: [AccountModel]
+        do {
+            accounts = try await storage.fetchAll(AccountModel.self)
+                .filter { $0.providerType == .googlePlay }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        } catch {
+            Log.print.error("[GooglePlayPushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+        let entries = await service.entries()
+        var sections: [GooglePlayPushAccountSection] = []
+        for account in accounts {
+            let items = ((try? await storage.fetch([GooglePlayAppItem].self, id: GooglePlayAppItem.cacheKey(accountId: account.id))) ?? nil) ?? []
+            let apps = items
+                .filter { !$0.isArchived }
+                .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+                .map { GooglePlayRevenueHookApp(packageName: $0.packageName, name: $0.title ?? "") }
+            sections.append(GooglePlayPushAccountSection(
+                account: account,
+                apps: apps,
+                entry: entries.first { $0.accountId == account.id },
+                unavailableReason: eligibilityError(for: account)?.message
+            ))
+        }
+        return sections
+    }
+
+    // MARK: - Owner categories
+
+    private func loadAlertPreferences() async {
+        guard relay.isRegistered else {
+            uiState.alertPreferences = nil
+            uiState.alertPreferencesError = nil
+            return
+        }
+        do {
+            uiState.alertPreferences = try await relay.alertPreferences()
+            uiState.alertPreferencesError = nil
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[GooglePlayPushSettings] Alert preferences not read: \(relayError.category, privacy: .public)")
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+        }
+    }
+
+    func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async {
+        guard let preferences = uiState.alertPreferences, !uiState.updatingAlertCategories.contains(category),
+              preferences.isOn(category) != isOn else { return }
+        uiState.updatingAlertCategories.insert(category)
+        uiState.alertPreferencesError = nil
+        uiState.alertPreferences?.categories[category] = isOn
+        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(category.rawValue),
+                                                    AnalyticsParameterKey.enabled: .bool(isOn)]
+        do {
+            uiState.alertPreferences = try await relay.updateAlertPreferences([category: isOn])
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .success, parameters: parameters))
+        } catch {
+            let relayError = PushRelayError.from(error)
+            Log.print.error("[GooglePlayPushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
+            uiState.alertPreferences?.categories[category] = !isOn
+            uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
+            parameters[AnalyticsParameterKey.errorCategory] = .string(AppStorePushError.relay(relayError).analyticsCategory.rawValue)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .failure, parameters: parameters))
+        }
+        uiState.updatingAlertCategories.remove(category)
+    }
+
+    // MARK: - On / off
+
+    func setRevenueAlerts(_ isOn: Bool, accountId: String) async {
+        guard let section = section(accountId), !section.isBusy, section.isOn != isOn else { return }
+        await perform(isOn ? .enable : .disable, accountId: accountId)
+    }
+
+    func retry(accountId: String) async {
+        guard let section = section(accountId), !section.isBusy, let action = section.failedAction else { return }
+        await perform(action, accountId: accountId)
+    }
+
+    private func perform(_ action: GooglePlayRevenueRowAction, accountId: String) async {
+        guard let section = section(accountId) else { return }
+        let account = section.account
+        let wasRegistered = relay.isRegistered
+        update(accountId) {
+            $0.inFlight = action
+            $0.errorMessage = nil
+            $0.failedAction = nil
+        }
+        let name: AnalyticsAction = action == .enable ? .enableRevenueAlerts : .disableRevenueAlerts
+        do {
+            switch action {
+            case .enable:
+                if let error = eligibilityError(for: account) { throw error }
+                let entry = try await service.enable(account: account, apps: section.apps, categories: [:])
+                update(accountId) { $0.entry = entry }
+                uiState.setup = GooglePlayRevenueSetup(accountId: accountId, accountName: account.name, topicName: entry.topicName)
+            case .disable:
+                if let entry = section.entry {
+                    try await service.disable(entry, account: account)
+                }
+                update(accountId) { $0.entry = nil }
+            }
+            analytics.track(.action(name, on: .pushSettingsGooglePlay, result: .success))
+        } catch {
+            let mapped = GooglePlayRevenueAlertError.from(error)
+            update(accountId) {
+                $0.errorMessage = mapped.message
+                $0.failedAction = action
+            }
+            analytics.track(.action(name, on: .pushSettingsGooglePlay, result: .failure,
+                                    parameters: [AnalyticsParameterKey.errorCategory: .string(mapped.analyticsCategory.rawValue)]))
+        }
+        update(accountId) { $0.inFlight = nil }
+        // The first account registered the device: its status and
+        // categories now.
+        if !wasRegistered || uiState.status == .notRegistered {
+            uiState.status = await loadStatus()
+        }
+        if uiState.alertPreferences == nil {
+            await loadAlertPreferences()
+        }
+        await refreshNotificationAuthorization()
+    }
+
+    // MARK: - Hook categories
+
+    func setCategory(_ category: GooglePlayRevenueCategory, isOn: Bool, accountId: String) async {
+        guard let section = section(accountId), let entry = section.entry, !section.updatingCategories.contains(category),
+              entry.isOn(category) != isOn else { return }
+        update(accountId) {
+            $0.updatingCategories.insert(category)
+            $0.categoryError = nil
+            $0.entry?.categories[category.rawValue] = isOn
+        }
+        do {
+            let updated = try await service.updateCategories([category: isOn], of: entry)
+            update(accountId) { $0.entry = updated }
+            // Renewals need the owner's switch too (off by default).
+            if category == .renewal, isOn, !uiState.isAlertCategoryOn(.revenueRenewals) {
+                await setAlertCategory(.revenueRenewals, isOn: true)
+            }
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .success,
+                                    parameters: [AnalyticsParameterKey.kind: .string(category.rawValue),
+                                                 AnalyticsParameterKey.enabled: .bool(isOn)]))
+        } catch {
+            let mapped = GooglePlayRevenueAlertError.from(error)
+            update(accountId) {
+                $0.entry?.categories[category.rawValue] = !isOn
+                $0.categoryError = mapped.message
+            }
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .failure,
+                                    parameters: [AnalyticsParameterKey.kind: .string(category.rawValue),
+                                                 AnalyticsParameterKey.enabled: .bool(isOn),
+                                                 AnalyticsParameterKey.errorCategory: .string(mapped.analyticsCategory.rawValue)]))
+        }
+        update(accountId) { $0.updatingCategories.remove(category) }
+    }
+
+    // MARK: - Play Console step
+
+    func showSetup(accountId: String) {
+        guard let section = section(accountId), let entry = section.entry else { return }
+        uiState.setup = GooglePlayRevenueSetup(accountId: accountId, accountName: section.account.name, topicName: entry.topicName,
+                                               state: entry.testReceived ? .received : .waiting)
+    }
+
+    func waitForTestNotification() async {
+        guard let setup = uiState.setup, setup.state != .received, let entry = section(setup.accountId)?.entry else { return }
+        uiState.setup?.state = .waiting
+        let outcome = await service.waitForTest(entry)
+        // The sheet was closed or opened for another account meanwhile.
+        guard uiState.setup?.accountId == setup.accountId else { return }
+        switch outcome {
+        case .received(let updated):
+            update(setup.accountId) { $0.entry = updated }
+            uiState.setup?.state = .received
+        case .timedOut:
+            uiState.setup?.state = .timedOut
+        case .failed(let error):
+            uiState.setup?.state = .failed(error.message)
+        case .cancelled:
+            break
+        }
+    }
+
+    func dismissSetup() {
+        uiState.setup = nil
+    }
+
+    func didCopyTopic() {
+        uiState.setup?.didCopy = true
+    }
+
+    // MARK: - Sections
+
+    private func section(_ accountId: String) -> GooglePlayPushAccountSection? {
+        uiState.accounts.first { $0.id == accountId }
+    }
+
+    private func update(_ accountId: String, _ change: (inout GooglePlayPushAccountSection) -> Void) {
+        guard let index = uiState.accounts.firstIndex(where: { $0.id == accountId }) else { return }
+        change(&uiState.accounts[index])
+    }
+}

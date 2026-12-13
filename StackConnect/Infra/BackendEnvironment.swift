@@ -34,4 +34,9 @@ extension BackendEnvironment {
     /// flag `ciLiveActivity`). Replaced by an in-memory backend in the DEBUG
     /// fake data mode, at launch.
     static var appStoreWebhooks: any AppStoreWebhookManagerMaking = CoreAppStoreWebhookManagerFactory()
+
+    /// Cloud Pub/Sub in a Google Play account's project (Google Play
+    /// revenue alerts, flag `ciLiveActivity`). Replaced by an in-memory
+    /// backend in the DEBUG fake data mode, at launch.
+    static var googlePubSub: any GooglePubSubSessionMaking = LiveGooglePubSubSessionFactory()
 }

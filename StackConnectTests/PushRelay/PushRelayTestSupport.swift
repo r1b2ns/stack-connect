@@ -223,8 +223,52 @@ final class MockPushRelayClient: PushRelayClienting {
 
     func deleteRevenueHook(id: String) async throws {
         deletedRevenueHookIds.append(id)
+        callLog?.append("relay.delete")
         if let deleteRevenueHookError { throw deleteRevenueHookError }
         revenueHookList.removeAll { $0.hookId == id }
+    }
+
+    // MARK: Google Play revenue hooks
+
+    /// Shared with other doubles to check the order of calls across them.
+    var callLog: CallLog?
+    var playHookToReturn = PushRelayGooglePlayHook(
+        hookId: "play-hook-1234", url: "https://relay.test/rtdn/play-hook-1234?token=s3cr3t0123456789", accountId: nil,
+        categories: ["purchase": true, "subscription": true, "renewal": false, "refund": true, "cancellation": true, "billing_problem": true],
+        isNew: true
+    )
+    var registerPlayHookError: PushRelayError?
+    var updatePlayHookError: PushRelayError?
+    /// The answers of the status reads, in order (the last one repeats).
+    var playStatuses: [Result<PushRelayGooglePlayHook, PushRelayError>] = []
+    private(set) var playHookRequests: [PushRelayGooglePlayHookRequest] = []
+    private(set) var playHookChanges: [(id: String, changes: PushRelayGooglePlayHookChanges)] = []
+    private(set) var playStatusReads = 0
+
+    func registerGooglePlayRevenueHook(_ request: PushRelayGooglePlayHookRequest) async throws -> PushRelayGooglePlayHook {
+        playHookRequests.append(request)
+        callLog?.append("relay.register")
+        if let registerPlayHookError { throw registerPlayHookError }
+        return playHookToReturn
+    }
+
+    func updateGooglePlayRevenueHook(id: String, _ changes: PushRelayGooglePlayHookChanges) async throws -> PushRelayGooglePlayHook {
+        playHookChanges.append((id, changes))
+        callLog?.append("relay.patch")
+        if let updatePlayHookError { throw updatePlayHookError }
+        let merged = playHookToReturn.categories.merging(changes.categories ?? [:]) { _, new in new }
+        playHookToReturn = PushRelayGooglePlayHook(hookId: id, url: nil, accountId: playHookToReturn.accountId, apps: playHookToReturn.apps,
+                                                   categories: merged, testReceived: playHookToReturn.testReceived,
+                                                   lastTestAt: playHookToReturn.lastTestAt)
+        return playHookToReturn
+    }
+
+    func googlePlayRevenueHook(id: String) async throws -> PushRelayGooglePlayHook {
+        let index = min(playStatusReads, max(playStatuses.count - 1, 0))
+        playStatusReads += 1
+        callLog?.append("relay.status")
+        guard !playStatuses.isEmpty else { return playHookToReturn }
+        return try playStatuses[index].get()
     }
 
     func alertPreferences() async throws -> PushAlertPreferences {
@@ -454,4 +498,14 @@ final class MockLiveActivityTokenSource: LiveActivityTokenSource {
     func emitActivity(_ token: LiveActivityToken) {
         activityContinuation?.yield(token)
     }
+}
+
+// MARK: - Call order
+
+/// The calls of several doubles, in order.
+final class CallLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _calls: [String] = []
+    var calls: [String] { lock.withLock { _calls } }
+    func append(_ call: String) { lock.withLock { _calls.append(call) } }
 }

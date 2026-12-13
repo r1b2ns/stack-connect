@@ -249,6 +249,103 @@ struct PushRelayRevenueHook: Decodable, Equatable, Sendable {
     let url: String
 }
 
+// MARK: - Google Play revenue hooks
+
+/// One app of a Google Play revenue hook on the wire (`apps` of
+/// `/v1/revenue-hooks`). `appId` defaults to the package name on the relay
+/// (the deep link's app id).
+struct PushRelayGooglePlayHookApp: Codable, Equatable, Sendable {
+    let packageName: String
+    var appId: String?
+
+    init(packageName: String, appId: String? = nil) {
+        self.packageName = packageName
+        self.appId = appId
+    }
+}
+
+/// `POST /v1/revenue-hooks` for Google Play: an upsert per `accountId` (a
+/// second call keeps the hook id and its URL secret, and replaces the apps
+/// and categories). No `oidcServiceAccount`: StackConnect authenticates the
+/// push with the URL secret only (OIDC needs Service Account User, which
+/// Pub/Sub Admin does not grant).
+struct PushRelayGooglePlayHookRequest: Encodable, Equatable, Sendable {
+    let store = "googlePlay"
+    let accountId: String
+    let apps: [PushRelayGooglePlayHookApp]
+    /// Raw `GooglePlayRevenueCategory` values, merged on the relay's
+    /// defaults.
+    let categories: [String: Bool]?
+
+    private enum CodingKeys: String, CodingKey { case store, accountId, apps, categories }
+}
+
+/// `PATCH /v1/revenue-hooks/{id}`: only the fields sent change; categories
+/// merge.
+struct PushRelayGooglePlayHookChanges: Encodable, Equatable, Sendable {
+    var apps: [PushRelayGooglePlayHookApp]?
+    var categories: [String: Bool]?
+}
+
+/// A Google Play revenue hook: the answer of the registration, of `PATCH`
+/// and of the status read (`GET /v1/revenue-hooks/{id}`).
+struct PushRelayGooglePlayHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The Pub/Sub push endpoint, **with its `?token=` secret**: used once,
+    /// for the subscription, then dropped. Never stored, logged nor shown.
+    /// Absent from a status read that leaves it out.
+    let url: String?
+    let accountId: String?
+    let apps: [PushRelayGooglePlayHookApp]
+    let categories: [String: Bool]
+    /// The relay recorded a Play Console test notification for one of
+    /// `apps`.
+    let testReceived: Bool
+    /// Seconds since 1970, relay clock.
+    let lastTestAt: Double?
+    let lastNotificationAt: Double?
+    /// `true` when the registration created the hook (201), `false` when it
+    /// found the account's (200). Not on the wire.
+    var isNew = false
+
+    init(hookId: String, url: String?, accountId: String? = nil, apps: [PushRelayGooglePlayHookApp] = [],
+         categories: [String: Bool] = [:], testReceived: Bool = false, lastTestAt: Double? = nil,
+         lastNotificationAt: Double? = nil, isNew: Bool = false) {
+        self.hookId = hookId
+        self.url = url
+        self.accountId = accountId
+        self.apps = apps
+        self.categories = categories
+        self.testReceived = testReceived
+        self.lastTestAt = lastTestAt
+        self.lastNotificationAt = lastNotificationAt
+        self.isNew = isNew
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hookId, url, accountId, apps, categories, testReceived, lastTestAt, lastNotificationAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hookId = try container.decode(String.self, forKey: .hookId)
+        url = try container.decodeIfPresent(String.self, forKey: .url)
+        accountId = try container.decodeIfPresent(String.self, forKey: .accountId)
+        apps = try container.decodeIfPresent([PushRelayGooglePlayHookApp].self, forKey: .apps) ?? []
+        categories = try container.decodeIfPresent([String: Bool].self, forKey: .categories) ?? [:]
+        testReceived = try container.decodeIfPresent(Bool.self, forKey: .testReceived) ?? false
+        lastTestAt = Self.seconds(container, .lastTestAt)
+        lastNotificationAt = Self.seconds(container, .lastNotificationAt)
+    }
+
+    /// A number, or a numeric string.
+    private static func seconds(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Double? {
+        if let value = try? container.decodeIfPresent(Double.self, forKey: key) { return value }
+        if let text = try? container.decodeIfPresent(String.self, forKey: key) { return Double(text) }
+        return nil
+    }
+}
+
 // MARK: - Errors
 
 enum PushRelayError: Error, Equatable, Sendable {

@@ -330066,6 +330066,1875 @@
           }
         }
       }
+    },
+    "Revenue alerts need a Google Play account connected with a service account key. Accounts added with Sign in with Google can't set them up." : {
+      "comment" : "Settings › Push › Google Play: why an account added with Sign in with Google can't turn on revenue alerts. 'Sign in with Google' is Google's button name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umsatzmitteilungen brauchen ein Google-Play-Konto, das mit dem Schlüssel eines Dienstkontos verbunden ist. Mit „Mit Google anmelden“ hinzugefügte Konten können sie nicht einrichten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenue alerts need a Google Play account connected with a service account key. Accounts added with Sign in with Google can't set them up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de ingresos necesitan una cuenta de Google Play conectada con la clave de una cuenta de servicio. Las cuentas añadidas con «Iniciar sesión con Google» no pueden configurarlas."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de ingresos necesitan una cuenta de Google Play conectada con la clave de una cuenta de servicio. Las cuentas agregadas con “Iniciar sesión con Google” no pueden configurarlas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes de revenus nécessitent un compte Google Play connecté avec la clé d’un compte de service. Les comptes ajoutés avec « Se connecter avec Google » ne peuvent pas les configurer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi sui ricavi richiedono un account Google Play collegato con la chiave di un account di servizio. Gli account aggiunti con “Accedi con Google” non possono configurarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "収益アラートには、サービスアカウントのキーで接続した Google Play アカウントが必要です。「Google でログイン」で追加したアカウントでは設定できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수익 알림을 사용하려면 서비스 계정 키로 연결한 Google Play 계정이 필요합니다. 'Google 계정으로 로그인'으로 추가한 계정에서는 설정할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omzetmeldingen vereisen een Google Play-account dat is gekoppeld met de sleutel van een serviceaccount. Accounts die zijn toegevoegd met 'Inloggen met Google' kunnen ze niet instellen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas de receita precisam de uma conta do Google Play conectada com a chave de uma conta de serviço. Contas adicionadas com \"Fazer login com o Google\" não podem configurá-los."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas de receita precisam de uma conta do Google Play ligada com a chave de uma conta de serviço. As contas adicionadas com \"Iniciar sessão com o Google\" não os podem configurar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для уведомлений о доходе нужен аккаунт Google Play, подключённый с ключом сервисного аккаунта. В аккаунтах, добавленных через «Войти через аккаунт Google», их настроить нельзя."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intäktsaviseringar kräver ett Google Play-konto som är anslutet med nyckeln för ett tjänstkonto. Konton som lagts till med ”Logga in med Google” kan inte ställa in dem."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入提醒需要以服務帳戶金鑰連結的 Google Play 帳戶。透過「使用 Google 帳戶登入」加入的帳戶無法設定。"
+          }
+        }
+      }
+    },
+    "This account's key names no Google Cloud project (project_id). Connect the account again with a new JSON key." : {
+      "comment" : "Settings › Push › Google Play: the stored service account key has no project_id. 'project_id' is the JSON field name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel dieses Kontos nennt kein Google-Cloud-Projekt (project_id). Verbinde das Konto erneut mit einem neuen JSON-Schlüssel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This account's key names no Google Cloud project (project_id). Connect the account again with a new JSON key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de esta cuenta no indica ningún proyecto de Google Cloud (project_id). Vuelve a conectar la cuenta con una clave JSON nueva."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de esta cuenta no indica ningún proyecto de Google Cloud (project_id). Vuelve a conectar la cuenta con una clave JSON nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé de ce compte n’indique aucun projet Google Cloud (project_id). Reconnectez le compte avec une nouvelle clé JSON."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La chiave di questo account non indica alcun progetto Google Cloud (project_id). Collega di nuovo l’account con una nuova chiave JSON."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントのキーには Google Cloud プロジェクト（project_id）がありません。新しい JSON キーでアカウントを接続し直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정의 키에 Google Cloud 프로젝트(project_id)가 없습니다. 새 JSON 키로 계정을 다시 연결하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De sleutel van dit account noemt geen Google Cloud-project (project_id). Koppel het account opnieuw met een nieuwe JSON-sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave desta conta não indica nenhum projeto do Google Cloud (project_id). Conecte a conta de novo com uma nova chave JSON."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave desta conta não indica nenhum projeto do Google Cloud (project_id). Ligue novamente a conta com uma nova chave JSON."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ключе этого аккаунта не указан проект Google Cloud (project_id). Подключите аккаунт заново с новым JSON-ключом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyckeln för det här kontot anger inget Google Cloud-projekt (project_id). Anslut kontot igen med en ny JSON-nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此帳戶的金鑰未指定 Google Cloud 專案（project_id）。請使用新的 JSON 金鑰重新連結帳戶。"
+          }
+        }
+      }
+    },
+    "Google refused this account's key. Connect the account again with a new JSON key." : {
+      "comment" : "Settings › Push › Google Play: Google rejected the service account key while setting up revenue alerts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google hat den Schlüssel dieses Kontos abgelehnt. Verbinde das Konto erneut mit einem neuen JSON-Schlüssel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google refused this account's key. Connect the account again with a new JSON key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google ha rechazado la clave de esta cuenta. Vuelve a conectar la cuenta con una clave JSON nueva."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google rechazó la clave de esta cuenta. Vuelve a conectar la cuenta con una clave JSON nueva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google a refusé la clé de ce compte. Reconnectez le compte avec une nouvelle clé JSON."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google ha rifiutato la chiave di questo account. Collega di nuovo l’account con una nuova chiave JSON."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google がこのアカウントのキーを拒否しました。新しい JSON キーでアカウントを接続し直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google에서 이 계정의 키를 거부했습니다. 새 JSON 키로 계정을 다시 연결하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google heeft de sleutel van dit account geweigerd. Koppel het account opnieuw met een nieuwe JSON-sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google recusou a chave desta conta. Conecte a conta de novo com uma nova chave JSON."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Google recusou a chave desta conta. Ligue novamente a conta com uma nova chave JSON."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google отклонил ключ этого аккаунта. Подключите аккаунт заново с новым JSON-ключом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google avvisade nyckeln för det här kontot. Anslut kontot igen med en ny JSON-nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 拒絕了此帳戶的金鑰。請使用新的 JSON 金鑰重新連結帳戶。"
+          }
+        }
+      }
+    },
+    "The service account can't manage Pub/Sub in project %@. In Google Cloud › IAM, give it the Pub/Sub Admin role on that project, then try again." : {
+      "comment" : "Settings › Push › Google Play: revenue alerts setup got 403. The placeholder is the Google Cloud project id. 'Pub/Sub Admin' is Google's role name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Dienstkonto kann Pub/Sub im Projekt %@ nicht verwalten. Gib ihm in Google Cloud › IAM die Rolle „Pub/Sub Admin“ für dieses Projekt und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The service account can't manage Pub/Sub in project %@. In Google Cloud › IAM, give it the Pub/Sub Admin role on that project, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de servicio no puede gestionar Pub/Sub en el proyecto %@. En Google Cloud › IAM, asígnale el rol Pub/Sub Admin en ese proyecto y vuelve a intentarlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta de servicio no puede administrar Pub/Sub en el proyecto %@. En Google Cloud › IAM, asígnale el rol Pub/Sub Admin en ese proyecto y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte de service ne peut pas gérer Pub/Sub dans le projet %@. Dans Google Cloud › IAM, attribuez-lui le rôle Pub/Sub Admin sur ce projet, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’account di servizio non può gestire Pub/Sub nel progetto %@. In Google Cloud › IAM, assegnagli il ruolo Pub/Sub Admin su quel progetto, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスアカウントはプロジェクト %@ の Pub/Sub を管理できません。Google Cloud › IAM で、そのプロジェクトの Pub/Sub Admin ロールを付与してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스 계정이 프로젝트 %@에서 Pub/Sub를 관리할 수 없습니다. Google Cloud › IAM에서 해당 프로젝트에 대한 Pub/Sub Admin 역할을 부여한 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het serviceaccount kan Pub/Sub in project %@ niet beheren. Geef het in Google Cloud › IAM de rol Pub/Sub Admin voor dat project en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta de serviço não pode gerenciar o Pub/Sub no projeto %@. No Google Cloud › IAM, atribua a ela o papel Pub/Sub Admin nesse projeto e tente novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conta de serviço não pode gerir o Pub/Sub no projeto %@. No Google Cloud › IAM, atribua-lhe a função Pub/Sub Admin nesse projeto e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервисный аккаунт не может управлять Pub/Sub в проекте %@. В Google Cloud › IAM назначьте ему роль Pub/Sub Admin в этом проекте и повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjänstkontot kan inte hantera Pub/Sub i projektet %@. Ge det rollen Pub/Sub Admin för projektet i Google Cloud › IAM och försök igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務帳戶無法管理專案 %@ 的 Pub/Sub。請在 Google Cloud › IAM 中為它授予該專案的 Pub/Sub Admin 角色，然後再試一次。"
+          }
+        }
+      }
+    },
+    "The Cloud Pub/Sub API is off in project %@. Enable it in Google Cloud › APIs & Services, wait a few minutes, then try again." : {
+      "comment" : "Settings › Push › Google Play: the Pub/Sub API is disabled in the project. The placeholder is the Google Cloud project id. 'Cloud Pub/Sub API' and 'APIs & Services' are Google's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cloud Pub/Sub API ist im Projekt %@ deaktiviert. Aktiviere sie in Google Cloud › APIs & Services, warte einige Minuten und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Cloud Pub/Sub API is off in project %@. Enable it in Google Cloud › APIs & Services, wait a few minutes, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Cloud Pub/Sub API está desactivada en el proyecto %@. Actívala en Google Cloud › APIs & Services, espera unos minutos y vuelve a intentarlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Cloud Pub/Sub API está desactivada en el proyecto %@. Actívala en Google Cloud › APIs & Services, espera unos minutos y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API Cloud Pub/Sub est désactivée dans le projet %@. Activez-la dans Google Cloud › APIs & Services, patientez quelques minutes, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Cloud Pub/Sub API è disattivata nel progetto %@. Attivala in Google Cloud › APIs & Services, attendi qualche minuto, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト %@ で Cloud Pub/Sub API がオフになっています。Google Cloud › APIs & Services で有効にし、数分待ってから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트 %@에서 Cloud Pub/Sub API가 꺼져 있습니다. Google Cloud › APIs & Services에서 사용 설정하고 몇 분 기다린 다음 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De Cloud Pub/Sub API staat uit in project %@. Schakel hem in via Google Cloud › APIs & Services, wacht een paar minuten en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Cloud Pub/Sub API está desativada no projeto %@. Ative-a em Google Cloud › APIs & Services, aguarde alguns minutos e tente novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Cloud Pub/Sub API está desativada no projeto %@. Ative-a em Google Cloud › APIs & Services, aguarde alguns minutos e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud Pub/Sub API отключён в проекте %@. Включите его в Google Cloud › APIs & Services, подождите несколько минут и повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud Pub/Sub API är avstängt i projektet %@. Aktivera det i Google Cloud › APIs & Services, vänta några minuter och försök igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案 %@ 已關閉 Cloud Pub/Sub API。請在 Google Cloud › APIs & Services 中啟用，等候幾分鐘後再試一次。"
+          }
+        }
+      }
+    },
+    "Your organization's policy (Domain restricted sharing) blocks Google Play from publishing to the topic. Ask your Google Cloud admin to allow it for this project." : {
+      "comment" : "Settings › Push › Google Play: an organization policy refused the Pub/Sub Publisher grant for Google Play. 'Domain restricted sharing' is Google's policy name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Richtlinie deiner Organisation (Domain restricted sharing) verhindert, dass Google Play im Thema veröffentlicht. Bitte deinen Google-Cloud-Admin, es für dieses Projekt zu erlauben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your organization's policy (Domain restricted sharing) blocks Google Play from publishing to the topic. Ask your Google Cloud admin to allow it for this project."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La política de tu organización (Domain restricted sharing) impide que Google Play publique en el tema. Pide al administrador de Google Cloud que lo permita en este proyecto."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La política de tu organización (Domain restricted sharing) impide que Google Play publique en el tema. Pide al administrador de Google Cloud que lo permita en este proyecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La règle de votre organisation (Domain restricted sharing) empêche Google Play de publier dans le sujet. Demandez à votre administrateur Google Cloud de l’autoriser pour ce projet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il criterio della tua organizzazione (Domain restricted sharing) impedisce a Google Play di pubblicare nell’argomento. Chiedi all’amministratore di Google Cloud di consentirlo per questo progetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組織のポリシー（Domain restricted sharing）により、Google Play がトピックに公開できません。このプロジェクトで許可するよう Google Cloud の管理者に依頼してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조직 정책(Domain restricted sharing)으로 인해 Google Play가 주제에 게시할 수 없습니다. 이 프로젝트에서 허용하도록 Google Cloud 관리자에게 요청하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het beleid van je organisatie (Domain restricted sharing) blokkeert dat Google Play naar het onderwerp publiceert. Vraag je Google Cloud-beheerder om het voor dit project toe te staan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A política da sua organização (Domain restricted sharing) impede o Google Play de publicar no tópico. Peça ao administrador do Google Cloud para permitir isso neste projeto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A política da sua organização (Domain restricted sharing) impede o Google Play de publicar no tópico. Peça ao administrador do Google Cloud para o permitir neste projeto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика вашей организации (Domain restricted sharing) не позволяет Google Play публиковать в тему. Попросите администратора Google Cloud разрешить это для проекта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisationens policy (Domain restricted sharing) hindrar Google Play från att publicera i ämnet. Be din Google Cloud-administratör att tillåta det för projektet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的機構政策（Domain restricted sharing）禁止 Google Play 發布至該主題。請要求 Google Cloud 管理員為此專案允許此操作。"
+          }
+        }
+      }
+    },
+    "Google Cloud refused the change. Try again later." : {
+      "comment" : "Settings › Push › Google Play: Pub/Sub refused a request for another reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud hat die Änderung abgelehnt. Versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud refused the change. Try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud ha rechazado el cambio. Vuelve a intentarlo más tarde."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud rechazó el cambio. Vuelve a intentarlo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud a refusé la modification. Réessayez plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud ha rifiutato la modifica. Riprova più tardi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud が変更を拒否しました。後でもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud에서 변경을 거부했습니다. 나중에 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud heeft de wijziging geweigerd. Probeer het later opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Cloud recusou a alteração. Tente novamente mais tarde."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Cloud recusou a alteração. Tente novamente mais tarde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud отклонил изменение. Повторите попытку позже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud avvisade ändringen. Försök igen senare."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 拒絕了這項變更。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Google Cloud didn't answer. Try again in a moment." : {
+      "comment" : "Settings › Push › Google Play: Pub/Sub answered 5xx or 429.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud hat nicht geantwortet. Versuche es gleich noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud didn't answer. Try again in a moment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud no ha respondido. Vuelve a intentarlo en un momento."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud no respondió. Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud n’a pas répondu. Réessayez dans un instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud non ha risposto. Riprova tra qualche istante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud から応答がありませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud에서 응답하지 않았습니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud gaf geen antwoord. Probeer het zo opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Cloud não respondeu. Tente novamente em instantes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Cloud não respondeu. Tente novamente dentro de momentos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud не ответил. Повторите попытку через минуту."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud svarade inte. Försök igen om en stund."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 沒有回應。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Revenue alerts work only with accounts you added on this device." : {
+      "comment" : "Settings › Push › Google Play: why an imported account can't turn on revenue alerts.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umsatzmitteilungen funktionieren nur mit Konten, die du auf diesem Gerät hinzugefügt hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenue alerts work only with accounts you added on this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de ingresos solo funcionan con las cuentas que has añadido en este dispositivo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de ingresos solo funcionan con las cuentas que agregaste en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes de revenus ne fonctionnent qu’avec les comptes ajoutés sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi sui ricavi funzionano solo con gli account aggiunti su questo dispositivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "収益アラートは、このデバイスで追加したアカウントでのみ使用できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수익 알림은 이 기기에서 추가한 계정에서만 사용할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omzetmeldingen werken alleen met accounts die je op dit apparaat hebt toegevoegd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas de receita só funcionam com contas adicionadas neste dispositivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas de receita só funcionam com contas adicionadas neste dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления о доходе работают только с аккаунтами, добавленными на этом устройстве."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intäktsaviseringar fungerar bara med konton som du har lagt till på den här enheten."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入提醒僅適用於你在此裝置上加入的帳戶。"
+          }
+        }
+      }
+    },
+    "Get a notification for Google Play purchases, subscriptions, refunds and billing problems. StackConnect sets up Real-time developer notifications in the Google Cloud project of the account's key." : {
+      "comment" : "Settings › Push › Google Play: what the screen does. 'Real-time developer notifications' is Google's feature name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erhalte eine Mitteilung zu Käufen, Abos, Erstattungen und Zahlungsproblemen bei Google Play. StackConnect richtet Real-time developer notifications im Google-Cloud-Projekt des Kontoschlüssels ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get a notification for Google Play purchases, subscriptions, refunds and billing problems. StackConnect sets up Real-time developer notifications in the Google Cloud project of the account's key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibe una notificación de las compras, suscripciones, reembolsos y problemas de facturación de Google Play. StackConnect configura las Real-time developer notifications en el proyecto de Google Cloud de la clave de la cuenta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibe una notificación de las compras, suscripciones, reembolsos y problemas de facturación de Google Play. StackConnect configura las Real-time developer notifications en el proyecto de Google Cloud de la clave de la cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recevez une notification pour les achats, abonnements, remboursements et problèmes de facturation Google Play. StackConnect configure les Real-time developer notifications dans le projet Google Cloud de la clé du compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricevi una notifica per acquisti, abbonamenti, rimborsi e problemi di fatturazione di Google Play. StackConnect configura le Real-time developer notifications nel progetto Google Cloud della chiave dell’account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play の購入、サブスクリプション、払い戻し、請求の問題を通知で受け取れます。StackConnect がアカウントのキーの Google Cloud プロジェクトで Real-time developer notifications を設定します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play 구매, 구독, 환불, 결제 문제에 대한 알림을 받습니다. StackConnect가 계정 키의 Google Cloud 프로젝트에 Real-time developer notifications를 설정합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krijg een melding bij aankopen, abonnementen, terugbetalingen en betaalproblemen in Google Play. StackConnect stelt Real-time developer notifications in in het Google Cloud-project van de accountsleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receba uma notificação de compras, assinaturas, reembolsos e problemas de cobrança do Google Play. O StackConnect configura as Real-time developer notifications no projeto do Google Cloud da chave da conta."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receba uma notificação de compras, subscrições, reembolsos e problemas de faturação do Google Play. O StackConnect configura as Real-time developer notifications no projeto do Google Cloud da chave da conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получайте уведомления о покупках, подписках, возвратах и проблемах с оплатой в Google Play. StackConnect настраивает Real-time developer notifications в проекте Google Cloud ключа аккаунта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Få en avisering om köp, prenumerationer, återbetalningar och betalningsproblem i Google Play. StackConnect ställer in Real-time developer notifications i Google Cloud-projektet för kontots nyckel."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Google Play 有購買、訂閱、退款與帳單問題時收到通知。StackConnect 會在帳戶金鑰所屬的 Google Cloud 專案中設定 Real-time developer notifications。"
+          }
+        }
+      }
+    },
+    "Connect a Google Play account to get its revenue alerts here." : {
+      "comment" : "Settings › Push › Google Play: no Google Play account connected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde ein Google-Play-Konto, um hier seine Umsatzmitteilungen zu erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect a Google Play account to get its revenue alerts here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de Google Play para recibir aquí sus alertas de ingresos."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta una cuenta de Google Play para recibir aquí sus alertas de ingresos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez un compte Google Play pour recevoir ses alertes de revenus ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un account Google Play per ricevere qui i suoi avvisi sui ricavi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play アカウントを接続すると、ここで収益アラートを受け取れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play 계정을 연결하면 여기에서 수익 알림을 받을 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel een Google Play-account om hier de omzetmeldingen ervan te krijgen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte uma conta do Google Play para receber os alertas de receita dela aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue uma conta do Google Play para receber aqui os respetivos alertas de receita."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите аккаунт Google Play, чтобы получать здесь его уведомления о доходе."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut ett Google Play-konto för att få dess intäktsaviseringar här."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結 Google Play 帳戶，即可在這裡收到其收入提醒。"
+          }
+        }
+      }
+    },
+    "Sends the Real-time developer notifications of this account's apps to StackConnect through Pub/Sub." : {
+      "comment" : "Settings › Push › Google Play: caption of the per-account 'Revenue alerts' toggle. 'Real-time developer notifications' and 'Pub/Sub' are Google's names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet die Real-time developer notifications der Apps dieses Kontos über Pub/Sub an StackConnect."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends the Real-time developer notifications of this account's apps to StackConnect through Pub/Sub."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía las Real-time developer notifications de las apps de esta cuenta a StackConnect mediante Pub/Sub."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía las Real-time developer notifications de las apps de esta cuenta a StackConnect mediante Pub/Sub."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie les Real-time developer notifications des apps de ce compte à StackConnect via Pub/Sub."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia le Real-time developer notifications delle app di questo account a StackConnect tramite Pub/Sub."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントの App の Real-time developer notifications を Pub/Sub 経由で StackConnect に送信します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정 앱의 Real-time developer notifications를 Pub/Sub를 통해 StackConnect로 보냅니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuurt de Real-time developer notifications van de apps van dit account via Pub/Sub naar StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia as Real-time developer notifications dos apps desta conta ao StackConnect pelo Pub/Sub."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia as Real-time developer notifications das apps desta conta para o StackConnect através do Pub/Sub."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляет Real-time developer notifications приложений этого аккаунта в StackConnect через Pub/Sub."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skickar Real-time developer notifications för kontots appar till StackConnect via Pub/Sub."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 Pub/Sub 將此帳戶 App 的 Real-time developer notifications 傳送至 StackConnect。"
+          }
+        }
+      }
+    },
+    "Test notification received" : {
+      "comment" : "Settings › Push › Google Play: Play Console's test notification reached StackConnect, so the setup works.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testmitteilung empfangen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test notification received"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificación de prueba recibida"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificación de prueba recibida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification de test reçue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifica di prova ricevuta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト通知を受信しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 알림 수신됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testmelding ontvangen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificação de teste recebida"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificação de teste recebida"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тестовое уведомление получено"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testavisering mottagen"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到測試通知"
+          }
+        }
+      }
+    },
+    "Finish in Play Console" : {
+      "comment" : "Settings › Push › Google Play: the setup still needs the topic pasted in Play Console and a test notification. Also the title of that step's sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Play Console abschließen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish in Play Console"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar en Play Console"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completar en Play Console"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer dans la Play Console"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa in Play Console"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Console で完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Console에서 완료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltooien in Play Console"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir no Play Console"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir na Play Console"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершите в Play Console"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slutför i Play Console"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Play Console 中完成"
+          }
+        }
+      }
+    },
+    "In Play Console, open Monetization setup, turn on Real-time developer notifications, paste this topic name and save. Turn on notifications for one-time products too. Then tap Send test notification." : {
+      "comment" : "Settings › Push › Google Play: what to do in Play Console. 'Monetization setup', 'Real-time developer notifications' and 'Send test notification' are Play Console's names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in der Play Console „Monetization setup“, aktiviere „Real-time developer notifications“, füge diesen Themennamen ein und speichere. Aktiviere auch die Mitteilungen für einmalige Produkte. Tippe dann auf „Send test notification“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Play Console, open Monetization setup, turn on Real-time developer notifications, paste this topic name and save. Turn on notifications for one-time products too. Then tap Send test notification."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Play Console, abre «Monetization setup», activa «Real-time developer notifications», pega este nombre de tema y guarda. Activa también las notificaciones de productos únicos. Después, toca «Send test notification»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Play Console, abre “Monetization setup”, activa “Real-time developer notifications”, pega este nombre de tema y guarda. Activa también las notificaciones de productos únicos. Después, toca “Send test notification”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la Play Console, ouvrez « Monetization setup », activez « Real-time developer notifications », collez ce nom de sujet et enregistrez. Activez aussi les notifications des produits ponctuels. Touchez ensuite « Send test notification »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Play Console, apri “Monetization setup”, attiva “Real-time developer notifications”, incolla questo nome di argomento e salva. Attiva anche le notifiche per i prodotti una tantum. Poi tocca “Send test notification”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Console で「Monetization setup」を開き、「Real-time developer notifications」をオンにして、このトピック名を貼り付けて保存します。1 回限りのアイテムの通知もオンにします。次に「Send test notification」をタップします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play Console에서 'Monetization setup'을 열고 'Real-time developer notifications'를 켠 다음 이 주제 이름을 붙여넣고 저장하세요. 일회성 제품 알림도 켜세요. 그런 다음 'Send test notification'을 탭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Play Console 'Monetization setup', zet 'Real-time developer notifications' aan, plak deze onderwerpnaam en sla op. Zet ook meldingen voor eenmalige producten aan. Tik daarna op 'Send test notification'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Play Console, abra \"Monetization setup\", ative \"Real-time developer notifications\", cole este nome de tópico e salve. Ative também as notificações de produtos únicos. Depois, toque em \"Send test notification\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na Play Console, abra \"Monetization setup\", ative \"Real-time developer notifications\", cole este nome de tópico e guarde. Ative também as notificações de produtos únicos. Depois, toque em \"Send test notification\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В Play Console откройте «Monetization setup», включите «Real-time developer notifications», вставьте это имя темы и сохраните. Включите также уведомления о разовых продуктах. Затем нажмите «Send test notification»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna ”Monetization setup” i Play Console, aktivera ”Real-time developer notifications”, klistra in ämnesnamnet och spara. Aktivera även aviseringar för engångsprodukter. Tryck sedan på ”Send test notification”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Play Console 中開啟「Monetization setup」，開啟「Real-time developer notifications」，貼上此主題名稱並儲存。也請開啟單次購買產品的通知。接著點一下「Send test notification」。"
+          }
+        }
+      }
+    },
+    "Waiting for the test notification…" : {
+      "comment" : "Settings › Push › Google Play: polling the push service until Play Console's test notification arrives (up to 3 minutes).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf die Testmitteilung …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the test notification…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando la notificación de prueba…"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando la notificación de prueba…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de la notification de test…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della notifica di prova…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト通知を待っています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 알림을 기다리는 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op de testmelding…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando a notificação de teste…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A aguardar a notificação de teste…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидание тестового уведомления…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Väntar på testaviseringen …"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等候測試通知…"
+          }
+        }
+      }
+    },
+    "No test notification yet. Check the topic in Play Console, send the test again, then tap Retry." : {
+      "comment" : "Settings › Push › Google Play: Play Console's test notification didn't arrive within 3 minutes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Testmitteilung. Prüfe das Thema in der Play Console, sende den Test erneut und tippe dann auf „Erneut versuchen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No test notification yet. Check the topic in Play Console, send the test again, then tap Retry."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no ha llegado la notificación de prueba. Revisa el tema en Play Console, vuelve a enviar la prueba y toca Reintentar."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no llega la notificación de prueba. Revisa el tema en Play Console, vuelve a enviar la prueba y toca Reintentar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de notification de test. Vérifiez le sujet dans la Play Console, renvoyez le test, puis touchez Réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna notifica di prova per ora. Controlla l’argomento in Play Console, invia di nuovo la prova, poi tocca Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト通知はまだ届いていません。Play Console でトピックを確認し、テストをもう一度送信してから「再試行」をタップしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 테스트 알림이 없습니다. Play Console에서 주제를 확인하고 테스트를 다시 보낸 다음 '다시 시도'를 탭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen testmelding. Controleer het onderwerp in Play Console, stuur de test opnieuw en tik dan op 'Opnieuw proberen'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não chegou a notificação de teste. Confira o tópico no Play Console, envie o teste de novo e toque em Tentar novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não chegou a notificação de teste. Verifique o tópico na Play Console, envie novamente o teste e toque em Tentar novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тестового уведомления пока нет. Проверьте тему в Play Console, отправьте тест ещё раз и нажмите «Повторить»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen testavisering än. Kontrollera ämnet i Play Console, skicka testet igen och tryck sedan på Försök igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未收到測試通知。請在 Play Console 中檢查主題，再傳送一次測試，然後點一下「重試」。"
+          }
+        }
+      }
+    },
+    "New subscriptions" : {
+      "comment" : "Settings › Push › Google Play: category toggle for alerts when a customer subscribes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Abos"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New subscriptions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevas suscripciones"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevas suscripciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveaux abonnements"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovi abbonamenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規サブスクリプション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신규 구독"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe abonnementen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novas assinaturas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novas subscrições"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые подписки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nya prenumerationer"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新訂閱"
+          }
+        }
+      }
+    },
+    "Refunds" : {
+      "comment" : "Settings › Push › Google Play: category toggle for alerts when a purchase is refunded or voided.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstattungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refunds"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolsos"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolsos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remboursements"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimborsi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "払い戻し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "환불"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugbetalingen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolsos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reembolsos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возвраты"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återbetalningar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退款"
+          }
+        }
+      }
+    },
+    "Cancellations" : {
+      "comment" : "Settings › Push › Google Play: category toggle for alerts when a customer cancels a subscription.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kündigungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancellations"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelaciones"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résiliations"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annullamenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解約"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzeggingen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelamentos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelamentos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмены"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppsägningar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消訂閱"
+          }
+        }
+      }
+    },
+    "Billing problems" : {
+      "comment" : "Settings › Push › Google Play: category toggle for alerts when a subscription enters its grace period or goes on hold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahlungsprobleme"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Billing problems"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas de facturación"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas de facturación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problèmes de facturation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemi di fatturazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請求の問題"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결제 문제"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betaalproblemen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas de cobrança"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problemas de faturação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проблемы с оплатой"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betalningsproblem"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帳單問題"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

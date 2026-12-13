@@ -121,6 +121,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsAzureDevOps = "push_settings_azure_devops"
     /// Settings › Push › App Store Connect row (flag `ciLiveActivity`).
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
+    /// Settings › Push › Google Play row (flag `ciLiveActivity`).
+    case pushSettingsGooglePlay = "push_settings_google_play"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"

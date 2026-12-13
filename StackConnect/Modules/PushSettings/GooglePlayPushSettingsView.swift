@@ -1,0 +1,328 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct GooglePlayPushSettingsViewFactory {
+    static func build() -> some View {
+        GooglePlayPushSettingsEntry()
+    }
+}
+
+// MARK: - Entry
+
+private struct GooglePlayPushSettingsEntry: View {
+    @StateObject private var coordinator = PushSettingsCoordinator()
+    @StateObject private var viewModel = GooglePlayPushSettingsViewModel()
+
+    var body: some View {
+        GooglePlayPushSettingsView(viewModel: viewModel)
+            .environmentObject(coordinator)
+    }
+}
+
+// MARK: - View
+
+/// Settings › Push › Google Play (flag `ciLiveActivity`): the revenue
+/// switches shared with the App Store and, per Google Play account added on
+/// this device, its "Revenue alerts" (a Pub/Sub push subscription in the
+/// account's project), their categories and the Play Console step. Pushed
+/// on the Settings stack (`HomeRoute.pushSettingsGooglePlay`) from Settings
+/// › Push.
+struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var coordinator: PushSettingsCoordinator
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        List {
+            buildHeaderSection()
+            PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
+                                      onCopyOwnerId: { coordinator.copyToPasteboard($0) })
+            buildNotificationsSection()
+            buildAccountSections()
+        }
+        .navigationTitle(String(localized: "Google Play"))
+        .navigationBarTitleDisplayMode(.inline)
+        .trackScreen(.pushSettingsGooglePlay)
+        .overlay {
+            if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
+                ProgressView()
+            }
+        }
+        .task { await viewModel.load() }
+        .refreshable { await viewModel.load() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.refreshNotificationAuthorization() }
+        }
+        .sheet(item: Binding(get: { viewModel.uiState.setup }, set: { if $0 == nil { viewModel.dismissSetup() } })) { setup in
+            GooglePlayRevenueSetupSheet(
+                setup: setup,
+                onCopy: {
+                    coordinator.copyToPasteboard(setup.topicName)
+                    viewModel.didCopyTopic()
+                },
+                onWait: { await viewModel.waitForTestNotification() },
+                onDone: { viewModel.dismissSetup() }
+            )
+        }
+    }
+
+    // MARK: - Sections
+
+    private func buildHeaderSection() -> some View {
+        Section {
+            StackNoticeRow(text: String(localized: "Get a notification for Google Play purchases, subscriptions, refunds and billing problems. StackConnect sets up Real-time developer notifications in the Google Cloud project of the account's key.",
+                                        comment: "Settings › Push › Google Play: what the screen does. 'Real-time developer notifications' is Google's feature name."))
+        }
+    }
+
+    /// Once the device is on the relay: whether notifications are allowed,
+    /// then the owner's revenue switches (shared with the App Store).
+    @ViewBuilder
+    private func buildNotificationsSection() -> some View {
+        if viewModel.uiState.showsNotifications {
+            Section {
+                if viewModel.uiState.areNotificationsDenied {
+                    StackNoteBox(text: String(localized: "Notifications are off for StackConnect. Turn them on in Settings to get these alerts.",
+                                              comment: "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."))
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
+                        coordinator.openSystemSettings()
+                    }
+                }
+                if let message = viewModel.uiState.alertPreferencesError {
+                    PushSettingsWarningLabel(message: message)
+                }
+                if viewModel.uiState.alertPreferences != nil {
+                    ForEach(GooglePlayPushSettingsUiState.alertCategories) { category in
+                        PushAlertCategoryToggle(category: category, isOn: viewModel.uiState.isAlertCategoryOn(category),
+                                                isUpdating: viewModel.uiState.updatingAlertCategories.contains(category)) { isOn in
+                            Task { await viewModel.setAlertCategory(category, isOn: isOn) }
+                        }
+                    }
+                }
+            } header: {
+                Text(String(localized: "Notifications", comment: "Settings › Push: header of the code host alert toggles."))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildAccountSections() -> some View {
+        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts {
+            Section {
+                StackNoticeRow(text: String(localized: "Connect a Google Play account to get its revenue alerts here.",
+                                            comment: "Settings › Push › Google Play: no Google Play account connected."))
+            }
+        }
+        ForEach(viewModel.uiState.accounts) { section in
+            Section {
+                GooglePlayRevenueAccountRow(
+                    section: section,
+                    onToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, accountId: section.id) } },
+                    onRetry: { Task { await viewModel.retry(accountId: section.id) } },
+                    onSetUp: { viewModel.showSetup(accountId: section.id) },
+                    onCategory: { category, isOn in Task { await viewModel.setCategory(category, isOn: isOn, accountId: section.id) } }
+                )
+            } header: {
+                Text(section.account.name)
+            }
+        }
+    }
+}
+
+// MARK: - Account row
+
+/// One account: "Revenue alerts" with its caption; once on, the Play
+/// Console step's state and the categories; after a failure, the reason
+/// with Retry.
+private struct GooglePlayRevenueAccountRow: View {
+
+    let section: GooglePlayPushAccountSection
+    let onToggle: (Bool) -> Void
+    let onRetry: () -> Void
+    let onSetUp: () -> Void
+    let onCategory: (GooglePlayRevenueCategory, Bool) -> Void
+
+    var body: some View {
+        if let reason = section.unavailableReason {
+            StackNoteBox(text: reason)
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        } else if section.apps.isEmpty && !section.isOn {
+            StackNoticeRow(text: String(localized: "No apps yet. They show here after the next sync.",
+                                        comment: "Settings › Push › App Store Connect: an account with no stored app."))
+        }
+        Toggle(isOn: Binding(get: { section.inFlight.map { $0 == .enable } ?? section.isOn }, set: { onToggle($0) })) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "Revenue alerts", comment: "Settings › Push › App Store Connect: per-app toggle that sends the app's App Store Server Notifications (purchases, subscriptions, refunds) to StackConnect."))
+                    Text(String(localized: "Sends the Real-time developer notifications of this account's apps to StackConnect through Pub/Sub.",
+                                comment: "Settings › Push › Google Play: caption of the per-account 'Revenue alerts' toggle. 'Real-time developer notifications' and 'Pub/Sub' are Google's names."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if section.isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+        }
+        // An ineligible account can still be turned off.
+        .disabled(section.isBusy || (!section.isOn && (!section.isEligible || section.apps.isEmpty)))
+        .accessibilityIdentifier("pushSettings.play.revenue.\(section.id)")
+
+        if let message = section.errorMessage {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                PushSettingsWarningLabel(message: message)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if section.failedAction != nil {
+                    Button(String(localized: "Retry"), action: onRetry)
+                        .font(.footnote)
+                        .buttonStyle(.borderless)
+                }
+            }
+        }
+
+        if let entry = section.entry {
+            buildSetupRow(entry)
+            ForEach(GooglePlayRevenueCategory.allCases) { category in
+                Toggle(category.title, isOn: Binding(get: { section.isCategoryOn(category) }, set: { onCategory(category, $0) }))
+                    .disabled(section.updatingCategories.contains(category) || section.isBusy)
+                    .accessibilityIdentifier("pushSettings.play.category.\(category.rawValue)")
+            }
+            if let message = section.categoryError {
+                PushSettingsWarningLabel(message: message)
+            }
+        }
+    }
+
+    /// Whether Play Console's test notification arrived; opens the step.
+    private func buildSetupRow(_ entry: GooglePlayRevenueHookEntry) -> some View {
+        Button(action: onSetUp) {
+            HStack(spacing: 8) {
+                if entry.testReceived {
+                    Label(String(localized: "Test notification received", comment: "Settings › Push › Google Play: Play Console's test notification reached StackConnect, so the setup works."),
+                          systemImage: "checkmark.circle")
+                        .foregroundStyle(.green)
+                } else {
+                    Label(String(localized: "Finish in Play Console", comment: "Settings › Push › Google Play: the setup still needs the topic pasted in Play Console and a test notification. Also the title of that step's sheet."),
+                          systemImage: "exclamationmark.circle")
+                        .foregroundStyle(.orange)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.subheadline)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("pushSettings.play.setup.\(section.id)")
+    }
+}
+
+// MARK: - Setup sheet
+
+/// The Play Console step: the topic to copy, what to do with it, and
+/// whether the test notification arrived (polled while visible).
+private struct GooglePlayRevenueSetupSheet: View {
+
+    let setup: GooglePlayRevenueSetup
+    let onCopy: () -> Void
+    let onWait: () async -> Void
+    let onDone: () -> Void
+
+    /// Bumped by Retry: restarts the wait.
+    @State private var attempt = 0
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    StackNoticeRow(text: String(localized: "In Play Console, open Monetization setup, turn on Real-time developer notifications, paste this topic name and save. Turn on notifications for one-time products too. Then tap Send test notification.",
+                                                comment: "Settings › Push › Google Play: what to do in Play Console. 'Monetization setup', 'Real-time developer notifications' and 'Send test notification' are Play Console's names."))
+                    StackCopyableRow(label: String(localized: "Topic"), value: setup.topicName, isMonospaced: true, isStacked: true,
+                                     onCopy: onCopy)
+                    if setup.didCopy {
+                        Label(String(localized: "Copied"), systemImage: "checkmark")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text(setup.accountName)
+                }
+                Section {
+                    buildState()
+                }
+            }
+            .navigationTitle(String(localized: "Finish in Play Console", comment: "Settings › Push › Google Play: the setup still needs the topic pasted in Play Console and a test notification. Also the title of that step's sheet."))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done"), action: onDone)
+                }
+            }
+            .task(id: attempt) { await onWait() }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func buildState() -> some View {
+        switch setup.state {
+        case .waiting:
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(String(localized: "Waiting for the test notification…", comment: "Settings › Push › Google Play: polling the push service until Play Console's test notification arrives (up to 3 minutes)."))
+                    .foregroundStyle(.secondary)
+            }
+        case .received:
+            Label(String(localized: "Test notification received", comment: "Settings › Push › Google Play: Play Console's test notification reached StackConnect, so the setup works."),
+                  systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .timedOut:
+            buildRetry(String(localized: "No test notification yet. Check the topic in Play Console, send the test again, then tap Retry.",
+                              comment: "Settings › Push › Google Play: Play Console's test notification didn't arrive within 3 minutes."))
+        case .failed(let message):
+            buildRetry(message)
+        }
+    }
+
+    private func buildRetry(_ message: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            PushSettingsWarningLabel(message: message)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(String(localized: "Retry")) { attempt += 1 }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+        }
+    }
+}
+
+// MARK: - Category titles
+
+extension GooglePlayRevenueCategory {
+    var title: String {
+        switch self {
+        case .purchase:
+            return String(localized: "Purchases")
+        case .subscription:
+            return String(localized: "New subscriptions", comment: "Settings › Push › Google Play: category toggle for alerts when a customer subscribes.")
+        case .renewal:
+            return String(localized: "Subscription renewals", comment: "Settings › Push › App Store Connect: toggle for pushes on every auto-renewable subscription renewal.")
+        case .refund:
+            return String(localized: "Refunds", comment: "Settings › Push › Google Play: category toggle for alerts when a purchase is refunded or voided.")
+        case .cancellation:
+            return String(localized: "Cancellations", comment: "Settings › Push › Google Play: category toggle for alerts when a customer cancels a subscription.")
+        case .billingProblem:
+            return String(localized: "Billing problems", comment: "Settings › Push › Google Play: category toggle for alerts when a subscription enters its grace period or goes on hold.")
+        }
+    }
+}

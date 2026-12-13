@@ -100,8 +100,17 @@ protocol PushRelayClienting: AnyObject {
     func createRevenueHook() async throws -> PushRelayRevenueHook
     /// `GET /v1/revenue-hooks`.
     func revenueHooks() async throws -> [PushRelayRevenueHook]
-    /// `DELETE /v1/revenue-hooks/{id}`.
+    /// `DELETE /v1/revenue-hooks/{id}` (both stores).
     func deleteRevenueHook(id: String) async throws
+    /// `POST /v1/revenue-hooks` with `store: "googlePlay"`: the account's
+    /// hook, created or found (an upsert per account). 409 past 20 revenue
+    /// hooks per owner.
+    func registerGooglePlayRevenueHook(_ request: PushRelayGooglePlayHookRequest) async throws -> PushRelayGooglePlayHook
+    /// `PATCH /v1/revenue-hooks/{id}`: apps or categories.
+    func updateGooglePlayRevenueHook(id: String, _ changes: PushRelayGooglePlayHookChanges) async throws -> PushRelayGooglePlayHook
+    /// `GET /v1/revenue-hooks/{id}`: whether the Play Console test
+    /// notification arrived.
+    func googlePlayRevenueHook(id: String) async throws -> PushRelayGooglePlayHook
     /// `GET /v1/alert-prefs`: every category, defaults applied.
     func alertPreferences() async throws -> PushAlertPreferences
     /// `PUT /v1/alert-prefs` with the categories that change; the full map
@@ -365,6 +374,26 @@ final class PushRelayClient: PushRelayClienting {
     func deleteRevenueHook(id: String) async throws {
         _ = try await send("DELETE", "/v1/revenue-hooks/\(id)")
         Log.print.info("[PushRelay] Revenue hook deleted")
+    }
+
+    // MARK: - Google Play revenue hooks
+
+    func registerGooglePlayRevenueHook(_ request: PushRelayGooglePlayHookRequest) async throws -> PushRelayGooglePlayHook {
+        let (data, response) = try await exchange("POST", "/v1/revenue-hooks", body: request)
+        var hook = try decode(PushRelayGooglePlayHook.self, from: data)
+        hook.isNew = response.statusCode == 201
+        Log.print.info("[PushRelay] Google Play revenue hook \(hook.isNew ? "created" : "found", privacy: .public)")
+        return hook
+    }
+
+    func updateGooglePlayRevenueHook(id: String, _ changes: PushRelayGooglePlayHookChanges) async throws -> PushRelayGooglePlayHook {
+        let hook = try decode(PushRelayGooglePlayHook.self, from: try await send("PATCH", "/v1/revenue-hooks/\(id)", body: changes))
+        Log.print.info("[PushRelay] Google Play revenue hook updated")
+        return hook
+    }
+
+    func googlePlayRevenueHook(id: String) async throws -> PushRelayGooglePlayHook {
+        try decode(PushRelayGooglePlayHook.self, from: try await send("GET", "/v1/revenue-hooks/\(id)"))
     }
 
     // MARK: - Hooks

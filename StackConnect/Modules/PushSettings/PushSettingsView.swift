@@ -37,7 +37,7 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
     var body: some View {
         List {
             buildHeaderSection()
-            buildAppStoreConnectSection()
+            buildStoresSection()
             buildHostsSection()
             buildBackgroundSyncSection()
         }
@@ -62,35 +62,47 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
         }
     }
 
-    private func buildAppStoreConnectSection() -> some View {
+    /// App Store Connect, then Google Play (its revenue alerts).
+    private func buildStoresSection() -> some View {
         Section {
-            StackTrackedButton(.pushSettingsAppStoreConnect, on: .pushSettings) {
+            buildStoreRow(.pushSettingsAppStoreConnect, title: String(localized: "App Store Connect"), icon: "app.badge.fill", color: .blue,
+                          summary: viewModel.uiState.appStoreConnect, identifier: "pushSettings.appStoreConnect") {
                 homeCoordinator.navigateToPushSettingsAppStoreConnect()
-            } label: {
-                HStack(spacing: 12) {
-                    StackIconTile(systemName: "app.badge.fill", color: .blue, size: 28, font: .subheadline)
-                    Text(String(localized: "App Store Connect"))
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if let summary = buildAppStoreConnectSummary() {
-                        Text(summary)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-                .contentShape(Rectangle())
             }
-            .foregroundStyle(.primary)
-            .accessibilityIdentifier("pushSettings.appStoreConnect")
+            buildStoreRow(.pushSettingsGooglePlay, title: String(localized: "Google Play"), icon: "play.fill", color: .green,
+                          summary: viewModel.uiState.googlePlay, identifier: "pushSettings.googlePlay") {
+                homeCoordinator.navigateToPushSettingsGooglePlay()
+            }
         }
     }
 
-    private func buildAppStoreConnectSummary() -> String? {
-        switch viewModel.uiState.appStoreConnect {
+    private func buildStoreRow(_ button: AnalyticsButton, title: String, icon: String, color: Color,
+                               summary: PushSettingsAppStoreSummary, identifier: String,
+                               action: @escaping () -> Void) -> some View {
+        StackTrackedButton(button, on: .pushSettings, action: action) {
+            HStack(spacing: 12) {
+                StackIconTile(systemName: icon, color: color, size: 28, font: .subheadline)
+                Text(title)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if let text = buildStoreSummary(summary) {
+                    Text(text)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func buildStoreSummary(_ summary: PushSettingsAppStoreSummary) -> String? {
+        switch summary {
         case .loading:
             return nil
         case .noAccount:

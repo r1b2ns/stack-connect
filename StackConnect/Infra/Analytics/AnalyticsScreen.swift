@@ -120,6 +120,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Settings › Push › App Store Connect: the App Store Connect alert
     /// categories and apps (flag `ciLiveActivity`).
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
+    /// Settings › Push › Google Play: the Google Play revenue alerts per
+    /// account (flag `ciLiveActivity`).
+    case pushSettingsGooglePlay = "push_settings_google_play"
 
     // MARK: Apps
     case appList = "app_list"

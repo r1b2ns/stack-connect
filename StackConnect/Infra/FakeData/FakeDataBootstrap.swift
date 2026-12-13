@@ -105,6 +105,8 @@ enum FakeDataBootstrap {
         // Nor App Store Connect's webhook endpoints, and the demo apps' hooks
         // never reach the App Group the extensions read.
         BackendEnvironment.appStoreWebhooks = FakeAppStoreWebhookManagerFactory()
+        // Nor the Google Play accounts' Google Cloud projects (Pub/Sub).
+        BackendEnvironment.googlePubSub = FakeGooglePubSubSessionFactory()
         AppStoreHookDirectory.directoryOverride = directory.appendingPathComponent("PushAlerts", isDirectory: true)
 
         if mode.feedsHomeScreenWidgets {

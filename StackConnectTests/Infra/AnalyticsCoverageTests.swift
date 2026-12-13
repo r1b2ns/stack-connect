@@ -408,9 +408,9 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// screens and row taps that fit Firebase's limits.
     func testPushScreensAndButtonsAreTrackable() {
         let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
-                                          .pushSettingsAppStoreConnect]
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
         let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
-                                          .pushSettingsAppStoreConnect]
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
         let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest,
                                           .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {

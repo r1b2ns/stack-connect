@@ -44,6 +44,8 @@ struct PushSettingsHubUiState: Equatable {
     /// themselves are behind flag `azureDevOpsAccounts`).
     var azureDevOps: PushSettingsGitHubSummary = .loading
     var appStoreConnect: PushSettingsAppStoreSummary = .loading
+    /// Google Play: the apps of the accounts with "Revenue alerts" on.
+    var googlePlay: PushSettingsAppStoreSummary = .loading
     /// The code hosts not supported yet, in `CodeHostKind` order ("Coming
     /// soon"), shown whether or not the user has an account on them.
     /// The build has a push relay (`PushRelayConfiguration`); without one
@@ -77,7 +79,8 @@ struct PushSettingsHubUiState: Equatable {
 // MARK: - Implementation
 
 /// Settings › Push: App Store Connect (`HomeRoute.pushSettingsAppStoreConnect`),
-/// then one row per code host. GitHub, GitLab and Azure DevOps open their
+/// Google Play (`HomeRoute.pushSettingsGooglePlay`), then one row per code
+/// host. GitHub, GitLab and Azure DevOps open their
 /// settings (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab` /
 /// `.pushSettingsAzureDevOps`); the Azure DevOps row shows only once an
 /// Azure DevOps account is connected.
@@ -90,6 +93,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     private let service: CIPushSubscriptionManaging
     private let appStorePush: AppStorePushManaging
     private let revenueHooks: AppStoreRevenueHookStoring
+    private let playRevenueHooks: GooglePlayRevenueHookStoring
 
     private let relay: any PushRelayClienting
     private let preferences: PushAlertPreferencesStoring
@@ -97,6 +101,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
     init(storage: PersistentStorable? = nil, service: CIPushSubscriptionManaging? = nil, appStorePush: AppStorePushManaging? = nil,
          revenueHooks: AppStoreRevenueHookStoring? = nil,
+         playRevenueHooks: GooglePlayRevenueHookStoring? = nil,
          relay: (any PushRelayClienting)? = nil, preferences: PushAlertPreferencesStoring? = nil,
          analytics: AnalyticsTracking = AnalyticsService.shared) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -107,6 +112,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         self.service = service ?? CIPushSubscriptionService.shared
         self.appStorePush = appStorePush ?? AppStorePushService.shared
         self.revenueHooks = revenueHooks ?? AppStoreRevenueHookStore()
+        self.playRevenueHooks = playRevenueHooks ?? GooglePlayRevenueHookStore()
     }
 
     func load() async {
@@ -125,9 +131,11 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             uiState.gitLab = .noAccount
             uiState.azureDevOps = .noAccount
             uiState.appStoreConnect = .noAccount
+            uiState.googlePlay = .noAccount
             return
         }
         await loadAppStoreConnect(accounts)
+        await loadGooglePlay(accounts)
         let subscriptions = await service.subscriptions()
         uiState.gitHub = Self.summary(of: .github, accounts: accounts, subscriptions: subscriptions)
         uiState.gitLab = Self.summary(of: .gitlab, accounts: accounts, subscriptions: subscriptions)
@@ -205,5 +213,19 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         let webhookApps = await appStorePush.entries().filter { appleIds.contains($0.accountId) }.map(\.appKey)
         let revenueApps = await revenueHooks.entries().filter { appleIds.contains($0.accountId) }.map(\.appKey)
         uiState.appStoreConnect = .appsOn(Set(webhookApps).union(revenueApps).count)
+    }
+
+    /// Apps of the Google Play accounts still connected whose account has
+    /// "Revenue alerts" on (each app of the hook counts once).
+    private func loadGooglePlay(_ accounts: [AccountModel]) async {
+        let playIds = Set(accounts.filter { $0.providerType == .googlePlay }.map(\.id))
+        guard !playIds.isEmpty else {
+            uiState.googlePlay = .noAccount
+            return
+        }
+        let apps = await playRevenueHooks.entries()
+            .filter { playIds.contains($0.accountId) }
+            .flatMap { entry in entry.apps.map { "\(entry.accountId)|\($0.packageName)" } }
+        uiState.googlePlay = .appsOn(Set(apps).count)
     }
 }

@@ -57,6 +57,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     private let injectedSubscriptions: CIPushSubscriptionStoring?
     private let injectedAppStoreHooks: AppStoreHookStoring?
     private let injectedRevenueHooks: AppStoreRevenueHookStoring?
+    private let injectedPlayRevenueHooks: GooglePlayRevenueHookStoring?
     private let authorizationCenter: NotificationAuthorizationCenter
     private let injectedPermission: NotificationPermissionRequesting?
     private let remoteRegistrar: RemoteNotificationRegistering
@@ -77,6 +78,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
         subscriptions: CIPushSubscriptionStoring? = nil,
         appStoreHooks: AppStoreHookStoring? = nil,
         revenueHooks: AppStoreRevenueHookStoring? = nil,
+        playRevenueHooks: GooglePlayRevenueHookStoring? = nil,
         authorizationCenter: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         permission: NotificationPermissionRequesting? = nil,
         remoteRegistrar: RemoteNotificationRegistering? = nil,
@@ -89,6 +91,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
         self.injectedSubscriptions = subscriptions
         self.injectedAppStoreHooks = appStoreHooks
         self.injectedRevenueHooks = revenueHooks
+        self.injectedPlayRevenueHooks = playRevenueHooks
         self.authorizationCenter = authorizationCenter
         self.injectedPermission = permission
         self.remoteRegistrar = remoteRegistrar ?? UIApplicationRemoteNotificationRegistrar()
@@ -106,6 +109,7 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     private lazy var subscriptions: CIPushSubscriptionStoring = injectedSubscriptions ?? CIPushSubscriptionStore()
     private lazy var appStoreHooks: AppStoreHookStoring = injectedAppStoreHooks ?? AppStoreHookStore()
     private lazy var revenueHooks: AppStoreRevenueHookStoring = injectedRevenueHooks ?? AppStoreRevenueHookStore()
+    private lazy var playRevenueHooks: GooglePlayRevenueHookStoring = injectedPlayRevenueHooks ?? GooglePlayRevenueHookStore()
     private var permission: NotificationPermissionRequesting { injectedPermission ?? NotificationPermissionService.shared }
 
     // MARK: - App wiring
@@ -133,8 +137,11 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
         let hasRepositories = !(await subscriptions.subscriptions().isEmpty)
         let hasApps = await appStoreHooks.entries().contains(where: \.isEnabled)
         // An app with "Revenue alerts" on (its App Store Server
-        // Notifications through the relay).
-        let hasRevenueApps = !(await revenueHooks.entries().isEmpty)
+        // Notifications through the relay), or a Google Play account with
+        // them on (its Real-time developer notifications).
+        let hasAppStoreRevenueApps = !(await revenueHooks.entries().isEmpty)
+        let hasPlayRevenueAccounts = !(await playRevenueHooks.entries().isEmpty)
+        let hasRevenueApps = hasAppStoreRevenueApps || hasPlayRevenueAccounts
         guard hasRepositories || hasApps || hasRevenueApps else {
             await turnOff()
             return

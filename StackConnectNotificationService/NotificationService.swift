@@ -29,6 +29,23 @@ final class NotificationService: UNNotificationServiceExtension {
         self.contentHandler = contentHandler
         self.original = request.content
         let content = request.content
+        // A Google Play revenue push (Real-time developer notifications of
+        // an account with "Revenue alerts" on): the hook directory names
+        // the app, the event is worded here with the app and the product,
+        // a tap opens the app.
+        if let play = GooglePlayRevenueAlertPayload(userInfo: content.userInfo) {
+            let text = GooglePlayRevenueAlertContent.resolve(play, entry: GooglePlayRevenueHookDirectory.shared.entry(hookId: play.hookId),
+                                                             fallbackBody: content.body)
+            guard let text, let mutable = content.mutableCopy() as? UNMutableNotificationContent else {
+                deliver(content)
+                return
+            }
+            mutable.title = text.title
+            mutable.body = text.body
+            mutable.userInfo = AppStoreAlertContent.userInfo(content.userInfo, deepLink: text.deepLink)
+            deliver(mutable)
+            return
+        }
         // A revenue push (App Store Server Notifications of an app with
         // "Revenue alerts" on): its own hook directory, the app's name as
         // the title, the event and price worded here, a tap opens the app.

@@ -96,11 +96,53 @@ final class FakePushRelayClient: PushRelayClienting {
     }
 
     func deleteRevenueHook(id: String) async throws {
-        guard revenueHooksById.removeValue(forKey: id) != nil else { throw PushRelayError.notFound }
+        let wasPlayHook = playHooksById.removeValue(forKey: id) != nil
+        guard revenueHooksById.removeValue(forKey: id) != nil || wasPlayHook else { throw PushRelayError.notFound }
+    }
+
+    private var playHooksById: [String: PushRelayGooglePlayHook] = [:]
+    /// Status reads per hook: the second one reports the test notification
+    /// (the fake data mode has no Play Console).
+    private var playStatusReads: [String: Int] = [:]
+
+    func registerGooglePlayRevenueHook(_ request: PushRelayGooglePlayHookRequest) async throws -> PushRelayGooglePlayHook {
+        guard identity != nil else { throw PushRelayError.notRegistered }
+        let existing = playHooksById.values.first { $0.accountId == request.accountId }
+        let id = existing?.hookId ?? UUID().uuidString.lowercased()
+        var categories = GooglePlayRevenueCategory.defaults.reduce(into: [String: Bool]()) { $0[$1.key.rawValue] = $1.value }
+        categories.merge(request.categories ?? [:]) { _, new in new }
+        let hook = PushRelayGooglePlayHook(hookId: id, url: "https://relay.invalid/rtdn/\(id)?token=fake", accountId: request.accountId,
+                                           apps: request.apps, categories: categories, testReceived: existing?.testReceived ?? false,
+                                           lastTestAt: existing?.lastTestAt, isNew: existing == nil)
+        playHooksById[id] = hook
+        return hook
+    }
+
+    func updateGooglePlayRevenueHook(id: String, _ changes: PushRelayGooglePlayHookChanges) async throws -> PushRelayGooglePlayHook {
+        guard let hook = playHooksById[id] else { throw PushRelayError.notFound }
+        let updated = PushRelayGooglePlayHook(hookId: id, url: hook.url, accountId: hook.accountId, apps: changes.apps ?? hook.apps,
+                                              categories: hook.categories.merging(changes.categories ?? [:]) { _, new in new },
+                                              testReceived: hook.testReceived, lastTestAt: hook.lastTestAt)
+        playHooksById[id] = updated
+        return updated
+    }
+
+    func googlePlayRevenueHook(id: String) async throws -> PushRelayGooglePlayHook {
+        guard let hook = playHooksById[id] else { throw PushRelayError.notFound }
+        let reads = (playStatusReads[id] ?? 0) + 1
+        playStatusReads[id] = reads
+        guard reads >= 2, !hook.testReceived else { return hook }
+        let tested = PushRelayGooglePlayHook(hookId: id, url: hook.url, accountId: hook.accountId, apps: hook.apps,
+                                             categories: hook.categories, testReceived: true,
+                                             lastTestAt: Date().timeIntervalSince1970)
+        playHooksById[id] = tested
+        return tested
     }
 
     func deleteDevice() async throws {
         revenueHooksById = [:]
+        playHooksById = [:]
+        playStatusReads = [:]
         appStoreHooksById = [:]
         lastReviewPushToStartToken = nil
         identity = nil
