@@ -28,7 +28,8 @@ final class PushSettingsHubViewModelTests: XCTestCase {
     }
 
     private func makeViewModel() -> PushSettingsHubViewModel {
-        PushSettingsHubViewModel(storage: storage, service: service, appStorePush: appStorePush, relay: relay)
+        PushSettingsHubViewModel(storage: storage, service: service, appStorePush: appStorePush,
+                                 revenueHooks: InMemoryAppStoreRevenueHookStore(), relay: relay)
     }
 
     func testStartsLoadingWithAzureComingSoon() {
@@ -123,17 +124,51 @@ final class PushSettingsHubAppStoreTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var appStorePush: MockAppStorePushService!
+    private var revenueHooks: InMemoryAppStoreRevenueHookStore!
     private var relay: MockPushRelayClient!
 
     override func setUp() async throws {
         try await super.setUp()
         storage = MockPersistentStorable()
         appStorePush = MockAppStorePushService()
+        revenueHooks = InMemoryAppStoreRevenueHookStore()
         relay = MockPushRelayClient()
     }
 
     private func makeViewModel() -> PushSettingsHubViewModel {
-        PushSettingsHubViewModel(storage: storage, service: MockCIPushSubscriptionService(), appStorePush: appStorePush, relay: relay)
+        PushSettingsHubViewModel(storage: storage, service: MockCIPushSubscriptionService(), appStorePush: appStorePush,
+                                 revenueHooks: revenueHooks, relay: relay)
+    }
+
+    /// Regression: an app with only "Revenue alerts" on was counted as off.
+    func testAnAppWithOnlyRevenueAlertsOnCounts() async throws {
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await storage.save(account, id: account.id)
+        revenueHooks.items = [.fixture(hookId: "r1", accountId: account.id, appId: "1")]
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.appStoreConnect, .appsOn(1))
+    }
+
+    func testAnAppWithWebhookAndRevenueAlertsOnCountsOnce() async throws {
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await storage.save(account, id: account.id)
+        appStorePush.items = [
+            .fixture(hookId: "a", accountId: account.id, appId: "1"),
+            .fixture(hookId: "b", accountId: account.id, appId: "2")
+        ]
+        revenueHooks.items = [
+            .fixture(hookId: "r1", accountId: account.id, appId: "1"),
+            .fixture(hookId: "r3", accountId: account.id, appId: "3"),
+            .fixture(hookId: "r4", accountId: "deleted", appId: "4")
+        ]
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.appStoreConnect, .appsOn(3), "1 (both), 2 (webhook), 3 (revenue); a deleted account's app doesn't count")
     }
 
     func testNoAppStoreConnectAccount() async {

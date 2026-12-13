@@ -51,8 +51,8 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
     private func buildHeaderSection() -> some View {
         Section {
-            StackNoticeRow(text: String(localized: "Follow your CI runs live on the Lock Screen and in the Dynamic Island, from the moment they start. Turn on the repositories to follow.",
-                                        comment: "Settings › Push: what the screen does."))
+            StackNoticeRow(text: String(localized: "Follow GitHub and GitLab CI runs and App Review live on the Lock Screen, and get alerts from your code hosts, App Store Connect and your revenue. Background checks keep your data up to date.",
+                                        comment: "Settings › Push: what the screen does (CI runs, App Review Live Activity, code host, App Store Connect and revenue alerts, background checks)."))
             if !viewModel.uiState.isRelayConfigured {
                 StackNoteBox(text: PushRelayError.notConfiguredMessage)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))

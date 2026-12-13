@@ -113,6 +113,9 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
     private let injectedAlerts: PushAlertTokenRefreshing?
     private let keychain: KeyStorable
     private let now: () -> Date
+    /// The relay's base URL, to recognise a revenue hook URL of ours whose
+    /// hook is gone. Compared in code only: never logged nor shown.
+    private let relayBaseURL: URL?
 
     init(
         relay: (any PushRelayClienting)? = nil,
@@ -120,7 +123,8 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         store: AppStoreRevenueHookStoring? = nil,
         alerts: PushAlertTokenRefreshing? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
-        now: @escaping () -> Date = { Date() }
+        now: @escaping () -> Date = { Date() },
+        relayBaseURL: URL? = PushRelayConfiguration.baseURL
     ) {
         self.injectedRelay = relay
         self.injectedManagers = managers
@@ -128,6 +132,7 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         self.injectedAlerts = alerts
         self.keychain = keychain
         self.now = now
+        self.relayBaseURL = relayBaseURL
     }
 
     /// Read late: the DEBUG fake data mode swaps the backends at launch.
@@ -147,12 +152,17 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         let manager = try makeManager(for: account)
         do {
             let urls = try await manager.serverNotificationURLs(appId: app.id)
-            guard urls.areBothURLsEmpty else {
+            if !urls.areBothURLsEmpty {
                 if let adopted = try await adoptOwnHook(urls: urls, app: app, account: account) {
                     return .enabled(adopted)
                 }
-                Log.print.info("[RevenueAlerts] The app already has a server notification URL: left as it is")
-                return .urlInUse
+                guard Self.holdsOnlyRelayRevenueHookURLs(urls, relayBaseURL: relayBaseURL) else {
+                    Log.print.info("[RevenueAlerts] The app already has a server notification URL: left as it is")
+                    return .urlInUse
+                }
+                // A StackConnect hook that is gone (the relay deletes the
+                // hooks of owners without a reachable device): ours to replace.
+                Log.print.info("[RevenueAlerts] The app's URL is a StackConnect revenue hook that is gone: replaced")
             }
             try await relay.ensureRegistered(pushToStartToken: nil)
             let hook = try await relay.createRevenueHook()
@@ -189,6 +199,32 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         await alerts.refresh()
         Log.print.info("[RevenueAlerts] This device's revenue hook was already set: taken back")
         return entry
+    }
+
+    /// Every URL set on the app is a relay revenue hook URL
+    /// (`<relay base URL>/assn/<id>`, same scheme, host and port), and at
+    /// least one is set. `false` without a relay base URL, and for any URL
+    /// of another host: those are the developer's.
+    static func holdsOnlyRelayRevenueHookURLs(_ urls: AppStoreServerNotificationURLs, relayBaseURL: URL?) -> Bool {
+        let set = [urls.productionUrl, urls.sandboxUrl].filter { !AppStoreServerNotificationURLs.isBlank($0) }
+        guard !set.isEmpty else { return false }
+        return set.allSatisfy { isRelayRevenueHookURL($0, relayBaseURL: relayBaseURL) }
+    }
+
+    /// `value` is `<relay base URL>/assn/<id>`.
+    static func isRelayRevenueHookURL(_ value: String?, relayBaseURL: URL?) -> Bool {
+        guard let relayBaseURL, let relayHost = relayBaseURL.host?.lowercased(), !relayHost.isEmpty,
+              let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let components = URLComponents(string: trimmed),
+              components.host?.lowercased() == relayHost,
+              components.scheme?.lowercased() == (relayBaseURL.scheme?.lowercased() ?? "https"),
+              components.port == relayBaseURL.port,
+              components.user == nil, components.query == nil, components.fragment == nil else { return false }
+        let basePath = relayBaseURL.path.hasSuffix("/") ? String(relayBaseURL.path.dropLast()) : relayBaseURL.path
+        let prefix = basePath + "/assn/"
+        guard components.path.hasPrefix(prefix) else { return false }
+        let id = components.path.dropFirst(prefix.count)
+        return !id.isEmpty && !id.contains("/")
     }
 
     /// Both URLs to `url`, both versions V2. D13: after a 5xx the URLs are

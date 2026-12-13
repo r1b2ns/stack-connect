@@ -784,6 +784,89 @@
         }
       }
     },
+    "Follow GitHub and GitLab CI runs and App Review live on the Lock Screen, and get alerts from your code hosts, App Store Connect and your revenue. Background checks keep your data up to date." : {
+      "comment" : "Settings › Push: what the screen does (CI runs, App Review Live Activity, code host, App Store Connect and revenue alerts, background checks).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfolge CI-Läufe auf GitHub und GitLab und die App-Prüfung live auf dem Sperrbildschirm und erhalte Mitteilungen von deinen Code-Hosts, von App Store Connect und zu deinen Umsätzen. Hintergrundprüfungen halten deine Daten aktuell."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue en directo en la pantalla bloqueada las ejecuciones de CI de GitHub y GitLab y la revisión de la app, y recibe alertas de tus servicios de código, de App Store Connect y de tus ingresos. Las comprobaciones en segundo plano mantienen tus datos al día."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue en vivo en la pantalla bloqueada las ejecuciones de CI de GitHub y GitLab y la revisión de la app, y recibe alertas de tus servicios de código, de App Store Connect y de tus ingresos. Las comprobaciones en segundo plano mantienen tus datos al día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez en direct sur l’écran verrouillé les exécutions CI GitHub et GitLab et l’examen de l’app, et recevez des alertes de vos hébergeurs de code, d’App Store Connect et sur vos revenus. Les vérifications en arrière-plan gardent vos données à jour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segui in tempo reale sulla schermata di blocco le esecuzioni CI di GitHub e GitLab e la revisione dell’app, e ricevi avvisi dai tuoi servizi di codice, da App Store Connect e sui tuoi ricavi. I controlli in background mantengono aggiornati i tuoi dati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub と GitLab の CI 実行と App 審査をロック画面でリアルタイムに確認し、コードホスト、App Store Connect、収益のアラートを受け取れます。バックグラウンドチェックでデータを最新の状態に保ちます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub와 GitLab의 CI 실행과 앱 심사를 잠금 화면에서 실시간으로 확인하고, 코드 호스트, App Store Connect, 수익 알림을 받아 보세요. 백그라운드 확인으로 데이터를 최신 상태로 유지합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volg CI-runs op GitHub en GitLab en de app-beoordeling live op het toegangsscherm, en ontvang meldingen van je codehosts, App Store Connect en over je omzet. Achtergrondcontroles houden je gegevens actueel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe ao vivo na Tela Bloqueada as execuções de CI do GitHub e do GitLab e a revisão do app, e receba alertas dos seus serviços de código, do App Store Connect e da sua receita. As verificações em segundo plano mantêm seus dados atualizados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe em direto no ecrã bloqueado as execuções de CI do GitHub e do GitLab e a revisão da app, e receba alertas dos seus serviços de código, do App Store Connect e da sua receita. As verificações em segundo plano mantêm os seus dados atualizados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следите за запусками CI на GitHub и GitLab и за App Review в реальном времени на экране блокировки и получайте уведомления от хостингов кода, App Store Connect и о доходе. Фоновые проверки поддерживают данные в актуальном состоянии."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Följ CI-körningar på GitHub och GitLab och appgranskningen live på låsskärmen, och få aviseringar från dina kodvärdar, App Store Connect och om dina intäkter. Bakgrundskontroller håller dina data uppdaterade."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在鎖定畫面上即時追蹤 GitHub 與 GitLab 的 CI 執行和 App 審查，並接收來自程式碼代管服務、App Store Connect 與收入的提醒。背景檢查讓你的資料保持最新。"
+          }
+        }
+      }
+    },
     "New purchase: %1$@" : {
       "comment" : "Relay alert push (revenue alerts): body the push service sends for an App Store Server Notification. 1: the product id and price (pro.monthly · 9.99 USD), or Apple's notification type.",
       "extractionState" : "manual",
@@ -138908,89 +138991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在鎖定畫面即時追蹤 CI 執行"
-          }
-        }
-      }
-    },
-    "Follow your CI runs live on the Lock Screen and in the Dynamic Island, from the moment they start. Turn on the repositories to follow." : {
-      "comment" : "Settings › Push: what the screen does.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verfolge deine CI-Läufe live auf dem Sperrbildschirm und in der Dynamic Island, sobald sie starten. Aktiviere die Repositorys, denen du folgen möchtest."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sigue tus ejecuciones de CI en directo en la pantalla bloqueada y en la Dynamic Island desde el momento en que empiezan. Activa los repositorios que quieras seguir."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sigue tus ejecuciones de CI en vivo en la pantalla bloqueada y en la Dynamic Island desde el momento en que empiezan. Activa los repositorios que quieras seguir."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suivez vos exécutions CI en direct sur l’écran verrouillé et dans la Dynamic Island, dès leur démarrage. Activez les dépôts à suivre."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Segui le esecuzioni CI in tempo reale sulla schermata di blocco e nella Dynamic Island, dal momento in cui partono. Attiva i repository da seguire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI の実行を、開始した瞬間からロック画面と Dynamic Island でリアルタイムに確認できます。確認したいリポジトリをオンにしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CI 실행을 시작하는 순간부터 잠금 화면과 Dynamic Island에서 실시간으로 확인하세요. 확인할 저장소를 켜세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volg je CI-runs live op het toegangsscherm en in het Dynamic Island, vanaf het moment dat ze starten. Zet de repository's aan die je wilt volgen."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acompanhe suas execuções de CI ao vivo na Tela Bloqueada e na Dynamic Island, desde o momento em que começam. Ative os repositórios que quer acompanhar."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acompanhe as suas execuções de CI em direto no ecrã bloqueado e na Dynamic Island, desde o momento em que começam. Ative os repositórios que quer acompanhar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Следите за запусками CI в реальном времени на экране блокировки и в Dynamic Island с момента их старта. Включите репозитории, за которыми хотите следить."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Följ dina CI-körningar live på låsskärmen och i Dynamic Island från det att de startar. Slå på de repon du vill följa."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從 CI 執行開始的那一刻起，就能在鎖定畫面和動態島上即時追蹤。開啟要追蹤的儲存庫。"
           }
         }
       }

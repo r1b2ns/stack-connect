@@ -70,12 +70,14 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     private let storage: PersistentStorable
     private let service: CIPushSubscriptionManaging
     private let appStorePush: AppStorePushManaging
+    private let revenueHooks: AppStoreRevenueHookStoring
 
     private let relay: any PushRelayClienting
     private let preferences: PushAlertPreferencesStoring
     private let analytics: AnalyticsTracking
 
     init(storage: PersistentStorable? = nil, service: CIPushSubscriptionManaging? = nil, appStorePush: AppStorePushManaging? = nil,
+         revenueHooks: AppStoreRevenueHookStoring? = nil,
          relay: (any PushRelayClienting)? = nil, preferences: PushAlertPreferencesStoring? = nil,
          analytics: AnalyticsTracking = AnalyticsService.shared) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -85,6 +87,7 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         self.analytics = analytics
         self.service = service ?? CIPushSubscriptionService.shared
         self.appStorePush = appStorePush ?? AppStorePushService.shared
+        self.revenueHooks = revenueHooks ?? AppStoreRevenueHookStore()
     }
 
     func load() async {
@@ -169,14 +172,17 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
     // MARK: - Summaries
 
-    /// Apps on of the App Store Connect accounts still connected.
+    /// Apps on of the App Store Connect accounts still connected: an app
+    /// counts once when its webhook alerts or its "Revenue alerts" (or
+    /// both) are on.
     private func loadAppStoreConnect(_ accounts: [AccountModel]) async {
         let appleIds = Set(accounts.filter { $0.providerType == .apple }.map(\.id))
         guard !appleIds.isEmpty else {
             uiState.appStoreConnect = .noAccount
             return
         }
-        let count = await appStorePush.entries().filter { appleIds.contains($0.accountId) }.count
-        uiState.appStoreConnect = .appsOn(count)
+        let webhookApps = await appStorePush.entries().filter { appleIds.contains($0.accountId) }.map(\.appKey)
+        let revenueApps = await revenueHooks.entries().filter { appleIds.contains($0.accountId) }.map(\.appKey)
+        uiState.appStoreConnect = .appsOn(Set(webhookApps).union(revenueApps).count)
     }
 }

@@ -22,7 +22,7 @@ final class PushSettingsHubBackgroundSyncTests: XCTestCase {
 
     private func makeViewModel() -> PushSettingsHubViewModel {
         PushSettingsHubViewModel(storage: storage, service: MockCIPushSubscriptionService(), appStorePush: MockAppStorePushService(),
-                                 relay: relay, preferences: preferences, analytics: analytics)
+                                 revenueHooks: InMemoryAppStoreRevenueHookStore(), relay: relay, preferences: preferences, analytics: analytics)
     }
 
     func testHiddenBeforeTheDeviceIsOnTheRelay() async {

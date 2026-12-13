@@ -354,8 +354,116 @@ final class AppStoreRevenueAlertServiceTests: XCTestCase {
         manager = InMemoryAppStoreWebhookManager()
         store = InMemoryAppStoreRevenueHookStore()
         alerts = MockAlertTokenRefresher()
-        sut = AppStoreRevenueAlertService(relay: relay, managers: StubAppStoreWebhookManagerFactory(manager: manager), store: store,
-                                          alerts: alerts, keychain: MockKeyStorable())
+        sut = makeService(relayBaseURL: relayBaseURL)
+    }
+
+    private let relayBaseURL = URL(string: "https://relay.test")
+    /// A URL of a hook the relay deleted (owner without a reachable device).
+    private let deadHookURL = "https://relay.test/assn/old-3"
+
+    private func makeService(relayBaseURL: URL?) -> AppStoreRevenueAlertService {
+        AppStoreRevenueAlertService(relay: relay, managers: StubAppStoreWebhookManagerFactory(manager: manager), store: store,
+                                    alerts: alerts, keychain: MockKeyStorable(), relayBaseURL: relayBaseURL)
+    }
+
+    // MARK: - A StackConnect URL whose hook is gone
+
+    /// Regression: the relay deleted the hook, the app's URL still pointed
+    /// at it, and revenue alerts could never be turned on again (`urlInUse`).
+    func testADeadStackConnectURLIsReplacedByANewHook() async throws {
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: deadHookURL, productionVersion: "V2",
+                                                                                      sandboxUrl: deadHookURL, sandboxVersion: "V2")
+
+        let outcome = try await sut.enable(app: app, account: account)
+
+        guard case .enabled(let entry) = outcome else { return XCTFail("Expected a new hook, got \(outcome)") }
+        XCTAssertEqual(relay.createdRevenueHookIds, ["rev-1"])
+        XCTAssertEqual(entry.hookId, "rev-1")
+        XCTAssertEqual(manager.serverNotificationURLsByApp["app-1"]?.productionUrl, entry.url)
+        XCTAssertEqual(manager.serverNotificationURLsByApp["app-1"]?.sandboxUrl, entry.url)
+        XCTAssertEqual(store.items.map(\.hookId), ["rev-1"])
+    }
+
+    func testADeadStackConnectURLInOneFieldOnlyIsReplaced() async throws {
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(sandboxUrl: deadHookURL, sandboxVersion: "V2")
+
+        let outcome = try await sut.enable(app: app, account: account)
+
+        guard case .enabled = outcome else { return XCTFail("Expected a new hook, got \(outcome)") }
+        XCTAssertEqual(relay.createdRevenueHookIds, ["rev-1"])
+    }
+
+    func testAForeignURLIsStillInUse() async throws {
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: "https://payments.example.com/asn")
+
+        let outcome = try await sut.enable(app: app, account: account)
+
+        XCTAssertEqual(outcome, .urlInUse)
+        XCTAssertTrue(relay.createdRevenueHookIds.isEmpty)
+        XCTAssertEqual(manager.serverNotificationURLsByApp["app-1"]?.productionUrl, "https://payments.example.com/asn")
+    }
+
+    func testTheSamePathOnAnotherHostIsNotTakenOver() async throws {
+        for foreign in ["https://evil.example/assn/old-3", "https://relay.test.evil.example/assn/old-3",
+                        "http://relay.test/assn/old-3", "https://relay.test:8443/assn/old-3"] {
+            manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: foreign)
+
+            let outcome = try await sut.enable(app: app, account: account)
+
+            XCTAssertEqual(outcome, .urlInUse, foreign)
+        }
+        XCTAssertTrue(relay.createdRevenueHookIds.isEmpty)
+    }
+
+    func testADeadURLNextToTheDevelopersOwnIsLeftAlone() async throws {
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: "https://payments.example.com/asn",
+                                                                                      sandboxUrl: deadHookURL)
+
+        let outcome = try await sut.enable(app: app, account: account)
+
+        XCTAssertEqual(outcome, .urlInUse, "The developer's URL is never replaced")
+        XCTAssertTrue(relay.createdRevenueHookIds.isEmpty)
+    }
+
+    func testOtherRelayPathsAreNotTakenOver() async throws {
+        for other in ["https://relay.test/ci/github/h1", "https://relay.test/assn/", "https://relay.test/assn/a/b",
+                      "https://relay.test/assn/old-3?x=1"] {
+            manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: other)
+
+            let outcome = try await sut.enable(app: app, account: account)
+
+            XCTAssertEqual(outcome, .urlInUse, other)
+        }
+    }
+
+    func testWithoutARelayBaseURLADeadURLIsInUseAsBefore() async throws {
+        let service = makeService(relayBaseURL: nil)
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: deadHookURL, sandboxUrl: deadHookURL)
+
+        let outcome = try await service.enable(app: app, account: account)
+
+        XCTAssertEqual(outcome, .urlInUse)
+        XCTAssertTrue(relay.createdRevenueHookIds.isEmpty)
+    }
+
+    func testACurrentOwnHookOnTheRelayHostIsStillAdopted() async throws {
+        relay.revenueHookList = [PushRelayRevenueHook(hookId: "rev-7", url: "https://relay.test/assn/rev-7")]
+        manager.serverNotificationURLsByApp["app-1"] = AppStoreServerNotificationURLs(productionUrl: "https://relay.test/assn/rev-7",
+                                                                                      sandboxUrl: "https://relay.test/assn/rev-7")
+
+        let outcome = try await sut.enable(app: app, account: account)
+
+        guard case .enabled(let entry) = outcome else { return XCTFail("Expected the hook back, got \(outcome)") }
+        XCTAssertEqual(entry.hookId, "rev-7")
+        XCTAssertTrue(relay.createdRevenueHookIds.isEmpty, "Adopted, not replaced")
+        XCTAssertTrue(updates.isEmpty, "The URLs stay")
+    }
+
+    private var updates: [AppStoreServerNotificationURLChanges] {
+        manager.calls.compactMap {
+            if case .updateServerNotificationURLs(_, let changes) = $0 { return changes }
+            return nil
+        }
     }
 
     func testThisOwnersHookAlreadySetIsTakenBack() async throws {
