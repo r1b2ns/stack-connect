@@ -25,7 +25,8 @@ private struct GooglePlayPushSettingsEntry: View {
 
 /// Settings › Push › Google Play (flag `ciLiveActivity`): the revenue
 /// switches shared with the App Store and, per Google Play account added on
-/// this device, its "Revenue alerts" (a Pub/Sub push subscription in the
+/// this device, its "Release and rollout alerts" (local, background sync)
+/// and its "Revenue alerts" (a Pub/Sub push subscription in the
 /// account's project), their categories and the Play Console step. Pushed
 /// on the Settings stack (`HomeRoute.pushSettingsGooglePlay`) from Settings
 /// › Push.
@@ -120,6 +121,9 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
         }
         ForEach(viewModel.uiState.accounts) { section in
             Section {
+                GooglePlayReleaseAlertsRow(section: section) { isOn in
+                    Task { await viewModel.setReleaseAlerts(isOn, accountId: section.id) }
+                }
                 GooglePlayRevenueAccountRow(
                     section: section,
                     onToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, accountId: section.id) } },
@@ -130,6 +134,35 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
             } header: {
                 Text(section.account.name)
             }
+        }
+    }
+}
+
+// MARK: - Release alerts row
+
+/// "Release and rollout alerts": local notifications of the background
+/// sync, so the caption says they can come late.
+private struct GooglePlayReleaseAlertsRow: View {
+
+    let section: GooglePlayPushAccountSection
+    let onToggle: (Bool) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { section.releaseAlertsOn }, set: { onToggle($0) })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "Release and rollout alerts",
+                            comment: "Settings › Push › Google Play: per-account toggle for notifications about new releases, review results and staged rollout changes."))
+                Text(String(localized: "New releases, review results and staged rollout changes on this account's tracks. Checked in the background, so alerts can arrive late.",
+                            comment: "Settings › Push › Google Play: caption of the per-account 'Release and rollout alerts' toggle. Google Play has no real-time notification for releases, so the app checks in the background."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .disabled(section.isUpdatingReleaseAlerts)
+        .accessibilityIdentifier("pushSettings.play.releases.\(section.id)")
+
+        if let message = section.releaseAlertsError {
+            PushSettingsWarningLabel(message: message)
         }
     }
 }

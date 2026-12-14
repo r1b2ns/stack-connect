@@ -90,7 +90,7 @@ protocol SyncFollowUpRequesting: AnyObject {
 final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     typealias AppleConnectionFactory = (AppleCredentials) -> any AppleAccountSyncing
-    typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlaySyncConnecting
+    typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlayReleaseAlertsSyncConnecting
     /// The Growth adapter of an account (`nil` when its credentials are
     /// missing) and what its sync may fetch.
     typealias GrowthAdapterFactory = @MainActor (AccountModel) -> (adapter: (any GrowthServiceAdapter)?, options: GrowthSyncOptions)
@@ -132,6 +132,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let appStorePush: (any AppStorePushSyncing)?
     /// The background run's status and review notifications.
     private let notificationScheduler: any SyncNotificationScheduling
+    /// Each Google Play account's "Release and rollout alerts" (flag
+    /// `ciLiveActivity`).
+    private let releaseAlertsSettings: any GooglePlayReleaseAlertsSettingsStoring
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
     /// The deadline `rootTask` runs under (`nil`: none).
@@ -161,11 +164,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
         appStorePush: (any AppStorePushSyncing)? = AppStorePushService.forSync,
         notificationScheduler: (any SyncNotificationScheduling)? = nil,
+        releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
         self.appStorePush = appStorePush
         self.notificationScheduler = notificationScheduler ?? LocalSyncNotificationScheduler()
         self.storage = storage ?? SwiftDataStorable.shared
+        self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
         self.keychain = keychain
         self.appleConnectionFactory = appleConnectionFactory ?? { AppleAccountConnection(credentials: $0) }
         self.googlePlayConnectionFactory = googlePlayConnectionFactory ?? { GooglePlayAccountConnection(credentials: $0) }
@@ -193,7 +198,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// its credentials are missing).
     private enum PreparedAccount: @unchecked Sendable {
         case apple(AccountModel, (any AppleAccountSyncing)?)
-        case googlePlay(AccountModel, (any GooglePlaySyncConnecting)?)
+        case googlePlay(AccountModel, (any GooglePlayReleaseAlertsSyncConnecting)?, GooglePlayReleaseAlertsMode)
         /// A Growth (Firebase) account, synced only while `accountCategories` is ON.
         case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
         /// A code host account, synced only while its host's flag is ON
@@ -202,7 +207,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
         var account: AccountModel {
             switch self {
-            case .apple(let account, _), .googlePlay(let account, _), .growth(let account, _, _), .codeHost(let account, _, _):
+            case .apple(let account, _), .googlePlay(let account, _, _), .growth(let account, _, _), .codeHost(let account, _, _):
                 return account
             }
         }
@@ -396,6 +401,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // show (`CodeHostAccountSync`).
         let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
         let projects = ProjectStore.store(for: self.storage)
+        // Google Play release and rollout alerts follow Settings › Push ›
+        // Google Play, which exists only while `ciLiveActivity` is ON; with
+        // the flag OFF the lifecycle changes are notified as before (legacy).
+        let releaseAlertsGated = featureFlags.isEnabled(.ciLiveActivity)
+        let releaseAlertsOff = releaseAlertsGated && accounts.contains { $0.providerType == .googlePlay }
+            ? await releaseAlertsSettings.offAccountIds() : []
         let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
             let key = "credentials.\(account.id)"
             switch account.providerType {
@@ -403,7 +414,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                 return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain), projects)
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
-                return .googlePlay(account, creds.map(googlePlayConnectionFactory))
+                let releaseAlerts = GooglePlayReleaseAlertsMode.resolve(isGated: releaseAlertsGated,
+                                                                        isToggleOn: !releaseAlertsOff.contains(account.id))
+                return .googlePlay(account, creds.map(googlePlayConnectionFactory), releaseAlerts)
             case .firebase:
                 let growth = growthAdapterFactory(account)
                 return .growth(account, growth.adapter, growth.options)
@@ -546,6 +559,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             inFlightRunSchedulesNotifications = false
             await notificationScheduler.scheduleStatusChanges(statusChanges)
             await notificationScheduler.scheduleNewReviews(changes.newReviews)
+            await notificationScheduler.scheduleReleaseAlerts(changes.releaseAlerts)
         }
 
         Log.print.notice("[Sync] syncAll completed")
@@ -575,7 +589,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         if mode == .lightweight {
             await notificationScheduler.scheduleStatusChanges(statusChanges)
             await notificationScheduler.scheduleNewReviews(changes.newReviews)
-            Log.print.notice("[Sync] Scheduled \(statusChanges.count, privacy: .public) status change(s) and \(changes.newReviews.count, privacy: .public) new review(s)")
+            await notificationScheduler.scheduleReleaseAlerts(changes.releaseAlerts)
+            Log.print.notice("[Sync] Scheduled \(statusChanges.count, privacy: .public) status change(s), \(changes.newReviews.count, privacy: .public) new review(s) and \(changes.releaseAlerts.count, privacy: .public) release alert(s)")
         }
 
         func hasTime(_ step: String) -> Bool {
@@ -725,8 +740,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         case let .apple(account, connection):
             return await runAccountSync(account: account, connection: connection, storage: storage, mode: mode,
                                         syncsSigningAssets: syncsSigningAssets)
-        case let .googlePlay(account, connection):
-            return await runGooglePlaySync(account: account, connection: connection, storage: storage, mode: mode)
+        case let .googlePlay(account, connection, releaseAlerts):
+            return await runGooglePlaySync(account: account, connection: connection, storage: storage, mode: mode,
+                                           releaseAlerts: releaseAlerts)
         case let .growth(account, adapter, options):
             return await GrowthAccountSync(account: account, adapter: adapter, options: options, storage: storage,
                                            mode: mode).run()
@@ -862,16 +878,20 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     private nonisolated static func runGooglePlaySync(
         account: AccountModel,
-        connection: (any GooglePlaySyncConnecting)?,
+        connection: (any GooglePlayReleaseAlertsSyncConnecting)?,
         storage: PersistentStorable,
-        mode: SyncMode
+        mode: SyncMode,
+        releaseAlerts: GooglePlayReleaseAlertsMode
     ) async -> SyncChange {
         guard let connection else {
             Log.print.error("[Sync] No credentials for \(account.name)")
             await saveMetadata(storage: storage, accountId: account.id, appsSynced: 0, error: "Missing credentials")
             return .failed(accountId: account.id, category: .invalidCredentials)
         }
-        return await GooglePlayAccountSync(account: account, connection: connection, storage: storage, mode: mode).run()
+        // The edit-based rollout read only for an account with its alerts ON.
+        return await GooglePlayAccountSync(account: account, connection: connection, storage: storage, mode: mode,
+                                           releaseAlerts: releaseAlerts,
+                                           rolloutReader: releaseAlerts == .on ? connection : nil).run()
     }
 
     private nonisolated static func runAccountSync(

@@ -151,8 +151,9 @@ final class MockGooglePlayAccountConnection: GooglePlayAccountConnecting,
         return self
     }
 
-    /// Same as `factory`, typed for the background sync leg (edit-free seams only).
-    func syncFactory(_ credentials: GooglePlayCredentials) -> any GooglePlaySyncConnecting {
+    /// Same as `factory`, typed for the background sync leg (edit-free seams,
+    /// plus the track read of the rollout alerts).
+    func syncFactory(_ credentials: GooglePlayCredentials) -> any GooglePlayReleaseAlertsSyncConnecting {
         record(credentials)
         return self
     }

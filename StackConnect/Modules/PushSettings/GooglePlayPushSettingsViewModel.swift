@@ -32,6 +32,9 @@ protocol GooglePlayPushSettingsViewModelProtocol: ObservableObject {
     func dismissSetup()
     /// The topic was copied (by the coordinator): the sheet says so.
     func didCopyTopic()
+    /// An account's "Release and rollout alerts" (local notifications of the
+    /// background sync), saved on the device.
+    func setReleaseAlerts(_ isOn: Bool, accountId: String) async
 }
 
 // MARK: - UiState
@@ -58,6 +61,12 @@ struct GooglePlayPushAccountSection: Identifiable, Equatable {
     /// Why the account can't turn revenue alerts on (imported, Google
     /// sign-in); `nil` = eligible.
     var unavailableReason: String?
+    /// "Release and rollout alerts": new releases, review results and
+    /// staged rollout changes, checked by the background sync. ON by default
+    /// and for every account (no relay or Google Cloud setup involved).
+    var releaseAlertsOn = true
+    var isUpdatingReleaseAlerts = false
+    var releaseAlertsError: String?
 
     var id: String { account.id }
     var isOn: Bool { entry != nil }
@@ -123,8 +132,9 @@ struct GooglePlayPushSettingsUiState: Equatable {
 // MARK: - Implementation
 
 /// Settings › Push › Google Play (`GooglePlayPushSettingsView`): per Google
-/// Play account, "Revenue alerts" on or off (Pub/Sub setup in the account's
-/// project), its categories and the Play Console step.
+/// Play account, "Release and rollout alerts" (local, background sync) and
+/// "Revenue alerts" on or off (Pub/Sub setup in the account's project), its
+/// categories and the Play Console step.
 @MainActor
 final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProtocol {
 
@@ -136,6 +146,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let notificationAuthorization: NotificationAuthorizationCenter
+    private let releaseAlertsSettings: any GooglePlayReleaseAlertsSettingsStoring
 
     init(
         storage: PersistentStorable? = nil,
@@ -144,9 +155,11 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
+        releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
+        self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
         self.service = service ?? GooglePlayRevenueAlertService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
         self.keychain = keychain
@@ -234,7 +247,8 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
                 account: account,
                 apps: apps,
                 entry: entries.first { $0.accountId == account.id },
-                unavailableReason: eligibilityError(for: account)?.message
+                unavailableReason: eligibilityError(for: account)?.message,
+                releaseAlertsOn: await releaseAlertsSettings.isOn(accountId: account.id)
             ))
         }
         return sections
@@ -279,6 +293,36 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         }
         uiState.updatingAlertCategories.remove(category)
     }
+
+    // MARK: - Release and rollout alerts
+
+    func setReleaseAlerts(_ isOn: Bool, accountId: String) async {
+        guard let section = section(accountId), !section.isUpdatingReleaseAlerts, section.releaseAlertsOn != isOn else { return }
+        update(accountId) {
+            $0.releaseAlertsOn = isOn
+            $0.isUpdatingReleaseAlerts = true
+            $0.releaseAlertsError = nil
+        }
+        var parameters: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(Self.releaseAlertsKind),
+                                                    AnalyticsParameterKey.enabled: .bool(isOn)]
+        do {
+            try await releaseAlertsSettings.setOn(isOn, accountId: accountId)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .success, parameters: parameters))
+        } catch {
+            Log.print.error("[GooglePlayPushSettings] Release alerts not saved: \(error.localizedDescription, privacy: .public)")
+            update(accountId) {
+                $0.releaseAlertsOn = !isOn
+                $0.releaseAlertsError = String(localized: "The setting couldn't be saved. Try again.",
+                                               comment: "Settings › Push › Google Play: saving 'Release and rollout alerts' on the device failed.")
+            }
+            parameters[AnalyticsParameterKey.errorCategory] = .string(AnalyticsErrorCategory.storage.rawValue)
+            analytics.track(.action(.toggleAlertCategory, on: .pushSettingsGooglePlay, result: .failure, parameters: parameters))
+        }
+        update(accountId) { $0.isUpdatingReleaseAlerts = false }
+    }
+
+    /// The analytics `kind` of the release alerts toggle.
+    static let releaseAlertsKind = "googleplay_releases"
 
     // MARK: - On / off
 

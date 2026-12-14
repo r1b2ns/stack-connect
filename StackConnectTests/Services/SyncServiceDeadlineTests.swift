@@ -509,6 +509,14 @@ final class RecordingSyncNotificationScheduler: SyncNotificationScheduling {
         newReviewCalls += 1
         newReviews += reviews
     }
+
+    private(set) var releaseAlerts: [GooglePlayReleaseAlert] = []
+    private(set) var releaseAlertCalls = 0
+
+    func scheduleReleaseAlerts(_ alerts: [GooglePlayReleaseAlert]) async {
+        releaseAlertCalls += 1
+        releaseAlerts += alerts
+    }
 }
 
 /// An App Store push sync whose `syncDidFinish` runs long: a cancellable

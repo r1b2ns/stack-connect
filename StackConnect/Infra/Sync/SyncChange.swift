@@ -51,6 +51,10 @@ struct SyncChange: Sendable {
 
     var statusChanges: [StatusChange] = []
     var newReviews: [NewReview] = []
+    /// Google Play release and rollout changes of the accounts with "Release
+    /// and rollout alerts" ON (flag `ciLiveActivity`), notified in their own
+    /// grouped notification.
+    var releaseAlerts: [GooglePlayReleaseAlert] = []
     /// Successful legs, in completion order.
     var loadedApps: [LoadedApps] = []
     /// Accounts whose leg failed (missing credentials, API error). Lets the
@@ -81,12 +85,13 @@ struct SyncChange: Sendable {
         failedAccountIds.contains(accountId) && failureCategories.contains(.invalidCredentials)
     }
 
-    var isEmpty: Bool { statusChanges.isEmpty && newReviews.isEmpty }
+    var isEmpty: Bool { statusChanges.isEmpty && newReviews.isEmpty && releaseAlerts.isEmpty }
 
     static func + (lhs: SyncChange, rhs: SyncChange) -> SyncChange {
         SyncChange(
             statusChanges: lhs.statusChanges + rhs.statusChanges,
             newReviews: lhs.newReviews + rhs.newReviews,
+            releaseAlerts: lhs.releaseAlerts + rhs.releaseAlerts,
             loadedApps: lhs.loadedApps + rhs.loadedApps,
             failedAccountIds: lhs.failedAccountIds.union(rhs.failedAccountIds),
             failureCategories: lhs.failureCategories + rhs.failureCategories

@@ -74,6 +74,44 @@ enum LocalNotificationService {
         await post(title: title, body: body, deepLink: link, category: "reviews")
     }
 
+    /// The release alerts' category and thread: their notifications group
+    /// together, apart from the status ones.
+    static let releaseAlertsCategory = "googleplay-release"
+
+    /// What a notification shows and opens.
+    struct Content: Equatable {
+        let title: String
+        let body: String
+        let deepLink: DeepLink
+    }
+
+    /// One grouped notification for all Google Play release and rollout
+    /// changes of this sync (`releaseAlertsContent`).
+    static func scheduleReleaseAlerts(_ alerts: [GooglePlayReleaseAlert]) async {
+        guard let content = releaseAlertsContent(alerts), await isAuthorized() else { return }
+        await post(title: content.title, body: content.body, deepLink: content.deepLink, category: releaseAlertsCategory,
+                   threadIdentifier: releaseAlertsCategory)
+    }
+
+    /// The release alerts' notification: one app → its name as the title,
+    /// one line per change ("Production: 4.2.0 in review"), opening the app;
+    /// several apps → "3 Google Play release updates", one "App — change"
+    /// line each, opening the Home. `nil` without alerts.
+    static func releaseAlertsContent(_ alerts: [GooglePlayReleaseAlert]) -> Content? {
+        guard let first = alerts.first else { return nil }
+        let isOneApp = alerts.allSatisfy { $0.accountId == first.accountId && $0.packageName == first.packageName }
+        if isOneApp {
+            return Content(title: first.appName, body: collapsedBody(alerts.map(\.text)),
+                           deepLink: .app(accountId: first.accountId, appId: first.packageName))
+        }
+        return Content(
+            title: String(localized: "\(alerts.count) Google Play release updates",
+                          comment: "Title of the grouped notification of Google Play release and rollout changes (several apps). The argument is the number of changes."),
+            body: collapsedBody(alerts.map { "\($0.appName) — \($0.text)" }),
+            deepLink: .home
+        )
+    }
+
     /// One notification per delivery that ended (ready or failed) since the
     /// last record (`DeliveryRecorder`): "Amperia QA 3.6.0 (2041) ready in
     /// TestFlight", "Ready after 18:40 · push by avery on deploy/qa/amperia".
@@ -99,7 +137,7 @@ enum LocalNotificationService {
 
     // MARK: - Helpers
 
-    private static func collapsedBody(_ lines: [String]) -> String {
+    static func collapsedBody(_ lines: [String]) -> String {
         guard lines.count > maxLines else { return lines.joined(separator: "\n") }
         let shown = lines.prefix(maxLines).joined(separator: "\n")
         let remaining = lines.count - maxLines
@@ -116,11 +154,15 @@ enum LocalNotificationService {
         }
     }
 
-    private static func post(title: String, body: String, deepLink: DeepLink, category: String, identifier: String? = nil) async {
+    private static func post(title: String, body: String, deepLink: DeepLink, category: String, identifier: String? = nil,
+                             threadIdentifier: String? = nil) async {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
+        if let threadIdentifier {
+            content.threadIdentifier = threadIdentifier
+        }
         content.userInfo = ["deeplink": deepLink.url.absoluteString]
 
         let request = UNNotificationRequest(

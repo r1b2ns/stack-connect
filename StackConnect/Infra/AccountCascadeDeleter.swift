@@ -119,6 +119,7 @@ enum AccountCascadeDeleter {
                 + scopedCacheDeletions(GooglePlayReviewsCache.self, accountId: account.id, storage: storage)
                 + scopedCacheDeletions(GooglePlayReleaseSummariesCache.self, accountId: account.id, storage: storage)
                 + scopedCacheDeletions(GooglePlayVersionCodesSeenCache.self, accountId: account.id, storage: storage)
+                + scopedCacheDeletions(GooglePlayRolloutSnapshot.self, accountId: account.id, storage: storage)
         } else {
             googlePlayCacheDeletions = []
         }
@@ -267,6 +268,7 @@ enum AccountCascadeDeleter {
     private static func deleteGooglePlayDashboardData(of account: AccountModel, storage: PersistentStorable) async {
         try? await storage.delete(GooglePlayReviewRotation.self, id: GooglePlayReviewRotation.storageId(accountId: account.id))
         try? await storage.delete(GooglePlayQuotaCooldown.self, id: GooglePlayQuotaCooldown.storageId(accountId: account.id))
+        await GooglePlayReleaseAlertsSettingsStore(storage: storage).remove(accountId: account.id)
 
         guard let packages = try? await storage.fetch([GooglePlayAppItem].self, id: GooglePlayAppItem.cacheKey(accountId: account.id)),
               !packages.isEmpty else { return }
