@@ -253,8 +253,11 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
     }
 
     /// Regression: a Full access token (the list answers 200) whose user
-    /// lacks the project's "Edit subscriptions" permission got a 403 on the
-    /// create and was told to add the Service Hooks scope.
+    /// lacks the project's service hook permissions got a 403 on the create
+    /// and was told to add the Service Hooks scope. The message names View,
+    /// Edit and Delete subscriptions: on a device, an admin granted only Edit
+    /// and the create still answered 403 (View is needed too, and Delete for
+    /// the rollback and turning push off).
     func testACreateForbiddenAfterTheListIsTheEditSubscriptionsPermission() async throws {
         try await assertCreateRefusedIsTheProjectPermission(status: 403)
     }
@@ -277,7 +280,9 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
             XCTAssertEqual(webhookError, .missingProjectPermission(.azureDevOps), file: file, line: line)
             XCTAssertEqual(webhookError.analyticsCategory, .forbidden, file: file, line: line)
             XCTAssertFalse(webhookError.isRetryable, file: file, line: line)
-            XCTAssertTrue(webhookError.message.contains("Edit subscriptions"), webhookError.message, file: file, line: line)
+            for permission in ["View subscriptions", "Edit subscriptions", "Delete subscriptions"] {
+                XCTAssertTrue(webhookError.message.contains(permission), "\(permission): \(webhookError.message)", file: file, line: line)
+            }
             XCTAssertTrue(webhookError.message.contains("Project Administrator"), webhookError.message, file: file, line: line)
             XCTAssertFalse(webhookError.message.contains("Service Hooks (Read & write)"), "Not the token's scope", file: file, line: line)
         }

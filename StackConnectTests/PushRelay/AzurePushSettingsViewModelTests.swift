@@ -283,9 +283,11 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
     // MARK: - Project permission
 
     /// Regression: the scope probe passed (Full access token), then Azure
-    /// refused the subscription (403: the user lacks "Edit subscriptions" in
-    /// the project). The row says so; no token sheet; the subscription made
-    /// before and the new relay hook are rolled back.
+    /// refused the subscription (403: the user lacks the service hook
+    /// permissions in the project). The row says so, naming View, Edit and
+    /// Delete subscriptions (on a device, Edit alone still answered 403); no
+    /// token sheet; the subscription made before and the new relay hook are
+    /// rolled back.
     func testACreateRefusedAfterTheProbeShowsTheProjectPermissionAndNoTokenSheet() async throws {
         let subscriptionsPath = "/fabrikam/_apis/hooks/subscriptions"
         let hooks = StubCodeHostTransport()
@@ -319,7 +321,15 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
         XCTAssertNotEqual(row(sut)?.errorMessage, PushSettingsCopy.missingPushScopes(.azureDevOps))
         XCTAssertEqual(row(sut)?.permissionRequest,
                        CodeHostPermissionRequest(kind: .manageWebhooks, host: .azureDevOps, repositoryPath: "fabrikam/Fabrikam/app"),
-                       "Only a project admin grants Edit subscriptions: Ask an Admin")
+                       "Only a project admin grants the service hook permissions: Ask an Admin")
+        let message = try XCTUnwrap(row(sut)?.errorMessage)
+        for permission in ["View subscriptions", "Edit subscriptions", "Delete subscriptions"] {
+            XCTAssertTrue(message.contains(permission), "\(permission): \(message)")
+        }
+        let adminText = PermissionRequestMessage.make(try XCTUnwrap(row(sut)?.permissionRequest)).text
+        for permission in ["View subscriptions", "Edit subscriptions", "Delete subscriptions"] {
+            XCTAssertTrue(adminText.contains(permission), "Ask an Admin text, \(permission): \(adminText)")
+        }
         XCTAssertEqual(row(sut)?.failedAction, .enable(.mine))
         let deleted = hooks.requests.filter { $0.httpMethod == "DELETE" }.compactMap { $0.url?.lastPathComponent }
         XCTAssertEqual(deleted, ["sub-run"], "The subscription created before the refusal is rolled back")

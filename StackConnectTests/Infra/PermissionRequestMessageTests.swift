@@ -50,7 +50,13 @@ final class PermissionRequestMessageTests: XCTestCase {
             (.gitlab, .runPipelines, "Developer role", "Manage › Members"),
             (.gitlab, .reviewPullRequests, "Developer role", "Manage › Members"),
             (.gitlab, .mergePullRequests, "Allowed to merge", "Settings › Repository › Protected branches"),
+            // Regression (found on a device): an admin granted only "Edit
+            // subscriptions" and the create still answered 403. Creating needs
+            // View + Edit, and the app deletes subscriptions too, so the request
+            // names all three.
+            (.azureDevOps, .manageWebhooks, "View subscriptions", "Project Settings › Service hooks › Security"),
             (.azureDevOps, .manageWebhooks, "Edit subscriptions", "Project Settings › Service hooks › Security"),
+            (.azureDevOps, .manageWebhooks, "Delete subscriptions", "Project Settings › Service hooks › Security"),
             (.azureDevOps, .manageWebhooks, "Project Administrators", "Project Settings › Permissions"),
             (.azureDevOps, .approveDeployments, "approver", "Approvals and checks"),
             (.azureDevOps, .runPipelines, "Queue builds", "Manage security"),

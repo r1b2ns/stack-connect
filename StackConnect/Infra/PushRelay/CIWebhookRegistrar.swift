@@ -14,8 +14,10 @@ enum CIWebhookError: Error, Equatable, Sendable {
     case missingPermission(CodeHostKind)
     /// The token has the scope (the scope probe passed), but the host refused
     /// the webhook for the user's own permission in the project (Azure
-    /// DevOps: "Edit subscriptions"). A new token doesn't help: an admin
-    /// does.
+    /// DevOps: "View subscriptions", "Edit subscriptions" and "Delete
+    /// subscriptions": creating needs View + Edit, the rollback and turning
+    /// push off need Delete; Edit alone still answers 403). A new token
+    /// doesn't help: an admin does.
     case missingProjectPermission(CodeHostKind)
     /// 401: the token was refused.
     case invalidToken(CodeHostKind)
@@ -65,8 +67,8 @@ enum CIWebhookError: Error, Equatable, Sendable {
                 return String(localized: "GitHub didn't allow a webhook here. You need to be an admin of this repository, and your token needs the admin:repo_hook scope (classic token) or the Webhooks: Read and write permission (fine-grained token).",
                               comment: "Settings › Push: GitHub answered 403/404 when creating the repository webhook. admin:repo_hook and 'Webhooks: Read and write' are GitHub names: keep them as is.")
             case .azureDevOps:
-                return String(localized: "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the Edit subscriptions permission in this project.",
-                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). 'Service Hooks (Read & write)' and 'Edit subscriptions' are Azure DevOps names: keep them as is.")
+                return String(localized: "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the View subscriptions, Edit subscriptions and Delete subscriptions permissions in this project.",
+                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). Creating needs View and Edit subscriptions, removing needs Delete subscriptions. 'Service Hooks (Read & write)', 'View subscriptions', 'Edit subscriptions' and 'Delete subscriptions' are Azure DevOps names: keep them as is.")
             case .gitlab:
                 return String(localized: "\(host.displayName) didn't allow a webhook here. Check that your token can manage webhooks and that you can administer this repository.",
                               comment: "Settings › Push: the host refused to create the webhook (permission). The placeholder is GitLab or Azure DevOps.")
@@ -74,8 +76,8 @@ enum CIWebhookError: Error, Equatable, Sendable {
         case .missingProjectPermission(let host):
             switch host {
             case .azureDevOps:
-                return String(localized: "Your token is fine, but you can't create service hooks in this project. A project admin can grant you Edit subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator.",
-                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permission. 'Edit subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.")
+                return String(localized: "Your token is fine, but you can't create service hooks in this project. A project admin can grant you View subscriptions, Edit subscriptions and Delete subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator.",
+                              comment: "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permissions (View, Edit and Delete subscriptions). 'View subscriptions', 'Edit subscriptions', 'Delete subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.")
             case .github, .gitlab:
                 return CIWebhookError.missingPermission(host).message
             }

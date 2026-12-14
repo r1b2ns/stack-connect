@@ -329403,168 +329403,168 @@
         }
       }
     },
-    "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the Edit subscriptions permission in this project." : {
-      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). 'Service Hooks (Read & write)' and 'Edit subscriptions' are Azure DevOps names: keep them as is.",
+    "Azure DevOps didn't allow service hooks here. Your token needs the Service Hooks (Read & write) scope, and you need the View subscriptions, Edit subscriptions and Delete subscriptions permissions in this project." : {
+      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions (permission). Creating needs View and Edit subscriptions, removing needs Delete subscriptions. 'Service Hooks (Read & write)', 'View subscriptions', 'Edit subscriptions' and 'Delete subscriptions' are Azure DevOps names: keep them as is.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps hat hier keine Service Hooks erlaubt. Dein Token braucht den Scope Service Hooks (Read & write), und du brauchst in diesem Projekt die Berechtigung Edit subscriptions."
+            "value" : "Azure DevOps hat hier keine Service Hooks erlaubt. Dein Token braucht den Scope Service Hooks (Read & write), und du brauchst in diesem Projekt die Berechtigungen View subscriptions, Edit subscriptions und Delete subscriptions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas el permiso Edit subscriptions en este proyecto."
+            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas los permisos View subscriptions, Edit subscriptions y Delete subscriptions en este proyecto."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas el permiso Edit subscriptions en este proyecto."
+            "value" : "Azure DevOps no permitió service hooks aquí. Tu token necesita el scope Service Hooks (Read & write) y necesitas los permisos View subscriptions, Edit subscriptions y Delete subscriptions en este proyecto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps n’a pas autorisé de service hooks ici. Votre jeton a besoin du scope Service Hooks (Read & write), et vous avez besoin de l’autorisation Edit subscriptions dans ce projet."
+            "value" : "Azure DevOps n’a pas autorisé de service hooks ici. Votre jeton a besoin du scope Service Hooks (Read & write), et vous avez besoin des autorisations View subscriptions, Edit subscriptions et Delete subscriptions dans ce projet."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps non ha consentito i service hook qui. Il tuo token deve avere lo scope Service Hooks (Read & write) e ti serve l’autorizzazione Edit subscriptions in questo progetto."
+            "value" : "Azure DevOps non ha consentito i service hook qui. Il tuo token deve avere lo scope Service Hooks (Read & write) e ti servono le autorizzazioni View subscriptions, Edit subscriptions e Delete subscriptions in questo progetto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps でここにサービスフックを作成できませんでした。トークンに Service Hooks (Read & write) スコープが必要で、このプロジェクトで Edit subscriptions 権限も必要です。"
+            "value" : "Azure DevOps でここにサービスフックを作成できませんでした。トークンに Service Hooks (Read & write) スコープが必要で、このプロジェクトで View subscriptions、Edit subscriptions、Delete subscriptions の権限も必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps에서 여기에 서비스 후크를 허용하지 않았습니다. 토큰에 Service Hooks (Read & write) 범위가 필요하며, 이 프로젝트에서 Edit subscriptions 권한이 있어야 합니다."
+            "value" : "Azure DevOps에서 여기에 서비스 후크를 허용하지 않았습니다. 토큰에 Service Hooks (Read & write) 범위가 필요하며, 이 프로젝트에서 View subscriptions, Edit subscriptions, Delete subscriptions 권한이 있어야 합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps stond hier geen service hooks toe. Je token heeft de scope Service Hooks (Read & write) nodig, en je hebt in dit project de machtiging Edit subscriptions nodig."
+            "value" : "Azure DevOps stond hier geen service hooks toe. Je token heeft de scope Service Hooks (Read & write) nodig, en je hebt in dit project de machtigingen View subscriptions, Edit subscriptions en Delete subscriptions nodig."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Azure DevOps não permitiu service hooks aqui. Seu token precisa do escopo Service Hooks (Read & write), e você precisa da permissão Edit subscriptions neste projeto."
+            "value" : "O Azure DevOps não permitiu service hooks aqui. Seu token precisa do escopo Service Hooks (Read & write), e você precisa das permissões View subscriptions, Edit subscriptions e Delete subscriptions neste projeto."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Azure DevOps não permitiu service hooks aqui. O seu token precisa do âmbito Service Hooks (Read & write) e precisa da permissão Edit subscriptions neste projeto."
+            "value" : "O Azure DevOps não permitiu service hooks aqui. O seu token precisa do âmbito Service Hooks (Read & write) e precisa das permissões View subscriptions, Edit subscriptions e Delete subscriptions neste projeto."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps не разрешил здесь service hooks. Токену нужен scope Service Hooks (Read & write), а вам — разрешение Edit subscriptions в этом проекте."
+            "value" : "Azure DevOps не разрешил здесь service hooks. Токену нужен scope Service Hooks (Read & write), а вам — разрешения View subscriptions, Edit subscriptions и Delete subscriptions в этом проекте."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps tillät inga service hooks här. Din token behöver scopet Service Hooks (Read & write), och du behöver behörigheten Edit subscriptions i det här projektet."
+            "value" : "Azure DevOps tillät inga service hooks här. Din token behöver scopet Service Hooks (Read & write), och du behöver behörigheterna View subscriptions, Edit subscriptions och Delete subscriptions i det här projektet."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Azure DevOps 不允許在這裡建立服務勾點。你的權杖需要 Service Hooks (Read & write) 範圍，且你在此專案中需要 Edit subscriptions 權限。"
+            "value" : "Azure DevOps 不允許在這裡建立服務勾點。你的權杖需要 Service Hooks (Read & write) 範圍，且你在此專案中需要 View subscriptions、Edit subscriptions 和 Delete subscriptions 權限。"
           }
         }
       }
     },
-    "Your token is fine, but you can't create service hooks in this project. A project admin can grant you Edit subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator." : {
-      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permission. 'Edit subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.",
+    "Your token is fine, but you can't create service hooks in this project. A project admin can grant you View subscriptions, Edit subscriptions and Delete subscriptions in Project Settings › Service hooks › Security, or make you a Project Administrator." : {
+      "comment" : "Settings › Push: Azure DevOps refused to create the service hook subscriptions although the token has the scope: the user lacks the project permissions (View, Edit and Delete subscriptions). 'View subscriptions', 'Edit subscriptions', 'Delete subscriptions', 'Project Settings', 'Service hooks', 'Security' and 'Project Administrator' are Azure DevOps names: keep them as is.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Token ist in Ordnung, aber du kannst in diesem Projekt keine Service Hooks erstellen. Ein Projektadmin kann dir Edit subscriptions unter Project Settings › Service hooks › Security erteilen oder dich zum Project Administrator machen."
+            "value" : "Dein Token ist in Ordnung, aber du kannst in diesem Projekt keine Service Hooks erstellen. Ein Projektadmin kann dir View subscriptions, Edit subscriptions und Delete subscriptions unter Project Settings › Service hooks › Security erteilen oder dich zum Project Administrator machen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte Edit subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
+            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte View subscriptions, Edit subscriptions y Delete subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte Edit subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
+            "value" : "Tu token está bien, pero no puedes crear service hooks en este proyecto. Un administrador del proyecto puede darte View subscriptions, Edit subscriptions y Delete subscriptions en Project Settings › Service hooks › Security, o hacerte Project Administrator."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre jeton est correct, mais vous ne pouvez pas créer de service hooks dans ce projet. Un administrateur du projet peut vous accorder Edit subscriptions dans Project Settings › Service hooks › Security, ou vous nommer Project Administrator."
+            "value" : "Votre jeton est correct, mais vous ne pouvez pas créer de service hooks dans ce projet. Un administrateur du projet peut vous accorder View subscriptions, Edit subscriptions et Delete subscriptions dans Project Settings › Service hooks › Security, ou vous nommer Project Administrator."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo token va bene, ma non puoi creare service hook in questo progetto. Un amministratore del progetto può concederti Edit subscriptions in Project Settings › Service hooks › Security, oppure renderti Project Administrator."
+            "value" : "Il tuo token va bene, ma non puoi creare service hook in questo progetto. Un amministratore del progetto può concederti View subscriptions, Edit subscriptions e Delete subscriptions in Project Settings › Service hooks › Security, oppure renderti Project Administrator."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークンに問題はありませんが、このプロジェクトでサービスフックを作成する権限がありません。プロジェクト管理者が Project Settings › Service hooks › Security で Edit subscriptions を付与するか、あなたを Project Administrator にできます。"
+            "value" : "トークンに問題はありませんが、このプロジェクトでサービスフックを作成する権限がありません。プロジェクト管理者が Project Settings › Service hooks › Security で View subscriptions、Edit subscriptions、Delete subscriptions を付与するか、あなたを Project Administrator にできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "토큰에는 문제가 없지만 이 프로젝트에서 서비스 후크를 만들 수 없습니다. 프로젝트 관리자가 Project Settings › Service hooks › Security에서 Edit subscriptions 권한을 부여하거나 회원님을 Project Administrator로 지정할 수 있습니다."
+            "value" : "토큰에는 문제가 없지만 이 프로젝트에서 서비스 후크를 만들 수 없습니다. 프로젝트 관리자가 Project Settings › Service hooks › Security에서 View subscriptions, Edit subscriptions, Delete subscriptions 권한을 부여하거나 회원님을 Project Administrator로 지정할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je token is in orde, maar je kunt in dit project geen service hooks maken. Een projectbeheerder kan je Edit subscriptions geven in Project Settings › Service hooks › Security, of je Project Administrator maken."
+            "value" : "Je token is in orde, maar je kunt in dit project geen service hooks maken. Een projectbeheerder kan je View subscriptions, Edit subscriptions en Delete subscriptions geven in Project Settings › Service hooks › Security, of je Project Administrator maken."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu token está certo, mas você não pode criar service hooks neste projeto. Um admin do projeto pode conceder Edit subscriptions em Project Settings › Service hooks › Security, ou tornar você Project Administrator."
+            "value" : "Seu token está certo, mas você não pode criar service hooks neste projeto. Um admin do projeto pode conceder View subscriptions, Edit subscriptions e Delete subscriptions em Project Settings › Service hooks › Security, ou tornar você Project Administrator."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O seu token está correto, mas não pode criar service hooks neste projeto. Um administrador do projeto pode conceder-lhe Edit subscriptions em Project Settings › Service hooks › Security, ou torná-lo Project Administrator."
+            "value" : "O seu token está correto, mas não pode criar service hooks neste projeto. Um administrador do projeto pode conceder-lhe View subscriptions, Edit subscriptions e Delete subscriptions em Project Settings › Service hooks › Security, ou torná-lo Project Administrator."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С токеном всё в порядке, но у вас нет права создавать service hooks в этом проекте. Администратор проекта может выдать вам Edit subscriptions в Project Settings › Service hooks › Security или сделать вас Project Administrator."
+            "value" : "С токеном всё в порядке, но у вас нет права создавать service hooks в этом проекте. Администратор проекта может выдать вам View subscriptions, Edit subscriptions и Delete subscriptions в Project Settings › Service hooks › Security или сделать вас Project Administrator."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Din token är i ordning, men du kan inte skapa service hooks i det här projektet. En projektadministratör kan ge dig Edit subscriptions under Project Settings › Service hooks › Security, eller göra dig till Project Administrator."
+            "value" : "Din token är i ordning, men du kan inte skapa service hooks i det här projektet. En projektadministratör kan ge dig View subscriptions, Edit subscriptions och Delete subscriptions under Project Settings › Service hooks › Security, eller göra dig till Project Administrator."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的權杖沒有問題，但你無法在此專案中建立服務勾點。專案管理員可以在 Project Settings › Service hooks › Security 中授予你 Edit subscriptions，或將你設為 Project Administrator。"
+            "value" : "你的權杖沒有問題，但你無法在此專案中建立服務勾點。專案管理員可以在 Project Settings › Service hooks › Security 中授予你 View subscriptions、Edit subscriptions 和 Delete subscriptions，或將你設為 Project Administrator。"
           }
         }
       }
@@ -333928,85 +333928,85 @@
         }
       }
     },
-    "The Edit subscriptions permission for service hooks in this project, or membership in Project Administrators, so I can create service hooks." : {
-      "comment" : "Permission request, Azure DevOps service hooks. 'Edit subscriptions' and 'Project Administrators' are Azure DevOps names.",
+    "The View subscriptions, Edit subscriptions and Delete subscriptions permissions for service hooks in this project, or membership in Project Administrators, so I can create and remove service hooks." : {
+      "comment" : "Permission request, Azure DevOps service hooks. 'View subscriptions', 'Edit subscriptions', 'Delete subscriptions' and 'Project Administrators' are Azure DevOps names.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Berechtigung Edit subscriptions für Service Hooks in diesem Projekt oder die Mitgliedschaft in Project Administrators, damit ich Service Hooks erstellen kann."
+            "value" : "Die Berechtigungen View subscriptions, Edit subscriptions und Delete subscriptions für Service Hooks in diesem Projekt oder die Mitgliedschaft in Project Administrators, damit ich Service Hooks erstellen und entfernen kann."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El permiso Edit subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear service hooks."
+            "value" : "Los permisos View subscriptions, Edit subscriptions y Delete subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear y quitar service hooks."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El permiso Edit subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear service hooks."
+            "value" : "Los permisos View subscriptions, Edit subscriptions y Delete subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear y quitar service hooks."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'autorisation Edit subscriptions des service hooks dans ce projet, ou l'appartenance à Project Administrators, pour pouvoir créer des service hooks."
+            "value" : "Les autorisations View subscriptions, Edit subscriptions et Delete subscriptions des service hooks dans ce projet, ou l'appartenance à Project Administrators, pour pouvoir créer et supprimer des service hooks."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il permesso Edit subscriptions dei service hook in questo progetto, o l'appartenenza a Project Administrators, per poter creare i service hook."
+            "value" : "I permessi View subscriptions, Edit subscriptions e Delete subscriptions dei service hook in questo progetto, o l'appartenenza a Project Administrators, per poter creare e rimuovere i service hook."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サービスフックを作成するための、このプロジェクトのサービスフックの Edit subscriptions 権限、または Project Administrators のメンバーシップ。"
+            "value" : "サービスフックを作成・削除するための、このプロジェクトのサービスフックの View subscriptions、Edit subscriptions、Delete subscriptions 権限、または Project Administrators のメンバーシップ。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "서비스 후크를 만들 수 있도록 이 프로젝트의 서비스 후크 Edit subscriptions 권한 또는 Project Administrators 멤버십."
+            "value" : "서비스 후크를 만들고 제거할 수 있도록 이 프로젝트의 서비스 후크 View subscriptions, Edit subscriptions, Delete subscriptions 권한 또는 Project Administrators 멤버십."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het recht Edit subscriptions voor service hooks in dit project, of lidmaatschap van Project Administrators, zodat ik service hooks kan maken."
+            "value" : "De rechten View subscriptions, Edit subscriptions en Delete subscriptions voor service hooks in dit project, of lidmaatschap van Project Administrators, zodat ik service hooks kan maken en verwijderen."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A permissão Edit subscriptions de service hooks neste projeto, ou fazer parte de Project Administrators, para eu poder criar service hooks."
+            "value" : "As permissões View subscriptions, Edit subscriptions e Delete subscriptions de service hooks neste projeto, ou fazer parte de Project Administrators, para eu poder criar e remover service hooks."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A permissão Edit subscriptions de service hooks neste projeto, ou pertencer a Project Administrators, para poder criar service hooks."
+            "value" : "As permissões View subscriptions, Edit subscriptions e Delete subscriptions de service hooks neste projeto, ou pertencer a Project Administrators, para poder criar e remover service hooks."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешение Edit subscriptions для service hooks в этом проекте или членство в Project Administrators, чтобы создавать service hooks."
+            "value" : "Разрешения View subscriptions, Edit subscriptions и Delete subscriptions для service hooks в этом проекте или членство в Project Administrators, чтобы создавать и удалять service hooks."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Behörigheten Edit subscriptions för service hooks i det här projektet, eller medlemskap i Project Administrators, så att jag kan skapa service hooks."
+            "value" : "Behörigheterna View subscriptions, Edit subscriptions och Delete subscriptions för service hooks i det här projektet, eller medlemskap i Project Administrators, så att jag kan skapa och ta bort service hooks."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此專案中服務勾點的 Edit subscriptions 權限，或 Project Administrators 成員資格，讓我可以建立服務勾點。"
+            "value" : "此專案中服務勾點的 View subscriptions、Edit subscriptions 和 Delete subscriptions 權限，或 Project Administrators 成員資格，讓我可以建立和移除服務勾點。"
           }
         }
       }

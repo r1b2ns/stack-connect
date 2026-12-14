@@ -214,8 +214,8 @@ struct PermissionRequestMessage: Equatable, Sendable {
             return String(localized: "The Developer or Maintainer role in this project, as the protected branch's Allowed to merge setting requires, so I can merge merge requests.",
                           comment: "Permission request, GitLab merges. 'Developer', 'Maintainer' and 'Allowed to merge' are GitLab's names.")
         case (.azureDevOps, .manageWebhooks):
-            return String(localized: "The Edit subscriptions permission for service hooks in this project, or membership in Project Administrators, so I can create service hooks.",
-                          comment: "Permission request, Azure DevOps service hooks. 'Edit subscriptions' and 'Project Administrators' are Azure DevOps names.")
+            return String(localized: "The View subscriptions, Edit subscriptions and Delete subscriptions permissions for service hooks in this project, or membership in Project Administrators, so I can create and remove service hooks.",
+                          comment: "Permission request, Azure DevOps service hooks. 'View subscriptions', 'Edit subscriptions', 'Delete subscriptions' and 'Project Administrators' are Azure DevOps names.")
         case (.azureDevOps, .approveDeployments):
             return String(localized: "To be an approver in the approvals of this environment or stage, so I can approve pipeline runs.",
                           comment: "Permission request, Azure DevOps pipeline approvals.")

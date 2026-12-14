@@ -14,10 +14,12 @@ import Foundation
 /// Deliveries carry HTTP Basic auth: user name `stackconnect`, the relay's
 /// secret as the password (a confidential input on Azure's side). Creating
 /// subscriptions needs a token with "Service Hooks (Read & write)" and the
-/// "Edit subscriptions" permission on the project. The scope is what
+/// "View subscriptions" + "Edit subscriptions" permissions on the project;
+/// removing them (rollback, updates, turning push off) needs "Delete
+/// subscriptions". Edit alone still answers 403 (found on a device). The scope is what
 /// `checkPushScopes` probes (listing answers 401 / 403 without it); once it
 /// passed, a 401 / 403 on creating a subscription is the project permission:
-/// `AzureServiceHookError.missingEditSubscriptionsPermission`.
+/// `AzureServiceHookError.missingServiceHookPermissions`.
 extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
 
     /// The Basic auth user name the subscriptions carry (the relay ignores
@@ -140,8 +142,8 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
             // `webhooks(in:)`): the refusal is the user's project
             // permission, not the token's scope. The error body isn't read
             // (the shared client drops it): the failing call tells them apart.
-            Log.print.notice("[CodeHosts] Azure DevOps refused the subscription: Edit subscriptions permission missing")
-            throw AzureServiceHookError.missingEditSubscriptionsPermission
+            Log.print.notice("[CodeHosts] Azure DevOps refused the subscription: View/Edit/Delete subscriptions permissions missing")
+            throw AzureServiceHookError.missingServiceHookPermissions
         }
     }
 
@@ -284,9 +286,11 @@ extension AzureDevOpsCodeHostProvider: CodeHostPushScopeChecking {
 enum AzureServiceHookError: Error, Equatable, Sendable {
     /// 401 / 403 on `POST /_apis/hooks/subscriptions` after the subscriptions
     /// were listed: the user lacks the project's Service Hooks security
-    /// permission "Edit subscriptions" (namespace
-    /// `cb594ebe-87dd-4fc9-ac2c-6a10a4c92046`, bit 2).
-    case missingEditSubscriptionsPermission
+    /// permissions (namespace `cb594ebe-87dd-4fc9-ac2c-6a10a4c92046`):
+    /// "View subscriptions" (bit 1) and "Edit subscriptions" (bit 2) to
+    /// create, "Delete subscriptions" (bit 4) to remove. Edit alone still
+    /// answers 403.
+    case missingServiceHookPermissions
 }
 
 // MARK: - Wire types
