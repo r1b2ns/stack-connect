@@ -177,7 +177,7 @@ final class GooglePubSubClientTests: XCTestCase {
         try await makeClient(transport).grantPublisher(projectId: "acme", topicId: "stackconnect-play-rtdn",
                                                        member: GooglePubSubClient.playPublisher)
 
-        XCTAssertEqual(transport.requests.map(\.httpMethod), ["POST", "POST"])
+        XCTAssertEqual(transport.requests.map(\.httpMethod), ["GET", "POST"])
         XCTAssertEqual(transport.requests.map { $0.url?.lastPathComponent }, ["stackconnect-play-rtdn:getIamPolicy", "stackconnect-play-rtdn:setIamPolicy"])
         let sent = try XCTUnwrap(try json(transport.requests[1])["policy"] as? [String: Any])
         XCTAssertEqual(sent["etag"] as? String, "BwXyz=", "The etag read goes back")
@@ -189,6 +189,25 @@ final class GooglePubSubClientTests: XCTestCase {
             "serviceAccount:ci@acme.iam.gserviceaccount.com",
             "serviceAccount:google-play-developer-notifications@system.gserviceaccount.com"
         ])
+    }
+
+    /// Regression: `topics.getIamPolicy` is a GET with no body; a POST is
+    /// answered 404 and turning Play revenue alerts on failed.
+    func testThePolicyIsReadWithAGetWithoutBody() async throws {
+        let transport = ScriptedGoogleTransport([(200, #"{"etag":"e1"}"#), (200, "{}")])
+
+        try await makeClient(transport).grantPublisher(projectId: "acme", topicId: "stackconnect-play-rtdn",
+                                                       member: GooglePubSubClient.playPublisher)
+
+        let read = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(read.httpMethod, "GET")
+        XCTAssertEqual(read.url?.absoluteString, "https://pubsub.googleapis.com/v1/projects/acme/topics/stackconnect-play-rtdn:getIamPolicy")
+        XCTAssertNil(read.httpBody)
+        XCTAssertNil(read.value(forHTTPHeaderField: "Content-Type"))
+        let write = try XCTUnwrap(transport.requests.last)
+        XCTAssertEqual(write.httpMethod, "POST")
+        XCTAssertEqual(write.url?.absoluteString, "https://pubsub.googleapis.com/v1/projects/acme/topics/stackconnect-play-rtdn:setIamPolicy")
+        XCTAssertNotNil(try json(write)["policy"])
     }
 
     func testThePublisherGrantAddsTheBindingWhenMissing() {

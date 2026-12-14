@@ -199,12 +199,13 @@ protocol GooglePubSubClienting: Sendable {
     @discardableResult
     func createTopic(projectId: String, topicId: String) async throws -> Bool
     /// Adds `member` to the topic's `roles/pubsub.publisher` binding when
-    /// missing (`getIamPolicy`, then `setIamPolicy` with the read etag; an
-    /// etag conflict reads and tries once more). The rest of the policy is
-    /// kept as read.
+    /// missing (`GET …/topics/{t}:getIamPolicy` with no body, then
+    /// `POST …/topics/{t}:setIamPolicy` `{"policy": …}` with the read etag;
+    /// an etag conflict reads and tries once more). The rest of the policy
+    /// is kept as read.
     func grantPublisher(projectId: String, topicId: String, member: String) async throws
     /// `PUT projects/{p}/subscriptions/{s}` pushing to `pushEndpoint`; when
-    /// it exists (409), `:modifyPushConfig` points it at `pushEndpoint`.
+    /// it exists (409), `POST …:modifyPushConfig` points it at `pushEndpoint`.
     func upsertPushSubscription(projectId: String, subscriptionId: String, topicId: String, pushEndpoint: String) async throws
     /// `DELETE projects/{p}/subscriptions/{s}`; already gone counts as
     /// deleted.
@@ -283,7 +284,8 @@ struct GooglePubSubClient: GooglePubSubClienting {
     func grantPublisher(projectId: String, topicId: String, member: String) async throws {
         let path = "projects/\(projectId)/topics/\(topicId)"
         for attempt in 1...2 {
-            let data = try await call("POST", "\(path):getIamPolicy", body: [String: Any](), projectId: projectId, name: "getIamPolicy")
+            // `topics.getIamPolicy` is a GET with no body (a POST is 404).
+            let data = try await call("GET", "\(path):getIamPolicy", body: nil, projectId: projectId, name: "getIamPolicy")
             guard let current = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
                 throw GooglePubSubError.invalidResponse
             }
@@ -329,7 +331,8 @@ struct GooglePubSubClient: GooglePubSubClienting {
 
     // MARK: HTTP
 
-    /// `name` is the call's fixed label for the logs.
+    /// `name` is the call's fixed label for the logs. A `nil` body (GET,
+    /// DELETE) sends no body and no `Content-Type`.
     private func call(_ method: String, _ path: String, body: [String: Any]?, projectId: String, name: String) async throws -> Data {
         guard let url = URL(string: path, relativeTo: Self.baseURL)?.absoluteURL else { throw GooglePubSubError.invalidResponse }
         let token: String
