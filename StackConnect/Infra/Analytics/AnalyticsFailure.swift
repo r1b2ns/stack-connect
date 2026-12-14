@@ -14,11 +14,13 @@ import StackProtocols
 /// anything the user typed.
 struct AnalyticsFailure: Equatable, Sendable {
     var category: AnalyticsErrorCategory
-    /// The App Store Connect key field a local format check rejected.
+    /// The key field a local format check rejected (App Store Connect key,
+    /// Firebase service account key).
     var field: AnalyticsErrorField?
     /// The HTTP status the service answered with.
     var httpStatus: Int?
-    /// The server's machine code (`AnalyticsServerError.safeCode`).
+    /// The server's machine code (`AnalyticsServerError.safeCode`), or a fixed
+    /// local reason (e.g. `FirebaseServiceAccountKeyIssue.Code`).
     var errorCode: String?
     /// `AnalyticsErrorType.describe`, only for `unknown` / `network`.
     var errorType: String?

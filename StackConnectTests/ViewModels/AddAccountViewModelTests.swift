@@ -70,6 +70,74 @@ final class AddAccountViewModelTests: XCTestCase {
         XCTAssertTrue(accounts.isEmpty)
     }
 
+    // MARK: - Firebase key format (regression: app config file pasted)
+    //
+    // A user retried 20 times with `google-services.json` and only saw
+    // Foundation's "The data couldn't be read because it is missing.": the
+    // offline check now names the problem, and `create_account` says which.
+
+    private func assertFirebaseKeyRejected(
+        json: String,
+        issue: FirebaseServiceAccountKeyIssue,
+        field: String?,
+        code: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let analytics = MockAnalyticsTracker()
+        sut = AddAccountViewModel(
+            providerType: .firebase,
+            storage: mockStorage,
+            keychain: mockKeychain,
+            analytics: analytics,
+            featureFlags: .googleSignInOff
+        )
+        sut.uiState.accountName = "My Firebase"
+        sut.uiState.firebaseJSON = json
+
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.validationError, issue.message, file: file, line: line)
+        XCTAssertFalse(sut.uiState.isSaved, file: file, line: line)
+        XCTAssertFalse(sut.uiState.isValidating, file: file, line: line)
+        XCTAssertTrue(mockKeychain.storedKeys.isEmpty, file: file, line: line)
+        let accounts: [AccountModel] = try await mockStorage.fetchAll(AccountModel.self)
+        XCTAssertTrue(accounts.isEmpty, file: file, line: line)
+
+        let parameters = try XCTUnwrap(createAccountParameters(analytics), file: file, line: line)
+        XCTAssertEqual(parameters[AnalyticsParameterKey.result], .string("failure"), file: file, line: line)
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCategory], .string("validation"), file: file, line: line)
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorCode], .string(code), file: file, line: line)
+        XCTAssertEqual(parameters[AnalyticsParameterKey.errorField], field.map { .string($0) }, file: file, line: line)
+        XCTAssertNil(parameters[AnalyticsParameterKey.errorType], file: file, line: line)
+    }
+
+    func testSaveFirebaseWithGoogleServicesJSONExplainsItIsTheAppConfigFile() async throws {
+        try await assertFirebaseKeyRejected(json: FirebaseServiceAccountKeyFormatTests.googleServicesJSON,
+                                            issue: .appConfigFile, field: nil, code: "app_config_file")
+    }
+
+    func testSaveFirebaseWithGoogleServiceInfoPlistExplainsItIsTheAppConfigFile() async throws {
+        try await assertFirebaseKeyRejected(json: FirebaseServiceAccountKeyFormatTests.googleServiceInfoPlist,
+                                            issue: .appConfigFile, field: nil, code: "app_config_file")
+    }
+
+    func testSaveFirebaseWithoutPrivateKeyNamesTheField() async throws {
+        try await assertFirebaseKeyRejected(json: GooglePlayTestFixtures.serviceAccountJSON(privateKey: nil),
+                                            issue: .missingField(.privateKey), field: "private_key", code: "missing_field")
+    }
+
+    func testSaveFirebaseWithNonJSONSaysSo() async throws {
+        try await assertFirebaseKeyRejected(json: "hello", issue: .notJSON, field: nil, code: "not_json")
+    }
+
+    func testSaveFirebaseWithUnreadablePrivateKeyNeverShowsFrameworkText() async throws {
+        // A well-formed file whose key isn't a usable RSA key: rejected before
+        // any network call, with our copy instead of FirebaseAuthError's.
+        try await assertFirebaseKeyRejected(json: GooglePlayTestFixtures.serviceAccountJSON(),
+                                            issue: .unreadablePrivateKey, field: "private_key", code: "unreadable_private_key")
+    }
+
     // MARK: - Apple Duplicate Relaxation (issue #66)
     //
     // The live check goes through `appleCredentialsValidator`, stubbed here:
@@ -675,7 +743,8 @@ final class AddAccountViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.actions(of: .createAccount), [
             .action(.createAccount, on: .addAccount, result: .failure, parameters: [
                 AnalyticsParameterKey.kind: .string(ProviderType.firebase.rawValue),
-                AnalyticsParameterKey.errorCategory: .string("validation")
+                AnalyticsParameterKey.errorCategory: .string("validation"),
+                AnalyticsParameterKey.errorCode: .string("empty")
             ])
         ])
     }
