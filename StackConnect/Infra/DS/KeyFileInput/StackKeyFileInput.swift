@@ -38,6 +38,10 @@ struct StackKeyFileInput: View {
     let allowedContentTypes: [UTType]
     var editorFont: Font = .system(.caption, design: .monospaced)
     var minEditorHeight: CGFloat = 200
+    /// The editor never grows past this: a long key (a service account JSON
+    /// is ~2,000 characters) scrolls inside the editor instead of stretching
+    /// the `Form` row, and with it the whole page, past the screen.
+    var maxEditorHeight: CGFloat = 280
     var trackingScreen: AnalyticsScreen?
     /// Called with the imported file's name (`lastPathComponent`) once its
     /// content is in `text`, e.g. to read the Key ID of `AuthKey_<KEYID>.p8`.
@@ -65,7 +69,9 @@ struct StackKeyFileInput: View {
 
             TextEditor(text: $text)
                 .font(editorFont)
-                .frame(minHeight: minEditorHeight)
+                // Bounded both ways: inside a `Form` the row asks for the
+                // editor's ideal height, which is its whole content.
+                .frame(minHeight: minEditorHeight, maxHeight: max(minEditorHeight, maxEditorHeight))
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
 
