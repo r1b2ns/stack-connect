@@ -41,7 +41,9 @@ struct CIRunLiveActivity: Widget {
                         } else if context.state.showsSubmission, let verdict = context.state.submittingVerdict {
                             CIRunApprovalSubmittingView(verdict: verdict)
                         } else {
-                            CIRunStatusLine(state: context.state, isStale: context.isStale)
+                            // Under CIRunStages: no stage name twice.
+                            CIRunStatusLine(state: context.state, isStale: context.isStale,
+                                            showsStageStrip: context.state.showsStageStrip)
                         }
                     }
                     .padding(.horizontal, 4)
@@ -99,6 +101,20 @@ private extension CIRunActivityAttributes.ContentState {
         ],
         currentStage: "deploy", currentJob: "deploy_prod", stagesLabel: "deploy, stage 3 of 3", approvalJobId: "380"
     )
+    /// Azure DevOps, still running: the stage and its job share a name, and
+    /// the relay closes the strip with a "…" stage (more to come) and sends
+    /// no `stepCount`. The status line reads "0:22" alone.
+    static let azure = CIRunActivityAttributes.ContentState(
+        phase: .running, currentStep: "✈️ Preflight App Store Connect",
+        startedAt: .now.addingTimeInterval(-22), updatedAt: .now,
+        stages: [
+            .init(title: "🔨 Build", tone: .done),
+            .init(title: "✈️ Preflight App Store Connect", tone: .running, isHighlighted: true, isActive: true),
+            .init(title: "…", tone: .pending)
+        ],
+        currentStage: "✈️ Preflight App Store Connect", currentJob: "✈️ Preflight App Store Connect",
+        stagesLabel: "✈️ Preflight App Store Connect, stage 2"
+    )
     static let failed = CIRunActivityAttributes.ContentState(
         phase: .failed, completedFraction: 1, startedAt: .now.addingTimeInterval(-600),
         finishedAt: .now.addingTimeInterval(-30), updatedAt: .now
@@ -109,6 +125,7 @@ private extension CIRunActivityAttributes.ContentState {
     CIRunLiveActivity()
 } contentStates: {
     CIRunActivityAttributes.ContentState.stages
+    CIRunActivityAttributes.ContentState.azure
     CIRunActivityAttributes.ContentState.waitingForApproval
     CIRunActivityAttributes.ContentState.running
     CIRunActivityAttributes.ContentState.failed
@@ -118,6 +135,7 @@ private extension CIRunActivityAttributes.ContentState {
     CIRunLiveActivity()
 } contentStates: {
     CIRunActivityAttributes.ContentState.stages
+    CIRunActivityAttributes.ContentState.azure
     CIRunActivityAttributes.ContentState.waitingForApproval
     CIRunActivityAttributes.ContentState.running
 }

@@ -147,7 +147,7 @@ struct CIRunStages: View {
     let isStale: Bool
 
     var body: some View {
-        if state.knownStages.isEmpty {
+        if !state.showsStageStrip {
             CIRunProgressBar(state: state, isStale: isStale)
         } else {
             StackStageStrip(segments: StackStageStrip.segments(state.knownStages),
@@ -161,11 +161,16 @@ struct CIRunStages: View {
 
 /// "build · build_app · 4:03" (stage · job · elapsed, ticking; the duration
 /// once final), the time alone when the stage is unknown, or "Open the app
-/// to refresh" when stale. One `Text`: it truncates as a whole and never
-/// asks the timer for its ideal width (see `CIRunTimeText`).
+/// to refresh" when stale. Under the stage strip (`showsStageStrip`), which
+/// already names the stage, "build_app · 4:03" or the time alone
+/// (`ContentState.statusLineNames`). One `Text`: it truncates as a whole
+/// and never asks the timer for its ideal width (see `CIRunTimeText`).
 struct CIRunStatusLine: View {
     let state: CIRunActivityAttributes.ContentState
     let isStale: Bool
+    /// The layout draws `CIRunStages` with this line, and it shows the
+    /// strip (`ContentState.showsStageStrip`).
+    let showsStageStrip: Bool
 
     var body: some View {
         if isStale && !state.isFinal {
@@ -183,12 +188,11 @@ struct CIRunStatusLine: View {
         }
     }
 
-    /// "build · build_app · ", or nothing.
+    /// "build · build_app · ", "build_app · ", or nothing.
     private var prefix: String {
-        let step = [state.currentStage, state.currentJob].compactMap { $0 }.filter { !$0.isEmpty }
-        let parts = step.isEmpty ? [state.currentStep].compactMap { $0 }.filter { !$0.isEmpty } : step
-        guard !state.isFinal, !parts.isEmpty else { return "" }
-        return parts.joined(separator: " · ") + " · "
+        let names = state.statusLineNames(showsStageStrip: showsStageStrip)
+        guard !names.isEmpty else { return "" }
+        return names.joined(separator: " · ") + " · "
     }
 }
 
@@ -319,7 +323,7 @@ struct CIRunLockScreenView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     CIRunHeader(attributes: attributes, phase: state.phase)
                     CIRunStages(state: state, isStale: isStale)
-                    CIRunStatusLine(state: state, isStale: isStale)
+                    CIRunStatusLine(state: state, isStale: isStale, showsStageStrip: state.showsStageStrip)
                     if !showsApproval && submittingVerdict == nil {
                         buildDetails()
                     }

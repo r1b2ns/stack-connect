@@ -140,6 +140,38 @@ struct CIRunActivityAttributes: ActivityAttributes {
         /// The stages to draw; empty when unknown.
         var knownStages: [StackStageStrip.Stage] { stages ?? [] }
 
+        /// The stage strip is drawn (else the progress bar): it already
+        /// names the current stage.
+        var showsStageStrip: Bool { !knownStages.isEmpty }
+
+        /// The names before the time in the status line ("build_app · 4:03"):
+        /// empty once final. Next to the stage strip (`showsStageStrip`),
+        /// which already names the stage, only the job, when it says more
+        /// than the stage (Azure DevOps stages and jobs often share a name;
+        /// the lock screen drew "✈️ Preflight App Store C…" twice). Without
+        /// the strip: stage · job, else `currentStep`. A job named like its
+        /// stage is never repeated.
+        func statusLineNames(showsStageStrip: Bool) -> [String] {
+            guard !isFinal else { return [] }
+            let stage = Self.nonEmpty(currentStage)
+            let highlighted = Self.nonEmpty(knownStages.first(where: \.isHighlighted)?.title)
+            var job = Self.nonEmpty(currentJob)
+            if let name = job, name == stage || (showsStageStrip && name == highlighted) {
+                job = nil
+            }
+            if showsStageStrip {
+                return job.map { [$0] } ?? []
+            }
+            let names = [stage, job].compactMap { $0 }
+            return names.isEmpty ? [Self.nonEmpty(currentStep)].compactMap { $0 } : names
+        }
+
+        /// `value` without surrounding spaces, or `nil` when nothing is left.
+        private static func nonEmpty(_ value: String?) -> String? {
+            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+            return trimmed
+        }
+
         /// The final duration, when both ends are known.
         var duration: TimeInterval? {
             guard let startedAt, let finishedAt, finishedAt >= startedAt else { return nil }
