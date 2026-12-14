@@ -259,12 +259,14 @@ struct TutorialGuideView: View {
                 destination: link.item.url,
                 button: link.item.button,
                 screen: trackingScreen,
-                copyButton: link.copyButton
+                copyButton: link.copyButton,
+                // On the link only: on the whole view it would also replace
+                // the copy button's `externalLink.copy`.
+                linkIdentifier: "tutorial.link"
             )
             .buttonStyle(.borderless)
             // Inside a step the title would otherwise truncate to one line.
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("tutorial.link")
         } else {
             Link(destination: link.item.url) {
                 Label(link.item.title, systemImage: link.item.systemImage)

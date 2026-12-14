@@ -2,12 +2,10 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// The Home "Connect your first account" empty state: shown only once the
-/// accounts were read and there are none. With flag `appleIdSignIn` OFF its
-/// button tracks `home_empty_add_account` and opens the account wizard at the
-/// Type step through `HomeCoordinator`; with it ON it leads with email and
-/// password (`home_empty_email_password`), plus an API key
-/// (`home_empty_api_key`) and other accounts (`home_empty_other_account`).
+/// The Home "Connect Your Accounts" empty state: shown only once the
+/// accounts were read and there are none. Whatever flag `appleIdSignIn`, its
+/// one button tracks `home_empty_add_account` and opens the account wizard at
+/// the Type step through `HomeCoordinator`.
 @MainActor
 final class HomeViewModelEmptyStateTests: XCTestCase {
 
@@ -116,7 +114,7 @@ final class HomeViewModelEmptyStateTests: XCTestCase {
     // MARK: - Call to action
 
     func testAddFirstAccountTracksTheEmptyStateTapOnHome() {
-        let entry = sut.addFirstAccount(.addAccount)
+        let entry = sut.addFirstAccount()
 
         XCTAssertEqual(entry, .chooseKind)
         XCTAssertEqual(analytics.taps(of: .homeEmptyAddAccount), [.buttonTap(.homeEmptyAddAccount, on: .home)])
@@ -141,60 +139,31 @@ final class HomeViewModelEmptyStateTests: XCTestCase {
         )
     }
 
-    func testFlagOffKeepsTheAddAccountCard() {
-        let sut = makeSUT(appleIdSignIn: false)
-
-        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
-        XCTAssertEqual(sut.uiState.firstAccountPrompt.actions, [.addAccount])
+    func testFlagOnCallToActionOpensTheTypeStep() {
+        assertCallToActionOpensTheTypeStep(appleIdSignIn: true)
     }
 
-    func testFlagOnLeadsWithEmailAndPasswordThenApiKeyAndOtherAccounts() {
-        let sut = makeSUT(appleIdSignIn: true)
-
-        XCTAssertTrue(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
-        XCTAssertEqual(sut.uiState.firstAccountPrompt.actions, [.emailAndPassword, .apiKey, .otherAccount])
+    func testFlagOffCallToActionOpensTheTypeStep() {
+        assertCallToActionOpensTheTypeStep(appleIdSignIn: false)
     }
 
-    func testEmailAndPasswordOpensTheWizardOnItsCredentialsAndTracksIt() {
-        let sut = makeSUT(appleIdSignIn: true)
+    /// Same card and entry whatever the flag: no email and password shortcut.
+    private func assertCallToActionOpensTheTypeStep(appleIdSignIn: Bool, line: UInt = #line) {
+        let sut = makeSUT(appleIdSignIn: appleIdSignIn)
 
-        let entry = sut.addFirstAccount(.emailAndPassword)
+        let entry = sut.addFirstAccount()
 
-        XCTAssertEqual(entry, .method(.provider(.apple), .appleIdSignIn))
-        XCTAssertEqual(analytics.taps(of: .homeEmptyEmailPassword), [.buttonTap(.homeEmptyEmailPassword, on: .home)])
-        XCTAssertEqual(analytics.trackedEvents.count, 1)
+        XCTAssertEqual(entry, .chooseKind, line: line)
+        XCTAssertEqual(analytics.taps(of: .homeEmptyAddAccount), [.buttonTap(.homeEmptyAddAccount, on: .home)], line: line)
+        XCTAssertEqual(analytics.trackedEvents.count, 1, line: line)
     }
 
-    func testApiKeyOpensAppStoreConnectsMethodStepAndTracksIt() {
-        let sut = makeSUT(appleIdSignIn: true)
-
-        let entry = sut.addFirstAccount(.apiKey)
-
-        XCTAssertEqual(entry, .kind(.provider(.apple)))
-        XCTAssertEqual(analytics.taps(of: .homeEmptyApiKey), [.buttonTap(.homeEmptyApiKey, on: .home)])
-    }
-
-    func testOtherAccountOpensTheTypeStepAndTracksIt() {
-        let sut = makeSUT(appleIdSignIn: true)
-
-        let entry = sut.addFirstAccount(.otherAccount)
-
-        XCTAssertEqual(entry, .chooseKind)
-        XCTAssertEqual(analytics.taps(of: .homeEmptyOtherAccount), [.buttonTap(.homeEmptyOtherAccount, on: .home)])
-    }
-
-    func testNewEmptyStateButtonNamesAreStable() {
-        XCTAssertEqual(AnalyticsButton.homeEmptyEmailPassword.rawValue, "home_empty_email_password")
-        XCTAssertEqual(AnalyticsButton.homeEmptyApiKey.rawValue, "home_empty_api_key")
-        XCTAssertEqual(AnalyticsButton.homeEmptyOtherAccount.rawValue, "home_empty_other_account")
-    }
-
-    func testCoordinatorPresentsTheWizardAtTheEntryOfTheAction() {
+    func testCoordinatorPresentsTheWizardAtTheEntryOfTheCallToAction() {
         let coordinator = HomeCoordinator()
 
-        coordinator.presentAddAccount(FirstAccountAction.emailAndPassword.entry)
+        coordinator.presentAddAccount(FirstAccountPrompt.entry)
 
-        XCTAssertEqual(coordinator.addAccountEntry, .method(.provider(.apple), .appleIdSignIn))
+        XCTAssertEqual(coordinator.addAccountEntry, .chooseKind)
         XCTAssertTrue(coordinator.path.isEmpty)
     }
 
@@ -220,5 +189,58 @@ final class HomeViewModelEmptyStateTests: XCTestCase {
         coordinator.dismissAddAccount()
 
         XCTAssertNil(coordinator.addAccountEntry)
+    }
+    // MARK: - Centered card
+
+    /// No account and nothing else on the Home.
+    private func onlyCardState() -> HomeUiState {
+        var state = HomeUiState()
+        state.hasLoadedAccounts = true
+        return state
+    }
+
+    func testCardIsCenteredWhenItIsTheOnlyContent() {
+        let state = onlyCardState()
+
+        XCTAssertTrue(state.showsAddAccountEmptyState)
+        XCTAssertTrue(state.showsCenteredFirstAccountPrompt)
+    }
+
+    func testCardIsNotCenteredBeforeTheAccountsAreLoaded() {
+        XCTAssertFalse(HomeUiState().showsCenteredFirstAccountPrompt)
+    }
+
+    func testCardIsNotCenteredWithAnAccount() async throws {
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await storage.save(account, id: account.id)
+
+        await sut.loadDashboard()
+
+        XCTAssertFalse(sut.uiState.showsCenteredFirstAccountPrompt)
+    }
+
+    func testCardIsNotCenteredUnderAnyBanner() {
+        var syncing = onlyCardState()
+        syncing.syncState.isSyncing = true
+        XCTAssertFalse(syncing.showsCenteredFirstAccountPrompt, "Sync line")
+
+        var reconnecting = onlyCardState()
+        reconnecting.reconnectingAppleIds = ["dev@example.com"]
+        XCTAssertFalse(reconnecting.showsCenteredFirstAccountPrompt, "Reconnecting tip")
+
+        var agreements = onlyCardState()
+        agreements.pendingAgreementsAccounts = [AccountModel(name: "Team", providerType: .apple)]
+        XCTAssertFalse(agreements.showsCenteredFirstAccountPrompt, "Agreements banner")
+
+        var tip = onlyCardState()
+        tip.showTipCard = true
+        XCTAssertFalse(tip.showsCenteredFirstAccountPrompt, "Tip card")
+    }
+
+    func testCardIsCenteredWhenTheSignInAgainBannerHasNothingToShow() {
+        var state = onlyCardState()
+        state.showSignInAgainBanner = true
+
+        XCTAssertTrue(state.showsCenteredFirstAccountPrompt, "The banner needs expired sign-ins to show")
     }
 }

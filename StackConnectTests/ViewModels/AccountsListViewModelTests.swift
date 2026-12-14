@@ -332,7 +332,7 @@ final class AccountsListViewModelTests: XCTestCase {
         await sut.loadAccounts()
 
         XCTAssertTrue(sut.uiState.showsFirstAccountPrompt)
-        XCTAssertEqual(sut.uiState.firstAccountPrompt.actions, [.emailAndPassword, .apiKey, .otherAccount])
+        XCTAssertTrue(sut.uiState.isFirstAccountPromptEnabled)
     }
 
     func testFlagOffNeverShowsTheCallToAction() async {
@@ -341,7 +341,7 @@ final class AccountsListViewModelTests: XCTestCase {
         await sut.loadAccounts()
 
         XCTAssertTrue(sut.uiState.listing.accounts.isEmpty)
-        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
+        XCTAssertFalse(sut.uiState.isFirstAccountPromptEnabled)
         XCTAssertFalse(sut.uiState.showsFirstAccountPrompt)
     }
 
@@ -388,16 +388,13 @@ final class AccountsListViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.showsAddAccountRow, "No card yet: nothing to duplicate")
     }
 
-    func testCallToActionTapsTrackOnTheAccountsListAndReturnTheirEntries() {
+    func testCallToActionTapTracksOnTheAccountsListAndOpensTheTypeStep() {
         let sut = makeSUT(featureFlags: flags(appleIdSignIn: true))
 
-        XCTAssertEqual(sut.addFirstAccount(.emailAndPassword), .method(.provider(.apple), .appleIdSignIn))
-        XCTAssertEqual(sut.addFirstAccount(.apiKey), .kind(.provider(.apple)))
-        XCTAssertEqual(sut.addFirstAccount(.otherAccount), .chooseKind)
+        XCTAssertEqual(sut.addFirstAccount(), .chooseKind)
 
-        XCTAssertEqual(analytics.taps(of: .accountsEmptyEmailPassword), [.buttonTap(.accountsEmptyEmailPassword, on: .accountsList)])
-        XCTAssertEqual(analytics.taps(of: .accountsEmptyApiKey), [.buttonTap(.accountsEmptyApiKey, on: .accountsList)])
-        XCTAssertEqual(analytics.taps(of: .accountsEmptyOtherAccount), [.buttonTap(.accountsEmptyOtherAccount, on: .accountsList)])
+        XCTAssertEqual(analytics.taps(of: .addAccount), [.buttonTap(.addAccount, on: .accountsList)])
+        XCTAssertEqual(analytics.trackedEvents.count, 1)
     }
 
     // MARK: - Row tap (every entry point)

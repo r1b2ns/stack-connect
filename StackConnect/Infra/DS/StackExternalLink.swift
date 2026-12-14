@@ -34,6 +34,10 @@ struct StackExternalLink: View {
     /// Shows a trailing "Copy Link" button, reported as this button when
     /// tapped. `nil` (the default): the link alone.
     var copyButton: AnalyticsButton?
+    /// The accessibility identifier of the link itself. Set it here rather
+    /// than on `StackExternalLink`: an identifier on the whole view would
+    /// also replace the copy button's own (`externalLink.copy`).
+    var linkIdentifier: String?
 
     /// A fixed icon column, so titles line up whatever the glyph's width.
     @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 24
@@ -72,7 +76,17 @@ struct StackExternalLink: View {
         analytics.track(.buttonTap(button, on: screen))
     }
 
+    @ViewBuilder
     private func buildLink() -> some View {
+        if let linkIdentifier {
+            buildLinkContent()
+                .accessibilityIdentifier(linkIdentifier)
+        } else {
+            buildLinkContent()
+        }
+    }
+
+    private func buildLinkContent() -> some View {
         Link(destination: destination) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: systemImage)

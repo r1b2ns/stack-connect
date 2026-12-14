@@ -209,10 +209,10 @@ final class CodeHostAccountsUITests: XCTestCase {
         return app
     }
 
-    /// Empty Home › "Add Account" › the Type step.
+    /// Empty Home › "Connect an Account" › the Type step.
     private func openTypeStep(file: StaticString = #filePath, line: UInt = #line) {
-        let addAccount = app.firstAccountButton("addAccount")
-        XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Home's Add Account", file: file, line: line)
+        let addAccount = app.firstAccountButton()
+        XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Home's Connect an Account", file: file, line: line)
         addAccount.tap()
         XCTAssertTrue(app.buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step", file: file, line: line)
     }

@@ -17,7 +17,7 @@ import Foundation
 ///   normalizer), e.g. `abc` to see the Users tab's "invalid developer ID"
 ///   error and its report. Only with the mode itself.
 /// - `-StackFakeDataEmpty YES` starts from an empty fake store (no account
-///   at all, wiped at every launch): the Home's "Connect your first account"
+///   at all, wiped at every launch): the Home's "Connect Your Accounts"
 ///   state, used by the UI tests. Only with the mode itself.
 /// - `-StackFakePlayQuota YES` makes every fake Play release-summary request
 ///   fail with the core's quota error (Http 429), to see the app list's quota

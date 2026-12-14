@@ -175,12 +175,13 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
 
     // MARK: - Steps
 
-    /// Empty Home › "Use Email and Password" › (the guide's Skip, when it
-    /// shows) › the Apple ID form.
+    /// Empty Home › the Type step › App Store Connect › the email and
+    /// password card › (the guide's Skip, when it shows) › the Apple ID form.
     private func openEmailAndPasswordCredentials() {
-        let primary = app.firstAccountButton("emailAndPassword")
-        XCTAssertTrue(primary.waitForExistence(timeout: 20), "Use Email and Password")
-        primary.tap()
+        app.openAddAccountWizard(choosing: "apple")
+        let email = app.methodCard("appleIdSignIn")
+        XCTAssertTrue(email.waitForExistence(timeout: 10), "Email and password card")
+        email.tap()
         let skip = app.buttons["Skip"].firstMatch
         if skip.waitForExistence(timeout: 5) {
             skip.tap()

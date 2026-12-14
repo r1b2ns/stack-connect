@@ -18,8 +18,7 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// The no-accounts call to action, with its extra links, is
-/// `StackFirstAccountCTA`.
+/// The no-accounts call to action is `StackFirstAccountCTA`.
 struct StackEmptyStateView: View {
 
     let systemImage: String
@@ -51,9 +50,9 @@ struct StackEmptyStateView: View {
 
 #Preview {
     StackEmptyStateView(
-        systemImage: "person.crop.circle.badge.plus",
-        title: "Connect your first account",
-        message: "Add an App Store Connect or Firebase account to see your apps, releases and reviews.",
-        actionTitle: "Add Account"
+        systemImage: "square.grid.2x2",
+        title: "No widgets yet",
+        message: "Add widgets to follow what matters to you.",
+        actionTitle: "Add Widgets"
     ) {}
 }

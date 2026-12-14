@@ -139,11 +139,11 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
     }
 
     /// No account yet, flag `appleIdSignIn` ON: the Home's call to action
-    /// (email and password first), in place of the "No accounts yet" note.
+    /// ("Connect Your Accounts"), in place of the "No accounts yet" note.
     private func buildFirstAccountPrompt() -> some View {
         Section {
-            StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
-                coordinator.presentWizard(viewModel.addFirstAccount(action))
+            StackFirstAccountCTA {
+                coordinator.presentWizard(viewModel.addFirstAccount())
             }
             .listRowBackground(Color.clear)
         }

@@ -2,11 +2,11 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// The no-accounts call to action (plan `account-connection-conversion.md`
-/// §2.5.1, §2.5.7) shared by the Home, the iPad dashboard and Settings ›
-/// Accounts: email and password (and the links around it) only while the
-/// `appleIdSignIn` flag is ON; with it OFF, the "Add Account" card as before.
-/// Also the wizard entry it opens (`AccountWizardEntry.method`).
+/// The no-accounts call to action shared by the Home, the iPad dashboard and
+/// Settings › Accounts: one generic "Connect Your Accounts" card whose only
+/// button opens the wizard's Type step, whatever the `appleIdSignIn` flag.
+/// Also the wizard's `AccountWizardEntry.method` entry (email and password
+/// stays reachable from the wizard itself).
 @MainActor
 final class FirstAccountPromptTests: XCTestCase {
 
@@ -28,64 +28,48 @@ final class FirstAccountPromptTests: XCTestCase {
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 
+    private var copy: String {
+        [FirstAccountPrompt.title, FirstAccountPrompt.message, FirstAccountPrompt.buttonTitle].joined(separator: " ")
+    }
+
     // MARK: - Prompt
 
-    func testFlagOnLeadsWithEmailAndPassword() {
-        let prompt = FirstAccountPrompt(featureFlags: flags(appleIdSignIn: true))
-
-        XCTAssertTrue(prompt.offersEmailAndPassword)
-        XCTAssertEqual(prompt.primaryAction, .emailAndPassword)
-        XCTAssertEqual(prompt.secondaryActions, [.apiKey, .otherAccount])
-        XCTAssertEqual(prompt.title, "Connect App Store Connect in About a Minute")
-        XCTAssertEqual(FirstAccountPrompt.title(for: .emailAndPassword), "Use Email and Password")
-        XCTAssertEqual(FirstAccountPrompt.title(for: .apiKey), "Use an API Key Instead")
-        XCTAssertEqual(FirstAccountPrompt.title(for: .otherAccount), "Firebase and Other Accounts")
+    func testCopyInvitesToConnectEveryKindOfAccount() {
+        XCTAssertEqual(FirstAccountPrompt.title, "Connect Your Accounts")
+        XCTAssertEqual(FirstAccountPrompt.message,
+                       "Connect app stores, analytics and code repositories to follow releases, reviews and builds in one place.")
+        XCTAssertEqual(FirstAccountPrompt.buttonTitle, "Connect an Account")
+        XCTAssertEqual(FirstAccountPrompt.systemImage, "person.crop.circle.badge.plus")
     }
 
-    func testFlagOffKeepsTheAddAccountCard() {
-        let prompt = FirstAccountPrompt(featureFlags: flags(appleIdSignIn: false))
-
-        XCTAssertFalse(prompt.offersEmailAndPassword)
-        XCTAssertEqual(prompt.actions, [.addAccount])
-        XCTAssertEqual(prompt.title, "Connect your first account")
-        XCTAssertEqual(prompt.message, "Add an App Store Connect or Firebase account to see your apps, releases and reviews.")
-        XCTAssertEqual(FirstAccountPrompt.title(for: .addAccount), "Add Account")
+    func testButtonOpensTheTypeStep() {
+        XCTAssertEqual(FirstAccountPrompt.entry, .chooseKind)
+        XCTAssertEqual(FirstAccountPrompt.buttonIdentifier, "firstAccount.addAccount")
     }
 
-    func testFlagOffCopyNeverMentionsEmailAndPassword() {
-        let prompt = FirstAccountPrompt(offersEmailAndPassword: false)
-        let copy = ([prompt.title, prompt.message] + prompt.actions.map(FirstAccountPrompt.title(for:)))
-            .joined(separator: " ").lowercased()
-
-        XCTAssertFalse(copy.contains("email"))
-        XCTAssertFalse(copy.contains("password"))
-    }
-
-    func testCopyNeverReadsAsSignInWithAppleOrMentionsGooglePlay() {
-        for offers in [true, false] {
-            let prompt = FirstAccountPrompt(offersEmailAndPassword: offers)
-            let copy = ([prompt.title, prompt.message] + prompt.actions.map(FirstAccountPrompt.title(for:)))
-                .joined(separator: " ")
-            XCTAssertFalse(copy.contains("Sign in with Apple"))
-            XCTAssertFalse(copy.contains("Recommended"))
-            XCTAssertFalse(copy.contains("Google Play"))
-            XCTAssertFalse(copy.contains("Android"))
+    func testTypeStepEntryIsTheSameWhateverTheFlag() {
+        for signIn in [true, false] {
+            let config = AccountWizardConfig.make(entry: FirstAccountPrompt.entry,
+                                                  featureFlags: flags(appleIdSignIn: signIn), isGoogleSignInConfigured: false)
+            XCTAssertEqual(AccountWizardUiState(config: config).step, .type, "signIn: \(signIn)")
         }
     }
 
-    // MARK: - Entries
-
-    func testEachActionOpensItsWizardEntry() {
-        XCTAssertEqual(FirstAccountAction.addAccount.entry, .chooseKind)
-        XCTAssertEqual(FirstAccountAction.emailAndPassword.entry, .method(.provider(.apple), .appleIdSignIn))
-        XCTAssertEqual(FirstAccountAction.apiKey.entry, .kind(.provider(.apple)))
-        XCTAssertEqual(FirstAccountAction.otherAccount.entry, .chooseKind)
+    func testCopyNeverNamesASignInMethodOrAStoreByName() {
+        let lowercased = copy.lowercased()
+        for word in ["email", "password", "api key", ".p8", "app store connect", "firebase"] {
+            XCTAssertFalse(lowercased.contains(word), word)
+        }
+        XCTAssertFalse(copy.contains("Sign in with Apple"))
+        XCTAssertFalse(copy.contains("Recommended"))
+        XCTAssertFalse(copy.contains("Google Play"))
+        XCTAssertFalse(copy.contains("Android"))
     }
 
-    // MARK: - Wizard config of the email and password entry
+    // MARK: - Wizard config of the email and password entry (the Method step)
 
     func testEmailAndPasswordEntryStartsOnItsCredentialsWithTheFlagOn() {
-        let config = AccountWizardConfig.make(entry: FirstAccountAction.emailAndPassword.entry,
+        let config = AccountWizardConfig.make(entry: .method(.provider(.apple), .appleIdSignIn),
                                               featureFlags: flags(appleIdSignIn: true), isGoogleSignInConfigured: false)
         let state = AccountWizardUiState(config: config)
 
@@ -100,7 +84,7 @@ final class FirstAccountPromptTests: XCTestCase {
     }
 
     func testEmailAndPasswordEntryFallsBackToTheMethodStepWithTheFlagOff() {
-        let config = AccountWizardConfig.make(entry: FirstAccountAction.emailAndPassword.entry,
+        let config = AccountWizardConfig.make(entry: .method(.provider(.apple), .appleIdSignIn),
                                               featureFlags: flags(appleIdSignIn: false), isGoogleSignInConfigured: false)
         let state = AccountWizardUiState(config: config)
 
@@ -112,7 +96,7 @@ final class FirstAccountPromptTests: XCTestCase {
 
     func testApiKeyEntryStartsOnTheMethodStep() {
         for signIn in [true, false] {
-            let config = AccountWizardConfig.make(entry: FirstAccountAction.apiKey.entry,
+            let config = AccountWizardConfig.make(entry: .kind(.provider(.apple)),
                                                   featureFlags: flags(appleIdSignIn: signIn), isGoogleSignInConfigured: false)
             XCTAssertEqual(AccountWizardUiState(config: config).step, .method, "signIn: \(signIn)")
             XCTAssertFalse(config.startsOnCredentials)

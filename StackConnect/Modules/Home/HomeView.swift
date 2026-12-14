@@ -69,6 +69,27 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
             buildProjectsSection()
             buildWidgetsSection()
         }
+        .overlay {
+            // Apple's empty-list pattern: with nothing else in the List,
+            // the card is centered in the visible area. The List stays, so
+            // pull-to-refresh and the large title keep working.
+            if viewModel.uiState.showsCenteredFirstAccountPrompt {
+                buildAddAccountEmptyState()
+                    // The in-list card's width: the grouped section's
+                    // margin plus the row's, so the message wraps the same.
+                    .scenePadding(.horizontal)
+                    .padding(.horizontal)
+            }
+        }
+        // An empty List drops the grouped background: keep the Home's grey
+        // (light and dark) behind the centered card.
+        .scrollContentBackground(viewModel.uiState.showsCenteredFirstAccountPrompt ? .hidden : .automatic)
+        .background {
+            if viewModel.uiState.showsCenteredFirstAccountPrompt {
+                Color(.systemGroupedBackground)
+                    .ignoresSafeArea()
+            }
+        }
     }
 
     // MARK: - Widgets Section
@@ -100,10 +121,13 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
 
     /// The Accounts card (Summary style): opens the unified accounts list,
     /// every store grouped and searchable. With no account yet, the
-    /// "Connect your first account" empty state takes its place.
+    /// "Connect Your Accounts" empty state takes its place.
     @ViewBuilder
     private func buildAccountsSection() -> some View {
-        if viewModel.uiState.showsAddAccountEmptyState {
+        if viewModel.uiState.showsCenteredFirstAccountPrompt {
+            // Shown in the List's overlay instead.
+            EmptyView()
+        } else if viewModel.uiState.showsAddAccountEmptyState {
             Section {
                 buildAddAccountEmptyState()
                     .listRowBackground(Color.clear)
@@ -144,11 +168,13 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
         }
     }
 
-    /// "Add Account", or with flag `appleIdSignIn` ON email and password
-    /// first plus an API key and other accounts (`FirstAccountPrompt`).
+    /// "Connect Your Accounts" (`FirstAccountPrompt`): opens the wizard's
+    /// Type step. Centered in the List's overlay when it is the Home's only
+    /// content (`showsCenteredFirstAccountPrompt`); otherwise a row under
+    /// the banners, so nothing overlaps.
     private func buildAddAccountEmptyState() -> some View {
-        StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
-            coordinator.presentAddAccount(viewModel.addFirstAccount(action))
+        StackFirstAccountCTA {
+            coordinator.presentAddAccount(viewModel.addFirstAccount())
         }
     }
 }

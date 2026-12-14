@@ -37,26 +37,23 @@ extension XCUIApplication {
         return app
     }
 
-    /// Empty Home › the Type step › the `kind` row (`apple`, `firebase`,
-    /// `googlePlay`, `importFile`). The Type step opens from "Add Account"
-    /// (flag `appleIdSignIn` OFF) or "Firebase and Other Accounts" (ON).
+    /// Empty Home › "Connect an Account" › the Type step › the `kind` row
+    /// (`apple`, `firebase`, `googlePlay`, `importFile`). Same card whatever
+    /// the `appleIdSignIn` flag.
     func openAddAccountWizard(choosing kind: String, file: StaticString = #filePath, line: UInt = #line) {
-        let addAccount = firstAccountButton("addAccount")
-        let otherAccount = firstAccountButton("otherAccount")
-        let shown = NSPredicate { _, _ in addAccount.exists || otherAccount.exists }
-        let expectation = XCTNSPredicateExpectation(predicate: shown, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 20), .completed,
-                       "The empty Home's call to action", file: file, line: line)
-        (addAccount.exists ? addAccount : otherAccount).tap()
+        let connect = firstAccountButton()
+        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Home's call to action", file: file, line: line)
+        connect.tap()
 
         let row = buttons["accountWizard.kind.\(kind)"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The \(kind) row of the wizard's Type step", file: file, line: line)
         row.tap()
     }
 
-    /// A button of the empty Home's call to action (`FirstAccountAction.rawValue`).
-    func firstAccountButton(_ action: String) -> XCUIElement {
-        buttons["firstAccount.\(action)"].firstMatch
+    /// The no-accounts call to action's "Connect an Account" button
+    /// (`FirstAccountPrompt.buttonIdentifier`).
+    func firstAccountButton() -> XCUIElement {
+        buttons["firstAccount.addAccount"].firstMatch
     }
 
     /// The card of `method` (`AccountWizardMethod.rawValue`) on the Method step.

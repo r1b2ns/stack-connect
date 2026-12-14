@@ -25,11 +25,11 @@ protocol HomeViewModelProtocol: WidgetCustomizing {
     /// The user closed the "support the project" card: tracks it and retires the
     /// card for good.
     func dismissTipCard()
-    /// A button of the no-accounts call to action: tracks it and returns the
-    /// account wizard entry to open. Presenting the wizard is the View's job
-    /// (via `HomeCoordinator`).
+    /// The no-accounts call to action's button: tracks it and returns the
+    /// account wizard entry to open (`FirstAccountPrompt.entry`). Presenting
+    /// the wizard is the View's job (via `HomeCoordinator`).
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry
+    func addFirstAccount() -> AccountWizardEntry
     /// The "sign in again" banner's button: with one expired sign-in, starts
     /// it right away (`signInAgain(_:)`); with several, opens the list.
     func startSignInAgain() async
@@ -110,13 +110,23 @@ struct HomeUiState {
     /// "Apple account reconnected", once an automatic sign-in succeeded.
     var toastMessage: ToastMessage?
 
-    /// What the no-accounts call to action offers: email and password first
-    /// only while flag `appleIdSignIn` is ON. Set by the ViewModel.
-    var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
-
-    /// No account yet: the Home shows the "Connect your first account" empty
+    /// No account yet: the Home shows the "Connect Your Accounts" empty
     /// state instead of the Accounts card.
     var showsAddAccountEmptyState: Bool { hasLoadedAccounts && accountsSummary.total == 0 }
+
+    /// The "Connect Your Accounts" card is the Home's only content (no
+    /// sync line, reconnecting tip, sign-in-again or agreements banner, tip
+    /// card or configured widget): the Home centers it in the visible area
+    /// (the List's overlay) instead of a row right under the large title.
+    var showsCenteredFirstAccountPrompt: Bool {
+        showsAddAccountEmptyState
+            && !syncState.isSyncing
+            && reconnectingAppleIds.isEmpty
+            && !(showSignInAgainBanner && !expiredSignIns.isEmpty)
+            && pendingAgreementsAccounts.isEmpty
+            && !showTipCard
+            && widgets.isEmpty
+    }
 
     /// The Projects card: flag `projects` ON and the Accounts card shown
     /// (a project only groups items of stored accounts).
@@ -253,7 +263,6 @@ final class HomeViewModel: HomeViewModelProtocol {
         }
 
         self.projectStore = projectStore ?? StackProjectStore.store(for: storage ?? SwiftDataStorable.shared, notificationCenter: notificationCenter)
-        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
         uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
         loadWidgetConfigurations()
 
@@ -323,13 +332,12 @@ final class HomeViewModel: HomeViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: the first account prompt's methods
-        // and the widgets that read a flag when loading (Running Pipelines'
-        // code hosts) follow in place.
+        // Remote Config changed a flag: the Projects card and the widgets
+        // that read a flag when loading (Running Pipelines' code hosts)
+        // follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                self.uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: self.featureFlags)
                 // The Projects card appears or disappears in place.
                 let projectsWasEnabled = self.uiState.isProjectsEnabled
                 self.uiState.isProjectsEnabled = self.featureFlags.isEnabled(.projects)
@@ -672,19 +680,10 @@ final class HomeViewModel: HomeViewModelProtocol {
     // MARK: - Empty State
 
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry {
-        Log.print.info("[Home] \(action.rawValue, privacy: .public) tapped from the no-accounts empty state")
-        analytics.track(.buttonTap(Self.emptyStateButton(for: action), on: .home))
-        return action.entry
-    }
-
-    private static func emptyStateButton(for action: FirstAccountAction) -> AnalyticsButton {
-        switch action {
-        case .addAccount:       return .homeEmptyAddAccount
-        case .emailAndPassword: return .homeEmptyEmailPassword
-        case .apiKey:           return .homeEmptyApiKey
-        case .otherAccount:     return .homeEmptyOtherAccount
-        }
+    func addFirstAccount() -> AccountWizardEntry {
+        Log.print.info("[Home] Connect an Account tapped from the no-accounts empty state")
+        analytics.track(.buttonTap(.homeEmptyAddAccount, on: .home))
+        return FirstAccountPrompt.entry
     }
 
     private func retireTipCard() {

@@ -23,7 +23,7 @@ final class AccountsListUITests: XCTestCase {
 
         let importFile = app.buttons["accountsList.importFile"].firstMatch
         XCTAssertTrue(importFile.waitForExistence(timeout: 10), "The import stays")
-        XCTAssertTrue(app.firstAccountButton("emailAndPassword").exists, "The first-account card")
+        XCTAssertTrue(app.firstAccountButton().exists, "The first-account card")
         XCTAssertFalse(app.buttons["accountsList.addAccount"].exists, "No \"Add Account\" row under the card")
     }
 
@@ -34,7 +34,7 @@ final class AccountsListUITests: XCTestCase {
         let importFile = app.buttons["accountsList.importFile"].firstMatch
         XCTAssertTrue(importFile.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["accountsList.addAccount"].exists, "\"Add Account\", as before")
-        XCTAssertFalse(app.firstAccountButton("emailAndPassword").exists, "No card while the flag is OFF")
+        XCTAssertFalse(app.firstAccountButton().exists, "No card while the flag is OFF")
     }
 
     /// The Settings tab › the Accounts row.

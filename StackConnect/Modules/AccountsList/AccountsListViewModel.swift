@@ -16,11 +16,12 @@ protocol AccountsListViewModelProtocol: ObservableObject {
     /// The wizard entry that reconnects the account `accountId` (re-import
     /// deep link), or `nil` when it is gone or can't be reconnected.
     func reconnectEntry(forAccountId accountId: String) async -> AccountWizardEntry?
-    /// A button of the no-accounts call to action (flag `appleIdSignIn`
-    /// ON): tracks it and returns the account wizard entry to open.
-    /// Presenting the wizard is the View's job (via `AccountsListCoordinator`).
+    /// The no-accounts call to action's button (shown with flag
+    /// `appleIdSignIn` ON): tracks it and returns the account wizard entry to
+    /// open (`FirstAccountPrompt.entry`). Presenting the wizard is the View's
+    /// job (via `AccountsListCoordinator`).
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry
+    func addFirstAccount() -> AccountWizardEntry
     /// Where a tapped row goes: the account's content, or the "Account
     /// Expired" alert for an expired imported account.
     func destination(for account: AccountModel) -> AccountsListDestination
@@ -32,8 +33,10 @@ struct AccountsListUiState {
     /// The groups (one per store with stored accounts, whatever the flags),
     /// the search and the statuses.
     var listing = AccountsListingState()
-    /// What the no-accounts call to action offers. Set by the ViewModel.
-    var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
+    /// Flag `appleIdSignIn`: the screen shows the no-accounts call to action
+    /// only while it is ON (its copy is the same either way). Set by the
+    /// ViewModel.
+    var isFirstAccountPromptEnabled = false
 
     /// "Add Account" and "Import StackConnect Export File" above the groups:
     /// hidden while searching (the list is the search result then).
@@ -44,7 +47,7 @@ struct AccountsListUiState {
     /// No account yet (once loaded, not searching) and flag `appleIdSignIn`
     /// ON: the same call to action as the empty Home, on top of the list.
     var showsFirstAccountPrompt: Bool {
-        firstAccountPrompt.offersEmailAndPassword
+        isFirstAccountPromptEnabled
             && listing.hasLoaded && listing.accounts.isEmpty && !listing.isSearching
     }
 
@@ -123,9 +126,9 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
             .store(in: &cancellables)
     }
 
-    /// The flag-driven state: how the first account prompt offers to connect.
+    /// The flag-driven state: whether the first account prompt shows.
     private func applyFeatureFlags() {
-        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
+        uiState.isFirstAccountPromptEnabled = featureFlags.isEnabled(.appleIdSignIn)
     }
 
     func loadAccounts() async {
@@ -173,19 +176,10 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
     }
 
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry {
-        Log.print.info("[AccountsList] \(action.rawValue, privacy: .public) tapped from the no-accounts call to action")
-        analytics.track(.buttonTap(Self.emptyStateButton(for: action), on: .accountsList))
-        return action.entry
-    }
-
-    private static func emptyStateButton(for action: FirstAccountAction) -> AnalyticsButton {
-        switch action {
-        case .addAccount:       return .addAccount
-        case .emailAndPassword: return .accountsEmptyEmailPassword
-        case .apiKey:           return .accountsEmptyApiKey
-        case .otherAccount:     return .accountsEmptyOtherAccount
-        }
+    func addFirstAccount() -> AccountWizardEntry {
+        Log.print.info("[AccountsList] Connect an Account tapped from the no-accounts call to action")
+        analytics.track(.buttonTap(.addAccount, on: .accountsList))
+        return FirstAccountPrompt.entry
     }
 
     func destination(for account: AccountModel) -> AccountsListDestination {

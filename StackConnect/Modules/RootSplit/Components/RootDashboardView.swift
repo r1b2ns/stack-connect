@@ -50,13 +50,13 @@ struct RootDashboardView<ViewModel: HomeViewModelProtocol, SidebarViewModel: Roo
 
     // MARK: - Empty State
 
-    /// No account yet: the "Connect your first account" call to action, above
+    /// No account yet: the "Connect Your Accounts" call to action, above
     /// the (empty) queues and widgets.
     @ViewBuilder
     private func buildAddAccountEmptyState() -> some View {
         if viewModel.uiState.showsAddAccountEmptyState {
-            StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
-                coordinator.presentAddAccount(viewModel.addFirstAccount(action))
+            StackFirstAccountCTA {
+                coordinator.presentAddAccount(viewModel.addFirstAccount())
             }
             .frame(maxWidth: .infinity)
         }
