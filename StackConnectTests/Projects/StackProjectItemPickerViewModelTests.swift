@@ -6,6 +6,8 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
 
     private var firebase: StubStackProjectFirebaseLoader!
     private var analytics: MockAnalyticsTracker!
+    private var accountSync: StubStackProjectAccountSync!
+    private var notificationCenter: NotificationCenter!
     /// What each Done handed over.
     private var applied: [[StackProjectItem]] = []
 
@@ -13,12 +15,16 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
         try await super.setUp()
         firebase = StubStackProjectFirebaseLoader()
         analytics = MockAnalyticsTracker()
+        accountSync = StubStackProjectAccountSync()
+        notificationCenter = NotificationCenter()
         applied = []
     }
 
     override func tearDown() async throws {
         firebase = nil
         analytics = nil
+        accountSync = nil
+        notificationCenter = nil
         applied = []
         try await super.tearDown()
     }
@@ -26,7 +32,8 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
     private func makeSUT(selection: [StackProjectItem] = [],
                          inventory: StackProjectInventoryLoading = StubStackProjectInventoryLoader()) -> StackProjectItemPickerViewModel {
         StackProjectItemPickerViewModel(selection: selection, inventory: inventory, firebaseLoader: firebase,
-                                        analytics: analytics) { [weak self] in
+                                        accountSync: accountSync, analytics: analytics,
+                                        notificationCenter: notificationCenter) { [weak self] in
             self?.applied.append($0)
         }
     }
@@ -177,6 +184,25 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.discard, on: .projectItemPicker))
     }
 
+    /// Regression: SwiftUI resets the alert's binding (the view sets
+    /// `isConfirmingDiscard = false`) before "Discard"'s action runs. Discard
+    /// must still restore the selection, and only Discard is tracked.
+    func testDiscardAfterTheBindingResetStillDiscards() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.githubItem)
+        _ = sut.requestLeave()
+
+        sut.uiState.isConfirmingDiscard = false
+        sut.discardChanges()
+
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.iosItem])
+        XCTAssertFalse(sut.uiState.hasChanges)
+        XCTAssertTrue(applied.isEmpty)
+        XCTAssertFalse(analytics.trackedEvents.contains(.buttonTap(.keepEditing, on: .projectItemPicker)))
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.discard, on: .projectItemPicker))
+    }
+
     func testKeepEditingKeepsTheChanges() async {
         let sut = makeSUT(selection: [])
         await sut.load()
@@ -188,6 +214,125 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.isConfirmingDiscard)
         XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.androidItem])
         XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.keepEditing, on: .projectItemPicker))
+    }
+
+    // MARK: - Add Account
+
+    func testTheAddAccountRowHidesWhileSearching() async {
+        let sut = makeSUT()
+        await sut.load()
+        XCTAssertTrue(sut.uiState.showsAddAccountRow)
+
+        sut.uiState.query = "volt"
+
+        XCTAssertFalse(sut.uiState.showsAddAccountRow)
+    }
+
+    /// The wizard saved an account (`.accountsDidChange`): its section shows
+    /// and the unsaved selection survives, so Done and Discard still work.
+    func testAnAccountAddedWhileOpenShowsItsSectionAndKeepsTheSelection() async throws {
+        var inventory = StackProjectFixtures.inventory()
+        inventory.accounts.removeAll { $0.id == "gh" }
+        inventory.repositories["gh"] = nil
+        let loader = StubStackProjectInventoryLoader(inventory)
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem], inventory: loader)
+        await sut.load()
+        sut.toggle(StackProjectFixtures.androidItem)
+        XCTAssertFalse(sut.uiState.sections.contains { $0.account.id == "gh" })
+
+        loader.inventory = StackProjectFixtures.inventory()
+        notificationCenter.post(name: .accountsDidChange, object: nil)
+
+        await projectsEventually("the new account's section never showed") {
+            sut.uiState.sections.contains { $0.account.id == "gh" }
+        }
+        let section = try XCTUnwrap(sut.uiState.sections.first { $0.account.id == "gh" })
+        XCTAssertEqual(section.candidates.map(\.item), [StackProjectFixtures.githubItem])
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.iosItem, StackProjectFixtures.androidItem])
+        XCTAssertTrue(sut.uiState.hasChanges)
+        XCTAssertEqual(accountSync.syncCount, 0, "the new account had cached items: no sync")
+
+        sut.discardChanges()
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.iosItem])
+    }
+
+    /// A brand-new App Store Connect account has no cached apps: the picker
+    /// runs the sync that fills them, then shows them.
+    func testANewAccountWithNothingCachedIsSyncedThenListed() async throws {
+        let full = StackProjectFixtures.inventory()
+        var withoutASC = full
+        withoutASC.accounts.removeAll { $0.id == "asc" }
+        withoutASC.appStoreApps["asc"] = nil
+        let loader = StubStackProjectInventoryLoader(withoutASC)
+        let sut = makeSUT(selection: [StackProjectFixtures.githubItem], inventory: loader)
+        await sut.load()
+
+        var justAdded = full
+        justAdded.appStoreApps["asc"] = nil
+        loader.inventory = justAdded
+        accountSync.onSync = { loader.inventory = full }
+
+        await sut.reloadAccounts()
+
+        XCTAssertEqual(accountSync.syncCount, 1)
+        let section = try XCTUnwrap(sut.uiState.sections.first { $0.account.id == "asc" })
+        XCTAssertEqual(section.state, .loaded)
+        XCTAssertEqual(section.candidates.map(\.item), [StackProjectFixtures.iosItem])
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.githubItem])
+    }
+
+    func testANewAccountStillEmptyAfterTheSyncShowsTheHint() async throws {
+        var withoutPlay = StackProjectFixtures.inventory()
+        withoutPlay.accounts.removeAll { $0.id == "play" }
+        withoutPlay.googlePlayApps["play"] = nil
+        let loader = StubStackProjectInventoryLoader(withoutPlay)
+        let sut = makeSUT(inventory: loader)
+        await sut.load()
+
+        var justAdded = StackProjectFixtures.inventory()
+        justAdded.googlePlayApps["play"] = nil
+        loader.inventory = justAdded
+
+        await sut.reloadAccounts()
+
+        XCTAssertEqual(accountSync.syncCount, 1)
+        let section = try XCTUnwrap(sut.uiState.sections.first { $0.account.id == "play" })
+        XCTAssertEqual(section.state, .loaded)
+        XCTAssertTrue(section.candidates.isEmpty, "the view shows the \"open it once\" hint")
+    }
+
+    func testANewFirebaseAccountLoadsLiveWithoutASync() async throws {
+        var withoutFirebase = StackProjectFixtures.inventory()
+        withoutFirebase.accounts.removeAll { $0.id == "fb" }
+        withoutFirebase.firebaseProjects = [:]
+        let loader = StubStackProjectInventoryLoader(withoutFirebase)
+        let sut = makeSUT(inventory: loader)
+        await sut.load()
+        firebase.results["fb"] = .success([StackProjectFixtures.firebaseProject])
+
+        var justAdded = StackProjectFixtures.inventory()
+        justAdded.firebaseProjects = [:]
+        loader.inventory = justAdded
+        await sut.reloadAccounts()
+
+        XCTAssertEqual(firebase.requestedAccountIds, ["fb"])
+        XCTAssertEqual(accountSync.syncCount, 0)
+        let section = try XCTUnwrap(sut.uiState.sections.first { $0.account.id == "fb" })
+        XCTAssertEqual(section.candidates.map(\.item), [StackProjectFixtures.firebaseItem])
+    }
+
+    func testASectionLoadedLiveKeepsItsItemsOnAReload() async throws {
+        var inventory = StackProjectFixtures.inventory()
+        inventory.firebaseProjects = [:]
+        firebase.results["fb"] = .success([StackProjectFixtures.firebaseProject])
+        let sut = makeSUT(inventory: StubStackProjectInventoryLoader(inventory))
+        await sut.load()
+
+        await sut.reloadAccounts()
+
+        XCTAssertEqual(firebase.requestedAccountIds, ["fb"], "not loaded again")
+        let section = try XCTUnwrap(sut.uiState.sections.first { $0.account.id == "fb" })
+        XCTAssertEqual(section.candidates.map(\.item), [StackProjectFixtures.firebaseItem])
     }
 
     // MARK: - Search

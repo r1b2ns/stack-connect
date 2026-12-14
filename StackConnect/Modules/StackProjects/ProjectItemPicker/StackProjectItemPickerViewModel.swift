@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -22,6 +23,10 @@ protocol StackProjectItemPickerViewModelProtocol: ObservableObject {
     func keepEditing()
     /// A Firebase section whose live load failed: try again.
     func retry(accountId: String) async
+    /// The stored accounts changed (one was added through "Add Account"):
+    /// re-reads the sections, keeping the selection. A new account with
+    /// nothing cached yet is loaded (Firebase live, the others by a sync).
+    func reloadAccounts() async
     func clearSearch()
 }
 
@@ -76,6 +81,10 @@ struct StackProjectItemPickerUiState {
     /// No account at all: nothing to link.
     var showsNoAccounts: Bool { hasLoaded && sections.isEmpty }
 
+    /// The "Add Account" row under the search field (hidden while
+    /// searching, like the accounts list's).
+    var showsAddAccountRow: Bool { !isSearching }
+
     var showsNoResults: Bool { isSearching && !sections.isEmpty && visibleSections.isEmpty }
 
     private static func matches(_ text: String, _ needle: String) -> Bool {
@@ -96,22 +105,36 @@ final class StackProjectItemPickerViewModel: StackProjectItemPickerViewModelProt
 
     private let inventoryLoader: StackProjectInventoryLoading
     private let firebaseLoader: StackProjectFirebaseLoading
+    private let accountSync: StackProjectAccountSyncing
     private let analytics: AnalyticsTracking
     private let onDone: ([StackProjectItem]) -> Void
+    private var cancellables = Set<AnyCancellable>()
 
     /// `onDone` gets the selection when the user taps Done, and only then.
     init(
         selection: [StackProjectItem],
         inventory: StackProjectInventoryLoading,
         firebaseLoader: StackProjectFirebaseLoading,
+        accountSync: StackProjectAccountSyncing? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        notificationCenter: NotificationCenter = .default,
         onDone: @escaping ([StackProjectItem]) -> Void
     ) {
         self.uiState = StackProjectItemPickerUiState(selection: selection)
         self.inventoryLoader = inventory
         self.firebaseLoader = firebaseLoader
+        self.accountSync = accountSync ?? LiveStackProjectAccountSync()
         self.analytics = analytics
         self.onDone = onDone
+
+        // "Add Account" (or anything else) added, imported or deleted
+        // accounts while the picker is open.
+        notificationCenter.publisher(for: .accountsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadAccounts() }
+            }
+            .store(in: &cancellables)
     }
 
     func load() async {
@@ -161,6 +184,43 @@ final class StackProjectItemPickerViewModel: StackProjectItemPickerViewModelProt
 
     func clearSearch() {
         uiState.query = ""
+    }
+
+    func reloadAccounts() async {
+        // The first load reads them anyway.
+        guard uiState.hasLoaded else { return }
+        let previous = Dictionary(uiState.sections.map { ($0.account.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let inventory = await inventoryLoader.load()
+        let sections = inventory.candidateSections().map { section -> StackProjectCandidateSection in
+            // A section loaded live (Firebase) keeps what it showed: the
+            // caches may not have it.
+            guard let old = previous[section.id], section.candidates.isEmpty else { return section }
+            return old
+        }
+        // Only the sections: the selection (and so Done / Discard) is kept.
+        uiState.sections = sections
+
+        let added = sections.filter { previous[$0.id] == nil && $0.candidates.isEmpty }
+        for section in added where section.provider == .firebase {
+            await loadFirebase(section.account)
+        }
+        let toSync = added.filter { $0.provider != .firebase }
+        guard !toSync.isEmpty else { return }
+        Log.print.info("[Projects] Syncing \(toSync.count) new account(s) for the picker")
+        for section in toSync {
+            update(accountId: section.id) { $0.state = .loading }
+        }
+        await accountSync.syncNewAccounts()
+        let synced = await inventoryLoader.load()
+        for section in toSync {
+            // Still empty after the sync: the section's hint says how to
+            // load it ("open it once from Accounts").
+            let candidates = synced.candidates(of: section.account)
+            update(accountId: section.id) {
+                $0.candidates = candidates
+                $0.state = .loaded
+            }
+        }
     }
 
     private func loadFirebase(_ account: AccountModel) async {

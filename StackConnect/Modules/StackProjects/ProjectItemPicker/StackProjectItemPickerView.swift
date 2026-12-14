@@ -32,6 +32,7 @@ struct StackProjectItemPickerViewFactory {
 // MARK: - Entry
 
 private struct StackProjectItemPickerEntry: View {
+    @StateObject private var coordinator = StackProjectItemPickerCoordinator()
     @StateObject private var viewModel: StackProjectItemPickerViewModel
     let presentation: StackProjectItemPickerPresentation
 
@@ -42,6 +43,7 @@ private struct StackProjectItemPickerEntry: View {
 
     var body: some View {
         StackProjectItemPickerView(viewModel: viewModel, presentation: presentation)
+            .environmentObject(coordinator)
     }
 }
 
@@ -55,6 +57,7 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
 
     @ObservedObject var viewModel: ViewModel
     var presentation: StackProjectItemPickerPresentation = .pushed
+    @EnvironmentObject private var coordinator: StackProjectItemPickerCoordinator
     @Environment(\.dismiss) private var dismiss
 
     private var state: StackProjectItemPickerUiState { viewModel.uiState }
@@ -72,7 +75,11 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
                 String(localized: "Discard Changes?", comment: "Projects: title of the alert when leaving the Link Items picker with selection changes not applied with Done."),
                 isPresented: Binding(
                     get: { viewModel.uiState.isConfirmingDiscard },
-                    set: { if !$0 && viewModel.uiState.isConfirmingDiscard { viewModel.keepEditing() } }
+                    // SwiftUI writes `false` here before the tapped button's
+                    // action runs: only close the alert. Each button says
+                    // what it did (Keep Editing is tracked by its own action,
+                    // not by this reset, which also follows Discard).
+                    set: { if !$0 && viewModel.uiState.isConfirmingDiscard { viewModel.uiState.isConfirmingDiscard = false } }
                 )
             ) {
                 Button(String(localized: "projectPicker.discard", defaultValue: "Discard",
@@ -98,6 +105,13 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             )
             .trackSearch(query: state.query, resultCount: state.visibleSections.reduce(0) { $0 + $1.candidates.count }, on: .projectItemPicker)
             .task { await viewModel.load() }
+            // The view model reloads its sections on `.accountsDidChange`
+            // (the wizard posts it when it saves an account).
+            .fullScreenCover(item: $coordinator.wizardEntry) { entry in
+                AccountWizardViewFactory.build(entry: entry) {
+                    coordinator.dismissWizard()
+                }
+            }
     }
 
     // MARK: - Toolbar
@@ -152,12 +166,20 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if state.showsNoAccounts {
-            ContentUnavailableView(
-                String(localized: "No Accounts", comment: "Projects: the Link Items picker has no account to list items from."),
-                systemImage: "person.crop.circle.badge.plus",
-                description: Text("Add an account first: its apps, Firebase projects or repositories can then be linked.",
-                                  comment: "Projects: the Link Items picker has no account to list items from.")
-            )
+            ContentUnavailableView {
+                Label(String(localized: "No Accounts", comment: "Projects: the Link Items picker has no account to list items from."),
+                      systemImage: "person.crop.circle.badge.plus")
+            } description: {
+                Text("Add an account first: its apps, Firebase projects or repositories can then be linked.",
+                     comment: "Projects: the Link Items picker has no account to list items from.")
+            } actions: {
+                StackTrackedButton(.addAccount, on: .projectItemPicker) {
+                    coordinator.presentAddAccount()
+                } label: {
+                    Text("Add Account")
+                }
+                .accessibilityIdentifier("projectPicker.addAccount")
+            }
         } else if state.showsNoResults {
             ContentUnavailableView.search(text: state.query.trimmingCharacters(in: .whitespacesAndNewlines))
         } else {
@@ -167,6 +189,9 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
 
     private func buildList() -> some View {
         List {
+            if state.showsAddAccountRow {
+                buildAddAccountSection()
+            }
             ForEach(state.visibleSections) { section in
                 Section {
                     buildSectionContent(section)
@@ -181,6 +206,21 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    /// "Add Account" right under the search field, as on top of the
+    /// accounts list: the wizard opens over the picker, and the new
+    /// account's section shows here once it is saved.
+    private func buildAddAccountSection() -> some View {
+        Section {
+            StackTrackedButton(.addAccount, on: .projectItemPicker) {
+                coordinator.presentAddAccount()
+            } label: {
+                StackListRow(icon: "plus", iconColor: .blue, title: String(localized: "Add Account"))
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("projectPicker.addAccount")
+        }
     }
 
     @ViewBuilder

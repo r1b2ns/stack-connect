@@ -101,14 +101,19 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         // swipe closes or the rows reload, which dismissed a row-anchored
         // dialog before "Delete Project" could be tapped. The pending project
         // lives in the view model, so a redraw can't drop it either.
+        //
+        // "Delete Project" gets the row the alert presented: SwiftUI resets
+        // the binding (clearing `pendingDelete`) before the button's action
+        // runs, so reading the view model's pending row there found nil.
         .stackConfirmationAlert(
-            state.deleteConfirmation,
+            presenting: state.pendingDelete,
+            confirmation: ProjectsListUiState.deleteConfirmation(for:),
             isPresented: Binding(
                 get: { viewModel.uiState.pendingDelete != nil },
                 set: { if !$0 { viewModel.cancelDelete() } }
             )
-        ) {
-            Task { await viewModel.confirmDelete() }
+        ) { row in
+            Task { await viewModel.confirmDelete(row) }
         }
     }
 

@@ -10,7 +10,11 @@ protocol ProjectsListViewModelProtocol: ObservableObject {
     func load() async
     /// Swipe to delete: asks for a confirmation first.
     func requestDelete(_ row: ProjectsListRow)
-    func confirmDelete() async
+    /// The confirmation's "Delete Project". Takes the row the confirmation
+    /// presented: SwiftUI resets the alert's binding (`cancelDelete()`)
+    /// before the button's action runs, so `pendingDelete` is already gone.
+    func confirmDelete(_ row: ProjectsListRow) async
+    /// The confirmation closed (Cancel, or SwiftUI resetting its binding).
     func cancelDelete()
     func clearSearch()
 }
@@ -59,9 +63,13 @@ struct ProjectsListUiState {
     var showsNoResults: Bool { !rows.isEmpty && visibleRows.isEmpty }
 
     var deleteConfirmation: StackConfirmation? {
-        guard let pendingDelete else { return nil }
-        return StackConfirmation(
-            title: String(localized: "Delete “\(pendingDelete.name)”?", comment: "Projects: title of the confirmation before deleting a project. The placeholder is its name."),
+        pendingDelete.map(Self.deleteConfirmation(for:))
+    }
+
+    /// The confirmation asked before deleting `row`.
+    static func deleteConfirmation(for row: ProjectsListRow) -> StackConfirmation {
+        StackConfirmation(
+            title: String(localized: "Delete “\(row.name)”?", comment: "Projects: title of the confirmation before deleting a project. The placeholder is its name."),
             message: String(localized: "The project is deleted from this device. The apps, Firebase projects and repositories it links stay in their accounts.",
                             comment: "Projects: message of the confirmation before deleting a project."),
             confirmTitle: String(localized: "Delete Project", comment: "Projects: confirms deleting a project."),
@@ -85,6 +93,10 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     /// A change notification arrived while a deletion was being confirmed:
     /// reload once the confirmation closes.
     private var hasDeferredReload = false
+    /// Bumped by a deletion: a load started before it (the deferred reload
+    /// `cancelDelete()` runs as the alert closes) must not bring the deleted
+    /// row back.
+    private var rowsGeneration = 0
 
     init(
         store: StackProjectStoring? = nil,
@@ -112,9 +124,12 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     }
 
     func load() async {
+        let generation = rowsGeneration
         do {
             let projects = try await store.projects()
             let inventory = await inventory.load()
+            // A deletion finished meanwhile: these rows predate it.
+            guard generation == rowsGeneration else { return }
             let rows = projects.map { Self.row(for: $0, inventory: inventory) }
             // Every write to `uiState` re-renders the list: only publish rows
             // that actually changed.
@@ -143,13 +158,15 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         runDeferredReload()
     }
 
-    func confirmDelete() async {
-        guard let row = uiState.pendingDelete else { return }
-        uiState.pendingDelete = nil
+    func confirmDelete(_ row: ProjectsListRow) async {
+        if uiState.pendingDelete != nil {
+            uiState.pendingDelete = nil
+        }
         defer { runDeferredReload() }
         let count = [AnalyticsParameterKey.count: AnalyticsValue.string(AnalyticsCountBucket(count: row.itemCount).rawValue)]
         do {
             try await store.delete(id: row.id)
+            rowsGeneration += 1
             uiState.rows.removeAll { $0.id == row.id }
             analytics.track(.action(.deleteProject, on: .projects, result: .success, parameters: count))
         } catch {

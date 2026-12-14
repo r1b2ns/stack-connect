@@ -135,7 +135,8 @@ struct StackProjectCandidateSection: Identifiable, Hashable {
 
     enum State: Hashable {
         case loaded
-        /// Firebase: the account's projects are loading live.
+        /// Firebase: the account's projects are loading live. Any other
+        /// account just added from the picker: its first sync is running.
         case loading
         /// Firebase: the live load failed.
         case failed(String)
@@ -286,6 +287,26 @@ struct StackProjectInventoryLoader: StackProjectInventoryLoading {
             }
         }
         return inventory
+    }
+}
+
+// MARK: - New accounts (sync)
+
+/// Fills the caches of accounts just added (App Store Connect and Google Play
+/// app lists, code host repository lists): the picker's "Add Account" would
+/// otherwise show an empty section until the account is opened once.
+@MainActor
+protocol StackProjectAccountSyncing {
+    /// Returns once a sync that started after the call has finished.
+    func syncNewAccounts() async
+}
+
+/// The app sync (`SyncService`), which writes those caches. A follow-up run:
+/// a sync already in flight started before the account was saved.
+@MainActor
+struct LiveStackProjectAccountSync: StackProjectAccountSyncing {
+    func syncNewAccounts() async {
+        await SyncService.shared.requestFollowUpSync(mode: .full, trigger: .foreground, screen: .projectItemPicker).value
     }
 }
 

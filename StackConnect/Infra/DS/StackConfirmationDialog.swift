@@ -24,7 +24,10 @@ extension View {
     /// `isPresented` should read the owner's live state: SwiftUI writes
     /// `false` through it once any button closed the dialog, so its setter
     /// must ignore that write after `onConfirm` already cleared the state.
-    /// Dismissing (Cancel, tap outside) goes through the same setter.
+    /// Dismissing (Cancel, tap outside) goes through the same setter. The
+    /// write can also come *before* the confirming action runs: `onConfirm`
+    /// must not read state that setter clears (capture what it needs, or use
+    /// `stackConfirmationAlert(presenting:confirmation:isPresented:onConfirm:)`).
     func stackConfirmationDialog(
         _ confirmation: StackConfirmation?,
         isPresented: Binding<Bool>,
@@ -64,23 +67,46 @@ extension View {
         isPresented: Binding<Bool>,
         onConfirm: @escaping () -> Void
     ) -> some View {
+        stackConfirmationAlert(
+            presenting: confirmation,
+            confirmation: { $0 },
+            isPresented: isPresented,
+            onConfirm: { _ in onConfirm() }
+        )
+    }
+
+    /// The alert confirmation for one `item` (the row being deleted, ...).
+    /// `onConfirm` receives the item the alert **presented**.
+    ///
+    /// Use it whenever the owner clears its pending item when the binding is
+    /// set to `false`: SwiftUI writes `false` through `isPresented` *before*
+    /// the tapped button's action runs, so the action can no longer read the
+    /// pending item from the owner's state (it is already `nil`). The item
+    /// SwiftUI hands to the actions is the one captured at presentation.
+    func stackConfirmationAlert<Item>(
+        presenting item: Item?,
+        confirmation: @escaping (Item) -> StackConfirmation,
+        isPresented: Binding<Bool>,
+        onConfirm: @escaping (Item) -> Void
+    ) -> some View {
         alert(
-            confirmation?.title ?? "",
+            item.map(confirmation)?.title ?? "",
             isPresented: Binding(
-                get: { isPresented.wrappedValue && confirmation != nil },
+                get: { isPresented.wrappedValue && item != nil },
                 set: { isPresented.wrappedValue = $0 }
             ),
-            presenting: confirmation
-        ) { confirmation in
+            presenting: item
+        ) { item in
+            let confirmation = confirmation(item)
             Button(confirmation.confirmTitle, role: confirmation.isDestructive ? .destructive : nil) {
-                onConfirm()
+                onConfirm(item)
             }
             .accessibilityIdentifier(confirmation.confirmIdentifier ?? "stackConfirmation.confirm")
             Button(confirmation.cancelTitle, role: .cancel) {
                 isPresented.wrappedValue = false
             }
-        } message: { confirmation in
-            Text(confirmation.message)
+        } message: { item in
+            Text(confirmation(item).message)
         }
     }
 }

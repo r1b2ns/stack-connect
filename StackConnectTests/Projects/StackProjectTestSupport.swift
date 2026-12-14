@@ -79,6 +79,19 @@ final class StubStackProjectInventoryLoader: StackProjectInventoryLoading {
     }
 }
 
+/// Records the syncs asked for new accounts; `onSync` plays the sync
+/// (e.g. fills the inventory's caches).
+@MainActor
+final class StubStackProjectAccountSync: StackProjectAccountSyncing {
+    private(set) var syncCount = 0
+    var onSync: () -> Void = {}
+
+    func syncNewAccounts() async {
+        syncCount += 1
+        onSync()
+    }
+}
+
 /// Scripted live Firebase loads.
 @MainActor
 final class StubStackProjectFirebaseLoader: StackProjectFirebaseLoading {

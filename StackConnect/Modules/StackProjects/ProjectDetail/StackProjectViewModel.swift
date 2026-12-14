@@ -90,6 +90,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     private let inventoryLoader: StackProjectInventoryLoading
     private let firebaseLoader: StackProjectFirebaseLoading
     private let analytics: AnalyticsTracking
+    private let notificationCenter: NotificationCenter
     /// The last inventory read, to regroup after a local change.
     private var inventory = StackProjectInventory()
     private var cancellables = Set<AnyCancellable>()
@@ -112,6 +113,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         self.inventoryLoader = inventory ?? StackProjectInventoryLoader(storage: storage)
         self.firebaseLoader = firebaseLoader ?? LiveStackProjectFirebaseLoader(storage: storage)
         self.analytics = analytics
+        self.notificationCenter = notificationCenter
 
         Publishers.Merge(
             notificationCenter.publisher(for: .stackProjectsDidChange),
@@ -172,7 +174,8 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
             selection: uiState.project?.knownItems ?? [],
             inventory: inventoryLoader,
             firebaseLoader: firebaseLoader,
-            analytics: analytics
+            analytics: analytics,
+            notificationCenter: notificationCenter
         ) { [weak self] items in
             Task { await self?.linkItems(items) }
         }

@@ -95,7 +95,7 @@ final class ProjectsListViewModelTests: XCTestCase {
         let stillStored = try await store.project(id: project.id)
         XCTAssertNotNil(stillStored, "nothing deleted before the confirmation")
 
-        await sut.confirmDelete()
+        await sut.confirmDelete(row)
 
         XCTAssertNil(sut.uiState.pendingDelete)
         XCTAssertTrue(sut.uiState.rows.isEmpty)
@@ -113,11 +113,52 @@ final class ProjectsListViewModelTests: XCTestCase {
         sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
 
         sut.cancelDelete()
-        await sut.confirmDelete()
 
         XCTAssertNil(sut.uiState.deleteConfirmation)
         let count = try await store.projects().count
         XCTAssertEqual(count, 1)
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Contoso"])
+    }
+
+    // MARK: - Regression: "Delete Project" closed the alert without deleting
+
+    /// The real order of a tap on "Delete Project": SwiftUI sets the alert's
+    /// binding to `false` (→ `cancelDelete()`) before the button's action
+    /// runs, then the action confirms the row the alert presented.
+    func testConfirmAfterTheBindingResetDeletesThePresentedRow() async throws {
+        let project = try await store.create(name: "Trailhead", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        sut.cancelDelete()
+        await sut.confirmDelete(row)
+
+        let stored = try await store.project(id: project.id)
+        XCTAssertNil(stored, "the project must be deleted even though the binding reset cleared pendingDelete first")
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertNil(sut.uiState.pendingDelete)
+    }
+
+    func testABindingResetWithADeferredReloadDoesNotBringTheDeletedRowBack() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        sut.cancelDelete() // starts the deferred reload
+        await sut.confirmDelete(row)
+
+        let stored = try await store.project(id: summit.id)
+        XCTAssertNil(stored)
+        await projectsEventually("the list never settled on the remaining project") { sut.uiState.rows.map(\.name) == ["Other"] }
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Other"], "a reload started before the deletion must not restore the row")
     }
     // MARK: - Reloads under a pending deletion (regression: the confirmation vanished)
 
@@ -173,11 +214,12 @@ final class ProjectsListViewModelTests: XCTestCase {
         let summit = try await store.create(name: "Summit", items: [])
         let sut = makeSUT()
         await sut.load()
-        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
         try await store.create(name: "Other", items: [])
         await sut.reloadAfterChange()
 
-        await sut.confirmDelete()
+        await sut.confirmDelete(row)
 
         let stored = try await store.project(id: summit.id)
         XCTAssertNil(stored)

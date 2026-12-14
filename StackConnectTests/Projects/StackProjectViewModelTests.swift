@@ -354,6 +354,38 @@ final class StackProjectViewModelTests: XCTestCase {
                        .action(.deleteProject, on: .projectDetail, result: .success, parameters: ["count": .string("1")]))
     }
 
+    /// Regression: the real order of a tap on the confirmation's "Delete
+    /// Project": SwiftUI resets the binding (→ `cancelDelete()`) before the
+    /// button's action confirms.
+    func testConfirmAfterTheBindingResetStillDeletes() async throws {
+        let project = try await store.create(name: "Trailhead", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+        sut.requestDelete()
+
+        sut.cancelDelete()
+        let deleted = await sut.confirmDelete()
+
+        XCTAssertTrue(deleted)
+        let stored = try await store.project(id: project.id)
+        XCTAssertNil(stored)
+    }
+
+    func testCancelAloneKeepsTheProject() async throws {
+        let project = try await store.create(name: "Trailhead", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+        sut.requestDelete()
+
+        sut.cancelDelete()
+
+        XCTAssertFalse(sut.uiState.isConfirmingDelete)
+        XCTAssertNil(sut.uiState.deleteConfirmation)
+        let stored = try await store.project(id: project.id)
+        XCTAssertNotNil(stored)
+        XCTAssertEqual(sut.uiState.title, "Trailhead")
+    }
+
     func testAProjectDeletedElsewhereShowsAsMissing() async throws {
         let project = try await store.create(name: "Contoso", items: [])
         try await store.delete(id: project.id)
