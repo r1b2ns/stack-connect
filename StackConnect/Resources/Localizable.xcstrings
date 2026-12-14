@@ -266361,6 +266361,89 @@
         }
       }
     },
+    "The private key in this file can't be read. Download a new JSON key from Firebase Console." : {
+      "comment" : "Error shown when the private_key of a Firebase service account key file is not a readable RSA key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der private Schlüssel in dieser Datei kann nicht gelesen werden. Laden Sie einen neuen JSON-Schlüssel aus der Firebase Console herunter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer la clave privada de este archivo. Descarga una clave JSON nueva de Firebase Console."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede leer la clave privada de este archivo. Descarga una clave JSON nueva de Firebase Console."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé privée de ce fichier est illisible. Téléchargez une nouvelle clé JSON depuis la console Firebase."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere la chiave privata di questo file. Scarica una nuova chiave JSON dalla console Firebase."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルの秘密鍵を読み取れません。Firebase コンソールから新しい JSON キーをダウンロードしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일의 비공개 키를 읽을 수 없습니다. Firebase Console에서 새 JSON 키를 다운로드하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De privésleutel in dit bestand kan niet worden gelezen. Download een nieuwe JSON-sleutel van de Firebase Console."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível ler a chave privada deste arquivo. Baixe uma nova chave JSON do Console do Firebase."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível ler a chave privada deste ficheiro. Transfira uma nova chave JSON da Consola do Firebase."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удаётся прочитать закрытый ключ в этом файле. Загрузите новый ключ JSON из консоли Firebase."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den privata nyckeln i den här filen kan inte läsas. Ladda ned en ny JSON-nyckel från Firebase-konsolen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取此檔案中的私密金鑰。請從 Firebase 控制台下載新的 JSON 金鑰。"
+          }
+        }
+      }
+    },
     "The private key isn't a valid App Store Connect .p8 key. Import the AuthKey_<Key ID>.p8 file you downloaded, or paste its full content." : {
       "comment" : "Add App Store Connect account: the private key can't be read as a P-256 key.",
       "localizations" : {
@@ -267439,6 +267522,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服務帳戶金鑰無效。請從 Google Cloud 下載新的 JSON 金鑰後再試一次。"
+          }
+        }
+      }
+    },
+    "The service account key is missing \"%@\". Download a new JSON key from Firebase Console." : {
+      "comment" : "Error shown when a required field is missing from the Firebase service account key. Argument: the JSON field name (e.g. private_key).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Dienstkontoschlüssel fehlt „%@“. Laden Sie einen neuen JSON-Schlüssel aus der Firebase Console herunter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la clave de la cuenta de servicio le falta «%@». Descarga una clave JSON nueva de Firebase Console."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A la clave de la cuenta de servicio le falta \"%@\". Descarga una clave JSON nueva de Firebase Console."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque « %@ » dans la clé du compte de service. Téléchargez une nouvelle clé JSON depuis la console Firebase."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella chiave dell'account di servizio manca “%@”. Scarica una nuova chiave JSON dalla console Firebase."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスアカウントキーに「%@」がありません。Firebase コンソールから新しい JSON キーをダウンロードしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스 계정 키에 “%@” 항목이 없습니다. Firebase Console에서 새 JSON 키를 다운로드하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De serviceaccountsleutel mist ‘%@’. Download een nieuwe JSON-sleutel van de Firebase Console."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave da conta de serviço não contém \"%@\". Baixe uma nova chave JSON do Console do Firebase."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave da conta de serviço não contém \"%@\". Transfira uma nova chave JSON da Consola do Firebase."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В ключе сервисного аккаунта отсутствует «%@». Загрузите новый ключ JSON из консоли Firebase."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tjänstkontonyckeln saknar ”%@”. Ladda ned en ny JSON-nyckel från Firebase-konsolen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務帳戶金鑰缺少「%@」。請從 Firebase 控制台下載新的 JSON 金鑰。"
           }
         }
       }
@@ -273610,6 +273776,89 @@
         }
       }
     },
+    "This is your app's Firebase config file (google-services.json / GoogleService-Info.plist), not a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
+      "comment" : "Error shown when the user pastes or imports the app's Firebase config file (google-services.json or GoogleService-Info.plist) instead of a Firebase service account key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dies ist die Firebase-Konfigurationsdatei Ihrer App (google-services.json / GoogleService-Info.plist), kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Projekteinstellungen › Dienstkonten“ auf „Neuen privaten Schlüssel generieren“ und importieren Sie diese .json-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca «Generar nueva clave privada» e importa ese archivo .json."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca \"Generar nueva clave privada\" e importa ese archivo .json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il s'agit du fichier de configuration Firebase de votre app (google-services.json / GoogleService-Info.plist), pas d'une clé de compte de service. Dans la console Firebase › Paramètres du projet › Comptes de service, touchez « Générer une nouvelle clé privée » et importez ce fichier .json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è il file di configurazione Firebase della tua app (google-services.json / GoogleService-Info.plist), non una chiave di account di servizio. Nella console Firebase › Impostazioni progetto › Account di servizio, tocca “Genera nuova chiave privata” e importa quel file .json."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはアプリの Firebase 設定ファイル（google-services.json / GoogleService-Info.plist）で、サービスアカウントキーではありません。Firebase コンソールの「プロジェクトの設定 › サービス アカウント」で「新しい秘密鍵を生成」をタップし、その .json ファイルをインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱의 Firebase 구성 파일(google-services.json / GoogleService-Info.plist)이며 서비스 계정 키가 아닙니다. Firebase Console › 프로젝트 설정 › 서비스 계정에서 “새 비공개 키 생성”을 탭한 다음 해당 .json 파일을 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is het Firebase-configuratiebestand van je app (google-services.json / GoogleService-Info.plist), geen serviceaccountsleutel. Tik in de Firebase Console › Projectinstellingen › Serviceaccounts op ‘Nieuwe privésleutel genereren’ en importeer dat .json-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o arquivo de configuração do Firebase do seu app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. No Console do Firebase › Configurações do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse arquivo .json."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o ficheiro de configuração do Firebase da sua app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. Na Consola do Firebase › Definições do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse ficheiro .json."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это файл конфигурации Firebase вашего приложения (google-services.json / GoogleService-Info.plist), а не ключ сервисного аккаунта. В консоли Firebase › Настройки проекта › Сервисные аккаунты нажмите «Создать новый закрытый ключ» и импортируйте этот файл .json."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här är appens Firebase-konfigurationsfil (google-services.json / GoogleService-Info.plist), inte en tjänstkontonyckel. I Firebase-konsolen › Projektinställningar › Tjänstkonton trycker du på ”Generera ny privat nyckel” och importerar den .json-filen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 App 的 Firebase 設定檔（google-services.json / GoogleService-Info.plist），不是服務帳戶金鑰。請在 Firebase 控制台 › 專案設定 › 服務帳戶中點一下「產生新的私密金鑰」，然後匯入該 .json 檔案。"
+          }
+        }
+      }
+    },
     "This isn't a Google Authenticator export code." : {
       "comment" : "Authenticator import scanner: a QR code that isn't an otpauth-migration export code was read.",
       "localizations" : {
@@ -273859,6 +274108,89 @@
         }
       }
     },
+    "This isn't a valid JSON file. Paste or import the full service account key downloaded from Firebase Console." : {
+      "comment" : "Error shown when the pasted or imported Firebase service account key is not valid JSON.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dies ist keine gültige JSON-Datei. Fügen Sie den vollständigen, von der Firebase Console heruntergeladenen Dienstkontoschlüssel ein oder importieren Sie ihn."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este no es un archivo JSON válido. Pega o importa la clave completa de la cuenta de servicio descargada de Firebase Console."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este no es un archivo JSON válido. Pega o importa la clave completa de la cuenta de servicio descargada de Firebase Console."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier JSON n'est pas valide. Collez ou importez la clé complète du compte de service téléchargée depuis la console Firebase."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo non è un file JSON valido. Incolla o importa la chiave completa dell'account di servizio scaricata dalla console Firebase."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な JSON ファイルではありません。Firebase コンソールからダウンロードしたサービスアカウントキー全体を貼り付けるかインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효한 JSON 파일이 아닙니다. Firebase Console에서 다운로드한 서비스 계정 키 전체를 붙여넣거나 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is geen geldig JSON-bestand. Plak of importeer de volledige serviceaccountsleutel die je van de Firebase Console hebt gedownload."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este não é um arquivo JSON válido. Cole ou importe a chave completa da conta de serviço baixada do Console do Firebase."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este não é um ficheiro JSON válido. Cole ou importe a chave completa da conta de serviço transferida da Consola do Firebase."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это недопустимый файл JSON. Вставьте или импортируйте полный ключ сервисного аккаунта, загруженный из консоли Firebase."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här är inte en giltig JSON-fil. Klistra in eller importera hela tjänstkontonyckeln som du laddade ned från Firebase-konsolen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這不是有效的 JSON 檔案。請貼上或匯入從 Firebase 控制台下載的完整服務帳戶金鑰。"
+          }
+        }
+      }
+    },
     "This isn't a valid JSON file. Paste or import the full service account key downloaded from Google Cloud." : {
       "comment" : "Error shown when the pasted or imported Google Play service account key is not valid JSON.",
       "localizations" : {
@@ -273938,6 +274270,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這不是有效的 JSON 檔案。請貼上或匯入從 Google Cloud 下載的完整服務帳戶金鑰。"
+          }
+        }
+      }
+    },
+    "This JSON isn't a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
+      "comment" : "Error shown when the pasted JSON for a Firebase account is not a Google service account key (e.g. an OAuth client file).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses JSON ist kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Projekteinstellungen › Dienstkonten“ auf „Neuen privaten Schlüssel generieren“ und importieren Sie diese .json-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca «Generar nueva clave privada» e importa ese archivo .json."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca \"Generar nueva clave privada\" e importa ese archivo .json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce JSON n'est pas une clé de compte de service. Dans la console Firebase › Paramètres du projet › Comptes de service, touchez « Générer une nouvelle clé privée » et importez ce fichier .json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo JSON non è una chiave di account di servizio. Nella console Firebase › Impostazioni progetto › Account di servizio, tocca “Genera nuova chiave privata” e importa quel file .json."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この JSON はサービスアカウントキーではありません。Firebase コンソールの「プロジェクトの設定 › サービス アカウント」で「新しい秘密鍵を生成」をタップし、その .json ファイルをインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 JSON은 서비스 계정 키가 아닙니다. Firebase Console › 프로젝트 설정 › 서비스 계정에서 “새 비공개 키 생성”을 탭한 다음 해당 .json 파일을 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze JSON is geen serviceaccountsleutel. Tik in de Firebase Console › Projectinstellingen › Serviceaccounts op ‘Nieuwe privésleutel genereren’ en importeer dat .json-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON não é uma chave de conta de serviço. No Console do Firebase › Configurações do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse arquivo .json."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON não é uma chave de conta de serviço. Na Consola do Firebase › Definições do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse ficheiro .json."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот JSON не является ключом сервисного аккаунта. В консоли Firebase › Настройки проекта › Сервисные аккаунты нажмите «Создать новый закрытый ключ» и импортируйте этот файл .json."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här JSON-filen är inte en tjänstkontonyckel. I Firebase-konsolen › Projektinställningar › Tjänstkonton trycker du på ”Generera ny privat nyckel” och importerar den .json-filen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 JSON 不是服務帳戶金鑰。請在 Firebase 控制台 › 專案設定 › 服務帳戶中點一下「產生新的私密金鑰」，然後匯入該 .json 檔案。"
           }
         }
       }

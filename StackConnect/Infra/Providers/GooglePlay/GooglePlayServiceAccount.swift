@@ -21,83 +21,49 @@ struct GooglePlayServiceAccount: Equatable, Sendable {
     let projectId: String?
 
     /// The only `type` a service-account key file declares.
-    static let serviceAccountType = "service_account"
+    static let serviceAccountType = GoogleServiceAccountKeyFile.serviceAccountType
 
     /// Parses a service-account key file.
     ///
     /// - Throws: `ParseError` when the text is empty, not a JSON object, not a
     ///   service-account key, or misses one of the required fields.
     init(json: String) throws {
-        let trimmed = json.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            throw ParseError.empty
-        }
-
-        let file: KeyFile
+        let file: GoogleServiceAccountKeyFile
         do {
-            file = try JSONDecoder().decode(KeyFile.self, from: Data(trimmed.utf8))
+            file = try GoogleServiceAccountKeyFile.decode(json)
+        } catch GoogleServiceAccountKeyFile.DecodeError.empty {
+            throw ParseError.empty
         } catch {
-            // Deliberately not logging `error`: decoding errors can echo the
-            // offending JSON fragment, which may be key material.
             throw ParseError.malformedJSON
         }
 
-        if let type = file.type, type != Self.serviceAccountType {
+        if let type = file.type, !file.isServiceAccountType {
             throw ParseError.unsupportedType(type)
         }
 
-        guard let clientEmail = Self.nonBlank(file.clientEmail) else {
+        guard let clientEmail = file.clientEmail else {
             throw ParseError.missingField(.clientEmail)
         }
         guard clientEmail.contains("@") else {
             throw ParseError.invalidClientEmail
         }
-        guard let privateKeyId = Self.nonBlank(file.privateKeyId) else {
+        guard let privateKeyId = file.privateKeyId else {
             throw ParseError.missingField(.privateKeyId)
         }
         // Only blank-checked: the PEM is passed to the core byte-for-byte.
-        guard let privateKey = file.privateKey,
-              !privateKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard let privateKey = file.privateKey else {
             throw ParseError.missingField(.privateKey)
         }
 
         self.clientEmail = clientEmail
         self.privateKeyId = privateKeyId
         self.privateKey = privateKey
-        self.projectId = Self.nonBlank(file.projectId)
+        self.projectId = file.projectId
     }
 
     /// Convenience for the stored credentials (`GooglePlayCredentials`).
     init(credentials: GooglePlayCredentials) throws {
         try self.init(json: credentials.serviceAccountJSON)
-    }
-
-    // MARK: - Private
-
-    /// Wire shape of the key file. Every field is optional so a missing one maps
-    /// to a precise `ParseError.missingField` instead of a generic decode failure.
-    private struct KeyFile: Decodable {
-        let type: String?
-        let clientEmail: String?
-        let privateKeyId: String?
-        let privateKey: String?
-        let projectId: String?
-
-        enum CodingKeys: String, CodingKey {
-            case type
-            case clientEmail = "client_email"
-            case privateKeyId = "private_key_id"
-            case privateKey = "private_key"
-            case projectId = "project_id"
-        }
-    }
-
-    private static func nonBlank(_ value: String?) -> String? {
-        guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmed.isEmpty else {
-            return nil
-        }
-        return trimmed
     }
 }
 
