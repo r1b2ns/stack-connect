@@ -42,8 +42,13 @@ struct StackKeyFileInput: View {
     /// Called with the imported file's name (`lastPathComponent`) once its
     /// content is in `text`, e.g. to read the Key ID of `AuthKey_<KEYID>.p8`.
     var onFileImported: ((String) -> Void)?
+    /// Drives the file picker from outside, e.g. an "Import" button of a
+    /// tutorial further down the form. `nil` (the default): the input owns
+    /// it. Either way the only `.fileImporter` is this one (SwiftUI presents
+    /// a single importer per hierarchy).
+    var importerPresentation: Binding<Bool>?
 
-    @State private var isImporterPresented = false
+    @State private var ownImporterPresentation = false
     @Environment(\.analytics) private var analytics
 
     var body: some View {
@@ -68,7 +73,7 @@ struct StackKeyFileInput: View {
                 if let trackingScreen {
                     analytics.track(.buttonTap(.importFile, on: trackingScreen))
                 }
-                isImporterPresented = true
+                isImporterPresented.wrappedValue = true
             } label: {
                 Label(importTitle, systemImage: "doc.badge.plus")
                     .font(.subheadline)
@@ -76,7 +81,7 @@ struct StackKeyFileInput: View {
             .buttonStyle(.borderless)
             .accessibilityIdentifier("stackKeyFileInput.import")
             .fileImporter(
-                isPresented: $isImporterPresented,
+                isPresented: isImporterPresented,
                 allowedContentTypes: allowedContentTypes
             ) { result in
                 handleImport(result)
@@ -85,6 +90,10 @@ struct StackKeyFileInput: View {
     }
 
     // MARK: - Import
+
+    private var isImporterPresented: Binding<Bool> {
+        importerPresentation ?? $ownImporterPresentation
+    }
 
     private func handleImport(_ result: Result<URL, Error>) {
         guard case .success(let url) = result else {
@@ -111,30 +120,56 @@ struct StackKeyFileInput: View {
 
 // MARK: - Paste Button
 
-/// Borderless clipboard icon that hands the current pasteboard string to
-/// `onPaste` (with a light haptic). Does nothing when the pasteboard holds no text.
-/// When `trackingScreen` is set, each tap sends a `.paste` `button_tap` on it.
+/// Icon-only system `PasteButton` that hands the pasted string to `onPaste`
+/// (with a light haptic). Being the system button, iOS pastes without the
+/// "Allow Paste" alert, and the button is disabled while the pasteboard holds
+/// no text. Its accessibility label ("Paste") comes from the system.
+///
+/// When `trackingScreen` is set, a `button` (`.paste` by default)
+/// `button_tap` is sent on it when a paste actually happens (the system
+/// button has no tap hook). The pasted content is never sent nor logged.
 struct StackPasteButton: View {
 
     var trackingScreen: AnalyticsScreen?
+    var button: AnalyticsButton = .paste
     let onPaste: (String) -> Void
 
     @Environment(\.analytics) private var analytics
 
     var body: some View {
-        Button {
-            if let trackingScreen {
-                analytics.track(.buttonTap(.paste, on: trackingScreen))
-            }
-            if let text = UIPasteboard.general.string {
-                onPaste(text)
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            }
-        } label: {
-            Image(systemName: "doc.on.clipboard")
-                .foregroundStyle(.secondary)
+        PasteButton(payloadType: String.self) { strings in
+            Self.handlePaste(strings, button: button, on: trackingScreen, analytics: analytics, onPaste: onPaste)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Paste"))
+        .labelStyle(.iconOnly)
+        // Closest to the former secondary clipboard icon: a small gray
+        // circle that reads next to the eye of `StackRevealableSecureField`.
+        .buttonBorderShape(.circle)
+        .tint(.gray)
+        .controlSize(.small)
+    }
+
+    /// The paste of `PasteButton`: the first string, reported then handed
+    /// over on the main actor (the system may call back off it). Nothing
+    /// happens without a string. Shared with `TutorialGuideView`'s `.paste`.
+    nonisolated static func handlePaste(
+        _ strings: [String],
+        button: AnalyticsButton,
+        on screen: AnalyticsScreen?,
+        analytics: any AnalyticsTracking,
+        onPaste: @escaping (String) -> Void
+    ) {
+        guard let text = firstPastedString(strings) else { return }
+        Task { @MainActor in
+            if let screen {
+                analytics.track(.buttonTap(button, on: screen))
+            }
+            onPaste(text)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    /// The string a paste delivers: the first one, `nil` when there is none.
+    nonisolated static func firstPastedString(_ strings: [String]) -> String? {
+        strings.first
     }
 }

@@ -101,6 +101,82 @@ enum AccountWizardCodeHostHelp {
         )
     }
 
+    /// "How to create the token": create it on the host's page (`tokenPage`,
+    /// the link of the first step, when there is one), copy it, paste it.
+    static func tokenSteps(for host: CodeHostKind, tokenPageURL: URL?) -> [TutorialStep] {
+        let createLink: TutorialStepAction? = tokenPageURL.map { url in
+            .link(TutorialLink(
+                item: StackExternalLinkItem(title: tokenPageTitle(for: host), systemImage: "safari", url: url, button: .tokenPage),
+                copyButton: .copyTokenPage
+            ))
+        }
+        let createTitle = String(localized: "Create the token",
+                                 comment: "Account wizard, code host token steps: step title.")
+        let paste = TutorialStep(
+            text: String(localized: "Paste it above",
+                         comment: "Account wizard, code host token steps: last step title."),
+            detail: String(localized: "Come back here and paste the token in the field above.",
+                           comment: "Account wizard, code host token steps: last step."),
+            action: .paste(title: String(localized: "Paste the token"), button: .tutorialPasteToken)
+        )
+        switch host {
+        case .github:
+            return [
+                TutorialStep(
+                    text: createTitle,
+                    detail: String(localized: "Tap the button below. The name and read-only permissions are already filled in.",
+                                   comment: "Account wizard, GitHub token steps: the token page opens pre-filled."),
+                    action: createLink
+                ),
+                TutorialStep(
+                    text: String(localized: "Choose the repositories",
+                                 comment: "Account wizard, GitHub token steps: step title."),
+                    detail: String(localized: "Under Repository access, pick the repositories you want to see in StackConnect.",
+                                   comment: "Account wizard, GitHub token steps. Repository access is GitHub's label, keep it in English.")
+                ),
+                TutorialStep(
+                    text: String(localized: "Generate and copy",
+                                 comment: "Account wizard, GitHub token steps: step title."),
+                    detail: String(localized: "Tap Generate token and copy it. GitHub shows it only once.",
+                                   comment: "Account wizard, GitHub token steps. Generate token is GitHub's button, keep it in English.")
+                ),
+                paste
+            ]
+        case .gitlab:
+            return [
+                TutorialStep(
+                    text: createTitle,
+                    detail: String(localized: "Tap the button below. The name and the read_api scope are already filled in.",
+                                   comment: "Account wizard, GitLab token steps: the token page opens pre-filled. read_api is GitLab's scope name."),
+                    action: createLink
+                ),
+                TutorialStep(
+                    text: String(localized: "Create and copy",
+                                 comment: "Account wizard, GitLab and Azure DevOps token steps: step title."),
+                    detail: String(localized: "Tap Create token and copy it. GitLab shows it only once.",
+                                   comment: "Account wizard, GitLab token steps. Create token is GitLab's button, keep it in English.")
+                ),
+                paste
+            ]
+        case .azureDevOps:
+            return [
+                TutorialStep(
+                    text: createTitle,
+                    detail: String(localized: "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, and Project and Team.",
+                                   comment: "Account wizard, Azure DevOps token steps. Code, Build, and Project and Team are Azure DevOps' scope names, keep them in English."),
+                    action: createLink
+                ),
+                TutorialStep(
+                    text: String(localized: "Create and copy",
+                                 comment: "Account wizard, GitLab and Azure DevOps token steps: step title."),
+                    detail: String(localized: "Tap Create and copy the token. Azure DevOps shows it only once.",
+                                   comment: "Account wizard, Azure DevOps token steps. Create is Azure DevOps' button, keep it in English.")
+                ),
+                paste
+            ]
+        }
+    }
+
     static func tokenPageTitle(for host: CodeHostKind) -> String {
         String(localized: "Create a Token on \(host.displayName)",
                comment: "Account wizard: opens the code host's token page. The placeholder is GitHub, GitLab or Azure DevOps.")
@@ -151,12 +227,14 @@ struct AccountWizardCodeHostCredentialsView<ViewModel: CodeHostConnectionViewMod
         }
 
         Section {
-            SecureField(String(localized: "Paste the token", comment: "Account wizard, code host: placeholder of the token field."),
-                        text: $viewModel.uiState.token)
-                .textContentType(.password)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .accessibilityIdentifier("codeHost.token")
+            StackRevealableSecureField(
+                title: String(localized: "Paste the token", comment: "Account wizard, code host: placeholder of the token field."),
+                text: $viewModel.uiState.token,
+                trackingScreen: .accountWizardCredentials,
+                revealButton: .revealToken,
+                pasteButton: .pasteToken,
+                identifier: "codeHost.token"
+            )
         } header: {
             Text("Personal Access Token", comment: "Accounts lists: how a GitHub, GitLab or Azure DevOps account is connected.")
         } footer: {
@@ -198,18 +276,26 @@ struct AccountWizardCodeHostTokenHelpSection<ViewModel: CodeHostConnectionViewMo
             Text("What the Token Needs", comment: "Account wizard, code host: header of the token permissions help.")
         }
 
-        if let url = tokenPageURL {
-            Section {
-                StackExternalLink(
-                    title: AccountWizardCodeHostHelp.tokenPageTitle(for: host),
-                    systemImage: "safari",
-                    destination: url,
-                    button: .tokenPage,
-                    screen: .accountWizardCredentials,
-                    copyButton: .copyTokenPage
+        // The steps, link to the token page first: shown open, the link is
+        // the way to create the token.
+        TutorialGuideView(
+            label: String(localized: "How to create the token",
+                          comment: "Account wizard, code host: title of the token creation steps."),
+            systemImage: "questionmark.circle",
+            blocks: [
+                TutorialBlock(
+                    icon: "key.fill",
+                    title: String(localized: "How to create the token",
+                                  comment: "Account wizard, code host: title of the token creation steps."),
+                    steps: AccountWizardCodeHostHelp.tokenSteps(for: host, tokenPageURL: tokenPageURL),
+                    isShareable: false
                 )
-            }
-        }
+            ],
+            isCollapsible: false,
+            trackingScreen: .accountWizardCredentials,
+            // The token goes straight into the field, never logged.
+            onPaste: { viewModel.uiState.token = StackRevealableSecureField.cleanedPaste($0) }
+        )
     }
 
     private var tokenPageURL: URL? {

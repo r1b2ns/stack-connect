@@ -382,14 +382,41 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
 
 extension CodeHostKind {
 
+    /// The name the token pages are pre-filled with.
+    static let prefilledTokenName = "StackConnect"
+    /// The description the token pages are pre-filled with (a URL
+    /// parameter, so not localized).
+    static let prefilledTokenDescription = "Read-only access for the StackConnect app"
+
     /// Where the person creates the token (opened from the Credentials step).
+    ///
+    /// GitHub and GitLab open their form pre-filled, read-only: GitHub's
+    /// fine-grained token with Metadata, Contents, Pull requests and Actions
+    /// set to read (its default expiry kept), GitLab's with the `read_api`
+    /// scope. Azure DevOps has no pre-fill.
     func tokenPageURL(instanceURL: URL? = nil, organization: String? = nil) -> URL? {
         switch self {
         case .github:
-            return URL(string: "https://github.com/settings/personal-access-tokens/new")
+            var components = URLComponents(string: "https://github.com/settings/personal-access-tokens/new")
+            components?.queryItems = [
+                URLQueryItem(name: "name", value: Self.prefilledTokenName),
+                URLQueryItem(name: "description", value: Self.prefilledTokenDescription),
+                URLQueryItem(name: "metadata", value: "read"),
+                URLQueryItem(name: "contents", value: "read"),
+                URLQueryItem(name: "pull_requests", value: "read"),
+                URLQueryItem(name: "actions", value: "read")
+            ]
+            return components?.url
         case .gitlab:
             let base = instanceURL ?? CodeHostInput.defaultGitLabInstance
-            return base.appendingPathComponent("-/user_settings/personal_access_tokens")
+            let page = base.appendingPathComponent("-/user_settings/personal_access_tokens")
+            var components = URLComponents(url: page, resolvingAgainstBaseURL: false)
+            components?.queryItems = [
+                URLQueryItem(name: "name", value: Self.prefilledTokenName),
+                URLQueryItem(name: "description", value: Self.prefilledTokenDescription),
+                URLQueryItem(name: "scopes", value: "read_api")
+            ]
+            return components?.url
         case .azureDevOps:
             guard let organization, !organization.isEmpty else {
                 return URL(string: "https://dev.azure.com")

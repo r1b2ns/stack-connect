@@ -53,9 +53,9 @@ enum FirebaseServiceAccountKeyIssue: Error, Equatable, Sendable {
         case .notJSON:
             return String(localized: "This isn't a valid JSON file. Paste or import the full service account key downloaded from Firebase Console.")
         case .appConfigFile:
-            return String(localized: "This is your app's Firebase config file (google-services.json / GoogleService-Info.plist), not a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file.")
+            return String(localized: "This is your app's Firebase config file (google-services.json / GoogleService-Info.plist), not a service account key. In Firebase Console › Settings › Service accounts, tap \"Generate new private key\" and import that .json file.")
         case .notServiceAccount:
-            return String(localized: "This JSON isn't a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file.")
+            return String(localized: "This JSON isn't a service account key. In Firebase Console › Settings › Service accounts, tap \"Generate new private key\" and import that .json file.")
         case .missingField(let field):
             return String(localized: "The service account key is missing \"\(field.rawValue)\". Download a new JSON key from Firebase Console.")
         case .unreadablePrivateKey:

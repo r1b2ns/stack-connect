@@ -42,6 +42,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
     /// read / write caption follows `codeBrowsing` and `codeHostCIWrites`).
     @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: AccountWizardCoordinator
+    /// The key file picker (`.p8` / `.json`), shared by the fields, whose
+    /// `StackKeyFileInput` holds the only `.fileImporter`, and the tutorial's
+    /// "Import" step button below Continue.
+    @State private var isKeyFileImporterPresented = false
 
     private var state: AccountWizardUiState { viewModel.uiState }
 
@@ -71,8 +75,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         )) { guide in
             buildGuide(guide)
         }
-        .sheet(isPresented: $coordinator.isShowingImportTutorial) {
-            ImportTutorialView()
+        .sheet(isPresented: $coordinator.isShowingImportTutorial, onDismiss: {
+            coordinator.importTutorialDidDismiss()
+        }) {
+            ImportTutorialView(onImportFile: { coordinator.chooseFileFromImportTutorial() })
         }
         .alert(
             AccountWizardCopy.rescueTitle,
@@ -216,10 +222,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         if viewModel.canSwitchToEmailAndPassword {
             buildSwitchToEmailAndPasswordSection()
         }
-        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .fields)
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .fields, importerPresentation: $isKeyFileImporterPresented)
         buildErrorSection()
         buildPrimaryButtonSection()
-        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .tutorial)
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .tutorial, importerPresentation: $isKeyFileImporterPresented)
         if showsHowItWorks {
             AccountWizardHowItWorksSection { viewModel.showConnectionGuide() }
         }

@@ -83,6 +83,89 @@
         }
       }
     },
+    "Accounts added with Sign in with Google, or imported from a file, can't be exported." : {
+      "comment" : "How to import? tutorial, source device: which accounts have no export. Sign in with Google is this app's own sign-in option: use its translation.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts, die mit „Mit Google anmelden“ hinzugefügt oder aus einer Datei importiert wurden, können nicht exportiert werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las cuentas añadidas con Iniciar sesión con Google o importadas desde un archivo no se pueden exportar."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las cuentas agregadas con Iniciar sesión con Google o importadas desde un archivo no se pueden exportar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les comptes ajoutés avec « Se connecter avec Google » ou importés depuis un fichier ne peuvent pas être exportés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli account aggiunti con Accedi con Google o importati da un file non si possono esportare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Google でログイン」で追加したアカウントや、ファイルから読み込んだアカウントは書き出せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 계정으로 로그인으로 추가했거나 파일에서 가져온 계정은 내보낼 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts die zijn toegevoegd met Inloggen met Google of geïmporteerd uit een bestand, kun je niet exporteren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contas adicionadas com Fazer login com o Google, ou importadas de um arquivo, não podem ser exportadas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As contas adicionadas com Iniciar sessão com o Google, ou importadas de um ficheiro, não podem ser exportadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунты, добавленные через «Войти через аккаунт Google» или импортированные из файла, экспортировать нельзя."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konton som lagts till med Logga in med Google eller importerats från en fil kan inte exporteras."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以「使用 Google 帳戶登入」加入或從檔案匯入的帳號無法匯出。"
+          }
+        }
+      }
+    },
     "App Store alerts and revenue" : {
       "comment" : "Account detail: subtitle of the Push Notifications row of an App Store Connect account.",
       "localizations" : {
@@ -778,6 +861,338 @@
         }
       }
     },
+    "Choose the repositories" : {
+      "comment" : "Account wizard, GitHub token steps: step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorys auswählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige los repositorios"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige los repositorios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez les dépôts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli i repository"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリを選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 선택"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de repository's"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha os repositórios"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha os repositórios"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите репозитории"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj arkiven"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇儲存庫"
+          }
+        }
+      }
+    },
+    "Come back here and paste the token in the field above." : {
+      "comment" : "Account wizard, code host token steps: last step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komm hierher zurück und füge den Token oben in das Feld ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve aquí y pega el token en el campo de arriba."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regresa aquí y pega el token en el campo de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenez ici et collez le jeton dans le champ ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna qui e incolla il token nel campo qui sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここに戻って、上のフィールドにトークンを貼り付けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기로 돌아와 위 필드에 토큰을 붙여넣으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom hier terug en plak het token in het veld hierboven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volte aqui e cole o token no campo acima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volte aqui e cole o token no campo acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернитесь сюда и вставьте токен в поле выше."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom tillbaka hit och klistra in token i fältet ovan."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到這裡，將權杖貼到上方的欄位。"
+          }
+        }
+      }
+    },
+    "Create and copy" : {
+      "comment" : "Account wizard, GitLab and Azure DevOps token steps: step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen und kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea y copia"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea y copia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez et copiez"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea e copia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成してコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만든 후 복사"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak en kopieer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie e copie"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie e copie"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте и скопируйте"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa och kopiera"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立並拷貝"
+          }
+        }
+      }
+    },
+    "Create the token" : {
+      "comment" : "Account wizard, code host token steps: step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea el token"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea el token"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez le jeton"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea il token"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トークンを作成"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰 만들기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak het token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie o token"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie o token"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создайте токен"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skapa token"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立權杖"
+          }
+        }
+      }
+    },
     "Discard Changes?" : {
       "comment" : "Projects: title of the alert when leaving the Link Items picker with selection changes not applied with Done.",
       "localizations" : {
@@ -1116,85 +1531,417 @@
         }
       }
     },
-    "In the left menu, open Settings (the gear icon) and choose Service accounts." : {
-      "comment" : "Add Firebase account, JSON key tutorial: where the service accounts page is in the Firebase console. Keep Settings and Service accounts in English.",
+    "Generate and copy" : {
+      "comment" : "Account wizard, GitHub token steps: step title.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne im linken Menü Settings (das Zahnradsymbol) und wähle Service accounts."
+            "value" : "Generieren und kopieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En el menú de la izquierda, abre Settings (el icono del engranaje) y elige Service accounts."
+            "value" : "Genera y copia"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En el menú de la izquierda, abre Settings (el ícono del engrane) y elige Service accounts."
+            "value" : "Genera y copia"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans le menu de gauche, ouvrez Settings (l’icône d’engrenage) et choisissez Service accounts."
+            "value" : "Générez et copiez"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nel menu a sinistra, apri Settings (l'icona a ingranaggio) e scegli Service accounts."
+            "value" : "Genera e copia"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左側のメニューで Settings（歯車アイコン）を開き、Service accounts を選択します。"
+            "value" : "生成してコピー"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "왼쪽 메뉴에서 Settings(톱니바퀴 아이콘)를 열고 Service accounts를 선택하세요."
+            "value" : "생성 후 복사"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open in het linkermenu Settings (het tandwielsymbool) en kies Service accounts."
+            "value" : "Genereer en kopieer"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No menu à esquerda, abra Settings (o ícone de engrenagem) e escolha Service accounts."
+            "value" : "Gere e copie"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No menu à esquerda, abra Settings (o ícone de roda dentada) e escolha Service accounts."
+            "value" : "Gere e copie"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В меню слева откройте Settings (значок шестерёнки) и выберите Service accounts."
+            "value" : "Создайте и скопируйте"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öppna Settings (kugghjulsikonen) i menyn till vänster och välj Service accounts."
+            "value" : "Generera och kopiera"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在左側選單中開啟 Settings（齒輪圖示），然後選擇 Service accounts。"
+            "value" : "產生並拷貝"
+          }
+        }
+      }
+    },
+    "Go to Settings › Accounts and tap Import StackConnect Export File (or Add Account › Import from Another Device)." : {
+      "comment" : "How to import? tutorial, target device: where the import is. Settings, Accounts, Import StackConnect Export File, Add Account and Import from Another Device are this app's own labels: use their translations.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zu Einstellungen › Accounts und tippe auf „StackConnect-Exportdatei importieren“ (oder Account hinzufügen › Von anderem Gerät importieren)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a Ajustes › Cuentas y toca Importar archivo de exportación de StackConnect (o Añadir cuenta › Importar desde otro dispositivo)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a Configuración › Cuentas y toca Importar archivo de exportación de StackConnect (o Agregar cuenta › Importar desde otro dispositivo)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allez dans Réglages › Comptes et touchez « Importer un fichier d'export StackConnect » (ou Ajouter un compte › Importer depuis un autre appareil)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai in Impostazioni › Account e tocca Importa file di esportazione di StackConnect (oppure Aggiungi account › Importa da un altro dispositivo)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 › アカウント に移動し、「StackConnect エクスポートファイルを読み込む」をタップします（または アカウントを追加 › 別のデバイスから読み込む）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 › 계정으로 이동해 StackConnect 내보내기 파일 가져오기를 탭하세요(또는 계정 추가 › 다른 기기에서 가져오기)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga naar Instellingen › Accounts en tik op StackConnect-exportbestand importeren (of Account toevoegen › Importeren van ander apparaat)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vá em Ajustes › Contas e toque em Importar arquivo de exportação do StackConnect (ou Adicionar conta › Importar de outro dispositivo)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vá a Definições › Contas e toque em Importar ficheiro de exportação do StackConnect (ou Adicionar conta › Importar de outro dispositivo)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейдите в «Настройки › Аккаунты» и нажмите «Импортировать файл экспорта StackConnect» (или «Добавить аккаунт › Импорт с другого устройства»)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå till Inställningar › Konton och tryck på Importera exportfil från StackConnect (eller Lägg till konto › Importera från en annan enhet)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往「設定 › 帳號」並點一下「匯入 StackConnect 匯出檔案」（或「加入帳號 › 從其他裝置匯入」）。"
+          }
+        }
+      }
+    },
+    "How to create the token" : {
+      "comment" : "Account wizard, code host: title of the token creation steps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erstellst du den Token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo crear el token"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo crear el token"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment créer le jeton"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come creare il token"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トークンの作成方法"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰 만드는 방법"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zo maak je het token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como criar o token"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como criar o token"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как создать токен"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Så skapar du token"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如何建立權杖"
+          }
+        }
+      }
+    },
+    "In Settings › Accounts, open the account and tap Export Account, then set a password." : {
+      "comment" : "How to import? tutorial, source device: where the export is. Settings, Accounts and Export Account are this app's own labels: use their translations.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne unter Einstellungen › Accounts den Account, tippe auf „Konto exportieren“ und lege ein Passwort fest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Ajustes › Cuentas, abre la cuenta, toca Exportar cuenta y define una contraseña."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Configuración › Cuentas, abre la cuenta, toca Exportar cuenta y define una contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Réglages › Comptes, ouvrez le compte, touchez « Exporter le compte », puis définissez un mot de passe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Impostazioni › Account, apri l'account, tocca Esporta account e imposta una password."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 › アカウント でアカウントを開き、「アカウントを書き出す」をタップしてパスワードを設定します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 › 계정에서 계정을 열고 계정 내보내기를 탭한 다음 암호를 설정하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Instellingen › Accounts het account, tik op Account exporteren en stel een wachtwoord in."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Ajustes › Contas, abra a conta, toque em Exportar conta e defina uma senha."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Definições › Contas, abra a conta, toque em Exportar conta e defina uma palavra-passe."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «Настройки › Аккаунты» откройте аккаунт, нажмите «Экспорт аккаунта» и задайте пароль."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna kontot i Inställningar › Konton, tryck på Exportera konto och ange ett lösenord."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「設定 › 帳號」中打開該帳號，點一下「匯出帳號」，然後設定密碼。"
+          }
+        }
+      }
+    },
+    "In the Firebase console: Settings › Service accounts › Generate new private key." : {
+      "comment" : "Account wizard: caption of the Firebase service account step. Settings is a Firebase console label, keep it in English. Service accounts and Generate new private key are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Firebase-Konsole: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la consola de Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la consola de Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la console Firebase : Settings › Service accounts › Generate new private key."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella console Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase コンソールで: Settings › Service accounts › Generate new private key。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase Console에서: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In de Firebase-console: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No console do Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na consola do Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В консоли Firebase: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I Firebase-konsolen: Settings › Service accounts › Generate new private key."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Firebase 控制台：Settings › Service accounts › Generate new private key。"
           }
         }
       }
@@ -1719,6 +2466,836 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新訂閱：%@"
+          }
+        }
+      }
+    },
+    "Open App Store Connect API" : {
+      "comment" : "Add App Store Connect account, API key tutorial: button that opens the App Store Connect API page (team keys) in the browser. App Store Connect API is a console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir App Store Connect API"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir App Store Connect API"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir App Store Connect API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri App Store Connect API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir App Store Connect API"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir App Store Connect API"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть App Store Connect API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna App Store Connect API"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 App Store Connect API"
+          }
+        }
+      }
+    },
+    "Open People in App Store Connect" : {
+      "comment" : "Add App Store Connect account, API key tutorial: button that opens the People list of Users and Access in the browser. People is a console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People in App Store Connect öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir People en App Store Connect"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir People en App Store Connect"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir People dans App Store Connect"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri People in App Store Connect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect で People を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 People 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People openen in App Store Connect"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir People no App Store Connect"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir People no App Store Connect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть People в App Store Connect"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna People i App Store Connect"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store Connect 中開啟 People"
+          }
+        }
+      }
+    },
+    "Open Service Accounts in Google Cloud" : {
+      "comment" : "Add Google Play account, service account tutorial: button that opens the Service Accounts page of Google Cloud. Service Accounts is a console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service Accounts in Google Cloud öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service Accounts en Google Cloud"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service Accounts en Google Cloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Service Accounts dans Google Cloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Service Accounts in Google Cloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud で Service Accounts を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud에서 Service Accounts 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service Accounts openen in Google Cloud"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service Accounts no Google Cloud"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service Accounts no Google Cloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Service Accounts в Google Cloud"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Service Accounts i Google Cloud"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Google Cloud 中開啟 Service Accounts"
+          }
+        }
+      }
+    },
+    "Open Service accounts" : {
+      "comment" : "Add Firebase account, JSON key tutorial: step title. Service accounts is a Firebase console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Service accounts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Service accounts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Service accounts"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Service accounts"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Service accounts"
+          }
+        }
+      }
+    },
+    "Open Service accounts in Firebase" : {
+      "comment" : "Add Firebase account, JSON key tutorial: button that opens the Firebase Service accounts page in the browser. Service accounts is a console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts in Firebase öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts en Firebase"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts en Firebase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Service accounts dans Firebase"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Service accounts in Firebase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase で Service accounts を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase에서 Service accounts 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service accounts openen in Firebase"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts no Firebase"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Service accounts no Firebase"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Service accounts в Firebase"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Service accounts i Firebase"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Firebase 中開啟 Service accounts"
+          }
+        }
+      }
+    },
+    "Open StackConnect on the target device (iPhone or iPad)." : {
+      "comment" : "How to import? tutorial, target device: first step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne StackConnect auf dem Zielgerät (iPhone oder iPad)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre StackConnect en el dispositivo de destino (iPhone o iPad)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre StackConnect en el dispositivo de destino (iPhone o iPad)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez StackConnect sur l’appareil cible (iPhone ou iPad)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri StackConnect sul dispositivo di destinazione (iPhone o iPad)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移行先のデバイス（iPhone または iPad）で StackConnect を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대상 기기(iPhone 또는 iPad)에서 StackConnect를 여세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open StackConnect op het doelapparaat (iPhone of iPad)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o StackConnect no dispositivo de destino (iPhone ou iPad)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o StackConnect no dispositivo de destino (iPhone ou iPad)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте StackConnect на целевом устройстве (iPhone или iPad)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna StackConnect på målenheten (iPhone eller iPad)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在目標裝置（iPhone 或 iPad）上打開 StackConnect。"
+          }
+        }
+      }
+    },
+    "Open Users and permissions" : {
+      "comment" : "Add Google Play account, service account tutorial: button that opens Users and permissions in Play Console. Users and permissions is a console label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Users and permissions öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Users and permissions"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Users and permissions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Users and permissions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Users and permissions"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Users and permissions を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Users and permissions 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Users and permissions openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Users and permissions"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Users and permissions"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Users and permissions"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Users and permissions"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Users and permissions"
+          }
+        }
+      }
+    },
+    "Open the Google Analytics Data API" : {
+      "comment" : "Add Firebase account, JSON key tutorial: link below the caption that opens the Google Analytics Data API in Google Cloud. Google Analytics Data API stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics Data API öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la Google Analytics Data API"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la Google Analytics Data API"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la Google Analytics Data API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la Google Analytics Data API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics Data API を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics Data API 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics Data API openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a Google Analytics Data API"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a Google Analytics Data API"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Google Analytics Data API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Google Analytics Data API"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Google Analytics Data API"
+          }
+        }
+      }
+    },
+    "Open the Reporting API" : {
+      "comment" : "Add Google Play account, service account tutorial: button that opens the Google Play Developer Reporting API page in Google Cloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporting API öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la Reporting API"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la Reporting API"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la Reporting API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la Reporting API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporting API を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporting API 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reporting API openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a Reporting API"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a Reporting API"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Reporting API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Reporting API"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Reporting API"
+          }
+        }
+      }
+    },
+    "Paste it above" : {
+      "comment" : "Account wizard, code host token steps: last step title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oben einfügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pégalo arriba"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pégalo arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez-le ci-dessus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incollalo qui sopra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に貼り付け"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위에 붙여넣기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak het hierboven"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole acima"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole acima"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте его выше"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in den ovan"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼到上方"
           }
         }
       }
@@ -2513,85 +4090,85 @@
         }
       }
     },
-    "Settings › Service accounts" : {
-      "comment" : "Add Firebase account, JSON key tutorial: step title. Settings and Service accounts are Firebase console labels, keep them in English.",
+    "Show Token" : {
+      "comment" : "Accessibility label: reveals the hidden token typed in the field next to it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Token einblenden"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Mostrar token"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Mostrar token"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Afficher le jeton"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Mostra token"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "トークンを表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "토큰 보기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Token tonen"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Mostrar token"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Mostrar token"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Показать токен"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "Visa token"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings › Service accounts"
+            "value" : "顯示權杖"
           }
         }
       }
@@ -3043,6 +4620,670 @@
         }
       }
     },
+    "Tap \"Download API Key\" — this is the only time you can download it. Then tap the button below and pick the .p8 file (on iPhone it's usually in Files › Downloads). If you downloaded it on a computer, AirDrop it or save it to iCloud Drive first." : {
+      "comment" : "Add App Store Connect account, API key tutorial: last step. Download API Key is a console label, keep it in English. Files › Downloads, AirDrop and iCloud Drive: use the official Apple names of your language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Download API Key“ – das ist die einzige Gelegenheit, ihn herunterzuladen. Tippe dann auf die Taste unten und wähle die .p8-Datei aus (auf dem iPhone meist unter Dateien › Downloads). Hast du sie auf einem Computer geladen, sende sie zuerst per AirDrop oder sichere sie in iCloud Drive."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca \"Download API Key\": es la única vez que puedes descargarlo. Después toca el botón de abajo y selecciona el archivo .p8 (en el iPhone suele estar en Archivos › Descargas). Si lo descargaste en un ordenador, envíalo primero por AirDrop o guárdalo en iCloud Drive."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca \"Download API Key\": es la única vez que puedes descargarlo. Después toca el botón de abajo y selecciona el archivo .p8 (en el iPhone suele estar en Archivos › Descargas). Si lo descargaste en una computadora, envíalo primero por AirDrop o guárdalo en iCloud Drive."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez « Download API Key » — c'est la seule fois où vous pouvez le télécharger. Touchez ensuite le bouton ci-dessous et sélectionnez le fichier .p8 (sur iPhone, il se trouve généralement dans Fichiers › Téléchargements). Si vous l’avez téléchargé sur un ordinateur, envoyez-le d’abord par AirDrop ou enregistrez-le dans iCloud Drive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca \"Download API Key\": è l'unica volta in cui puoi scaricarlo. Poi tocca il pulsante qui sotto e seleziona il file .p8 (su iPhone di solito è in File › Download). Se l'hai scaricato su un computer, invialo prima con AirDrop o salvalo su iCloud Drive."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Download API Key」をタップします。ダウンロードできるのはこの時だけです。次に下のボタンをタップして .p8 ファイルを選択してください（iPhone では通常「ファイル › ダウンロード」にあります）。コンピュータでダウンロードした場合は、先に AirDrop で送るか iCloud Drive に保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"Download API Key\"를 탭하세요. 다운로드할 수 있는 것은 이번 한 번뿐입니다. 그런 다음 아래 버튼을 탭하고 .p8 파일을 선택하세요(iPhone에서는 보통 파일 › 다운로드에 있습니다). 컴퓨터에서 다운로드했다면 먼저 AirDrop으로 보내거나 iCloud Drive에 저장하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op \"Download API Key\" — dit is de enige keer dat je deze kunt downloaden. Tik daarna op de knop hieronder en kies het .p8-bestand (op de iPhone meestal in Bestanden › Downloads). Heb je het op een computer gedownload, stuur het dan eerst via AirDrop of bewaar het in iCloud Drive."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em \"Download API Key\" — esta é a única vez que você pode baixá-la. Depois toque no botão abaixo e escolha o arquivo .p8 (no iPhone, ele costuma ficar em Arquivos › Downloads). Se você baixou em um computador, envie por AirDrop ou salve no iCloud Drive antes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em \"Download API Key\" — é a única vez que a pode transferir. Depois toque no botão abaixo e escolha o ficheiro .p8 (no iPhone, costuma estar em Ficheiros › Descargas). Se o transferiu num computador, envie-o primeiro por AirDrop ou guarde-o no iCloud Drive."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Download API Key» — скачать ключ можно только один раз. Затем нажмите кнопку ниже и выберите файл .p8 (на iPhone он обычно в «Файлы › Загрузки»). Если вы скачали его на компьютере, сначала отправьте его через AirDrop или сохраните в iCloud Drive."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på ”Download API Key” – det är enda gången du kan ladda ned den. Tryck sedan på knappen nedan och välj .p8-filen (på iPhone ligger den oftast i Filer › Hämtade filer). Om du laddade ned den på en dator skickar du den först med AirDrop eller sparar den i iCloud Drive."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下「Download API Key」，這是唯一能下載它的機會。接著點一下下方按鈕並選取 .p8 檔案（在 iPhone 上通常位於「檔案 › 下載項目」）。如果你是在電腦上下載的，請先用 AirDrop 傳送或儲存到 iCloud 雲碟。"
+          }
+        }
+      }
+    },
+    "Tap Create and copy the token. Azure DevOps shows it only once." : {
+      "comment" : "Account wizard, Azure DevOps token steps. Create is Azure DevOps' button, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf Create und kopiere den Token. Azure DevOps zeigt ihn nur einmal an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Create y copia el token. Azure DevOps solo lo muestra una vez."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Create y copia el token. Azure DevOps solo lo muestra una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Create et copiez le jeton. Azure DevOps ne l’affiche qu’une seule fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Create e copia il token. Azure DevOps lo mostra una sola volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create をタップしてトークンをコピーします。Azure DevOps では一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create를 탭하고 토큰을 복사하세요. Azure DevOps는 한 번만 보여 줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op Create en kopieer het token. Azure DevOps toont het maar één keer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Create e copie o token. O Azure DevOps mostra o token só uma vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Create e copie o token. O Azure DevOps só o mostra uma vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите Create и скопируйте токен. Azure DevOps показывает его только один раз."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på Create och kopiera token. Azure DevOps visar den bara en gång."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下 Create 並拷貝權杖。Azure DevOps 只會顯示一次。"
+          }
+        }
+      }
+    },
+    "Tap Create token and copy it. GitLab shows it only once." : {
+      "comment" : "Account wizard, GitLab token steps. Create token is GitLab's button, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf Create token und kopiere ihn. GitLab zeigt ihn nur einmal an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Create token y cópialo. GitLab solo lo muestra una vez."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Create token y cópialo. GitLab solo lo muestra una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Create token et copiez-le. GitLab ne l’affiche qu’une seule fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Create token e copialo. GitLab lo mostra una sola volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create token をタップしてコピーします。GitLab では一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create token을 탭하고 복사하세요. GitLab은 한 번만 보여 줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op Create token en kopieer het. GitLab toont het maar één keer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Create token e copie-o. O GitLab mostra o token só uma vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Create token e copie-o. O GitLab só o mostra uma vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите Create token и скопируйте его. GitLab показывает его только один раз."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på Create token och kopiera den. GitLab visar den bara en gång."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下 Create token 並拷貝。GitLab 只會顯示一次。"
+          }
+        }
+      }
+    },
+    "Tap Generate token and copy it. GitHub shows it only once." : {
+      "comment" : "Account wizard, GitHub token steps. Generate token is GitHub's button, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf Generate token und kopiere ihn. GitHub zeigt ihn nur einmal an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Generate token y cópialo. GitHub solo lo muestra una vez."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Generate token y cópialo. GitHub solo lo muestra una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Generate token et copiez-le. GitHub ne l’affiche qu’une seule fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Generate token e copialo. GitHub lo mostra una sola volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate token をタップしてコピーします。GitHub では一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate token을 탭하고 복사하세요. GitHub는 한 번만 보여 줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op Generate token en kopieer het. GitHub toont het maar één keer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Generate token e copie-o. O GitHub mostra o token só uma vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Generate token e copie-o. O GitHub só o mostra uma vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите Generate token и скопируйте его. GitHub показывает его только один раз."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på Generate token och kopiera den. GitHub visar den bara en gång."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下 Generate token 並拷貝。GitHub 只會顯示一次。"
+          }
+        }
+      }
+    },
+    "Tap the button below and sign in with your Google account. Choose your project and Firebase opens its Service accounts page (in the console: Settings › Service accounts)." : {
+      "comment" : "Add Firebase account, JSON key tutorial: first step. Service accounts and Settings are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Taste unten und melde dich mit deinem Google-Account an. Wähle dein Projekt, dann öffnet Firebase die Seite Service accounts (in der Konsole: Settings › Service accounts)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo e inicia sesión con tu cuenta de Google. Elige tu proyecto y Firebase abrirá su página Service accounts (en la consola: Settings › Service accounts)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo e inicia sesión con tu cuenta de Google. Elige tu proyecto y Firebase abrirá su página Service accounts (en la consola: Settings › Service accounts)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton ci-dessous et connectez-vous avec votre compte Google. Choisissez votre projet et Firebase ouvre sa page Service accounts (dans la console : Settings › Service accounts)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante qui sotto e accedi con il tuo account Google. Scegli il progetto e Firebase apre la pagina Service accounts (nella console: Settings › Service accounts)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下のボタンをタップして Google アカウントでサインインします。プロジェクトを選ぶと、Firebase の Service accounts ページが開きます（コンソールでは Settings › Service accounts）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 버튼을 탭하고 Google 계정으로 로그인하세요. 프로젝트를 선택하면 Firebase에서 Service accounts 페이지가 열립니다(콘솔에서는 Settings › Service accounts)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op de knop hieronder en log in met je Google-account. Kies je project en Firebase opent de pagina Service accounts (in de console: Settings › Service accounts)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo e entre com sua conta do Google. Escolha seu projeto e o Firebase abre a página Service accounts (no console: Settings › Service accounts)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo e inicie sessão com a sua conta Google. Escolha o seu projeto e o Firebase abre a página Service accounts (na consola: Settings › Service accounts)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите кнопку ниже и войдите с аккаунтом Google. Выберите проект, и Firebase откроет страницу Service accounts (в консоли: Settings › Service accounts)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på knappen nedan och logga in med ditt Google-konto. Välj ditt projekt så öppnar Firebase sidan Service accounts (i konsolen: Settings › Service accounts)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下下方按鈕並使用你的 Google 帳號登入。選擇你的專案後，Firebase 會開啟 Service accounts 頁面（在控制台中：Settings › Service accounts）。"
+          }
+        }
+      }
+    },
+    "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, and Project and Team." : {
+      "comment" : "Account wizard, Azure DevOps token steps. Code, Build, and Project and Team are Azure DevOps' scope names, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Taste unten, wähle bei Bedarf deine Organisation, erstelle einen neuen Token und wähle die Read-Scopes für Code, Build und Project and Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build y Project and Team."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build y Project and Team."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton ci-dessous, choisissez votre organisation si demandé, créez un nouveau jeton et sélectionnez les scopes Read pour Code, Build et Project and Team."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante qui sotto, scegli la tua organizzazione se richiesto, crea un nuovo token e seleziona gli scope Read per Code, Build e Project and Team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下のボタンをタップし、必要に応じて組織を選んで新しいトークンを作成し、Code、Build、Project and Team の Read スコープを選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 버튼을 탭하고, 요청 시 조직을 선택한 다음 새 토큰을 만들고 Code, Build, Project and Team의 Read 범위를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op de knop hieronder, kies zo nodig je organisatie, maak een nieuw token en selecteer de Read-scopes voor Code, Build en Project and Team."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo, escolha sua organização se for pedido, crie um token novo e selecione os escopos Read de Code, Build e Project and Team."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo, escolha a sua organização se lhe for pedido, crie um token novo e selecione os âmbitos Read de Code, Build e Project and Team."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите кнопку ниже, при необходимости выберите организацию, создайте новый токен и выберите области Read для Code, Build и Project and Team."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på knappen nedan, välj din organisation om du blir ombedd, skapa en ny token och välj Read-omfången för Code, Build och Project and Team."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下下方按鈕，如有需要請選擇你的組織，建立新權杖並為 Code、Build 及 Project and Team 選擇 Read 範圍。"
+          }
+        }
+      }
+    },
+    "Tap the button below. The name and read-only permissions are already filled in." : {
+      "comment" : "Account wizard, GitHub token steps: the token page opens pre-filled.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Taste unten. Name und Leseberechtigungen sind schon ausgefüllt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo. El nombre y los permisos de solo lectura ya están rellenados."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo. El nombre y los permisos de solo lectura ya están completados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton ci-dessous. Le nom et les autorisations en lecture seule sont déjà remplis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante qui sotto. Il nome e i permessi di sola lettura sono già compilati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下のボタンをタップします。名前と読み取り専用の権限は入力済みです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 버튼을 탭하세요. 이름과 읽기 전용 권한이 이미 입력되어 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op de knop hieronder. De naam en de alleen-lezenrechten zijn al ingevuld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo. O nome e as permissões somente leitura já vêm preenchidos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo. O nome e as permissões só de leitura já estão preenchidos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите кнопку ниже. Название и права только на чтение уже заполнены."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på knappen nedan. Namnet och läsbehörigheterna är redan ifyllda."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下下方按鈕。名稱和唯讀權限都已填好。"
+          }
+        }
+      }
+    },
+    "Tap the button below. The name and the read_api scope are already filled in." : {
+      "comment" : "Account wizard, GitLab token steps: the token page opens pre-filled. read_api is GitLab's scope name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf die Taste unten. Name und Scope read_api sind schon ausgefüllt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo. El nombre y el scope read_api ya están rellenados."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el botón de abajo. El nombre y el scope read_api ya están completados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le bouton ci-dessous. Le nom et le scope read_api sont déjà remplis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca il pulsante qui sotto. Il nome e lo scope read_api sono già compilati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下のボタンをタップします。名前と read_api スコープは入力済みです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 버튼을 탭하세요. 이름과 read_api 범위가 이미 입력되어 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op de knop hieronder. De naam en de scope read_api zijn al ingevuld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo. O nome e o escopo read_api já vêm preenchidos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão abaixo. O nome e o âmbito read_api já estão preenchidos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите кнопку ниже. Название и область read_api уже заполнены."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck på knappen nedan. Namnet och omfånget read_api är redan ifyllda."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點一下下方按鈕。名稱和 read_api 範圍都已填好。"
+          }
+        }
+      }
+    },
     "Test notification from the App Store" : {
       "comment" : "Revenue push body: App Store Connect's test notification (App Store Server Notifications) reached this device.",
       "localizations" : {
@@ -3128,6 +5369,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自 App Store 的測試通知"
+          }
+        }
+      }
+    },
+    "This JSON isn't a service account key. In Firebase Console › Settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
+      "comment" : "Error shown when the pasted JSON for a Firebase account is not a Google service account key (e.g. an OAuth client file). Settings is a Firebase console label, keep it in English. Service accounts and Generate new private key are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses JSON ist kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Settings › Service accounts“ auf „Generate new private key“ und importieren Sie diese .json-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Settings › Service accounts, toca «Generate new private key» e importa ese archivo .json."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Settings › Service accounts, toca \"Generate new private key\" e importa ese archivo .json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce JSON n'est pas une clé de compte de service. Dans la console Firebase › Settings › Service accounts, touchez « Generate new private key » et importez ce fichier .json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo JSON non è una chiave di account di servizio. Nella console Firebase › Settings › Service accounts, tocca “Generate new private key” e importa quel file .json."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この JSON はサービスアカウントキーではありません。Firebase コンソールの「Settings › Service accounts」で「Generate new private key」をタップし、その .json ファイルをインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 JSON은 서비스 계정 키가 아닙니다. Firebase Console › Settings › Service accounts에서 “Generate new private key”을 탭한 다음 해당 .json 파일을 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze JSON is geen serviceaccountsleutel. Tik in de Firebase Console › Settings › Service accounts op ‘Generate new private key’ en importeer dat .json-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON não é uma chave de conta de serviço. No Console do Firebase › Settings › Service accounts, toque em \"Generate new private key\" e importe esse arquivo .json."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este JSON não é uma chave de conta de serviço. Na Consola do Firebase › Settings › Service accounts, toque em \"Generate new private key\" e importe esse ficheiro .json."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот JSON не является ключом сервисного аккаунта. В консоли Firebase › Settings › Service accounts нажмите «Generate new private key» и импортируйте этот файл .json."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här JSON-filen är inte en tjänstkontonyckel. I Firebase-konsolen › Settings › Service accounts trycker du på ”Generate new private key” och importerar den .json-filen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 JSON 不是服務帳戶金鑰。請在 Firebase 控制台 › Settings › Service accounts中點一下「Generate new private key」，然後匯入該 .json 檔案。"
           }
         }
       }
@@ -3304,6 +5628,89 @@
         }
       }
     },
+    "This is your app's Firebase config file (google-services.json / GoogleService-Info.plist), not a service account key. In Firebase Console › Settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
+      "comment" : "Error shown when the user pastes or imports the app's Firebase config file (google-services.json or GoogleService-Info.plist) instead of a Firebase service account key. Settings is a Firebase console label, keep it in English. Service accounts and Generate new private key are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dies ist die Firebase-Konfigurationsdatei Ihrer App (google-services.json / GoogleService-Info.plist), kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Settings › Service accounts“ auf „Generate new private key“ und importieren Sie diese .json-Datei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Settings › Service accounts, toca «Generate new private key» e importa ese archivo .json."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Settings › Service accounts, toca \"Generate new private key\" e importa ese archivo .json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il s'agit du fichier de configuration Firebase de votre app (google-services.json / GoogleService-Info.plist), pas d'une clé de compte de service. Dans la console Firebase › Settings › Service accounts, touchez « Generate new private key » et importez ce fichier .json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo è il file di configurazione Firebase della tua app (google-services.json / GoogleService-Info.plist), non una chiave di account di servizio. Nella console Firebase › Settings › Service accounts, tocca “Generate new private key” e importa quel file .json."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはアプリの Firebase 設定ファイル（google-services.json / GoogleService-Info.plist）で、サービスアカウントキーではありません。Firebase コンソールの「Settings › Service accounts」で「Generate new private key」をタップし、その .json ファイルをインポートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱의 Firebase 구성 파일(google-services.json / GoogleService-Info.plist)이며 서비스 계정 키가 아닙니다. Firebase Console › Settings › Service accounts에서 “Generate new private key”을 탭한 다음 해당 .json 파일을 가져오세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit is het Firebase-configuratiebestand van je app (google-services.json / GoogleService-Info.plist), geen serviceaccountsleutel. Tik in de Firebase Console › Settings › Service accounts op ‘Generate new private key’ en importeer dat .json-bestand."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o arquivo de configuração do Firebase do seu app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. No Console do Firebase › Settings › Service accounts, toque em \"Generate new private key\" e importe esse arquivo .json."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o ficheiro de configuração do Firebase da sua app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. Na Consola do Firebase › Settings › Service accounts, toque em \"Generate new private key\" e importe esse ficheiro .json."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это файл конфигурации Firebase вашего приложения (google-services.json / GoogleService-Info.plist), а не ключ сервисного аккаунта. В консоли Firebase › Settings › Service accounts нажмите «Generate new private key» и импортируйте этот файл .json."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här är appens Firebase-konfigurationsfil (google-services.json / GoogleService-Info.plist), inte en tjänstkontonyckel. I Firebase-konsolen › Settings › Service accounts trycker du på ”Generate new private key” och importerar den .json-filen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是 App 的 Firebase 設定檔（google-services.json / GoogleService-Info.plist），不是服務帳戶金鑰。請在 Firebase 控制台 › Settings › Service accounts中點一下「Generate new private key」，然後匯入該 .json 檔案。"
+          }
+        }
+      }
+    },
     "This key can't change the app's App Store Server Notifications URL. Use a key with the Account Holder, Admin or App Manager role." : {
       "comment" : "Settings › Push › App Store Connect: 'Revenue alerts' failed with 403. Account Holder, Admin and App Manager are App Store Connect role names.",
       "localizations" : {
@@ -3472,6 +5879,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Firebase Admin SDK 下點一下「Generate new private key」，再點「Generate key」確認。你需要具備專案的 Owner 或 Editor 角色。"
+          }
+        }
+      }
+    },
+    "Under Repository access, pick the repositories you want to see in StackConnect." : {
+      "comment" : "Account wizard, GitHub token steps. Repository access is GitHub's label, keep it in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle unter Repository access die Repositorys, die du in StackConnect sehen möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Repository access, elige los repositorios que quieres ver en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Repository access, elige los repositorios que quieres ver en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous Repository access, choisissez les dépôts que vous voulez voir dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Repository access, scegli i repository che vuoi vedere in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository access で、StackConnect で表示したいリポジトリを選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository access에서 StackConnect에서 볼 저장소를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies onder Repository access de repository's die je in StackConnect wilt zien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Repository access, escolha os repositórios que você quer ver no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Repository access, escolha os repositórios que quer ver no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе Repository access выберите репозитории, которые хотите видеть в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under Repository access väljer du de arkiv du vill se i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Repository access 下，選擇你想在 StackConnect 中查看的儲存庫。"
           }
         }
       }
@@ -3648,85 +6138,85 @@
         }
       }
     },
-    "Your browser downloads a .json file. Load it with \"Import .json file\" in the Firebase Credentials box above, or paste its content." : {
-      "comment" : "Add Firebase account, JSON key tutorial: last step. \"Import .json file\" and \"Firebase Credentials\" are this app's own button and section titles.",
+    "Your browser downloads a .json file. Tap the button below and pick it (on iPhone it's usually in Files › Downloads), or paste its content. If you downloaded it on a computer, AirDrop it or save it to iCloud Drive first." : {
+      "comment" : "Add Firebase or Google Play account, key tutorial: last step. Files › Downloads, AirDrop and iCloud Drive: use the official Apple names of your language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Browser lädt eine .json-Datei herunter. Lade sie oben im Bereich Firebase-Anmeldedaten mit „.json-Datei importieren“ oder füge ihren Inhalt ein."
+            "value" : "Dein Browser lädt eine .json-Datei herunter. Tippe auf die Taste unten und wähle sie aus (auf dem iPhone meist unter Dateien › Downloads) oder füge ihren Inhalt ein. Hast du sie auf einem Computer geladen, sende sie zuerst per AirDrop oder sichere sie in iCloud Drive."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu navegador descarga un archivo .json. Cárgalo con \"Importar archivo .json\" en el recuadro Credenciales de Firebase de arriba, o pega su contenido."
+            "value" : "Tu navegador descarga un archivo .json. Toca el botón de abajo y selecciónalo (en el iPhone suele estar en Archivos › Descargas), o pega su contenido. Si lo descargaste en un ordenador, envíalo primero por AirDrop o guárdalo en iCloud Drive."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu navegador descarga un archivo .json. Cárgalo con \"Importar archivo .json\" en el recuadro Credenciales de Firebase de arriba, o pega su contenido."
+            "value" : "Tu navegador descarga un archivo .json. Toca el botón de abajo y selecciónalo (en el iPhone suele estar en Archivos › Descargas), o pega su contenido. Si lo descargaste en una computadora, envíalo primero por AirDrop o guárdalo en iCloud Drive."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre navigateur télécharge un fichier .json. Chargez-le avec « Importer un fichier .json » dans la zone Identifiants Firebase ci-dessus, ou collez son contenu."
+            "value" : "Votre navigateur télécharge un fichier .json. Touchez le bouton ci-dessous et sélectionnez-le (sur iPhone, il se trouve généralement dans Fichiers › Téléchargements), ou collez son contenu. Si vous l’avez téléchargé sur un ordinateur, envoyez-le d’abord par AirDrop ou enregistrez-le dans iCloud Drive."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il browser scarica un file .json. Caricalo con \"Importa file .json\" nel riquadro Credenziali Firebase qui sopra, oppure incollane il contenuto."
+            "value" : "Il browser scarica un file .json. Tocca il pulsante qui sotto e selezionalo (su iPhone di solito è in File › Download), oppure incollane il contenuto. Se l'hai scaricato su un computer, invialo prima con AirDrop o salvalo su iCloud Drive."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ブラウザに .json ファイルがダウンロードされます。上の Firebase の認証情報 欄の「.json ファイルをインポート」で読み込むか、内容を貼り付けてください。"
+            "value" : "ブラウザに .json ファイルがダウンロードされます。下のボタンをタップしてファイルを選択するか（iPhone では通常「ファイル › ダウンロード」にあります）、内容を貼り付けてください。コンピュータでダウンロードした場合は、先に AirDrop で送るか iCloud Drive に保存してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "브라우저가 .json 파일을 다운로드합니다. 위의 Firebase 자격 증명 상자에서 \".json 파일 가져오기\"로 불러오거나 내용을 붙여넣으세요."
+            "value" : "브라우저가 .json 파일을 다운로드합니다. 아래 버튼을 탭하고 파일을 선택하거나(iPhone에서는 보통 파일 › 다운로드에 있습니다) 내용을 붙여넣으세요. 컴퓨터에서 다운로드했다면 먼저 AirDrop으로 보내거나 iCloud Drive에 저장하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je browser downloadt een .json-bestand. Laad het met \".json-bestand importeren\" in het vak Firebase-inloggegevens hierboven, of plak de inhoud."
+            "value" : "Je browser downloadt een .json-bestand. Tik op de knop hieronder en kies het (op de iPhone meestal in Bestanden › Downloads), of plak de inhoud. Heb je het op een computer gedownload, stuur het dan eerst via AirDrop of bewaar het in iCloud Drive."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu navegador baixa um arquivo .json. Carregue-o com \"Importar arquivo .json\" no quadro Credenciais do Firebase acima, ou cole o conteúdo."
+            "value" : "Seu navegador baixa um arquivo .json. Toque no botão abaixo e escolha-o (no iPhone, ele costuma ficar em Arquivos › Downloads), ou cole o conteúdo. Se você baixou em um computador, envie por AirDrop ou salve no iCloud Drive antes."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O seu navegador transfere um ficheiro .json. Carregue-o com \"Importar ficheiro .json\" no quadro Credenciais do Firebase acima, ou cole o conteúdo."
+            "value" : "O seu navegador transfere um ficheiro .json. Toque no botão abaixo e escolha-o (no iPhone, costuma estar em Ficheiros › Descargas), ou cole o conteúdo. Se o transferiu num computador, envie-o primeiro por AirDrop ou guarde-o no iCloud Drive."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Браузер скачает файл .json. Загрузите его кнопкой «Импортировать файл .json» в блоке «Учетные данные Firebase» выше или вставьте его содержимое."
+            "value" : "Браузер скачает файл .json. Нажмите кнопку ниже и выберите его (на iPhone он обычно в «Файлы › Загрузки») или вставьте его содержимое. Если вы скачали его на компьютере, сначала отправьте его через AirDrop или сохраните в iCloud Drive."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Webbläsaren laddar ned en .json-fil. Läs in den med ”Importera .json-fil” i rutan Inloggningsuppgifter för Firebase ovan, eller klistra in innehållet."
+            "value" : "Webbläsaren laddar ned en .json-fil. Tryck på knappen nedan och välj den (på iPhone ligger den oftast i Filer › Hämtade filer), eller klistra in innehållet. Om du laddade ned den på en dator skickar du den först med AirDrop eller sparar den i iCloud Drive."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "瀏覽器會下載一個 .json 檔案。使用上方「Firebase 憑證」區塊中的「匯入 .json 檔案」載入，或貼上其內容。"
+            "value" : "瀏覽器會下載一個 .json 檔案。點一下下方按鈕並選取該檔案（在 iPhone 上通常位於「檔案 › 下載項目」），或貼上其內容。如果你是在電腦上下載的，請先用 AirDrop 傳送或儲存到 iCloud 雲碟。"
           }
         }
       }
@@ -17656,90 +20146,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "90 天"
-          }
-        }
-      }
-    },
-    "A .json file will be downloaded. Use \"Import .json file\" above to load it." : {
-      "comment" : "Description of the step where the user needs to import a .json file that contains their Google Service Account key.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eine .json-Datei wird heruntergeladen. Verwende oben „Import .json file“, um sie zu laden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se descargará un archivo .json. Usa «Import .json file» más arriba para cargarlo."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se descargará un archivo .json. Usa «Import .json file» más arriba para cargarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un fichier .json sera téléchargé. Utilisez « Import .json file » ci-dessus pour le charger."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verrà scaricato un file .json. Usa «Import .json file» qui sopra per caricarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "​.json ファイルがダウンロードされます。上の「Import .json file」を使って読み込んでください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "​.json 파일이 다운로드됩니다. 위의 \"Import .json file\"을 사용하여 불러오세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Er wordt een .json-bestand gedownload. Gebruik hierboven 'Import .json file' om het te laden."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Um arquivo .json será baixado. Use \"Import .json file\" acima para carregá-lo."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Será transferido um ficheiro .json. Use \"Import .json file\" acima para o carregar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Будет загружен файл .json. Чтобы загрузить его, используйте «Импортировать файл .json» выше."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En .json-fil laddas ned. Använd ”Importera .json-fil” ovan för att läsa in den."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將會下載一個 .json 檔案。請使用上方的「匯入 .json 檔案」載入。"
           }
         }
       }
@@ -137854,172 +140260,6 @@
         }
       }
     },
-    "Go to console.firebase.google.com and select your project." : {
-      "comment" : "Description of the second step in the Firebase credentials tutorial.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnen Sie console.firebase.google.com und wählen Sie Ihr Projekt aus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a console.firebase.google.com y selecciona tu proyecto."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a console.firebase.google.com y selecciona tu proyecto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accédez à console.firebase.google.com et sélectionnez votre projet."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vai su console.firebase.google.com e seleziona il tuo progetto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "console.firebase.google.com にアクセスし、プロジェクトを選択します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "console.firebase.google.com으로 이동하여 프로젝트를 선택하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ga naar console.firebase.google.com en selecteer je project."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acesse console.firebase.google.com e selecione seu projeto."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceda a console.firebase.google.com e selecione o seu projeto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейдите на console.firebase.google.com и выберите проект."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gå till console.firebase.google.com och välj ditt projekt."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往 console.firebase.google.com 並選取你的專案。"
-          }
-        }
-      }
-    },
-    "Go to Settings → select the account → Export and set a password" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gehe zu Einstellungen → Account auswählen → Exportieren und lege ein Passwort fest"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a Ajustes → selecciona la cuenta → Exportar y define una contraseña"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a Configuración → selecciona la cuenta → Exportar y define una contraseña"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accédez à Réglages → sélectionnez le compte → Exporter et définissez un mot de passe"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vai su Impostazioni → seleziona l'account → Esporta e imposta una password"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定 → アカウントを選択 → 書き出す を開き、パスワードを設定"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 → 계정 선택 → 내보내기로 이동하여 비밀번호 설정"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ga naar Instellingen → selecteer het account → Exporteren en stel een wachtwoord in"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vá em Ajustes → selecione a conta → Exportar e defina uma senha"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceda a Definições → selecione a conta → Exportar e defina uma palavra-passe"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте «Настройки» → выберите аккаунт → «Экспорт» и задайте пароль"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gå till Inställningar → välj kontot → Exportera och ange ett lösenord"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往「設定」→ 選取帳號 →「匯出」並設定密碼"
-          }
-        }
-      }
-    },
     "Google · service account token" : {
       "comment" : "Network audit origin: the core's google.oauth.token.",
       "localizations" : {
@@ -153646,89 +155886,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "審查中"
-          }
-        }
-      }
-    },
-    "In the Firebase console: Project settings › Service accounts › Generate new private key." : {
-      "comment" : "Account wizard: caption of the Firebase service account step.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In der Firebase-Konsole: Projekteinstellungen › Dienstkonten › Neuen privaten Schlüssel generieren."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En la consola de Firebase: Configuración del proyecto › Cuentas de servicio › Generar nueva clave privada."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En la consola de Firebase: Configuración del proyecto › Cuentas de servicio › Generar nueva clave privada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la console Firebase : Paramètres du projet › Comptes de service › Générer une nouvelle clé privée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nella console Firebase: Impostazioni progetto › Account di servizio › Genera nuova chiave privata."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase コンソールで: プロジェクトの設定 › サービス アカウント › 新しい秘密鍵の生成。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase Console에서: 프로젝트 설정 › 서비스 계정 › 새 비공개 키 생성."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In de Firebase-console: Projectinstellingen › Serviceaccounts › Nieuwe privésleutel genereren."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No console do Firebase: Configurações do projeto › Contas de serviço › Gerar nova chave privada."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Na consola do Firebase: Definições do projeto › Contas de serviço › Gerar nova chave privada."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В консоли Firebase: Настройки проекта › Сервисные аккаунты › Создать новый закрытый ключ."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I Firebase-konsolen: Projektinställningar › Tjänstkonton › Generera ny privat nyckel."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Firebase 控制台：專案設定 › 服務帳戶 › 產生新的私密金鑰。"
           }
         }
       }
@@ -195335,90 +197492,6 @@
         }
       }
     },
-    "Open Firebase Console" : {
-      "comment" : "Step 1 title in the Firebase credentials tutorial.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase Console öffnen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir la consola de Firebase"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir la consola de Firebase"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir la console Firebase"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri la console Firebase"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase コンソールを開く"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase 콘솔 열기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase Console openen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir o Firebase Console"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir a consola do Firebase"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте консоль Firebase"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öppna Firebase-konsolen"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開 Firebase 控制台"
-          }
-        }
-      }
-    },
     "Open Google Cloud Console" : {
       "comment" : "Google Play setup tutorial step title.",
       "localizations" : {
@@ -196416,88 +198489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在來源裝置上打開 StackConnect"
-          }
-        }
-      }
-    },
-    "Open StackConnect on the target device (iPhone, iPad, or the Windows app)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffne StackConnect auf dem Zielgerät (iPhone, iPad oder die Windows-App)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre StackConnect en el dispositivo de destino (iPhone, iPad o la app de Windows)"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre StackConnect en el dispositivo de destino (iPhone, iPad o la app de Windows)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez StackConnect sur l’appareil cible (iPhone, iPad ou l’app Windows)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri StackConnect sul dispositivo di destinazione (iPhone, iPad o l'app per Windows)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移行先のデバイス（iPhone、iPad、または Windows App）で StackConnect を開く"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "대상 기기(iPhone, iPad 또는 Windows 앱)에서 StackConnect 열기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open StackConnect op het doelapparaat (iPhone, iPad of de Windows-app)"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra o StackConnect no dispositivo de destino (iPhone, iPad ou o app para Windows)"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra o StackConnect no dispositivo de destino (iPhone, iPad ou a app para Windows)"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Откройте StackConnect на целевом устройстве (iPhone, iPad или приложение для Windows)"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öppna StackConnect på målenheten (iPhone, iPad eller Windows-appen)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在目標裝置（iPhone、iPad 或 Windows App）上打開 StackConnect"
           }
         }
       }
@@ -201003,89 +202994,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密碼不相符。"
-          }
-        }
-      }
-    },
-    "Paste" : {
-      "comment" : "Accessibility label of the button that pastes the clipboard into a credential field.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einsetzen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pegar"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pegar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coller"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incolla"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ペースト"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "붙여넣기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plak"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colar"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вставить"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klistra in"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "貼上"
           }
         }
       }
@@ -258644,88 +260552,6 @@
         }
       }
     },
-    "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe auf „Download API Key“ – das ist die einzige Gelegenheit, ihn herunterzuladen. Verwende oben „Import .p8 file“, um ihn zu laden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca \"Download API Key\": es la única vez que puedes descargarlo. Usa \"Import .p8 file\" arriba para cargarlo."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca \"Download API Key\": es la única vez que puedes descargarlo. Usa \"Import .p8 file\" arriba para cargarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez « Download API Key » — c'est la seule fois où vous pouvez le télécharger. Utilisez « Import .p8 file » ci-dessus pour le charger."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca \"Download API Key\": è l'unica volta in cui puoi scaricarlo. Usa \"Import .p8 file\" qui sopra per caricarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「Download API Key」をタップします。ダウンロードできるのはこの時だけです。上の「Import .p8 file」を使って読み込んでください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Download API Key\"를 탭하세요. 다운로드할 수 있는 것은 이번 한 번뿐입니다. 위의 \"Import .p8 file\"을 사용해 불러오세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tik op \"Download API Key\" — dit is de enige keer dat je deze kunt downloaden. Gebruik hierboven \"Import .p8 file\" om deze te laden."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em \"Download API Key\" — esta é a única vez que você pode baixá-la. Use \"Import .p8 file\" acima para carregá-la."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em \"Download API Key\" — é a única vez que a pode transferir. Use \"Import .p8 file\" acima para a carregar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите «Download API Key» — скачать ключ можно только один раз. Чтобы загрузить его, используйте «Импортировать файл .p8» выше."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryck på ”Ladda ned API-nyckel” – det är enda gången du kan ladda ned den. Använd ”Importera .p8-fil” ovan för att läsa in den."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「下載 API 金鑰」，這是唯一能下載它的機會。請使用上方的「匯入 .p8 檔案」載入。"
-          }
-        }
-      }
-    },
     "Tap a locale to edit the privacy policy URL, privacy choices URL, and privacy policy text." : {
       "comment" : "A footer text displayed below the list of privacy settings, explaining their purpose.",
       "isCommentAutoGenerated" : true,
@@ -258889,88 +260715,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輕點範本即可使用。滑動列可編輯或刪除。"
-          }
-        }
-      }
-    },
-    "Tap Add Account → Import" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe auf „Account hinzufügen“ → „Importieren“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca Añadir cuenta → Importar"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca Agregar cuenta → Importar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez Ajouter un compte → Importer"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca Aggiungi account → Importa"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「アカウントを追加」→「インポート」をタップ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "계정 추가 → 가져오기 탭"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tik op Account toevoegen → Importeren"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em Adicionar Conta → Importar"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque em Adicionar conta → Importar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите «Добавить аккаунт» → «Импорт»"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryck på Lägg till konto → Importera"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「加入帳號」→「匯入」"
           }
         }
       }
@@ -276323,89 +278067,6 @@
         }
       }
     },
-    "This is your app's Firebase config file (google-services.json / GoogleService-Info.plist), not a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
-      "comment" : "Error shown when the user pastes or imports the app's Firebase config file (google-services.json or GoogleService-Info.plist) instead of a Firebase service account key.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dies ist die Firebase-Konfigurationsdatei Ihrer App (google-services.json / GoogleService-Info.plist), kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Projekteinstellungen › Dienstkonten“ auf „Neuen privaten Schlüssel generieren“ und importieren Sie diese .json-Datei."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca «Generar nueva clave privada» e importa ese archivo .json."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este es el archivo de configuración de Firebase de tu app (google-services.json / GoogleService-Info.plist), no una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca \"Generar nueva clave privada\" e importa ese archivo .json."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il s'agit du fichier de configuration Firebase de votre app (google-services.json / GoogleService-Info.plist), pas d'une clé de compte de service. Dans la console Firebase › Paramètres du projet › Comptes de service, touchez « Générer une nouvelle clé privée » et importez ce fichier .json."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo è il file di configurazione Firebase della tua app (google-services.json / GoogleService-Info.plist), non una chiave di account di servizio. Nella console Firebase › Impostazioni progetto › Account di servizio, tocca “Genera nuova chiave privata” e importa quel file .json."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これはアプリの Firebase 設定ファイル（google-services.json / GoogleService-Info.plist）で、サービスアカウントキーではありません。Firebase コンソールの「プロジェクトの設定 › サービス アカウント」で「新しい秘密鍵を生成」をタップし、その .json ファイルをインポートしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앱의 Firebase 구성 파일(google-services.json / GoogleService-Info.plist)이며 서비스 계정 키가 아닙니다. Firebase Console › 프로젝트 설정 › 서비스 계정에서 “새 비공개 키 생성”을 탭한 다음 해당 .json 파일을 가져오세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dit is het Firebase-configuratiebestand van je app (google-services.json / GoogleService-Info.plist), geen serviceaccountsleutel. Tik in de Firebase Console › Projectinstellingen › Serviceaccounts op ‘Nieuwe privésleutel genereren’ en importeer dat .json-bestand."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este é o arquivo de configuração do Firebase do seu app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. No Console do Firebase › Configurações do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse arquivo .json."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este é o ficheiro de configuração do Firebase da sua app (google-services.json / GoogleService-Info.plist), não uma chave de conta de serviço. Na Consola do Firebase › Definições do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse ficheiro .json."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это файл конфигурации Firebase вашего приложения (google-services.json / GoogleService-Info.plist), а не ключ сервисного аккаунта. В консоли Firebase › Настройки проекта › Сервисные аккаунты нажмите «Создать новый закрытый ключ» и импортируйте этот файл .json."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Det här är appens Firebase-konfigurationsfil (google-services.json / GoogleService-Info.plist), inte en tjänstkontonyckel. I Firebase-konsolen › Projektinställningar › Tjänstkonton trycker du på ”Generera ny privat nyckel” och importerar den .json-filen."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是 App 的 Firebase 設定檔（google-services.json / GoogleService-Info.plist），不是服務帳戶金鑰。請在 Firebase 控制台 › 專案設定 › 服務帳戶中點一下「產生新的私密金鑰」，然後匯入該 .json 檔案。"
-          }
-        }
-      }
-    },
     "This isn't a Google Authenticator export code." : {
       "comment" : "Authenticator import scanner: a QR code that isn't an otpauth-migration export code was read.",
       "localizations" : {
@@ -276817,89 +278478,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這不是有效的 JSON 檔案。請貼上或匯入從 Google Cloud 下載的完整服務帳戶金鑰。"
-          }
-        }
-      }
-    },
-    "This JSON isn't a service account key. In Firebase Console › Project settings › Service accounts, tap \"Generate new private key\" and import that .json file." : {
-      "comment" : "Error shown when the pasted JSON for a Firebase account is not a Google service account key (e.g. an OAuth client file).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses JSON ist kein Dienstkontoschlüssel. Tippen Sie in der Firebase Console unter „Projekteinstellungen › Dienstkonten“ auf „Neuen privaten Schlüssel generieren“ und importieren Sie diese .json-Datei."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca «Generar nueva clave privada» e importa ese archivo .json."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este JSON no es una clave de cuenta de servicio. En Firebase Console › Configuración del proyecto › Cuentas de servicio, toca \"Generar nueva clave privada\" e importa ese archivo .json."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce JSON n'est pas une clé de compte de service. Dans la console Firebase › Paramètres du projet › Comptes de service, touchez « Générer une nouvelle clé privée » et importez ce fichier .json."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo JSON non è una chiave di account di servizio. Nella console Firebase › Impostazioni progetto › Account di servizio, tocca “Genera nuova chiave privata” e importa quel file .json."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この JSON はサービスアカウントキーではありません。Firebase コンソールの「プロジェクトの設定 › サービス アカウント」で「新しい秘密鍵を生成」をタップし、その .json ファイルをインポートしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 JSON은 서비스 계정 키가 아닙니다. Firebase Console › 프로젝트 설정 › 서비스 계정에서 “새 비공개 키 생성”을 탭한 다음 해당 .json 파일을 가져오세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze JSON is geen serviceaccountsleutel. Tik in de Firebase Console › Projectinstellingen › Serviceaccounts op ‘Nieuwe privésleutel genereren’ en importeer dat .json-bestand."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este JSON não é uma chave de conta de serviço. No Console do Firebase › Configurações do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse arquivo .json."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este JSON não é uma chave de conta de serviço. Na Consola do Firebase › Definições do projeto › Contas de serviço, toque em \"Gerar nova chave privada\" e importe esse ficheiro .json."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот JSON не является ключом сервисного аккаунта. В консоли Firebase › Настройки проекта › Сервисные аккаунты нажмите «Создать новый закрытый ключ» и импортируйте этот файл .json."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den här JSON-filen är inte en tjänstkontonyckel. I Firebase-konsolen › Projektinställningar › Tjänstkonton trycker du på ”Generera ny privat nyckel” och importerar den .json-filen."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這個 JSON 不是服務帳戶金鑰。請在 Firebase 控制台 › 專案設定 › 服務帳戶中點一下「產生新的私密金鑰」，然後匯入該 .json 檔案。"
           }
         }
       }

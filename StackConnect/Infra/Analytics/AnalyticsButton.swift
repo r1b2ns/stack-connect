@@ -226,6 +226,43 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The account wizard's code host Credentials step: copies the address of
     /// the host's token page (never sent).
     case copyTokenPage = "copy_token_page"
+    // MARK: Key file tutorials (account wizard Credentials step)
+    // Each console link of the "how to create the key" tutorials, and its
+    // "Copy Link" (the address is never sent).
+    /// Firebase: Settings › Service accounts (through the project picker).
+    case tutorialFirebaseServiceAccounts = "tutorial_firebase_service_accounts"
+    case copyTutorialFirebaseServiceAccounts = "copy_tutorial_firebase_service_accounts"
+    /// Firebase caption: the Google Analytics Data API in Google Cloud.
+    case tutorialAnalyticsDataAPI = "tutorial_analytics_data_api"
+    case copyTutorialAnalyticsDataAPI = "copy_tutorial_analytics_data_api"
+    /// Google Play: the Play Developer Reporting API in Google Cloud.
+    case tutorialPlayReportingAPI = "tutorial_play_reporting_api"
+    case copyTutorialPlayReportingAPI = "copy_tutorial_play_reporting_api"
+    /// Google Play: IAM & Admin › Service Accounts in Google Cloud.
+    case tutorialGCPServiceAccounts = "tutorial_gcp_service_accounts"
+    case copyTutorialGCPServiceAccounts = "copy_tutorial_gcp_service_accounts"
+    /// Google Play: Play Console › Users and permissions.
+    case tutorialPlayUsersPermissions = "tutorial_play_users_permissions"
+    case copyTutorialPlayUsersPermissions = "copy_tutorial_play_users_permissions"
+    /// App Store Connect (team keys): Integrations › App Store Connect API.
+    case tutorialASCAPIKeys = "tutorial_asc_api_keys"
+    case copyTutorialASCAPIKeys = "copy_tutorial_asc_api_keys"
+    /// App Store Connect (individual keys): Users and Access › People.
+    case tutorialASCPeople = "tutorial_asc_people"
+    case copyTutorialASCPeople = "copy_tutorial_asc_people"
+    /// A tutorial's own "Import .json file" / "Import .p8 file" step button,
+    /// apart from the key field's `.importFile`.
+    case tutorialImportFile = "tutorial_import_file"
+    /// "How to import?" opened from the account wizard: "Choose File" on its
+    /// last step (closes the guide, then opens the `.scexport` picker).
+    case importTutorialChooseFile = "import_tutorial_choose_file"
+    /// The code host token steps: "Paste the token" on the last step (the
+    /// token is never sent).
+    case tutorialPasteToken = "tutorial_paste_token"
+    /// The code host token field: its paste icon (the token is never sent).
+    case pasteToken = "paste_token"
+    /// The code host token field: the eye that shows or hides the token.
+    case revealToken = "reveal_token"
 
     // MARK: Code hosts
     /// A repository row of a code host account.

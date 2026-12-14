@@ -136,7 +136,7 @@ enum AccountWizardCopy {
                 return state.kind?.kind == .provider(.googlePlay)
                     ? String(localized: "Do this once in Google Cloud and Play Console. Access can take a few hours to apply.",
                              comment: "Account wizard: caption of the Google Play service account step.")
-                    : String(localized: "In the Firebase console: Project settings › Service accounts › Generate new private key.",
+                    : String(localized: "In the Firebase console: Settings › Service accounts › Generate new private key.",
                              comment: "Account wizard: caption of the Firebase service account step.")
             case .scexportFile?:
                 return String(localized: ".scexport files are encrypted with the password set when exporting.",
