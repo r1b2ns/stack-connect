@@ -51,7 +51,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The app lock screen (Settings › Security › Require Face ID).
     case appLock = "app_lock"
 
-    // MARK: Authenticator (flag `authenticator`)
+    // MARK: Authenticator
     /// The codes list (Authenticator tab / sidebar item).
     case authenticator = "authenticator"
     /// The Add sheet's option list.

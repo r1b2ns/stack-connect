@@ -266,23 +266,18 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertTrue(analytics.actions(of: .navigate).isEmpty)
     }
 
-    // MARK: - Authenticator (flag)
+    // MARK: - Authenticator (always on)
 
-    func testAuthenticatorTabOnlyWithItsFlag() {
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: false)), [.accounts, .settings])
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true)), [.accounts, .authenticator, .settings])
-    }
-
-    func testHiddenAuthenticatorTabCannotBeSelected() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: false))
+    func testAuthenticatorTabIsAlwaysSelectable() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags())
 
         sut.select(.authenticator)
 
-        XCTAssertEqual(sut.selection, .accounts)
+        XCTAssertEqual(sut.selection, .authenticator, "No flag gates the Authenticator tab any more")
     }
 
     func testAuthenticatorTabKeepsItsOwnStack() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true))
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags())
 
         sut.select(.authenticator)
         sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
@@ -294,11 +289,6 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     // MARK: - Projects (flag reserved)
-
-    func testTheProjectsFlagAddsNoTab() {
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: true)), [.accounts, .settings],
-                       "The flag is reserved for the new Projects: nothing is wired to it yet")
-    }
 
     func testProjectsFlagIsRemoteAndOffByDefault() {
         XCTAssertFalse(FeatureFlag.projects.defaultValue)
@@ -312,11 +302,10 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertTrue(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["projects_enabled": true])).isEnabled(.projects))
     }
 
-    private static func flags(authenticator: Bool = false, projects: Bool = false) -> FeatureFlags {
+    private static func flags(projects: Bool = false) -> FeatureFlags {
         let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.removePersistentDomain(forName: suite)
-        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
         defaults.set(projects, forKey: FeatureFlag.projects.rawValue)
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }

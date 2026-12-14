@@ -118,7 +118,6 @@ final class TodayDeliveryUITests: XCTestCase {
             "-featureFlag.githubAccounts", "NO",
             "-featureFlag.gitlabAccounts", "NO",
             "-featureFlag.azureDevOpsAccounts", "YES",
-            "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",

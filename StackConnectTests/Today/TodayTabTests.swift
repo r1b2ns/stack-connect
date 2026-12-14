@@ -39,7 +39,7 @@ final class TodayTabTests: XCTestCase {
     func testTheFirstTabKeepsItsRawValueAndAnalyticsDestination() {
         XCTAssertEqual(RootTab.accounts.rawValue, "accounts")
         XCTAssertEqual(RootTab.accounts.analyticsDestination, .dashboard)
-        XCTAssertEqual(RootTab.available(featureFlags: .testing([.today: true])).first, .accounts)
+        XCTAssertEqual(RootTab.allCases.first, .accounts)
     }
 
     func testOtherTabsDoNotDependOnTheFlag() {

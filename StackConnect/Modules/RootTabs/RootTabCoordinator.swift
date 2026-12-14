@@ -10,7 +10,7 @@ enum RootTab: String, CaseIterable, Hashable {
     /// Today feed while flag `today` is ON (the Home is then pushed from it
     /// as "All apps and accounts").
     case accounts
-    /// The Authenticator's codes list (flag `authenticator`).
+    /// The Authenticator's codes list.
     case authenticator
     /// The Settings screen as a tab root.
     case settings
@@ -45,17 +45,6 @@ enum RootTab: String, CaseIterable, Hashable {
     /// `systemImage(featureFlags:)` with the app's flags.
     var systemImage: String { systemImage(featureFlags: .shared) }
 
-    /// The tabs shown, in `allCases` order (Apps, Authenticator, Settings):
-    /// the Authenticator only while its flag is ON.
-    static func available(featureFlags: FeatureFlags = .shared) -> [RootTab] {
-        allCases.filter { tab in
-            switch tab {
-            case .authenticator: return featureFlags.isEnabled(.authenticator)
-            case .accounts, .settings: return true
-            }
-        }
-    }
-
     /// `destination` of the `navigate` action. The Apps tab is the
     /// iPhone Home, the compact counterpart of the split view's dashboard.
     var analyticsDestination: AnalyticsSidebarDestination {
@@ -85,10 +74,8 @@ final class RootTabCoordinator: ObservableObject {
     let accountsCoordinator: HomeCoordinator
     let authenticatorCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
-    /// The tabs shown (`RootTab.available`), recomputed on every flag change
-    /// (`FeatureFlagsStore.changes`).
-    @Published private(set) var tabs: [RootTab]
-    /// The first tab is Today (flag `today`), recomputed like `tabs`.
+    /// The first tab is Today (flag `today`), recomputed on every flag
+    /// change (`FeatureFlagsStore.changes`).
     @Published private(set) var showsToday: Bool
     private let featureFlags: FeatureFlags
 
@@ -106,7 +93,6 @@ final class RootTabCoordinator: ObservableObject {
         self.accountsCoordinator = accountsCoordinator
         self.authenticatorCoordinator = authenticatorCoordinator
         self.settingsCoordinator = settingsCoordinator
-        self.tabs = RootTab.available(featureFlags: featureFlags)
         self.showsToday = featureFlags.isEnabled(.today)
         self.featureFlags = featureFlags
         self.analytics = analytics
@@ -128,35 +114,14 @@ final class RootTabCoordinator: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Recomputes the tabs and the first tab's root after a flag change.
-    /// A tab that disappears while selected falls back to the first tab and
-    /// its stack unwinds (it can be shown again later, from its root). The
-    /// first tab's stack unwinds only when its root switches between Today
-    /// and Apps; unrelated changes leave every stack as it is.
+    /// Recomputes the first tab's root after a flag change. The first tab's
+    /// stack unwinds only when its root switches between Today and Apps;
+    /// unrelated changes leave every stack as it is.
     func applyFeatureFlags() {
-        let newTabs = RootTab.available(featureFlags: featureFlags)
         let newShowsToday = featureFlags.isEnabled(.today)
-        if newTabs != tabs {
-            for removed in tabs where !newTabs.contains(removed) {
-                coordinator(for: removed)?.path = NavigationPath()
-            }
-            tabs = newTabs
-            if !newTabs.contains(selection) {
-                Log.print.info("[RootTabs] Tab \(self.selection.rawValue) turned off: back to the first tab")
-                selection = newTabs.first ?? .accounts
-            }
-        }
         if newShowsToday != showsToday {
             accountsCoordinator.path = NavigationPath()
             showsToday = newShowsToday
-        }
-    }
-
-    private func coordinator(for tab: RootTab) -> HomeCoordinator? {
-        switch tab {
-        case .accounts:      return accountsCoordinator
-        case .authenticator: return authenticatorCoordinator
-        case .settings:      return settingsCoordinator
         }
     }
 
@@ -164,7 +129,7 @@ final class RootTabCoordinator: ObservableObject {
     /// actual change; reselecting the current tab sends nothing. Programmatic
     /// moves (deep links) don't come through here and are not tracked.
     func select(_ tab: RootTab, origin: AnalyticsNavigationOrigin = .tabBar) {
-        guard tab != selection, tabs.contains(tab) else { return }
+        guard tab != selection else { return }
         selection = tab
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
     }

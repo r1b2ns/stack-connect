@@ -35,9 +35,9 @@ enum HomeRoute: Hashable {
     /// Settings › Accounts › an account › Push Notifications: its provider's
     /// push settings, scrolled to the account (flag `ciLiveActivity`).
     case accountPushSettings(AccountPushSettingsDestination, accountId: String)
-    /// An Authenticator code's detail (flag `authenticator`).
+    /// An Authenticator code's detail.
     case authenticatorAccount(id: UUID)
-    /// Settings › Authenticator (flag `authenticator`).
+    /// Settings › Authenticator.
     case authenticatorSettings
     case accountSettings(AccountModel)
     /// Settings › Accounts › an account › Credentials: the Keychain item.
@@ -194,8 +194,8 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     var routeHandler: ((HomeRoute) -> Void)?
 
     /// The account wizard presented over the Home (full screen), if any: the
-    /// no-accounts call to action (`FirstAccountAction.entry`). Its "Add
-    /// Account" uses the same entry as the accounts list's "+"
+    /// no-accounts call to action (`FirstAccountPrompt.entry`), the same
+    /// Type step as the accounts list's "+"
     /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 

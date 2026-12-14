@@ -105,7 +105,7 @@ enum RootSidebarItem: Hashable {
     case recentReviews
     case account(id: String, section: RootAccountSection)
     case addAccount(ProviderType)
-    /// The Authenticator's codes list (flag `authenticator`).
+    /// The Authenticator's codes list.
     case authenticator
     /// The projects list (flag `projects`); a project opens in the detail column.
     case projects
@@ -238,16 +238,14 @@ final class RootSplitCoordinator: ObservableObject {
     private(set) var features: RootSidebarFeatures?
 
     /// A flag change (Remote Config, live) changed what the sidebar offers.
-    /// A selected item that is gone (Authenticator, a store's "Add
-    /// Account") falls back to the Dashboard; the Dashboard's
+    /// A selected item that is gone (Projects, a store's "Add Account")
+    /// falls back to the Dashboard; the Dashboard's
     /// detail stack unwinds when its root switches between Today and the
     /// dashboard. Any other selection, and its stacks, stay as they are.
     func sidebarFeaturesDidChange(_ new: RootSidebarFeatures) {
         let old = features
         features = new
         switch selection {
-        case .authenticator:
-            if !new.showsAuthenticator { fallBackToDashboard() }
         case .projects:
             if !new.showsProjects { fallBackToDashboard() }
         case .addAccount(let provider):

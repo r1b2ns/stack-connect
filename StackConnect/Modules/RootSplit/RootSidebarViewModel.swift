@@ -40,8 +40,6 @@ struct RootSidebarUiState {
     /// id; accounts without one are absent.
     var accountStatuses: [String: AccountStatus] = [:]
     var hasLoaded = false
-    /// The Authenticator item (flag `authenticator`).
-    var showsAuthenticator = false
     /// The Dashboard item is Today (flag `today`).
     var showsToday = false
     /// The Projects item (flag `projects`).
@@ -51,7 +49,6 @@ struct RootSidebarUiState {
     /// watches it to move off an item that a flag change removed.
     var features: RootSidebarFeatures {
         RootSidebarFeatures(
-            showsAuthenticator: showsAuthenticator,
             showsToday: showsToday,
             addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider)),
             showsProjects: showsProjects
@@ -61,7 +58,6 @@ struct RootSidebarUiState {
 
 /// The flag-driven part of the sidebar (`RootSidebarUiState.features`).
 struct RootSidebarFeatures: Equatable {
-    var showsAuthenticator = false
     var showsToday = false
     /// Stores whose "Add Account" row shows.
     var addableProviders: Set<ProviderType> = []
@@ -151,7 +147,6 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
     /// The flag-driven items; the provider sections follow on the next
     /// `load()`.
     private func readFeatureFlags() {
-        uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
         uiState.showsToday = featureFlags.isEnabled(.today)
         uiState.showsProjects = featureFlags.isEnabled(.projects)
     }

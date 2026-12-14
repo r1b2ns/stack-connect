@@ -106,7 +106,6 @@ final class TodayUITests: XCTestCase {
             "-StackFakeData", "YES",
             empty ? "-StackFakeDataEmpty" : "-StackFakeDataReset", "YES",
             "-featureFlag.today", today ? "YES" : "NO",
-            "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",

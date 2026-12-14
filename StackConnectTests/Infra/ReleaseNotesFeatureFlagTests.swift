@@ -14,12 +14,11 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     /// Every flag the bundled notes gate is pinned, so the result never depends
     /// on a build-configuration or Remote Config default.
-    private func flags(appleIdSignIn: Bool, authenticator: Bool = false, githubAccounts: Bool = false,
+    private func flags(appleIdSignIn: Bool, githubAccounts: Bool = false,
                        ciLiveActivity: Bool = false) -> FeatureFlags {
         let suite = "ReleaseNotesFeatureFlagTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.set(appleIdSignIn, forKey: FeatureFlag.appleIdSignIn.rawValue)
-        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
         defaults.set(githubAccounts, forKey: FeatureFlag.githubAccounts.rawValue)
         defaults.set(ciLiveActivity, forKey: FeatureFlag.ciLiveActivity.rawValue)
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
@@ -76,7 +75,7 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     func testFlagCaseNamesResolve() {
         XCTAssertEqual(FeatureFlag(caseName: "appleIdSignIn"), .appleIdSignIn)
-        XCTAssertEqual(FeatureFlag(caseName: "authenticator"), .authenticator)
+        XCTAssertNil(FeatureFlag(caseName: "authenticator"), "The Authenticator is always on: no flag")
         XCTAssertEqual(FeatureFlag(caseName: "githubAccounts"), .githubAccounts)
         XCTAssertEqual(FeatureFlag(caseName: "ciLiveActivity"), .ciLiveActivity)
         XCTAssertNil(FeatureFlag(caseName: "featureFlag.appleIdSignIn"), "The case name, not the UserDefaults key")
@@ -95,7 +94,7 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
             XCTAssertNotNil(FeatureFlag(caseName: flag), "\(flag) must be a FeatureFlag case name, or its highlight never shows")
         }
 
-        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, authenticator: true, githubAccounts: true,
+        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, githubAccounts: true,
                                                                   ciLiveActivity: true)))
         XCTAssertEqual(allOn.highlights.count, notes.highlights.count, "Every highlight shows with its flag ON")
 

@@ -19,13 +19,12 @@ final class AppLockUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch(locked: Bool = true, authenticator: Bool = false, language: String = "en", locale: String = "en_US") -> XCUIApplication {
+    private func launch(locked: Bool = true, language: String = "en", locale: String = "en_US") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakeAppLock", locked ? "YES" : "NO",
-            "-featureFlag.authenticator", authenticator ? "YES" : "NO",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
@@ -68,7 +67,7 @@ final class AppLockUITests: XCTestCase {
     /// The lock covers what is presented over the root too (a sheet), and
     /// leaves it as it was: unlocking shows the same sheet again.
     func testLockCoversAPresentedSheet() {
-        let app = launch(authenticator: true)
+        let app = launch()
         unlock(app)
 
         let tab = app.tabBars.buttons["Authenticator"]

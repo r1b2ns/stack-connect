@@ -64,7 +64,6 @@ final class TodaySignalsUITests: XCTestCase {
             "-featureFlag.githubAccounts", "NO",
             "-featureFlag.gitlabAccounts", "NO",
             "-featureFlag.azureDevOpsAccounts", "NO",
-            "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",

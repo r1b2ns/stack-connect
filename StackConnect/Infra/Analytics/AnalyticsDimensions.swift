@@ -259,7 +259,7 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
     case accountProfiles = "account_profiles"
     case accountManage = "account_manage"
     case addAccount = "add_account"
-    /// The Authenticator (flag `authenticator`): sidebar item or compact tab.
+    /// The Authenticator: sidebar item or compact tab.
     case authenticator = "authenticator"
     /// Projects (flag `projects`): the split view sidebar's Projects item.
     case projects = "projects"

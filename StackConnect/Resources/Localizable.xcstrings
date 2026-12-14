@@ -1027,6 +1027,255 @@
         }
       }
     },
+    "Connect an Account" : {
+      "comment" : "No-accounts call to action: button that opens the account wizard's list of account types.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account verbinden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar una cuenta"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar una cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter un compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 연결하기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account koppelen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar uma conta"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar uma conta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить аккаунт"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut ett konto"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接帳號"
+          }
+        }
+      }
+    },
+    "Connect app stores, analytics and code repositories to follow releases, reviews and builds in one place." : {
+      "comment" : "No-accounts call to action: explanation under the title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde App-Stores, Analytics und Code-Repositories, um Releases, Bewertungen und Builds an einem Ort zu verfolgen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tiendas de apps, analíticas y repositorios de código para seguir versiones, reseñas y compilaciones en un solo lugar."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tiendas de apps, analíticas y repositorios de código para seguir versiones, reseñas y compilaciones en un solo lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez stores d'apps, outils d'analyse et dépôts de code pour suivre versions, avis et builds au même endroit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega store di app, analytics e repository di codice per seguire release, recensioni e build in un unico posto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリストア、アナリティクス、コードリポジトリを接続して、リリース、レビュー、ビルドを一か所で確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 스토어, 애널리틱스, 코드 저장소를 연결해 릴리스, 리뷰, 빌드를 한곳에서 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel app stores, analytics en coderepository's om releases, beoordelingen en builds op één plek te volgen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte lojas de app, analytics e repositórios de código para acompanhar releases, avaliações e builds em um só lugar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue lojas de apps, analytics e repositórios de código para acompanhar versões, avaliações e builds num só lugar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите магазины приложений, аналитику и репозитории кода, чтобы следить за релизами, отзывами и сборками в одном месте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut appbutiker, analys och kodförråd för att följa versioner, recensioner och byggen på ett ställe."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接 App 商店、分析與程式碼儲存庫，在同一處追蹤版本、評論與建置。"
+          }
+        }
+      }
+    },
+    "Connect Your Accounts" : {
+      "comment" : "No-accounts call to action (Home, iPad dashboard, Settings › Accounts): title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde deine Accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tus cuentas"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta tus cuentas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez vos comptes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega i tuoi account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを接続しましょう"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 연결하세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppel je accounts"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte suas contas"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligue as suas contas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключите свои аккаунты"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut dina konton"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接你的帳號"
+          }
+        }
+      }
+    },
     "Create and copy" : {
       "comment" : "Account wizard, GitLab and Azure DevOps token steps: step title.",
       "localizations" : {
@@ -5545,85 +5794,85 @@
         }
       }
     },
-    "This deletes every account and its saved keys from this device. It can't be undone." : {
-      "comment" : "Settings: message of the Delete All Accounts confirmation.",
+    "This deletes every account, its saved keys and all app data, such as projects and widgets, from this device. It can't be undone." : {
+      "comment" : "Settings: message of the Delete All Accounts confirmation (a full reset: accounts and every other app data).",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch werden alle Konten und ihre gespeicherten Schlüssel von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden."
+            "value" : "Dadurch werden alle Konten, ihre gespeicherten Schlüssel und alle App-Daten wie Projekte und Widgets von diesem Gerät gelöscht. Dies kann nicht rückgängig gemacht werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminarán todas las cuentas y sus claves guardadas de este dispositivo. No se puede deshacer."
+            "value" : "Se eliminarán de este dispositivo todas las cuentas, sus claves guardadas y todos los datos de la app, como proyectos y widgets. No se puede deshacer."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminarán todas las cuentas y sus claves guardadas de este dispositivo. No se puede deshacer."
+            "value" : "Se eliminarán de este dispositivo todas las cuentas, sus claves guardadas y todos los datos de la app, como proyectos y widgets. No se puede deshacer."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les comptes et leurs clés enregistrées seront supprimés de cet appareil. Cette action est irréversible."
+            "value" : "Tous les comptes, leurs clés enregistrées et toutes les données de l'app, comme les projets et les widgets, seront supprimés de cet appareil. Cette action est irréversible."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verranno eliminati da questo dispositivo tutti gli account e le relative chiavi salvate. L'operazione non può essere annullata."
+            "value" : "Verranno eliminati da questo dispositivo tutti gli account, le relative chiavi salvate e tutti i dati dell'app, come progetti e widget. L'operazione non può essere annullata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスからすべてのアカウントと保存されたキーを削除します。この操作は取り消せません。"
+            "value" : "このデバイスからすべてのアカウント、保存されたキー、およびプロジェクトやウィジェットなどすべてのアプリデータを削除します。この操作は取り消せません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기에서 모든 계정과 저장된 키를 삭제합니다. 이 작업은 취소할 수 없습니다."
+            "value" : "이 기기에서 모든 계정, 저장된 키 및 프로젝트와 위젯 등 모든 앱 데이터를 삭제합니다. 이 작업은 취소할 수 없습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiermee worden alle accounts en hun opgeslagen sleutels van dit apparaat verwijderd. Dit kan niet ongedaan worden gemaakt."
+            "value" : "Hiermee worden alle accounts, hun opgeslagen sleutels en alle appgegevens, zoals projecten en widgets, van dit apparaat verwijderd. Dit kan niet ongedaan worden gemaakt."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso exclui todas as contas e suas chaves salvas deste dispositivo. Não é possível desfazer."
+            "value" : "Isso exclui deste dispositivo todas as contas, suas chaves salvas e todos os dados do app, como projetos e widgets. Não é possível desfazer."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto elimina todas as contas e as respetivas chaves guardadas deste dispositivo. Não é possível anular."
+            "value" : "Isto elimina deste dispositivo todas as contas, as respetivas chaves guardadas e todos os dados da app, como projetos e widgets. Não é possível anular."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Все аккаунты и их сохранённые ключи будут удалены с этого устройства. Это действие нельзя отменить."
+            "value" : "Все аккаунты, их сохранённые ключи и все данные приложения, например проекты и виджеты, будут удалены с этого устройства. Это действие нельзя отменить."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detta raderar alla konton och deras sparade nycklar från den här enheten. Det går inte att ångra."
+            "value" : "Detta raderar alla konton, deras sparade nycklar och all appdata, till exempel projekt och widgetar, från den här enheten. Det går inte att ångra."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會從此裝置刪除所有帳號及其已儲存的金鑰。此動作無法復原。"
+            "value" : "這會從此裝置刪除所有帳號、其已儲存的金鑰，以及專案和小工具等所有 App 資料。此動作無法復原。"
           }
         }
       }
@@ -13130,6 +13379,275 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld Authenticator codes are deleted too. Make sure you can still sign in to those services another way." : {
+      "comment" : "Settings: appended to the Delete All Accounts confirmation when the Authenticator holds codes (plural: how many codes).",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dein Authenticator-Code wird ebenfalls gelöscht. Stelle sicher, dass du dich bei diesem Dienst noch anders anmelden kannst."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deine %lld Authenticator-Codes werden ebenfalls gelöscht. Stelle sicher, dass du dich bei diesen Diensten noch anders anmelden kannst."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your Authenticator code is deleted too. Make sure you can still sign in to that service another way."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Your %lld Authenticator codes are deleted too. Make sure you can still sign in to those services another way."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tus %lld códigos del Autenticador también se eliminarán. Asegúrate de que puedes iniciar sesión en esos servicios de otra forma."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tu código del Autenticador también se eliminará. Asegúrate de que puedes iniciar sesión en ese servicio de otra forma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tus %lld códigos del Autenticador también se eliminarán. Asegúrate de que puedes iniciar sesión en esos servicios de otra forma."
+                }
+              }
+            }
+          }
+        },
+        "es-MX" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tus %lld códigos del Autenticador también se eliminarán. Asegúrate de que puedas iniciar sesión en esos servicios de otra forma."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tu código del Autenticador también se eliminará. Asegúrate de que puedas iniciar sesión en ese servicio de otra forma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tus %lld códigos del Autenticador también se eliminarán. Asegúrate de que puedas iniciar sesión en esos servicios de otra forma."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vos %lld codes de l'Authentificateur seront aussi supprimés. Assurez-vous de pouvoir vous connecter à ces services autrement."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Votre code de l'Authentificateur sera aussi supprimé. Assurez-vous de pouvoir vous connecter à ce service autrement."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vos %lld codes de l'Authentificateur seront aussi supprimés. Assurez-vous de pouvoir vous connecter à ces services autrement."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche i tuoi %lld codici dell'Autenticatore verranno eliminati. Assicurati di poter accedere a quei servizi in un altro modo."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche il tuo codice dell'Autenticatore verrà eliminato. Assicurati di poter accedere a quel servizio in un altro modo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anche i tuoi %lld codici dell'Autenticatore verranno eliminati. Assicurati di poter accedere a quei servizi in un altro modo."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「認証コード」の%lld件のコードも削除されます。これらのサービスに別の方法でサインインできることを確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인증기에 저장된 코드 %lld개도 삭제됩니다. 해당 서비스에 다른 방법으로 로그인할 수 있는지 확인하세요."
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Je Authenticator-code wordt ook verwijderd. Zorg dat je nog op een andere manier bij die dienst kunt inloggen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Je %lld Authenticator-codes worden ook verwijderd. Zorg dat je nog op een andere manier bij die diensten kunt inloggen."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seus %lld códigos do Autenticador também serão excluídos. Confira se você ainda consegue entrar nesses serviços de outra forma."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seu código do Autenticador também será excluído. Confira se você ainda consegue entrar nesse serviço de outra forma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seus %lld códigos do Autenticador também serão excluídos. Confira se você ainda consegue entrar nesses serviços de outra forma."
+                }
+              }
+            }
+          }
+        },
+        "pt-PT" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Os seus %lld códigos do Autenticador também serão eliminados. Confirme que ainda consegue iniciar sessão nesses serviços de outra forma."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O seu código do Autenticador também será eliminado. Confirme que ainda consegue iniciar sessão nesse serviço de outra forma."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Os seus %lld códigos do Autenticador também serão eliminados. Confirme que ainda consegue iniciar sessão nesses serviços de outra forma."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld кода в Аутентификаторе тоже будут удалены. Убедитесь, что сможете войти в соответствующие сервисы другим способом."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld кодов в Аутентификаторе тоже будут удалены. Убедитесь, что сможете войти в соответствующие сервисы другим способом."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld код в Аутентификаторе тоже будет удалён. Убедитесь, что сможете войти в соответствующие сервисы другим способом."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld кода в Аутентификаторе тоже будут удалены. Убедитесь, что сможете войти в соответствующие сервисы другим способом."
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Din kod i Autentiserare raderas också. Se till att du fortfarande kan logga in på den tjänsten på annat sätt."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dina %lld koder i Autentiserare raderas också. Se till att du fortfarande kan logga in på de tjänsterna på annat sätt."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "驗證器中的 %lld 組驗證碼也會一併刪除。請確認你仍能以其他方式登入這些服務。"
           }
         }
       }
@@ -28525,89 +29043,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入 App Store Connect API 金鑰：其 .p8 檔案、Key ID 與 Issuer ID。適用於所有功能，包括分析報告。"
-          }
-        }
-      }
-    },
-    "Add an App Store Connect or Firebase account to see your apps, releases and reviews." : {
-      "comment" : "Home empty state (no accounts yet): explanation under the title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge einen App Store Connect- oder Firebase-Account hinzu, um deine Apps, Releases und Bewertungen zu sehen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añade una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agrega una cuenta de App Store Connect o Firebase para ver tus apps, versiones y reseñas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez un compte App Store Connect ou Firebase pour voir vos apps, versions et avis."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi un account App Store Connect o Firebase per vedere le tue app, le release e le recensioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect または Firebase のアカウントを追加すると、アプリ、リリース、レビューを確認できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect 또는 Firebase 계정을 추가하면 앱, 릴리스, 리뷰를 볼 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voeg een App Store Connect- of Firebase-account toe om je apps, releases en beoordelingen te zien."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver seus apps, versões e avaliações."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione uma conta do App Store Connect ou do Firebase para ver as suas apps, versões e avaliações."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавьте аккаунт App Store Connect или Firebase, чтобы видеть свои приложения, релизы и отзывы."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lägg till ett App Store Connect- eller Firebase-konto för att se dina appar, versioner och recensioner."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入 App Store Connect 或 Firebase 帳號，即可查看你的 App、版本與評論。"
           }
         }
       }
@@ -98691,89 +99126,6 @@
         }
       }
     },
-    "Connect App Store Connect in About a Minute" : {
-      "comment" : "No-accounts call to action (Home, Settings › Accounts) while email and password sign-in is offered: title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect in etwa einer Minute verbinden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecta App Store Connect en un minuto"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecta App Store Connect en un minuto"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez App Store Connect en une minute environ"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega App Store Connect in circa un minuto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "約1分で App Store Connect に接続"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "약 1분 만에 App Store Connect 연결"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koppel App Store Connect in ongeveer een minuut"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecte o App Store Connect em cerca de um minuto"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ligue o App Store Connect em cerca de um minuto"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подключите App Store Connect примерно за минуту"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anslut App Store Connect på ungefär en minut"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "約一分鐘連接 App Store Connect"
-          }
-        }
-      }
-    },
     "Connect the device and open Xcode" : {
       "comment" : "Step in the \"How to find the UDID\" tutorial section for Xcode.",
       "isCommentAutoGenerated" : true,
@@ -98938,89 +99290,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用連接線將 iPhone 或 iPad 連接到 Mac 並解鎖"
-          }
-        }
-      }
-    },
-    "Connect your first account" : {
-      "comment" : "Home empty state (no accounts yet): title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbinde deinen ersten Account"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecta tu primera cuenta"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecta tu primera cuenta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez votre premier compte"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega il tuo primo account"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初のアカウントを接続"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "첫 번째 계정 연결하기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koppel je eerste account"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecte sua primeira conta"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ligue a sua primeira conta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подключите первый аккаунт"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anslut ditt första konto"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連接你的第一個帳號"
           }
         }
       }
@@ -135424,89 +135693,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Firebase Analytics"
-          }
-        }
-      }
-    },
-    "Firebase and Other Accounts" : {
-      "comment" : "No-accounts call to action: link that opens the list of account types (Firebase, import, …).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase und andere Accounts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase y otras cuentas"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase y otras cuentas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase et autres comptes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase e altri account"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase とその他のアカウント"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase 및 기타 계정"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase en andere accounts"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase e outras contas"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase e outras contas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase и другие аккаунты"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase och andra konton"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Firebase 和其他帳號"
           }
         }
       }
@@ -223668,85 +223854,85 @@
         }
       }
     },
-    "Removes every account, its apps and its credentials from this device." : {
-      "comment" : "Settings: footer of Delete All Accounts.",
+    "Removes every account, its credentials and all app data from this device, so the app starts over as if freshly installed." : {
+      "comment" : "Settings: footer of Delete All Accounts (a full reset: accounts and every other app data).",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entfernt alle Accounts, ihre Apps und ihre Anmeldedaten von diesem Gerät."
+            "value" : "Entfernt alle Accounts, ihre Anmeldedaten und alle App-Daten von diesem Gerät, sodass die App wie frisch installiert neu startet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina de este dispositivo todas las cuentas, sus apps y sus credenciales."
+            "value" : "Elimina de este dispositivo todas las cuentas, sus credenciales y todos los datos de la app, para que empiece de cero como recién instalada."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina todas las cuentas, sus apps y sus credenciales de este dispositivo."
+            "value" : "Elimina todas las cuentas, sus credenciales y todos los datos de la app de este dispositivo, para que empiece de cero como recién instalada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprime tous les comptes, leurs apps et leurs identifiants de cet appareil."
+            "value" : "Supprime tous les comptes, leurs identifiants et toutes les données de l'app de cet appareil : l'app repart de zéro, comme fraîchement installée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimuove da questo dispositivo tutti gli account, le relative app e credenziali."
+            "value" : "Rimuove da questo dispositivo tutti gli account, le relative credenziali e tutti i dati dell'app, che riparte come appena installata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのアカウント、その App と認証情報をこのデバイスから削除します。"
+            "value" : "すべてのアカウント、その認証情報、およびすべてのアプリデータをこのデバイスから削除し、インストール直後の状態に戻します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "모든 계정과 해당 앱 및 자격 증명을 이 기기에서 제거합니다."
+            "value" : "모든 계정과 자격 증명, 모든 앱 데이터를 이 기기에서 제거하여 앱을 새로 설치한 상태로 되돌립니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijdert elk account, de bijbehorende apps en inloggegevens van dit apparaat."
+            "value" : "Verwijdert elk account, de bijbehorende inloggegevens en alle appgegevens van dit apparaat, zodat de app opnieuw begint alsof hij net is geïnstalleerd."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove todas as contas, os apps e as credenciais deste aparelho."
+            "value" : "Remove deste aparelho todas as contas, as credenciais e todos os dados do app, que volta ao estado de recém-instalado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove todas as contas, as respetivas apps e credenciais deste dispositivo."
+            "value" : "Remove deste dispositivo todas as contas, as respetivas credenciais e todos os dados da app, que volta ao estado de acabada de instalar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удаляет с этого устройства все аккаунты, их приложения и учетные данные."
+            "value" : "Удаляет с этого устройства все аккаунты, их учетные данные и все данные приложения — оно начнет работу как после установки."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tar bort alla konton, deras appar och inloggningsuppgifter från den här enheten."
+            "value" : "Tar bort alla konton, deras inloggningsuppgifter och all appdata från den här enheten, så att appen börjar om som nyinstallerad."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從此裝置移除所有帳號及其 App 與憑證。"
+            "value" : "從此裝置移除所有帳號、其憑證及所有 App 資料，讓 App 回到剛安裝時的狀態。"
           }
         }
       }
@@ -301578,89 +301764,6 @@
         }
       }
     },
-    "Use an API Key Instead" : {
-      "comment" : "No-accounts call to action: link that opens App Store Connect's method choice (team or individual API key).",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stattdessen API-Schlüssel verwenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar una clave de API"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar una clave de API"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser plutôt une clé d'API"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa invece una chiave API"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "代わりに API キーを使用"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "대신 API 키 사용"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In plaats daarvan een API-sleutel gebruiken"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar uma chave de API"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar uma chave de API"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Использовать ключ API"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Använd en API-nyckel i stället"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改用 API 金鑰"
-          }
-        }
-      }
-    },
     "Use Another Google Account" : {
       "comment" : "Add Account: button that signs in with a different Google account.",
       "localizations" : {
@@ -302835,89 +302938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 Xcode Cloud 自動簽署及發佈 App。"
-          }
-        }
-      }
-    },
-    "Use your App Store Connect email and password, right on this device. No computer or API key needed." : {
-      "comment" : "No-accounts call to action while email and password sign-in is offered: explanation under the title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nutze deine App Store Connect E-Mail und dein Passwort, direkt auf diesem Gerät. Kein Computer und kein API-Schlüssel nötig."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa el correo y la contraseña de App Store Connect, directamente en este dispositivo. Sin ordenador ni clave de API."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa el correo y la contraseña de App Store Connect, directamente en este dispositivo. Sin computadora ni clave de API."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisez l’e-mail et le mot de passe de votre compte App Store Connect, directement sur cet appareil. Pas besoin d’ordinateur ni de clé d'API."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa l’email e la password di App Store Connect, direttamente su questo dispositivo. Nessun computer né chiave API necessari."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App Store Connect のメールアドレスとパスワードを、このデバイスでそのまま使えます。コンピュータも API キーも不要です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 기기에서 바로 App Store Connect 이메일과 암호를 사용하세요. 컴퓨터나 API 키가 필요 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gebruik het e-mailadres en wachtwoord van je App Store Connect-account, direct op dit apparaat. Geen computer of API-sleutel nodig."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use o e-mail e a senha do App Store Connect, direto neste dispositivo. Sem computador nem chave de API."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use o e-mail e a palavra-passe do App Store Connect, diretamente neste dispositivo. Sem computador nem chave de API."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Используйте эл. почту и пароль App Store Connect прямо на этом устройстве. Компьютер и ключ API не нужны."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Använd din e-post och ditt lösenord för App Store Connect, direkt på den här enheten. Ingen dator eller API-nyckel behövs."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直接在這部裝置上使用 App Store Connect 的電子郵件和密碼。不需要電腦或 API 金鑰。"
           }
         }
       }

@@ -218,10 +218,88 @@ final class SettingsViewModelTests: XCTestCase {
         storage: MockPersistentStorable,
         keychain: MockKeyStorable,
         analytics: MockAnalyticsTracker,
-        featureFlags: FeatureFlags = .googlePlayOn
+        featureFlags: FeatureFlags = .googlePlayOn,
+        session: MockAppSession = MockAppSession(),
+        resetter: AppDataResetting? = nil,
+        authenticator: AuthenticatorStoring = InMemoryAuthenticatorStore(notificationCenter: NotificationCenter())
     ) -> SettingsViewModel {
-        SettingsViewModel(storage: storage, keychain: keychain, analytics: analytics, featureFlags: featureFlags,
-                          statusProvider: MockAccountStatusProvider(), notificationCenter: NotificationCenter())
+        // The real reset over the mocks: no device effect, no preference
+        // domain, no file, no relay.
+        let resetter = resetter ?? AppDataResetter(
+            storage: storage,
+            keychain: keychain,
+            authenticator: authenticator,
+            preferences: [],
+            files: { [] },
+            relay: nil,
+            system: MockAppResetSystemEffects(),
+            notificationCenter: NotificationCenter()
+        )
+        return SettingsViewModel(storage: storage, keychain: keychain, analytics: analytics, featureFlags: featureFlags,
+                                 statusProvider: MockAccountStatusProvider(), notificationCenter: NotificationCenter(),
+                                 dataResetter: resetter, appSession: session, authenticator: authenticator)
+    }
+
+    // MARK: Authenticator codes warning
+
+    private static let baseDeleteAllMessage = "This deletes every account, its saved keys and all app data, such as projects and widgets, from this device. It can't be undone."
+
+    func testDeleteAllConfirmationWarnsAboutTheAuthenticatorCodes() {
+        let authenticator = InMemoryAuthenticatorStore(
+            accounts: [AuthenticatorFixtures.account("GitHub", order: 0),
+                       AuthenticatorFixtures.account("Google", order: 1),
+                       AuthenticatorFixtures.account("AWS", order: 2)],
+            notificationCenter: NotificationCenter()
+        )
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(),
+                                   analytics: MockAnalyticsTracker(), authenticator: authenticator)
+
+        sut.requestDeleteAllAccounts()
+
+        let message = sut.uiState.deleteAllConfirmationMessage
+        XCTAssertEqual(sut.uiState.deleteAllAuthenticatorCodeCount, 3)
+        XCTAssertTrue(message.hasPrefix(Self.baseDeleteAllMessage))
+        XCTAssertTrue(message.contains("3 Authenticator codes are deleted too"), message)
+        XCTAssertTrue(message.contains("sign in to those services another way"), message)
+    }
+
+    func testDeleteAllConfirmationWarnsAboutASingleAuthenticatorCode() {
+        let authenticator = InMemoryAuthenticatorStore(accounts: [AuthenticatorFixtures.account("GitHub", order: 0)],
+                                                       notificationCenter: NotificationCenter())
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(),
+                                   analytics: MockAnalyticsTracker(), authenticator: authenticator)
+
+        sut.requestDeleteAllAccounts()
+
+        XCTAssertTrue(sut.uiState.deleteAllConfirmationMessage.contains("Authenticator code is deleted too"),
+                      sut.uiState.deleteAllConfirmationMessage)
+    }
+
+    func testDeleteAllConfirmationDoesNotMentionTheAuthenticatorWithoutCodes() {
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(),
+                                   analytics: MockAnalyticsTracker())
+
+        sut.requestDeleteAllAccounts()
+
+        XCTAssertEqual(sut.uiState.deleteAllAuthenticatorCodeCount, 0)
+        XCTAssertEqual(sut.uiState.deleteAllConfirmationMessage, Self.baseDeleteAllMessage)
+        XCTAssertFalse(sut.uiState.deleteAllConfirmationMessage.contains("Authenticator"))
+    }
+
+    /// The count is read each time the confirmation is requested, not cached.
+    func testDeleteAllConfirmationRecountsTheAuthenticatorCodesOnEachRequest() throws {
+        let authenticator = InMemoryAuthenticatorStore(notificationCenter: NotificationCenter())
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(),
+                                   analytics: MockAnalyticsTracker(), authenticator: authenticator)
+        sut.requestDeleteAllAccounts()
+        XCTAssertFalse(sut.uiState.deleteAllConfirmationMessage.contains("Authenticator"))
+
+        try authenticator.save([AuthenticatorFixtures.account("GitHub", order: 0),
+                                AuthenticatorFixtures.account("Google", order: 1)])
+        sut.requestDeleteAllAccounts()
+
+        XCTAssertTrue(sut.uiState.deleteAllConfirmationMessage.contains("2 Authenticator codes are deleted too"),
+                      sut.uiState.deleteAllConfirmationMessage)
     }
 
     /// Seeds an account with its credentials, one app, one version and one reply template.
@@ -236,16 +314,61 @@ final class SettingsViewModelTests: XCTestCase {
         try await storage.save(template, id: template.id)
     }
 
-    func testDeleteAllAccountsShowsOnlyWithAccounts() async throws {
+    /// Regression: "Delete All Accounts" only showed with accounts, so
+    /// someone with only Authenticator codes or other app data could not
+    /// reset the app. The row is always there (no state gates it): without
+    /// accounts, the confirmation still opens and the reset still runs.
+    func testDeleteAllAccountsWorksWithNoAccountAndWithAccounts() async throws {
         let storage = MockPersistentStorable()
-        let sut = makeDeleteAllSUT(storage: storage, keychain: MockKeyStorable(), analytics: MockAnalyticsTracker())
+        let resetter = MockAppDataResetter()
+        let session = MockAppSession()
+        let sut = makeDeleteAllSUT(storage: storage, keychain: MockKeyStorable(), analytics: MockAnalyticsTracker(),
+                                   session: session, resetter: resetter)
 
         await sut.loadAccountsSummary()
-        XCTAssertFalse(sut.uiState.showsDeleteAllAccounts, "Nothing to delete")
+        sut.requestDeleteAllAccounts()
+        XCTAssertTrue(sut.uiState.showDeleteAllConfirmation, "No account: the reset is still offered")
+        await sut.deleteAllAccounts()
+        XCTAssertEqual(resetter.resetCount, 1)
 
         try await storage.save(AccountModel(name: "Team", providerType: .apple), id: "team")
         await sut.loadAccountsSummary()
-        XCTAssertTrue(sut.uiState.showsDeleteAllAccounts)
+        sut.requestDeleteAllAccounts()
+        XCTAssertTrue(sut.uiState.showDeleteAllConfirmation, "With accounts")
+        await sut.deleteAllAccounts()
+        XCTAssertEqual(resetter.resetCount, 2)
+        XCTAssertEqual(session.resetCount, 2)
+    }
+
+    /// Regression: with no account but Authenticator codes, the reset runs
+    /// over the real resetter, wipes the codes and leaves Settings
+    /// consistent (no overlay, empty summary, a 0-account success event).
+    func testDeleteAllWithNoAccountWipesTheAuthenticatorAndKeepsSettingsConsistent() async throws {
+        let storage = MockPersistentStorable()
+        let analytics = MockAnalyticsTracker()
+        let session = MockAppSession()
+        let authenticator = InMemoryAuthenticatorStore(accounts: [AuthenticatorFixtures.account("GitHub", order: 0)],
+                                                       notificationCenter: NotificationCenter())
+        let sut = makeDeleteAllSUT(storage: storage, keychain: MockKeyStorable(), analytics: analytics,
+                                   session: session, authenticator: authenticator)
+        await sut.loadAccountsSummary()
+
+        sut.requestDeleteAllAccounts()
+        XCTAssertTrue(sut.uiState.deleteAllConfirmationMessage.contains("Authenticator"),
+                      "The codes warning shows even with no account: \(sut.uiState.deleteAllConfirmationMessage)")
+        await sut.deleteAllAccounts()
+
+        XCTAssertTrue(try authenticator.loadAll().isEmpty)
+        XCTAssertFalse(sut.uiState.isDeletingAll)
+        XCTAssertFalse(sut.uiState.showDeleteAllConfirmation)
+        XCTAssertEqual(sut.uiState.accountsSummary, .empty)
+        XCTAssertEqual(session.resetCount, 1)
+        XCTAssertEqual(analytics.actions(of: .deleteAllAccounts), [
+            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: [
+                AnalyticsParameterKey.count: .int(0),
+                AnalyticsParameterKey.failedCount: .int(0)
+            ])
+        ])
     }
 
     func testDeleteAllAccountsAsksForConfirmationFirst() async throws {
@@ -287,7 +410,6 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertNil(keychain.string(forKey: "credentials.\(first.id)"))
         XCTAssertNil(keychain.string(forKey: "credentials.\(second.id)"))
         XCTAssertEqual(sut.uiState.accountsSummary, .empty)
-        XCTAssertFalse(sut.uiState.showsDeleteAllAccounts, "The section goes with the accounts")
     }
 
     /// Regression: every stored account is listed, so "Delete All" deletes
@@ -305,7 +427,9 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertTrue(accounts.isEmpty)
     }
 
-    func testDeleteAllAccountsKeepsGoingWhenOneAccountFails() async throws {
+    /// Regression: an account whose deletion failed used to stay, with its
+    /// keys. The factory reset wipes it anyway.
+    func testDeleteAllAccountsWipesAnAccountWhoseDeletionFailed() async throws {
         let storage = MockPersistentStorable()
         let keychain = MockKeyStorable()
         let failing = AccountModel(name: "Failing", providerType: .apple)
@@ -319,12 +443,61 @@ final class SettingsViewModelTests: XCTestCase {
 
         let accounts = try await storage.fetchAll(AccountModel.self)
         let templates = try await storage.fetchAll(ReplyTemplateModel.self)
-        XCTAssertEqual(accounts.map(\.id), [failing.id])
-        XCTAssertFalse(templates.contains { $0.accountId == healthy.id })
+        XCTAssertTrue(accounts.isEmpty)
+        XCTAssertTrue(templates.isEmpty)
         XCTAssertNil(keychain.string(forKey: "credentials.\(healthy.id)"))
-        // The failing account keeps its credentials so it stays usable.
-        XCTAssertEqual(keychain.string(forKey: "credentials.\(failing.id)"), "secret")
-        XCTAssertTrue(sut.uiState.showsDeleteAllAccounts, "One account is left")
+        XCTAssertNil(keychain.string(forKey: "credentials.\(failing.id)"))
+        XCTAssertEqual(sut.uiState.accountsSummary, .empty, "Nothing is left")
+    }
+
+    /// Regression: projects (and their favorites) survived "Delete All".
+    func testDeleteAllAccountsDeletesProjectsToo() async throws {
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        let account = AccountModel(name: "Team", providerType: .apple)
+        try await seedAccount(account, storage: storage, keychain: keychain)
+        let projects = StackProjectStore(storage: storage, notificationCenter: NotificationCenter())
+        let item = StackProjectItem.appStoreApp(accountId: account.id, appId: "app-\(account.id)")
+        let project = try await projects.create(name: "Trailhead", items: [item])
+        _ = try await projects.setFavorite(item, isFavorite: true, inProject: project.id)
+        _ = try await projects.create(name: "Empty", items: [])
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: MockAnalyticsTracker())
+
+        await sut.deleteAllAccounts()
+
+        let left = try await projects.projects()
+        XCTAssertTrue(left.isEmpty)
+    }
+
+    func testDeleteAllAccountsStartsTheUIOver() async throws {
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
+        let session = MockAppSession()
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: MockAnalyticsTracker(), session: session)
+        sut.requestDeleteAllAccounts()
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertEqual(session.resetCount, 1, "The root is rebuilt: stacks unwind, first tab, empty Home")
+        XCTAssertFalse(sut.uiState.isDeletingAll)
+        XCTAssertFalse(sut.uiState.showDeleteAllConfirmation)
+    }
+
+    func testDeleteAllAccountsStartsTheUIOverEvenWhenTheResetFails() async {
+        let resetter = MockAppDataResetter()
+        resetter.fails = true
+        let session = MockAppSession()
+        let analytics = MockAnalyticsTracker()
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(), analytics: analytics,
+                                   session: session, resetter: resetter)
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertEqual(resetter.resetCount, 1)
+        XCTAssertEqual(session.resetCount, 1, "The UI shows whatever is left")
+        XCTAssertEqual(analytics.results(of: .deleteAllAccounts), [.failure])
+        XCTAssertFalse(sut.uiState.isDeletingAll)
     }
 
     func testDeleteAllAccountsTracksConfirmTapAndSuccess() async throws {
@@ -345,28 +518,50 @@ final class SettingsViewModelTests: XCTestCase {
         ])
     }
 
-    func testDeleteAllAccountsTracksFailureWhenFetchFails() async {
+    /// Unreadable accounts no longer stop the reset: the store is wiped.
+    func testDeleteAllAccountsWipesEvenWhenTheAccountsCannotBeRead() async throws {
         let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
         let analytics = MockAnalyticsTracker()
+        try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
         await storage.failFetchAll(AccountModel.self)
-        let sut = makeDeleteAllSUT(storage: storage, keychain: MockKeyStorable(), analytics: analytics)
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics)
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertEqual(analytics.results(of: .deleteAllAccounts), [.success])
+        let templates = try await storage.fetchAll(ReplyTemplateModel.self)
+        XCTAssertTrue(templates.isEmpty)
+        XCTAssertTrue(keychain.storedKeys.isEmpty)
+    }
+
+    func testDeleteAllAccountsTracksFailureWhenTheStoreCannotBeEmptied() async throws {
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        let analytics = MockAnalyticsTracker()
+        try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
+        await storage.failDeleteEverything()
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics)
 
         await sut.deleteAllAccounts()
 
         XCTAssertEqual(analytics.results(of: .deleteAllAccounts), [.failure])
     }
 
-    func testDeleteAllAccountsTracksFailureWhenAnAccountFails() async throws {
-        let storage = MockPersistentStorable()
-        let keychain = MockKeyStorable()
+    func testDeleteAllAccountsReportsAFailedAccountCleanupAsACount() async throws {
+        let resetter = MockAppDataResetter()
+        resetter.result = AppDataReset(accountCount: 2, failedAccountCount: 1)
         let analytics = MockAnalyticsTracker()
-        let failing = AccountModel(name: "Failing", providerType: .apple)
-        try await seedAccount(failing, storage: storage, keychain: keychain)
-        await storage.failDelete(AccountModel.self, id: failing.id)
-        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics)
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(), analytics: analytics,
+                                   resetter: resetter)
 
         await sut.deleteAllAccounts()
 
-        XCTAssertEqual(analytics.results(of: .deleteAllAccounts), [.failure])
+        XCTAssertEqual(analytics.actions(of: .deleteAllAccounts), [
+            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: [
+                AnalyticsParameterKey.count: .int(2),
+                AnalyticsParameterKey.failedCount: .int(1)
+            ])
+        ])
     }
 }

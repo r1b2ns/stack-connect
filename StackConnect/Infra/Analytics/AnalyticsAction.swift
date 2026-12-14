@@ -347,7 +347,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addGooglePlayApp = "add_google_play_app"
     case removeGooglePlayApp = "remove_google_play_app"
 
-    // MARK: Authenticator (flag `authenticator`)
+    // MARK: Authenticator
     /// An import file was read (Add › Import from Bitwarden): `success`, or
     /// `failure` with `error_category` (`validation`: encrypted export or no
     /// code in it; `invalid_file`: not a Bitwarden export or unreadable).

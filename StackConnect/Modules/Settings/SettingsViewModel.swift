@@ -13,9 +13,10 @@ protocol SettingsViewModelProtocol: ObservableObject {
     func setAnalyticsEnabled(_ enabled: Bool)
     /// "Delete All Accounts" tapped: asks for confirmation.
     func requestDeleteAllAccounts()
-    /// The confirmation accepted: deletes every stored account (Google Play
-    /// included, whatever the flag) with its data and saved keys. The View
-    /// then pops to the root.
+    /// The confirmation accepted: a factory reset. Every stored account
+    /// (Google Play included, whatever the flag) and every other app data
+    /// (projects, widgets, caches, keys, preferences) goes, then the whole
+    /// UI starts over from its zero state (`AppSessionResetting`).
     func deleteAllAccounts() async
 }
 
@@ -28,8 +29,6 @@ struct SettingsUiState {
     var analyticsEnabled: Bool = true
     /// Settings › Privacy › Audit (flag `networkAudit`).
     var showsNetworkAudit: Bool = false
-    /// Settings › Authenticator Settings (flag `authenticator`).
-    var showsAuthenticator: Bool = false
     /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
     var showsPush: Bool = false
     /// The app-wide iCloud Sync row: a "coming soon" preview, shown OFF and
@@ -40,13 +39,24 @@ struct SettingsUiState {
     var iCloudSyncEnabled: Bool = false
     /// The Accounts row (Summary style). Visible accounts only.
     var accountsSummary: AccountsSummary = .empty
-    /// At least one account is stored: "Delete All Accounts" shows.
-    var hasStoredAccounts: Bool = false
     var showDeleteAllConfirmation: Bool = false
+    /// How many Authenticator codes the reset deletes too. Read from the
+    /// store when the confirmation is requested (never on every render).
+    var deleteAllAuthenticatorCodeCount: Int = 0
+    /// The reset runs: Settings shows a progress overlay and takes no tap.
+    var isDeletingAll: Bool = false
 
-    /// "Delete All Accounts", in its own section near the bottom: only with
-    /// accounts to delete.
-    var showsDeleteAllAccounts: Bool { hasStoredAccounts }
+    /// The Delete All confirmation's message. Warns about the Authenticator
+    /// codes only when there are some: losing them can lock the user out of
+    /// other services. Without codes the Authenticator is not mentioned.
+    var deleteAllConfirmationMessage: String {
+        let base = String(localized: "This deletes every account, its saved keys and all app data, such as projects and widgets, from this device. It can't be undone.",
+                          comment: "Settings: message of the Delete All Accounts confirmation (a full reset: accounts and every other app data).")
+        guard deleteAllAuthenticatorCodeCount > 0 else { return base }
+        let codes = String(localized: "\(deleteAllAuthenticatorCodeCount) Authenticator codes are deleted too. Make sure you can still sign in to those services another way.",
+                           comment: "Settings: appended to the Delete All Accounts confirmation when the Authenticator holds codes (plural: how many codes).")
+        return base + "\n\n" + codes
+    }
 }
 
 // MARK: - Implementation
@@ -62,6 +72,11 @@ final class SettingsViewModel: SettingsViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let statusProvider: AccountStatusProviding
     private let featureFlags: FeatureFlags
+    private let dataResetter: AppDataResetting
+    private let appSession: AppSessionResetting
+    /// Resolved on use: the fake data mode swaps `AuthenticatorStore.shared`
+    /// at launch.
+    private let authenticatorStore: () -> AuthenticatorStoring
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -73,7 +88,10 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
         showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        flagChanges: AnyPublisher<Void, Never>? = nil,
+        dataResetter: AppDataResetting? = nil,
+        appSession: AppSessionResetting? = nil,
+        authenticator: AuthenticatorStoring? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -82,6 +100,9 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         self.analytics = analytics
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         self.featureFlags = featureFlags
+        self.dataResetter = dataResetter ?? AppDataResetter.live(storage: storage, keychain: keychain)
+        self.appSession = appSession ?? AppResetSession.shared
+        self.authenticatorStore = { authenticator ?? AuthenticatorStore.shared }
 
         let info = Bundle.main.infoDictionary
         uiState.appVersion = info?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -89,7 +110,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.preReviewChecklistEnabled = appSettings.isEnabled(.preReviewChecklistEnabled)
         uiState.analyticsEnabled = analytics.isEnabled
         uiState.showsNetworkAudit = featureFlags.isEnabled(.networkAudit)
-        uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
         uiState.showsPush = featureFlags.isEnabled(.ciLiveActivity)
         uiState.showsICloudSync = showsICloudSync
 
@@ -101,12 +121,10 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: the Authenticator and Push rows
-        // follow in place.
+        // Remote Config changed a flag: the Push row follows in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                self.uiState.showsAuthenticator = self.featureFlags.isEnabled(.authenticator)
                 self.uiState.showsPush = self.featureFlags.isEnabled(.ciLiveActivity)
             }
             .store(in: &cancellables)
@@ -124,7 +142,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
                 accounts: accounts,
                 statuses: statusProvider.statuses(for: accounts)
             )
-            uiState.hasStoredAccounts = !accounts.isEmpty
         } catch {
             Log.print.error("[Settings] Failed to load the accounts summary: \(error.localizedDescription)")
         }
@@ -143,27 +160,48 @@ final class SettingsViewModel: SettingsViewModelProtocol {
 
     func requestDeleteAllAccounts() {
         analytics.track(.buttonTap(.deleteAllAccounts, on: .settings))
+        uiState.deleteAllAuthenticatorCodeCount = authenticatorCodeCount()
         uiState.showDeleteAllConfirmation = true
     }
 
-    func deleteAllAccounts() async {
-        analytics.track(.buttonTap(.confirmDeleteAllAccounts, on: .settings))
+    /// One Keychain read, when the confirmation is requested. A failed read
+    /// counts as none: the reset still runs, the warning just isn't shown.
+    private func authenticatorCodeCount() -> Int {
         do {
-            let result = try await AllAccountsDeleter.deleteAll(storage: storage, keychain: keychain)
+            return try authenticatorStore().loadAll().count
+        } catch {
+            Log.print.error("[Settings] Failed to count the Authenticator codes: \(error.localizedDescription)")
+            return 0
+        }
+    }
+
+    func deleteAllAccounts() async {
+        guard !uiState.isDeletingAll else { return }
+        analytics.track(.buttonTap(.confirmDeleteAllAccounts, on: .settings))
+        uiState.showDeleteAllConfirmation = false
+        uiState.isDeletingAll = true
+        do {
+            let result = try await dataResetter.resetAll()
+            // Success once everything local is gone; `failedCount` counts
+            // the accounts whose remote cleanup (webhooks, relay hooks)
+            // failed.
             analytics.track(.action(
                 .deleteAllAccounts,
                 on: .settings,
-                result: result.failedCount == 0 ? .success : .failure,
+                result: .success,
                 parameters: [
-                    AnalyticsParameterKey.count: .int(result.count),
-                    AnalyticsParameterKey.failedCount: .int(result.failedCount)
+                    AnalyticsParameterKey.count: .int(result.accountCount),
+                    AnalyticsParameterKey.failedCount: .int(result.failedAccountCount)
                 ]
             ))
         } catch {
-            Log.print.error("[Settings] Failed to delete all accounts: \(error.localizedDescription)")
+            Log.print.error("[Settings] Factory reset incomplete: \(error.localizedDescription)")
             analytics.track(.action(.deleteAllAccounts, on: .settings, result: .failure))
         }
         await loadAccountsSummary()
+        uiState.isDeletingAll = false
+        // Whatever is left, the UI starts over from what the stores hold.
+        appSession.didResetAppData()
     }
 
     /// Delegates to the tracker, which owns the setting and the opt-out

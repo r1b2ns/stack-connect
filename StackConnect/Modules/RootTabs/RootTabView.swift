@@ -14,8 +14,8 @@ struct RootTabViewFactory {
 
 // MARK: - View
 
-/// Apps (the Home stack; Today with flag `today`), Authenticator (flag
-/// `authenticator`) and Settings, in `RootTab.allCases` order.
+/// Apps (the Home stack; Today with flag `today`), Authenticator and
+/// Settings, in `RootTab.allCases` order.
 /// Each tab has its own `NavigationStack` driven by its own `HomeCoordinator`.
 struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
@@ -28,11 +28,9 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
                 .tabItem { buildLabel(for: .accounts) }
                 .tag(RootTab.accounts)
 
-            if coordinator.tabs.contains(.authenticator) {
-                AuthenticatorListViewFactory.buildTabRoot(coordinator: coordinator.authenticatorCoordinator)
-                    .tabItem { buildLabel(for: .authenticator) }
-                    .tag(RootTab.authenticator)
-            }
+            AuthenticatorListViewFactory.buildTabRoot(coordinator: coordinator.authenticatorCoordinator)
+                .tabItem { buildLabel(for: .authenticator) }
+                .tag(RootTab.authenticator)
 
             SettingsViewFactory.buildTabRoot(coordinator: coordinator.settingsCoordinator)
                 .tabItem { buildLabel(for: .settings) }

@@ -82,9 +82,9 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         let store = makeStore(remote: remote)
         let flags = FeatureFlags(defaults: makeDefaults(), remoteValues: remote)
         var seen: [Bool] = []
-        store.changes.sink { seen.append(flags.isEnabled(.authenticator)) }.store(in: &cancellables)
+        store.changes.sink { seen.append(flags.isEnabled(.projects)) }.store(in: &cancellables)
 
-        store.apply(RemoteFeatureValueSnapshot(values: ["authenticator_enabled": true]))
+        store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": true]))
 
         XCTAssertEqual(seen, [true])
     }

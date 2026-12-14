@@ -59,14 +59,12 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
             // Settings › Security: the app lock (every screen).
             AppLockSettingsSectionFactory.build()
-            if viewModel.uiState.showsAuthenticator {
-                buildAuthenticatorSection()
-            }
+            buildAuthenticatorSection()
             buildPrivacySection()
             buildAboutSection()
-            if viewModel.uiState.showsDeleteAllAccounts {
-                buildDeleteAllAccountsSection()
-            }
+            // Always shown: a factory reset, also for someone with only
+            // Authenticator codes or other app data and no account.
+            buildDeleteAllAccountsSection()
             #if DEBUG
             if StackAuditBootstrap.isRunning {
                 buildDeveloperToolsSection()
@@ -78,21 +76,34 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         .trackScreen(.settings)
         // `.task` runs again when coming back from Settings › Accounts.
         .task { await viewModel.loadAccountsSummary() }
-        .alert(
-            String(localized: "Delete All Accounts"),
+        // Attached to the List, presenting a value: SwiftUI resets the
+        // binding before the button's action runs (`StackConfirmationDialog`).
+        .stackConfirmationAlert(
+            Self.deleteAllConfirmation(message: viewModel.uiState.deleteAllConfirmationMessage),
             isPresented: $viewModel.uiState.showDeleteAllConfirmation
         ) {
-            StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .settings, role: .cancel) {}
-            Button(String(localized: "Delete All"), role: .destructive) {
-                Task {
-                    await viewModel.deleteAllAccounts()
-                    homeCoordinator.popToRoot()
-                }
-            }
-        } message: {
-            Text(String(localized: "This deletes every account and its saved keys from this device. It can't be undone.",
-                        comment: "Settings: message of the Delete All Accounts confirmation."))
+            Task { await viewModel.deleteAllAccounts() }
         }
+        .disabled(viewModel.uiState.isDeletingAll)
+        .overlay {
+            if viewModel.uiState.isDeletingAll {
+                ProgressView()
+                    .controlSize(.large)
+                    .accessibilityIdentifier("settings.deletingAll")
+            }
+        }
+    }
+
+    /// The "Delete All Accounts" confirmation: a factory reset. The message
+    /// comes from the ViewModel (it warns about Authenticator codes).
+    static func deleteAllConfirmation(message: String) -> StackConfirmation {
+        StackConfirmation(
+            title: String(localized: "Delete All Accounts"),
+            message: message,
+            confirmTitle: String(localized: "Delete All"),
+            isDestructive: true,
+            confirmIdentifier: "settings.confirmDeleteAllAccounts"
+        )
     }
 
     // MARK: - Sections
@@ -165,7 +176,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         }
     }
 
-    /// Settings › Authenticator Settings (flag `authenticator`): the only way
+    /// Settings › Authenticator Settings: the only way
     /// to the Authenticator's settings.
     private func buildAuthenticatorSection() -> some View {
         Section {
@@ -319,7 +330,8 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         }
     }
 
-    /// "Delete All Accounts" (only with accounts): confirmation first.
+    /// "Delete All Accounts" (always shown, even without accounts: it is a
+    /// factory reset): confirmation first.
     private func buildDeleteAllAccountsSection() -> some View {
         Section {
             Button(role: .destructive) {
@@ -329,8 +341,8 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
             .accessibilityIdentifier("settings.deleteAllAccounts")
         } footer: {
-            Text("Removes every account, its apps and its credentials from this device.",
-                 comment: "Settings: footer of Delete All Accounts.")
+            Text("Removes every account, its credentials and all app data from this device, so the app starts over as if freshly installed.",
+                 comment: "Settings: footer of Delete All Accounts (a full reset: accounts and every other app data).")
         }
     }
 

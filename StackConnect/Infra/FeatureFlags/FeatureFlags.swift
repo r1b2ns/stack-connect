@@ -163,22 +163,6 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF in every build.
     case accountCategories = "featureFlag.accountCategories"
 
-    /// Gates the Authenticator (TOTP two-factor code generator): the
-    /// Authenticator tab of the compact tab bar, its split view sidebar item
-    /// and the Settings › Authenticator row. When OFF, nothing of the feature
-    /// is reachable; codes already saved stay in the Keychain untouched and
-    /// show up again once the flag is ON.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `authenticator_enabled` (see `remoteConfigKey`), live — the tab, the
-    /// sidebar item and the Settings row appear or disappear in the running
-    /// app (a user on the tab falls back to the first one). Shipped dark because App Review may
-    /// question an authenticator inside an App Store Connect client. A stored
-    /// value (e.g. the launch argument `-featureFlag.authenticator YES`) wins
-    /// over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case authenticator = "featureFlag.authenticator"
-
     /// Gates Projects: user-made groups of items from any account (App
     /// Store Connect apps, Google Play apps, Firebase projects, code host
     /// repositories), each project showing its items grouped by store like
@@ -299,7 +283,7 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
              .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
@@ -327,8 +311,6 @@ enum FeatureFlag: String, CaseIterable {
             return "google_play_sign_in_enabled"
         case .accountCategories:
             return "account_categories_enabled"
-        case .authenticator:
-            return "authenticator_enabled"
         case .projects:
             return "projects_enabled"
         case .githubAccounts:

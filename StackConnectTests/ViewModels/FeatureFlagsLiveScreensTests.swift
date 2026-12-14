@@ -49,29 +49,18 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: flags, flagChanges: changes)
     }
 
-    func testTabsAppearWhenTheirFlagsTurnOn() {
-        let sut = makeTabs()
-        XCTAssertEqual(sut.tabs, [.accounts, .settings])
-
-        publish(["authenticator_enabled": true])
-
-        XCTAssertEqual(sut.tabs, [.accounts, .authenticator, .settings])
-        sut.select(.authenticator)
-        XCTAssertEqual(sut.selection, .authenticator)
-    }
-
-    func testSelectedTabTurnedOffFallsBackToTheFirstTabAndUnwindsItsStack() {
-        remote.values = ["authenticator_enabled": true]
+    /// The Authenticator is always on: no flag change moves off its tab.
+    func testFlagChangesNeverMoveOffTheAuthenticatorTab() {
         let sut = makeTabs()
         sut.select(.authenticator)
         sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
         sut.settingsCoordinator.navigateToAccountsList()
 
+        publish(["google_play_accounts_enabled": true])
         publish([:])
 
-        XCTAssertEqual(sut.tabs, [.accounts, .settings])
-        XCTAssertEqual(sut.selection, .accounts)
-        XCTAssertTrue(sut.authenticatorCoordinator.path.isEmpty)
+        XCTAssertEqual(sut.selection, .authenticator)
+        XCTAssertEqual(sut.authenticatorCoordinator.path.count, 1)
         XCTAssertEqual(sut.settingsCoordinator.path.count, 1, "Another tab's stack is left alone")
     }
 
@@ -90,12 +79,11 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
     }
 
     func testUnrelatedFlagChangeKeepsSelectionAndStacks() {
-        remote.values = ["authenticator_enabled": true]
         let sut = makeTabs()
         sut.select(.authenticator)
         sut.accountsCoordinator.navigateToAccountsList()
 
-        publish(["authenticator_enabled": true, "google_play_accounts_enabled": true])
+        publish(["google_play_accounts_enabled": true])
 
         XCTAssertEqual(sut.selection, .authenticator)
         XCTAssertEqual(sut.accountsCoordinator.path.count, 1)
@@ -111,25 +99,22 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             featureFlags: flags,
             flagChanges: changes
         )
-        XCTAssertFalse(sut.uiState.showsAuthenticator)
         XCTAssertFalse(sut.uiState.features.addableProviders.contains(.googlePlay))
 
-        publish(["authenticator_enabled": true, "today_enabled": true,
-                 "google_play_accounts_enabled": true])
+        publish(["today_enabled": true, "google_play_accounts_enabled": true])
         await sut.load()
 
-        XCTAssertTrue(sut.uiState.showsAuthenticator)
         XCTAssertTrue(sut.uiState.showsToday)
         XCTAssertTrue(sut.uiState.features.addableProviders.contains(.googlePlay))
     }
 
     func testSplitSelectionTurnedOffFallsBackToTheDashboard() {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        let on = RootSidebarFeatures(showsAuthenticator: true, showsToday: false, addableProviders: [.apple, .googlePlay])
+        let on = RootSidebarFeatures(showsToday: false, addableProviders: [.apple, .googlePlay], showsProjects: true)
         sut.sidebarFeaturesDidChange(on)
 
-        sut.select(.authenticator, origin: .sidebar)
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsAuthenticator: false, addableProviders: [.apple, .googlePlay]))
+        sut.select(.projects, origin: .sidebar)
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay], showsProjects: false))
         XCTAssertEqual(sut.selection, .dashboard)
 
         sut.select(.addAccount(.googlePlay), origin: .sidebar)
@@ -139,11 +124,11 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
 
     func testSplitSelectionStaysOnAnUnrelatedFlagChange() {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsAuthenticator: true, addableProviders: [.apple]))
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay]))
         sut.select(.settings, origin: .sidebar)
         sut.showInDetail(.networkAudit)
 
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsAuthenticator: false, addableProviders: [.apple]))
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple]))
 
         XCTAssertEqual(sut.selection, .settings)
         XCTAssertEqual(sut.detailRoute, .networkAudit)
@@ -151,24 +136,22 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
 
     // MARK: - Settings
 
-    func testSettingsAuthenticatorRowFollowsTheFlag() {
-        let suite = "FeatureFlagsLiveScreensTests.settings.\(UUID().uuidString)"
-        suites.append(suite)
-        let sut = SettingsViewModel(
-            storage: MockPersistentStorable(),
-            keychain: MockKeyStorable(),
-            appSettings: AppSettings(defaults: UserDefaults(suiteName: suite) ?? .standard),
-            analytics: MockAnalyticsTracker(),
-            featureFlags: flags,
-            flagChanges: changes
-        )
-        XCTAssertFalse(sut.uiState.showsAuthenticator)
+    /// The Authenticator is always on: the sidebar item stays selected
+    /// whatever the flags do.
+    func testSplitAuthenticatorSelectionSurvivesEveryFlagChange() {
+        let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay], showsProjects: true))
+        sut.select(.authenticator, origin: .sidebar)
 
-        publish(["authenticator_enabled": true])
-        XCTAssertTrue(sut.uiState.showsAuthenticator)
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures())
 
-        publish([:])
-        XCTAssertFalse(sut.uiState.showsAuthenticator)
+        XCTAssertEqual(sut.selection, .authenticator)
+    }
+
+    /// The `authenticator` flag is gone, local and remote.
+    func testTheAuthenticatorHasNoFeatureFlag() {
+        XCTAssertNil(FeatureFlag(rawValue: "featureFlag.authenticator"))
+        XCTAssertFalse(FeatureFlag.allCases.contains { $0.remoteConfigKey == "authenticator_enabled" })
     }
 
     func testAccountsListFirstAccountPromptFollowsTheFlag() {
@@ -181,13 +164,13 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         )
         // Compiled default: ON in Debug (the test host).
         publish(["apple_id_sign_in_enabled": false])
-        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
+        XCTAssertFalse(sut.uiState.isFirstAccountPromptEnabled)
 
         publish(["apple_id_sign_in_enabled": true])
-        XCTAssertTrue(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
+        XCTAssertTrue(sut.uiState.isFirstAccountPromptEnabled)
 
         publish(["apple_id_sign_in_enabled": false])
-        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
+        XCTAssertFalse(sut.uiState.isFirstAccountPromptEnabled)
     }
 
     // MARK: - Code navigation
