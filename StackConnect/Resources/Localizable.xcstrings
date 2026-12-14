@@ -1033,6 +1033,172 @@
         }
       }
     },
+    "For Analytics, also enable the Google Analytics Data API in this project. If access is denied, add the service account e-mail (client_email in the file) as a Viewer of the Analytics property." : {
+      "comment" : "Add Firebase account, JSON key tutorial: caption below the steps. Google Analytics Data API, client_email and Viewer stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Analytics aktiviere in diesem Projekt außerdem die Google Analytics Data API. Wird der Zugriff verweigert, füge die E-Mail des Dienstkontos (client_email in der Datei) als Viewer der Analytics-Property hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Analytics, habilita también la Google Analytics Data API en este proyecto. Si se deniega el acceso, añade el correo de la cuenta de servicio (client_email en el archivo) como Viewer de la propiedad de Analytics."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Analytics, habilita también la Google Analytics Data API en este proyecto. Si se niega el acceso, agrega el correo de la cuenta de servicio (client_email en el archivo) como Viewer de la propiedad de Analytics."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour Analytics, activez aussi la Google Analytics Data API dans ce projet. Si l’accès est refusé, ajoutez l’e-mail du compte de service (client_email dans le fichier) comme Viewer de la propriété Analytics."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per Analytics, abilita anche la Google Analytics Data API in questo progetto. Se l'accesso viene negato, aggiungi l'e-mail dell'account di servizio (client_email nel file) come Viewer della proprietà Analytics."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics を使う場合は、このプロジェクトで Google Analytics Data API も有効にしてください。アクセスが拒否された場合は、サービスアカウントのメールアドレス（ファイル内の client_email）を Analytics プロパティの Viewer として追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics를 사용하려면 이 프로젝트에서 Google Analytics Data API도 활성화하세요. 접근이 거부되면 서비스 계정 이메일(파일의 client_email)을 Analytics 속성의 Viewer로 추가하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel voor Analytics ook de Google Analytics Data API in dit project in. Wordt de toegang geweigerd, voeg dan het e-mailadres van het serviceaccount (client_email in het bestand) toe als Viewer van de Analytics-property."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para o Analytics, ative também a Google Analytics Data API neste projeto. Se o acesso for negado, adicione o e-mail da conta de serviço (client_email no arquivo) como Viewer da propriedade do Analytics."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para o Analytics, ative também a Google Analytics Data API neste projeto. Se o acesso for negado, adicione o e-mail da conta de serviço (client_email no ficheiro) como Viewer da propriedade do Analytics."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для Analytics также включите Google Analytics Data API в этом проекте. Если доступ запрещён, добавьте e-mail сервисного аккаунта (client_email в файле) как Viewer ресурса Analytics."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För Analytics aktiverar du även Google Analytics Data API i det här projektet. Om åtkomst nekas lägger du till tjänstkontots e-postadress (client_email i filen) som Viewer för Analytics-egendomen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要使用 Analytics，也請在此專案中啟用 Google Analytics Data API。如果存取遭拒，請將服務帳戶的電子郵件（檔案中的 client_email）新增為 Analytics 資源的 Viewer。"
+          }
+        }
+      }
+    },
+    "In the left menu, open Settings (the gear icon) and choose Service accounts." : {
+      "comment" : "Add Firebase account, JSON key tutorial: where the service accounts page is in the Firebase console. Keep Settings and Service accounts in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne im linken Menü Settings (das Zahnradsymbol) und wähle Service accounts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú de la izquierda, abre Settings (el icono del engranaje) y elige Service accounts."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el menú de la izquierda, abre Settings (el ícono del engrane) y elige Service accounts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le menu de gauche, ouvrez Settings (l’icône d’engrenage) et choisissez Service accounts."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel menu a sinistra, apri Settings (l'icona a ingranaggio) e scegli Service accounts."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左側のメニューで Settings（歯車アイコン）を開き、Service accounts を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽 메뉴에서 Settings(톱니바퀴 아이콘)를 열고 Service accounts를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in het linkermenu Settings (het tandwielsymbool) en kies Service accounts."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No menu à esquerda, abra Settings (o ícone de engrenagem) e escolha Service accounts."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No menu à esquerda, abra Settings (o ícone de roda dentada) e escolha Service accounts."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В меню слева откройте Settings (значок шестерёнки) и выберите Service accounts."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Settings (kugghjulsikonen) i menyn till vänster och välj Service accounts."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在左側選單中開啟 Settings（齒輪圖示），然後選擇 Service accounts。"
+          }
+        }
+      }
+    },
     "Keep Editing" : {
       "comment" : "Projects: alert button that stays in the Link Items picker with the selection changes.",
       "localizations" : {
@@ -2347,6 +2513,89 @@
         }
       }
     },
+    "Settings › Service accounts" : {
+      "comment" : "Add Firebase account, JSON key tutorial: step title. Settings and Service accounts are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings › Service accounts"
+          }
+        }
+      }
+    },
     "Subscription canceled: %1$@" : {
       "comment" : "Relay alert push (revenue alerts): body the push service sends for an App Store Server Notification. 1: the product id and price (pro.monthly · 9.99 USD), or Apple's notification type.",
       "extractionState" : "manual",
@@ -3144,6 +3393,89 @@
         }
       }
     },
+    "Under Firebase Admin SDK, tap \"Generate new private key\", then \"Generate key\" to confirm. You need the Owner or Editor role on the project." : {
+      "comment" : "Add Firebase account, JSON key tutorial: how to create the key. Firebase Admin SDK, Generate new private key, Generate key, Owner and Editor are Firebase console labels, keep them in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe unter Firebase Admin SDK auf „Generate new private key“ und bestätige mit „Generate key“. Du brauchst die Rolle Owner oder Editor im Projekt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Firebase Admin SDK, toca \"Generate new private key\" y después \"Generate key\" para confirmar. Necesitas el rol Owner o Editor en el proyecto."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Firebase Admin SDK, toca \"Generate new private key\" y después \"Generate key\" para confirmar. Necesitas el rol Owner o Editor en el proyecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous Firebase Admin SDK, touchez « Generate new private key », puis « Generate key » pour confirmer. Vous devez avoir le rôle Owner ou Editor sur le projet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Firebase Admin SDK, tocca \"Generate new private key\", poi \"Generate key\" per confermare. Serve il ruolo Owner o Editor sul progetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase Admin SDK で「Generate new private key」をタップし、「Generate key」で確定します。プロジェクトの Owner または Editor ロールが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase Admin SDK에서 \"Generate new private key\"를 탭한 다음 \"Generate key\"를 눌러 확인하세요. 프로젝트에 Owner 또는 Editor 역할이 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik onder Firebase Admin SDK op \"Generate new private key\" en daarna op \"Generate key\" om te bevestigen. Je hebt de rol Owner of Editor op het project nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Firebase Admin SDK, toque em \"Generate new private key\" e depois em \"Generate key\" para confirmar. Você precisa do papel Owner ou Editor no projeto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Firebase Admin SDK, toque em \"Generate new private key\" e depois em \"Generate key\" para confirmar. Precisa da função Owner ou Editor no projeto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе Firebase Admin SDK нажмите «Generate new private key», затем «Generate key» для подтверждения. Нужна роль Owner или Editor в проекте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under Firebase Admin SDK trycker du på ”Generate new private key” och sedan på ”Generate key” för att bekräfta. Du behöver rollen Owner eller Editor i projektet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Firebase Admin SDK 下點一下「Generate new private key」，再點「Generate key」確認。你需要具備專案的 Owner 或 Editor 角色。"
+          }
+        }
+      }
+    },
     "Uses the app's App Store Server Notifications URL, only when it has none." : {
       "comment" : "Settings › Push › App Store Connect: caption of the per-app 'Revenue alerts' toggle. 'App Store Server Notifications' is Apple's feature name.",
       "localizations" : {
@@ -3312,6 +3644,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不時喚醒 StackConnect，以檢查新的 App Store 評論，以及沒有即時提醒的來源（例如 Google Play 和 Firebase）的變更。每次檢查的執行時間由 iOS 決定。"
+          }
+        }
+      }
+    },
+    "Your browser downloads a .json file. Load it with \"Import .json file\" in the Firebase Credentials box above, or paste its content." : {
+      "comment" : "Add Firebase account, JSON key tutorial: last step. \"Import .json file\" and \"Firebase Credentials\" are this app's own button and section titles.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Browser lädt eine .json-Datei herunter. Lade sie oben im Bereich Firebase-Anmeldedaten mit „.json-Datei importieren“ oder füge ihren Inhalt ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu navegador descarga un archivo .json. Cárgalo con \"Importar archivo .json\" en el recuadro Credenciales de Firebase de arriba, o pega su contenido."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu navegador descarga un archivo .json. Cárgalo con \"Importar archivo .json\" en el recuadro Credenciales de Firebase de arriba, o pega su contenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre navigateur télécharge un fichier .json. Chargez-le avec « Importer un fichier .json » dans la zone Identifiants Firebase ci-dessus, ou collez son contenu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il browser scarica un file .json. Caricalo con \"Importa file .json\" nel riquadro Credenziali Firebase qui sopra, oppure incollane il contenuto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザに .json ファイルがダウンロードされます。上の Firebase の認証情報 欄の「.json ファイルをインポート」で読み込むか、内容を貼り付けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브라우저가 .json 파일을 다운로드합니다. 위의 Firebase 자격 증명 상자에서 \".json 파일 가져오기\"로 불러오거나 내용을 붙여넣으세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je browser downloadt een .json-bestand. Laad het met \".json-bestand importeren\" in het vak Firebase-inloggegevens hierboven, of plak de inhoud."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu navegador baixa um arquivo .json. Carregue-o com \"Importar arquivo .json\" no quadro Credenciais do Firebase acima, ou cole o conteúdo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu navegador transfere um ficheiro .json. Carregue-o com \"Importar ficheiro .json\" no quadro Credenciais do Firebase acima, ou cole o conteúdo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Браузер скачает файл .json. Загрузите его кнопкой «Импортировать файл .json» в блоке «Учетные данные Firebase» выше или вставьте его содержимое."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webbläsaren laddar ned en .json-fil. Läs in den med ”Importera .json-fil” i rutan Inloggningsuppgifter för Firebase ovan, eller klistra in innehållet."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "瀏覽器會下載一個 .json 檔案。使用上方「Firebase 憑證」區塊中的「匯入 .json 檔案」載入，或貼上其內容。"
           }
         }
       }
@@ -174616,90 +175031,6 @@
         }
       }
     },
-    "Navigate to the \"Service accounts\" tab at the top of the page." : {
-      "comment" : "Description of a step in the Firebase credentials tutorial, focusing on navigating to the \"Service accounts\" tab.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wechsle oben auf der Seite zum Tab „Service accounts“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a la pestaña \"Service accounts\" en la parte superior de la página."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve a la pestaña \"Service accounts\" en la parte superior de la página."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accédez à l’onglet « Service accounts » en haut de la page."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vai alla scheda \"Service accounts\" nella parte superiore della pagina."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ページ上部の「Service accounts」タブに移動します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "페이지 상단의 \"Service accounts\" 탭으로 이동하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ga naar het tabblad \"Service accounts\" bovenaan de pagina."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acesse a aba \"Service accounts\" no topo da página."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aceda ao separador \"Service accounts\" no topo da página."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейдите на вкладку «Service accounts» в верхней части страницы."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gå till fliken ”Tjänstkonton” högst upp på sidan."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前往頁面頂端的「服務帳戶」標籤頁。"
-          }
-        }
-      }
-    },
     "Navigation" : {
       "comment" : "App Store category",
       "localizations" : {
@@ -233008,90 +233339,6 @@
         }
       }
     },
-    "Scroll down and tap \"Generate new private key\", then confirm." : {
-      "comment" : "Step 5 description in the \"How to generate the JSON key\" section of the Add Account view.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrolle nach unten, tippe auf „Generate new private key“ und bestätige."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplázate hacia abajo, toca \"Generate new private key\" y confirma."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desplázate hacia abajo, toca \"Generate new private key\" y confirma."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites défiler vers le bas, touchez « Generate new private key », puis confirmez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scorri verso il basso, tocca \"Generate new private key\", quindi conferma."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下にスクロールして「Generate new private key」をタップし、確認します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아래로 스크롤하여 \"Generate new private key\"를 탭한 다음 확인하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrol omlaag, tik op \"Generate new private key\" en bevestig."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Role para baixo, toque em \"Generate new private key\" e confirme."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desloque para baixo, toque em \"Generate new private key\" e confirme."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прокрутите вниз, нажмите «Generate new private key» и подтвердите."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrolla nedåt och tryck på ”Generera ny privat nyckel” och bekräfta sedan."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "向下捲動並點一下「產生新的私密金鑰」，然後確認。"
-          }
-        }
-      }
-    },
     "Search accounts" : {
       "comment" : "Accounts lists: placeholder of the search field.",
       "localizations" : {
@@ -241693,90 +241940,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服務帳戶"
-          }
-        }
-      }
-    },
-    "Service Accounts tab" : {
-      "comment" : "Title of a step in the Firebase credentials tutorial, referring to the \"Service accounts\" tab in the Firebase Console.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tab „Service Accounts“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pestaña Service Accounts"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pestaña Service Accounts"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Onglet Service Accounts"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scheda Service Accounts"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Service Accountsタブ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Service Accounts 탭"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tabblad Service Accounts"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aba Service Accounts"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Separador Service Accounts"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вкладка «Service accounts»"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fliken Tjänstkonton"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「服務帳戶」標籤頁"
           }
         }
       }
@@ -258972,90 +259135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點一下 + 按鈕，為金鑰命名，選擇所需的存取層級並確認。"
-          }
-        }
-      }
-    },
-    "Tap the gear icon next to \"Project Overview\" and select Project settings." : {
-      "comment" : "Description of a step in the Firebase credentials tutorial, focusing on navigating to the \"Project settings\" tab.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe auf das Zahnradsymbol neben „Project Overview“ und wähle Project settings."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el icono de engranaje junto a \"Project Overview\" y selecciona Project settings."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toca el ícono de engranaje junto a \"Project Overview\" y selecciona Project settings."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez l'icône d'engrenage à côté de « Project Overview » et sélectionnez Project settings."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tocca l'icona dell'ingranaggio accanto a \"Project Overview\" e seleziona Project settings."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「Project Overview」の横にある歯車アイコンをタップして Project settings を選択します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Project Overview\" 옆의 톱니바퀴 아이콘을 탭하고 Project settings를 선택하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tik op het tandwielpictogram naast \"Project Overview\" en selecteer Project settings."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no ícone de engrenagem ao lado de \"Project Overview\" e selecione Project settings."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toque no ícone de engrenagem junto a \"Project Overview\" e selecione Project settings."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите значок шестеренки рядом с «Project Overview» и выберите «Project settings»."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryck på kugghjulssymbolen bredvid ”Projektöversikt” och välj Projektinställningar."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下「Project Overview」旁的齒輪圖像，然後選取「Project settings」。"
           }
         }
       }

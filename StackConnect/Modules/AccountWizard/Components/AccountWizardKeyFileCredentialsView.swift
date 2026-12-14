@@ -179,31 +179,11 @@ struct AccountWizardKeyFileCredentialsView<ViewModel: AddAccountViewModelProtoco
                 TutorialBlock(
                     icon: "questionmark.circle",
                     title: String(localized: "How to generate the JSON key"),
-                    steps: [
-                        TutorialStep(
-                            text: String(localized: "Open Firebase Console"),
-                            detail: String(localized: "Go to console.firebase.google.com and select your project.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Project Settings"),
-                            detail: String(localized: "Tap the gear icon next to \"Project Overview\" and select Project settings.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Service Accounts tab"),
-                            detail: String(localized: "Navigate to the \"Service accounts\" tab at the top of the page.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Generate new private key"),
-                            detail: String(localized: "Scroll down and tap \"Generate new private key\", then confirm.")
-                        ),
-                        TutorialStep(
-                            text: String(localized: "Import the .json file"),
-                            detail: String(localized: "A .json file will be downloaded. Use \"Import .json file\" above to load it.")
-                        )
-                    ],
+                    steps: FirebaseKeyTutorial.steps,
                     isShareable: false
                 )
-            ]
+            ],
+            caption: FirebaseKeyTutorial.caption
         )
     }
 
@@ -329,5 +309,44 @@ enum AppStoreConnectKeyTutorial {
                 detail: String(localized: "Tap \"Download API Key\" — this is the only time you can download it. Use \"Import .p8 file\" above to load it.")
             )
         ]
+    }
+}
+
+// MARK: - Firebase key tutorial
+
+/// The steps of "How to generate the JSON key" for Firebase. Kept apart from
+/// the view so the console path can be pinned by tests. Mirrors the current
+/// Firebase console: Settings (gear, below Project Overview) › Service
+/// accounts › Firebase Admin SDK › Generate new private key › Generate key.
+enum FirebaseKeyTutorial {
+
+    static var steps: [TutorialStep] {
+        [
+            TutorialStep(
+                text: String(localized: "Open Firebase Console"),
+                detail: String(localized: "Go to console.firebase.google.com and select your project.")
+            ),
+            TutorialStep(
+                text: String(localized: "Settings › Service accounts",
+                             comment: "Add Firebase account, JSON key tutorial: step title. Settings and Service accounts are Firebase console labels, keep them in English."),
+                detail: String(localized: "In the left menu, open Settings (the gear icon) and choose Service accounts.",
+                               comment: "Add Firebase account, JSON key tutorial: where the service accounts page is in the Firebase console. Keep Settings and Service accounts in English.")
+            ),
+            TutorialStep(
+                text: String(localized: "Generate new private key"),
+                detail: String(localized: "Under Firebase Admin SDK, tap \"Generate new private key\", then \"Generate key\" to confirm. You need the Owner or Editor role on the project.",
+                               comment: "Add Firebase account, JSON key tutorial: how to create the key. Firebase Admin SDK, Generate new private key, Generate key, Owner and Editor are Firebase console labels, keep them in English.")
+            ),
+            TutorialStep(
+                text: String(localized: "Import the .json file"),
+                detail: String(localized: "Your browser downloads a .json file. Load it with \"Import .json file\" in the Firebase Credentials box above, or paste its content.",
+                               comment: "Add Firebase account, JSON key tutorial: last step. \"Import .json file\" and \"Firebase Credentials\" are this app's own button and section titles.")
+            )
+        ]
+    }
+
+    static var caption: String {
+        String(localized: "For Analytics, also enable the Google Analytics Data API in this project. If access is denied, add the service account e-mail (client_email in the file) as a Viewer of the Analytics property.",
+               comment: "Add Firebase account, JSON key tutorial: caption below the steps. Google Analytics Data API, client_email and Viewer stay in English.")
     }
 }
