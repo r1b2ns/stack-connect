@@ -119,4 +119,81 @@ final class ProjectsListViewModelTests: XCTestCase {
         let count = try await store.projects().count
         XCTAssertEqual(count, 1)
     }
+    // MARK: - Reloads under a pending deletion (regression: the confirmation vanished)
+
+    func testAReloadWithIdenticalDataDoesNotRepublishTheState() async throws {
+        try await store.create(name: "Summit", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        // Let the create's change notification (and its reload) settle first.
+        await projectsEventually { sut.uiState.rows.count == 1 }
+        try? await Task.sleep(for: .milliseconds(100))
+
+        var publishes = 0
+        let cancellable = sut.objectWillChange.sink { publishes += 1 }
+        await sut.load()
+        cancellable.cancel()
+
+        XCTAssertEqual(publishes, 0, "an identical reload must not touch uiState (it redrew the rows under the confirmation)")
+    }
+
+    func testPendingDeleteSurvivesAReload() async throws {
+        try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.pendingDelete, row)
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.confirmTitle, "Delete Project")
+    }
+
+    func testAChangeWhileConfirmingIsDeferredUntilCancel() async throws {
+        try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Summit"], "the list under the confirmation doesn't change")
+        XCTAssertEqual(sut.uiState.pendingDelete, row)
+
+        sut.cancelDelete()
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        await projectsEventually("the deferred reload never ran") { sut.uiState.rows.count == 2 }
+    }
+
+    func testConfirmAfterADeferredChangeDeletesAndReloads() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        await sut.confirmDelete()
+
+        let stored = try await store.project(id: summit.id)
+        XCTAssertNil(stored)
+        await projectsEventually("the deferred reload never ran") { sut.uiState.rows.map(\.name) == ["Other"] }
+    }
+
+    func testAPendingProjectDeletedElsewhereClosesTheConfirmation() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+
+        try await store.delete(id: summit.id)
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+    }
 }

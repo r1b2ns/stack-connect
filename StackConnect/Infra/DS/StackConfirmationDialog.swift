@@ -51,3 +51,36 @@ extension View {
         }
     }
 }
+
+extension View {
+    /// The same confirmation as a centered alert, for a confirmation asked by
+    /// a **list row** (swipe action). Attach it to the `List` (or the screen),
+    /// never to the row: a row-anchored dialog dies with the row's cell when
+    /// the swipe closes or the list redraws, before the user can confirm.
+    ///
+    /// `isPresented` follows the same rules as `stackConfirmationDialog`.
+    func stackConfirmationAlert(
+        _ confirmation: StackConfirmation?,
+        isPresented: Binding<Bool>,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
+        alert(
+            confirmation?.title ?? "",
+            isPresented: Binding(
+                get: { isPresented.wrappedValue && confirmation != nil },
+                set: { isPresented.wrappedValue = $0 }
+            ),
+            presenting: confirmation
+        ) { confirmation in
+            Button(confirmation.confirmTitle, role: confirmation.isDestructive ? .destructive : nil) {
+                onConfirm()
+            }
+            .accessibilityIdentifier(confirmation.confirmIdentifier ?? "stackConfirmation.confirm")
+            Button(confirmation.cancelTitle, role: .cancel) {
+                isPresented.wrappedValue = false
+            }
+        } message: { confirmation in
+            Text(confirmation.message)
+        }
+    }
+}

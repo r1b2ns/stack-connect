@@ -82,6 +82,9 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     private let inventory: StackProjectInventoryLoading
     private let analytics: AnalyticsTracking
     private var cancellables = Set<AnyCancellable>()
+    /// A change notification arrived while a deletion was being confirmed:
+    /// reload once the confirmation closes.
+    private var hasDeferredReload = false
 
     init(
         store: StackProjectStoring? = nil,
@@ -103,7 +106,7 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] _ in
-            Task { await self?.load() }
+            Task { await self?.reloadAfterChange() }
         }
         .store(in: &cancellables)
     }
@@ -112,11 +115,22 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         do {
             let projects = try await store.projects()
             let inventory = await inventory.load()
-            uiState.rows = projects.map { Self.row(for: $0, inventory: inventory) }
+            let rows = projects.map { Self.row(for: $0, inventory: inventory) }
+            // Every write to `uiState` re-renders the list: only publish rows
+            // that actually changed.
+            if rows != uiState.rows {
+                uiState.rows = rows
+            }
+            // The project being confirmed was deleted elsewhere.
+            if let pending = uiState.pendingDelete, !rows.contains(where: { $0.id == pending.id }) {
+                uiState.pendingDelete = nil
+            }
         } catch {
             Log.print.error("[Projects] Failed to load projects: \(error.localizedDescription, privacy: .public)")
         }
-        uiState.hasLoaded = true
+        if !uiState.hasLoaded {
+            uiState.hasLoaded = true
+        }
     }
 
     func requestDelete(_ row: ProjectsListRow) {
@@ -124,12 +138,15 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     }
 
     func cancelDelete() {
+        guard uiState.pendingDelete != nil else { return }
         uiState.pendingDelete = nil
+        runDeferredReload()
     }
 
     func confirmDelete() async {
         guard let row = uiState.pendingDelete else { return }
         uiState.pendingDelete = nil
+        defer { runDeferredReload() }
         let count = [AnalyticsParameterKey.count: AnalyticsValue.string(AnalyticsCountBucket(count: row.itemCount).rawValue)]
         do {
             try await store.delete(id: row.id)
@@ -140,6 +157,22 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
             uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
             analytics.track(.action(.deleteProject, on: .projects, result: .failure, parameters: count))
         }
+    }
+
+    /// A project or account changed elsewhere. Held while a deletion is being
+    /// confirmed, so the list under the confirmation doesn't change.
+    func reloadAfterChange() async {
+        guard uiState.pendingDelete == nil else {
+            hasDeferredReload = true
+            return
+        }
+        await load()
+    }
+
+    private func runDeferredReload() {
+        guard hasDeferredReload else { return }
+        hasDeferredReload = false
+        Task { await load() }
     }
 
     func clearSearch() {

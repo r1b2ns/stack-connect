@@ -48,6 +48,9 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
     let onFinish: (StackProject?) -> Void
     @EnvironmentObject private var coordinator: StackProjectEditorCoordinator
     @FocusState private var isNameFocused: Bool
+    /// A new project's name is focused once, on the sheet's first
+    /// appearance: never again when coming back from "Link Items".
+    @State private var hasAutoFocusedName = false
 
     private var state: StackProjectEditorUiState { viewModel.uiState }
 
@@ -73,8 +76,15 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
         // Again when the picker closes (a Firebase list it loaded live).
         .onAppear { Task { await viewModel.load() } }
         .task {
-            if state.isNew { isNameFocused = true }
+            // `.task` runs on every appearance (the picker's pop included):
+            // only the first one of a new project focuses the name.
+            guard state.isNew, !hasAutoFocusedName else { return }
+            hasAutoFocusedName = true
+            isNameFocused = true
         }
+        // Covered by the picker (or closing): the keyboard goes with it and
+        // nothing brings it back on return.
+        .onDisappear { isNameFocused = false }
         .interactiveDismissDisabled(state.isSaving)
     }
 
@@ -98,6 +108,8 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
     private func buildLinkSection() -> some View {
         Section {
             StackTrackedButton(.linkItems, on: .projectEditor) {
+                // Dismiss the keyboard before pushing the picker.
+                isNameFocused = false
                 coordinator.showLinkItems()
             } label: {
                 StackListRow(

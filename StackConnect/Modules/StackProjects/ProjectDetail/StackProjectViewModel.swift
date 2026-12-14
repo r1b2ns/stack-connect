@@ -93,6 +93,9 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     /// The last inventory read, to regroup after a local change.
     private var inventory = StackProjectInventory()
     private var cancellables = Set<AnyCancellable>()
+    /// A change notification arrived while the deletion was being confirmed:
+    /// reload once the confirmation closes.
+    private var hasDeferredReload = false
 
     init(
         projectId: UUID,
@@ -116,7 +119,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] _ in
-            Task { await self?.load() }
+            Task { await self?.reloadAfterChange() }
         }
         .store(in: &cancellables)
     }
@@ -127,7 +130,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
             let inventory = await inventoryLoader.load()
             self.inventory = inventory
             show(project)
-            uiState.hasLoaded = true
+            if !uiState.hasLoaded { uiState.hasLoaded = true }
             if let project {
                 await removeDanglingItems(of: project, inventory: inventory)
             }
@@ -190,11 +193,31 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     }
 
     func cancelDelete() {
+        guard uiState.isConfirmingDelete else { return }
         uiState.isConfirmingDelete = false
+        runDeferredReload()
+    }
+
+    /// A project or account changed elsewhere. Held while the deletion is
+    /// being confirmed, so the screen under the confirmation doesn't change.
+    func reloadAfterChange() async {
+        guard !uiState.isConfirmingDelete else {
+            hasDeferredReload = true
+            return
+        }
+        await load()
+    }
+
+    private func runDeferredReload() {
+        guard hasDeferredReload else { return }
+        hasDeferredReload = false
+        Task { await load() }
     }
 
     func confirmDelete() async -> Bool {
         uiState.isConfirmingDelete = false
+        // Deleted: the screen closes, nothing to reload.
+        hasDeferredReload = false
         let count = [AnalyticsParameterKey.count: AnalyticsValue.string(
             AnalyticsCountBucket(count: uiState.itemCount).rawValue
         )]
@@ -226,13 +249,17 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     }
 
     /// Splits the project's resolved items into Favorites and store sections.
+    /// Only the parts that changed are written: every write to `uiState`
+    /// re-renders the screen (and its toolbar menu with the confirmation).
     private func show(_ project: StackProject?) {
-        uiState.project = project
         let resolved = (project?.items ?? []).compactMap(inventory.resolve)
-        let favorites = resolved.filter { project?.isFavorite($0.item) ?? false }
-        let favoriteSet = Set(favorites.map(\.item))
-        uiState.favorites = StackProjectGrouping.groups(of: favorites).flatMap(\.items)
-        uiState.groups = StackProjectGrouping.groups(of: resolved.filter { !favoriteSet.contains($0.item) })
+        let favoriteItems = resolved.filter { project?.isFavorite($0.item) ?? false }
+        let favoriteSet = Set(favoriteItems.map(\.item))
+        let favorites = StackProjectGrouping.groups(of: favoriteItems).flatMap(\.items)
+        let groups = StackProjectGrouping.groups(of: resolved.filter { !favoriteSet.contains($0.item) })
+        if uiState.project != project { uiState.project = project }
+        if uiState.favorites != favorites { uiState.favorites = favorites }
+        if uiState.groups != groups { uiState.groups = groups }
     }
 
     /// Links to accounts that are gone, removed from storage. Only when the

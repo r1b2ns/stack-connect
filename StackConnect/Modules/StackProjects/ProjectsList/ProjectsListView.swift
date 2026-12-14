@@ -97,6 +97,19 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             }
         }
         .listStyle(.insetGrouped)
+        // On the List, not the row: the row's cell is reconfigured when the
+        // swipe closes or the rows reload, which dismissed a row-anchored
+        // dialog before "Delete Project" could be tapped. The pending project
+        // lives in the view model, so a redraw can't drop it either.
+        .stackConfirmationAlert(
+            state.deleteConfirmation,
+            isPresented: Binding(
+                get: { viewModel.uiState.pendingDelete != nil },
+                set: { if !$0 { viewModel.cancelDelete() } }
+            )
+        ) {
+            Task { await viewModel.confirmDelete() }
+        }
     }
 
     private func buildRow(_ row: ProjectsListRow) -> some View {
@@ -108,20 +121,16 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         .foregroundStyle(.primary)
         .accessibilityIdentifier("projects.row")
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
+            // No `.destructive` role: in a swipe action it makes the List
+            // animate the row out at once, as if deleted, before the user
+            // confirms. Red tint keeps the look.
+            Button {
                 viewModel.requestDelete(row)
             } label: {
                 Label(String(localized: "Delete"), systemImage: "trash")
             }
-        }
-        .stackConfirmationDialog(
-            state.pendingDelete?.id == row.id ? state.deleteConfirmation : nil,
-            isPresented: Binding(
-                get: { viewModel.uiState.pendingDelete?.id == row.id },
-                set: { if !$0 { viewModel.cancelDelete() } }
-            )
-        ) {
-            Task { await viewModel.confirmDelete() }
+            .tint(.red)
+            .accessibilityIdentifier("projects.delete")
         }
     }
 

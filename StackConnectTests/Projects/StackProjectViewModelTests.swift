@@ -363,4 +363,38 @@ final class StackProjectViewModelTests: XCTestCase {
 
         XCTAssertTrue(sut.uiState.isMissing)
     }
+    func testAReloadWithIdenticalDataDoesNotRepublishTheState() async throws {
+        let project = try await store.create(name: "Summit", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(project)
+        await sut.load()
+        try? await Task.sleep(for: .milliseconds(100))
+
+        var publishes = 0
+        let cancellable = sut.objectWillChange.sink { publishes += 1 }
+        await sut.load()
+        cancellable.cancel()
+
+        XCTAssertEqual(publishes, 0, "an identical reload must not touch uiState")
+    }
+
+    func testAChangeWhileConfirmingDeleteIsDeferredUntilCancel() async throws {
+        let project = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+        sut.requestDelete()
+
+        try await store.update(id: project.id, name: "Renamed", items: [])
+        await sut.reloadAfterChange()
+
+        XCTAssertEqual(sut.uiState.title, "Summit", "the screen under the confirmation doesn't change")
+        XCTAssertTrue(sut.uiState.isConfirmingDelete)
+        XCTAssertNotNil(sut.uiState.deleteConfirmation)
+
+        sut.cancelDelete()
+
+        XCTAssertFalse(sut.uiState.isConfirmingDelete)
+        await projectsEventually("the deferred reload never ran") { sut.uiState.title == "Renamed" }
+        let stored = try await store.project(id: project.id)
+        XCTAssertNotNil(stored, "cancel keeps the project")
+    }
 }
