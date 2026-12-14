@@ -335338,6 +335338,3741 @@
           }
         }
       }
+    },
+    "In New principals, enter: %@" : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM). Argument: the service account email. 'New principals' is Google Cloud's field name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib unter „New principals“ Folgendes ein: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «New principals», escribe: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “New principals”, escribe: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « New principals », saisis : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “New principals”, inserisci: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「New principals」に次を入力します: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'New principals'에 다음을 입력하세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul bij 'New principals' in: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", digite: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", introduz: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В поле «New principals» введите: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange följande under ”New principals”: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「New principals」中輸入：%@"
+          }
+        }
+      }
+    },
+    "In New principals, enter the service account of the StackConnect key." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM), when the service account email is unknown. 'New principals' is Google Cloud's field name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib unter „New principals“ das Dienstkonto des StackConnect-Schlüssels ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «New principals», escribe la cuenta de servicio de la clave de StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “New principals”, escribe la cuenta de servicio de la clave de StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « New principals », saisis le compte de service de la clé StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “New principals”, inserisci l’account di servizio della chiave di StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「New principals」に StackConnect のキーのサービスアカウントを入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'New principals'에 StackConnect 키의 서비스 계정을 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul bij 'New principals' het serviceaccount van de StackConnect-sleutel in."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", digite a conta de serviço da chave do StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", introduz a conta de serviço da chave do StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В поле «New principals» введите сервисный аккаунт ключа StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange tjänstkontot för StackConnect-nyckeln under ”New principals”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「New principals」中輸入 StackConnect 金鑰的服務帳戶。"
+          }
+        }
+      }
+    },
+    "Hi, could you give a service account the Pub/Sub Admin role in Google Cloud? I need it for Google Play revenue alerts in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: the service account lacks Pub/Sub rights. 'Pub/Sub Admin' is Google's role name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du einem Dienstkonto in Google Cloud die Rolle „Pub/Sub Admin“ geben? Ich brauche sie für Google Play-Umsatzbenachrichtigungen in StackConnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías darle a una cuenta de servicio el rol Pub/Sub Admin en Google Cloud? Lo necesito para las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías dar a una cuenta de servicio el rol Pub/Sub Admin en Google Cloud? Lo necesito para las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu attribuer le rôle Pub/Sub Admin à un compte de service dans Google Cloud ? J'en ai besoin pour les alertes de revenus Google Play dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti assegnare a un account di servizio il ruolo Pub/Sub Admin su Google Cloud? Mi serve per gli avvisi sulle entrate di Google Play in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Google Cloud でサービスアカウントに Pub/Sub Admin ロールを付与していただけますか？StackConnect の Google Play 収益アラートに必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, Google Cloud에서 서비스 계정에 Pub/Sub Admin 역할을 부여해 주실 수 있나요? StackConnect의 Google Play 수익 알림에 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een serviceaccount de rol Pub/Sub Admin geven in Google Cloud? Ik heb het nodig voor Google Play-omzetmeldingen in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode dar a uma conta de serviço o papel Pub/Sub Admin no Google Cloud? Preciso disso para os alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes atribuir a uma conta de serviço a função Pub/Sub Admin no Google Cloud? Preciso disso para os alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы назначить сервисному аккаунту роль Pub/Sub Admin в Google Cloud? Она нужна мне для оповещений о доходах Google Play в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du ge ett tjänstkonto rollen Pub/Sub Admin i Google Cloud? Jag behöver det för intäktsaviseringar från Google Play i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以在 Google Cloud 中為一個服務帳戶授予 Pub/Sub Admin 角色嗎？StackConnect 的 Google Play 營收提醒需要它。"
+          }
+        }
+      }
+    },
+    "Open IAM for the project: %@" : {
+      "comment" : "Ask an Admin message step (Google Cloud). Argument: the IAM page link. 'IAM' is Google Cloud's name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne IAM für das Projekt: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre IAM del proyecto: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre IAM del proyecto: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre IAM pour le projet : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri IAM per il progetto: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトの IAM を開きます: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 IAM을 여세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open IAM voor het project: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o IAM do projeto: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o IAM do projeto: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте IAM проекта: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna IAM för projektet: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟專案的 IAM：%@"
+          }
+        }
+      }
+    },
+    "Click Grant access." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM). 'Grant access' is Google Cloud's button name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Grant access“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Grant access»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Grant access”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Grant access »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Grant access”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Grant access」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Grant access'를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Grant access'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Grant access\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Grant access\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Grant access»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Grant access”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Grant access」。"
+          }
+        }
+      }
+    },
+    "In Select a role, choose Pub/Sub Admin." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM). 'Select a role' and 'Pub/Sub Admin' are Google Cloud's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle unter „Select a role“ die Rolle „Pub/Sub Admin“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Select a role», elige Pub/Sub Admin."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “Select a role”, elige Pub/Sub Admin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Select a role », choisis Pub/Sub Admin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “Select a role”, scegli Pub/Sub Admin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Select a role」で Pub/Sub Admin を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Select a role'에서 Pub/Sub Admin을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies bij 'Select a role' de rol Pub/Sub Admin."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolha Pub/Sub Admin."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolhe Pub/Sub Admin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В «Select a role» выберите Pub/Sub Admin."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj Pub/Sub Admin under ”Select a role”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「Select a role」中選擇 Pub/Sub Admin。"
+          }
+        }
+      }
+    },
+    "Click Save." : {
+      "comment" : "Ask an Admin message step (Google Cloud). 'Save' is the console's button name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Save“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Save»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Save”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Save »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Save”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Save」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Save'를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Save'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Save\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Save\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Save»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Save”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Save」。"
+          }
+        }
+      }
+    },
+    "Hi, could you turn on the Cloud Pub/Sub API in Google Cloud? I need it for Google Play revenue alerts in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: the Pub/Sub API is off in the project. 'Cloud Pub/Sub API' is Google's name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du in Google Cloud die Cloud Pub/Sub API aktivieren? Ich brauche sie für Google Play-Umsatzbenachrichtigungen in StackConnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías activar la Cloud Pub/Sub API en Google Cloud? La necesito para las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías activar la Cloud Pub/Sub API en Google Cloud? La necesito para las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu activer la Cloud Pub/Sub API dans Google Cloud ? J'en ai besoin pour les alertes de revenus Google Play dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti attivare la Cloud Pub/Sub API su Google Cloud? Mi serve per gli avvisi sulle entrate di Google Play in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Google Cloud で Cloud Pub/Sub API を有効にしていただけますか？StackConnect の Google Play 収益アラートに必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, Google Cloud에서 Cloud Pub/Sub API를 사용 설정해 주실 수 있나요? StackConnect의 Google Play 수익 알림에 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je de Cloud Pub/Sub API aanzetten in Google Cloud? Ik heb het nodig voor Google Play-omzetmeldingen in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode ativar a Cloud Pub/Sub API no Google Cloud? Preciso dela para os alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes ativar a Cloud Pub/Sub API no Google Cloud? Preciso dela para os alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы включить Cloud Pub/Sub API в Google Cloud? Он нужен мне для оповещений о доходах Google Play в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du aktivera Cloud Pub/Sub API i Google Cloud? Jag behöver det för intäktsaviseringar från Google Play i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以在 Google Cloud 中啟用 Cloud Pub/Sub API 嗎？StackConnect 的 Google Play 營收提醒需要它。"
+          }
+        }
+      }
+    },
+    "Open the Cloud Pub/Sub API in APIs & Services › Library: %@" : {
+      "comment" : "Ask an Admin message step (Google Cloud). Argument: the API's page link. 'Cloud Pub/Sub API', 'APIs & Services' and 'Library' are Google Cloud's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die Cloud Pub/Sub API unter APIs & Services › Library: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la Cloud Pub/Sub API en APIs & Services › Library: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la Cloud Pub/Sub API en APIs & Services › Library: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la Cloud Pub/Sub API dans APIs & Services › Library : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri la Cloud Pub/Sub API in APIs & Services › Library: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APIs & Services › Library で Cloud Pub/Sub API を開きます: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "APIs & Services › Library에서 Cloud Pub/Sub API를 여세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open de Cloud Pub/Sub API in APIs & Services › Library: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra a Cloud Pub/Sub API em APIs & Services › Library: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a Cloud Pub/Sub API em APIs & Services › Library: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Cloud Pub/Sub API в APIs & Services › Library: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Cloud Pub/Sub API under APIs & Services › Library: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 APIs & Services › Library 中開啟 Cloud Pub/Sub API：%@"
+          }
+        }
+      }
+    },
+    "Click Enable." : {
+      "comment" : "Ask an Admin message step (Google Cloud). 'Enable' is Google Cloud's button name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Enable“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Enable»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Enable”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Enable »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Enable”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Enable」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Enable'을 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Enable'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Enable\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Enable\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Enable»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Enable”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Enable」。"
+          }
+        }
+      }
+    },
+    "It can take a few minutes to apply." : {
+      "comment" : "Ask an Admin message line: enabling the Pub/Sub API takes a few minutes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es kann ein paar Minuten dauern, bis es wirkt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede tardar unos minutos en aplicarse."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede tardar unos minutos en aplicarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'application peut prendre quelques minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potrebbe volerci qualche minuto perché abbia effetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反映まで数分かかることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "적용되기까지 몇 분 정도 걸릴 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het kan een paar minuten duren voordat het werkt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode levar alguns minutos para entrar em vigor."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode demorar alguns minutos a entrar em vigor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменение может вступить в силу через несколько минут."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det kan ta några minuter innan det börjar gälla."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能需要幾分鐘才會生效。"
+          }
+        }
+      }
+    },
+    "Hi, could you allow Google Play in our Google Cloud organization policy? Domain restricted sharing blocks Google Play from publishing to the Pub/Sub topic of Google Play revenue alerts in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: an organization policy blocks Google Play's publisher grant. 'Domain restricted sharing' and 'Pub/Sub' are Google's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du Google Play in unserer Google Cloud-Organisationsrichtlinie zulassen? „Domain restricted sharing“ hindert Google Play daran, im Pub/Sub-Thema der Google Play-Umsatzbenachrichtigungen von StackConnect zu veröffentlichen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías permitir Google Play en la política de organización de Google Cloud? «Domain restricted sharing» impide que Google Play publique en el tema de Pub/Sub de las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías permitir Google Play en la política de organización de Google Cloud? “Domain restricted sharing” impide que Google Play publique en el tema de Pub/Sub de las alertas de ingresos de Google Play en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu autoriser Google Play dans notre règle d'administration Google Cloud ? « Domain restricted sharing » empêche Google Play de publier dans le sujet Pub/Sub des alertes de revenus Google Play de StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti consentire Google Play nel criterio dell'organizzazione di Google Cloud? “Domain restricted sharing” impedisce a Google Play di pubblicare nell'argomento Pub/Sub degli avvisi sulle entrate di Google Play in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Google Cloud の組織のポリシーで Google Play を許可していただけますか？「Domain restricted sharing」により、StackConnect の Google Play 収益アラート用 Pub/Sub トピックへの Google Play の公開がブロックされています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, Google Cloud 조직 정책에서 Google Play를 허용해 주실 수 있나요? 'Domain restricted sharing' 때문에 Google Play가 StackConnect의 Google Play 수익 알림용 Pub/Sub 주제에 게시할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je Google Play toestaan in ons Google Cloud-organisatiebeleid? 'Domain restricted sharing' blokkeert Google Play bij het publiceren naar het Pub/Sub-onderwerp van de Google Play-omzetmeldingen in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode permitir o Google Play na política da organização do Google Cloud? \"Domain restricted sharing\" impede o Google Play de publicar no tópico do Pub/Sub dos alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes permitir o Google Play na política da organização do Google Cloud? \"Domain restricted sharing\" impede o Google Play de publicar no tópico do Pub/Sub dos alertas de receita do Google Play no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы разрешить Google Play в политике организации Google Cloud? «Domain restricted sharing» не даёт Google Play публиковать в тему Pub/Sub для оповещений о доходах Google Play в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du tillåta Google Play i vår organisationspolicy i Google Cloud? ”Domain restricted sharing” hindrar Google Play från att publicera till Pub/Sub-ämnet för intäktsaviseringar från Google Play i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以在 Google Cloud 機構政策中允許 Google Play 嗎？「Domain restricted sharing」讓 Google Play 無法發布到 StackConnect Google Play 營收提醒的 Pub/Sub 主題。"
+          }
+        }
+      }
+    },
+    "Principal to allow: %@" : {
+      "comment" : "Ask an Admin message line (Google Cloud). Argument: Google Play's service account email.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuzulassendes Prinzipal: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal que se debe permitir: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal que se debe permitir: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte principal à autoriser : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entità da consentire: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可するプリンシパル: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용할 주 구성원: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toe te staan principal: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal a permitir: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal a permitir: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешаемый субъект: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal att tillåta: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要允許的主體：%@"
+          }
+        }
+      }
+    },
+    "Policy: Domain restricted sharing (%@)" : {
+      "comment" : "Ask an Admin message line (Google Cloud). Argument: the constraint id. 'Domain restricted sharing' is Google's policy name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtlinie: Domain restricted sharing (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política: Domain restricted sharing (%@)"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política: Domain restricted sharing (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règle : Domain restricted sharing (%@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criterio: Domain restricted sharing (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポリシー: Domain restricted sharing (%@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정책: Domain restricted sharing(%@)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beleid: Domain restricted sharing (%@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política: Domain restricted sharing (%@)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política: Domain restricted sharing (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика: Domain restricted sharing (%@)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Policy: Domain restricted sharing (%@)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "政策：Domain restricted sharing（%@）"
+          }
+        }
+      }
+    },
+    "Open the policy for the project: %@" : {
+      "comment" : "Ask an Admin message step (Google Cloud). Argument: the organization policy page link.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die Richtlinie für das Projekt: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la política del proyecto: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la política del proyecto: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la règle pour le projet : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il criterio per il progetto: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトのポリシーを開きます: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 정책을 여세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open het beleid voor het project: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra a política do projeto: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a política do projeto: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте политику проекта: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna policyn för projektet: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟專案的政策：%@"
+          }
+        }
+      }
+    },
+    "Click Manage policy, choose Override parent's policy, and add a rule that allows the principal above for this project (for example, Allow all)." : {
+      "comment" : "Ask an Admin message step (Google Cloud). 'Manage policy', 'Override parent's policy' and 'Allow all' are Google Cloud's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Manage policy“, wähle „Override parent's policy“ und füge eine Regel hinzu, die das obige Prinzipal für dieses Projekt zulässt (zum Beispiel „Allow all“)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Manage policy», elige «Override parent's policy» y añade una regla que permita el principal de arriba en este proyecto (por ejemplo, «Allow all»)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Manage policy”, elige “Override parent's policy” y agrega una regla que permita el principal de arriba en este proyecto (por ejemplo, “Allow all”)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Manage policy », choisis « Override parent's policy » et ajoute une règle qui autorise le compte principal ci-dessus pour ce projet (par exemple, « Allow all »)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Manage policy”, scegli “Override parent's policy” e aggiungi una regola che consenta l'entità indicata sopra per questo progetto (ad esempio, “Allow all”)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Manage policy」をクリックし、「Override parent's policy」を選んで、このプロジェクトで上記のプリンシパルを許可するルールを追加します（例:「Allow all」）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Manage policy'를 클릭하고 'Override parent's policy'를 선택한 다음 이 프로젝트에서 위 주 구성원을 허용하는 규칙을 추가하세요(예: 'Allow all')."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Manage policy', kies 'Override parent's policy' en voeg een regel toe die de principal hierboven voor dit project toestaat (bijvoorbeeld 'Allow all')."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Manage policy\", escolha \"Override parent's policy\" e adicione uma regra que permita o principal acima neste projeto (por exemplo, \"Allow all\")."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Manage policy\", escolhe \"Override parent's policy\" e adiciona uma regra que permita o principal acima neste projeto (por exemplo, \"Allow all\")."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Manage policy», выберите «Override parent's policy» и добавьте правило, разрешающее указанного выше субъекта для этого проекта (например, «Allow all»)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Manage policy”, välj ”Override parent's policy” och lägg till en regel som tillåter principalen ovan för projektet (till exempel ”Allow all”)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Manage policy」，選擇「Override parent's policy」，並新增規則以允許此專案中的上述主體（例如「Allow all」）。"
+          }
+        }
+      }
+    },
+    "Click Set policy." : {
+      "comment" : "Ask an Admin message step (Google Cloud). 'Set policy' is Google Cloud's button name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Set policy“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Set policy»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Set policy”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Set policy »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Set policy”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Set policy」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Set policy'를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Set policy'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Set policy\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Set policy\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Set policy»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Set policy”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Set policy」。"
+          }
+        }
+      }
+    },
+    "Once it works, you can restore the policy: the access already granted stays." : {
+      "comment" : "Ask an Admin message line (Google Cloud): Domain restricted sharing isn't retroactive, so the admin may restore the stricter policy afterwards.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald es funktioniert, kannst du die Richtlinie wiederherstellen: Der bereits gewährte Zugriff bleibt bestehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando funcione, puedes restaurar la política: el acceso ya concedido se mantiene."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando funcione, puedes restaurar la política: el acceso ya otorgado se mantiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois que ça marche, tu peux rétablir la règle : l'accès déjà accordé est conservé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando funziona, puoi ripristinare il criterio: l'accesso già concesso resta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動作したら、ポリシーを元に戻してもかまいません。すでに付与されたアクセス権は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작동하면 정책을 원래대로 되돌려도 됩니다. 이미 부여된 액세스 권한은 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zodra het werkt, kun je het beleid terugzetten: de al verleende toegang blijft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando funcionar, você pode restaurar a política: o acesso já concedido continua valendo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando funcionar, podes repor a política: o acesso já concedido mantém-se."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда всё заработает, политику можно вернуть: уже выданный доступ сохранится."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "När det fungerar kan du återställa policyn: den åtkomst som redan getts finns kvar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定成功後，你可以還原政策：已授予的存取權會保留。"
+          }
+        }
+      }
+    },
+    "Google Cloud organization policy request: %@" : {
+      "comment" : "Subject line (e.g. for Mail) of the Ask an Admin message about an organization policy. Argument: the Google Cloud project id.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage zur Google Cloud-Organisationsrichtlinie: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de política de organización de Google Cloud: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de política de organización de Google Cloud: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande de règle d'administration Google Cloud : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta sul criterio dell'organizzazione Google Cloud: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 組織のポリシーの依頼: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 조직 정책 요청: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzoek over Google Cloud-organisatiebeleid: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de política da organização do Google Cloud: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de política da organização do Google Cloud: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос по политике организации Google Cloud: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om organisationspolicy i Google Cloud: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 機構政策請求：%@"
+          }
+        }
+      }
+    },
+    "Topic name: %@" : {
+      "comment" : "Ask an Admin message line (Play Console). Argument: the Pub/Sub topic name to paste.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Themenname: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del tema: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del tema: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du sujet : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome dell'argomento: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トピック名: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주제 이름: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onderwerpnaam: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome do tópico: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome do tópico: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя темы: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ämnesnamn: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主題名稱：%@"
+          }
+        }
+      }
+    },
+    "Apps: %@" : {
+      "comment" : "Ask an Admin message line (Play Console). Argument: the apps' names, as a list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appar: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App：%@"
+          }
+        }
+      }
+    },
+    "Repeat these steps for each app above." : {
+      "comment" : "Ask an Admin message line (Play Console): the topic is set app by app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederhole diese Schritte für jede der obigen Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repite estos pasos para cada app de arriba."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repite estos pasos para cada app de arriba."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répète ces étapes pour chaque app ci-dessus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripeti questi passaggi per ogni app indicata sopra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上記の各アプリでこの手順を繰り返します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위의 각 앱에 대해 이 단계를 반복하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herhaal deze stappen voor elke app hierboven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repita estes passos para cada app acima."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repete estes passos para cada app acima."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторите эти шаги для каждого приложения выше."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upprepa stegen för varje app ovan."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請為上述每個 App 重複這些步驟。"
+          }
+        }
+      }
+    },
+    "Let me know when it's done." : {
+      "comment" : "Closing line of the message asking someone to finish a Play Console step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag mir Bescheid, wenn es erledigt ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avísame cuando esté listo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avísame cuando esté listo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préviens-moi quand c'est fait."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi sapere quando hai finito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了したら教えてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료되면 알려 주세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat het me weten als het klaar is."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me avise quando terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisa-me quando estiver feito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщите мне, когда будет готово."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Säg till när det är klart."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後請告訴我。"
+          }
+        }
+      }
+    },
+    "Hi, could you finish a setting in Google Play Console? It sends the app's purchase and subscription notifications to StackConnect." : {
+      "comment" : "First line of the message asking someone with Play Console access to set up Real-time developer notifications.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du eine Einstellung in der Google Play Console abschließen? Damit gehen die Kauf- und Abo-Benachrichtigungen der App an StackConnect."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías terminar un ajuste en Google Play Console? Envía las notificaciones de compras y suscripciones de la app a StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías terminar una configuración en Google Play Console? Envía las notificaciones de compras y suscripciones de la app a StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu terminer un réglage dans la Google Play Console ? Il envoie les notifications d'achats et d'abonnements de l'app à StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti completare un'impostazione in Google Play Console? Invia a StackConnect le notifiche di acquisti e abbonamenti dell'app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Google Play Console で設定を 1 つ完了していただけますか？アプリの購入と定期購入の通知を StackConnect に送るための設定です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, Google Play Console에서 설정 하나를 마무리해 주실 수 있나요? 앱의 구매 및 구독 알림을 StackConnect로 보내는 설정입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een instelling in Google Play Console afmaken? Die stuurt de aankoop- en abonnementsmeldingen van de app naar StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode concluir uma configuração no Google Play Console? Ela envia as notificações de compras e assinaturas do app para o StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes concluir uma definição na Google Play Console? Envia as notificações de compras e subscrições da app para o StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы завершить одну настройку в Google Play Console? Она отправляет уведомления о покупках и подписках приложения в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du slutföra en inställning i Google Play Console? Den skickar appens köp- och prenumerationsaviseringar till StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以在 Google Play Console 中完成一項設定嗎？它會將 App 的購買和訂閱通知傳送到 StackConnect。"
+          }
+        }
+      }
+    },
+    "Open Google Play Console and select the app." : {
+      "comment" : "Play Console step message.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne die Google Play Console und wähle die App aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Google Play Console y selecciona la app."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Google Play Console y selecciona la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la Google Play Console et sélectionne l'app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Google Play Console e seleziona l'app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play Console を開いてアプリを選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play Console을 열고 앱을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Google Play Console en selecteer de app."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o Google Play Console e selecione o app."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a Google Play Console e seleciona a app."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Google Play Console и выберите приложение."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Google Play Console och välj appen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Google Play Console 並選取 App。"
+          }
+        }
+      }
+    },
+    "Go to Monetize with Play › Monetization setup." : {
+      "comment" : "Play Console step message. 'Monetize with Play' and 'Monetization setup' are Play Console's menu names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zu „Monetize with Play › Monetization setup“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a «Monetize with Play › Monetization setup»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a “Monetize with Play › Monetization setup”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va dans « Monetize with Play › Monetization setup »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai su “Monetize with Play › Monetization setup”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Monetize with Play › Monetization setup」に移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Monetize with Play › Monetization setup'으로 이동하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga naar 'Monetize with Play › Monetization setup'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vá para \"Monetize with Play › Monetization setup\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai a \"Monetize with Play › Monetization setup\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейдите в «Monetize with Play › Monetization setup»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå till ”Monetize with Play › Monetization setup”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往「Monetize with Play › Monetization setup」。"
+          }
+        }
+      }
+    },
+    "Turn on Real-time developer notifications." : {
+      "comment" : "Play Console step message. 'Real-time developer notifications' is Google's feature name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere „Real-time developer notifications“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa «Real-time developer notifications»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa “Real-time developer notifications”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active « Real-time developer notifications »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva “Real-time developer notifications”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Real-time developer notifications」をオンにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Real-time developer notifications'를 켜세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet 'Real-time developer notifications' aan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative \"Real-time developer notifications\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativa \"Real-time developer notifications\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите «Real-time developer notifications»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivera ”Real-time developer notifications”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟「Real-time developer notifications」。"
+          }
+        }
+      }
+    },
+    "In Topic name, paste: %@" : {
+      "comment" : "Play Console step message. Argument: the Pub/Sub topic name. 'Topic name' is Play Console's field name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge unter „Topic name“ Folgendes ein: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Topic name», pega: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “Topic name”, pega: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Topic name », colle : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “Topic name”, incolla: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Topic name」に次を貼り付けます: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Topic name'에 다음을 붙여넣으세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plak bij 'Topic name': %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Topic name\", cole: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Topic name\", cola: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В поле «Topic name» вставьте: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klistra in under ”Topic name”: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「Topic name」中貼上：%@"
+          }
+        }
+      }
+    },
+    "Turn on notifications for one-time products too." : {
+      "comment" : "Play Console step message: also get notifications for one-time products.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere auch die Benachrichtigungen für einmalige Produkte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa también las notificaciones de productos únicos."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa también las notificaciones de productos únicos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active aussi les notifications des produits ponctuels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva anche le notifiche per i prodotti una tantum."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 回限りのアイテムの通知もオンにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일회성 제품 알림도 켜세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet ook meldingen voor eenmalige producten aan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative também as notificações de produtos únicos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativa também as notificações de produtos únicos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите также уведомления о разовых продуктах."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivera även aviseringar för engångsprodukter."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也請開啟單次購買產品的通知。"
+          }
+        }
+      }
+    },
+    "Click Save changes." : {
+      "comment" : "Play Console step message. 'Save changes' is Play Console's button name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Save changes“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Save changes»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Save changes”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Save changes »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Save changes”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Save changes」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Save changes'를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Save changes'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Save changes\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Save changes\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Save changes»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Save changes”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Save changes」。"
+          }
+        }
+      }
+    },
+    "Click Send test notification." : {
+      "comment" : "Play Console step message. 'Send test notification' is Play Console's button name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Send test notification“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Send test notification»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Send test notification”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Send test notification »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Send test notification”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Send test notification」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Send test notification'을 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Send test notification'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Send test notification\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Send test notification\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Send test notification»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Send test notification”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Send test notification」。"
+          }
+        }
+      }
+    },
+    "Google Play Console setup request" : {
+      "comment" : "Subject line (e.g. for Mail) of the message asking someone to set up Real-time developer notifications in Play Console.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage zur Einrichtung der Google Play Console"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de configuración de Google Play Console"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de configuración de Google Play Console"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande de configuration de la Google Play Console"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta di configurazione di Google Play Console"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play Console の設定の依頼"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play Console 설정 요청"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzoek om Google Play Console in te stellen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de configuração do Google Play Console"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de configuração da Google Play Console"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос на настройку Google Play Console"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om inställning i Google Play Console"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play Console 設定請求"
+          }
+        }
+      }
+    },
+    "Hi, could you create an App Store Connect API key for me? My key can't manage webhooks, which StackConnect needs for App Store alerts. Only the Account Holder or an Admin can create one." : {
+      "comment" : "First line of the Ask an Admin message: the App Store Connect key's role can't manage webhooks. 'Account Holder' and 'Admin' are App Store Connect role names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du einen App Store Connect API-Schlüssel für mich erstellen? Mein Schlüssel kann keine Webhooks verwalten, die StackConnect für App Store-Benachrichtigungen braucht. Nur der Account Holder oder ein Admin kann einen erstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías crearme una clave de la API de App Store Connect? Mi clave no puede gestionar webhooks, que StackConnect necesita para las alertas del App Store. Solo el Account Holder o un Admin puede crearla."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías crear una clave de la API de App Store Connect? Mi clave no puede administrar webhooks, que StackConnect necesita para las alertas del App Store. Solo el Account Holder o un Admin puede crearla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu me créer une clé d'API App Store Connect ? Ma clé ne peut pas gérer les webhooks, dont StackConnect a besoin pour les alertes App Store. Seul l'Account Holder ou un Admin peut en créer une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti creare per me una chiave API di App Store Connect? La mia chiave non può gestire i webhook, che servono a StackConnect per gli avvisi dell'App Store. Solo l'Account Holder o un Admin può crearne una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。App Store Connect API キーを作成していただけますか？私のキーでは Webhook を管理できず、StackConnect の App Store アラートに必要です。作成できるのは Account Holder か Admin のみです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, App Store Connect API 키를 만들어 주실 수 있나요? 제 키로는 StackConnect의 App Store 알림에 필요한 웹훅을 관리할 수 없습니다. Account Holder 또는 Admin만 키를 만들 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een App Store Connect API-sleutel voor me maken? Mijn sleutel kan geen webhooks beheren, en die heeft StackConnect nodig voor App Store-meldingen. Alleen de Account Holder of een Admin kan er een maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode criar uma chave da API do App Store Connect para mim? Minha chave não consegue gerenciar webhooks, que o StackConnect precisa para os alertas da App Store. Só o Account Holder ou um Admin pode criá-la."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes criar uma chave da API do App Store Connect para mim? A minha chave não consegue gerir webhooks, de que o StackConnect precisa para os alertas da App Store. Só o Account Holder ou um Admin a pode criar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы создать для меня ключ App Store Connect API? Мой ключ не может управлять вебхуками, которые нужны StackConnect для оповещений App Store. Создать ключ может только Account Holder или Admin."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du skapa en API-nyckel för App Store Connect åt mig? Min nyckel kan inte hantera webhooks, som StackConnect behöver för App Store-aviseringar. Bara Account Holder eller en Admin kan skapa en."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以幫我建立一個 App Store Connect API 金鑰嗎？我的金鑰無法管理 Webhook，而 StackConnect 的 App Store 提醒需要它。只有 Account Holder 或 Admin 可以建立。"
+          }
+        }
+      }
+    },
+    "Hi, could you create an App Store Connect API key for me? My key can't change the apps' App Store Server Notifications URL, which StackConnect needs for revenue alerts. Only the Account Holder or an Admin can create one." : {
+      "comment" : "First line of the Ask an Admin message: the App Store Connect key's role can't set the App Store Server Notifications URL. 'App Store Server Notifications', 'Account Holder' and 'Admin' are Apple's names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du einen App Store Connect API-Schlüssel für mich erstellen? Mein Schlüssel kann die App Store Server Notifications-URL der Apps nicht ändern, die StackConnect für Umsatzbenachrichtigungen braucht. Nur der Account Holder oder ein Admin kann einen erstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías crearme una clave de la API de App Store Connect? Mi clave no puede cambiar la URL de App Store Server Notifications de las apps, que StackConnect necesita para las alertas de ingresos. Solo el Account Holder o un Admin puede crearla."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías crear una clave de la API de App Store Connect? Mi clave no puede cambiar la URL de App Store Server Notifications de las apps, que StackConnect necesita para las alertas de ingresos. Solo el Account Holder o un Admin puede crearla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu me créer une clé d'API App Store Connect ? Ma clé ne peut pas modifier l'URL App Store Server Notifications des apps, dont StackConnect a besoin pour les alertes de revenus. Seul l'Account Holder ou un Admin peut en créer une."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti creare per me una chiave API di App Store Connect? La mia chiave non può modificare l'URL di App Store Server Notifications delle app, che serve a StackConnect per gli avvisi sulle entrate. Solo l'Account Holder o un Admin può crearne una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。App Store Connect API キーを作成していただけますか？私のキーではアプリの App Store Server Notifications の URL を変更できず、StackConnect の収益アラートに必要です。作成できるのは Account Holder か Admin のみです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, App Store Connect API 키를 만들어 주실 수 있나요? 제 키로는 StackConnect의 수익 알림에 필요한 앱의 App Store Server Notifications URL을 변경할 수 없습니다. Account Holder 또는 Admin만 키를 만들 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een App Store Connect API-sleutel voor me maken? Mijn sleutel kan de App Store Server Notifications-URL van de apps niet wijzigen, en die heeft StackConnect nodig voor omzetmeldingen. Alleen de Account Holder of een Admin kan er een maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode criar uma chave da API do App Store Connect para mim? Minha chave não consegue alterar a URL de App Store Server Notifications dos apps, que o StackConnect precisa para os alertas de receita. Só o Account Holder ou um Admin pode criá-la."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes criar uma chave da API do App Store Connect para mim? A minha chave não consegue alterar o URL de App Store Server Notifications das apps, de que o StackConnect precisa para os alertas de receita. Só o Account Holder ou um Admin a pode criar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы создать для меня ключ App Store Connect API? Мой ключ не может изменить URL App Store Server Notifications приложений, который нужен StackConnect для оповещений о доходах. Создать ключ может только Account Holder или Admin."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du skapa en API-nyckel för App Store Connect åt mig? Min nyckel kan inte ändra apparnas URL för App Store Server Notifications, som StackConnect behöver för intäktsaviseringar. Bara Account Holder eller en Admin kan skapa en."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以幫我建立一個 App Store Connect API 金鑰嗎？我的金鑰無法變更 App 的 App Store Server Notifications URL，而 StackConnect 的營收提醒需要它。只有 Account Holder 或 Admin 可以建立。"
+          }
+        }
+      }
+    },
+    "In App Store Connect, go to Users and Access › Integrations › App Store Connect API › Team Keys: %@" : {
+      "comment" : "Ask an Admin message step (App Store Connect). Argument: the page link. 'Users and Access', 'Integrations', 'App Store Connect API' and 'Team Keys' are App Store Connect's menu names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe in App Store Connect zu „Users and Access › Integrations › App Store Connect API › Team Keys“: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect, ve a «Users and Access › Integrations › App Store Connect API › Team Keys»: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En App Store Connect, ve a “Users and Access › Integrations › App Store Connect API › Team Keys”: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans App Store Connect, va dans « Users and Access › Integrations › App Store Connect API › Team Keys » : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In App Store Connect, vai su “Users and Access › Integrations › App Store Connect API › Team Keys”: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect で「Users and Access › Integrations › App Store Connect API › Team Keys」に移動します: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect에서 'Users and Access › Integrations › App Store Connect API › Team Keys'로 이동하세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga in App Store Connect naar 'Users and Access › Integrations › App Store Connect API › Team Keys': %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No App Store Connect, vá para \"Users and Access › Integrations › App Store Connect API › Team Keys\": %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No App Store Connect, vai a \"Users and Access › Integrations › App Store Connect API › Team Keys\": %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В App Store Connect перейдите в «Users and Access › Integrations › App Store Connect API › Team Keys»: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå till ”Users and Access › Integrations › App Store Connect API › Team Keys” i App Store Connect: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store Connect 中前往「Users and Access › Integrations › App Store Connect API › Team Keys」：%@"
+          }
+        }
+      }
+    },
+    "Click Generate API Key (or the + button)." : {
+      "comment" : "Ask an Admin message step (App Store Connect). 'Generate API Key' is App Store Connect's button name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Generate API Key“ (oder die Taste +)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Generate API Key» (o en el botón +)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Generate API Key” (o en el botón +)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Generate API Key » (ou sur le bouton +)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Generate API Key” (o sul pulsante +)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Generate API Key」（または + ボタン）をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Generate API Key'(또는 + 버튼)를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Generate API Key' (of op de knop +)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Generate API Key\" (ou no botão +)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Generate API Key\" (ou no botão +)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Generate API Key» (или кнопку +)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Generate API Key” (eller knappen +)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Generate API Key」（或 + 按鈕）。"
+          }
+        }
+      }
+    },
+    "Name it, for example StackConnect, and choose the App Manager role (or Admin)." : {
+      "comment" : "Ask an Admin message step (App Store Connect). 'App Manager' and 'Admin' are App Store Connect role names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib ihm einen Namen, zum Beispiel StackConnect, und wähle die Rolle „App Manager“ (oder „Admin“)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponle un nombre, por ejemplo StackConnect, y elige el rol App Manager (o Admin)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponle un nombre, por ejemplo StackConnect, y elige el rol App Manager (o Admin)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne-lui un nom, par exemple StackConnect, et choisis le rôle App Manager (ou Admin)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagli un nome, ad esempio StackConnect, e scegli il ruolo App Manager (o Admin)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前（例: StackConnect）を付けて、App Manager ロール（または Admin）を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름(예: StackConnect)을 지정하고 App Manager 역할(또는 Admin)을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef hem een naam, bijvoorbeeld StackConnect, en kies de rol App Manager (of Admin)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê um nome, por exemplo StackConnect, e escolha o papel App Manager (ou Admin)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dá-lhe um nome, por exemplo StackConnect, e escolhe a função App Manager (ou Admin)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Укажите имя, например StackConnect, и выберите роль App Manager (или Admin)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ge den ett namn, till exempel StackConnect, och välj rollen App Manager (eller Admin)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為它命名（例如 StackConnect），並選擇 App Manager 角色（或 Admin）。"
+          }
+        }
+      }
+    },
+    "Click Generate, then Download API Key to get the .p8 file. It can be downloaded only once." : {
+      "comment" : "Ask an Admin message step (App Store Connect). 'Generate' and 'Download API Key' are App Store Connect's button names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Generate“ und dann auf „Download API Key“, um die .p8-Datei zu erhalten. Sie kann nur einmal geladen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en «Generate» y luego en «Download API Key» para obtener el archivo .p8. Solo se puede descargar una vez."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en “Generate” y luego en “Download API Key” para obtener el archivo .p8. Solo se puede descargar una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur « Generate », puis sur « Download API Key » pour obtenir le fichier .p8. Il ne peut être téléchargé qu'une seule fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su “Generate”, poi su “Download API Key” per ottenere il file .p8. Si può scaricare una sola volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Generate」をクリックし、「Download API Key」で .p8 ファイルを取得します。ダウンロードできるのは 1 回だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Generate'를 클릭한 다음 'Download API Key'를 클릭해 .p8 파일을 받으세요. 한 번만 다운로드할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op 'Generate' en daarna op 'Download API Key' om het .p8-bestand te krijgen. Het kan maar één keer worden gedownload."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em \"Generate\" e depois em \"Download API Key\" para obter o arquivo .p8. Ele só pode ser baixado uma vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em \"Generate\" e depois em \"Download API Key\" para obter o ficheiro .p8. Só pode ser descarregado uma vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Generate», затем «Download API Key», чтобы получить файл .p8. Скачать его можно только один раз."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på ”Generate” och sedan på ”Download API Key” för att få .p8-filen. Den kan bara laddas ned en gång."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「Generate」，再按「Download API Key」取得 .p8 檔案。該檔案只能下載一次。"
+          }
+        }
+      }
+    },
+    "Send me the Issuer ID (shown above the keys), the Key ID and the .p8 file through a secure channel, like a password manager share, not a plain chat or email." : {
+      "comment" : "Ask an Admin message step (App Store Connect). 'Issuer ID' and 'Key ID' are App Store Connect's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schick mir die Issuer ID (über den Schlüsseln angezeigt), die Key ID und die .p8-Datei über einen sicheren Kanal, etwa die Freigabe eines Passwortmanagers, nicht per normalem Chat oder E-Mail."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíame el Issuer ID (aparece encima de las claves), el Key ID y el archivo .p8 por un canal seguro, como un elemento compartido de un gestor de contraseñas, no por un chat o correo normal."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envíame el Issuer ID (aparece arriba de las claves), el Key ID y el archivo .p8 por un canal seguro, como un elemento compartido de un administrador de contraseñas, no por un chat o correo normal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie-moi l'Issuer ID (affiché au-dessus des clés), le Key ID et le fichier .p8 par un canal sécurisé, comme un partage de gestionnaire de mots de passe, pas par un simple chat ou e-mail."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviami l'Issuer ID (mostrato sopra le chiavi), il Key ID e il file .p8 tramite un canale sicuro, come una condivisione di un gestore di password, non con una normale chat o email."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID（キーの上に表示）、Key ID、.p8 ファイルを、通常のチャットやメールではなく、パスワードマネージャの共有などの安全な方法で送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issuer ID(키 위에 표시됨), Key ID, .p8 파일을 일반 채팅이나 이메일이 아닌 비밀번호 관리자 공유 같은 안전한 방법으로 보내 주세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur me de Issuer ID (boven de sleutels), de Key ID en het .p8-bestand via een veilig kanaal, zoals delen via een wachtwoordmanager, niet via een gewone chat of e-mail."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me envie o Issuer ID (mostrado acima das chaves), o Key ID e o arquivo .p8 por um canal seguro, como o compartilhamento de um gerenciador de senhas, e não por um chat ou e-mail comum."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia-me o Issuer ID (mostrado acima das chaves), o Key ID e o ficheiro .p8 por um canal seguro, como a partilha de um gestor de palavras-passe, e não por um chat ou e-mail normal."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправьте мне Issuer ID (он показан над ключами), Key ID и файл .p8 по защищённому каналу, например через общий доступ в менеджере паролей, а не в обычном чате или письме."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skicka Issuer ID (visas ovanför nycklarna), Key ID och .p8-filen till mig via en säker kanal, till exempel delning i en lösenordshanterare, inte i en vanlig chatt eller e-post."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請透過安全管道（例如密碼管理工具的分享功能）傳送 Issuer ID（顯示在金鑰上方）、Key ID 和 .p8 檔案給我，不要用一般聊天或電子郵件。"
+          }
+        }
+      }
+    },
+    "I'll reconnect the account in StackConnect with the new key." : {
+      "comment" : "Closing line of the Ask an Admin message for a new App Store Connect API key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich verbinde das Konto dann in StackConnect mit dem neuen Schlüssel neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volveré a conectar la cuenta en StackConnect con la nueva clave."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volveré a conectar la cuenta en StackConnect con la nueva clave."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je reconnecterai le compte dans StackConnect avec la nouvelle clé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricollegherò l'account in StackConnect con la nuova chiave."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいキーで StackConnect のアカウントを再接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 키로 StackConnect에서 계정을 다시 연결하겠습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ik koppel het account in StackConnect opnieuw met de nieuwe sleutel."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vou reconectar a conta no StackConnect com a nova chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vou voltar a ligar a conta no StackConnect com a nova chave."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Я переподключу аккаунт в StackConnect с новым ключом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jag ansluter kontot i StackConnect igen med den nya nyckeln."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我會用新金鑰在 StackConnect 中重新連接帳號。"
+          }
+        }
+      }
+    },
+    "App Store Connect API key request" : {
+      "comment" : "Subject line (e.g. for Mail) of the Ask an Admin message for a new App Store Connect API key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage für einen App Store Connect API-Schlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de clave de la API de App Store Connect"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de clave de la API de App Store Connect"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande de clé d'API App Store Connect"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta di chiave API di App Store Connect"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API キーの依頼"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API 키 요청"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzoek om een App Store Connect API-sleutel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de chave da API do App Store Connect"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de chave da API do App Store Connect"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос ключа App Store Connect API"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om API-nyckel för App Store Connect"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store Connect API 金鑰請求"
+          }
+        }
+      }
+    },
+    "Let me know when it's done and I'll try again in StackConnect." : {
+      "comment" : "Closing line of the Ask an Admin message for a Google Cloud fix.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag mir Bescheid, wenn es erledigt ist, dann versuche ich es in StackConnect erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avísame cuando esté listo y lo volveré a intentar en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avísame cuando esté listo y lo volveré a intentar en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préviens-moi quand c'est fait et je réessaierai dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi sapere quando hai finito e riproverò in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了したら教えてください。StackConnect でもう一度試します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료되면 알려 주세요. StackConnect에서 다시 시도하겠습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat het me weten als het klaar is, dan probeer ik het opnieuw in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me avise quando terminar e eu tento de novo no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avisa-me quando estiver feito e eu volto a tentar no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщите мне, когда будет готово, и я попробую снова в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Säg till när det är klart så försöker jag igen i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後請告訴我，我會在 StackConnect 中再試一次。"
+          }
+        }
+      }
+    },
+    "Google Cloud access request: %@" : {
+      "comment" : "Subject line (e.g. for Mail) of the Ask an Admin message for a Google Cloud project. Argument: the project id.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriffsanfrage für Google Cloud: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de acceso a Google Cloud: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de acceso a Google Cloud: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande d'accès Google Cloud : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta di accesso a Google Cloud: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud のアクセス依頼: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 액세스 요청: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegangsverzoek voor Google Cloud: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de acesso ao Google Cloud: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de acesso ao Google Cloud: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос доступа к Google Cloud: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om åtkomst till Google Cloud: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 存取請求：%@"
+          }
+        }
+      }
+    },
+    "Share Steps" : {
+      "comment" : "Button that shares step-by-step Play Console instructions with someone who has access to it. Also its accessibility label.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schritte teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir pasos"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir pasos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager les étapes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi i passaggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手順を共有"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단계 공유"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stappen delen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar passos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilhar passos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поделиться шагами"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dela stegen"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享步驟"
+          }
+        }
+      }
+    },
+    "Shares step-by-step instructions for the person who can do this." : {
+      "comment" : "Accessibility hint of the Ask an Admin / Share Steps button on a Google Cloud, Play Console or App Store Connect step someone else must do.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilt eine Schritt-für-Schritt-Anleitung für die Person, die das erledigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte instrucciones paso a paso para la persona que puede hacerlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte instrucciones paso a paso para la persona que puede hacerlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage des instructions étape par étape pour la personne qui peut le faire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide le istruzioni passo passo per la persona che può farlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを行える人向けの手順を共有します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업을 할 수 있는 사람에게 단계별 안내를 공유합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deelt stapsgewijze instructies voor de persoon die dit kan doen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilha instruções passo a passo para a pessoa que pode fazer isso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilha instruções passo a passo para a pessoa que o pode fazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляет пошаговую инструкцию тому, кто может это сделать."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delar steg-för-steg-instruktioner med personen som kan göra det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享逐步說明給可以處理此事的人。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

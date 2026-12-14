@@ -189,6 +189,24 @@ final class AppStorePushSettingsRevenueTests: XCTestCase {
         XCTAssertTrue(relay.createdRevenueHookIds.isEmpty)
     }
 
+    func testAForbiddenKeyAsksForANewKeyForTheServerNotificationsURL() async throws {
+        manager.fetchServerNotificationURLsError = .forbidden
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setRevenueAlerts(true, appId: "app-1", accountId: account.id)
+
+        XCTAssertEqual(try appRow(sut).revenuePermissionRequest, .appStoreConnectKey(.serverNotifications))
+        XCTAssertNil(try appRow(sut).permissionRequest, "The webhook row is untouched")
+
+        manager.fetchServerNotificationURLsError = nil
+        manager.updateServerNotificationURLsError = .invalidAttribute(nil)
+        await sut.retryRevenueAlerts(appId: "app-1", accountId: account.id)
+
+        XCTAssertNotNil(try appRow(sut).revenueErrorMessage)
+        XCTAssertNil(try appRow(sut).revenuePermissionRequest, "A refused URL is not a role problem")
+    }
+
     func testTheTwentyFirstHookIsExplained() async throws {
         relay.createRevenueHookError = .rejected(statusCode: 409)
         let sut = makeViewModel()

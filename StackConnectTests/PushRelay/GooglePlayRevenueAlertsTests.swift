@@ -917,6 +917,126 @@ final class GooglePlayPushSettingsViewModelTests: XCTestCase {
     }
 }
 
+// MARK: - Ask an Admin (Google Play)
+
+/// The Google Play errors only someone else fixes offer "Ask an Admin" with
+/// the steps; the others don't. The Play Console step offers "Share Steps".
+@MainActor
+final class GooglePlayPushSettingsPermissionRequestTests: XCTestCase {
+
+    private var storage: MockPersistentStorable!
+    private var relay: MockPushRelayClient!
+    private var pubSub: MockPubSubClient!
+    private var factory: StubPubSubSessionFactory!
+    private var keychain: MockKeyStorable!
+    private let account = AccountModel(name: "Contoso", providerType: .googlePlay)
+
+    override func setUp() async throws {
+        try await super.setUp()
+        storage = MockPersistentStorable()
+        relay = MockPushRelayClient(identity: .fixture)
+        relay.preferences = PushAlertPreferences(categories: [.revenue: true, .revenueRenewals: false])
+        pubSub = MockPubSubClient()
+        factory = StubPubSubSessionFactory(client: pubSub)
+        keychain = MockKeyStorable()
+        keychain.setObject(GooglePlayCredentials(serviceAccountJSON: GooglePlayTestFixtures.serviceAccountJSON(projectId: "acme-play")),
+                           forKey: "credentials.\(account.id)")
+        try await storage.save(account, id: account.id)
+        let items = [GooglePlayAppItem(id: "1", packageName: "com.acme.trail", title: "Trailhead", isManuallyAdded: false),
+                     GooglePlayAppItem(id: "2", packageName: "com.acme.summit", title: "", isManuallyAdded: false)]
+        try await storage.save(items, id: GooglePlayAppItem.cacheKey(accountId: account.id))
+    }
+
+    private func makeViewModel() -> GooglePlayPushSettingsViewModel {
+        let service = GooglePlayRevenueAlertService(relay: relay, pubSub: factory, store: InMemoryGooglePlayRevenueHookStore(),
+                                                    alerts: MockAlertTokenRefresher(), keychain: keychain,
+                                                    sleep: { _ in }, pollInterval: .seconds(3), pollTimeout: .seconds(6))
+        return GooglePlayPushSettingsViewModel(storage: storage, service: service, relay: relay, keychain: keychain,
+                                               analytics: MockAnalyticsTracker(),
+                                               notificationAuthorization: StubNotificationAuthorizationCenter(status: .authorized),
+                                               showsOwnerId: false)
+    }
+
+    private func turnOn(failingAt step: MockPubSubClient.Step, with error: GooglePubSubError) async throws -> GooglePlayPushAccountSection {
+        pubSub.errors[step] = error
+        let sut = makeViewModel()
+        await sut.load()
+        await sut.setRevenueAlerts(true, accountId: account.id)
+        return try XCTUnwrap(sut.uiState.accounts.first)
+    }
+
+    /// Regression (found on a device): "The service account can't manage
+    /// Pub/Sub in project …" offered no way to send the fix to the project's
+    /// admin.
+    func testMissingPubSubRightsAskForPubSubAdminWithTheProjectAndTheServiceAccount() async throws {
+        let section = try await turnOn(failingAt: .topic, with: .permissionDenied(projectId: "acme-play"))
+
+        XCTAssertEqual(section.permissionRequest,
+                       .pubSubAdmin(projectId: "acme-play", serviceAccountEmail: GooglePlayTestFixtures.clientEmail))
+        XCTAssertNotNil(section.errorMessage)
+    }
+
+    func testADisabledAPIAsksToEnableIt() async throws {
+        let section = try await turnOn(failingAt: .topic, with: .apiDisabled(projectId: "acme-play"))
+
+        XCTAssertEqual(section.permissionRequest, .enablePubSubAPI(projectId: "acme-play"))
+    }
+
+    func testAnOrganizationPolicyAsksTheOrgAdminForTheKeysProject() async throws {
+        let section = try await turnOn(failingAt: .grant, with: .organizationPolicy)
+
+        XCTAssertEqual(section.permissionRequest, .allowGooglePlayPublisher(projectId: "acme-play"))
+    }
+
+    func testErrorsThePersonFixesAloneAskNobody() async throws {
+        let errors: [GooglePubSubError] = [.offline, .network, .server(statusCode: 503), .unauthenticated, .missingCredentials,
+                                           .missingProjectId, .notFound, .rejected(statusCode: 400), .invalidResponse]
+        for error in errors {
+            pubSub.errors = [:]
+            let section = try await turnOn(failingAt: .topic, with: error)
+            XCTAssertNotNil(section.errorMessage, "\(error)")
+            XCTAssertNil(section.permissionRequest, "\(error)")
+        }
+    }
+
+    func testARelayFailureAsksNobody() async throws {
+        relay.registerPlayHookError = .server(statusCode: 500)
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setRevenueAlerts(true, accountId: account.id)
+
+        let section = try XCTUnwrap(sut.uiState.accounts.first)
+        XCTAssertNotNil(section.errorMessage)
+        XCTAssertNil(section.permissionRequest)
+    }
+
+    func testRetryClearsTheRequestUntilTheNextFailure() async throws {
+        pubSub.errors[.topic] = .permissionDenied(projectId: "acme-play")
+        let sut = makeViewModel()
+        await sut.load()
+        await sut.setRevenueAlerts(true, accountId: account.id)
+        XCTAssertNotNil(sut.uiState.accounts.first?.permissionRequest)
+
+        pubSub.errors = [:]
+        await sut.retry(accountId: account.id)
+
+        XCTAssertNil(sut.uiState.accounts.first?.permissionRequest)
+        XCTAssertNil(sut.uiState.accounts.first?.errorMessage)
+    }
+
+    func testThePlayConsoleStepSharesTheTopicAndEveryApp() async throws {
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setRevenueAlerts(true, accountId: account.id)
+
+        let setup = try XCTUnwrap(sut.uiState.setup)
+        XCTAssertEqual(setup.shareRequest, .playConsoleNotifications(topicName: "projects/acme-play/topics/stackconnect-play-rtdn",
+                                                                     appNames: ["com.acme.summit", "Trailhead"]))
+    }
+}
+
 // MARK: - Push hub
 
 /// Settings › Push: the Google Play row counts the apps with revenue alerts

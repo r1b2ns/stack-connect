@@ -50,6 +50,9 @@ struct GooglePlayPushAccountSection: Identifiable, Equatable {
     var inFlight: GooglePlayRevenueRowAction?
     var failedAction: GooglePlayRevenueRowAction?
     var errorMessage: String?
+    /// The error is someone else's to fix (Pub/Sub Admin, the Pub/Sub API,
+    /// an organization policy): "Ask an Admin" shares the steps.
+    var permissionRequest: StoreAccountPermissionRequest?
     var updatingCategories: Set<GooglePlayRevenueCategory> = []
     var categoryError: String?
     /// Why the account can't turn revenue alerts on (imported, Google
@@ -80,10 +83,18 @@ struct GooglePlayRevenueSetup: Identifiable, Equatable {
     let accountId: String
     let accountName: String
     let topicName: String
+    /// The apps the topic covers, by name: each needs the topic in Play
+    /// Console.
+    var appNames: [String] = []
     var state: GooglePlayRevenueTestState = .waiting
     var didCopy = false
 
     var id: String { accountId }
+
+    /// "Share Steps": the Play Console step for someone with access to it.
+    var shareRequest: StoreAccountPermissionRequest {
+        .playConsoleNotifications(topicName: topicName, appNames: appNames)
+    }
 }
 
 struct GooglePlayPushSettingsUiState: Equatable {
@@ -185,6 +196,20 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         return nil
     }
 
+    /// What "Ask an Admin" shares for `error`, with the project and the
+    /// service account email read from the account's key (never the key
+    /// itself); `nil` when the person fixes it alone.
+    func permissionRequest(for error: GooglePlayRevenueAlertError, account: AccountModel) -> StoreAccountPermissionRequest? {
+        let serviceAccount = serviceAccount(of: account)
+        return StoreAccountPermissionRequest.googlePlay(error, projectId: serviceAccount?.projectId,
+                                                        serviceAccountEmail: serviceAccount?.clientEmail)
+    }
+
+    private func serviceAccount(of account: AccountModel) -> GooglePlayServiceAccount? {
+        guard let credentials: GooglePlayCredentials = keychain.object(forKey: "credentials.\(account.id)") else { return nil }
+        return try? GooglePlayServiceAccount(json: credentials.serviceAccountJSON)
+    }
+
     /// The Google Play accounts by name, each with its stored apps
     /// (archived ones left out) and its hook.
     private func loadAccounts() async -> [GooglePlayPushAccountSection] {
@@ -275,6 +300,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
             $0.inFlight = action
             $0.errorMessage = nil
             $0.failedAction = nil
+            $0.permissionRequest = nil
         }
         let name: AnalyticsAction = action == .enable ? .enableRevenueAlerts : .disableRevenueAlerts
         do {
@@ -283,7 +309,8 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
                 if let error = eligibilityError(for: account) { throw error }
                 let entry = try await service.enable(account: account, apps: section.apps, categories: [:])
                 update(accountId) { $0.entry = entry }
-                uiState.setup = GooglePlayRevenueSetup(accountId: accountId, accountName: account.name, topicName: entry.topicName)
+                uiState.setup = GooglePlayRevenueSetup(accountId: accountId, accountName: account.name, topicName: entry.topicName,
+                                                       appNames: entry.apps.map(\.displayName))
             case .disable:
                 if let entry = section.entry {
                     try await service.disable(entry, account: account)
@@ -293,9 +320,11 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
             analytics.track(.action(name, on: .pushSettingsGooglePlay, result: .success))
         } catch {
             let mapped = GooglePlayRevenueAlertError.from(error)
+            let request = permissionRequest(for: mapped, account: account)
             update(accountId) {
                 $0.errorMessage = mapped.message
                 $0.failedAction = action
+                $0.permissionRequest = request
             }
             analytics.track(.action(name, on: .pushSettingsGooglePlay, result: .failure,
                                     parameters: [AnalyticsParameterKey.errorCategory: .string(mapped.analyticsCategory.rawValue)]))
@@ -351,6 +380,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
     func showSetup(accountId: String) {
         guard let section = section(accountId), let entry = section.entry else { return }
         uiState.setup = GooglePlayRevenueSetup(accountId: accountId, accountName: section.account.name, topicName: entry.topicName,
+                                               appNames: entry.apps.map(\.displayName),
                                                state: entry.testReceived ? .received : .waiting)
     }
 

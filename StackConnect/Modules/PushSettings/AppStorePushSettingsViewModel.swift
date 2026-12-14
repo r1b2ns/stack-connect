@@ -92,6 +92,9 @@ struct AppStorePushAppRow: Identifiable, Equatable {
     var inFlight: AppStorePushRowAction?
     var failedAction: AppStorePushRowAction?
     var errorMessage: String?
+    /// The key's role can't manage webhooks: "Ask an Admin" shares the steps
+    /// for a new key.
+    var permissionRequest: StoreAccountPermissionRequest?
     /// "Send test" went through (App Store Connect accepted the ping).
     var didSendTest = false
     var lastDelivery: AppStorePushDeliveryStatus?
@@ -101,6 +104,9 @@ struct AppStorePushAppRow: Identifiable, Equatable {
     var revenueInFlight: AppStorePushRowAction?
     var revenueFailedAction: AppStorePushRowAction?
     var revenueErrorMessage: String?
+    /// The key's role can't set the App Store Server Notifications URL:
+    /// "Ask an Admin" shares the steps for a new key.
+    var revenuePermissionRequest: StoreAccountPermissionRequest?
     var revenueNotice: AppStoreRevenueNotice?
 
     var id: String { app.id }
@@ -404,6 +410,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             $0.inFlight = action
             $0.errorMessage = nil
             $0.failedAction = nil
+            $0.permissionRequest = nil
             $0.didSendTest = false
         }
         do {
@@ -434,6 +441,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             update(appId: appId, accountId: accountId) {
                 $0.errorMessage = pushError.message
                 $0.failedAction = action
+                $0.permissionRequest = StoreAccountPermissionRequest.appStore(pushError, purpose: .webhooks)
             }
             track(action, failure: pushError)
         }
@@ -517,6 +525,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             $0.revenueInFlight = action
             $0.revenueErrorMessage = nil
             $0.revenueFailedAction = nil
+            $0.revenuePermissionRequest = nil
             $0.revenueNotice = nil
         }
         let name: AnalyticsAction = action == .disable ? .disableRevenueAlerts : .enableRevenueAlerts
@@ -547,6 +556,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             update(appId: appId, accountId: accountId) {
                 $0.revenueErrorMessage = Self.revenueMessage(for: pushError)
                 $0.revenueFailedAction = action
+                $0.revenuePermissionRequest = StoreAccountPermissionRequest.appStore(pushError, purpose: .serverNotifications)
             }
             analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .failure,
                                     parameters: [AnalyticsParameterKey.errorCategory: .string(pushError.analyticsCategory.rawValue)]))

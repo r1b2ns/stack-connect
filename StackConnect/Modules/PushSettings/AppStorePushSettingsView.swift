@@ -209,6 +209,11 @@ private struct AppStorePushAppRowView: View {
                     PushSettingsWarningLabel(message: message)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    // A key role only the Account Holder or an Admin fixes.
+                    if let request = row.permissionRequest {
+                        StackPermissionRequestShareLink(request: request, style: .icon)
+                            .font(.footnote)
+                    }
                     if row.failedAction != nil {
                         Button(String(localized: "Retry"), action: onRetry)
                             .font(.footnote)
@@ -256,6 +261,10 @@ private struct AppStorePushAppRowView: View {
                 PushSettingsWarningLabel(message: message)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let request = row.revenuePermissionRequest {
+                    StackPermissionRequestShareLink(request: request, style: .icon)
+                        .font(.footnote)
+                }
                 if row.revenueFailedAction != nil {
                     Button(String(localized: "Retry"), action: onRevenueRetry)
                         .font(.footnote)

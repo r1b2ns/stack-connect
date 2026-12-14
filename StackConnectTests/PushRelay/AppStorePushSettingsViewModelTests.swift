@@ -154,6 +154,29 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
         XCTAssertNil(row.errorMessage)
     }
 
+    /// "Ask an Admin": only a key whose role can't manage webhooks asks the
+    /// Account Holder or an Admin for a new key.
+    func testAKeyWithoutTheRoleAsksForANewKeyAndOtherErrorsDoNot() async throws {
+        try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
+        service.enableError = .missingRole
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setEnabled(true, appId: "app-1", accountId: account.id)
+
+        XCTAssertEqual(sut.uiState.accounts.first?.apps.first?.permissionRequest, .appStoreConnectKey(.webhooks))
+
+        let others: [AppStorePushError] = [.tooManyWebhooks, .missingCredentials, .invalidCredentials, .rejected, .appNotFound,
+                                           .appStoreConnect(.network), .appStoreConnect(.rateLimited), .relay(.offline)]
+        for error in others {
+            service.enableError = error
+            await sut.retry(appId: "app-1", accountId: account.id)
+            let row = try XCTUnwrap(sut.uiState.accounts.first?.apps.first)
+            XCTAssertEqual(row.errorMessage, error.message, "\(error)")
+            XCTAssertNil(row.permissionRequest, "\(error)")
+        }
+    }
+
     func testTurningAnAppOff() async throws {
         try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
         service.items = [.fixture(hookId: "h", accountId: account.id, appId: "app-1")]

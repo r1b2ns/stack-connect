@@ -179,6 +179,11 @@ private struct GooglePlayRevenueAccountRow: View {
                 PushSettingsWarningLabel(message: message)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                // A Google Cloud fix only an admin can make: "Ask an Admin".
+                if let request = section.permissionRequest {
+                    StackPermissionRequestShareLink(request: request, style: .icon)
+                        .font(.footnote)
+                }
                 if section.failedAction != nil {
                     Button(String(localized: "Retry"), action: onRetry)
                         .font(.footnote)
@@ -253,6 +258,9 @@ private struct GooglePlayRevenueSetupSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    // Often done by someone else with Play Console access.
+                    StackPermissionRequestShareLink(request: setup.shareRequest, style: .button)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 } header: {
                     Text(setup.accountName)
                 }
