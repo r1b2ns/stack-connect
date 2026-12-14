@@ -50,7 +50,7 @@ final class StoreAccountPermissionRequestTests: XCTestCase {
     func testNoMessageCarriesForbiddenContent() throws {
         let forbidden = ["workers.dev", "relay", "Relay", "hook-", "?token=", "token=", "private_key", "BEGIN PRIVATE KEY",
                          "stackconnect://", "accountId", "Keychain", "password:", "Apple ID", "Device:", "iPhone"]
-        let allowedHosts: Set<String> = ["apps.apple.com", "console.cloud.google.com", "appstoreconnect.apple.com"]
+        let allowedHosts: Set<String> = ["apps.apple.com", "console.cloud.google.com", "appstoreconnect.apple.com", "play.google.com"]
         let links = try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         for request in allRequests {
             let message = PermissionRequestMessage.make(request)
@@ -118,7 +118,7 @@ final class StoreAccountPermissionRequestTests: XCTestCase {
 
         XCTAssertTrue(text.contains("Topic name: \(topic)"))
         XCTAssertTrue(text.contains("Apps: Contoso and Contoso Fleet"))
-        XCTAssertTrue(text.contains("1. Open Google Play Console and select the app."))
+        XCTAssertTrue(text.contains("1. Open Google Play Console and select the app: https://play.google.com/console\n"))
         XCTAssertTrue(text.contains("2. Go to Monetize with Play › Monetization setup."))
         XCTAssertTrue(text.contains("3. Turn on Real-time developer notifications."))
         XCTAssertTrue(text.contains("4. In Topic name, paste: \(topic)"))

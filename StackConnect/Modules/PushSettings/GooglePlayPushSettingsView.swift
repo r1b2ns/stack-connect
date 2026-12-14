@@ -258,6 +258,10 @@ private struct GooglePlayRevenueSetupSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    if let url = URL(string: PermissionRequestMessage.playConsoleLink) {
+                        Link(String(localized: "Open Play Console"), destination: url)
+                            .accessibilityIdentifier("pushSettings.play.setup.openPlayConsole")
+                    }
                     // Often done by someone else with Play Console access.
                     StackPermissionRequestShareLink(request: setup.shareRequest, style: .button)
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))

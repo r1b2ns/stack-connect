@@ -18,6 +18,9 @@ extension PermissionRequestMessage {
     /// App Store Connect › Users and Access › Integrations › App Store
     /// Connect API.
     static let appStoreConnectAPIKeysLink = "https://appstoreconnect.apple.com/access/integrations/api"
+    /// Google Play Console's home: no developer account id or app id is
+    /// known here, so the console picks the account and the app list.
+    static let playConsoleLink = "https://play.google.com/console"
 
     /// Any request: a code host permission or a store account step.
     static func make(_ request: PermissionRequest) -> PermissionRequestMessage {
@@ -149,8 +152,8 @@ extension PermissionRequestMessage {
                              comment: "First line of the message asking someone with Play Console access to set up Real-time developer notifications."),
             values: values,
             steps: [
-                String(localized: "Open Google Play Console and select the app.",
-                       comment: "Play Console step message."),
+                String(localized: "Open Google Play Console and select the app: \(playConsoleLink)",
+                       comment: "Play Console step message. Argument: the Google Play Console link."),
                 String(localized: "Go to Monetize with Play › Monetization setup.",
                        comment: "Play Console step message. 'Monetize with Play' and 'Monetization setup' are Play Console's menu names: keep them."),
                 String(localized: "Turn on Real-time developer notifications.",

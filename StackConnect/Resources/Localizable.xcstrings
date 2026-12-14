@@ -337331,85 +337331,85 @@
         }
       }
     },
-    "Open Google Play Console and select the app." : {
-      "comment" : "Play Console step message.",
+    "Open Google Play Console and select the app: %@" : {
+      "comment" : "Play Console step message. Argument: the Google Play Console link.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne die Google Play Console und wähle die App aus."
+            "value" : "Öffne die Google Play Console und wähle die App aus: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Google Play Console y selecciona la app."
+            "value" : "Abre Google Play Console y selecciona la app: %@"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Google Play Console y selecciona la app."
+            "value" : "Abre Google Play Console y selecciona la app: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre la Google Play Console et sélectionne l'app."
+            "value" : "Ouvre la Google Play Console et sélectionne l'app : %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri Google Play Console e seleziona l'app."
+            "value" : "Apri Google Play Console e seleziona l'app: %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play Console を開いてアプリを選択します。"
+            "value" : "Google Play Console を開いてアプリを選択します: %@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google Play Console을 열고 앱을 선택하세요."
+            "value" : "Google Play Console을 열고 앱을 선택하세요: %@"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Google Play Console en selecteer de app."
+            "value" : "Open Google Play Console en selecteer de app: %@"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Google Play Console e selecione o app."
+            "value" : "Abra o Google Play Console e selecione o app: %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre a Google Play Console e seleciona a app."
+            "value" : "Abre a Google Play Console e seleciona a app: %@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте Google Play Console и выберите приложение."
+            "value" : "Откройте Google Play Console и выберите приложение: %@"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öppna Google Play Console och välj appen."
+            "value" : "Öppna Google Play Console och välj appen: %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 Google Play Console 並選取 App。"
+            "value" : "開啟 Google Play Console 並選取 App：%@"
           }
         }
       }
