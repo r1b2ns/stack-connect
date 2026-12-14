@@ -49,6 +49,8 @@ struct FirebaseProjectListView<ViewModel: FirebaseProjectListViewModelProtocol>:
             // Search and toolbar actions belong to the content: hidden while the
             // Google access prompt replaces it (they would call the API without access).
             .googleAccessPrompt(viewModel.uiState.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
+            // Outside the access prompt: the account's settings stay reachable.
+            .toolbar { StackAccountSettingsToolbarItem(account: viewModel.uiState.account, screen: .firebaseProjectList) }
             .navigationTitle(viewModel.uiState.account.name)
             .trackScreen(.firebaseProjectList)
             .task { await viewModel.load() }

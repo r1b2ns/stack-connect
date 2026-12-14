@@ -62,7 +62,7 @@ enum RootAccountSection: String, CaseIterable, Hashable, Identifiable {
         case .certificates: return String(localized: "Certificates")
         case .identifiers:  return String(localized: "Identifiers")
         case .profiles:     return String(localized: "Profiles")
-        case .manage:       return String(localized: "Manage Account")
+        case .manage:       return String(localized: "Account Settings")
         }
     }
 
@@ -81,7 +81,7 @@ enum RootAccountSection: String, CaseIterable, Hashable, Identifiable {
     /// The sections an account offers, in sidebar order. Mirrors what the
     /// iPhone exposes: Users only with the `users` permission, the four
     /// provisioning tools only for App Store Connect accounts that can view
-    /// them (same rule as Manage Account).
+    /// them (same rule as the account settings' provisioning rows).
     static func sections(for account: AccountModel) -> [RootAccountSection] {
         var sections: [RootAccountSection] = [.apps]
         if account.providerType == .apple {
@@ -175,7 +175,7 @@ final class RootSplitCoordinator: ObservableObject {
         contentCoordinator.routeHandler = { [weak self] route in
             self?.showInDetail(route)
         }
-        // Deleting an account (Manage Account) or every account (Settings)
+        // Deleting an account (its settings) or every account (Settings)
         // asks to pop to the root: go back to the dashboard.
         contentCoordinator.popToRootHandler = { [weak self] in
             self?.returnToDashboard()

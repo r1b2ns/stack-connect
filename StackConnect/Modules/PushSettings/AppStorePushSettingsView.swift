@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct AppStorePushSettingsViewFactory {
-    static func build() -> some View {
-        AppStorePushSettingsEntry()
+    /// - Parameter focusedAccountId: the account to scroll to (opened from
+    ///   the account detail).
+    static func build(focusedAccountId: String? = nil) -> some View {
+        AppStorePushSettingsEntry(focusedAccountId: focusedAccountId)
     }
 }
 
@@ -14,9 +16,10 @@ struct AppStorePushSettingsViewFactory {
 private struct AppStorePushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel = AppStorePushSettingsViewModel()
+    let focusedAccountId: String?
 
     var body: some View {
-        AppStorePushSettingsView(viewModel: viewModel)
+        AppStorePushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
             .environmentObject(coordinator)
     }
 }
@@ -32,11 +35,13 @@ private struct AppStorePushSettingsEntry: View {
 struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// The account to scroll to (opened from the account detail).
+    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        List {
+        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.visibleAccounts.map(\.id)) {
             if !viewModel.uiState.isSearching {
                 buildHeaderSection()
                 buildLiveActivitiesSection()
@@ -157,6 +162,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             } header: {
                 Text(section.account.name)
             }
+            .id(section.id)
         }
     }
 }

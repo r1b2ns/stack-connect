@@ -39,7 +39,7 @@ struct RootAccountContentView: View {
         case .profiles:
             ProfilesListViewFactory.build(account: account)
         case .manage:
-            AccountManagementViewFactory.build(account: account)
+            SettingsAccountDetailViewFactory.build(account: account)
         }
     }
 

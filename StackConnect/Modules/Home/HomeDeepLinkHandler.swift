@@ -87,7 +87,7 @@ extension RootAccountSection {
         case .certificates: return .certificatesList(account)
         case .identifiers:  return .identifiersList(account)
         case .profiles:     return .profilesList(account)
-        case .manage:       return .accountManagement(account)
+        case .manage:       return .accountDetail(account)
         }
     }
 }

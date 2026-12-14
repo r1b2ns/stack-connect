@@ -51,19 +51,19 @@ final class RootSplitCoordinatorTests: XCTestCase {
         sut.detailCoordinator.navigateToTipJar()
         XCTAssertEqual(sut.detailCoordinator.path.count, 1)
 
-        sut.contentCoordinator.navigateToSettingsAccounts()
+        sut.contentCoordinator.navigateToAccountsList()
 
-        XCTAssertEqual(sut.detailRoute, .settingsAccounts)
+        XCTAssertEqual(sut.detailRoute, .accountsList)
         XCTAssertTrue(sut.detailCoordinator.path.isEmpty)
     }
 
     func testDetailColumnPushesOnItsOwnStack() {
         sut.select(.settings, origin: .sidebar)
-        sut.contentCoordinator.navigateToSettingsAccounts()
+        sut.contentCoordinator.navigateToAccountsList()
 
         sut.detailCoordinator.navigateToAccountsList()
 
-        XCTAssertEqual(sut.detailRoute, .settingsAccounts)
+        XCTAssertEqual(sut.detailRoute, .accountsList)
         XCTAssertEqual(sut.detailCoordinator.path.count, 1)
     }
 
@@ -187,14 +187,14 @@ final class RootSplitCoordinatorTests: XCTestCase {
 
     func testPlainHomeCoordinatorStillPushesAndPopsToRoot() {
         let home = HomeCoordinator()
-        home.navigateToSettingsAccounts()
+        home.navigateToAccountsList()
         home.navigateToLicense()
         XCTAssertEqual(home.path.count, 2)
 
         home.popToRoot()
         XCTAssertTrue(home.path.isEmpty)
 
-        home.navigateToSettingsAccounts()
+        home.navigateToAccountsList()
         home.show(.license)
         XCTAssertEqual(home.path.count, 1)
     }
@@ -215,6 +215,21 @@ final class RootSplitCoordinatorTests: XCTestCase {
             rules: AccountRules(apps: [.view], version: [.view])
         )
         XCTAssertEqual(RootAccountSection.sections(for: limited), [.apps, .manage])
+    }
+
+    func testManageTitleIsAccountSettings() {
+        XCTAssertEqual(RootAccountSection.manage.title(for: .apple), String(localized: "Account Settings"))
+        XCTAssertEqual(RootAccountSection.manage.systemImage, "gearshape")
+    }
+
+    /// The gear of a content screen in the middle column opens the account
+    /// settings as the detail root.
+    func testGearInTheMiddleColumnOpensTheAccountSettingsInTheDetail() {
+        sut.select(.account(id: account.id, section: .apps), origin: .sidebar)
+
+        sut.contentCoordinator.navigateToAccountDetail(account)
+
+        XCTAssertEqual(sut.detailRoute, .accountDetail(account))
     }
 
     func testOtherStoresOfferAppsAndManageOnly() {

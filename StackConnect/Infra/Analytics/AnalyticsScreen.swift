@@ -23,7 +23,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case releaseQueueAwaitingRelease = "release_queue_awaiting_release"
 
     // MARK: Accounts
-    case accountManagement = "account_management"
+    /// The one accounts list (Home's accounts card and Settings › Accounts).
     case accountsList = "accounts_list"
     /// The connection engine of the account wizard (`AddAccountViewModel`):
     /// its save and Google sign-in events.
@@ -88,8 +88,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
 
     // MARK: Settings
     case settings = "settings"
-    case settingsAccounts = "settings_accounts"
-    /// Settings › Accounts › an account: status, info, export and delete.
+    /// An account's settings (the gear of its content screen): status,
+    /// info, provisioning tools, export and delete.
     case accountDetail = "account_detail"
     /// Settings › Accounts › an account › Credentials: the Keychain item.
     case accountCredentials = "account_credentials"

@@ -389,6 +389,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case copyPassword = "copy_password"
     /// Settings › Accounts › an account: opens Credentials (the Keychain item).
     case accountCredentials = "account_credentials"
+    /// Settings › Accounts › an account: opens its provider's push settings,
+    /// scrolled to the account (flag `ciLiveActivity`).
+    case accountPushSettings = "account_push_settings"
     /// Credentials: shows a masked secret (`kind`: the field, never the value).
     case revealSecret = "reveal_secret"
     /// Credentials: copies a secret (`kind`: the field, never the value).

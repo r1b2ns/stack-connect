@@ -2,9 +2,9 @@ import Foundation
 
 /// Removes an account together with the local data scoped to it.
 ///
-/// Account deletion is reachable from several screens (Settings → Accounts, the
-/// per-provider Accounts list, Account Management and Settings → "Delete all
-/// accounts"). They all go through this single cascade so a new account-scoped
+/// Account deletion is reachable from several places (the accounts list's
+/// swipe, an account's settings and Settings → "Delete All Accounts",
+/// `AllAccountsDeleter`). They all go through this single cascade so a new account-scoped
 /// model only has to be wired in once — keeping a copy per screen is how reply
 /// templates ended up orphaned after their account was deleted.
 ///

@@ -121,7 +121,7 @@ struct DeepLinkResolver {
     }
 
     /// Certificates belong to App Store Connect accounts allowed to view
-    /// provisioning (the rule of Manage Account and the split view sidebar).
+    /// provisioning (the rule of the account settings and the split view sidebar).
     private func certificatesLanding() async -> DeepLinkLanding {
         let accounts = await storedAccounts(of: .apple)
         guard !accounts.isEmpty else { return .home }

@@ -48,6 +48,8 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.visibleProjects.count, on: .growthProjectList)
             .toolbar { buildToolbar() }
             .googleAccessPrompt(viewModel.uiState.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
+            // Outside the access prompt: the account's settings stay reachable.
+            .toolbar { StackAccountSettingsToolbarItem(account: viewModel.uiState.account, screen: .growthProjectList) }
             .navigationTitle(viewModel.uiState.account.name)
             .trackScreen(.growthProjectList)
             .task { await viewModel.load() }

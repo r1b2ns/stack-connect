@@ -6,8 +6,10 @@ import SwiftUI
 struct GitHubPushSettingsViewFactory {
     /// Settings › Push › GitHub, › GitLab or › Azure DevOps (the same screen
     /// for its host).
-    static func build(host: CodeHostKind = .github) -> some View {
-        GitHubPushSettingsEntry(host: host)
+    /// - Parameter focusedAccountId: the account to scroll to (opened from
+    ///   the account detail).
+    static func build(host: CodeHostKind = .github, focusedAccountId: String? = nil) -> some View {
+        GitHubPushSettingsEntry(host: host, focusedAccountId: focusedAccountId)
     }
 }
 
@@ -16,13 +18,15 @@ struct GitHubPushSettingsViewFactory {
 private struct GitHubPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel: PushSettingsViewModel
+    let focusedAccountId: String?
 
-    init(host: CodeHostKind) {
+    init(host: CodeHostKind, focusedAccountId: String?) {
+        self.focusedAccountId = focusedAccountId
         _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host))
     }
 
     var body: some View {
-        GitHubPushSettingsView(viewModel: viewModel)
+        GitHubPushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
             .environmentObject(coordinator)
     }
 }
@@ -38,11 +42,13 @@ private struct GitHubPushSettingsEntry: View {
 struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// The account to scroll to (opened from the account detail).
+    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        List {
+        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.visibleAccounts.map(\.id)) {
             // While searching only the matching repositories show, like
             // Settings › Accounts hides its other sections.
             if !viewModel.uiState.isSearching {
@@ -177,6 +183,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             } header: {
                 Text(section.account.name)
             }
+            .id(section.id)
         }
     }
 }

@@ -65,7 +65,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         let sut = makeTabs()
         sut.select(.authenticator)
         sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
 
         publish([:])
 
@@ -78,7 +78,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
     func testTodayFlipSwitchesTheFirstTabAndUnwindsOnlyItsStack() {
         let sut = makeTabs()
         sut.accountsCoordinator.navigateToAccountsList()
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         XCTAssertEqual(sut.title(for: .accounts), String(localized: "Apps"))
 
         publish(["today_enabled": true])
@@ -190,8 +190,8 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         XCTAssertFalse(sut.uiState.showsAuthenticator)
     }
 
-    func testSettingsAccountsAddButtonsFollowTheStoreFlags() {
-        let sut = SettingsAccountsViewModel(
+    func testAccountsListAddButtonsFollowTheStoreFlags() {
+        let sut = AccountsListViewModel(
             storage: MockPersistentStorable(),
             keychain: MockKeyStorable(),
             analytics: MockAnalyticsTracker(),

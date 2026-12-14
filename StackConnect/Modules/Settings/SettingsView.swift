@@ -64,6 +64,9 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             }
             buildPrivacySection()
             buildAboutSection()
+            if viewModel.uiState.showsDeleteAllAccounts {
+                buildDeleteAllAccountsSection()
+            }
             #if DEBUG
             if StackAuditBootstrap.isRunning {
                 buildDeveloperToolsSection()
@@ -75,6 +78,21 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         .trackScreen(.settings)
         // `.task` runs again when coming back from Settings › Accounts.
         .task { await viewModel.loadAccountsSummary() }
+        .alert(
+            String(localized: "Delete All Accounts"),
+            isPresented: $viewModel.uiState.showDeleteAllConfirmation
+        ) {
+            StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .settings, role: .cancel) {}
+            Button(String(localized: "Delete All"), role: .destructive) {
+                Task {
+                    await viewModel.deleteAllAccounts()
+                    homeCoordinator.popToRoot()
+                }
+            }
+        } message: {
+            Text(String(localized: "This deletes every account and its saved keys from this device. It can't be undone.",
+                        comment: "Settings: message of the Delete All Accounts confirmation."))
+        }
     }
 
     // MARK: - Sections
@@ -84,7 +102,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
     private func buildGeneralSection() -> some View {
         Section {
             StackTrackedButton(.accounts, on: .settings) {
-                homeCoordinator.navigateToSettingsAccounts()
+                homeCoordinator.navigateToAccountsList()
             } label: {
                 StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
             }
@@ -298,6 +316,21 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
                 }
             }
             .foregroundStyle(.primary)
+        }
+    }
+
+    /// "Delete All Accounts" (only with accounts): confirmation first.
+    private func buildDeleteAllAccountsSection() -> some View {
+        Section {
+            Button(role: .destructive) {
+                viewModel.requestDeleteAllAccounts()
+            } label: {
+                Label(String(localized: "Delete All Accounts"), systemImage: "trash.fill")
+            }
+            .accessibilityIdentifier("settings.deleteAllAccounts")
+        } footer: {
+            Text("Removes every account, its apps and its credentials from this device.",
+                 comment: "Settings: footer of Delete All Accounts.")
         }
     }
 

@@ -22,7 +22,6 @@ private struct StoreAppListEntry: View {
 
     @StateObject private var viewModel: StoreAppListViewModel
     @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
-    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
     init(account: AccountModel, showsUsersTab: Bool) {
@@ -45,16 +44,6 @@ private struct StoreAppListEntry: View {
             switch selectedTab {
             case .apps:
                 StoreAppListView(viewModel: viewModel)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            StackTrackedButton(.accountSettings, on: .storeAppList) {
-                                homeCoordinator.navigateToAccountManagement(account)
-                            } label: {
-                                Image(systemName: "gearshape")
-                            }
-                            .accessibilityLabel(String(localized: "Manage Account"))
-                        }
-                    }
             case .usersAndAccess:
                 StoreUsersContent(account: account)
             }
@@ -74,6 +63,8 @@ private struct StoreAppListEntry: View {
                     .frame(width: 220)
                 }
             }
+            // On both segments: the account's settings.
+            StackAccountSettingsToolbarItem(account: account, screen: .storeAppList)
         }
     }
 }

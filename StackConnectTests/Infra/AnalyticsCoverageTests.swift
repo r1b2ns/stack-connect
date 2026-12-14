@@ -432,7 +432,7 @@ final class AnalyticsCoverageTests: XCTestCase {
         let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
                                           .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
         let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
-                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .accountPushSettings]
         let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest,
                                           .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
@@ -668,5 +668,17 @@ private final class MockNotificationAuthorizationCenter: NotificationAuthorizati
         let granted = try grant.get()
         status = granted ? .authorized : .denied
         return granted
+    }
+
+    // MARK: - Accounts (one list, one account settings screen)
+
+    /// The merged screens report on one screen each: the accounts list and
+    /// the account settings; the removed screens' names are gone.
+    func testAccountScreensAreMerged() {
+        XCTAssertEqual(AnalyticsScreen.accountsList.rawValue, "accounts_list")
+        XCTAssertEqual(AnalyticsScreen.accountDetail.rawValue, "account_detail")
+        XCTAssertNil(AnalyticsScreen(rawValue: "settings_accounts"))
+        XCTAssertNil(AnalyticsScreen(rawValue: "account_management"))
+        XCTAssertEqual(AnalyticsButton.accountSettings.rawValue, "account_settings")
     }
 }

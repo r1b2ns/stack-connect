@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct GooglePlayPushSettingsViewFactory {
-    static func build() -> some View {
-        GooglePlayPushSettingsEntry()
+    /// - Parameter focusedAccountId: the account to scroll to (opened from
+    ///   the account detail).
+    static func build(focusedAccountId: String? = nil) -> some View {
+        GooglePlayPushSettingsEntry(focusedAccountId: focusedAccountId)
     }
 }
 
@@ -14,9 +16,10 @@ struct GooglePlayPushSettingsViewFactory {
 private struct GooglePlayPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel = GooglePlayPushSettingsViewModel()
+    let focusedAccountId: String?
 
     var body: some View {
-        GooglePlayPushSettingsView(viewModel: viewModel)
+        GooglePlayPushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
             .environmentObject(coordinator)
     }
 }
@@ -33,11 +36,13 @@ private struct GooglePlayPushSettingsEntry: View {
 struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    /// The account to scroll to (opened from the account detail).
+    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        List {
+        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.accounts.map(\.id)) {
             buildHeaderSection()
             PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
                                       onCopyOwnerId: { coordinator.copyToPasteboard($0) })
@@ -134,6 +139,7 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
             } header: {
                 Text(section.account.name)
             }
+            .id(section.id)
         }
     }
 }

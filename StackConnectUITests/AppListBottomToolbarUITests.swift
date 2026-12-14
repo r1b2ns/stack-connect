@@ -38,7 +38,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
 
-        let gear = app.navigationBars.buttons["Manage Account"].firstMatch
+        let gear = app.navigationBars.buttons["accountSettingsButton"].firstMatch
         XCTAssertTrue(gear.waitForExistence(timeout: 15), "The gear is in the navigation bar")
         XCTAssertTrue(gear.isHittable)
         XCTAssertFalse(app.navigationBars.buttons["googlePlayAppList.addApp"].exists,
@@ -56,7 +56,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
     func testGooglePlayAppListEmptyStateHasNoAddButton() {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
-        XCTAssertTrue(app.navigationBars.buttons["Manage Account"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars.buttons["accountSettingsButton"].firstMatch.waitForExistence(timeout: 15))
 
         for name in ["Trailhead", "Ledger Pocket", "Mosaic Notes", "Harbor Transit"] {
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch

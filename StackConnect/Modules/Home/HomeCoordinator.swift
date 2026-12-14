@@ -4,8 +4,10 @@ enum HomeRoute: Hashable {
     /// The Apps Home (accounts and customizable widgets) pushed from Today
     /// (flag `today`): "All apps and accounts".
     case allAppsAndAccounts
-    case settingsAccounts
-    /// Settings › Accounts › an account (status, info, export, delete).
+    /// An account's settings (status, info, provisioning tools, Account
+    /// Settings, Credentials, Push Notifications, export, delete): from
+    /// the gear of its content screen, the `manage` deep link and the split
+    /// view's account item.
     case accountDetail(AccountModel)
     case license
     case tipJar
@@ -30,6 +32,9 @@ enum HomeRoute: Hashable {
     /// Settings › Push › Google Play: the Google Play revenue alerts (flag
     /// `ciLiveActivity`).
     case pushSettingsGooglePlay
+    /// Settings › Accounts › an account › Push Notifications: its provider's
+    /// push settings, scrolled to the account (flag `ciLiveActivity`).
+    case accountPushSettings(AccountPushSettingsDestination, accountId: String)
     /// An Authenticator code's detail (flag `authenticator`).
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
@@ -39,7 +44,6 @@ enum HomeRoute: Hashable {
     /// A project's linked services: rename, color, links, delete.
     case projectServices(id: UUID)
     case accountSettings(AccountModel)
-    case accountManagement(AccountModel)
     /// Settings › Accounts › an account › Credentials: the Keychain item.
     case accountCredentials(AccountModel)
     case certificatesList(AccountModel)
@@ -54,6 +58,7 @@ enum HomeRoute: Hashable {
     case deviceDetail(device: DeviceModel, account: AccountModel)
     case importDevices(AccountModel)
     /// The unified accounts list (every store, grouped, searchable).
+    /// From Home's accounts card and from Settings › Accounts.
     case accountsList
     case appList(AccountModel)
     case firebaseProjectList(AccountModel)
@@ -237,10 +242,6 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.allAppsAndAccounts)
     }
 
-    func navigateToSettingsAccounts() {
-        push(HomeRoute.settingsAccounts)
-    }
-
     func navigateToLicense() {
         push(HomeRoute.license)
     }
@@ -277,6 +278,13 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.pushSettingsGooglePlay)
     }
 
+    /// The push settings of `account`'s provider, scrolled to the account.
+    /// Nothing for a provider without push settings (Firebase).
+    func navigateToPushSettings(for account: AccountModel) {
+        guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return }
+        push(HomeRoute.accountPushSettings(destination, accountId: account.id))
+    }
+
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {
         switch route {
         case .event(let summary):
@@ -288,10 +296,6 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToAccountSettings(_ account: AccountModel) {
         push(HomeRoute.accountSettings(account))
-    }
-
-    func navigateToAccountManagement(_ account: AccountModel) {
-        push(HomeRoute.accountManagement(account))
     }
 
     func navigateToAccountCredentials(_ account: AccountModel) {
@@ -346,6 +350,7 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.accountsList)
     }
 
+    /// The account's settings: the gear of every account content screen.
     func navigateToAccountDetail(_ account: AccountModel) {
         push(HomeRoute.accountDetail(account))
     }

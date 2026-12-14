@@ -37,7 +37,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     func testTabsKeepTheirOwnStacks() {
         sut.accountsCoordinator.navigateToAccountsList()
         sut.select(.settings)
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToLicense()
 
         XCTAssertEqual(sut.selection, .settings)
@@ -65,7 +65,7 @@ final class RootTabCoordinatorTests: XCTestCase {
         sut.accountsCoordinator.navigateToAccountsList()
         sut.accountsCoordinator.navigateToAppList(account)
         sut.select(.settings)
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToAccountSettings(account)
 
         // Delete All Accounts / deleting an account from Settings.
@@ -77,8 +77,8 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testPopToRootFromAccountsUnwindsBothStacks() {
-        sut.settingsCoordinator.navigateToSettingsAccounts()
-        sut.accountsCoordinator.navigateToAccountManagement(account)
+        sut.settingsCoordinator.navigateToAccountsList()
+        sut.accountsCoordinator.navigateToAccountDetail(account)
 
         sut.accountsCoordinator.popToRoot()
 
@@ -91,7 +91,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     func testDeepLinkRouteSwitchesToAccountsAndOpensOnTopOfHome() {
         sut.select(.settings)
         sut.accountsCoordinator.navigateToLicense()
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
 
         sut.show(.appList(account))
 
@@ -137,7 +137,7 @@ final class RootTabCoordinatorTests: XCTestCase {
         let app = AppModel(id: "1", name: "Pulse", bundleId: "com.pulse", accountId: account.id)
         sut.select(.settings)
         sut.accountsCoordinator.navigateToLicense()
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
 
         sut.showAccount(account, section: .apps, routes: [
             .appDetail(app: app, account: account),
@@ -155,6 +155,8 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootAccountSection.apps.compactRoute(for: firebase), .firebaseProjectList(firebase))
         XCTAssertEqual(RootAccountSection.certificates.compactRoute(for: account), .certificatesList(account))
         XCTAssertNil(RootAccountSection.users.compactRoute(for: account), "Users has no screen of its own on iPhone")
+        XCTAssertEqual(RootAccountSection.manage.compactRoute(for: account), .accountDetail(account),
+                       "The `manage` link opens the account settings")
     }
 
     func testDeepLinkLandingsOpenInTheAppsTab() {
@@ -203,7 +205,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testDeepLinkNetworkAuditOpensOnTopOfSettings() {
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToLicense()
         sut.accountsCoordinator.navigateToAccountsList()
 
@@ -347,5 +349,35 @@ final class RootTabCoordinatorTests: XCTestCase {
         defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
         defaults.set(projects, forKey: FeatureFlag.projects.rawValue)
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
+    }
+
+    // MARK: - Account settings (the gear)
+
+    /// The gear of every provider's content screen (apps, projects,
+    /// repositories) pushes the account settings on the current tab.
+    func testGearOfEveryProviderOpensTheAccountSettings() {
+        for provider in [ProviderType.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps] {
+            let account = AccountModel(id: "acc-\(provider.rawValue)", name: provider.rawValue, providerType: provider)
+            var routes: [HomeRoute] = []
+            let home = HomeCoordinator(routeHandler: { routes.append($0) })
+
+            home.navigateToAccountDetail(account)
+
+            XCTAssertEqual(routes, [.accountDetail(account)], provider.rawValue)
+        }
+        XCTAssertEqual(StackAccountSettingsButton.accessibilityIdentifier, "accountSettingsButton")
+    }
+
+    /// Both entry points (Home's accounts card, Settings › Accounts) push
+    /// the one accounts list.
+    func testHomeAndSettingsPushTheSameAccountsList() {
+        var routes: [HomeRoute] = []
+        sut.accountsCoordinator.routeHandler = { routes.append($0) }
+        sut.settingsCoordinator.routeHandler = { routes.append($0) }
+
+        sut.accountsCoordinator.navigateToAccountsList()
+        sut.settingsCoordinator.navigateToAccountsList()
+
+        XCTAssertEqual(routes, [.accountsList, .accountsList])
     }
 }

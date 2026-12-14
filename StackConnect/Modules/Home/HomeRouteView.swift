@@ -13,8 +13,6 @@ struct HomeRouteView: View {
         switch route {
         case .allAppsAndAccounts:
             AllAppsAndAccountsViewFactory.build()
-        case .settingsAccounts:
-            SettingsAccountsViewFactory.build()
         case .accountDetail(let account):
             SettingsAccountDetailViewFactory.build(account: account)
         case .license:
@@ -39,6 +37,15 @@ struct HomeRouteView: View {
             AppStorePushSettingsViewFactory.build()
         case .pushSettingsGooglePlay:
             GooglePlayPushSettingsViewFactory.build()
+        case .accountPushSettings(let destination, let accountId):
+            switch destination {
+            case .codeHost(let host):
+                GitHubPushSettingsViewFactory.build(host: host, focusedAccountId: accountId)
+            case .appStoreConnect:
+                AppStorePushSettingsViewFactory.build(focusedAccountId: accountId)
+            case .googlePlay:
+                GooglePlayPushSettingsViewFactory.build(focusedAccountId: accountId)
+            }
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:
@@ -49,8 +56,6 @@ struct HomeRouteView: View {
             ProjectServicesViewFactory.build(projectId: id)
         case .accountSettings(let account):
             AccountSettingsViewFactory.build(account: account)
-        case .accountManagement(let account):
-            AccountManagementViewFactory.build(account: account)
         case .accountCredentials(let account):
             AccountCredentialsViewFactory.build(account: account)
         case .certificatesList(let account):

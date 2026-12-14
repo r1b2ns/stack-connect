@@ -13,8 +13,8 @@ struct GooglePlayAppListViewFactory {
 // MARK: - Entry
 
 /// Owns both tabs of a Google Play account (plan U9, prototype 1 / 16): the
-/// "Apps | Users" switch, the account title and the trailing toolbar button
-/// (the gear on Apps, invite on Users), like the App Store `AppListEntry`.
+/// "Apps | Users" switch, the account title and the trailing toolbar buttons
+/// (the gear, plus invite on Users), like the App Store `AppListEntry`.
 /// Users shows only with `canView(.users)`. This legacy list offers no way to
 /// add an app by package name (the unified `StoreAppList` keeps that flow).
 private struct GooglePlayAppListEntry: View {
@@ -23,7 +23,6 @@ private struct GooglePlayAppListEntry: View {
     @StateObject private var viewModel: GooglePlayAppListViewModel
     @StateObject private var usersViewModel: GooglePlayUsersViewModel
     @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
-    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
     init(account: AccountModel) {
@@ -70,28 +69,20 @@ private struct GooglePlayAppListEntry: View {
             }
         }
 
-        // Apps: account-level actions (settings, rename, export, delete), as
-        // on the App Store app list. Users: invite (prototype 16).
-        ToolbarItem(placement: .topBarTrailing) {
-            switch selectedTab {
-            case .apps:
-                StackTrackedButton(.accountSettings, on: .googlePlayAppList) {
-                    homeCoordinator.navigateToAccountManagement(account)
+        // Users: invite (prototype 16).
+        if selectedTab == .usersAndAccess && usersViewModel.uiState.canShowInvite {
+            ToolbarItem(placement: .topBarTrailing) {
+                StackTrackedButton(.inviteUser, on: .googlePlayUsers) {
+                    usersViewModel.uiState.showInvite = true
                 } label: {
-                    Image(systemName: "gearshape")
+                    Image(systemName: "plus")
                 }
-                .accessibilityLabel(String(localized: "Manage Account"))
-            case .usersAndAccess:
-                if usersViewModel.uiState.canShowInvite {
-                    StackTrackedButton(.inviteUser, on: .googlePlayUsers) {
-                        usersViewModel.uiState.showInvite = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(String(localized: "Invite User"))
-                }
+                .accessibilityLabel(String(localized: "Invite User"))
             }
         }
+
+        // On both segments: the account's settings (rename, export, delete).
+        StackAccountSettingsToolbarItem(account: account, screen: .googlePlayAppList)
     }
 }
 

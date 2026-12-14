@@ -27,8 +27,11 @@ private struct SettingsAccountDetailEntry: View {
 
 // MARK: - View
 
-/// An account in Settings › Accounts: status header, "Sign in again" when
-/// its sign-in is disconnected, its details, Export and Delete.
+/// An account's settings (the gear of its content screen): status header,
+/// "Sign in again" when its sign-in is disconnected, its details,
+/// Certificates / Identifiers / Devices / Profiles (App Store Connect, with
+/// provisioning), Account Settings, Credentials, Push Notifications (flag
+/// `ciLiveActivity`), Export and Delete.
 struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -41,6 +44,9 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
         List {
             buildStatusSection()
             buildInfoSection()
+            if viewModel.uiState.showsProvisioningTools {
+                buildProvisioningSection()
+            }
             buildManageSection()
             buildExportSection()
             buildDeleteSection()
@@ -156,6 +162,66 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
         }
     }
 
+    // MARK: - Provisioning
+
+    /// Certificates, Identifiers, Devices & Profiles: App Store Connect only,
+    /// hidden for providers whose rules don't include them.
+    private func buildProvisioningSection() -> some View {
+        Section {
+            buildProvisioningRow(
+                .certificates,
+                icon: "lock.shield",
+                title: String(localized: "Certificates"),
+                subtitle: String(localized: "Signing certificates for this account")
+            ) {
+                homeCoordinator.navigateToCertificatesList(account)
+            }
+
+            buildProvisioningRow(
+                .identifiers,
+                icon: "ipod.and.applewatch",
+                title: String(localized: "Identifiers"),
+                subtitle: String(localized: "Bundle IDs and their capabilities")
+            ) {
+                homeCoordinator.navigateToIdentifiersList(account)
+            }
+
+            buildProvisioningRow(
+                .devices,
+                icon: "iphone.gen3",
+                title: String(localized: "Devices"),
+                subtitle: String(localized: "Registered devices for testing")
+            ) {
+                homeCoordinator.navigateToDevicesList(account)
+            }
+
+            buildProvisioningRow(
+                .profiles,
+                icon: "doc.badge.gearshape",
+                title: String(localized: "Profiles"),
+                subtitle: String(localized: "Provisioning profiles for this account")
+            ) {
+                homeCoordinator.navigateToProfilesList(account)
+            }
+        }
+    }
+
+    private func buildProvisioningRow(
+        _ button: AnalyticsButton,
+        icon: String,
+        title: String,
+        subtitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        StackTrackedButton(button, on: .accountDetail, action: action) {
+            StackListRow(icon: icon, iconColor: .blue, title: title, subtitle: subtitle)
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("accountDetail.\(button.rawValue)")
+    }
+
+    // MARK: - Manage
+
     private func buildManageSection() -> some View {
         Section {
             StackTrackedButton(.edit, on: .accountDetail) {
@@ -182,6 +248,21 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("accountDetail.credentials")
+
+            if let pushSettings = viewModel.uiState.pushSettings {
+                StackTrackedButton(.accountPushSettings, on: .accountDetail) {
+                    homeCoordinator.navigateToPushSettings(for: account)
+                } label: {
+                    StackListRow(
+                        icon: "bell.badge.fill",
+                        iconColor: .red,
+                        title: String(localized: "Push Notifications", comment: "Account detail: row that opens the push settings of the account's provider, scrolled to the account."),
+                        subtitle: pushSettings.subtitle
+                    )
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("accountDetail.pushSettings")
+            }
         }
     }
 

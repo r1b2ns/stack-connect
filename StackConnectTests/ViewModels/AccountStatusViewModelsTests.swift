@@ -56,35 +56,35 @@ final class AccountStatusViewModelsTests: XCTestCase {
 
         await sut.loadAccounts()
 
-        XCTAssertNil(sut.uiState.accountStatuses[ok.id])
-        XCTAssertEqual(sut.uiState.accountStatuses[broken.id]?.level, .disconnected)
-        XCTAssertEqual(sut.uiState.accountStatuses[pending.id]?.level, .needsAttention)
+        XCTAssertNil(sut.uiState.listing.accountStatuses[ok.id])
+        XCTAssertEqual(sut.uiState.listing.accountStatuses[broken.id]?.level, .disconnected)
+        XCTAssertEqual(sut.uiState.listing.accountStatuses[pending.id]?.level, .needsAttention)
     }
 
     func testAccountsListReloadsStatusesOnChange() async throws {
         let account = try await saveAccount("Team")
         let sut = AccountsListViewModel(storage: storage, keychain: keychain, analytics: analytics, statusProvider: provider)
         await sut.loadAccounts()
-        XCTAssertTrue(sut.uiState.accountStatuses.isEmpty)
+        XCTAssertTrue(sut.uiState.listing.accountStatuses.isEmpty)
 
         provider.statusesById = [account.id: .of(.signInExpired)]
         provider.sendChange()
 
-        await waitUntil { sut.uiState.accountStatuses[account.id]?.level == .disconnected }
+        await waitUntil { sut.uiState.listing.accountStatuses[account.id]?.level == .disconnected }
 
         provider.statusesById = [:]
         provider.sendChange()
 
-        await waitUntil { sut.uiState.accountStatuses.isEmpty }
+        await waitUntil { sut.uiState.listing.accountStatuses.isEmpty }
     }
 
-    // MARK: - Settings accounts
+    // MARK: - Accounts list (every provider)
 
-    func testSettingsAccountsPublishesStatusesOfEveryProvider() async throws {
+    func testAccountsListPublishesStatusesOfEveryProvider() async throws {
         let apple = try await saveAccount("Apple")
         let play = try await saveAccount("Play", provider: .googlePlay)
         provider.statusesById = [apple.id: .of(.pendingAgreements), play.id: .of(.missingCredentials)]
-        let sut = SettingsAccountsViewModel(
+        let sut = AccountsListViewModel(
             storage: storage, keychain: keychain, analytics: analytics, featureFlags: .googlePlayOn, statusProvider: provider
         )
 

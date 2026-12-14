@@ -52,7 +52,6 @@ private struct AppListEntry: View {
     @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
     @StateObject private var appListViewModel: AppListViewModel
     @StateObject private var userAccessViewModel: UserAccessViewModel
-    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
     init(account: AccountModel, showsUsersTab: Bool) {
@@ -97,26 +96,19 @@ private struct AppListEntry: View {
                 }
             }
 
-            ToolbarItem(placement: .topBarTrailing) {
-                switch selectedTab {
-                case .apps:
-                    StackTrackedButton(.accountSettings, on: .appList) {
-                        homeCoordinator.navigateToAccountManagement(account)
+            if selectedTab == .usersAndAccess && account.canAdd(.users) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    StackTrackedButton(.inviteUser, on: .userAccess) {
+                        userAccessViewModel.uiState.showInviteUser = true
                     } label: {
-                        Image(systemName: "gearshape")
+                        Image(systemName: "plus")
                     }
-                    .accessibilityLabel(String(localized: "Manage Account"))
-                case .usersAndAccess:
-                    if account.canAdd(.users) {
-                        StackTrackedButton(.inviteUser, on: .userAccess) {
-                            userAccessViewModel.uiState.showInviteUser = true
-                        } label: {
-                            Image(systemName: "plus")
-                        }
-                        .accessibilityLabel(String(localized: "Invite User"))
-                    }
+                    .accessibilityLabel(String(localized: "Invite User"))
                 }
             }
+
+            // On both segments: the account's settings.
+            StackAccountSettingsToolbarItem(account: account, screen: .appList)
         }
     }
 }

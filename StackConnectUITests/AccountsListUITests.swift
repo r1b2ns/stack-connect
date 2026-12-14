@@ -1,10 +1,10 @@
 import XCTest
 
-/// Settings › Accounts with no account: with the `appleIdSignIn` flag ON the
-/// first-account card replaces the "Add Account" row (it would duplicate it)
-/// and "Import StackConnect Export File" stays. With the flag OFF the screen
-/// is as before: "Add Account" and the import, no card.
-final class SettingsAccountsUITests: XCTestCase {
+/// The one accounts list, opened from Settings › Accounts, with no account:
+/// with the `appleIdSignIn` flag ON the first-account card replaces the "Add
+/// Account" row (it would duplicate it) and "Import StackConnect Export File"
+/// stays. With the flag OFF: "Add Account" and the import, no card.
+final class AccountsListUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
@@ -21,19 +21,19 @@ final class SettingsAccountsUITests: XCTestCase {
         app = .launchedOnEmptyStore(appleIdSignIn: true)
         openSettingsAccounts()
 
-        let importFile = app.buttons["settingsAccounts.importFile"].firstMatch
+        let importFile = app.buttons["accountsList.importFile"].firstMatch
         XCTAssertTrue(importFile.waitForExistence(timeout: 10), "The import stays")
         XCTAssertTrue(app.firstAccountButton("emailAndPassword").exists, "The first-account card")
-        XCTAssertFalse(app.buttons["settingsAccounts.addAccount"].exists, "No \"Add Account\" row under the card")
+        XCTAssertFalse(app.buttons["accountsList.addAccount"].exists, "No \"Add Account\" row under the card")
     }
 
     func testFlagOffKeepsTheAddAccountRow() {
         app = .launchedOnEmptyStore(appleIdSignIn: false)
         openSettingsAccounts()
 
-        let importFile = app.buttons["settingsAccounts.importFile"].firstMatch
+        let importFile = app.buttons["accountsList.importFile"].firstMatch
         XCTAssertTrue(importFile.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["settingsAccounts.addAccount"].exists, "\"Add Account\", as before")
+        XCTAssertTrue(app.buttons["accountsList.addAccount"].exists, "\"Add Account\", as before")
         XCTAssertFalse(app.firstAccountButton("emailAndPassword").exists, "No card while the flag is OFF")
     }
 

@@ -50,6 +50,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
             )
             .stackSearchFieldBehavior()
             .trackSearch(query: state.searchQuery, resultCount: state.filteredRepositories.count, on: .codeRepositoryList)
+            .toolbar { StackAccountSettingsToolbarItem(account: state.account, screen: .codeRepositoryList) }
             .navigationTitle(state.account.name)
             .trackScreen(.codeRepositoryList)
             .task { await viewModel.load() }

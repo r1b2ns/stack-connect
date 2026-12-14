@@ -4,8 +4,9 @@ import SwiftUI
 
 @MainActor
 struct AccountsListViewFactory {
-    /// The unified accounts list (Home › Accounts; the split view's "Add
-    /// Account" item, which opens the wizard right away with `initialEntry`).
+    /// The one accounts list (Home's accounts card, Settings › Accounts, the
+    /// split view's "Add Account" item, which opens the wizard right away
+    /// with `initialEntry`).
     static func build(initialEntry: AccountWizardEntry? = nil) -> some View {
         AccountsListEntry(initialEntry: initialEntry)
     }
@@ -29,13 +30,17 @@ private struct AccountsListEntry: View {
 
 // MARK: - View
 
-/// Option A of plan `unified-accounts.md`: a grouped list in the iOS Settings
-/// style, one section per store, searchable under the large title.
+/// A grouped list in the iOS Settings style, one section per store,
+/// searchable under the large title. "Add Account" and "Import StackConnect
+/// Export File" on top, a "+" per store, swipe to delete; a row opens the
+/// account's content (its gear opens the account settings).
 struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: AccountsListCoordinator
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
+
+    private var listing: AccountsListingState { viewModel.uiState.listing }
 
     var body: some View {
         buildContent()
@@ -43,12 +48,12 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
             .navigationBarTitleDisplayMode(.large)
             .trackScreen(.accountsList)
             .searchable(
-                text: $viewModel.uiState.query,
+                text: $viewModel.uiState.listing.query,
                 placement: .navigationBarDrawer(displayMode: .always),
                 prompt: String(localized: "Search accounts", comment: "Accounts lists: placeholder of the search field.")
             )
             .stackSearchFieldBehavior()
-            .trackSearch(query: viewModel.uiState.query, resultCount: viewModel.uiState.visibleCount, on: .accountsList)
+            .trackSearch(query: listing.query, resultCount: listing.visibleCount, on: .accountsList)
             .toolbar { buildToolbar() }
             .task {
                 await viewModel.loadAccounts()
@@ -89,14 +94,11 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildContent() -> some View {
-        let state = viewModel.uiState
-        if !state.hasLoaded && state.accounts.isEmpty {
+        if !listing.hasLoaded && listing.accounts.isEmpty {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if state.accounts.isEmpty {
-            buildEmptyState()
-        } else if state.showsNoResults {
-            AccountsNoResultsView(query: state.query) {
+        } else if listing.showsNoResults {
+            AccountsNoResultsView(query: listing.query) {
                 viewModel.clearSearch()
             }
         } else {
@@ -104,39 +106,86 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
         }
     }
 
-    private func buildEmptyState() -> some View {
-        ContentUnavailableView {
-            Label(String(localized: "No Accounts"), systemImage: "person.crop.circle.badge.plus")
-        } description: {
-            Text("Tap + to add your first account.")
-        } actions: {
-            StackTrackedButton(String(localized: "Add Account"), button: .addAccount, on: .accountsList) {
-                coordinator.presentWizard(.chooseKind)
-            }
-            .buttonStyle(.borderedProminent)
-        }
-    }
-
     private func buildList() -> some View {
         List {
+            if viewModel.uiState.showsFirstAccountPrompt {
+                buildFirstAccountPrompt()
+            }
+
+            if viewModel.uiState.showsTopRows {
+                buildAddSection()
+            }
+
             StackAccountGroupsSections(
-                groups: viewModel.uiState.visibleGroups,
-                isExpanded: { viewModel.uiState.isExpanded($0) },
+                groups: listing.visibleGroups,
+                onAdd: { provider in
+                    // The Code section with several hosts on: choose first.
+                    coordinator.presentWizard(provider.map { .kind(.provider($0)) } ?? .chooseKind)
+                },
+                addableProviders: viewModel.uiState.addableProviders,
+                isExpanded: { listing.isExpanded($0) },
                 onSetExpanded: { group, expanded in
                     viewModel.setGroup(group.id, expanded: expanded)
                 }
             ) { account in
                 buildRow(account)
             }
+
+            if viewModel.uiState.showsNoAccountsNote {
+                Section {
+                    Text("No accounts yet. Add one, or import a file exported from another device.",
+                         comment: "Settings › Accounts: shown under the add buttons when there are no accounts.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
         .listStyle(.insetGrouped)
+    }
+
+    /// No account yet, flag `appleIdSignIn` ON: the Home's call to action
+    /// (email and password first), in place of the "No accounts yet" note.
+    private func buildFirstAccountPrompt() -> some View {
+        Section {
+            StackFirstAccountCTA(prompt: viewModel.uiState.firstAccountPrompt) { action in
+                coordinator.presentWizard(viewModel.addFirstAccount(action))
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    private func buildAddSection() -> some View {
+        Section {
+            // Not under the first-account card: it would duplicate it.
+            if viewModel.uiState.showsAddAccountRow {
+                StackTrackedButton(.addAccount, on: .accountsList) {
+                    coordinator.presentWizard(.chooseKind)
+                } label: {
+                    StackListRow(icon: "plus", iconColor: .blue, title: String(localized: "Add Account"))
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("accountsList.addAccount")
+            }
+
+            StackTrackedButton(.importAccount, on: .accountsList) {
+                coordinator.presentWizard(.kind(.importFile))
+            } label: {
+                StackListRow(
+                    icon: "square.and.arrow.down",
+                    iconColor: .gray,
+                    title: String(localized: "Import StackConnect Export File", comment: "Settings › Accounts: opens the account wizard on the import of a .scexport file exported from another device.")
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("accountsList.importFile")
+        }
     }
 
     private func buildRow(_ account: AccountModel) -> some View {
         StackTrackedButton(.account, on: .accountsList) {
             open(account)
         } label: {
-            StackAccountRow(account: account, status: viewModel.uiState.accountStatuses[account.id])
+            StackAccountRow(account: account, status: listing.accountStatuses[account.id])
         }
         .foregroundStyle(.primary)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -149,15 +198,11 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
     }
 
     private func open(_ account: AccountModel) {
-        guard !account.isExpired else {
+        switch viewModel.destination(for: account) {
+        case .content(let route):
+            homeCoordinator.push(route)
+        case .expired(let account):
             coordinator.presentExpiredAlert(for: account)
-            return
-        }
-        switch account.providerType {
-        case .apple:      homeCoordinator.navigateToAppList(account)
-        case .firebase:   homeCoordinator.navigateToFirebaseProjectList(account)
-        case .googlePlay: homeCoordinator.navigateToGooglePlayAppList(account)
-        case .github, .gitlab, .azureDevOps: homeCoordinator.navigateToCodeRepositoryList(account)
         }
     }
 
@@ -178,7 +223,7 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
 // MARK: - No results
 
-/// The empty search result of the accounts lists, with a way out.
+/// The empty search result of the accounts list, with a way out.
 struct AccountsNoResultsView: View {
     let query: String
     let onClear: () -> Void
@@ -200,4 +245,10 @@ struct AccountsNoResultsView: View {
             }
         }
     }
+}
+
+// MARK: - ProviderType + Identifiable
+
+extension ProviderType: Identifiable {
+    var id: String { rawValue }
 }

@@ -2,8 +2,9 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Settings › Accounts › an account: status and "Sign in again", Export (off
-/// with why) and Delete.
+/// An account's settings (the gear of its content screen): status and "Sign
+/// in again", the App Store Connect provisioning tools, Export (off with
+/// why), Delete, and reloading edits made elsewhere.
 @MainActor
 final class SettingsAccountDetailViewModelTests: XCTestCase {
 
@@ -291,5 +292,64 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
 
         XCTAssertFalse(isGone)
         XCTAssertEqual(analytics.results(of: .deleteAccount), [.failure])
+    }
+
+    // MARK: - Provisioning tools (Certificates, Identifiers, Devices, Profiles)
+
+    func testAnAppStoreConnectAccountWithProvisioningShowsTheTools() {
+        let account = AccountModel(name: "Team", providerType: .apple)
+
+        XCTAssertTrue(makeSUT(account).uiState.showsProvisioningTools)
+    }
+
+    func testAnAppStoreConnectAccountWithoutProvisioningHidesTheTools() {
+        let limited = AccountModel(name: "Limited", providerType: .apple, rules: AccountRules(apps: [.view], version: [.view]))
+
+        XCTAssertFalse(makeSUT(limited).uiState.showsProvisioningTools)
+    }
+
+    func testOtherProvidersNeverShowTheTools() {
+        for provider in [ProviderType.googlePlay, .firebase, .github, .gitlab, .azureDevOps] {
+            let account = AccountModel(name: provider.rawValue, providerType: provider)
+            XCTAssertFalse(makeSUT(account).uiState.showsProvisioningTools, provider.rawValue)
+        }
+    }
+
+    /// Same rule as the split view sidebar's provisioning items.
+    func testProvisioningToolsFollowTheSidebarRule() {
+        let accounts = [
+            AccountModel(name: "Team", providerType: .apple),
+            AccountModel(name: "Limited", providerType: .apple, rules: AccountRules(apps: [.view], version: [.view])),
+            AccountModel(name: "Play", providerType: .googlePlay)
+        ]
+        for account in accounts {
+            XCTAssertEqual(SettingsAccountDetailUiState.showsProvisioningTools(for: account),
+                           RootAccountSection.sections(for: account).contains(.certificates), account.name)
+        }
+    }
+
+    // MARK: - Reload
+
+    func testLoadPicksUpADeveloperIdEditedElsewhere() async throws {
+        let play = AccountModel(name: "Play", providerType: .googlePlay)
+        try await storage.save(play, id: play.id)
+        let sut = makeSUT(play)
+        XCTAssertNil(sut.uiState.account.googlePlayDeveloperId)
+
+        let edited = play.updating(googlePlayDeveloperId: .some("1234567890"))
+        try await storage.save(edited, id: edited.id)
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.account.googlePlayDeveloperId, "1234567890")
+    }
+
+    func testLoadKeepsTheCurrentAccountWhenItIsNotStored() async {
+        let missing = AccountModel(name: "Missing", providerType: .googlePlay, googlePlayDeveloperId: "42")
+        let sut = makeSUT(missing)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.account.googlePlayDeveloperId, "42")
+        XCTAssertEqual(sut.uiState.account.name, "Missing")
     }
 }

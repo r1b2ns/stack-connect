@@ -119,7 +119,7 @@ final class RootTabCoordinator: ObservableObject {
         self.showsToday = featureFlags.isEnabled(.today)
         self.featureFlags = featureFlags
         self.analytics = analytics
-        // Deleting an account (Manage Account) or every account (Settings)
+        // Deleting an account (its settings) or every account (Settings)
         // asks to pop to the root: unwind both stacks, so neither tab keeps
         // showing screens of an account that is gone.
         accountsCoordinator.popToRootHandler = { [weak self] in

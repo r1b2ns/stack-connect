@@ -11,6 +11,12 @@ protocol SettingsViewModelProtocol: ObservableObject {
     func loadAccountsSummary() async
     func setPreReviewChecklistEnabled(_ enabled: Bool)
     func setAnalyticsEnabled(_ enabled: Bool)
+    /// "Delete All Accounts" tapped: asks for confirmation.
+    func requestDeleteAllAccounts()
+    /// The confirmation accepted: deletes every stored account (Google Play
+    /// included, whatever the flag) with its data and saved keys. The View
+    /// then pops to the root.
+    func deleteAllAccounts() async
 }
 
 // MARK: - UiState
@@ -34,6 +40,13 @@ struct SettingsUiState {
     var iCloudSyncEnabled: Bool = false
     /// The Accounts row (Summary style). Visible accounts only.
     var accountsSummary: AccountsSummary = .empty
+    /// At least one account is stored: "Delete All Accounts" shows.
+    var hasStoredAccounts: Bool = false
+    var showDeleteAllConfirmation: Bool = false
+
+    /// "Delete All Accounts", in its own section near the bottom: only with
+    /// accounts to delete.
+    var showsDeleteAllAccounts: Bool { hasStoredAccounts }
 }
 
 // MARK: - Implementation
@@ -111,6 +124,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
                 accounts: accounts,
                 statuses: statusProvider.statuses(for: accounts)
             )
+            uiState.hasStoredAccounts = !accounts.isEmpty
         } catch {
             Log.print.error("[Settings] Failed to load the accounts summary: \(error.localizedDescription)")
         }
@@ -125,6 +139,31 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             parameters: [AnalyticsParameterKey.enabled: .bool(enabled)]
         ))
         Log.print.info("[Settings] Pre-review checklist enabled: \(enabled)")
+    }
+
+    func requestDeleteAllAccounts() {
+        analytics.track(.buttonTap(.deleteAllAccounts, on: .settings))
+        uiState.showDeleteAllConfirmation = true
+    }
+
+    func deleteAllAccounts() async {
+        analytics.track(.buttonTap(.confirmDeleteAllAccounts, on: .settings))
+        do {
+            let result = try await AllAccountsDeleter.deleteAll(storage: storage, keychain: keychain)
+            analytics.track(.action(
+                .deleteAllAccounts,
+                on: .settings,
+                result: result.failedCount == 0 ? .success : .failure,
+                parameters: [
+                    AnalyticsParameterKey.count: .int(result.count),
+                    AnalyticsParameterKey.failedCount: .int(result.failedCount)
+                ]
+            ))
+        } catch {
+            Log.print.error("[Settings] Failed to delete all accounts: \(error.localizedDescription)")
+            analytics.track(.action(.deleteAllAccounts, on: .settings, result: .failure))
+        }
+        await loadAccountsSummary()
     }
 
     /// Delegates to the tracker, which owns the setting and the opt-out
