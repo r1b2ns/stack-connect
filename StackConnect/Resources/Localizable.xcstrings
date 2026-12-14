@@ -332595,6 +332595,157 @@
         }
       }
     },
+    "onboarding.project.items.suggested" : {
+      "comment" : "Onboarding Link Items step: header of the items of the suggestion the project started from.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugeridos"
+          }
+        }
+      }
+    },
+    "onboarding.project.items.all" : {
+      "comment" : "Onboarding Link Items step: header of the store rows (App Store Connect, Google Play, Firebase, Code) that open their items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All items"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os itens"
+          }
+        }
+      }
+    },
+    "%lld of %lld selected" : {
+      "comment" : "Onboarding Link Items step: a store row, how many of its items are checked, e.g. “3 of 42 selected”.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de %lld selecionados"
+          }
+        }
+      }
+    },
+    "Grouped by the account or organization they come from. What you check here is kept when you go back." : {
+      "comment" : "Onboarding Link Items, a store's items: explanation under the store's name.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrupados pela conta ou organização de origem. O que você marcar aqui é mantido ao voltar."
+          }
+        }
+      }
+    },
+    "Search by name or identifier" : {
+      "comment" : "Onboarding Link Items, a store's items: search field prompt (app name, bundle ID, package name, project ID or repository).",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar por nome ou identificador"
+          }
+        }
+      }
+    },
+    "No items match “%@”." : {
+      "comment" : "Onboarding Link Items, a store's items: the search matched nothing.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum item corresponde a “%@”."
+          }
+        }
+      }
+    },
+    "onboarding.project.items.selectAll" : {
+      "comment" : "Onboarding Link Items, a store's items: checks every item of a company (section header button).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select all"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionar todos"
+          }
+        }
+      }
+    },
+    "onboarding.project.items.deselectAll" : {
+      "comment" : "Onboarding Link Items, a store's items: unchecks every item of a company (section header button).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect all"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desmarcar todos"
+          }
+        }
+      }
+    },
+    "Select all items of %@" : {
+      "comment" : "Onboarding Link Items, a store's items: VoiceOver label of Select all, with the company (account or organization) name.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionar todos os itens de %@"
+          }
+        }
+      }
+    },
+    "Deselect all items of %@" : {
+      "comment" : "Onboarding Link Items, a store's items: VoiceOver label of Deselect all, with the company (account or organization) name.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desmarcar todos os itens de %@"
+          }
+        }
+      }
+    },
+    "onboarding.project.items.done" : {
+      "comment" : "Onboarding Link Items, a store's items: primary button, back to Link Items with the checked items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluído"
+          }
+        }
+      }
+    },
     "onboarding.project.review.title" : {
       "comment" : "Onboarding project review step: title (check the project before creating it).",
       "localizations" : {

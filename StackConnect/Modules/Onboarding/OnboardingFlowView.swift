@@ -155,10 +155,25 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
             }
         case .projectItems:
             OnboardingProjectItemsView(
-                sections: state.itemSections,
+                suggested: state.suggestedRows,
+                providers: state.providerSummaries,
                 selection: Set(state.draft.items),
                 reason: { state.reason(for: $0) },
-                onToggle: { viewModel.toggleItem($0) }
+                onToggle: { viewModel.toggleItem($0) },
+                onOpenProvider: { kind in
+                    withAnimation { viewModel.openItemsProvider(kind) }
+                }
+            )
+        case .projectItemsProvider(let kind):
+            OnboardingProjectProviderItemsView(
+                kind: kind,
+                companies: state.companies(for: kind),
+                showsSearch: state.showsItemSearch(for: kind),
+                query: $viewModel.uiState.itemSearchQuery,
+                selection: Set(state.draft.items),
+                reason: { state.reason(for: $0) },
+                onToggle: { viewModel.toggleItem($0) },
+                onToggleCompany: { viewModel.toggleCompany($0) }
             )
         case .projectReview:
             OnboardingProjectReviewView(draft: state.draft, sections: state.reviewSections, errorMessage: state.errorMessage)

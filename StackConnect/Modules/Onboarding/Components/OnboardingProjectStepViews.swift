@@ -101,19 +101,23 @@ struct OnboardingProjectNameView: View {
 
 // MARK: - Items
 
-/// Every linkable item, grouped by store, with the suggestion's reasons.
+/// Link Items: the suggestion's items (checked in place), then one row per
+/// store (or Code) with items, opening them by company. A long flat list of
+/// every app of every account was hard to scan.
 struct OnboardingProjectItemsView: View {
 
-    let sections: [OnboardingProjectItemSection]
+    let suggested: [OnboardingProjectItemRow]
+    let providers: [OnboardingProjectProviderSummary]
     let selection: Set<StackProjectItem>
     let reason: (StackProjectItem) -> ProjectSuggestionReason?
     let onToggle: (StackProjectItem) -> Void
+    let onOpenProvider: (AccountProviderGroup.Kind) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             StackStepHeader(eyebrow: OnboardingFlowCopy.projectEyebrow(step: 3), eyebrowColor: projectEyebrowColor,
                             title: OnboardingFlowCopy.itemsTitle, message: OnboardingFlowCopy.itemsMessage)
-            if sections.isEmpty {
+            if providers.isEmpty {
                 StackCardSection {
                     Text(OnboardingFlowCopy.noItems)
                         .font(.subheadline)
@@ -121,52 +125,123 @@ struct OnboardingProjectItemsView: View {
                         .padding(14)
                 }
             }
-            ForEach(sections) { section in
-                StackCardSection(title: section.title) {
-                    ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
+            if !suggested.isEmpty {
+                StackCardSection(title: OnboardingFlowCopy.suggestedItems) {
+                    ForEach(Array(suggested.enumerated()), id: \.element.id) { index, row in
                         if index > 0 { StackCardDivider() }
-                        buildRow(row)
+                        OnboardingProjectItemCheckRow(row: row, subtitle: row.subtitle, isChecked: selection.contains(row.item),
+                                                      reason: reason(row.item), onToggle: onToggle)
+                    }
+                }
+            }
+            if !providers.isEmpty {
+                StackCardSection(title: suggested.isEmpty ? nil : OnboardingFlowCopy.allItems) {
+                    ForEach(Array(providers.enumerated()), id: \.element.id) { index, provider in
+                        if index > 0 { StackCardDivider() }
+                        buildProviderRow(provider)
                     }
                 }
             }
         }
     }
 
-    private func buildRow(_ row: OnboardingProjectItemRow) -> some View {
-        let isChecked = selection.contains(row.item)
-        return Button {
-            onToggle(row.item)
+    private func buildProviderRow(_ provider: OnboardingProjectProviderSummary) -> some View {
+        Button {
+            onOpenProvider(provider.kind)
         } label: {
-            HStack(spacing: 12) {
-                Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isChecked ? Color.accentColor : Color(.systemGray3))
-                    .accessibilityHidden(true)
-                StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title)
-                        .font(.body)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(row.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                if let reason = reason(row.item) {
-                    StackCapsuleBadge(title: reason.title, color: reason.isWeak ? .orange : .blue)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
+            StackListRow(icon: provider.kind.iconName, iconColor: provider.kind.color, title: provider.kind.title,
+                         subtitle: OnboardingFlowCopy.providerSummary(selected: provider.selectedCount, of: provider.itemCount))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isChecked ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("onboarding.project.provider.\(provider.id)")
+    }
+}
+
+/// One store's (or Code's) items, by company, pushed from Link Items. Each
+/// company header checks or unchecks all its rows shown; a long list gets a
+/// search by name and identifier.
+struct OnboardingProjectProviderItemsView: View {
+
+    let kind: AccountProviderGroup.Kind
+    let companies: [OnboardingProjectItemCompany]
+    let showsSearch: Bool
+    @Binding var query: String
+    let selection: Set<StackProjectItem>
+    let reason: (StackProjectItem) -> ProjectSuggestionReason?
+    let onToggle: (StackProjectItem) -> Void
+    let onToggleCompany: (OnboardingProjectItemCompany) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            StackStepHeader(eyebrow: OnboardingFlowCopy.projectEyebrow(step: 3), eyebrowColor: projectEyebrowColor,
+                            title: kind.title, message: OnboardingFlowCopy.providerItemsMessage)
+            if showsSearch {
+                StackInlineSearchField(text: $query, prompt: OnboardingFlowCopy.searchItems,
+                                       accessibilityIdentifier: "onboarding.project.items.search")
+                    .trackSearch(query: query, resultCount: companies.reduce(0) { $0 + $1.rows.count },
+                                 on: .onboardingProjectItemsProvider)
+            }
+            if companies.isEmpty {
+                Text(StackSearch.isActive(query) ? OnboardingFlowCopy.noMatchingItems(StackSearch.normalized(query)) : OnboardingFlowCopy.noItems)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+            }
+            ForEach(companies) { company in
+                StackCardSection(title: company.name) {
+                    buildSelectAll(company)
+                } content: {
+                    ForEach(Array(company.rows.enumerated()), id: \.element.id) { index, row in
+                        if index > 0 { StackCardDivider() }
+                        OnboardingProjectItemCheckRow(row: row, subtitle: row.detail, isChecked: selection.contains(row.item),
+                                                      reason: reason(row.item), onToggle: onToggle)
+                    }
+                }
+            }
+        }
+    }
+
+    private func buildSelectAll(_ company: OnboardingProjectItemCompany) -> some View {
+        let isFullySelected = company.isFullySelected(selection)
+        return Button(isFullySelected ? OnboardingFlowCopy.deselectAll : OnboardingFlowCopy.selectAll) {
+            onToggleCompany(company)
+        }
+        .accessibilityLabel(isFullySelected ? OnboardingFlowCopy.deselectAllLabel(company.name)
+                                             : OnboardingFlowCopy.selectAllLabel(company.name))
+        .accessibilityIdentifier("onboarding.project.company.selectAll")
+    }
+}
+
+/// An item of Link Items, Suggested or under its company:
+/// `{◉ / ○} {icon} {name / subtitle} ——— [reason]`.
+private struct OnboardingProjectItemCheckRow: View {
+
+    let row: OnboardingProjectItemRow
+    let subtitle: String?
+    let isChecked: Bool
+    let reason: ProjectSuggestionReason?
+    let onToggle: (StackProjectItem) -> Void
+
+    var body: some View {
+        Button {
+            onToggle(row.item)
+        } label: {
+            StackCheckRow(title: row.title, subtitle: subtitle, isChecked: isChecked) {
+                StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
+            } trailing: {
+                if let reason {
+                    StackCapsuleBadge(title: reason.title, color: reason.isWeak ? .orange : .blue)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 

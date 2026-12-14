@@ -303,6 +303,52 @@ enum OnboardingFlowCopy {
         String(localized: "No items yet. Your accounts are still syncing, or have no apps, projects or repositories.", comment: "Onboarding Link Items step: no linkable item.")
     }
 
+    static var suggestedItems: String {
+        String(localized: "onboarding.project.items.suggested", defaultValue: "Suggested", comment: "Onboarding Link Items step: header of the items of the suggestion the project started from.")
+    }
+
+    static var allItems: String {
+        String(localized: "onboarding.project.items.all", defaultValue: "All items", comment: "Onboarding Link Items step: header of the store rows (App Store Connect, Google Play, Firebase, Code) that open their items.")
+    }
+
+    /// A store row of Link Items: "3 of 42 selected", or "42 items" when none is checked.
+    static func providerSummary(selected: Int, of total: Int) -> String {
+        guard selected > 0 else { return StackProjectCopy.itemCount(total) }
+        return String(localized: "\(selected) of \(total) selected", comment: "Onboarding Link Items step: a store row, how many of its items are checked, e.g. “3 of 42 selected”.")
+    }
+
+    static var providerItemsMessage: String {
+        String(localized: "Grouped by the account or organization they come from. What you check here is kept when you go back.", comment: "Onboarding Link Items, a store's items: explanation under the store's name.")
+    }
+
+    static var searchItems: String {
+        String(localized: "Search by name or identifier", comment: "Onboarding Link Items, a store's items: search field prompt (app name, bundle ID, package name, project ID or repository).")
+    }
+
+    static func noMatchingItems(_ query: String) -> String {
+        String(localized: "No items match “\(query)”.", comment: "Onboarding Link Items, a store's items: the search matched nothing.")
+    }
+
+    static var selectAll: String {
+        String(localized: "onboarding.project.items.selectAll", defaultValue: "Select all", comment: "Onboarding Link Items, a store's items: checks every item of a company (section header button).")
+    }
+
+    static var deselectAll: String {
+        String(localized: "onboarding.project.items.deselectAll", defaultValue: "Deselect all", comment: "Onboarding Link Items, a store's items: unchecks every item of a company (section header button).")
+    }
+
+    static func selectAllLabel(_ company: String) -> String {
+        String(localized: "Select all items of \(company)", comment: "Onboarding Link Items, a store's items: VoiceOver label of Select all, with the company (account or organization) name.")
+    }
+
+    static func deselectAllLabel(_ company: String) -> String {
+        String(localized: "Deselect all items of \(company)", comment: "Onboarding Link Items, a store's items: VoiceOver label of Deselect all, with the company (account or organization) name.")
+    }
+
+    static var doneTitle: String {
+        String(localized: "onboarding.project.items.done", defaultValue: "Done", comment: "Onboarding Link Items, a store's items: primary button, back to Link Items with the checked items.")
+    }
+
     static var reviewTitle: String {
         String(localized: "onboarding.project.review.title", defaultValue: "Review", comment: "Onboarding project review step: title (check the project before creating it).")
     }

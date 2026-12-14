@@ -364,6 +364,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case onboardingProjectSuggestions = "onboarding_project_suggestions"
     case onboardingProjectName = "onboarding_project_name"
     case onboardingProjectItems = "onboarding_project_items"
+    /// One store's (or Code's) items by company, pushed from Link Items (`kind`).
+    case onboardingProjectItemsProvider = "onboarding_project_items_provider"
     case onboardingProjectReview = "onboarding_project_review"
     case onboardingProjectCreated = "onboarding_project_created"
 }

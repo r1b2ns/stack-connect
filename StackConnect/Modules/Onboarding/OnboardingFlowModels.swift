@@ -16,6 +16,9 @@ enum OnboardingStep: Hashable {
     case projectSuggestions
     case projectName
     case projectItems
+    /// One store's (or Code's) items, grouped by company, pushed from Link
+    /// Items. Selections are the draft's: shared with Link Items.
+    case projectItemsProvider(AccountProviderGroup.Kind)
     case projectReview
     case projectCreated
 
@@ -31,7 +34,7 @@ enum OnboardingStep: Hashable {
     /// The steps of a project's creation (after the Projects intro).
     var isProjectCreation: Bool {
         switch self {
-        case .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated:
+        case .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview, .projectCreated:
             return true
         case .welcome, .profile, .connect, .projectsIntro:
             return false
@@ -47,6 +50,7 @@ enum OnboardingStep: Hashable {
         case .projectSuggestions: return .onboardingProjectSuggestions
         case .projectName:        return .onboardingProjectName
         case .projectItems:       return .onboardingProjectItems
+        case .projectItemsProvider: return .onboardingProjectItemsProvider
         case .projectReview:      return .onboardingProjectReview
         case .projectCreated:     return .onboardingProjectCreated
         }
@@ -59,6 +63,8 @@ enum OnboardingStep: Hashable {
             return [AnalyticsParameterKey.page: .int(page)]
         case .connect(let category):
             return [AnalyticsParameterKey.category: .string(category.rawValue)]
+        case .projectItemsProvider(let kind):
+            return [AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue)]
         case .profile, .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated:
             return [:]
         }
@@ -181,6 +187,18 @@ extension ProviderType {
     }
 }
 
+extension AccountProviderGroup.Kind {
+
+    /// The `kind` value of the onboarding's Link Items events: the store's
+    /// catalog name (`ProviderType.onboardingAnalyticsValue`), or "code".
+    var onboardingAnalyticsValue: String {
+        switch self {
+        case .provider(let provider): return provider.onboardingAnalyticsValue
+        case .category(let category): return category.rawValue
+        }
+    }
+}
+
 /// The providers each connect loop offers: only those new accounts may be
 /// added to (`FeatureFlags.canAddAccounts(of:)`: Google Play and the code
 /// hosts follow their flags). A loop with no provider is skipped.
@@ -229,10 +247,45 @@ struct OnboardingProjectItemRow: Identifiable, Hashable {
     let item: StackProjectItem
     let provider: ProviderType
     let title: String
-    /// "Account · identifier".
+    /// "Account · identifier": the Suggested rows, where items of several
+    /// stores and accounts mix.
     let subtitle: String
+    /// Bundle ID, package name, project ID or repository path: the rows of a
+    /// provider's screen, already under their company.
+    let detail: String?
+    /// The company the item comes from: the account (App Store Connect team,
+    /// Google Play developer account, Firebase account), or a repository's
+    /// owner or organization (its account's name when the path has none).
+    let company: String
     let iconURL: URL?
     var id: StackProjectItem { item }
+
+    /// The search of a provider's screen: name and identifier.
+    func matches(_ query: String) -> Bool {
+        StackSearch.matches(query, in: [title, detail])
+    }
+}
+
+/// A row of Link Items: one store (or Code) with linkable items.
+struct OnboardingProjectProviderSummary: Identifiable, Hashable {
+    let kind: AccountProviderGroup.Kind
+    let itemCount: Int
+    let selectedCount: Int
+    var id: String { kind.id }
+}
+
+/// A section of a provider's screen: the items of one company.
+struct OnboardingProjectItemCompany: Identifiable, Hashable {
+    /// The company's name folded (case and diacritics): one section per
+    /// company even when two accounts spell it differently.
+    let id: String
+    let name: String
+    let rows: [OnboardingProjectItemRow]
+
+    /// Every row is checked: the header offers "Deselect all".
+    func isFullySelected(_ selection: Set<StackProjectItem>) -> Bool {
+        !rows.isEmpty && rows.allSatisfy { selection.contains($0.item) }
+    }
 }
 
 /// A section of the Link Items and Review steps: App Store Connect, Google

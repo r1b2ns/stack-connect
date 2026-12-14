@@ -662,6 +662,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case onboardingProjectScratch = "onboarding_project_scratch"
     /// An item checked or unchecked (`kind`, `selected`, `suggested`).
     case onboardingProjectItem = "onboarding_project_item"
+    /// A store (or Code) row of Link Items, opening its items (`kind`, `count` items).
+    case onboardingProjectProvider = "onboarding_project_provider"
+    /// Select all / Deselect all of a company on a store's items (`kind`, `selected`).
+    case onboardingProjectSelectAll = "onboarding_project_select_all"
     case onboardingProjectCreate = "onboarding_project_create"
     case onboardingProjectAnother = "onboarding_project_another"
 }

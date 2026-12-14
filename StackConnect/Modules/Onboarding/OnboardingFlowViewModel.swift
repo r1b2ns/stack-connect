@@ -24,6 +24,11 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
 
     func pickSuggestion(_ suggestion: ProjectSuggestion)
     func toggleItem(_ item: StackProjectItem)
+    /// A store (or Code) row of Link Items: its items, by company.
+    func openItemsProvider(_ kind: AccountProviderGroup.Kind)
+    /// Select all / Deselect all of a company on a store's items: checks
+    /// every row shown, or unchecks them all when they are all checked.
+    func toggleCompany(_ company: OnboardingProjectItemCompany)
     func selectColor(_ color: StackProjectColor)
 }
 
@@ -56,6 +61,9 @@ struct OnboardingFlowUiState {
     var suggestions: [ProjectSuggestion] = []
     var itemSections: [OnboardingProjectItemSection] = []
     var draft = OnboardingProjectDraft()
+    /// The search of a store's items (`projectItemsProvider`): name and
+    /// identifier. Cleared each time a store is opened.
+    var itemSearchQuery = ""
     var createdProjects: [OnboardingCreatedProject] = []
     var isCreatingProject = false
     var errorMessage: String?
@@ -104,6 +112,8 @@ struct OnboardingFlowUiState {
             return suggestions.isEmpty ? .projectsIntro : .projectSuggestions
         case .projectItems:
             return .projectName
+        case .projectItemsProvider:
+            return .projectItems
         case .projectReview:
             return .projectItems
         case .projectCreated:
@@ -149,6 +159,8 @@ struct OnboardingFlowUiState {
             return OnboardingFlowCopy.next
         case .projectItems:
             return draft.items.isEmpty ? OnboardingFlowCopy.pickAtLeastOneItem : OnboardingFlowCopy.nextWithCount(draft.items.count)
+        case .projectItemsProvider:
+            return OnboardingFlowCopy.doneTitle
         case .projectReview:
             return OnboardingFlowCopy.createProject
         case .projectCreated:
@@ -165,7 +177,7 @@ struct OnboardingFlowUiState {
         case .projectsIntro:     return !isLoadingProjects && (accounts.isEmpty || !isSyncingAccounts)
         case .projectReview:     return !isCreatingProject
         case .projectCreated:    return !isLoadingProjects
-        case .welcome, .connect, .projectSuggestions:
+        case .welcome, .connect, .projectSuggestions, .projectItemsProvider:
             return true
         }
     }
@@ -198,6 +210,57 @@ struct OnboardingFlowUiState {
     /// project started from.
     func reason(for item: StackProjectItem) -> ProjectSuggestionReason? {
         draft.suggestion?.reason(for: item)
+    }
+
+    // MARK: Link Items
+
+    /// A store's items get a search field past this many items.
+    static let itemSearchThreshold = 8
+
+    /// The rows of Link Items: one per store (or Code) with items, in the
+    /// accounts lists' order, with how many of its items are checked.
+    var providerSummaries: [OnboardingProjectProviderSummary] {
+        let checked = Set(draft.items)
+        return itemSections.map { section in
+            OnboardingProjectProviderSummary(kind: section.kind, itemCount: section.rows.count,
+                                             selectedCount: section.rows.filter { checked.contains($0.item) }.count)
+        }
+    }
+
+    /// The items of the suggestion the project started from, above the store
+    /// rows so the common case needs no drill-down. Empty from scratch.
+    var suggestedRows: [OnboardingProjectItemRow] {
+        guard let suggestion = draft.suggestion else { return [] }
+        let rows = Dictionary(itemSections.flatMap(\.rows).map { ($0.item, $0) }, uniquingKeysWith: { first, _ in first })
+        return suggestion.items.compactMap { rows[$0] }
+    }
+
+    /// How many items a store holds (search ignored).
+    func itemCount(for kind: AccountProviderGroup.Kind) -> Int {
+        itemSections.first { $0.kind == kind }?.rows.count ?? 0
+    }
+
+    /// A store with many items gets a search field.
+    func showsItemSearch(for kind: AccountProviderGroup.Kind) -> Bool {
+        itemCount(for: kind) > Self.itemSearchThreshold
+    }
+
+    /// A store's items matching `itemSearchQuery`, by company (by name);
+    /// each company's items keep Link Items' order (by name).
+    func companies(for kind: AccountProviderGroup.Kind) -> [OnboardingProjectItemCompany] {
+        let rows = (itemSections.first { $0.kind == kind }?.rows ?? []).filter { $0.matches(itemSearchQuery) }
+        var order: [String] = []
+        var grouped: [String: [OnboardingProjectItemRow]] = [:]
+        for row in rows {
+            let key = row.company.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(row)
+        }
+        return order
+            .compactMap { key in
+                grouped[key].flatMap { rows in rows.first.map { OnboardingProjectItemCompany(id: key, name: $0.company, rows: rows) } }
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 
@@ -358,6 +421,15 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             ])
             go(.projectReview)
 
+        case .projectItemsProvider(let kind):
+            let selected = uiState.providerSummaries.first { $0.kind == kind }?.selectedCount ?? 0
+            tap(.onboardingContinue, [
+                AnalyticsParameterKey.step: .string("items_provider"),
+                AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue),
+                AnalyticsParameterKey.count: .int(selected)
+            ])
+            go(.projectItems)
+
         case .projectReview:
             await createProject()
 
@@ -400,7 +472,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             leaveProfile()
         case .connect(let category):
             leaveConnect(category)
-        case .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview:
+        case .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview:
             finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished)
         case .projectCreated:
             break
@@ -577,6 +649,34 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
     }
 
+    func openItemsProvider(_ kind: AccountProviderGroup.Kind) {
+        guard uiState.step == .projectItems, !uiState.isBusy else { return }
+        tap(.onboardingProjectProvider, [
+            AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue),
+            AnalyticsParameterKey.count: .int(uiState.itemCount(for: kind))
+        ])
+        uiState.itemSearchQuery = ""
+        go(.projectItemsProvider(kind))
+    }
+
+    func toggleCompany(_ company: OnboardingProjectItemCompany) {
+        guard case .projectItemsProvider(let kind) = uiState.step, !company.rows.isEmpty else { return }
+        let select = !company.isFullySelected(Set(uiState.draft.items))
+        tap(.onboardingProjectSelectAll, [
+            AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue),
+            AnalyticsParameterKey.selected: .bool(select)
+        ])
+        let items = company.rows.map(\.item)
+        if select {
+            // Appended in the company's order: the draft keeps check order.
+            let checked = Set(uiState.draft.items)
+            uiState.draft.items.append(contentsOf: items.filter { !checked.contains($0) })
+        } else {
+            let removed = Set(items)
+            uiState.draft.items.removeAll { removed.contains($0) }
+        }
+    }
+
     func selectColor(_ color: StackProjectColor) {
         uiState.draft.color = color
     }
@@ -640,12 +740,12 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     static func itemSections(of inventory: StackProjectInventory) -> [OnboardingProjectItemSection] {
         let rows = inventory.candidateSections().flatMap { section in
             section.candidates.map { candidate in
-                var subtitle = [section.account.name]
-                if let detail = candidate.detail, !detail.isEmpty, detail != candidate.title {
-                    subtitle.append(detail)
-                }
+                let detail = candidate.detail.flatMap { $0.isEmpty || $0 == candidate.title ? nil : $0 }
+                let subtitle = ([section.account.name] + (detail.map { [$0] } ?? [])).joined(separator: " · ")
                 return OnboardingProjectItemRow(item: candidate.item, provider: section.account.providerType, title: candidate.title,
-                                                subtitle: subtitle.joined(separator: " · "), iconURL: candidate.iconURL)
+                                                subtitle: subtitle, detail: detail,
+                                                company: company(of: candidate.item, account: section.account),
+                                                iconURL: candidate.iconURL)
             }
         }
         return Dictionary(grouping: rows) { AccountProviderGroup.Kind(provider: $0.provider) }
@@ -658,6 +758,20 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                     return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
                 })
             }
+    }
+
+    /// The company an item comes from: a repository's owner, group or
+    /// organization (the first component of its path), otherwise its
+    /// account (App Store Connect team, Google Play developer account,
+    /// Firebase account).
+    static func company(of item: StackProjectItem, account: AccountModel) -> String {
+        if case .repository(_, _, let path) = item {
+            let components = path.split(separator: "/", omittingEmptySubsequences: true)
+            if components.count > 1, let owner = components.first {
+                return String(owner)
+            }
+        }
+        return account.name
     }
 
     private func createProject() async {
