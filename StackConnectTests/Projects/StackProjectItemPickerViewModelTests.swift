@@ -5,23 +5,29 @@ import XCTest
 final class StackProjectItemPickerViewModelTests: XCTestCase {
 
     private var firebase: StubStackProjectFirebaseLoader!
-    private var changes: [[StackProjectItem]] = []
+    private var analytics: MockAnalyticsTracker!
+    /// What each Done handed over.
+    private var applied: [[StackProjectItem]] = []
 
     override func setUp() async throws {
         try await super.setUp()
         firebase = StubStackProjectFirebaseLoader()
-        changes = []
+        analytics = MockAnalyticsTracker()
+        applied = []
     }
 
     override func tearDown() async throws {
         firebase = nil
-        changes = []
+        analytics = nil
+        applied = []
         try await super.tearDown()
     }
 
-    private func makeSUT(selection: [StackProjectItem] = [], inventory: StackProjectInventoryLoading) -> StackProjectItemPickerViewModel {
-        StackProjectItemPickerViewModel(selection: selection, inventory: inventory, firebaseLoader: firebase) { [weak self] in
-            self?.changes.append($0)
+    private func makeSUT(selection: [StackProjectItem] = [],
+                         inventory: StackProjectInventoryLoading = StubStackProjectInventoryLoader()) -> StackProjectItemPickerViewModel {
+        StackProjectItemPickerViewModel(selection: selection, inventory: inventory, firebaseLoader: firebase,
+                                        analytics: analytics) { [weak self] in
+            self?.applied.append($0)
         }
     }
 
@@ -95,8 +101,8 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
 
     // MARK: - Selection
 
-    func testToggleSelectsAndDeselectsAndReportsEachChange() async {
-        let sut = makeSUT(selection: [StackProjectFixtures.iosItem], inventory: StubStackProjectInventoryLoader())
+    func testToggleSelectsAndDeselectsWithoutApplyingAnything() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
         await sut.load()
 
         sut.toggle(StackProjectFixtures.azureItem)
@@ -104,10 +110,84 @@ final class StackProjectItemPickerViewModelTests: XCTestCase {
         sut.toggle(StackProjectFixtures.iosItem)
         XCTAssertFalse(sut.uiState.isSelected(StackProjectFixtures.iosItem))
 
-        XCTAssertEqual(changes, [
-            [StackProjectFixtures.iosItem, StackProjectFixtures.azureItem],
-            [StackProjectFixtures.azureItem]
-        ])
+        XCTAssertTrue(applied.isEmpty, "selection changes apply only on Done")
+        XCTAssertTrue(sut.uiState.hasChanges)
+    }
+
+    // MARK: - Done / Back
+
+    func testDoneAppliesTheSelection() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.azureItem)
+        sut.toggle(StackProjectFixtures.iosItem)
+
+        sut.done()
+
+        XCTAssertEqual(applied, [[StackProjectFixtures.azureItem]])
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.done, on: .projectItemPicker))
+    }
+
+    func testBackWithoutChangesLeavesSilently() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
+        await sut.load()
+
+        XCTAssertTrue(sut.requestLeave())
+
+        XCTAssertFalse(sut.uiState.isConfirmingDiscard)
+        XCTAssertTrue(applied.isEmpty)
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.back, on: .projectItemPicker))
+    }
+
+    /// Selecting then deselecting the same item is no change: no alert.
+    func testAChangeUndoneByHandIsNoChange() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.azureItem)
+        sut.toggle(StackProjectFixtures.azureItem)
+
+        XCTAssertFalse(sut.uiState.hasChanges)
+        XCTAssertTrue(sut.requestLeave())
+    }
+
+    func testBackWithChangesAsksFirst() async {
+        let sut = makeSUT(selection: [])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.androidItem)
+
+        XCTAssertFalse(sut.requestLeave(), "the picker stays until the user answers")
+
+        XCTAssertTrue(sut.uiState.isConfirmingDiscard)
+        XCTAssertTrue(applied.isEmpty)
+    }
+
+    func testDiscardRestoresTheInitialSelectionAndAppliesNothing() async {
+        let sut = makeSUT(selection: [StackProjectFixtures.iosItem])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.iosItem)
+        sut.toggle(StackProjectFixtures.githubItem)
+        _ = sut.requestLeave()
+
+        sut.discardChanges()
+
+        XCTAssertFalse(sut.uiState.isConfirmingDiscard)
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.iosItem])
+        XCTAssertFalse(sut.uiState.hasChanges)
+        XCTAssertTrue(applied.isEmpty)
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.discard, on: .projectItemPicker))
+    }
+
+    func testKeepEditingKeepsTheChanges() async {
+        let sut = makeSUT(selection: [])
+        await sut.load()
+        sut.toggle(StackProjectFixtures.androidItem)
+        _ = sut.requestLeave()
+
+        sut.keepEditing()
+
+        XCTAssertFalse(sut.uiState.isConfirmingDiscard)
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.androidItem])
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.keepEditing, on: .projectItemPicker))
     }
 
     // MARK: - Search

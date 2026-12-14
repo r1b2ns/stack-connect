@@ -54,6 +54,9 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
                     coordinator.dismissEditor()
                 }
             }
+            .sheet(isPresented: $coordinator.isLinkingItems) {
+                StackProjectItemPickerViewFactory.buildModal(makeViewModel: viewModel.makePickerViewModel)
+            }
             .toast(message: $viewModel.uiState.toastMessage)
     }
 
@@ -85,15 +88,23 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
             actionTitle: String(localized: "Link Items", comment: "Projects: opens the picker of the apps, Firebase projects and repositories to link to a project.")
         ) {
             analytics.track(.buttonTap(.linkItems, on: .projectDetail))
-            if let project = state.project {
-                coordinator.presentEdit(project)
-            }
+            coordinator.presentLinkItems()
         }
         .accessibilityIdentifier("project.linkItems")
     }
 
     private func buildList() -> some View {
         List {
+            if !state.favorites.isEmpty {
+                Section {
+                    ForEach(state.favorites) { item in
+                        buildRow(item)
+                    }
+                } header: {
+                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                        .accessibilityIdentifier("project.favorites.header")
+                }
+            }
             ForEach(state.groups) { group in
                 Section(isExpanded: Binding(
                     get: { state.isExpanded(group) },
@@ -118,11 +129,44 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
                 homeCoordinator.push(route)
             }
         } label: {
-            StackProjectItemRow(item: item)
+            StackProjectItemRow(item: item, isFavorite: state.isFavorite(item))
         }
         .foregroundStyle(.primary)
         .disabled(item.route == nil)
         .accessibilityIdentifier("project.item")
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            buildFavoriteButton(item)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            buildRemoveButton(item)
+        }
+        .contextMenu {
+            buildFavoriteButton(item)
+            buildRemoveButton(item)
+        }
+    }
+
+    /// Favorite / Unfavorite (the view model tracks the tap).
+    private func buildFavoriteButton(_ item: StackProjectResolvedItem) -> some View {
+        let isFavorite = state.isFavorite(item)
+        return Button {
+            Task { await viewModel.toggleFavorite(item) }
+        } label: {
+            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
+                  systemImage: isFavorite ? "star.slash" : "star")
+        }
+        .tint(.yellow)
+        .accessibilityIdentifier(isFavorite ? "project.unfavorite" : "project.favorite")
+    }
+
+    /// Unlinks the item from the project, at once (the view model tracks the tap).
+    private func buildRemoveButton(_ item: StackProjectResolvedItem) -> some View {
+        Button(role: .destructive) {
+            Task { await viewModel.remove(item) }
+        } label: {
+            Label(String(localized: "Remove"), systemImage: "minus.circle")
+        }
+        .accessibilityIdentifier("project.remove")
     }
 
     // MARK: - Toolbar

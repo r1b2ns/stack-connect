@@ -28,6 +28,7 @@ final class StackProjectViewModelTests: XCTestCase {
     private func makeSUT(_ project: StackProject, inventory: StackProjectInventory = StackProjectFixtures.inventory()) -> StackProjectViewModel {
         StackProjectViewModel(projectId: project.id, store: store, storage: storage,
                               inventory: StubStackProjectInventoryLoader(inventory),
+                              firebaseLoader: StubStackProjectFirebaseLoader(),
                               analytics: analytics, notificationCenter: center)
     }
 
@@ -167,6 +168,171 @@ final class StackProjectViewModelTests: XCTestCase {
         let item = try XCTUnwrap(sut.uiState.groups.first?.items.first)
         XCTAssertNil(sut.route(for: item))
         XCTAssertEqual(item.title, "gone")
+    }
+
+    // MARK: - Favorites
+
+    /// Favorites sit on top, in the sections' order (store, then name), and
+    /// are not repeated in their store's section.
+    func testFavoritesAreOnTopAndNotRepeated() async throws {
+        let project = try await store.create(name: "Contoso", items: [
+            StackProjectFixtures.iosItem, StackProjectFixtures.androidItem,
+            StackProjectFixtures.azureItem, StackProjectFixtures.firebaseItem
+        ])
+        try await store.setFavorite(StackProjectFixtures.azureItem, isFavorite: true, inProject: project.id)
+        try await store.setFavorite(StackProjectFixtures.iosItem, isFavorite: true, inProject: project.id)
+        let sut = makeSUT(project)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.favorites.map(\.item), [StackProjectFixtures.iosItem, StackProjectFixtures.azureItem])
+        XCTAssertEqual(sut.uiState.groups.map(\.id), ["googlePlay", "firebase"])
+        XCTAssertEqual(sut.uiState.itemCount, 4)
+        XCTAssertTrue(sut.uiState.favorites.allSatisfy(sut.uiState.isFavorite))
+    }
+
+    func testAProjectWhoseItemsAreAllFavoritesIsNotEmpty() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        try await store.setFavorite(StackProjectFixtures.iosItem, isFavorite: true, inProject: project.id)
+        let sut = makeSUT(project)
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.groups.isEmpty)
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    func testToggleFavoriteIsPersistedAndTracked() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem, StackProjectFixtures.androidItem])
+        let sut = makeSUT(project)
+        await sut.load()
+        let android = try XCTUnwrap(sut.uiState.groups.flatMap(\.items).first { $0.item == StackProjectFixtures.androidItem })
+
+        await sut.toggleFavorite(android)
+
+        XCTAssertEqual(sut.uiState.favorites.map(\.item), [StackProjectFixtures.androidItem])
+        XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple"])
+        var stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [StackProjectFixtures.androidItem])
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.favorite, on: .projectDetail))
+
+        await sut.toggleFavorite(android)
+
+        XCTAssertTrue(sut.uiState.favorites.isEmpty)
+        XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple", "googlePlay"])
+        stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [])
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.unfavorite, on: .projectDetail))
+    }
+
+    /// A reopened screen shows the favorites saved before.
+    func testFavoritesSurviveAReload() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem, StackProjectFixtures.githubItem])
+        let first = makeSUT(project)
+        await first.load()
+        let github = try XCTUnwrap(first.uiState.groups.flatMap(\.items).first { $0.item == StackProjectFixtures.githubItem })
+        await first.toggleFavorite(github)
+
+        let second = makeSUT(project)
+        await second.load()
+
+        XCTAssertEqual(second.uiState.favorites.map(\.item), [StackProjectFixtures.githubItem])
+    }
+
+    // MARK: - Remove (swipe)
+
+    func testRemoveUnlinksTheItemAndItsFavorite() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem, StackProjectFixtures.androidItem])
+        try await store.setFavorite(StackProjectFixtures.iosItem, isFavorite: true, inProject: project.id)
+        let sut = makeSUT(project)
+        await sut.load()
+        let ios = try XCTUnwrap(sut.uiState.favorites.first)
+
+        await sut.remove(ios)
+
+        XCTAssertTrue(sut.uiState.favorites.isEmpty)
+        XCTAssertEqual(sut.uiState.groups.flatMap(\.items).map(\.item), [StackProjectFixtures.androidItem])
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.items, [StackProjectFixtures.androidItem])
+        XCTAssertEqual(stored?.favoriteItems, [])
+        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.remove, on: .projectDetail))
+    }
+
+    func testRemovingTheLastItemShowsTheLinkPrompt() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(project)
+        await sut.load()
+        let ios = try XCTUnwrap(sut.uiState.groups.first?.items.first)
+
+        await sut.remove(ios)
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+    }
+
+    func testRemoveFromAProjectDeletedMeanwhileShowsAToast() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(project)
+        await sut.load()
+        let ios = try XCTUnwrap(sut.uiState.groups.first?.items.first)
+        try await store.delete(id: project.id)
+
+        await sut.remove(ios)
+
+        XCTAssertNotNil(sut.uiState.toastMessage)
+    }
+
+    // MARK: - Link Items (empty project)
+
+    /// The empty project's "Link Items": Done saves the selection to the
+    /// project right away.
+    func testLinkItemsDoneSavesToTheProject() async throws {
+        let project = try await store.create(name: "Contoso", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+
+        let picker = sut.makePickerViewModel()
+        await picker.load()
+        XCTAssertEqual(picker.uiState.selection, [])
+        picker.toggle(StackProjectFixtures.iosItem)
+        picker.toggle(StackProjectFixtures.azureItem)
+        picker.done()
+
+        await projectsEventually { sut.uiState.groups.map(\.id) == ["apple", "code"] }
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.items, [StackProjectFixtures.iosItem, StackProjectFixtures.azureItem])
+        XCTAssertEqual(stored?.name, "Contoso")
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    /// Cancel with changes asks; Discard leaves the project untouched.
+    func testLinkItemsDiscardSavesNothing() async throws {
+        let project = try await store.create(name: "Contoso", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+
+        let picker = sut.makePickerViewModel()
+        await picker.load()
+        picker.toggle(StackProjectFixtures.androidItem)
+        XCTAssertFalse(picker.requestLeave())
+        XCTAssertTrue(picker.uiState.isConfirmingDiscard)
+        picker.discardChanges()
+
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.items, [])
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+    }
+
+    func testLinkItemsCancelWithoutChangesLeavesSilently() async throws {
+        let project = try await store.create(name: "Contoso", items: [])
+        let sut = makeSUT(project)
+        await sut.load()
+
+        let picker = sut.makePickerViewModel()
+        await picker.load()
+
+        XCTAssertTrue(picker.requestLeave())
+        XCTAssertFalse(picker.uiState.isConfirmingDiscard)
     }
 
     // MARK: - Delete

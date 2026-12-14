@@ -349,7 +349,8 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// and collide with nothing.
     func testProjectsAreTrackable() {
         let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker]
-        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject]
+        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject,
+                                          .favorite, .unfavorite, .remove, .done, .back, .discard, .keepEditing]
         let actions: [AnalyticsAction] = [.createProject, .updateProject, .deleteProject]
         let raws = screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue)
             + [AnalyticsSidebarDestination.projects.rawValue]
@@ -361,6 +362,8 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
         XCTAssertEqual(Set(AnalyticsAction.allCases.map(\.rawValue)).count, AnalyticsAction.allCases.count)
         XCTAssertEqual(AnalyticsSidebarDestination(.projects), .projects)
+        XCTAssertEqual(AnalyticsButton.unfavorite.rawValue, "unfavorite")
+        XCTAssertEqual(AnalyticsButton.keepEditing.rawValue, "keep_editing")
     }
 
     /// The Remote Config rule builder: its new button and action are stable

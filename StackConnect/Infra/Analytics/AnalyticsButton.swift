@@ -551,6 +551,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case linkItems = "link_items"
     /// An item of a project, opening its own screen.
     case projectItem = "project_item"
+    /// Unfavorites a project's item (favoriting reuses `favorite`).
+    case unfavorite = "unfavorite"
+    /// "Keep Editing" in a "Discard Changes?" alert (the Link Items picker).
+    case keepEditing = "keep_editing"
     /// The projects list's empty state button.
     case createProject = "create_project"
 

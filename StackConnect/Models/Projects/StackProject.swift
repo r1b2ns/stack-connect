@@ -15,13 +15,42 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     let createdAt: Date
     /// Position in the projects list (lowest first).
     var sortIndex: Int
+    /// The items pinned to the top of this project's screen, in the order
+    /// they were favorited. Always a subset of `items`: unlinking an item
+    /// (or the account deletion cascade) also unfavorites it. Projects saved
+    /// before favorites existed decode with none.
+    var favoriteItems: [StackProjectItem]
 
-    init(id: UUID = UUID(), name: String, items: [StackProjectItem] = [], createdAt: Date = Date(), sortIndex: Int = 0) {
+    init(
+        id: UUID = UUID(),
+        name: String,
+        items: [StackProjectItem] = [],
+        createdAt: Date = Date(),
+        sortIndex: Int = 0,
+        favoriteItems: [StackProjectItem] = []
+    ) {
         self.id = id
         self.name = name
         self.items = items
         self.createdAt = createdAt
         self.sortIndex = sortIndex
+        self.favoriteItems = favoriteItems
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, items, createdAt, sortIndex, favoriteItems
+    }
+
+    /// Custom only so `favoriteItems` is optional in stored JSON (written by
+    /// a version before favorites); encoding stays synthesized.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        items = try container.decode([StackProjectItem].self, forKey: .items)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        sortIndex = try container.decode(Int.self, forKey: .sortIndex)
+        favoriteItems = try container.decodeIfPresent([StackProjectItem].self, forKey: .favoriteItems) ?? []
     }
 
     var storageId: String { Self.storageId(for: id) }
@@ -33,6 +62,17 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     /// The items this version can show (unknown kinds are kept but never shown).
     var knownItems: [StackProjectItem] {
         items.filter { !$0.isUnknown }
+    }
+
+    func isFavorite(_ item: StackProjectItem) -> Bool {
+        favoriteItems.contains(item)
+    }
+
+    /// Drops favorites that are no longer linked (keeps the invariant
+    /// `favoriteItems ⊆ items` after any change to `items`).
+    mutating func pruneFavorites() {
+        let linked = Set(items)
+        favoriteItems.removeAll { !linked.contains($0) }
     }
 }
 

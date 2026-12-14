@@ -33,6 +33,31 @@ final class StackProjectModelCodingTests: XCTestCase {
         XCTAssertEqual(project.storageId, "stackproject.\(project.id.uuidString)")
     }
 
+    /// Projects saved before favorites existed have no `favoriteItems`.
+    func testAProjectWithoutFavoritesDecodes() throws {
+        let raw = #"{"id":"5C0FFEE0-0000-4000-8000-000000000002","name":"Old","createdAt":0,"sortIndex":2,"items":[{"type":"appStoreApp","accountId":"asc","appId":"1001"}]}"#
+
+        let project = try JSONDecoder().decode(StackProject.self, from: Data(raw.utf8))
+
+        XCTAssertEqual(project.name, "Old")
+        XCTAssertEqual(project.sortIndex, 2)
+        XCTAssertEqual(project.items, [StackProjectFixtures.iosItem])
+        XCTAssertEqual(project.favoriteItems, [])
+    }
+
+    func testFavoritesRoundTrip() throws {
+        let project = StackProject(name: "Contoso", items: [StackProjectFixtures.iosItem, StackProjectFixtures.azureItem],
+                                   createdAt: Date(timeIntervalSince1970: 1_000), favoriteItems: [StackProjectFixtures.azureItem])
+
+        let encoded = try json(project)
+        let decoded = try JSONDecoder().decode(StackProject.self, from: JSONEncoder().encode(project))
+
+        XCTAssertEqual((encoded["favoriteItems"] as? [[String: Any]])?.first?["type"] as? String, "repository")
+        XCTAssertEqual(decoded, project)
+        XCTAssertTrue(decoded.isFavorite(StackProjectFixtures.azureItem))
+        XCTAssertFalse(decoded.isFavorite(StackProjectFixtures.iosItem))
+    }
+
     func testAnUnknownKindIsKeptAndWrittenBackUnchanged() throws {
         let raw = #"{"id":"5C0FFEE0-0000-4000-8000-000000000001","name":"P","createdAt":0,"sortIndex":0,"items":[{"type":"appStoreApp","accountId":"asc","appId":"1"},{"type":"vercelDeployment","accountId":"vc","deploymentId":"d1","extra":[1,true,null]}]}"#
 

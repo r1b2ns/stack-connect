@@ -28,6 +28,18 @@ protocol StackProjectStoring: Sendable {
     /// (deduped). Items this version can't read (`.unknown`) are kept.
     @discardableResult
     func update(id: UUID, name: String, items: [StackProjectItem]) async throws -> StackProject
+    /// Replaces the project's known items with `items` (deduped), keeping its
+    /// name and its `.unknown` items ("Link Items" from the project screen).
+    @discardableResult
+    func updateItems(id: UUID, items: [StackProjectItem]) async throws -> StackProject
+    /// Unlinks one item (and unfavorites it). Unlinking an item that isn't
+    /// linked changes nothing.
+    @discardableResult
+    func removeItem(_ item: StackProjectItem, fromProject id: UUID) async throws -> StackProject
+    /// Favorites or unfavorites one linked item of the project. An item that
+    /// isn't linked can't be favorited.
+    @discardableResult
+    func setFavorite(_ item: StackProjectItem, isFavorite: Bool, inProject id: UUID) async throws -> StackProject
     func delete(id: UUID) async throws
     /// Removes every item of `accountId` from every project (account
     /// deletion cascade). Returns how many items were removed.
@@ -128,10 +140,40 @@ actor StackProjectStore: StackProjectStoring {
             let unknown = project.items.filter(\.isUnknown)
             project.name = trimmed
             project.items = Self.deduped(items.filter { !$0.isUnknown }) + unknown
+            project.pruneFavorites()
             try await store.storage.save(project, id: project.storageId)
             Log.print.info("[Projects] Saved a project with \(project.items.count) items")
             store.didChange()
             return project
+        }
+    }
+
+    @discardableResult
+    func updateItems(id: UUID, items: [StackProjectItem]) async throws -> StackProject {
+        try await modify(id: id) { project in
+            let unknown = project.items.filter(\.isUnknown)
+            project.items = Self.deduped(items.filter { !$0.isUnknown }) + unknown
+            project.pruneFavorites()
+        }
+    }
+
+    @discardableResult
+    func removeItem(_ item: StackProjectItem, fromProject id: UUID) async throws -> StackProject {
+        try await modify(id: id) { project in
+            project.items.removeAll { $0 == item }
+            project.pruneFavorites()
+        }
+    }
+
+    @discardableResult
+    func setFavorite(_ item: StackProjectItem, isFavorite: Bool, inProject id: UUID) async throws -> StackProject {
+        try await modify(id: id) { project in
+            if isFavorite {
+                guard project.items.contains(item), !project.isFavorite(item) else { return }
+                project.favoriteItems.append(item)
+            } else {
+                project.favoriteItems.removeAll { $0 == item }
+            }
         }
     }
 
@@ -158,6 +200,20 @@ actor StackProjectStore: StackProjectStoring {
 
     // MARK: - Helpers
 
+    /// Reads the project, applies `change` and saves it when it changed.
+    private func modify(id: UUID, _ change: @escaping @Sendable (inout StackProject) -> Void) async throws -> StackProject {
+        try await serialized { store in
+            guard var project = try await store.unserializedProject(id: id) else { throw StackProjectStoreError.notFound }
+            let before = project
+            change(&project)
+            guard project != before else { return project }
+            try await store.storage.save(project, id: project.storageId)
+            Log.print.info("[Projects] Saved a project with \(project.items.count) items, \(project.favoriteItems.count) favorites")
+            store.didChange()
+            return project
+        }
+    }
+
     private func removeItems(where shouldRemove: @escaping @Sendable (StackProjectItem) -> Bool) async throws -> Int {
         try await serialized { store in
             var removed = 0
@@ -165,6 +221,7 @@ actor StackProjectStore: StackProjectStoring {
                 let before = project.items.count
                 project.items.removeAll(where: shouldRemove)
                 guard project.items.count != before else { continue }
+                project.pruneFavorites()
                 try await store.storage.save(project, id: project.storageId)
                 removed += before - project.items.count
             }

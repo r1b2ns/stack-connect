@@ -15,4 +15,11 @@ final class StackProjectCoordinator: ObservableObject {
     func dismissEditor() {
         editorMode = nil
     }
+
+    /// The "Link Items" picker on screen (sheet), from the empty project.
+    @Published var isLinkingItems = false
+
+    func presentLinkItems() {
+        isLinkingItems = true
+    }
 }

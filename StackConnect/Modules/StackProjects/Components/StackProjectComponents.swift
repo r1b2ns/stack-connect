@@ -37,6 +37,8 @@ struct StackProjectItemRow: View {
 
     let item: StackProjectResolvedItem
     var showsChevron = true
+    /// A favorite of the project: a star before the chevron.
+    var isFavorite = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -63,6 +65,13 @@ struct StackProjectItemRow: View {
             }
 
             Spacer(minLength: 8)
+
+            if isFavorite {
+                Image(systemName: "star.fill")
+                    .font(.caption)
+                    .foregroundStyle(.yellow)
+                    .accessibilityLabel(String(localized: "Favorite"))
+            }
 
             if showsChevron && item.route != nil {
                 Image(systemName: "chevron.right")

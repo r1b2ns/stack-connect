@@ -2,12 +2,30 @@ import SwiftUI
 
 // MARK: - Factory
 
+/// How the picker is shown: its leading button and how it closes.
+enum StackProjectItemPickerPresentation {
+    /// Pushed in the project editor's stack: a Back button (pops).
+    case pushed
+    /// The root of its own sheet (the project screen's "Link Items"): a
+    /// Cancel button (dismisses the sheet).
+    case modal
+}
+
 @MainActor
 struct StackProjectItemPickerViewFactory {
     /// "Link Items", pushed in the project editor. The editor makes the view
-    /// model (it owns the selection the picker edits).
+    /// model (its Done hands the selection to the editor's draft).
     static func build(makeViewModel: @escaping () -> StackProjectItemPickerViewModel) -> some View {
-        StackProjectItemPickerEntry(makeViewModel: makeViewModel)
+        StackProjectItemPickerEntry(presentation: .pushed, makeViewModel: makeViewModel)
+    }
+
+    /// "Link Items" as a sheet of its own (from the project screen); its
+    /// Done saves the selection to the project.
+    static func buildModal(makeViewModel: @escaping () -> StackProjectItemPickerViewModel) -> some View {
+        NavigationStack {
+            StackProjectItemPickerEntry(presentation: .modal, makeViewModel: makeViewModel)
+        }
+        .stackFormSheet()
     }
 }
 
@@ -15,13 +33,15 @@ struct StackProjectItemPickerViewFactory {
 
 private struct StackProjectItemPickerEntry: View {
     @StateObject private var viewModel: StackProjectItemPickerViewModel
+    let presentation: StackProjectItemPickerPresentation
 
-    init(makeViewModel: @escaping () -> StackProjectItemPickerViewModel) {
+    init(presentation: StackProjectItemPickerPresentation, makeViewModel: @escaping () -> StackProjectItemPickerViewModel) {
         _viewModel = StateObject(wrappedValue: makeViewModel())
+        self.presentation = presentation
     }
 
     var body: some View {
-        StackProjectItemPickerView(viewModel: viewModel)
+        StackProjectItemPickerView(viewModel: viewModel, presentation: presentation)
     }
 }
 
@@ -29,10 +49,13 @@ private struct StackProjectItemPickerEntry: View {
 
 /// Every linkable item of every account, one section per account (App Store
 /// Connect, Google Play, Firebase, then the code hosts), searchable, with a
-/// checkmark per selected item.
+/// checkmark per selected item. Selection changes apply only on Done; Back
+/// (or Cancel) drops them, asking first when there are any.
 struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
+    var presentation: StackProjectItemPickerPresentation = .pushed
+    @Environment(\.dismiss) private var dismiss
 
     private var state: StackProjectItemPickerUiState { viewModel.uiState }
 
@@ -40,6 +63,33 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
         buildContent()
             .navigationTitle(String(localized: "Link Items", comment: "Projects: opens the picker of the apps, Firebase projects and repositories to link to a project."))
             .navigationBarTitleDisplayMode(.inline)
+            // The custom Back asks before dropping changes; hiding the system
+            // one also turns off the swipe-back gesture, which can't ask.
+            .navigationBarBackButtonHidden(presentation == .pushed)
+            .interactiveDismissDisabled(state.hasChanges)
+            .toolbar { buildToolbar() }
+            .alert(
+                String(localized: "Discard Changes?", comment: "Projects: title of the alert when leaving the Link Items picker with selection changes not applied with Done."),
+                isPresented: Binding(
+                    get: { viewModel.uiState.isConfirmingDiscard },
+                    set: { if !$0 && viewModel.uiState.isConfirmingDiscard { viewModel.keepEditing() } }
+                )
+            ) {
+                Button(String(localized: "projectPicker.discard", defaultValue: "Discard",
+                              comment: "Projects: alert button that leaves the Link Items picker without applying the selection changes."),
+                       role: .destructive) {
+                    viewModel.discardChanges()
+                    dismiss()
+                }
+                .accessibilityIdentifier("projectPicker.discard")
+                Button(String(localized: "Keep Editing", comment: "Projects: alert button that stays in the Link Items picker with the selection changes."),
+                       role: .cancel) {
+                    viewModel.keepEditing()
+                }
+                .accessibilityIdentifier("projectPicker.keepEditing")
+            } message: {
+                Text("Your selection will be lost.", comment: "Projects: message of the alert when leaving the Link Items picker with selection changes not applied with Done.")
+            }
             .trackScreen(.projectItemPicker)
             .searchable(
                 text: $viewModel.uiState.query,
@@ -49,6 +99,52 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             .trackSearch(query: state.query, resultCount: state.visibleSections.reduce(0) { $0 + $1.candidates.count }, on: .projectItemPicker)
             .task { await viewModel.load() }
     }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        switch presentation {
+        case .pushed:
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    leave()
+                } label: {
+                    // The system Back's look: chevron and title.
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.backward")
+                            .fontWeight(.semibold)
+                        Text("Back")
+                    }
+                }
+                .accessibilityIdentifier("projectPicker.back")
+            }
+        case .modal:
+            ToolbarItem(placement: .cancellationAction) {
+                Button(String(localized: "Cancel")) {
+                    leave()
+                }
+                .accessibilityIdentifier("projectPicker.cancel")
+            }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button(String(localized: "Done")) {
+                viewModel.done()
+                dismiss()
+            }
+            .fontWeight(.semibold)
+            .accessibilityIdentifier("projectPicker.done")
+        }
+    }
+
+    /// Back / Cancel: closes at once without changes, asks otherwise.
+    private func leave() {
+        if viewModel.requestLeave() {
+            dismiss()
+        }
+    }
+
+    // MARK: - Content
 
     @ViewBuilder
     private func buildContent() -> some View {

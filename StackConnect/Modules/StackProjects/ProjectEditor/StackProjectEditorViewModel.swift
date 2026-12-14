@@ -9,13 +9,14 @@ protocol StackProjectEditorViewModelProtocol: ObservableObject {
     /// Reads the inventory to name the linked items. Called again when the
     /// picker closes: a Firebase list it loaded live is recorded by then.
     func load() async
-    /// The picker changed the selection.
+    /// The picker's Done: its selection becomes the draft's (saved with Save).
     func setSelection(_ items: [StackProjectItem])
     /// Swipe on a linked item: unlinks it.
     func remove(_ item: StackProjectItem)
     /// Creates or updates the project. Returns it when saved.
     func save() async -> StackProject?
-    /// The "Link Items" picker over the current selection.
+    /// The "Link Items" picker over the current selection. Its changes reach
+    /// the draft only through Done.
     func makePickerViewModel() -> StackProjectItemPickerViewModel
 }
 
@@ -143,7 +144,8 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
         StackProjectItemPickerViewModel(
             selection: uiState.selection,
             inventory: inventoryLoader,
-            firebaseLoader: firebaseLoader
+            firebaseLoader: firebaseLoader,
+            analytics: analytics
         ) { [weak self] items in
             self?.setSelection(items)
         }

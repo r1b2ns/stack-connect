@@ -190,6 +190,77 @@ final class StackProjectStoreTests: XCTestCase {
         XCTAssertEqual(Set(created.map(\.sortIndex)), [0, 1, 2])
     }
 
+    // MARK: - Favorites / remove one item
+
+    func testSetFavoriteAddsAndRemovesALinkedItem() async throws {
+        let project = try await sut.create(name: "Contoso", items: [ios, android])
+
+        try await sut.setFavorite(android, isFavorite: true, inProject: project.id)
+        try await sut.setFavorite(android, isFavorite: true, inProject: project.id)
+        var stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [android], "favoriting twice keeps one")
+
+        try await sut.setFavorite(android, isFavorite: false, inProject: project.id)
+        stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [])
+    }
+
+    func testAnItemThatIsNotLinkedCannotBeFavorited() async throws {
+        let project = try await sut.create(name: "Contoso", items: [ios])
+
+        let saved = try await sut.setFavorite(azure, isFavorite: true, inProject: project.id)
+
+        XCTAssertEqual(saved.favoriteItems, [])
+    }
+
+    func testRemoveItemUnlinksAndUnfavoritesIt() async throws {
+        let project = try await sut.create(name: "Contoso", items: [ios, android])
+        try await sut.setFavorite(ios, isFavorite: true, inProject: project.id)
+
+        try await sut.removeItem(ios, fromProject: project.id)
+
+        let stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.items, [android])
+        XCTAssertEqual(stored?.favoriteItems, [])
+    }
+
+    func testUpdatesDropFavoritesThatAreNoLongerLinked() async throws {
+        let project = try await sut.create(name: "Contoso", items: [ios, android, azure])
+        try await sut.setFavorite(ios, isFavorite: true, inProject: project.id)
+        try await sut.setFavorite(azure, isFavorite: true, inProject: project.id)
+
+        try await sut.update(id: project.id, name: "Contoso", items: [android, azure])
+        var stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [azure])
+
+        try await sut.updateItems(id: project.id, items: [android])
+        stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.name, "Contoso")
+        XCTAssertEqual(stored?.items, [android])
+        XCTAssertEqual(stored?.favoriteItems, [])
+    }
+
+    func testTheAccountCascadeRemovesFavoritesToo() async throws {
+        let project = try await sut.create(name: "Contoso", items: [ios, azure])
+        try await sut.setFavorite(azure, isFavorite: true, inProject: project.id)
+        try await sut.setFavorite(ios, isFavorite: true, inProject: project.id)
+
+        try await sut.removeItems(ofAccount: "az")
+
+        let stored = try await sut.project(id: project.id)
+        XCTAssertEqual(stored?.items, [ios])
+        XCTAssertEqual(stored?.favoriteItems, [ios])
+    }
+
+    func testFavoritingInADeletedProjectThrowsNotFound() async {
+        do {
+            try await sut.setFavorite(ios, isFavorite: true, inProject: UUID())
+            XCTFail("Expected notFound")
+        } catch {
+            XCTAssertEqual(error as? StackProjectStoreError, .notFound)
+        }
+    }
+
     @MainActor
     func testInjectedStorageGetsItsOwnStore() {
         let injected = MockPersistentStorable()

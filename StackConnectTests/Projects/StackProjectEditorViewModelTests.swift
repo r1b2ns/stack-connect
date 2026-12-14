@@ -46,6 +46,8 @@ final class StackProjectEditorViewModelTests: XCTestCase {
         let picker = sut.makePickerViewModel()
         picker.toggle(StackProjectFixtures.iosItem)
         picker.toggle(StackProjectFixtures.azureItem)
+        XCTAssertTrue(sut.uiState.groups.isEmpty, "nothing reaches the draft before Done")
+        picker.done()
         XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple", "code"], "the editor groups what the picker selected")
 
         let result = await sut.save()
@@ -76,6 +78,43 @@ final class StackProjectEditorViewModelTests: XCTestCase {
         XCTAssertEqual(saved.items, [StackProjectFixtures.androidItem])
         XCTAssertEqual(analytics.trackedEvents.last,
                        .action(.updateProject, on: .projectEditor, result: .success, parameters: ["count": .string("1")]))
+    }
+
+    /// Back from the picker with changes, then Discard: the draft keeps
+    /// what it had; nothing is saved either.
+    func testDiscardingThePickerLeavesTheDraftUnchanged() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(.edit(project))
+        await sut.load()
+        let picker = sut.makePickerViewModel()
+        picker.toggle(StackProjectFixtures.iosItem)
+        picker.toggle(StackProjectFixtures.azureItem)
+
+        XCTAssertFalse(picker.requestLeave())
+        picker.discardChanges()
+
+        XCTAssertEqual(sut.uiState.selection, [StackProjectFixtures.iosItem])
+        XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple"])
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.items, [StackProjectFixtures.iosItem])
+    }
+
+    /// Done in the picker changes the draft only: the project is saved with
+    /// the editor's Save, as before.
+    func testPickerDoneIsSavedWithTheEditorsSave() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(.edit(project))
+        await sut.load()
+        let picker = sut.makePickerViewModel()
+        picker.toggle(StackProjectFixtures.androidItem)
+        picker.done()
+
+        let beforeSave = try await store.project(id: project.id)
+        XCTAssertEqual(beforeSave?.items, [StackProjectFixtures.iosItem], "Done doesn't write the project")
+
+        _ = await sut.save()
+        let afterSave = try await store.project(id: project.id)
+        XCTAssertEqual(afterSave?.items, [StackProjectFixtures.iosItem, StackProjectFixtures.androidItem])
     }
 
     func testEditingAProjectDeletedMeanwhileShowsAnError() async throws {

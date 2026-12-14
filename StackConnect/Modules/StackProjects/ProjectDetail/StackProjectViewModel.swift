@@ -12,6 +12,15 @@ protocol StackProjectViewModelProtocol: ObservableObject {
     func setGroup(_ id: String, expanded: Bool)
     /// Where a tap on `item` goes: its normal screen, as from its account.
     func route(for item: StackProjectResolvedItem) -> HomeRoute?
+    /// Leading swipe / context menu: pins the item to the Favorites section
+    /// of this project, or unpins it. Persisted right away.
+    func toggleFavorite(_ item: StackProjectResolvedItem) async
+    /// Trailing swipe "Remove": unlinks the item from this project (it stays
+    /// in its account). Persisted right away.
+    func remove(_ item: StackProjectResolvedItem) async
+    /// "Link Items" from the empty project: the picker over the project's
+    /// items. Its Done saves the selection to the project.
+    func makePickerViewModel() -> StackProjectItemPickerViewModel
     func requestDelete()
     func cancelDelete()
     /// Deletes the project. Returns whether it was deleted.
@@ -23,7 +32,10 @@ protocol StackProjectViewModelProtocol: ObservableObject {
 struct StackProjectUiState {
     let projectId: UUID
     var project: StackProject?
-    /// The items that resolve, one section per store (Code for the hosts).
+    /// The favorite items that resolve, on top, in the sections' order
+    /// (store, then name). Not repeated in `groups`.
+    var favorites: [StackProjectResolvedItem] = []
+    /// The other items that resolve, one section per store (Code for the hosts).
     var groups: [StackProjectItemGroup] = []
     /// The collapsed sections (`StackProjectItemGroup.id`).
     var collapsedGroupIds: Set<String> = []
@@ -37,7 +49,14 @@ struct StackProjectUiState {
     var isMissing: Bool { hasLoaded && project == nil }
 
     /// No item to show: the "Link Items" prompt.
-    var showsEmptyState: Bool { hasLoaded && project != nil && groups.isEmpty }
+    var showsEmptyState: Bool { hasLoaded && project != nil && groups.isEmpty && favorites.isEmpty }
+
+    /// Every item shown, favorites first.
+    var itemCount: Int { favorites.count + groups.reduce(0) { $0 + $1.items.count } }
+
+    func isFavorite(_ item: StackProjectResolvedItem) -> Bool {
+        project?.isFavorite(item.item) ?? false
+    }
 
     func isExpanded(_ group: StackProjectItemGroup) -> Bool {
         !collapsedGroupIds.contains(group.id)
@@ -69,7 +88,10 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
 
     private let store: StackProjectStoring
     private let inventoryLoader: StackProjectInventoryLoading
+    private let firebaseLoader: StackProjectFirebaseLoading
     private let analytics: AnalyticsTracking
+    /// The last inventory read, to regroup after a local change.
+    private var inventory = StackProjectInventory()
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -77,6 +99,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         store: StackProjectStoring? = nil,
         storage: PersistentStorable? = nil,
         inventory: StackProjectInventoryLoading? = nil,
+        firebaseLoader: StackProjectFirebaseLoading? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         notificationCenter: NotificationCenter = .default
     ) {
@@ -84,6 +107,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         self.uiState = StackProjectUiState(projectId: projectId)
         self.store = store ?? StackProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.inventoryLoader = inventory ?? StackProjectInventoryLoader(storage: storage)
+        self.firebaseLoader = firebaseLoader ?? LiveStackProjectFirebaseLoader(storage: storage)
         self.analytics = analytics
 
         Publishers.Merge(
@@ -101,8 +125,8 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         do {
             let project = try await store.project(id: uiState.projectId)
             let inventory = await inventoryLoader.load()
-            uiState.project = project
-            uiState.groups = StackProjectGrouping.groups(of: (project?.items ?? []).compactMap(inventory.resolve))
+            self.inventory = inventory
+            show(project)
             uiState.hasLoaded = true
             if let project {
                 await removeDanglingItems(of: project, inventory: inventory)
@@ -125,6 +149,42 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         item.route
     }
 
+    func toggleFavorite(_ item: StackProjectResolvedItem) async {
+        let isFavorite = !uiState.isFavorite(item)
+        analytics.track(.buttonTap(isFavorite ? .favorite : .unfavorite, on: .projectDetail))
+        await write { store, id in
+            try await store.setFavorite(item.item, isFavorite: isFavorite, inProject: id)
+        }
+    }
+
+    func remove(_ item: StackProjectResolvedItem) async {
+        analytics.track(.buttonTap(.remove, on: .projectDetail))
+        await write { store, id in
+            try await store.removeItem(item.item, fromProject: id)
+        }
+    }
+
+    func makePickerViewModel() -> StackProjectItemPickerViewModel {
+        StackProjectItemPickerViewModel(
+            selection: uiState.project?.knownItems ?? [],
+            inventory: inventoryLoader,
+            firebaseLoader: firebaseLoader,
+            analytics: analytics
+        ) { [weak self] items in
+            Task { await self?.linkItems(items) }
+        }
+    }
+
+    /// The picker's Done: the selection becomes the project's items.
+    func linkItems(_ items: [StackProjectItem]) async {
+        await write { store, id in
+            try await store.updateItems(id: id, items: items)
+        }
+        // A Firebase list the picker loaded live is recorded by now.
+        inventory = await inventoryLoader.load()
+        show(uiState.project)
+    }
+
     func requestDelete() {
         uiState.isConfirmingDelete = true
     }
@@ -136,11 +196,12 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     func confirmDelete() async -> Bool {
         uiState.isConfirmingDelete = false
         let count = [AnalyticsParameterKey.count: AnalyticsValue.string(
-            AnalyticsCountBucket(count: uiState.groups.reduce(0) { $0 + $1.items.count }).rawValue
+            AnalyticsCountBucket(count: uiState.itemCount).rawValue
         )]
         do {
             try await store.delete(id: uiState.projectId)
             uiState.project = nil
+            uiState.favorites = []
             uiState.groups = []
             analytics.track(.action(.deleteProject, on: .projectDetail, result: .success, parameters: count))
             return true
@@ -150,6 +211,28 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
             analytics.track(.action(.deleteProject, on: .projectDetail, result: .failure, parameters: count))
             return false
         }
+    }
+
+    /// Runs one store write and shows the saved project at once (the change
+    /// notification reloads it again). A failure shows a toast.
+    private func write(_ operation: (StackProjectStoring, UUID) async throws -> StackProject) async {
+        do {
+            let saved = try await operation(store, uiState.projectId)
+            show(saved)
+        } catch {
+            Log.print.error("[Projects] Failed to update a project: \(error.localizedDescription, privacy: .public)")
+            uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
+        }
+    }
+
+    /// Splits the project's resolved items into Favorites and store sections.
+    private func show(_ project: StackProject?) {
+        uiState.project = project
+        let resolved = (project?.items ?? []).compactMap(inventory.resolve)
+        let favorites = resolved.filter { project?.isFavorite($0.item) ?? false }
+        let favoriteSet = Set(favorites.map(\.item))
+        uiState.favorites = StackProjectGrouping.groups(of: favorites).flatMap(\.items)
+        uiState.groups = StackProjectGrouping.groups(of: resolved.filter { !favoriteSet.contains($0.item) })
     }
 
     /// Links to accounts that are gone, removed from storage. Only when the

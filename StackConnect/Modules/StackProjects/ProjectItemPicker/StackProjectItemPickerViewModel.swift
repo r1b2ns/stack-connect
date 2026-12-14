@@ -7,8 +7,19 @@ import StackProtocols
 protocol StackProjectItemPickerViewModelProtocol: ObservableObject {
     var uiState: StackProjectItemPickerUiState { get set }
     func load() async
-    /// Selects or deselects `item`; the editor hears it right away.
+    /// Selects or deselects `item`. Nothing is applied before `done()`.
     func toggle(_ item: StackProjectItem)
+    /// Done: hands the selection to the caller (the editor's draft, or the
+    /// project itself), which then closes the picker.
+    func done()
+    /// Back / Cancel. Returns `true` when the picker can close right away
+    /// (no change to lose); otherwise asks first (`isConfirmingDiscard`).
+    func requestLeave() -> Bool
+    /// "Discard" in the alert: restores the initial selection. The picker
+    /// then closes.
+    func discardChanges()
+    /// "Keep Editing" in the alert.
+    func keepEditing()
     /// A Firebase section whose live load failed: try again.
     func retry(accountId: String) async
     func clearSearch()
@@ -22,8 +33,21 @@ struct StackProjectItemPickerUiState {
     var sections: [StackProjectCandidateSection] = []
     /// The selected items, in the order they were picked.
     var selection: [StackProjectItem] = []
+    /// The selection the picker opened with: what Back restores.
+    let initialSelection: [StackProjectItem]
     var query = ""
     var hasLoaded = false
+    /// The "Discard Changes?" alert is on screen.
+    var isConfirmingDiscard = false
+
+    init(selection: [StackProjectItem]) {
+        self.selection = selection
+        self.initialSelection = selection
+    }
+
+    /// The user selected or deselected something since the picker opened
+    /// (selecting then deselecting the same item is no change).
+    var hasChanges: Bool { Set(selection) != Set(initialSelection) }
 
     func isSelected(_ item: StackProjectItem) -> Bool {
         selection.contains(item)
@@ -72,18 +96,22 @@ final class StackProjectItemPickerViewModel: StackProjectItemPickerViewModelProt
 
     private let inventoryLoader: StackProjectInventoryLoading
     private let firebaseLoader: StackProjectFirebaseLoading
-    private let onChange: ([StackProjectItem]) -> Void
+    private let analytics: AnalyticsTracking
+    private let onDone: ([StackProjectItem]) -> Void
 
+    /// `onDone` gets the selection when the user taps Done, and only then.
     init(
         selection: [StackProjectItem],
         inventory: StackProjectInventoryLoading,
         firebaseLoader: StackProjectFirebaseLoading,
-        onChange: @escaping ([StackProjectItem]) -> Void
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        onDone: @escaping ([StackProjectItem]) -> Void
     ) {
         self.uiState = StackProjectItemPickerUiState(selection: selection)
         self.inventoryLoader = inventory
         self.firebaseLoader = firebaseLoader
-        self.onChange = onChange
+        self.analytics = analytics
+        self.onDone = onDone
     }
 
     func load() async {
@@ -101,7 +129,29 @@ final class StackProjectItemPickerViewModel: StackProjectItemPickerViewModelProt
         } else {
             uiState.selection.append(item)
         }
-        onChange(uiState.selection)
+    }
+
+    func done() {
+        analytics.track(.buttonTap(.done, on: .projectItemPicker))
+        onDone(uiState.selection)
+    }
+
+    func requestLeave() -> Bool {
+        analytics.track(.buttonTap(.back, on: .projectItemPicker))
+        guard uiState.hasChanges else { return true }
+        uiState.isConfirmingDiscard = true
+        return false
+    }
+
+    func discardChanges() {
+        analytics.track(.buttonTap(.discard, on: .projectItemPicker))
+        uiState.isConfirmingDiscard = false
+        uiState.selection = uiState.initialSelection
+    }
+
+    func keepEditing() {
+        analytics.track(.buttonTap(.keepEditing, on: .projectItemPicker))
+        uiState.isConfirmingDiscard = false
     }
 
     func retry(accountId: String) async {
