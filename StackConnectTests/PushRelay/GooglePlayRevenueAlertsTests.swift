@@ -820,11 +820,68 @@ final class GooglePlayPushSettingsViewModelTests: XCTestCase {
         try await storage.save(items, id: GooglePlayAppItem.cacheKey(accountId: account.id))
     }
 
-    private func makeViewModel() -> GooglePlayPushSettingsViewModel {
+    private func makeViewModel(accountScope: String? = nil) -> GooglePlayPushSettingsViewModel {
         GooglePlayPushSettingsViewModel(storage: storage, service: service, relay: relay, keychain: keychain,
                                         analytics: MockAnalyticsTracker(),
                                         notificationAuthorization: StubNotificationAuthorizationCenter(status: .authorized),
-                                        showsOwnerId: false)
+                                        showsOwnerId: false, accountScope: accountScope)
+    }
+
+    // MARK: - Account scope (Settings › Accounts › an account › Push Notifications)
+
+    /// A second Google Play account ("Beacon Play", app "com.beacon.app").
+    private func addSecondAccount() async throws -> AccountModel {
+        let second = AccountModel(name: "Beacon Play", providerType: .googlePlay)
+        try await storage.save(second, id: second.id)
+        try await storage.save([GooglePlayAppItem(id: "3", packageName: "com.beacon.app", title: "Beacon", isManuallyAdded: false)],
+                               id: GooglePlayAppItem.cacheKey(accountId: second.id))
+        return second
+    }
+
+    func testWithoutAScopeEveryGooglePlayAccountIsListed() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [account.id, second.id], "By name: Acme Play, Beacon Play")
+        XCTAssertNil(sut.uiState.scopedAccountName)
+    }
+
+    func testAScopeListsOnlyThatAccountAndItsApps() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel(accountScope: second.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [second.id], "No other account's section")
+        XCTAssertEqual(sut.uiState.accounts.first?.apps.map(\.packageName), ["com.beacon.app"])
+        XCTAssertEqual(sut.uiState.scopedAccountName, "Beacon Play", "Titled with the account")
+    }
+
+    func testAScopedImportedAccountShowsItsOwnReason() async throws {
+        _ = try await addSecondAccount()
+        var imported = AccountModel(name: "Shared Play", providerType: .googlePlay)
+        imported.origin = .imported
+        try await storage.save(imported, id: imported.id)
+        let sut = makeViewModel(accountScope: imported.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [imported.id])
+        XCTAssertEqual(sut.uiState.accounts.first?.apps, [], "No apps: the account's empty state")
+        XCTAssertNotNil(sut.uiState.accounts.first?.unavailableReason)
+    }
+
+    func testReleaseAlertsToggleInAScopedScreenActsOnTheAccount() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel(accountScope: second.id)
+        await sut.load()
+        let before = sut.uiState.accounts.first?.releaseAlertsOn ?? false
+
+        await sut.setReleaseAlerts(!before, accountId: second.id)
+
+        XCTAssertEqual(sut.uiState.accounts.first?.releaseAlertsOn, !before)
     }
 
     func testLoadListsTheAccountWithItsActiveApps() async throws {

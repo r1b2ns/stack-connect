@@ -43,7 +43,7 @@ struct AccountProviderGroup: Identifiable, Hashable {
         return nil
     }
 
-    /// The stores the section holds accounts of (its "Add" choices).
+    /// The stores the section holds accounts of.
     var providers: [ProviderType] {
         switch kind {
         case .provider(let provider):

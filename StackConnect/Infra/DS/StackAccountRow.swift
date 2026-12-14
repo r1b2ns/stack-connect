@@ -58,9 +58,7 @@ struct StackAccountRow: View {
 
 // MARK: - Group header
 
-/// The header of one store's section: its name, the account count and, in
-/// Settings › Accounts, an "Add" button that opens the wizard for that store.
-/// With `onToggle` the name is a button with a chevron that expands or
+/// The header of one store's section: its name and the account count. With `onToggle` the name is a button with a chevron that expands or
 /// collapses the section, as in Files and Mail.
 struct StackAccountGroupHeader: View {
 
@@ -71,7 +69,6 @@ struct StackAccountGroupHeader: View {
     /// `accountGroup.header.{id}` (UI tests): the store's raw value or "code".
     let identifier: String
     let count: Int
-    var onAdd: (() -> Void)?
     /// Whether the section shows its accounts (only used with `onToggle`).
     var isExpanded = true
     /// Expands or collapses the section; `nil` keeps a plain header.
@@ -103,22 +100,6 @@ struct StackAccountGroupHeader: View {
             } else {
                 buildTitle()
                 Spacer(minLength: 8)
-            }
-            if let onAdd {
-                // Icon-only, like the "+" of iOS lists: a titled button took
-                // the width the store name needs.
-                Button(action: onAdd) {
-                    Label(String(localized: "Add", comment: "Settings › Accounts: button in a store's section header that adds an account of that store."),
-                          systemImage: "plus.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .frame(minWidth: 32, minHeight: 32)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .textCase(nil)
-                .accessibilityLabel(Text("Add \(title) account",
-                                         comment: "VoiceOver label of the Add button of a store's section. The placeholder is the store, e.g. Firebase."))
             }
         }
     }
@@ -155,34 +136,27 @@ struct StackAccountGroupHeader: View {
 
 extension StackAccountGroupHeader {
     /// The header of one store's section.
-    init(provider: ProviderType, count: Int, onAdd: (() -> Void)? = nil, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+    init(provider: ProviderType, count: Int, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(title: provider.displayName, iconName: provider.iconName, color: provider.color, identifier: provider.rawValue,
-                  count: count, onAdd: onAdd, isExpanded: isExpanded, onToggle: onToggle)
+                  count: count, isExpanded: isExpanded, onToggle: onToggle)
     }
 
     /// The header of `group` (a store, or the Code section).
-    init(group: AccountProviderGroup, onAdd: (() -> Void)? = nil, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+    init(group: AccountProviderGroup, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(title: group.title, iconName: group.iconName, color: group.color, identifier: group.id,
-                  count: group.accounts.count, onAdd: onAdd, isExpanded: isExpanded, onToggle: onToggle)
+                  count: group.accounts.count, isExpanded: isExpanded, onToggle: onToggle)
     }
 }
 
 // MARK: - Groups
 
 /// The store sections of the unified accounts lists: one `Section` per group,
-/// with its header (and, in Settings › Accounts, its "Add" button). With
+/// with its header. With
 /// `onSetExpanded` each section collapses from a tap on its header
 /// (`Section(isExpanded:)`); the state belongs to the caller's ViewModel.
 struct StackAccountGroupsSections<Row: View>: View {
 
     let groups: [AccountProviderGroup]
-    /// Shows an "Add" button in each header, for that store; `nil` when the
-    /// section offers several stores (Code): the caller lets the person
-    /// choose.
-    var onAdd: ((ProviderType?) -> Void)?
-    /// The stores whose header gets the "Add" button (new accounts allowed,
-    /// `FeatureFlags.canAddAccounts(of:)`); `nil`: every store.
-    var addableProviders: Set<ProviderType>?
     /// Whether a group's section shows its accounts.
     var isExpanded: (AccountProviderGroup) -> Bool = { _ in true }
     /// Expands (`true`) or collapses a group; `nil`: sections can't collapse.
@@ -228,22 +202,9 @@ struct StackAccountGroupsSections<Row: View>: View {
     private func buildHeader(_ group: AccountProviderGroup, onToggle: (() -> Void)?) -> some View {
         StackAccountGroupHeader(
             group: group,
-            onAdd: addAction(for: group),
             isExpanded: isExpanded(group),
             onToggle: onToggle
         )
-    }
-
-    /// The section's "Add": its store, or the choice when several of its
-    /// stores take new accounts; `nil` when none does.
-    private func addAction(for group: AccountProviderGroup) -> (() -> Void)? {
-        guard let onAdd else { return nil }
-        let addable = group.providers.filter { addableProviders?.contains($0) ?? true }
-        switch addable.count {
-        case 0:  return nil
-        case 1:  return { onAdd(addable[0]) }
-        default: return { onAdd(nil) }
-        }
     }
 }
 
@@ -372,7 +333,7 @@ struct StackAccountsSummaryView: View {
             StackAccountRow(account: AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn),
                             status: AccountStatus(issues: [.signInExpired]))
         } header: {
-            StackAccountGroupHeader(provider: .apple, count: 2, onAdd: {})
+            StackAccountGroupHeader(provider: .apple, count: 2)
         }
     }
 }

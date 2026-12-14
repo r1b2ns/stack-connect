@@ -4,10 +4,10 @@ import SwiftUI
 
 @MainActor
 struct AppStorePushSettingsViewFactory {
-    /// - Parameter focusedAccountId: the account to scroll to (opened from
-    ///   the account detail).
-    static func build(focusedAccountId: String? = nil) -> some View {
-        AppStorePushSettingsEntry(focusedAccountId: focusedAccountId)
+    /// - Parameter accountScope: the only account to show (opened from the
+    ///   account's settings); `nil` for every App Store Connect account.
+    static func build(accountScope: String? = nil) -> some View {
+        AppStorePushSettingsEntry(accountScope: accountScope)
     }
 }
 
@@ -15,11 +15,14 @@ struct AppStorePushSettingsViewFactory {
 
 private struct AppStorePushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
-    @StateObject private var viewModel = AppStorePushSettingsViewModel()
-    let focusedAccountId: String?
+    @StateObject private var viewModel: AppStorePushSettingsViewModel
+
+    init(accountScope: String?) {
+        _viewModel = StateObject(wrappedValue: AppStorePushSettingsViewModel(accountScope: accountScope))
+    }
 
     var body: some View {
-        AppStorePushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
+        AppStorePushSettingsView(viewModel: viewModel)
             .environmentObject(coordinator)
     }
 }
@@ -31,17 +34,16 @@ private struct AppStorePushSettingsEntry: View {
 /// this device, its apps: each one's webhook on or off, "Send test" and the
 /// last delivery. Imported accounts say why they can't (D7). Pushed on the
 /// Settings stack (`HomeRoute.pushSettingsAppStoreConnect`) from Settings ›
-/// Push.
+/// Push, or for one account only (`HomeRoute.accountPushSettings`, titled
+/// with its name) from the account's settings.
 struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// The account to scroll to (opened from the account detail).
-    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.visibleAccounts.map(\.id)) {
+        List {
             if !viewModel.uiState.isSearching {
                 buildHeaderSection()
                 buildLiveActivitiesSection()
@@ -50,7 +52,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             }
             buildAccountSections()
         }
-        .navigationTitle(String(localized: "App Store Connect"))
+        .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "App Store Connect"))
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
             text: $viewModel.uiState.searchQuery,
@@ -160,9 +162,11 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                     )
                 }
             } header: {
-                Text(section.account.name)
+                // Scoped: the title already names the account.
+                if viewModel.uiState.accountScope == nil {
+                    Text(section.account.name)
+                }
             }
-            .id(section.id)
         }
     }
 }

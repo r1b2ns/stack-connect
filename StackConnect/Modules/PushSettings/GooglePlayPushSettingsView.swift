@@ -4,10 +4,10 @@ import SwiftUI
 
 @MainActor
 struct GooglePlayPushSettingsViewFactory {
-    /// - Parameter focusedAccountId: the account to scroll to (opened from
-    ///   the account detail).
-    static func build(focusedAccountId: String? = nil) -> some View {
-        GooglePlayPushSettingsEntry(focusedAccountId: focusedAccountId)
+    /// - Parameter accountScope: the only account to show (opened from the
+    ///   account's settings); `nil` for every Google Play account.
+    static func build(accountScope: String? = nil) -> some View {
+        GooglePlayPushSettingsEntry(accountScope: accountScope)
     }
 }
 
@@ -15,11 +15,14 @@ struct GooglePlayPushSettingsViewFactory {
 
 private struct GooglePlayPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
-    @StateObject private var viewModel = GooglePlayPushSettingsViewModel()
-    let focusedAccountId: String?
+    @StateObject private var viewModel: GooglePlayPushSettingsViewModel
+
+    init(accountScope: String?) {
+        _viewModel = StateObject(wrappedValue: GooglePlayPushSettingsViewModel(accountScope: accountScope))
+    }
 
     var body: some View {
-        GooglePlayPushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
+        GooglePlayPushSettingsView(viewModel: viewModel)
             .environmentObject(coordinator)
     }
 }
@@ -32,24 +35,23 @@ private struct GooglePlayPushSettingsEntry: View {
 /// and its "Revenue alerts" (a Pub/Sub push subscription in the
 /// account's project), their categories and the Play Console step. Pushed
 /// on the Settings stack (`HomeRoute.pushSettingsGooglePlay`) from Settings
-/// › Push.
+/// › Push, or for one account only (`HomeRoute.accountPushSettings`, titled
+/// with its name) from the account's settings.
 struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// The account to scroll to (opened from the account detail).
-    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.accounts.map(\.id)) {
+        List {
             buildHeaderSection()
             PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
                                       onCopyOwnerId: { coordinator.copyToPasteboard($0) })
             buildNotificationsSection()
             buildAccountSections()
         }
-        .navigationTitle(String(localized: "Google Play"))
+        .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "Google Play"))
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.pushSettingsGooglePlay)
         .overlay {
@@ -137,9 +139,11 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
                     onCategory: { category, isOn in Task { await viewModel.setCategory(category, isOn: isOn, accountId: section.id) } }
                 )
             } header: {
-                Text(section.account.name)
+                // Scoped: the title already names the account.
+                if viewModel.uiState.accountScope == nil {
+                    Text(section.account.name)
+                }
             }
-            .id(section.id)
         }
     }
 }

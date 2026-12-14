@@ -23,9 +23,10 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
         try await storage.save(account, id: account.id)
     }
 
-    private func makeViewModel() -> AppStorePushSettingsViewModel {
+    private func makeViewModel(accountScope: String? = nil) -> AppStorePushSettingsViewModel {
         AppStorePushSettingsViewModel(storage: storage, service: service, relay: relay, analytics: analytics,
-                                      areActivitiesEnabled: { true }, notificationAuthorization: center, showsOwnerId: false)
+                                      areActivitiesEnabled: { true }, notificationAuthorization: center, showsOwnerId: false,
+                                      accountScope: accountScope)
     }
 
     private func saveApp(_ app: AppModel) async throws {
@@ -109,6 +110,77 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.accounts.first?.apps.first?.lastDelivery, .failed(Date(timeIntervalSince1970: 1)))
+    }
+
+    // MARK: - Account scope (Settings › Accounts › an account › Push Notifications)
+
+    /// A second App Store Connect account ("Contoso", app "Cobalt") next to
+    /// Northwind's "Alpha".
+    private func addSecondAccount() async throws -> AccountModel {
+        let second = AccountModel(name: "Contoso", providerType: .apple)
+        try await storage.save(second, id: second.id)
+        try await saveApp(.ascFixture(id: "a", name: "Alpha", accountId: account.id))
+        try await saveApp(.ascFixture(id: "c", name: "Cobalt", accountId: second.id))
+        return second
+    }
+
+    func testWithoutAScopeEveryAppStoreConnectAccountIsListed() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [second.id, account.id], "By name: Contoso, Northwind")
+        XCTAssertNil(sut.uiState.scopedAccountName)
+    }
+
+    func testAScopeListsOnlyThatAccountAndItsApps() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel(accountScope: account.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [account.id], "No other account's section")
+        XCTAssertEqual(sut.uiState.accounts.first?.apps.map(\.app.name), ["Alpha"])
+        XCTAssertFalse(sut.uiState.accounts.contains { $0.id == second.id })
+        XCTAssertEqual(sut.uiState.visibleAppCount, 1)
+        XCTAssertEqual(sut.uiState.scopedAccountName, "Northwind", "Titled with the account")
+    }
+
+    func testAScopedAccountWithoutAppsShowsItsEmptySection() async throws {
+        _ = try await addSecondAccount()
+        let empty = AccountModel(name: "Empty", providerType: .apple)
+        try await storage.save(empty, id: empty.id)
+        let sut = makeViewModel(accountScope: empty.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [empty.id])
+        XCTAssertEqual(sut.uiState.accounts.first?.apps, [], "The 'No apps yet' notice")
+    }
+
+    func testAScopedImportedAccountShowsItsOwnReason() async throws {
+        _ = try await addSecondAccount()
+        var imported = AccountModel(name: "Shared", providerType: .apple)
+        imported.origin = .imported
+        try await storage.save(imported, id: imported.id)
+        let sut = makeViewModel(accountScope: imported.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [imported.id])
+        XCTAssertEqual(sut.uiState.accounts.first?.unavailableReason, AppStorePushError.importedAccount.message)
+    }
+
+    func testTurningAnAppOnInAScopedScreenWorks() async throws {
+        _ = try await addSecondAccount()
+        let sut = makeViewModel(accountScope: account.id)
+        await sut.load()
+
+        await sut.setEnabled(true, appId: "a", accountId: account.id)
+
+        XCTAssertEqual(sut.uiState.accounts.first?.apps.first?.isOn, true)
+        XCTAssertEqual(sut.uiState.status, .ready)
     }
 
     // MARK: - Toggle

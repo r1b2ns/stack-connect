@@ -190,7 +190,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         XCTAssertFalse(sut.uiState.showsAuthenticator)
     }
 
-    func testAccountsListAddButtonsFollowTheStoreFlags() {
+    func testAccountsListFirstAccountPromptFollowsTheFlag() {
         let sut = AccountsListViewModel(
             storage: MockPersistentStorable(),
             keychain: MockKeyStorable(),
@@ -199,12 +199,15 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             notificationCenter: NotificationCenter(),
             flagChanges: changes
         )
-        XCTAssertFalse(sut.uiState.addableProviders.contains(.github))
+        // Compiled default: ON in Debug (the test host).
+        publish(["apple_id_sign_in_enabled": false])
+        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
 
-        publish(["github_accounts_enabled": true, "google_play_accounts_enabled": true])
+        publish(["apple_id_sign_in_enabled": true])
+        XCTAssertTrue(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
 
-        XCTAssertTrue(sut.uiState.addableProviders.contains(.github))
-        XCTAssertTrue(sut.uiState.addableProviders.contains(.googlePlay))
+        publish(["apple_id_sign_in_enabled": false])
+        XCTAssertFalse(sut.uiState.firstAccountPrompt.offersEmailAndPassword)
     }
 
     // MARK: - Code navigation

@@ -6,10 +6,11 @@ import SwiftUI
 struct GitHubPushSettingsViewFactory {
     /// Settings › Push › GitHub, › GitLab or › Azure DevOps (the same screen
     /// for its host).
-    /// - Parameter focusedAccountId: the account to scroll to (opened from
-    ///   the account detail).
-    static func build(host: CodeHostKind = .github, focusedAccountId: String? = nil) -> some View {
-        GitHubPushSettingsEntry(host: host, focusedAccountId: focusedAccountId)
+    /// - Parameter accountScope: the only account to show, with its
+    ///   repositories (opened from the account's settings); `nil` for every
+    ///   account of `host`.
+    static func build(host: CodeHostKind = .github, accountScope: String? = nil) -> some View {
+        GitHubPushSettingsEntry(host: host, accountScope: accountScope)
     }
 }
 
@@ -18,15 +19,13 @@ struct GitHubPushSettingsViewFactory {
 private struct GitHubPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel: PushSettingsViewModel
-    let focusedAccountId: String?
 
-    init(host: CodeHostKind, focusedAccountId: String?) {
-        self.focusedAccountId = focusedAccountId
-        _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host))
+    init(host: CodeHostKind, accountScope: String?) {
+        _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host, accountScope: accountScope))
     }
 
     var body: some View {
-        GitHubPushSettingsView(viewModel: viewModel, focusedAccountId: focusedAccountId)
+        GitHubPushSettingsView(viewModel: viewModel)
             .environmentObject(coordinator)
     }
 }
@@ -38,17 +37,18 @@ private struct GitHubPushSettingsEntry: View {
 /// categories and the repositories whose CI runs follow live on the Lock
 /// Screen and in the Dynamic Island, each with its scope (my runs / all
 /// runs). Pushed on the Settings stack (`HomeRoute.pushSettingsGitHub` /
-/// `.pushSettingsGitLab` / `.pushSettingsAzureDevOps`) from Settings › Push.
+/// `.pushSettingsGitLab` / `.pushSettingsAzureDevOps`) from Settings › Push,
+/// or for one account and its repositories only
+/// (`HomeRoute.accountPushSettings`, titled with its name) from the
+/// account's settings.
 struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// The account to scroll to (opened from the account detail).
-    var focusedAccountId: String? = nil
     @EnvironmentObject private var coordinator: PushSettingsCoordinator
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        PushSettingsFocusedList(focusedAccountId: focusedAccountId, accountIds: viewModel.uiState.visibleAccounts.map(\.id)) {
+        List {
             // While searching only the matching repositories show, like
             // Settings › Accounts hides its other sections.
             if !viewModel.uiState.isSearching {
@@ -58,7 +58,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             }
             buildAccountSections()
         }
-        .navigationTitle(viewModel.uiState.host.displayName)
+        .navigationTitle(viewModel.uiState.scopedAccountName ?? viewModel.uiState.host.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
             text: $viewModel.uiState.searchQuery,
@@ -171,6 +171,9 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundStyle(.orange)
+                } else if section.repositories.isEmpty && !viewModel.uiState.isSearching {
+                    StackNoticeRow(text: String(localized: "No repositories in this account yet.",
+                                                comment: "Settings › Push › GitHub, GitLab or Azure DevOps: an account whose repository list is empty."))
                 }
                 ForEach(section.repositories) { row in
                     PushSettingsRepositoryRowView(
@@ -181,9 +184,11 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                     )
                 }
             } header: {
-                Text(section.account.name)
+                // Scoped: the title already names the account.
+                if viewModel.uiState.accountScope == nil {
+                    Text(section.account.name)
+                }
             }
-            .id(section.id)
         }
     }
 }

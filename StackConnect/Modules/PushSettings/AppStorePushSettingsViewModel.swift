@@ -148,8 +148,17 @@ struct AppStorePushSettingsUiState: Equatable {
     var areNotificationsDenied = false
     /// The app search (`StackSearch`): name and bundle id.
     var searchQuery = ""
+    /// Opened from an account's settings: only that account shows; `nil`
+    /// (Settings › Push) for every App Store Connect account.
+    var accountScope: String?
 
     var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The scoped account's name (the screen's title) once loaded.
+    var scopedAccountName: String? {
+        guard let accountScope else { return nil }
+        return accounts.first { $0.id == accountScope }?.account.name
+    }
 
     var isSearching: Bool { StackSearch.isActive(searchQuery) }
 
@@ -212,7 +221,8 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         revenue: AppStoreRevenueAlertManaging? = nil,
-        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
+        accountScope: String? = nil
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
         self.service = service ?? AppStorePushService.shared
@@ -222,6 +232,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         self.areActivitiesEnabled = areActivitiesEnabled
         self.notificationAuthorization = notificationAuthorization
         uiState.showsOwnerId = showsOwnerId
+        uiState.accountScope = accountScope
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
 
@@ -270,7 +281,8 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         return nil
     }
 
-    /// The App Store Connect accounts, by name; each with its stored apps
+    /// The App Store Connect accounts (only the scoped one, if any), by
+    /// name; each with its stored apps
     /// (favorites first, then by name), archived and filtered-out apps left
     /// out, except an app still turned on (to turn it off).
     private func loadAccounts() async -> [AppStorePushAccountSection] {
@@ -279,6 +291,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         do {
             accounts = try await storage.fetchAll(AccountModel.self)
                 .filter { $0.providerType == .apple }
+                .scoped(to: uiState.accountScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             apps = try await storage.fetchAll(AppModel.self)
         } catch {

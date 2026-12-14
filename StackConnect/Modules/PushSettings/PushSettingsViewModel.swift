@@ -113,6 +113,15 @@ struct PushSettingsUiState: Equatable {
     var tokenFlow = CodeReadOnlyTokenFlow()
     /// The account whose token the sheet and the wizard are about.
     var tokenAccount: AccountModel?
+    /// Opened from an account's settings: only that account and its
+    /// repositories show; `nil` (Settings › Push) for every account of `host`.
+    var accountScope: String?
+
+    /// The scoped account's name (the screen's title) once loaded.
+    var scopedAccountName: String? {
+        guard let accountScope else { return nil }
+        return accounts.first { $0.id == accountScope }?.account.name
+    }
 
     /// At least one account of `host` is connected.
     var hasAccounts: Bool { !accounts.isEmpty }
@@ -215,7 +224,8 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
-        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
+        accountScope: String? = nil
     ) {
         self.notificationAuthorization = notificationAuthorization
         self.host = host
@@ -228,6 +238,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         self.areActivitiesEnabled = areActivitiesEnabled
         uiState.host = host
         uiState.showsOwnerId = showsOwnerId
+        uiState.accountScope = accountScope
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
 
@@ -340,7 +351,9 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private func loadAccounts() async -> [PushSettingsAccountSection] {
         let accounts: [AccountModel]
         do {
+            // Scoped first: the other accounts' repositories aren't fetched.
             accounts = try await storage.fetchAll(AccountModel.self)
+                .scoped(to: uiState.accountScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")

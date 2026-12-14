@@ -32,7 +32,7 @@ private struct AccountsListEntry: View {
 
 /// A grouped list in the iOS Settings style, one section per store,
 /// searchable under the large title. "Add Account" and "Import StackConnect
-/// Export File" on top, a "+" per store, swipe to delete; a row opens the
+/// Export File" on top, swipe to delete; a row opens the
 /// account's content (its gear opens the account settings).
 struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
@@ -118,11 +118,6 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
 
             StackAccountGroupsSections(
                 groups: listing.visibleGroups,
-                onAdd: { provider in
-                    // The Code section with several hosts on: choose first.
-                    coordinator.presentWizard(provider.map { .kind(.provider($0)) } ?? .chooseKind)
-                },
-                addableProviders: viewModel.uiState.addableProviders,
                 isExpanded: { listing.isExpanded($0) },
                 onSetExpanded: { group, expanded in
                     viewModel.setGroup(group.id, expanded: expanded)

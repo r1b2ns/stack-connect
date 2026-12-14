@@ -278,7 +278,7 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.pushSettingsGooglePlay)
     }
 
-    /// The push settings of `account`'s provider, scrolled to the account.
+    /// The push settings of `account`'s provider, showing only that account.
     /// Nothing for a provider without push settings (Firebase).
     func navigateToPushSettings(for account: AccountModel) {
         guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return }

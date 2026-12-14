@@ -32,10 +32,6 @@ struct AccountsListUiState {
     /// The groups (one per store with stored accounts, whatever the flags),
     /// the search and the statuses.
     var listing = AccountsListingState()
-    /// The stores whose group header offers "+" (no Google Play while
-    /// `googlePlayAccounts` is OFF: its stored accounts still list). Set by
-    /// the ViewModel.
-    var addableProviders: Set<ProviderType> = []
     /// What the no-accounts call to action offers. Set by the ViewModel.
     var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
 
@@ -75,8 +71,8 @@ enum AccountsListDestination: Equatable {
 // MARK: - Implementation
 
 /// The one accounts list (Home's accounts card and Settings › Accounts): a
-/// grouped list for every store, with search, "Add Account" / "Import", a
-/// per-store "+", swipe to delete, and rows that open the account's content.
+/// grouped list for every store, with search, "Add Account" / "Import",
+/// swipe to delete, and rows that open the account's content.
 @MainActor
 final class AccountsListViewModel: AccountsListViewModelProtocol {
 
@@ -110,8 +106,8 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         uiState.listing.collapsedGroupIds = collapseStore.collapsedGroupIds()
         applyFeatureFlags()
 
-        // Remote Config changed a flag: the "+" buttons and the first
-        // account prompt follow in place.
+        // Remote Config changed a flag: the first account prompt follows
+        // in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in self?.applyFeatureFlags() }
             .store(in: &cancellables)
@@ -127,11 +123,9 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
             .store(in: &cancellables)
     }
 
-    /// The flag-driven state: which stores take new accounts, and how the
-    /// first account prompt offers to connect.
+    /// The flag-driven state: how the first account prompt offers to connect.
     private func applyFeatureFlags() {
         uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
-        uiState.addableProviders = Set(featureFlags.providersForNewAccounts)
     }
 
     func loadAccounts() async {

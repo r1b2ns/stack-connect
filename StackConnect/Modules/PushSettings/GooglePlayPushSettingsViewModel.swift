@@ -117,8 +117,17 @@ struct GooglePlayPushSettingsUiState: Equatable {
     var updatingAlertCategories: Set<PushAlertCategory> = []
     var areNotificationsDenied = false
     var setup: GooglePlayRevenueSetup?
+    /// Opened from an account's settings: only that account shows; `nil`
+    /// (Settings › Push) for every Google Play account.
+    var accountScope: String?
 
     var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The scoped account's name (the screen's title) once loaded.
+    var scopedAccountName: String? {
+        guard let accountScope else { return nil }
+        return accounts.first { $0.id == accountScope }?.account.name
+    }
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
     /// The owner-level switches that gate Google Play revenue alerts too.
@@ -156,7 +165,8 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         analytics: AnalyticsTracking = AnalyticsService.shared,
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
-        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
+        accountScope: String? = nil
     ) {
         self.storage = storage ?? SwiftDataStorable.shared
         self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
@@ -166,6 +176,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         self.analytics = analytics
         self.notificationAuthorization = notificationAuthorization
         uiState.showsOwnerId = showsOwnerId
+        uiState.accountScope = accountScope
     }
 
     // MARK: - Load
@@ -223,13 +234,14 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         return try? GooglePlayServiceAccount(json: credentials.serviceAccountJSON)
     }
 
-    /// The Google Play accounts by name, each with its stored apps
+    /// The Google Play accounts (only the scoped one, if any) by name, each with its stored apps
     /// (archived ones left out) and its hook.
     private func loadAccounts() async -> [GooglePlayPushAccountSection] {
         let accounts: [AccountModel]
         do {
             accounts = try await storage.fetchAll(AccountModel.self)
                 .filter { $0.providerType == .googlePlay }
+                .scoped(to: uiState.accountScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[GooglePlayPushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")

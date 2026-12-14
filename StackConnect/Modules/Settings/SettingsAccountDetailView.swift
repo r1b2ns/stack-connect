@@ -256,7 +256,7 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
                     StackListRow(
                         icon: "bell.badge.fill",
                         iconColor: .red,
-                        title: String(localized: "Push Notifications", comment: "Account detail: row that opens the push settings of the account's provider, scrolled to the account."),
+                        title: String(localized: "Push Notifications", comment: "Account detail: row that opens the push settings of the account's provider, for that account only."),
                         subtitle: pushSettings.subtitle
                     )
                 }

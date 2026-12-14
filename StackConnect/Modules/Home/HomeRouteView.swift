@@ -40,11 +40,11 @@ struct HomeRouteView: View {
         case .accountPushSettings(let destination, let accountId):
             switch destination {
             case .codeHost(let host):
-                GitHubPushSettingsViewFactory.build(host: host, focusedAccountId: accountId)
+                GitHubPushSettingsViewFactory.build(host: host, accountScope: accountId)
             case .appStoreConnect:
-                AppStorePushSettingsViewFactory.build(focusedAccountId: accountId)
+                AppStorePushSettingsViewFactory.build(accountScope: accountId)
             case .googlePlay:
-                GooglePlayPushSettingsViewFactory.build(focusedAccountId: accountId)
+                GooglePlayPushSettingsViewFactory.build(accountScope: accountId)
             }
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)

@@ -5,7 +5,7 @@ import StackProtocols
 
 /// Settings › Accounts › an account › "Push Notifications" (flag
 /// `ciLiveActivity`): which accounts show the row, the screen it opens and
-/// the scroll to the account there.
+/// its scope to that account.
 @MainActor
 final class AccountPushSettingsTests: XCTestCase {
 
@@ -116,14 +116,14 @@ final class AccountPushSettingsTests: XCTestCase {
         ], "Firebase has no push settings: nothing is pushed")
     }
 
-    // MARK: - Scroll to the account
+    // MARK: - Account scope
 
-    func testThePushScreenScrollsOnceToTheAccountWhenItIsListed() {
-        XCTAssertEqual(PushSettingsAccountFocus.target("b", in: ["a", "b"], didFocus: false), "b")
-        XCTAssertNil(PushSettingsAccountFocus.target("b", in: [], didFocus: false), "Not loaded yet")
-        XCTAssertNil(PushSettingsAccountFocus.target("b", in: ["a"], didFocus: false), "Hidden by the search")
-        XCTAssertNil(PushSettingsAccountFocus.target("b", in: ["a", "b"], didFocus: true), "Only the first time")
-        XCTAssertNil(PushSettingsAccountFocus.target(nil, in: ["a", "b"], didFocus: false), "Opened from Settings › Push")
+    func testTheScopeKeepsOnlyTheAccountItWasOpenedFor() {
+        let accounts = [account(.apple, id: "a"), account(.apple, id: "b"), account(.apple, id: "c")]
+
+        XCTAssertEqual(accounts.scoped(to: "b").map(\.id), ["b"])
+        XCTAssertEqual(accounts.scoped(to: nil).map(\.id), ["a", "b", "c"], "Opened from Settings › Push: every account")
+        XCTAssertTrue(accounts.scoped(to: "gone").isEmpty, "A removed account: the screen's empty state")
     }
 
     // MARK: - Analytics

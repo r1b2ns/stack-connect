@@ -34,11 +34,13 @@ final class PushSettingsViewModelTests: XCTestCase {
                                id: CodeHostAccountSnapshot.storageId(accountId: github.id))
     }
 
-    private func makeViewModel(activitiesEnabled: Bool = true, showsOwnerId: Bool = true) -> PushSettingsViewModel {
+    private func makeViewModel(activitiesEnabled: Bool = true, showsOwnerId: Bool = true,
+                               accountScope: String? = nil) -> PushSettingsViewModel {
         PushSettingsViewModel(storage: storage, keychain: keychain, service: service, relay: relay,
                               providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .github)),
                               analytics: analytics, areActivitiesEnabled: { activitiesEnabled },
-                              notificationAuthorization: notificationCenter, showsOwnerId: showsOwnerId)
+                              notificationAuthorization: notificationCenter, showsOwnerId: showsOwnerId,
+                              accountScope: accountScope)
     }
 
     // MARK: - Header and status
@@ -282,6 +284,65 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(stored?.isOn, true)
         XCTAssertEqual(sut.uiState.visibleAccounts.first?.repositories.first?.isOn, true, "The filtered row shows it on")
         XCTAssertTrue(sut.uiState.accounts.first { $0.id == github.id }?.repositories.allSatisfy { !$0.isOn } ?? false)
+    }
+
+    // MARK: - Account scope (Settings › Accounts › an account › Push Notifications)
+
+    func testWithoutAScopeEveryAccountOfTheHostIsListed() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [github.id, "gh.2"])
+        XCTAssertNil(sut.uiState.scopedAccountName, "Titled with the host")
+    }
+
+    func testAScopeListsOnlyThatAccountAndItsRepositories() async throws {
+        try await addSecondAccount()
+        let second = CodeHostFixtures.account(.github, id: "gh.2")
+        let sut = makeViewModel(accountScope: "gh.2")
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), ["gh.2"], "No other account's section")
+        XCTAssertEqual(visiblePaths(sut), ["acme/café-web", "acme/tools"], "The account's repositories only")
+        XCTAssertEqual(sut.uiState.scopedAccountName, second.name, "Titled with the account")
+    }
+
+    func testAScopeOnAnotherHostsAccountListsNothing() async throws {
+        try await storage.save(CodeHostFixtures.account(.gitlab, id: "gl.1"), id: "gl.1")
+        let sut = makeViewModel(accountScope: "gl.1")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.accounts.isEmpty)
+        XCTAssertFalse(sut.uiState.hasAccounts, "The screen's connect notice")
+    }
+
+    func testAScopedAccountWithoutRepositoriesHasAnEmptySection() async throws {
+        let empty = CodeHostFixtures.account(.github, id: "gh.empty")
+        try await storage.save(empty, id: empty.id)
+        try await storage.save(CodeRepositoryListCache(accountId: empty.id, repositories: [], fetchedAt: Date()),
+                               id: CodeRepositoryListCache.storageId(accountId: empty.id))
+        let sut = makeViewModel(accountScope: empty.id)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [empty.id])
+        XCTAssertEqual(sut.uiState.accounts.first?.repositories, [])
+        XCTAssertNil(sut.uiState.accounts.first?.errorMessage, "The 'no repositories' notice, not an error")
+    }
+
+    func testTogglingInAScopedScreenActsOnTheAccountsRepository() async throws {
+        try await addSecondAccount()
+        let sut = makeViewModel(accountScope: "gh.2")
+        await sut.load()
+
+        await sut.setEnabled(true, repositoryId: "github:acme/tools", accountId: "gh.2")
+
+        XCTAssertEqual(service.enableCalls.map(\.repositoryId), ["github:acme/tools"])
+        XCTAssertEqual(sut.uiState.accounts.first?.repositories.first { $0.id == "github:acme/tools" }?.isOn, true)
     }
 
     // MARK: - Toggling

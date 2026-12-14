@@ -257,11 +257,11 @@ final class AccountsListViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.listing.accounts.map(\.id), [account.id])
     }
 
-    // MARK: - Per-store "+" (addable providers)
+    // MARK: - Stored accounts whatever the flags
 
     /// Regression: `googlePlayAccounts` OFF only gates new accounts. A stored
-    /// Google Play account stays listed; its group just offers no "+".
-    func testListsAStoredGooglePlayAccountWithoutItsAddWhileTheFlagIsOff() async throws {
+    /// Google Play account stays listed.
+    func testListsAStoredGooglePlayAccountWhileTheFlagIsOff() async throws {
         try await save(AccountModel(id: "play", name: "Play", providerType: .googlePlay),
                        AccountModel(id: "asc", name: "ASC", providerType: .apple))
         let sut = makeSUT(featureFlags: .googlePlayOff)
@@ -269,12 +269,6 @@ final class AccountsListViewModelTests: XCTestCase {
         await sut.loadAccounts()
 
         XCTAssertEqual(sut.uiState.listing.groups.map(\.provider), [.apple, .googlePlay])
-        XCTAssertEqual(sut.uiState.addableProviders, [.apple, .firebase])
-    }
-
-    func testFlagOnOffersAddForEveryStore() {
-        // Code hosts have flags of their own (OFF here).
-        XCTAssertEqual(makeSUT(featureFlags: .googlePlayOn).uiState.addableProviders, [.apple, .firebase, .googlePlay])
     }
 
     // MARK: - Top rows ("Add Account", "Import StackConnect Export File")
