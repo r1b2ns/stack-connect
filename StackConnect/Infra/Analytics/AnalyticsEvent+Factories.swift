@@ -133,6 +133,33 @@ enum AnalyticsParameterKey {
     /// A delivery's state (`DeliveryState.analyticsValue`).
     static let state = "state"
 
+    // First-launch onboarding (`Modules/Onboarding`): catalog values only.
+    /// The welcome page shown or left (1–3).
+    static let page = "page"
+    /// An account category (`AccountCategory` raw value: code / stores / growth).
+    static let category = "category"
+    /// A connect loop shown again after the account wizard closed.
+    static let returning = "returning"
+    /// An onboarding project item was checked (`true`) or unchecked.
+    static let selected = "selected"
+    /// The item belongs to the product suggestion the project started from.
+    static let suggested = "suggested"
+    /// The project creation step a Continue left (`name`, `items`).
+    static let step = "step"
+    /// The project started from a product suggestion.
+    static let fromSuggestion = "from_suggestion"
+    /// How many items of that suggestion the project kept.
+    static let suggestedKept = "suggested_kept"
+    /// How many store sections (App Store Connect, Google Play, Firebase, Code) the project's items span.
+    static let sectionCount = "section_count"
+    /// The onboarding profile (`OnboardingProfile` raw value, or `none`).
+    static let profile = "profile"
+    /// Projects created during the onboarding.
+    static let projectCount = "project_count"
+    /// `onboarding_home_preset`: the profile's widgets replaced the Home
+    /// (`false`: the Home already had a layout or accounts, kept as it was).
+    static let applied = "applied"
+
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.
     static func exportParameters(expirationDate: Date?, appsBundles: [String]?) -> [String: AnalyticsValue] {
@@ -157,6 +184,15 @@ extension AnalyticsEvent {
         AnalyticsEvent(
             name: AnalyticsEventName.screenView,
             parameters: [AnalyticsParameterKey.screenName: .string(screen.rawValue)]
+        )
+    }
+
+    /// A screen became visible, with typed, PII-free extra `parameters`
+    /// (the onboarding's page, category, …) — `screen_name` always wins.
+    static func screenView(_ screen: AnalyticsScreen, parameters: [String: AnalyticsValue]) -> AnalyticsEvent {
+        AnalyticsEvent(
+            name: AnalyticsEventName.screenView,
+            parameters: parameters.merging([AnalyticsParameterKey.screenName: .string(screen.rawValue)]) { _, reserved in reserved }
         )
     }
 

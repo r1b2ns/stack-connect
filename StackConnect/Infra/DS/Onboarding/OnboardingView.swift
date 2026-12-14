@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Presentational, content-driven onboarding screen.
 ///
-/// Layout mirrors ``WelcomeView`` / ``ReleaseNotesView`` (a centered title, a
+/// Layout mirrors ``ReleaseNotesView`` (a centered title, a
 /// stack of feature rows, and a full-width continue button) but renders whatever
 /// ``OnboardingContent`` it is given, so it can introduce any feature.
 struct OnboardingView: View {

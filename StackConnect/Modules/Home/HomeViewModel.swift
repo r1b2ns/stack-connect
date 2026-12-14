@@ -324,6 +324,19 @@ final class HomeViewModel: HomeViewModelProtocol {
             }
             .store(in: &cancellables)
 
+        // The onboarding's profile replaced the widget layout.
+        notificationCenter.publisher(for: .homeWidgetsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.loadWidgetConfigurations()
+                Task {
+                    await self.reloadWidgets()
+                    await self.refreshFirebaseWidgets()
+                }
+            }
+            .store(in: &cancellables)
+
         // The wizard or Settings added, imported or deleted accounts.
         notificationCenter.publisher(for: .accountsDidChange)
             .receive(on: DispatchQueue.main)
@@ -417,7 +430,13 @@ final class HomeViewModel: HomeViewModelProtocol {
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         updateAccountsSummary(with: accounts)
         // A Firebase account added or deleted changes the projects to pin.
-        await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+        let snapshot = await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+        // Widgets saved without a project (the onboarding's preset) pin the
+        // first project as soon as one is known, without waiting for the
+        // next dashboard load.
+        if hasUnpinnedFirebaseWidgets && !snapshot.projects.isEmpty {
+            await refreshFirebaseWidgets()
+        }
     }
 
     private func updateAccountsSummary(with accounts: [AccountModel]) {
@@ -735,10 +754,38 @@ final class HomeViewModel: HomeViewModelProtocol {
     /// Refreshes the pinned projects' numbers (throttled), then redraws the
     /// Firebase Analytics widgets from the snapshot.
     func refreshFirebaseWidgets() async {
+        if hasUnpinnedFirebaseWidgets {
+            let snapshot = await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+            pinUnpinnedFirebaseWidgets(to: snapshot.projects.first)
+        }
         await firebaseWidgets.refresh(pinned: pinnedFirebaseProjects)
         for widget in uiState.widgets where widget.kind.requiresFirebaseProject {
             await widget.load()
         }
+    }
+
+    /// Firebase widgets saved without a project (the onboarding's preset).
+    private var hasUnpinnedFirebaseWidgets: Bool {
+        uiState.widgets.contains { $0.kind.requiresFirebaseProject && $0.configuration.firebaseProject == nil }
+    }
+
+    /// Pins `project` (the first Firebase project known) to every Firebase
+    /// widget saved without one; nothing while no project is known.
+    private func pinUnpinnedFirebaseWidgets(to project: FirebaseAnalyticsWidgetProject?) {
+        guard let project else { return }
+        var pinned = 0
+        for index in uiState.widgets.indices {
+            let widget = uiState.widgets[index]
+            guard widget.kind.requiresFirebaseProject, widget.configuration.firebaseProject == nil else { continue }
+            var configuration = widget.configuration
+            configuration.firebaseProject = HomeWidgetFirebaseTarget(project)
+            uiState.widgets[index] = HomeWidgetRegistry.make(for: configuration, storage: storage,
+                                                             firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
+            pinned += 1
+        }
+        guard pinned > 0 else { return }
+        saveWidgetConfigurations()
+        Log.print.info("[Home] Pinned the first Firebase project to \(pinned) widgets")
     }
 
     var widgetCustomization: WidgetCustomizationState {

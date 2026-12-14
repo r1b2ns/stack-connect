@@ -1,0 +1,749 @@
+import Foundation
+import StackProtocols
+
+// MARK: - Protocol
+
+@MainActor
+protocol OnboardingFlowViewModelProtocol: ObservableObject {
+    var uiState: OnboardingFlowUiState { get set }
+
+    /// Reads the accounts and sends the first `screen_view`. Once.
+    func start() async
+    func primary() async
+    func secondary() async
+    func skip() async
+    func back()
+
+    func selectProfile(_ profile: OnboardingProfile)
+    /// A provider of the current connect loop: the wizard entry to present.
+    func connect(_ provider: ProviderType) -> AccountWizardEntry
+    /// The account wizard closed (Cancel, or done).
+    func wizardDidClose() async
+    /// Runs a failed first sync again.
+    func retrySync(accountId: String)
+
+    func pickSuggestion(_ suggestion: ProjectSuggestion)
+    func toggleItem(_ item: StackProjectItem)
+    func selectColor(_ color: StackProjectColor)
+}
+
+// MARK: - UiState
+
+struct OnboardingFlowUiState {
+    var step: OnboardingStep = .welcome(1)
+    var profile: OnboardingProfile?
+
+    /// The connect loops offered, in order (a loop with no provider is left out).
+    var connectSteps: [AccountCategory] = []
+    var providersByCategory: [AccountCategory: [ProviderType]] = [:]
+    /// Flag `projects`: the Projects intro and creation steps.
+    var isProjectsEnabled = false
+    /// New Google Play accounts may be added (flag `googlePlayAccounts`).
+    var isGooglePlayEnabled = false
+
+    /// Every stored account.
+    var accounts: [AccountModel] = []
+    /// Accounts connected here whose first sync is running.
+    var syncingAccountIds: Set<String> = []
+    /// Accounts connected here whose first sync failed.
+    var failedSyncAccountIds: Set<String> = []
+    /// The account wizard is open, or the accounts are read again after it
+    /// closed: the buttons wait, so Continue can't race the reload.
+    var isAwaitingWizard = false
+
+    /// Project creation is reading the accounts' items.
+    var isLoadingProjects = false
+    var suggestions: [ProjectSuggestion] = []
+    var itemSections: [OnboardingProjectItemSection] = []
+    var draft = OnboardingProjectDraft()
+    var createdProjects: [OnboardingCreatedProject] = []
+    var isCreatingProject = false
+    var errorMessage: String?
+
+    /// Set once the onboarding ended: the view closes it.
+    var completion: OnboardingCompletion?
+
+    // MARK: Derived
+
+    /// The steps of the progress bar: the profile, the connect loops, Projects.
+    var progressSteps: [OnboardingStep] {
+        [.profile] + connectSteps.map(OnboardingStep.connect) + (isProjectsEnabled ? [.projectsIntro] : [])
+    }
+
+    /// 1-based position in `progressSteps`; `nil` on the welcome pages.
+    var progressPosition: Int? {
+        if step.isWelcome { return nil }
+        let current = step.isProjectCreation ? OnboardingStep.projectsIntro : step
+        return progressSteps.firstIndex(of: current).map { $0 + 1 }
+    }
+
+    /// Work is running that a step change would orphan: Back, Skip and the
+    /// buttons wait for it.
+    var isBusy: Bool { isLoadingProjects || isCreatingProject || isAwaitingWizard }
+
+    /// A first sync is still running: projects would miss its items.
+    var isSyncingAccounts: Bool { !syncingAccountIds.isEmpty }
+
+    var canSkip: Bool { step != .projectCreated && !isBusy && completion == nil }
+    var canGoBack: Bool { previousStep != nil && !isBusy && completion == nil }
+
+    var previousStep: OnboardingStep? {
+        switch step {
+        case .welcome(let page):
+            return page > 1 ? .welcome(page - 1) : nil
+        case .profile:
+            return .welcome(OnboardingStep.welcomePageCount)
+        case .connect(let category):
+            guard let index = connectSteps.firstIndex(of: category), index > 0 else { return .profile }
+            return .connect(connectSteps[index - 1])
+        case .projectsIntro:
+            return connectSteps.last.map(OnboardingStep.connect) ?? .profile
+        case .projectSuggestions:
+            return .projectsIntro
+        case .projectName:
+            return suggestions.isEmpty ? .projectsIntro : .projectSuggestions
+        case .projectItems:
+            return .projectName
+        case .projectReview:
+            return .projectItems
+        case .projectCreated:
+            return nil
+        }
+    }
+
+    func providers(for category: AccountCategory) -> [ProviderType] {
+        providersByCategory[category] ?? []
+    }
+
+    /// The stored accounts of `category`, by provider then name.
+    func accountRows(for category: AccountCategory) -> [OnboardingAccountRow] {
+        accounts
+            .filter { $0.providerType.category == category }
+            .sorted { lhs, rhs in
+                let left = ProjectSuggestionEngine.sectionOrder(lhs.providerType)
+                let right = ProjectSuggestionEngine.sectionOrder(rhs.providerType)
+                if left != right { return left < right }
+                return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            }
+            .map { account in
+                let status: StackSyncStatusLabel.Status = syncingAccountIds.contains(account.id)
+                    ? .syncing : (failedSyncAccountIds.contains(account.id) ? .failed : .synced)
+                return OnboardingAccountRow(id: account.id, name: account.name, provider: account.providerType, syncStatus: status)
+            }
+    }
+
+    var primaryTitle: String {
+        switch step {
+        case .welcome(let page):
+            return page < OnboardingStep.welcomePageCount ? OnboardingFlowCopy.next : OnboardingFlowCopy.getStarted
+        case .profile:
+            return OnboardingFlowCopy.continueTitle
+        case .connect(let category):
+            return accountRows(for: category).isEmpty ? OnboardingFlowCopy.notNow : OnboardingFlowCopy.continueTitle
+        case .projectsIntro:
+            if accounts.isEmpty { return OnboardingFlowCopy.goToHome }
+            return isSyncingAccounts ? OnboardingFlowCopy.syncingAccounts : OnboardingFlowCopy.createAProject
+        case .projectSuggestions:
+            return OnboardingFlowCopy.buildOneMyself
+        case .projectName:
+            return OnboardingFlowCopy.next
+        case .projectItems:
+            return draft.items.isEmpty ? OnboardingFlowCopy.pickAtLeastOneItem : OnboardingFlowCopy.nextWithCount(draft.items.count)
+        case .projectReview:
+            return OnboardingFlowCopy.createProject
+        case .projectCreated:
+            return OnboardingFlowCopy.goToHome
+        }
+    }
+
+    var isPrimaryEnabled: Bool {
+        guard !isAwaitingWizard, completion == nil else { return false }
+        switch step {
+        case .profile:           return profile != nil
+        case .projectName:       return !draft.trimmedName.isEmpty
+        case .projectItems:      return !draft.items.isEmpty
+        case .projectsIntro:     return !isLoadingProjects && (accounts.isEmpty || !isSyncingAccounts)
+        case .projectReview:     return !isCreatingProject
+        case .projectCreated:    return !isLoadingProjects
+        case .welcome, .connect, .projectSuggestions:
+            return true
+        }
+    }
+
+    /// The primary button shows a spinner.
+    var isPrimaryBusy: Bool {
+        (step == .projectsIntro && isLoadingProjects) || (step == .projectReview && isCreatingProject)
+    }
+
+    /// The secondary button waits like the primary one.
+    var isSecondaryEnabled: Bool { !isBusy && completion == nil }
+
+    var secondaryTitle: String? {
+        switch step {
+        case .projectsIntro:  return accounts.isEmpty ? OnboardingFlowCopy.connectAnAccount : OnboardingFlowCopy.maybeLater
+        case .projectCreated: return OnboardingFlowCopy.createAnotherProject
+        default:              return nil
+        }
+    }
+
+    /// The sections of the Review step: only the checked items.
+    var reviewSections: [OnboardingProjectItemSection] {
+        let checked = Set(draft.items)
+        return itemSections
+            .map { OnboardingProjectItemSection(kind: $0.kind, rows: $0.rows.filter { checked.contains($0.item) }) }
+            .filter { !$0.rows.isEmpty }
+    }
+
+    /// The reason chip of an item: only for the items of the suggestion the
+    /// project started from.
+    func reason(for item: StackProjectItem) -> ProjectSuggestionReason? {
+        draft.suggestion?.reason(for: item)
+    }
+}
+
+// MARK: - Sync
+
+/// The first sync of the accounts just connected, for "Syncing → Synced".
+@MainActor
+protocol OnboardingAccountSyncing {
+    /// Returns once a sync that started after the call has finished:
+    /// `true` when it synced every account.
+    func syncNewAccounts() async -> Bool
+}
+
+@MainActor
+struct LiveOnboardingAccountSync: OnboardingAccountSyncing {
+    func syncNewAccounts() async -> Bool {
+        let service = SyncService.shared
+        await service.requestFollowUpSync(mode: .full, trigger: .foreground, screen: .onboardingConnect).value
+        return service.state.lastError == nil && service.state.lastRunFailedAccountCount == 0
+    }
+}
+
+// MARK: - Implementation
+
+@MainActor
+final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
+
+    @Published var uiState = OnboardingFlowUiState()
+
+    private let storage: PersistentStorable
+    private let preferences: KeyStorable
+    private let homePreset: OnboardingHomePresetApplying
+    private let analytics: AnalyticsTracking
+    private let userProperties: AnalyticsUserPropertySetting?
+    private let accountSync: OnboardingAccountSyncing
+    private let projectStore: StackProjectStoring
+    private let inventoryLoader: StackProjectInventoryLoading
+    private let firebaseProjects: StackProjectFirebaseLoading?
+    private let firebaseApps: ProjectSuggestionFirebaseAppsLoading?
+    private let now: () -> Date
+
+    private var hasStarted = false
+    /// The connect loop whose provider opened the wizard, and the accounts
+    /// stored at that moment (a new one is what the wizard added).
+    private var pendingConnection: (provider: ProviderType, category: AccountCategory, knownAccountIds: Set<String>)?
+    /// The bundle IDs registered in each Firebase project (a network read),
+    /// kept between project creations. Never an empty result; dropped when
+    /// the accounts change or a first sync finishes.
+    private var firebaseIdentifiersCache: [StackProjectItem: [String]]?
+    /// Whether the Home had no layout and no account when the onboarding
+    /// started: only then does the profile's preset replace the Home's widgets.
+    private var canApplyPreset = true
+
+    /// The first syncs running, exposed so tests can await them.
+    private(set) var syncTasks: [Task<Void, Never>] = []
+
+    init(
+        storage: PersistentStorable? = nil,
+        preferences: KeyStorable = UserDefaultsStorable(),
+        homePreset: OnboardingHomePresetApplying? = nil,
+        featureFlags: FeatureFlags = .shared,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        userProperties: AnalyticsUserPropertySetting? = AnalyticsService.shared,
+        accountSync: OnboardingAccountSyncing = LiveOnboardingAccountSync(),
+        projectStore: StackProjectStoring? = nil,
+        inventoryLoader: StackProjectInventoryLoading? = nil,
+        firebaseProjects: StackProjectFirebaseLoading? = nil,
+        firebaseApps: ProjectSuggestionFirebaseAppsLoading? = nil,
+        now: @escaping () -> Date = Date.init
+    ) {
+        let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.storage = storage
+        self.preferences = preferences
+        self.homePreset = homePreset ?? OnboardingHomePreset(preferences: preferences)
+        self.analytics = analytics
+        self.userProperties = userProperties
+        self.accountSync = accountSync
+        self.projectStore = projectStore ?? StackProjectStore.store(for: storage)
+        self.inventoryLoader = inventoryLoader ?? StackProjectInventoryLoader(storage: storage)
+        self.firebaseProjects = firebaseProjects
+        self.firebaseApps = firebaseApps
+        self.now = now
+
+        var providers: [AccountCategory: [ProviderType]] = [:]
+        for category in OnboardingStep.connectOrder {
+            providers[category] = OnboardingConnectCatalog.providers(for: category, featureFlags: featureFlags)
+        }
+        uiState.providersByCategory = providers
+        uiState.connectSteps = OnboardingStep.connectOrder.filter { !(providers[$0] ?? []).isEmpty }
+        uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
+        uiState.isGooglePlayEnabled = featureFlags.canAddAccounts(of: .googlePlay)
+    }
+
+    // MARK: Start
+
+    func start() async {
+        guard !hasStarted else { return }
+        hasStarted = true
+        await reloadAccounts()
+        // An existing layout or existing accounts (an interrupted onboarding,
+        // an install whose `hasSeenWelcome` was lost) keep the user's Home.
+        // Delete All Accounts wipes both, so a reset still gets the preset.
+        canApplyPreset = uiState.accounts.isEmpty && preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil
+        trackScreen(uiState.step)
+        Log.print.info("[Onboarding] Started")
+    }
+
+    // MARK: Buttons
+
+    func primary() async {
+        let step = uiState.step
+        guard uiState.isPrimaryEnabled else { return }
+        switch step {
+        case .welcome(let page):
+            tap(.onboardingNext, [AnalyticsParameterKey.page: .int(page)])
+            go(page < OnboardingStep.welcomePageCount ? .welcome(page + 1) : .profile)
+
+        case .profile:
+            guard let profile = uiState.profile else { return }
+            tap(.onboardingContinue, [AnalyticsParameterKey.kind: .string(profile.rawValue)])
+            applyPreset(profile: profile, kindValue: profile.rawValue)
+            leaveProfile()
+
+        case .connect(let category):
+            tap(.onboardingContinue, [
+                AnalyticsParameterKey.category: .string(category.rawValue),
+                AnalyticsParameterKey.count: .int(uiState.accountRows(for: category).count)
+            ])
+            leaveConnect(category)
+
+        case .projectsIntro:
+            if uiState.accounts.isEmpty {
+                tap(.onboardingGoHome)
+                finish(.noAccounts)
+            } else {
+                tap(.onboardingCreateProject, [AnalyticsParameterKey.count: .int(uiState.createdProjects.count)])
+                await startProjectCreation()
+            }
+
+        case .projectSuggestions:
+            tap(.onboardingProjectScratch)
+            uiState.draft = freshDraft()
+            go(.projectName)
+
+        case .projectName:
+            guard !uiState.draft.trimmedName.isEmpty else { return }
+            tap(.onboardingContinue, [
+                AnalyticsParameterKey.step: .string("name"),
+                AnalyticsParameterKey.fromSuggestion: .bool(uiState.draft.suggestion != nil)
+            ])
+            go(.projectItems)
+
+        case .projectItems:
+            guard !uiState.draft.items.isEmpty else { return }
+            tap(.onboardingContinue, [
+                AnalyticsParameterKey.step: .string("items"),
+                AnalyticsParameterKey.count: .int(uiState.draft.items.count)
+            ])
+            go(.projectReview)
+
+        case .projectReview:
+            await createProject()
+
+        case .projectCreated:
+            tap(.onboardingGoHome, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
+            finish(.finished)
+        }
+    }
+
+    func secondary() async {
+        guard uiState.isSecondaryEnabled else { return }
+        switch uiState.step {
+        case .projectsIntro:
+            if uiState.accounts.isEmpty {
+                tap(.onboardingConnectFirst)
+                go(uiState.connectSteps.first.map(OnboardingStep.connect) ?? .profile)
+            } else {
+                tap(.onboardingProjectsLater)
+                finish(.finished)
+            }
+        case .projectCreated:
+            tap(.onboardingProjectAnother, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
+            await startProjectCreation()
+        default:
+            break
+        }
+    }
+
+    func skip() async {
+        let step = uiState.step
+        guard uiState.canSkip else { return }
+        tap(.onboardingSkip, [AnalyticsParameterKey.scope: .string(step.skipScope)])
+        switch step {
+        case .welcome:
+            go(.profile)
+        case .profile:
+            // Skip = the Other preset, reported as `kind=none`, unless a
+            // profile was already picked.
+            applyPreset(profile: uiState.profile ?? .other, kindValue: uiState.profile?.rawValue ?? "none")
+            leaveProfile()
+        case .connect(let category):
+            leaveConnect(category)
+        case .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview:
+            finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished)
+        case .projectCreated:
+            break
+        }
+    }
+
+    func back() {
+        guard uiState.canGoBack, let previous = uiState.previousStep else { return }
+        tap(.onboardingBack)
+        go(previous)
+    }
+
+    // MARK: Profile
+
+    func selectProfile(_ profile: OnboardingProfile) {
+        tap(.onboardingProfile, [AnalyticsParameterKey.kind: .string(profile.rawValue)])
+        uiState.profile = profile
+    }
+
+    private func applyPreset(profile: OnboardingProfile, kindValue: String) {
+        if canApplyPreset {
+            homePreset.apply(profile.homeWidgets)
+        } else {
+            Log.print.info("[Onboarding] The Home already has a layout or accounts: preset not applied")
+        }
+        analytics.track(.action(.onboardingHomePreset, on: .onboardingProfile, parameters: [
+            AnalyticsParameterKey.kind: .string(kindValue),
+            AnalyticsParameterKey.count: .int(profile.homeWidgets.count),
+            AnalyticsParameterKey.applied: .bool(canApplyPreset)
+        ]))
+        if let chosen = uiState.profile {
+            preferences.set(chosen.rawValue, forKey: OnboardingProfile.storageKey)
+            userProperties?.setUserProperties([.userProfile: chosen.rawValue])
+        }
+    }
+
+    private func leaveProfile() {
+        if let first = uiState.connectSteps.first {
+            go(.connect(first))
+        } else {
+            leaveConnectLoops()
+        }
+    }
+
+    // MARK: Connect
+
+    func connect(_ provider: ProviderType) -> AccountWizardEntry {
+        let category = provider.category
+        pendingConnection = (provider, category, Set(uiState.accounts.map(\.id)))
+        uiState.isAwaitingWizard = true
+        tap(.onboardingConnectProvider, [
+            AnalyticsParameterKey.kind: .string(provider.onboardingAnalyticsValue),
+            AnalyticsParameterKey.category: .string(category.rawValue)
+        ])
+        analytics.track(.screenView(.accountWizard, parameters: [
+            AnalyticsParameterKey.kind: .string(provider.onboardingAnalyticsValue),
+            AnalyticsParameterKey.source: .string("onboarding")
+        ]))
+        Log.print.info("[Onboarding] Opening the account wizard for \(provider.rawValue, privacy: .public)")
+        return .kind(.provider(provider))
+    }
+
+    func wizardDidClose() async {
+        guard let pending = pendingConnection else {
+            uiState.isAwaitingWizard = false
+            return
+        }
+        pendingConnection = nil
+        let didReload = await reloadAccounts()
+        uiState.isAwaitingWizard = false
+        guard uiState.completion == nil else { return }
+        // Unknown outcome: neither a connection nor a cancel.
+        guard didReload else { return }
+
+        let added = uiState.accounts.filter { !pending.knownAccountIds.contains($0.id) }
+        guard !added.isEmpty else {
+            analytics.track(.buttonTap(.onboardingWizardCancel, on: .onboardingConnect, parameters: [
+                AnalyticsParameterKey.kind: .string(pending.provider.onboardingAnalyticsValue)
+            ]))
+            return
+        }
+
+        // `count`: the n-th account of its provider.
+        var counts: [ProviderType: Int] = [:]
+        for account in uiState.accounts where pending.knownAccountIds.contains(account.id) {
+            counts[account.providerType, default: 0] += 1
+        }
+        for account in added {
+            counts[account.providerType, default: 0] += 1
+            analytics.track(.action(.onboardingAccountConnected, on: .onboardingConnect, result: .success, parameters: [
+                AnalyticsParameterKey.kind: .string(account.providerType.onboardingAnalyticsValue),
+                AnalyticsParameterKey.category: .string(account.providerType.category.rawValue),
+                AnalyticsParameterKey.count: .int(counts[account.providerType] ?? 1)
+            ]))
+        }
+        Log.print.info("[Onboarding] \(added.count) account(s) connected")
+        firebaseIdentifiersCache = nil
+        trackScreen(uiState.step, returning: true)
+        startFirstSync(of: added)
+    }
+
+    func retrySync(accountId: String) {
+        guard uiState.failedSyncAccountIds.contains(accountId),
+              let account = uiState.accounts.first(where: { $0.id == accountId }) else { return }
+        startFirstSync(of: [account])
+    }
+
+    private func startFirstSync(of accounts: [AccountModel]) {
+        let ids = accounts.map(\.id)
+        uiState.syncingAccountIds.formUnion(ids)
+        uiState.failedSyncAccountIds.subtract(ids)
+        let started = now()
+        let task = Task { [weak self] in
+            guard let self else { return }
+            let succeeded = await self.accountSync.syncNewAccounts()
+            let bucket = AnalyticsDurationBucket(seconds: self.now().timeIntervalSince(started))
+            // The sync wrote new apps and repositories: read them again.
+            self.firebaseIdentifiersCache = nil
+            for account in accounts {
+                self.uiState.syncingAccountIds.remove(account.id)
+                if !succeeded { self.uiState.failedSyncAccountIds.insert(account.id) }
+                // Nothing is reported once the onboarding ended.
+                guard self.uiState.completion == nil else { continue }
+                self.analytics.track(.action(.onboardingAccountSynced, on: .onboardingConnect, result: succeeded ? .success : .failure, parameters: [
+                    AnalyticsParameterKey.kind: .string(account.providerType.onboardingAnalyticsValue),
+                    AnalyticsParameterKey.durationBucket: .string(bucket.rawValue)
+                ]))
+            }
+        }
+        syncTasks.append(task)
+    }
+
+    private func leaveConnect(_ category: AccountCategory) {
+        if let index = uiState.connectSteps.firstIndex(of: category), index + 1 < uiState.connectSteps.count {
+            go(.connect(uiState.connectSteps[index + 1]))
+        } else {
+            leaveConnectLoops()
+        }
+    }
+
+    /// After the last connect loop: Projects, or the Home when flag
+    /// `projects` is OFF.
+    private func leaveConnectLoops() {
+        if uiState.isProjectsEnabled {
+            go(.projectsIntro)
+        } else {
+            finish(uiState.accounts.isEmpty ? .noAccounts : .finished)
+        }
+    }
+
+    // MARK: Projects
+
+    func pickSuggestion(_ suggestion: ProjectSuggestion) {
+        tap(.onboardingProjectSuggestion, [AnalyticsParameterKey.count: .int(suggestion.members.count)])
+        var draft = freshDraft()
+        draft.name = suggestion.name
+        draft.items = suggestion.preselectedItems
+        draft.suggestion = suggestion
+        uiState.draft = draft
+        go(.projectName)
+    }
+
+    func toggleItem(_ item: StackProjectItem) {
+        let isChecked = uiState.draft.items.contains(item)
+        tap(.onboardingProjectItem, [
+            AnalyticsParameterKey.kind: .string(item.provider?.onboardingAnalyticsValue ?? "unknown"),
+            AnalyticsParameterKey.selected: .bool(!isChecked),
+            AnalyticsParameterKey.suggested: .bool(uiState.reason(for: item) != nil)
+        ])
+        if isChecked {
+            uiState.draft.items.removeAll { $0 == item }
+        } else {
+            uiState.draft.items.append(item)
+        }
+    }
+
+    func selectColor(_ color: StackProjectColor) {
+        uiState.draft.color = color
+    }
+
+    /// Reads the items fresh (after any first sync still running), then
+    /// offers the suggestions (minus the items already in a project), or the
+    /// name step when nothing matches. Nothing moves if the user left the
+    /// step or the onboarding ended meanwhile.
+    private func startProjectCreation() async {
+        let origin = uiState.step
+        uiState.errorMessage = nil
+        uiState.isLoadingProjects = true
+        defer { uiState.isLoadingProjects = false }
+        // Normally done already: Create a project waits for the first syncs.
+        for task in syncTasks { await task.value }
+        let candidates = await loadProjectCandidates()
+        let used: Set<StackProjectItem>
+        do {
+            used = Set(try await projectStore.projects().flatMap(\.items))
+        } catch {
+            Log.print.error("[Onboarding] Failed to read the projects: \(error.localizedDescription, privacy: .public)")
+            used = []
+        }
+        guard uiState.step == origin, uiState.completion == nil else { return }
+        uiState.suggestions = ProjectSuggestionEngine.suggestions(from: candidates, excluding: used)
+        uiState.draft = freshDraft()
+        go(uiState.suggestions.isEmpty ? .projectName : .projectSuggestions)
+    }
+
+    /// The inventory is read every time (local, cheap); only the Firebase
+    /// registered apps (network) are cached, see `firebaseIdentifiersCache`.
+    private func loadProjectCandidates() async -> [ProjectSuggestionCandidate] {
+        var inventory = await inventoryLoader.load()
+        // A Firebase account whose project list was never opened: its
+        // projects are read live, as the item picker does.
+        if let firebaseProjects {
+            for account in inventory.accounts where account.providerType == .firebase && (inventory.firebaseProjects[account.id] ?? []).isEmpty {
+                do {
+                    inventory.setFirebaseProjects(try await firebaseProjects.projects(of: account), accountId: account.id)
+                } catch {
+                    Log.print.error("[Onboarding] Failed to load Firebase projects: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+        let firebaseItems = inventory.accounts
+            .filter { $0.providerType == .firebase }
+            .flatMap { inventory.candidates(of: $0).map(\.item) }
+        let identifiers: [StackProjectItem: [String]]
+        if let cached = firebaseIdentifiersCache, Set(firebaseItems).isSubset(of: Set(cached.keys)) {
+            identifiers = cached
+        } else {
+            identifiers = await firebaseApps?.identifiers(of: firebaseItems, accounts: inventory.accounts) ?? [:]
+            firebaseIdentifiersCache = identifiers.isEmpty ? nil : identifiers
+        }
+        let candidates = ProjectSuggestionEngine.candidates(from: inventory, firebaseIdentifiers: identifiers)
+        uiState.itemSections = Self.itemSections(of: inventory)
+        return candidates
+    }
+
+    /// Every linkable item, grouped App Store Connect, Google Play, Firebase, Code.
+    static func itemSections(of inventory: StackProjectInventory) -> [OnboardingProjectItemSection] {
+        let rows = inventory.candidateSections().flatMap { section in
+            section.candidates.map { candidate in
+                var subtitle = [section.account.name]
+                if let detail = candidate.detail, !detail.isEmpty, detail != candidate.title {
+                    subtitle.append(detail)
+                }
+                return OnboardingProjectItemRow(item: candidate.item, provider: section.account.providerType, title: candidate.title,
+                                                subtitle: subtitle.joined(separator: " · "), iconURL: candidate.iconURL)
+            }
+        }
+        return Dictionary(grouping: rows) { AccountProviderGroup.Kind(provider: $0.provider) }
+            .sorted { $0.key.displayOrder < $1.key.displayOrder }
+            .map { kind, rows in
+                OnboardingProjectItemSection(kind: kind, rows: rows.sorted { lhs, rhs in
+                    let left = ProjectSuggestionEngine.sectionOrder(lhs.provider)
+                    let right = ProjectSuggestionEngine.sectionOrder(rhs.provider)
+                    if left != right { return left < right }
+                    return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+                })
+            }
+    }
+
+    private func createProject() async {
+        let draft = uiState.draft
+        guard !draft.items.isEmpty, !draft.trimmedName.isEmpty, !uiState.isCreatingProject else { return }
+        tap(.onboardingProjectCreate)
+        uiState.isCreatingProject = true
+        uiState.errorMessage = nil
+        defer { uiState.isCreatingProject = false }
+        do {
+            let project = try await projectStore.create(name: draft.trimmedName, color: draft.color, items: draft.items)
+            // Back and Skip are disabled meanwhile; this only guards the impossible.
+            guard uiState.step == .projectReview, uiState.completion == nil else { return }
+            let sectionCount = Set(draft.items.compactMap { $0.provider.map(AccountProviderGroup.Kind.init(provider:)) }).count
+            let suggestedKept = draft.suggestion.map { suggestion in draft.items.filter { suggestion.items.contains($0) }.count } ?? 0
+            analytics.track(.action(.onboardingProjectCreated, on: .onboardingProjectReview, result: .success, parameters: [
+                AnalyticsParameterKey.count: .int(draft.items.count),
+                AnalyticsParameterKey.sectionCount: .int(sectionCount),
+                AnalyticsParameterKey.fromSuggestion: .bool(draft.suggestion != nil),
+                AnalyticsParameterKey.suggestedKept: .int(suggestedKept)
+            ]))
+            uiState.createdProjects.append(OnboardingCreatedProject(id: project.id, name: project.name, color: draft.color,
+                                                                    itemCount: project.items.count))
+            go(.projectCreated)
+        } catch {
+            Log.print.error("[Onboarding] Failed to create a project: \(error.localizedDescription, privacy: .public)")
+            guard uiState.completion == nil else { return }
+            analytics.track(.action(.onboardingProjectCreated, on: .onboardingProjectReview, result: .failure,
+                                    parameters: AnalyticsErrorCategory.parameters(for: error)))
+            uiState.errorMessage = OnboardingFlowCopy.createFailed
+        }
+    }
+
+    private func freshDraft() -> OnboardingProjectDraft {
+        OnboardingProjectDraft(color: .cycling(uiState.createdProjects.count))
+    }
+
+    // MARK: Finish
+
+    private func finish(_ result: OnboardingCompletion) {
+        guard uiState.completion == nil else { return }
+        analytics.track(.action(.onboardingCompleted, on: nil, parameters: [
+            AnalyticsParameterKey.result: .string(result.rawValue),
+            AnalyticsParameterKey.profile: .string(uiState.profile?.rawValue ?? "none"),
+            AnalyticsParameterKey.count: .int(uiState.accounts.count),
+            AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)
+        ]))
+        analytics.track(.screenView(.home, parameters: [AnalyticsParameterKey.source: .string("onboarding")]))
+        Log.print.notice("[Onboarding] Completed: \(result.rawValue, privacy: .public)")
+        uiState.completion = result
+    }
+
+    // MARK: Helpers
+
+    private func go(_ step: OnboardingStep) {
+        uiState.errorMessage = nil
+        uiState.step = step
+        trackScreen(step)
+    }
+
+    private func trackScreen(_ step: OnboardingStep, returning: Bool = false) {
+        guard uiState.completion == nil else { return }
+        var parameters = step.screenParameters
+        if returning { parameters[AnalyticsParameterKey.returning] = .bool(true) }
+        analytics.track(.screenView(step.analyticsScreen, parameters: parameters))
+    }
+
+    private func tap(_ button: AnalyticsButton, _ parameters: [String: AnalyticsValue] = [:]) {
+        guard uiState.completion == nil else { return }
+        analytics.track(.buttonTap(button, on: uiState.step.analyticsScreen, parameters: parameters))
+    }
+
+    /// `false` when the accounts could not be read (the last list stays).
+    /// A different set of accounts drops the cached Firebase apps.
+    @discardableResult
+    private func reloadAccounts() async -> Bool {
+        do {
+            let accounts = try await storage.fetchAll(AccountModel.self)
+            if Set(accounts.map(\.id)) != Set(uiState.accounts.map(\.id)) {
+                firebaseIdentifiersCache = nil
+            }
+            uiState.accounts = accounts
+            return true
+        } catch {
+            Log.print.error("[Onboarding] Failed to read the accounts: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+}

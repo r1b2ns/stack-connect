@@ -7,7 +7,7 @@ import TipKit
 struct StackConnectApp: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @State private var showWelcome: Bool
+    @State private var showOnboarding: Bool
     @State private var showReleaseNotes: Bool
     @State private var releaseNotes: ReleaseNotes?
 
@@ -67,7 +67,7 @@ struct StackConnectApp: App {
         // approved while the app was closed is finished right away.
         tipJarTransactionObserver = Self.isUnitTestHost ? nil : TipJarTransactionObserver()
 
-        let hasSeenWelcome = UserDefaults.standard.bool(forKey: "hasSeenWelcome")
+        let hasSeenWelcome = UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey)
         // Highlights gated by a feature flag (`featureFlag` in the JSON) show
         // only while it is ON: the remote values activated so far were applied
         // just above. Decided once, at launch: the sheet is not rebuilt when a
@@ -76,14 +76,13 @@ struct StackConnectApp: App {
         let presenter = ReleaseNotesPresenter()
         _releaseNotes = State(initialValue: notes)
 
-        // Prefer the release notes: show them on the first launch and on every
-        // app update (once per version).
-        let canShowReleaseNotes = notes != nil && presenter.shouldPresent
-        _showReleaseNotes = State(initialValue: canShowReleaseNotes)
-
-        // The welcome screen is only a fallback, shown when there are no release
-        // notes available to display on the first launch.
-        _showWelcome = State(initialValue: !hasSeenWelcome && !canShowReleaseNotes)
+        // A fresh install gets the onboarding (`Modules/Onboarding`), which
+        // marks the current version's release notes as seen when it ends.
+        // Existing users (the onboarding, or the welcome screen before it,
+        // or release notes already seen) never see it: they get the release
+        // notes on every app update (once per version).
+        _showOnboarding = State(initialValue: !hasSeenWelcome)
+        _showReleaseNotes = State(initialValue: hasSeenWelcome && notes != nil && presenter.shouldPresent)
 
         do {
             let container = try Self.makeModelContainer()
@@ -155,9 +154,9 @@ struct StackConnectApp: App {
 
         #if DEBUG
         // Demo / screenshot sessions start straight on the dashboard: no
-        // welcome, release notes or tips over the fake data.
+        // onboarding, release notes or tips over the fake data.
         if FakeDataMode.current.isEnabled {
-            _showWelcome = State(initialValue: false)
+            _showOnboarding = State(initialValue: false)
             _showReleaseNotes = State(initialValue: false)
             Tips.hideAllTipsForTesting()
         }
@@ -180,9 +179,14 @@ struct StackConnectApp: App {
         return try ModelContainer(for: PersistedItem.self, configurations: configuration)
     }
 
-    /// After a factory reset: the welcome screen of a fresh install, except
-    /// in the DEBUG fake data mode (demo and UI test sessions skip it).
-    static func showsWelcomeAfterReset(hasSeenWelcome: Bool, isFakeDataMode: Bool) -> Bool {
+    /// `UserDefaults` key set once the onboarding (or, before it, the
+    /// welcome screen or the release notes) was seen. Kept from the welcome
+    /// screen's days so existing users never see the onboarding.
+    static let hasSeenWelcomeKey = "hasSeenWelcome"
+
+    /// After a factory reset: the onboarding of a fresh install, except in
+    /// the DEBUG fake data mode (demo and UI test sessions skip it).
+    static func showsOnboardingAfterReset(hasSeenWelcome: Bool, isFakeDataMode: Bool) -> Bool {
         !hasSeenWelcome && !isFakeDataMode
     }
 
@@ -230,34 +234,33 @@ struct StackConnectApp: App {
             // every third launch, at most once per launch; then the Home tip
             // card (never in the same launch as a review request).
             .reviewPromptOnSuccessfulSync()
-            .sheet(isPresented: $showWelcome) {
-                WelcomeView {
-                    UserDefaults.standard.set(true, forKey: "hasSeenWelcome")
-                    // On a fresh install the user already sees the welcome
-                    // screen, so mark the current version's release notes as
-                    // seen to avoid showing them right afterwards.
+            .fullScreenCover(isPresented: $showOnboarding) {
+                OnboardingFlowViewFactory.build {
+                    // Finished or skipped: done for good. A fresh install
+                    // already saw what is new, so the current version's
+                    // release notes don't follow.
+                    UserDefaults.standard.set(true, forKey: Self.hasSeenWelcomeKey)
                     releaseNotesPresenter.markAsSeen()
-                    showWelcome = false
+                    showOnboarding = false
                 }
-                .interactiveDismissDisabled(true)
             }
             .sheet(isPresented: $showReleaseNotes) {
                 if let releaseNotes {
                     ReleaseNotesView(releaseNotes: releaseNotes) {
                         releaseNotesPresenter.markAsSeen()
                         // Showing the release notes also completes onboarding,
-                        // so the welcome screen won't appear afterwards.
-                        UserDefaults.standard.set(true, forKey: "hasSeenWelcome")
+                        // so the onboarding won't appear afterwards.
+                        UserDefaults.standard.set(true, forKey: Self.hasSeenWelcomeKey)
                         showReleaseNotes = false
                     }
                     .interactiveDismissDisabled(true)
                 }
             }
             // Settings › "Delete All Accounts" left the app as freshly
-            // installed: the welcome screen shows again (never over fake data).
+            // installed: the onboarding shows again (never over fake data).
             .onReceive(AppResetSession.shared.$generation.dropFirst()) { _ in
-                showWelcome = Self.showsWelcomeAfterReset(
-                    hasSeenWelcome: UserDefaults.standard.bool(forKey: "hasSeenWelcome"),
+                showOnboarding = Self.showsOnboardingAfterReset(
+                    hasSeenWelcome: UserDefaults.standard.bool(forKey: Self.hasSeenWelcomeKey),
                     isFakeDataMode: Self.isFakeDataMode
                 )
             }

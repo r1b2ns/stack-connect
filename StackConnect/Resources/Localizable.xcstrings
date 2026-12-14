@@ -331887,6 +331887,1141 @@
           }
         }
       }
+    },
+    "Get started" : {
+      "comment" : "Onboarding: button of the last welcome page.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Começar"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "comment" : "Onboarding connect loop: primary button before any account was connected; goes to the next step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        }
+      }
+    },
+    "Create a project" : {
+      "comment" : "Onboarding Projects step: starts creating a project.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar um projeto"
+          }
+        }
+      }
+    },
+    "Maybe later" : {
+      "comment" : "Onboarding Projects step: ends the onboarding without creating a project.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talvez depois"
+          }
+        }
+      }
+    },
+    "Go to Home" : {
+      "comment" : "Onboarding: ends the onboarding and shows the Home.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir para a Home"
+          }
+        }
+      }
+    },
+    "Connect an account" : {
+      "comment" : "Onboarding Projects step without accounts: goes back to the first connect step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar uma conta"
+          }
+        }
+      }
+    },
+    "Build one myself" : {
+      "comment" : "Onboarding project suggestions: starts an empty project instead of a suggestion.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montar eu mesmo"
+          }
+        }
+      }
+    },
+    "Pick at least one item" : {
+      "comment" : "Onboarding Link Items step: disabled primary button while no item is checked.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha pelo menos um item"
+          }
+        }
+      }
+    },
+    "Next · %@" : {
+      "comment" : "Onboarding Link Items step: primary button with the number of checked items, e.g. “Next · 3 items”.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avançar · %@"
+          }
+        }
+      }
+    },
+    "Create another project" : {
+      "comment" : "Onboarding project created step: starts another project.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar outro projeto"
+          }
+        }
+      }
+    },
+    "Progress: step %lld of %lld" : {
+      "comment" : "Onboarding: VoiceOver label of the progress bar.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progresso: passo %lld de %lld"
+          }
+        }
+      }
+    },
+    "New project · %lld of 4" : {
+      "comment" : "Onboarding project creation: label above the title, e.g. “New project · 1 of 4”.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo projeto · %lld de 4"
+          }
+        }
+      }
+    },
+    "What it is" : {
+      "comment" : "Onboarding welcome page 1: topic of the page.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que é"
+          }
+        }
+      }
+    },
+    "Your security" : {
+      "comment" : "Onboarding welcome page 2: topic of the page.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua segurança"
+          }
+        }
+      }
+    },
+    "Who it is for" : {
+      "comment" : "Onboarding welcome page 3: topic of the page.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para quem é"
+          }
+        }
+      }
+    },
+    "%lld of %lld · %@" : {
+      "comment" : "Onboarding welcome: label above the title, e.g. “1 of 3 · What it is”.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de %lld · %@"
+          }
+        }
+      }
+    },
+    "Your whole app stack, in one place" : {
+      "comment" : "Onboarding welcome page 1: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda a stack do seu app, em um só lugar"
+          }
+        }
+      }
+    },
+    "StackConnect brings your stores, code hosts and analytics together, so you can follow reviews, releases, pipelines and users from your iPhone." : {
+      "comment" : "Onboarding welcome page 1: what the app does.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O StackConnect reúne suas lojas, repositórios de código e analytics, para você acompanhar avaliações, lançamentos, pipelines e usuários pelo iPhone."
+          }
+        }
+      }
+    },
+    "StackConnect brings your stores and analytics together, so you can follow reviews, releases and users from your iPhone." : {
+      "comment" : "Onboarding welcome page 1: what the app does, when no code host can be added.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O StackConnect reúne suas lojas e analytics, para você acompanhar avaliações, lançamentos e usuários pelo iPhone."
+          }
+        }
+      }
+    },
+    "A Home you build from widgets" : {
+      "comment" : "Onboarding welcome page 1: bullet about the Home.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma Home montada com widgets"
+          }
+        }
+      }
+    },
+    "Your keys stay on your device" : {
+      "comment" : "Onboarding welcome page 2: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas chaves ficam no seu aparelho"
+          }
+        }
+      }
+    },
+    "StackConnect talks straight to each service. Credentials live in the iOS Keychain, and no StackConnect server sits between you and your data." : {
+      "comment" : "Onboarding welcome page 2: how credentials are kept.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O StackConnect fala direto com cada serviço. As credenciais ficam no Keychain do iOS, e nenhum servidor do StackConnect fica entre você e seus dados."
+          }
+        }
+      }
+    },
+    "Network Audit shows every request the app makes" : {
+      "comment" : "Onboarding welcome page 2: bullet about Settings › Network Audit.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Network Audit mostra cada requisição que o app faz"
+          }
+        }
+      }
+    },
+    "Open source: anyone can read the code" : {
+      "comment" : "Onboarding welcome page 2: bullet about the code being public.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código aberto: qualquer pessoa pode ler o código"
+          }
+        }
+      }
+    },
+    "Analytics can be turned off in Settings" : {
+      "comment" : "Onboarding welcome page 2: bullet about the analytics opt-out.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O analytics pode ser desligado nos Ajustes"
+          }
+        }
+      }
+    },
+    "Made for the whole app team" : {
+      "comment" : "Onboarding welcome page 3: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feito para todo o time do app"
+          }
+        }
+      }
+    },
+    "Developers, marketing, managers, support and admins each see what matters to them. Next, tell us your role and we'll suggest a Home for you." : {
+      "comment" : "Onboarding welcome page 3: who the app is for.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolvedores, marketing, gestores, suporte e admins veem o que importa para cada um. A seguir, conte qual é o seu papel e sugerimos uma Home para você."
+          }
+        }
+      }
+    },
+    "What do you do?" : {
+      "comment" : "Onboarding profile step: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você faz?"
+          }
+        }
+      }
+    },
+    "We'll suggest a Home for your role. You can change it any time." : {
+      "comment" : "Onboarding profile step: explanation under the title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vamos sugerir uma Home para o seu papel. Você pode mudar quando quiser."
+          }
+        }
+      }
+    },
+    "onboarding.connect.topic.code" : {
+      "comment" : "Onboarding connect loop: topic of the code hosts step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código"
+          }
+        }
+      }
+    },
+    "onboarding.connect.topic.stores" : {
+      "comment" : "Onboarding connect loop: topic of the app stores step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile"
+          }
+        }
+      }
+    },
+    "onboarding.connect.topic.growth" : {
+      "comment" : "Onboarding connect loop: topic of the Firebase step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics"
+          }
+        }
+      }
+    },
+    "Connect your code" : {
+      "comment" : "Onboarding connect loop: title of the code hosts step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte seu código"
+          }
+        }
+      }
+    },
+    "Connect your stores" : {
+      "comment" : "Onboarding connect loop: title of the app stores step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte suas lojas"
+          }
+        }
+      }
+    },
+    "Connect your analytics" : {
+      "comment" : "Onboarding connect loop: title of the Firebase step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte seu analytics"
+          }
+        }
+      }
+    },
+    "Follow pipelines, pull requests and releases from your code hosts." : {
+      "comment" : "Onboarding connect loop: explanation of the code hosts step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe pipelines, pull requests e releases dos seus repositórios de código."
+          }
+        }
+      }
+    },
+    "See apps, builds, reviews and releases from %@." : {
+      "comment" : "Onboarding connect loop: explanation of the app stores step; the placeholder lists the stores, e.g. “App Store Connect and Google Play”.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja apps, builds, avaliações e lançamentos de %@."
+          }
+        }
+      }
+    },
+    "Track users, realtime activity and stability from Firebase." : {
+      "comment" : "Onboarding connect loop: explanation of the Firebase step.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe usuários, atividade em tempo real e estabilidade pelo Firebase."
+          }
+        }
+      }
+    },
+    "Add another account?" : {
+      "comment" : "Onboarding connect loop: title once an account of the step was connected.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar outra conta?"
+          }
+        }
+      }
+    },
+    "You connected 1 account here. Add more, from the same provider or another, or continue." : {
+      "comment" : "Onboarding connect loop: once one account was connected.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você conectou 1 conta aqui. Adicione mais, do mesmo provedor ou de outro, ou continue."
+          }
+        }
+      }
+    },
+    "You connected %lld accounts here. Add more, from the same provider or another, or continue." : {
+      "comment" : "Onboarding connect loop: once several accounts were connected.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você conectou %lld contas aqui. Adicione mais, do mesmo provedor ou de outro, ou continue."
+          }
+        }
+      }
+    },
+    "Choose a provider" : {
+      "comment" : "Onboarding connect loop: header of the providers list.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um provedor"
+          }
+        }
+      }
+    },
+    "onboarding.connect.addAnother" : {
+      "comment" : "Onboarding connect loop: header of the providers list once an account was connected.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add another"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar outra"
+          }
+        }
+      }
+    },
+    "onboarding.account.syncing" : {
+      "comment" : "Onboarding connect loop: an account just connected is syncing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando"
+          }
+        }
+      }
+    },
+    "onboarding.account.synced" : {
+      "comment" : "Onboarding connect loop: an account's first sync finished.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synced"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizada"
+          }
+        }
+      }
+    },
+    "Group everything by product" : {
+      "comment" : "Onboarding Projects step: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrupe tudo por produto"
+          }
+        }
+      }
+    },
+    "A project puts one product's pieces together: its iOS and Android apps, its Firebase project and its repositories, whatever account they come from. Each project gets its own dashboard." : {
+      "comment" : "Onboarding Projects step: what a project is.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um projeto junta as peças de um produto: os apps iOS e Android, o projeto do Firebase e os repositórios, de qualquer conta. Cada projeto ganha seu próprio painel."
+          }
+        }
+      }
+    },
+    "A project puts one product's pieces together: its iOS app, its Firebase project and its repositories, whatever account they come from. Each project gets its own dashboard." : {
+      "comment" : "Onboarding Projects step: what a project is, when Google Play accounts can't be added.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um projeto junta as peças de um produto: o app iOS, o projeto do Firebase e os repositórios, de qualquer conta. Cada projeto ganha seu próprio painel."
+          }
+        }
+      }
+    },
+    "Example: Checkout app" : {
+      "comment" : "Onboarding Projects step: title of the example project card.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exemplo: app Checkout"
+          }
+        }
+      }
+    },
+    "iOS app" : {
+      "comment" : "Onboarding Projects step: example item chip.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App iOS"
+          }
+        }
+      }
+    },
+    "Android app" : {
+      "comment" : "Onboarding Projects step: example item chip.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Android"
+          }
+        }
+      }
+    },
+    "Firebase project" : {
+      "comment" : "Onboarding Projects step: example item chip.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto do Firebase"
+          }
+        }
+      }
+    },
+    "2 repositories" : {
+      "comment" : "Onboarding Projects step: example item chip.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 repositórios"
+          }
+        }
+      }
+    },
+    "You can create projects once you connect an account." : {
+      "comment" : "Onboarding Projects step: shown when no account is connected.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode criar projetos depois de conectar uma conta."
+          }
+        }
+      }
+    },
+    "Start from what you have" : {
+      "comment" : "Onboarding project suggestions: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comece pelo que você já tem"
+          }
+        }
+      }
+    },
+    "These items look like the same product across your accounts: same bundle ID, the bundle ID registered in a Firebase project, or a similar name. Pick one to start from." : {
+      "comment" : "Onboarding project suggestions: explanation.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estes itens parecem ser o mesmo produto nas suas contas: mesmo bundle ID, o bundle ID registrado em um projeto do Firebase ou um nome parecido. Escolha um para começar."
+          }
+        }
+      }
+    },
+    "No matching items found across your accounts. Build the project yourself: you pick its items in the next steps." : {
+      "comment" : "Onboarding project suggestions: nothing matched.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum item correspondente nas suas contas. Monte o projeto você mesmo: você escolhe os itens nos próximos passos."
+          }
+        }
+      }
+    },
+    "Name your project" : {
+      "comment" : "Onboarding project name step: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê um nome ao projeto"
+          }
+        }
+      }
+    },
+    "A project has no environments. To keep production and staging apart, create two projects." : {
+      "comment" : "Onboarding project name step: footnote.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um projeto não tem ambientes. Para separar produção e homologação, crie dois projetos."
+          }
+        }
+      }
+    },
+    "Link items" : {
+      "comment" : "Onboarding Link Items step: title.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular itens"
+          }
+        }
+      }
+    },
+    "No items yet. Your accounts are still syncing, or have no apps, projects or repositories." : {
+      "comment" : "Onboarding Link Items step: no linkable item.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum item ainda. Suas contas ainda estão sincronizando ou não têm apps, projetos ou repositórios."
+          }
+        }
+      }
+    },
+    "onboarding.project.review.title" : {
+      "comment" : "Onboarding project review step: title (check the project before creating it).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisão"
+          }
+        }
+      }
+    },
+    "The project gets its own dashboard and release timeline. You can add or remove items later in the project's settings." : {
+      "comment" : "Onboarding project review step: footnote.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O projeto ganha seu próprio painel e linha do tempo de lançamentos. Você pode adicionar ou remover itens depois, nos ajustes do projeto."
+          }
+        }
+      }
+    },
+    "Couldn't create the project. Try again." : {
+      "comment" : "Onboarding project review step: the project could not be saved.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar o projeto. Tente de novo."
+          }
+        }
+      }
+    },
+    "%@ is ready" : {
+      "comment" : "Onboarding project created step: title; the placeholder is the project's name.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está pronto"
+          }
+        }
+      }
+    },
+    "Find it in Projects. Have another product? Create its project now." : {
+      "comment" : "Onboarding project created step: explanation.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele já aparece em Projetos. Tem outro produto? Crie o projeto dele agora."
+          }
+        }
+      }
+    },
+    "onboarding.profile.developer" : {
+      "comment" : "Onboarding profile tile: someone who builds the app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenvolvedor"
+          }
+        }
+      }
+    },
+    "onboarding.profile.marketing" : {
+      "comment" : "Onboarding profile tile: someone who markets the app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marketing"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marketing"
+          }
+        }
+      }
+    },
+    "onboarding.profile.manager" : {
+      "comment" : "Onboarding profile tile: a product or project manager.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manager"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestor"
+          }
+        }
+      }
+    },
+    "onboarding.profile.support" : {
+      "comment" : "Onboarding profile tile: someone who answers customers.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customer Support"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suporte ao cliente"
+          }
+        }
+      }
+    },
+    "onboarding.profile.admin" : {
+      "comment" : "Onboarding profile tile: someone who manages accounts and access.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin"
+          }
+        }
+      }
+    },
+    "onboarding.profile.other" : {
+      "comment" : "Onboarding profile tile: none of the other roles.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro"
+          }
+        }
+      }
+    },
+    "Pipelines, builds and releases" : {
+      "comment" : "Onboarding profile tile: what a developer follows.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, builds e lançamentos"
+          }
+        }
+      }
+    },
+    "Users, growth and reviews" : {
+      "comment" : "Onboarding profile tile: what marketing follows.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuários, crescimento e avaliações"
+          }
+        }
+      }
+    },
+    "Release status and health" : {
+      "comment" : "Onboarding profile tile: what a manager follows.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status dos lançamentos e saúde do app"
+          }
+        }
+      }
+    },
+    "Reviews and crashes" : {
+      "comment" : "Onboarding profile tile: what customer support follows.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avaliações e crashes"
+          }
+        }
+      }
+    },
+    "Accounts, access and releases" : {
+      "comment" : "Onboarding profile tile: what an admin follows.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contas, acessos e lançamentos"
+          }
+        }
+      }
+    },
+    "A bit of everything" : {
+      "comment" : "Onboarding profile tile: the Other profile's description.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um pouco de tudo"
+          }
+        }
+      }
+    },
+    "Actions, pull requests, releases" : {
+      "comment" : "Onboarding connect loop: what a GitHub account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions, pull requests, releases"
+          }
+        }
+      }
+    },
+    "Pipelines, merge requests, tags" : {
+      "comment" : "Onboarding connect loop: what a GitLab account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, merge requests, tags"
+          }
+        }
+      }
+    },
+    "Pipelines, pull requests, approvals" : {
+      "comment" : "Onboarding connect loop: what an Azure DevOps account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, pull requests, aprovações"
+          }
+        }
+      }
+    },
+    "Apps, builds, reviews, TestFlight" : {
+      "comment" : "Onboarding connect loop: what an App Store Connect account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps, builds, avaliações, TestFlight"
+          }
+        }
+      }
+    },
+    "Releases, tracks, reviews" : {
+      "comment" : "Onboarding connect loop: what a Google Play account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lançamentos, faixas, avaliações"
+          }
+        }
+      }
+    },
+    "Users, realtime, stability, Remote Config" : {
+      "comment" : "Onboarding connect loop: what a Firebase account brings.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuários, tempo real, estabilidade, Remote Config"
+          }
+        }
+      }
+    },
+    "Same bundle ID" : {
+      "comment" : "Project suggestion chip: the App Store app shares its bundle ID with other items of the product.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo bundle ID"
+          }
+        }
+      }
+    },
+    "Same package" : {
+      "comment" : "Project suggestion chip: the Google Play app shares its package name with other items of the product.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo pacote"
+          }
+        }
+      }
+    },
+    "Bundle ID registered" : {
+      "comment" : "Project suggestion chip: the product's bundle ID is registered in this Firebase project.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundle ID registrado"
+          }
+        }
+      }
+    },
+    "Similar name" : {
+      "comment" : "Project suggestion chip: the item only matches the product by its name.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome parecido"
+          }
+        }
+      }
+    },
+    "Variant, check it" : {
+      "comment" : "Project suggestion chip: a staging or dev variant of the product, suggested unchecked.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variante, confira"
+          }
+        }
+      }
+    },
+    "Gray" : {
+      "comment" : "Project color: name of the gray swatch.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinza"
+          }
+        }
+      }
+    },
+    "Shows your first Firebase project once it syncs" : {
+      "comment" : "Firebase Analytics Home widget added by the onboarding: a Firebase account exists, its first project is pinned once synced.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra seu primeiro projeto do Firebase assim que ele sincronizar"
+          }
+        }
+      }
+    },
+    "Connect a Firebase account to fill it" : {
+      "comment" : "Firebase Analytics Home widget added by the onboarding: no Firebase account yet.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte uma conta do Firebase para preenchê-lo"
+          }
+        }
+      }
+    },
+    "onboarding.account.syncFailed" : {
+      "comment" : "Onboarding connect loop: an account's first sync failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync failed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falha na sincronização"
+          }
+        }
+      }
+    },
+    "onboarding.account.retry" : {
+      "comment" : "Onboarding connect loop: runs a failed first sync again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar de novo"
+          }
+        }
+      }
+    },
+    "Syncing your accounts…" : {
+      "comment" : "Onboarding Projects step: disabled button while the accounts just connected finish their first sync.",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando suas contas…"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

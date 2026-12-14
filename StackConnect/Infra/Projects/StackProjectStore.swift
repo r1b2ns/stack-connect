@@ -23,7 +23,7 @@ protocol StackProjectStoring: Sendable {
     func project(id: UUID) async throws -> StackProject?
     /// Creates a project at the end of the list. `items` are deduped.
     @discardableResult
-    func create(name: String, items: [StackProjectItem]) async throws -> StackProject
+    func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject
     /// Renames the project and replaces its known items with `items`
     /// (deduped). Items this version can't read (`.unknown`) are kept.
     @discardableResult
@@ -51,6 +51,14 @@ protocol StackProjectStoring: Sendable {
     /// Returns how many items were removed.
     @discardableResult
     func removeItems(keepingAccounts accountIds: Set<String>) async throws -> Int
+}
+
+extension StackProjectStoring {
+    /// A project without a color (the project editor).
+    @discardableResult
+    func create(name: String, items: [StackProjectItem]) async throws -> StackProject {
+        try await create(name: name, color: nil, items: items)
+    }
 }
 
 // MARK: - Implementation
@@ -114,7 +122,7 @@ actor StackProjectStore: StackProjectStoring {
     }
 
     @discardableResult
-    func create(name: String, items: [StackProjectItem]) async throws -> StackProject {
+    func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
         let trimmed = try Self.validated(name)
         let createdAt = now()
         return try await serialized { store in
@@ -123,7 +131,8 @@ actor StackProjectStore: StackProjectStoring {
                 name: trimmed,
                 items: Self.deduped(items),
                 createdAt: createdAt,
-                sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1
+                sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1,
+                color: color
             )
             try await store.storage.save(project, id: project.storageId)
             Log.print.info("[Projects] Created a project with \(project.items.count) items")

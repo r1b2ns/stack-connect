@@ -37,6 +37,8 @@ struct ProjectsListRow: Identifiable, Hashable {
     let itemCount: Int
     /// Per store, in the project screen's section order.
     let groups: [ProjectsListGroupCount]
+    /// The project's color; `nil` keeps the default Projects tint.
+    var color: StackProjectColor? = nil
 }
 
 struct ProjectsListUiState {
@@ -202,7 +204,8 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
             id: project.id,
             name: project.name,
             itemCount: resolved.count,
-            groups: StackProjectGrouping.counts(of: resolved).map { ProjectsListGroupCount(kind: $0.kind, count: $0.count) }
+            groups: StackProjectGrouping.counts(of: resolved).map { ProjectsListGroupCount(kind: $0.kind, count: $0.count) },
+            color: project.color
         )
     }
 }

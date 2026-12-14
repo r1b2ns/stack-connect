@@ -340,9 +340,30 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case googlePlayReviewChecklist = "google_play_review_checklist"
 
     // MARK: Onboarding & shared DS screens
+    /// The welcome sheet the onboarding replaced: no longer sent, kept so
+    /// the raw value is never reused.
     case welcome = "welcome"
     case onboarding = "onboarding"
     case releaseNotes = "release_notes"
     case feedback = "feedback"
     case importTutorial = "import_tutorial"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// Welcome pages 1–3 (`page` parameter).
+    case onboardingWelcome = "onboarding_welcome"
+    /// "What do you do?": the profile that picks the Home's widgets.
+    case onboardingProfile = "onboarding_profile"
+    /// A connect loop (`category` code / stores / growth; `returning=true`
+    /// when back from the account wizard).
+    case onboardingConnect = "onboarding_connect"
+    /// The account wizard opened from the onboarding (`kind`,
+    /// `source=onboarding`). The wizard's own steps keep their screens.
+    case accountWizard = "account_wizard"
+    /// What Projects are (flag `projects`).
+    case onboardingProjects = "onboarding_projects"
+    case onboardingProjectSuggestions = "onboarding_project_suggestions"
+    case onboardingProjectName = "onboarding_project_name"
+    case onboardingProjectItems = "onboarding_project_items"
+    case onboardingProjectReview = "onboarding_project_review"
+    case onboardingProjectCreated = "onboarding_project_created"
 }

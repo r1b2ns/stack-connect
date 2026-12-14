@@ -636,6 +636,34 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// A Play app's website / email / phone link (App Details).
     case contact = "contact"
     case promoVideo = "promo_video"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// Next / Get started on a welcome page (`page`).
+    case onboardingNext = "onboarding_next"
+    /// Skip, on any onboarding screen (`scope`: intro / step / project).
+    case onboardingSkip = "onboarding_skip"
+    case onboardingBack = "onboarding_back"
+    /// A profile tile (`kind`: developer / marketing / manager / support / admin / other).
+    case onboardingProfile = "onboarding_profile"
+    /// A provider of a connect loop (`kind`, `category`).
+    case onboardingConnectProvider = "onboarding_connect_provider"
+    /// The account wizard closed without an account (`kind`).
+    case onboardingWizardCancel = "onboarding_wizard_cancel"
+    /// Continue / Not now / Next of a step (`kind`, `category` + `count`, or `step`).
+    case onboardingContinue = "onboarding_continue"
+    case onboardingCreateProject = "onboarding_create_project"
+    case onboardingProjectsLater = "onboarding_projects_later"
+    /// "Connect an account" on the Projects step without accounts.
+    case onboardingConnectFirst = "onboarding_connect_first"
+    case onboardingGoHome = "onboarding_go_home"
+    /// A product suggestion (`count` items).
+    case onboardingProjectSuggestion = "onboarding_project_suggestion"
+    /// "Build one myself".
+    case onboardingProjectScratch = "onboarding_project_scratch"
+    /// An item checked or unchecked (`kind`, `selected`, `suggested`).
+    case onboardingProjectItem = "onboarding_project_item"
+    case onboardingProjectCreate = "onboarding_project_create"
+    case onboardingProjectAnother = "onboarding_project_another"
 }
 
 extension AnalyticsButton {

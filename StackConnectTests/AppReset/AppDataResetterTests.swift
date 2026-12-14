@@ -373,10 +373,10 @@ final class AppResetSessionTests: XCTestCase {
         XCTAssertEqual(session.generation, 2, "The root is rebuilt for each reset")
     }
 
-    func testTheWelcomeScreenShowsAgainAfterAResetExceptOnFakeData() {
-        XCTAssertTrue(StackConnectApp.showsWelcomeAfterReset(hasSeenWelcome: false, isFakeDataMode: false))
-        XCTAssertFalse(StackConnectApp.showsWelcomeAfterReset(hasSeenWelcome: false, isFakeDataMode: true))
-        XCTAssertFalse(StackConnectApp.showsWelcomeAfterReset(hasSeenWelcome: true, isFakeDataMode: false))
+    func testTheOnboardingShowsAgainAfterAResetExceptOnFakeData() {
+        XCTAssertTrue(StackConnectApp.showsOnboardingAfterReset(hasSeenWelcome: false, isFakeDataMode: false))
+        XCTAssertFalse(StackConnectApp.showsOnboardingAfterReset(hasSeenWelcome: false, isFakeDataMode: true))
+        XCTAssertFalse(StackConnectApp.showsOnboardingAfterReset(hasSeenWelcome: true, isFakeDataMode: false))
     }
 }
 

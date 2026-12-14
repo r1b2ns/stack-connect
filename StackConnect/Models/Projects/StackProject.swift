@@ -20,6 +20,9 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     /// (or the account deletion cascade) also unfavorites it. Projects saved
     /// before favorites existed decode with none.
     var favoriteItems: [StackProjectItem]
+    /// The color picked when the project was created (onboarding), `nil` for
+    /// projects made before colors existed (they keep the default tint).
+    var color: StackProjectColor?
 
     init(
         id: UUID = UUID(),
@@ -27,7 +30,8 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         items: [StackProjectItem] = [],
         createdAt: Date = Date(),
         sortIndex: Int = 0,
-        favoriteItems: [StackProjectItem] = []
+        favoriteItems: [StackProjectItem] = [],
+        color: StackProjectColor? = nil
     ) {
         self.id = id
         self.name = name
@@ -35,10 +39,11 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         self.createdAt = createdAt
         self.sortIndex = sortIndex
         self.favoriteItems = favoriteItems
+        self.color = color
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, items, createdAt, sortIndex, favoriteItems
+        case id, name, items, createdAt, sortIndex, favoriteItems, color
     }
 
     /// Custom only so `favoriteItems` is optional in stored JSON (written by
@@ -51,6 +56,8 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         sortIndex = try container.decode(Int.self, forKey: .sortIndex)
         favoriteItems = try container.decodeIfPresent([StackProjectItem].self, forKey: .favoriteItems) ?? []
+        // A palette key this version doesn't know (or none) is no color.
+        color = (try? container.decodeIfPresent(String.self, forKey: .color)).flatMap { $0 }.flatMap(StackProjectColor.init(rawValue:))
     }
 
     var storageId: String { Self.storageId(for: id) }
@@ -73,6 +80,26 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     mutating func pruneFavorites() {
         let linked = Set(items)
         favoriteItems.removeAll { !linked.contains($0) }
+    }
+}
+
+// MARK: - Color
+
+/// A project's color: a palette key, never a raw value (plan `projects.md`
+/// §3). Raw values are persisted and must never change.
+enum StackProjectColor: String, Codable, CaseIterable, Hashable, Sendable, Identifiable {
+    case blue
+    case green
+    case orange
+    case purple
+    case pink
+    case gray
+
+    var id: String { rawValue }
+
+    /// The palette color, `n` projects in: blue, green, orange, … then again.
+    static func cycling(_ index: Int) -> StackProjectColor {
+        allCases[((index % allCases.count) + allCases.count) % allCases.count]
     }
 }
 

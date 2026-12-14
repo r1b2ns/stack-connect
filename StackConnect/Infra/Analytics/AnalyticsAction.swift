@@ -409,6 +409,20 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case releaseWrite = "release_write"
     /// Listing the bundles uploaded to Google Play (New Release sheet).
     case fetchBundles = "fetch_bundles"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// The profile's Home widgets were written (`kind`: profile or `none`, `count` widgets).
+    case onboardingHomePreset = "onboarding_home_preset"
+    /// The account wizard added an account (`kind`, `category`, `result`,
+    /// `count`: the n-th account of that provider).
+    case onboardingAccountConnected = "onboarding_account_connected"
+    /// The first sync after a connection finished (`kind`, `result`, `duration_bucket`).
+    case onboardingAccountSynced = "onboarding_account_synced"
+    /// A project was saved (`count`, `section_count`, `from_suggestion`, `suggested_kept`).
+    case onboardingProjectCreated = "onboarding_project_created"
+    /// The onboarding closed (`result`: finished / skipped_projects /
+    /// no_accounts, `profile`, `count` accounts, `project_count`).
+    case onboardingCompleted = "onboarding_completed"
 }
 
 /// Result of an `AnalyticsAction`. Never carries error text: send an error

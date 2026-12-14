@@ -110,3 +110,31 @@ extension StackAccountGroupHeader {
         )
     }
 }
+
+// MARK: - Color
+
+extension StackProjectColor {
+
+    var color: Color {
+        switch self {
+        case .blue:   return .blue
+        case .green:  return .green
+        case .orange: return .orange
+        case .purple: return .purple
+        case .pink:   return .pink
+        case .gray:   return .gray
+        }
+    }
+
+    /// VoiceOver name of the swatch.
+    var name: String {
+        switch self {
+        case .blue:   return String(localized: "Blue", comment: "Project color: name of the blue swatch.")
+        case .green:  return String(localized: "Green", comment: "Project color: name of the green swatch.")
+        case .orange: return String(localized: "Orange", comment: "Project color: name of the orange swatch.")
+        case .purple: return String(localized: "Purple", comment: "Project color: name of the purple swatch.")
+        case .pink:   return String(localized: "Pink", comment: "Project color: name of the pink swatch.")
+        case .gray:   return String(localized: "Gray", comment: "Project color: name of the gray swatch.")
+        }
+    }
+}
