@@ -199,3 +199,10 @@ extension CodeHostProviding {
         try await latestPipelineRun(in: repository, branch: ref?.name)
     }
 }
+
+/// A host whose account lives in a named organization the person types
+/// (Azure DevOps): the name as the host spells it.
+protocol CodeHostOrganizationNaming: Sendable {
+    /// `nil` when unreadable (the typed name is used then).
+    func canonicalOrganization() async -> String?
+}

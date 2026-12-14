@@ -437,7 +437,7 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
         if let target = request.azure { return target }
         guard let approvalId = request.approvalJobId, !approvalId.isEmpty else { return nil }
         let stored = await CIPushSubscriptionStore(storage: storage).subscriptions()
-            .first { $0.accountId == request.accountId && $0.repositoryId == request.repositoryId }
+            .first { $0.accountId == request.accountId && CodeRepository.isSameId($0.repositoryId, request.repositoryId) }
         if let projectId = stored?.externalProjectId, !projectId.isEmpty {
             return AzureApprovalTarget(projectId: projectId, approvalId: approvalId)
         }
@@ -460,7 +460,7 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
             return snapshot.repository
         }
         let cache = (try? await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: accountId))) ?? nil
-        if let repository = cache?.repositories.first(where: { $0.id == repositoryId }) {
+        if let repository = cache?.repositories.first(where: { CodeRepository.isSameId($0.id, repositoryId) }) {
             return repository
         }
         return CodeHostDeepLinkResolver.repository(fromId: repositoryId)

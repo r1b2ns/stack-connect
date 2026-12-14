@@ -36,7 +36,7 @@ struct CodeHostRunLookup {
             return snapshot.repository
         }
         let cache = (try? await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: accountId))) ?? nil
-        if let repository = cache?.repositories.first(where: { $0.id == repositoryId }) ?? CodeHostDeepLinkResolver.repository(fromId: repositoryId) {
+        if let repository = cache?.repositories.first(where: { CodeRepository.isSameId($0.id, repositoryId) }) ?? CodeHostDeepLinkResolver.repository(fromId: repositoryId) {
             return repository
         }
         return await CodeHostDeepLinkResolver.pushRepository(id: repositoryId, accountId: accountId, storage: storage)

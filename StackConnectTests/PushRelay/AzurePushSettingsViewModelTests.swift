@@ -58,7 +58,7 @@ private final class RegistrarBackedSubscriptionService: CIPushSubscriptionManagi
         try await registrar.unregister(subscription, account: account)
     }
 
-    func removeAll(of account: AccountModel) async {}
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async {}
     func syncWebhookEvents() async {}
     func applyAlertPreferences(_ preferences: PushAlertPreferences) async {}
 }

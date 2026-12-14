@@ -307,7 +307,14 @@ final class MockPushRelayClient: PushRelayClienting {
         return hook
     }
 
-    func hooks() async throws -> [PushRelayHookSummary] { [] }
+    /// The relay's CI hooks (`GET /v1/hooks`).
+    var hookList: [PushRelayHookSummary] = []
+    var hooksError: PushRelayError?
+
+    func hooks() async throws -> [PushRelayHookSummary] {
+        if let hooksError { throw hooksError }
+        return hookList
+    }
 
     func deleteHook(id: String) async throws {
         deletedHookIds.append(id)
@@ -429,8 +436,12 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
         items.removeAll { $0.repositoryId == subscription.repositoryId }
     }
 
-    func removeAll(of account: AccountModel) async {
+    /// The repositories handed over with each `removeAll`, by account id.
+    private(set) var removedRepositories: [String: [CodeRepository]] = [:]
+
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async {
         removedAccounts.append(account.id)
+        removedRepositories[account.id] = repositories
         items.removeAll { $0.accountId == account.id }
     }
 

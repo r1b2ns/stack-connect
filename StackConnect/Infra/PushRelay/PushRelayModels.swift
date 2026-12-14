@@ -214,6 +214,9 @@ struct PushRelayHookSummary: Decodable, Equatable, Sendable {
     let repositoryName: String
     let scope: CIPushScope
     let url: String
+    /// The app account the hook was created for, when the relay lists it
+    /// (`nil` from a relay that doesn't).
+    var accountId: String? = nil
 }
 
 // MARK: - App Store Connect hooks

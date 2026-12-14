@@ -144,7 +144,7 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
     func validate() async -> Bool {
         guard uiState.canValidate, !uiState.isBusy else { return false }
         uiState.errorMessage = nil
-        guard let credentials = makeCredentials() else {
+        guard var credentials = makeCredentials() else {
             record(.validation)
             return false
         }
@@ -161,12 +161,21 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
 
         uiState.isBusy = true
         defer { uiState.isBusy = false }
-        let provider = providers.makeProvider(credentials: credentials)
+        var provider = providers.makeProvider(credentials: credentials)
         do {
-            let user = try await provider.currentUser()
+            var user = try await provider.currentUser()
             if let account = uiState.reconnectAccount, let owner = await otherOwner(of: account, than: user) {
                 refuseOtherOwner(owner)
                 return false
+            }
+            if credentials.host == .azureDevOps, let typed = credentials.organization {
+                let organization = await organizationToStore(typed: typed, provider: provider)
+                if organization != typed {
+                    credentials.organization = organization
+                    provider = providers.makeProvider(credentials: credentials)
+                    // Azure DevOps names the organization as the user.
+                    user = CodeHostUser(login: organization, displayName: user.displayName, id: user.id)
+                }
             }
             let repositories = uiState.reconnectAccount == nil ? try await provider.repositories() : []
             uiState.user = user
@@ -207,6 +216,21 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
         AccountsChange.post()
         onAttempt?(nil)
         return true
+    }
+
+    /// Azure DevOps: the organization the account keeps. Reconnect keeps
+    /// the stored one as it is (its repository ids, push subscriptions and
+    /// annotations are spelled with it); a new account takes the host's
+    /// spelling, else the typed name lowercased
+    /// (`CodeHostInput.canonicalOrganization`).
+    private func organizationToStore(typed: String, provider: any CodeHostProviding) async -> String {
+        if let account = uiState.reconnectAccount,
+           let stored = CodeHostCredentials.load(accountId: account.id, keychain: keychain)?.organization,
+           stored.caseInsensitiveCompare(typed) == .orderedSame {
+            return stored
+        }
+        let reported = await (provider as? any CodeHostOrganizationNaming)?.canonicalOrganization()
+        return CodeHostInput.canonicalOrganization(typed: typed, reported: reported)
     }
 
     // MARK: - Same owner (reconnect)

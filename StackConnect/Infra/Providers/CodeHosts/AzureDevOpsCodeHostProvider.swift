@@ -4,7 +4,7 @@ import Foundation
 /// name), in one organization (`https://dev.azure.com/{organization}`). Read
 /// only: Git repositories of every project, builds, pull requests, tags and
 /// commits. A repository's path is "organization/project/repository".
-struct AzureDevOpsCodeHostProvider: CodeHostProviding {
+struct AzureDevOpsCodeHostProvider: CodeHostProviding, CodeHostOrganizationNaming {
 
     static let apiVersion = "7.1"
 
@@ -46,6 +46,17 @@ struct AzureDevOpsCodeHostProvider: CodeHostProviding {
         } catch CodeHostError.notFound {
             throw CodeHostError.organizationNotFound
         }
+    }
+
+    /// The organization as Azure DevOps spells it (`_apis/connectionData`,
+    /// its access point), `nil` when unreadable or naming another
+    /// organization than the one typed.
+    func canonicalOrganization() async -> String? {
+        guard let url = try? url("/_apis/connectionData"),
+              let answer = try? await client.get(AzureConnectionData.self, from: url),
+              let name = answer.0.organizationName,
+              name.caseInsensitiveCompare(organization) == .orderedSame else { return nil }
+        return name
     }
 
     /// The token owner's identity id (`_apis/connectionData`), what pull
@@ -723,7 +734,32 @@ struct AzureBuildLog: Decodable {
 
 struct AzureConnectionData: Decodable {
     struct User: Decodable { let id: String? }
+    struct LocationServiceData: Decodable {
+        struct AccessMapping: Decodable {
+            let moniker: String?
+            /// The organization's address ("https://dev.azure.com/CONTOSO/").
+            let accessPoint: String?
+        }
+        let defaultAccessMappingMoniker: String?
+        let accessMappings: [AccessMapping]?
+    }
     let authenticatedUser: User?
+    var locationServiceData: LocationServiceData? = nil
+
+    /// The organization named by the default access point (else any of
+    /// them), as Azure DevOps spells it.
+    var organizationName: String? {
+        let mappings = locationServiceData?.accessMappings ?? []
+        let preferred = mappings.filter { $0.moniker != nil && $0.moniker == locationServiceData?.defaultAccessMappingMoniker }
+        for mapping in preferred + mappings {
+            guard let accessPoint = mapping.accessPoint,
+                  accessPoint.range(of: "dev.azure.com/", options: .caseInsensitive) != nil
+                    || accessPoint.range(of: ".visualstudio.com", options: .caseInsensitive) != nil,
+                  let name = CodeHostInput.normalizedOrganization(accessPoint) else { continue }
+            return name
+        }
+        return nil
+    }
 }
 
 struct AzurePullRequest: Decodable {

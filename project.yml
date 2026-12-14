@@ -492,7 +492,11 @@ targets:
 
     dependencies:
       - target: StackConnect
+      # Not linked: the test host already carries StackCore. A second copy in
+      # the bundle breaks dynamic casts to its protocols (`storage as?
+      # PersistentStoreWiping` failed for MockPersistentStorable).
       - package: StackCore
+        link: false
 
   # UI tests (XCUITest) of flows a unit test can't see, such as system sheet
   # presentation. Run with the StackConnectUITests scheme: they launch the

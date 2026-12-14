@@ -275,6 +275,44 @@ final class AppDataResetterTests: XCTestCase {
         XCTAssertNil(keychain.string(forKey: "credentials.\(apple.id)"))
     }
 
+    /// Regression (a deleted account's relay hooks outlived "Delete All
+    /// Accounts"): over the real client, a device registered in the
+    /// Keychain (`PushRelayIdentityStore.identityKey`) sends
+    /// `DELETE /v1/hooks` with its secret, before the Keychain wipe.
+    func testARegisteredRealDeviceSendsDeleteAllHooksWithItsKeychainIdentity() async throws {
+        try await seedEverything()
+        PushRelayIdentityStore(keychain: keychain).save(.fixture)
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/hooks", method: "DELETE", body: #"{"ok":true,"deleted":{"hooks":9,"ascHooks":0,"revenueHooks":0}}"#)
+        let client = PushRelayClient(baseURL: URL(string: "https://relay.test")!, transport: transport,
+                                     identityStore: PushRelayIdentityStore(keychain: keychain), environment: .production)
+        let sut = AppDataResetter(storage: storage, keychain: keychain, authenticator: authenticator,
+                                  preferences: [AppPreferencesDomain(defaults: defaults, name: suiteName)], files: { [] },
+                                  relay: client, system: system, cascade: { _ in }, notificationCenter: center,
+                                  remoteTimeout: .seconds(5))
+
+        _ = try await sut.resetAll()
+
+        let delete = try XCTUnwrap(transport.requests(to: "/v1/hooks").first)
+        XCTAssertEqual(delete.httpMethod, "DELETE")
+        XCTAssertEqual(delete.value(forHTTPHeaderField: "Authorization"), "Bearer \(PushRelayIdentity.fixture.deviceSecret)")
+        XCTAssertNotNil(PushRelayIdentityStore(keychain: keychain).identity, "The device registration survives the reset")
+    }
+
+    func testAnUnregisteredRealDeviceSendsNothing() async throws {
+        let transport = StubCodeHostTransport()
+        let client = PushRelayClient(baseURL: URL(string: "https://relay.test")!, transport: transport,
+                                     identityStore: PushRelayIdentityStore(keychain: keychain), environment: .production)
+        let sut = AppDataResetter(storage: storage, keychain: keychain, authenticator: authenticator,
+                                  preferences: [AppPreferencesDomain(defaults: defaults, name: suiteName)], files: { [] },
+                                  relay: client, system: system, cascade: { _ in }, notificationCenter: center,
+                                  remoteTimeout: .seconds(5))
+
+        _ = try await sut.resetAll()
+
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
     func testAnUnregisteredRelayIsLeftAlone() async throws {
         relay = MockPushRelayClient(identity: nil)
 

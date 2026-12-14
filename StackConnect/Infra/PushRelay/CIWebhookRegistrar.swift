@@ -166,6 +166,17 @@ protocol CIWebhookRegistering: AnyObject {
     /// (`PushWebhookEvents.isUpToDate`), or gone, is left alone.
     @discardableResult
     func updateEvents(of subscription: CIPushSubscription, account: AccountModel, events: [String]) async throws -> Bool
+
+    // MARK: Account deletion (`CIPushSubscriptionManaging.removeAll(of:repositories:)`)
+
+    /// The relay's CI hooks of this device's owner (`GET /v1/hooks`):
+    /// empty when the device never registered (it has none then).
+    func relayHooks() async throws -> [PushRelayHookSummary]
+    /// The relay's hook `id` alone. Already gone counts as removed.
+    func deleteRelayHook(id: String) async throws
+    /// The host's webhook delivering to `url` in `repository`, with
+    /// `account`'s token. No token, or no such webhook, counts as removed.
+    func removeHostWebhook(url: String, in repository: CodeRepository, account: AccountModel) async throws
 }
 
 /// GitHub, GitLab and Azure DevOps (plan `push-subscription.md`, "Phase 3
@@ -238,30 +249,49 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
 
     func unregister(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
         let host = subscription.host
-        if let account, Self.supportedHosts.contains(host), let manager = factory.makeWebhookManager(for: account, keychain: keychain) {
-            let repository = Self.repository(of: subscription)
+        if let account {
             do {
-                let hooks = try await manager.webhooks(in: repository)
-                for hook in hooks where hook.url == subscription.hookURL {
-                    try await manager.deleteWebhook(id: hook.id, in: repository)
-                }
-            } catch {
-                let mapped = CIWebhookError.from(error, host: host)
-                // Retry a host that didn't answer; a webhook the token can no
-                // longer see stays on the host, delivering to a hook the
-                // relay forgets below (refused there).
+                try await removeHostWebhook(url: subscription.hookURL, in: Self.repository(of: subscription), account: account)
+            } catch let mapped as CIWebhookError {
+                // Turning a repository off: retry a host that didn't answer
+                // (the relay hook stays until then). A webhook the token can
+                // no longer see stays on the host, delivering to a hook the
+                // relay forgets below (refused there). Account deletion
+                // doesn't wait for the host (`removeAll(of:repositories:)`).
                 if mapped.isRetryable { throw mapped }
                 Log.print.notice("[PushRelay] Webhook left on the host: \(mapped.analyticsCategory.rawValue, privacy: .public)")
             }
         }
+        try await deleteRelayHook(id: subscription.hookId, host: host)
+        Log.print.info("[PushRelay] Webhook removed on \(host.rawValue, privacy: .public)")
+    }
+
+    func relayHooks() async throws -> [PushRelayHookSummary] {
+        guard relay.isRegistered else { return [] }
         do {
-            try await relay.deleteHook(id: subscription.hookId)
-        } catch PushRelayError.notFound, PushRelayError.notRegistered, PushRelayError.unauthorized {
-            // Already gone.
+            return try await relay.hooks()
+        } catch {
+            throw CIWebhookError.from(error, host: .github)
+        }
+    }
+
+    func deleteRelayHook(id: String) async throws {
+        try await deleteRelayHook(id: id, host: .github)
+    }
+
+    func removeHostWebhook(url: String, in repository: CodeRepository, account: AccountModel) async throws {
+        let host = repository.host
+        guard Self.supportedHosts.contains(host), let manager = factory.makeWebhookManager(for: account, keychain: keychain) else { return }
+        do {
+            // Azure DevOps lists the organization's service hooks: every
+            // subscription delivering to `url` goes, whatever repository.
+            let hooks = try await manager.webhooks(in: repository)
+            for hook in hooks where hook.url == url {
+                try await manager.deleteWebhook(id: hook.id, in: repository)
+            }
         } catch {
             throw CIWebhookError.from(error, host: host)
         }
-        Log.print.info("[PushRelay] Webhook removed on \(host.rawValue, privacy: .public)")
     }
 
     @discardableResult
@@ -299,6 +329,18 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
     }
 
     // MARK: - Private
+
+    /// The relay's hook `id`; already gone (or the device no longer known
+    /// there, so are its hooks) counts as removed. `host` maps the error.
+    private func deleteRelayHook(id: String, host: CodeHostKind) async throws {
+        do {
+            try await relay.deleteHook(id: id)
+        } catch PushRelayError.notFound, PushRelayError.notRegistered, PushRelayError.unauthorized {
+            // Already gone.
+        } catch {
+            throw CIWebhookError.from(error, host: host)
+        }
+    }
 
     /// `config.url` already on the host: updated (events, secret, active);
     /// else created.

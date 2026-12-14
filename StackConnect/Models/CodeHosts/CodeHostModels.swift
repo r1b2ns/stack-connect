@@ -26,6 +26,21 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     /// Stable across hosts and accounts of the same host.
     var id: String { "\(host.rawValue):\(fullPath)" }
 
+    /// `id` folded for comparisons. Azure DevOps names (organization,
+    /// project, repository) ignore case, and the organization is what the
+    /// person typed in accounts added before it was canonicalized
+    /// (`CodeHostInput.canonicalOrganization`): "azureDevOps:CONTOSO/…" and
+    /// "azureDevOps:contoso/…" are one repository. Other hosts' ids come
+    /// from their APIs and are compared as they are.
+    static func comparableId(_ id: String) -> String {
+        id.hasPrefix("\(CodeHostKind.azureDevOps.rawValue):") ? id.lowercased() : id
+    }
+
+    /// Whether two `id`s name the same repository (`comparableId`).
+    static func isSameId(_ lhs: String, _ rhs: String) -> Bool {
+        lhs == rhs || comparableId(lhs) == comparableId(rhs)
+    }
+
     /// The `RecordAnnotation.storageKey` of a repository's favorite and
     /// archived flags (`CodeRepositoryAnnotationStore`). A repository isn't a
     /// `NormalizedRecord` (it lives in its account's `CodeRepositoryListCache`),

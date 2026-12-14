@@ -12,9 +12,12 @@ protocol CIPushSubscriptionManaging: AnyObject {
     /// Creates (or updates, for a new scope) the repository's webhook.
     func enable(repository: CodeRepository, account: AccountModel, scope: CIPushScope) async throws -> CIPushSubscription
     func disable(_ subscription: CIPushSubscription, account: AccountModel?) async throws
-    /// Every repository of `account`, best effort (the account is being
-    /// deleted: its token is still in the Keychain).
-    func removeAll(of account: AccountModel) async
+    /// Every hook of `account`, best effort, never throwing (the account is
+    /// being deleted: its token is still in the Keychain). `repositories`
+    /// is the account's stored repository list, read before the cascade
+    /// drops it: the relay hooks of those repositories the device list lost
+    /// track of go too.
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async
     /// Brings every turned-on repository's webhook events up to date with
     /// the stored alert categories (no network for them), best effort (once
     /// per launch, `PushAlertTokenController`).
@@ -88,20 +91,91 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
         await alerts.refresh()
     }
 
-    func removeAll(of account: AccountModel) async {
-        let owned = await store.subscriptions().filter { $0.accountId == account.id }
-        guard !owned.isEmpty else { return }
-        for subscription in owned {
+    /// In this order, each step whatever the one before answered:
+    /// 1. the relay hooks: the account's turned-on repositories, plus the
+    ///    relay's hooks the device list doesn't know of that belong to the
+    ///    account (its id, when the relay lists it; else one of its
+    ///    `repositories`, case-insensitively for Azure DevOps, that no other
+    ///    account has turned on). The relay hook is what starts the Live
+    ///    Activities, so it never waits on the host;
+    /// 2. the host's webhooks / Azure DevOps service hooks delivering to
+    ///    those hooks' URLs, with the token still stored;
+    /// 3. the account's rows of the device list.
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async {
+        let all = await store.subscriptions()
+        let owned = all.filter { $0.accountId == account.id }
+        let others = all.filter { $0.accountId != account.id }
+        let orphans = await orphanRelayHooks(of: account, owned: owned, others: others, repositories: repositories)
+        guard !owned.isEmpty || !orphans.isEmpty else { return }
+        // The relay keeps one hook per repository: another account that
+        // turned the same repository on shares it, and keeps it.
+        let otherHookIds = Set(others.map(\.hookId))
+        let removable = owned.filter { !otherHookIds.contains($0.hookId) }
+
+        var relayFailures = 0
+        for hookId in removable.map(\.hookId) + orphans.map(\.hookId) {
             do {
-                try await registrar.unregister(subscription, account: account)
+                try await registrar.deleteRelayHook(id: hookId)
             } catch {
-                Log.print.error("[PushRelay] Webhook of a deleted account not removed: \((error as? CIWebhookError)?.analyticsCategory.rawValue ?? "unknown", privacy: .public)")
+                relayFailures += 1
+                Log.print.error("[PushRelay] Relay hook of a deleted account not removed: \(Self.category(of: error), privacy: .public)")
             }
-            // Gone with the account either way.
+        }
+
+        let known = Dictionary(repositories.map { (CodeRepository.comparableId($0.id), $0) }, uniquingKeysWith: { first, _ in first })
+        var hostWebhooks: [(url: String, repository: CodeRepository)] = removable.map { ($0.hookURL, CodeHostCIWebhookRegistrar.repository(of: $0)) }
+        for hook in orphans {
+            guard let repository = known[CodeRepository.comparableId(hook.repositoryId)] else { continue }
+            hostWebhooks.append((hook.url, repository))
+        }
+        var hostFailures = 0
+        for webhook in hostWebhooks {
+            do {
+                try await registrar.removeHostWebhook(url: webhook.url, in: webhook.repository, account: account)
+            } catch {
+                hostFailures += 1
+                Log.print.notice("[PushRelay] Webhook of a deleted account left on the host: \(Self.category(of: error), privacy: .public)")
+            }
+        }
+
+        // Gone with the account either way.
+        for subscription in owned {
             await store.remove(repositoryId: subscription.repositoryId, accountId: subscription.accountId)
         }
+        Log.print.info("[PushRelay] Deleted account's hooks: \(owned.count) listed, \(orphans.count) found on the relay, \(relayFailures) relay and \(hostFailures) host removals failed")
         await observer.refresh()
         await alerts.refresh()
+    }
+
+    /// The relay's CI hooks of `account` missing from the device list
+    /// (`owned`): a list that lost a row, an older build's leftovers. An
+    /// unreadable relay list finds none.
+    private func orphanRelayHooks(of account: AccountModel, owned: [CIPushSubscription], others: [CIPushSubscription],
+                                  repositories: [CodeRepository]) async -> [PushRelayHookSummary] {
+        guard let host = account.providerType.codeHost else { return [] }
+        let hooks: [PushRelayHookSummary]
+        do {
+            hooks = try await registrar.relayHooks()
+        } catch {
+            Log.print.notice("[PushRelay] Relay hooks not listed for a deleted account: \(Self.category(of: error), privacy: .public)")
+            return []
+        }
+        let ownedHookIds = Set(owned.map(\.hookId))
+        let otherHookIds = Set(others.map(\.hookId))
+        let otherRepositoryIds = Set(others.map { CodeRepository.comparableId($0.repositoryId) })
+        let accountRepositoryIds = Set(repositories.map { CodeRepository.comparableId($0.id) })
+        return hooks.filter { hook in
+            guard !ownedHookIds.contains(hook.hookId), !otherHookIds.contains(hook.hookId) else { return false }
+            if let accountId = hook.accountId { return accountId == account.id }
+            let repositoryId = CodeRepository.comparableId(hook.repositoryId)
+            return hook.host == host.rawValue
+                && accountRepositoryIds.contains(repositoryId)
+                && !otherRepositoryIds.contains(repositoryId)
+        }
+    }
+
+    private static func category(of error: Error) -> String {
+        (error as? CIWebhookError)?.analyticsCategory.rawValue ?? "unknown"
     }
 
     func syncWebhookEvents() async {

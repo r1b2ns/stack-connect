@@ -65,14 +65,14 @@ final class CIPushSubscriptionStore: CIPushSubscriptionStoring {
 
     func save(_ subscription: CIPushSubscription) async {
         var items = await subscriptions()
-        items.removeAll { $0.repositoryId == subscription.repositoryId && $0.accountId == subscription.accountId }
+        items.removeAll { CodeRepository.isSameId($0.repositoryId, subscription.repositoryId) && $0.accountId == subscription.accountId }
         items.append(subscription)
         await write(items)
     }
 
     func remove(repositoryId: String, accountId: String) async {
         var items = await subscriptions()
-        items.removeAll { $0.repositoryId == repositoryId && $0.accountId == accountId }
+        items.removeAll { CodeRepository.isSameId($0.repositoryId, repositoryId) && $0.accountId == accountId }
         await write(items)
     }
 

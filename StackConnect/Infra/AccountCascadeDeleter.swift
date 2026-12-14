@@ -41,9 +41,11 @@ import Foundation
 ///    (`StackProjectStore.removeItems(ofAccount:)`): only the links go, the
 ///    projects stay, even when left empty;
 /// 9. for a code host, the webhooks of its repositories turned on in
-///    Settings › Push (flag `ciLiveActivity`), on the host (with its token,
-///    still stored) and on the relay, best effort
-///    (`CIPushSubscriptionManaging.removeAll(of:)`); for an App Store
+///    Settings › Push (whatever the flag `ciLiveActivity` says now), on the
+///    relay first, then on the host (with its token, still stored), best
+///    effort, plus the relay hooks of its repositories the device list
+///    lost track of (`CIPushSubscriptionManaging.removeAll(of:repositories:)`,
+///    given the repository list read before step 6 drops it); for an App Store
 ///    Connect account, the webhooks of its apps turned on in Settings ›
 ///    Push › App Store Connect, on App Store Connect (with its key, still
 ///    stored) and on the relay, best effort
@@ -102,6 +104,12 @@ enum AccountCascadeDeleter {
 
         let accountTemplates = try await storage.fetchAll(ReplyTemplateModel.self)
             .filter { $0.accountId == account.id }
+
+        // The code host's repository list, read before it goes: the relay
+        // hooks of its repositories go with the account even when the push
+        // subscription list lost track of them (step 9).
+        let codeRepositories: [CodeRepository] = account.providerType.codeHost == nil ? [] :
+            await CodeRepositoryListCache.stored(accountId: account.id, storage: storage)?.repositories ?? []
 
         // Today's code host snapshots (`codehost.<accountId>.*`).
         let codeHostSnapshotIds: [String] = account.providerType.codeHost == nil ? [] :
@@ -215,7 +223,7 @@ enum AccountCascadeDeleter {
         // (host and relay), so no run of a deleted account reaches the lock
         // screen.
         if account.providerType.codeHost != nil, let ciPushSubscriptions {
-            await ciPushSubscriptions.removeAll(of: account)
+            await ciPushSubscriptions.removeAll(of: account, repositories: codeRepositories)
         }
         // Same for an App Store Connect account's apps (webhook, relay hook,
         // App Group directory entry).

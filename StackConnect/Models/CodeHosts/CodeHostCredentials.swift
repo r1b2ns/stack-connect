@@ -99,6 +99,20 @@ enum CodeHostInput {
         return text
     }
 
+    /// The Azure DevOps organization to store for a new account: the name
+    /// as Azure DevOps spells it (`reported`, `CodeHostOrganizationNaming`)
+    /// when it is the one typed, else the typed name lowercased. Either
+    /// way, typing "contoso" or "CONTOSO" yields one organization, so one set
+    /// of repository ids ("azureDevOps:<organization>/<project>/<name>"):
+    /// re-adding an account never creates a second identity (a second
+    /// relay hook, a second Live Activity per run).
+    static func canonicalOrganization(typed: String, reported: String?) -> String {
+        if let reported, !reported.isEmpty, reported.caseInsensitiveCompare(typed) == .orderedSame {
+            return reported
+        }
+        return typed.lowercased()
+    }
+
     /// A token without surrounding spaces or line breaks (a paste often
     /// carries one).
     static func normalizedToken(_ raw: String) -> String {

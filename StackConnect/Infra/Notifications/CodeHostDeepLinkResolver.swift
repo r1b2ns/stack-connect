@@ -76,7 +76,7 @@ struct CodeHostDeepLinkResolver {
             return (account, snapshot.repository, snapshot)
         }
         let cache = (try? await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: accountId))) ?? nil
-        if let repository = cache?.repositories.first(where: { $0.id == repositoryId }) {
+        if let repository = cache?.repositories.first(where: { CodeRepository.isSameId($0.id, repositoryId) }) {
             return (account, repository, nil)
         }
         if let repository = Self.repository(fromId: repositoryId), repository.host == host {
@@ -92,7 +92,7 @@ struct CodeHostDeepLinkResolver {
     /// stored without its id.
     static func pushRepository(id repositoryId: String, accountId: String, storage: PersistentStorable) async -> CodeRepository? {
         let subscription = await CIPushSubscriptionStore(storage: storage).subscriptions()
-            .first { $0.accountId == accountId && $0.repositoryId == repositoryId }
+            .first { $0.accountId == accountId && CodeRepository.isSameId($0.repositoryId, repositoryId) }
         guard let subscription, let externalId = subscription.externalId, !externalId.isEmpty else { return nil }
         return CodeHostCIWebhookRegistrar.repository(of: subscription)
     }

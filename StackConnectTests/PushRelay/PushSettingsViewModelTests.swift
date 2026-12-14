@@ -638,6 +638,33 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
             if let updateEventsError { throw updateEventsError }
             return true
         }
+
+        /// The relay's CI hooks (`GET /v1/hooks`).
+        var relayHookList: [PushRelayHookSummary] = []
+        var relayHooksError: CIWebhookError?
+        var deleteRelayHookError: CIWebhookError?
+        var removeHostWebhookError: CIWebhookError?
+        /// Every call, in order ("relay:<hookId>", "host:<url>").
+        private(set) var calls: [String] = []
+        private(set) var deletedRelayHookIds: [String] = []
+        private(set) var removedHostWebhooks: [(url: String, repository: CodeRepository)] = []
+
+        func relayHooks() async throws -> [PushRelayHookSummary] {
+            if let relayHooksError { throw relayHooksError }
+            return relayHookList
+        }
+
+        func deleteRelayHook(id: String) async throws {
+            calls.append("relay:\(id)")
+            deletedRelayHookIds.append(id)
+            if let deleteRelayHookError { throw deleteRelayHookError }
+        }
+
+        func removeHostWebhook(url: String, in repository: CodeRepository, account: AccountModel) async throws {
+            calls.append("host:\(url)")
+            removedHostWebhooks.append((url, repository))
+            if let removeHostWebhookError { throw removeHostWebhookError }
+        }
     }
 
     private var preferences: InMemoryPushAlertPreferencesStore!
@@ -710,18 +737,151 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
 
     func testRemoveAllOfAnAccountIsBestEffortAndKeepsOtherAccounts() async {
         let registrar = StubRegistrar()
-        registrar.unregisterError = .codeHost(.offline, .github)
+        registrar.removeHostWebhookError = .codeHost(.offline, .github)
         let store = InMemoryCIPushSubscriptionStore([
-            .fixture(accountId: "code.1", path: "octo/a"),
-            .fixture(accountId: "code.1", path: "octo/b"),
-            .fixture(accountId: "other", path: "octo/c")
+            .fixture(accountId: "code.1", path: "octo/a", hookId: "h-a"),
+            .fixture(accountId: "code.1", path: "octo/b", hookId: "h-b"),
+            .fixture(accountId: "other", path: "octo/c", hookId: "h-c")
         ])
         let sut = makeService(registrar: registrar, store: store)
 
-        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"))
+        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"), repositories: [])
 
-        XCTAssertEqual(registrar.unregistered, ["github:octo/a", "github:octo/b"])
+        XCTAssertEqual(registrar.deletedRelayHookIds, ["h-a", "h-b"])
+        XCTAssertEqual(registrar.removedHostWebhooks.map(\.url), ["https://relay.test/ci/github/h-a", "https://relay.test/ci/github/h-b"])
         XCTAssertEqual(store.items.map(\.repositoryId), ["github:octo/c"])
+    }
+
+    // MARK: - Account deletion (regression: a deleted account's relay hooks
+    // stayed, so a re-added account's run started two Live Activities)
+
+    func testRemoveAllDeletesEveryRelayHookBeforeTheHostWebhooks() async {
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([
+            .fixture(accountId: "code.1", path: "octo/a", hookId: "h-a"),
+            .fixture(accountId: "code.1", path: "octo/b", hookId: "h-b")
+        ])
+        let sut = makeService(registrar: registrar, store: store)
+
+        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"), repositories: [])
+
+        XCTAssertEqual(registrar.calls, ["relay:h-a", "relay:h-b",
+                                         "host:https://relay.test/ci/github/h-a", "host:https://relay.test/ci/github/h-b"])
+        XCTAssertTrue(registrar.unregistered.isEmpty, "Deletion never waits on the host to remove the relay hook")
+    }
+
+    func testRemoveAllDeletesTheRelayHookWhenTheHostFails() async {
+        for hostError in [CIWebhookError.codeHost(.offline, .azureDevOps), .missingPermission(.azureDevOps), .invalidToken(.azureDevOps)] {
+            let registrar = StubRegistrar()
+            registrar.removeHostWebhookError = hostError
+            let store = InMemoryCIPushSubscriptionStore([Self.azureSubscription(path: "CONTOSO/Fleet/ios", hookId: "h-ios")])
+            let sut = makeService(registrar: registrar, store: store)
+
+            await sut.removeAll(of: CodeHostFixtures.account(.azureDevOps, id: "az.1"), repositories: [])
+
+            XCTAssertEqual(registrar.deletedRelayHookIds, ["h-ios"], "\(hostError)")
+            XCTAssertEqual(registrar.removedHostWebhooks.count, 1)
+            XCTAssertTrue(store.items.isEmpty)
+        }
+    }
+
+    func testRemoveAllKeepsGoingWhenOneRelayDeletionFails() async {
+        let registrar = StubRegistrar()
+        registrar.deleteRelayHookError = .relay(.server(statusCode: 500))
+        let store = InMemoryCIPushSubscriptionStore([
+            .fixture(accountId: "code.1", path: "octo/a", hookId: "h-a"),
+            .fixture(accountId: "code.1", path: "octo/b", hookId: "h-b")
+        ])
+        let sut = makeService(registrar: registrar, store: store)
+
+        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"), repositories: [])
+
+        XCTAssertEqual(registrar.deletedRelayHookIds, ["h-a", "h-b"])
+        XCTAssertEqual(registrar.removedHostWebhooks.count, 2)
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
+    func testRemoveAllDeletesTheRelayHooksOfTheAccountsRepositoriesTheListLost() async {
+        let registrar = StubRegistrar()
+        registrar.relayHookList = [
+            Self.relayHook(id: "h-ios", host: "azureDevOps", repositoryId: "azureDevOps:CONTOSO/Fleet/ios"),
+            // Spelled another way by an older build: the same repository.
+            Self.relayHook(id: "h-android", host: "azureDevOps", repositoryId: "azureDevOps:contoso/fleet/android"),
+            // Not one of the account's repositories.
+            Self.relayHook(id: "h-else", host: "azureDevOps", repositoryId: "azureDevOps:other/p/r"),
+            // Another host.
+            Self.relayHook(id: "h-gh", host: "github", repositoryId: "github:CONTOSO/Fleet/ios")
+        ]
+        let sut = makeService(registrar: registrar, store: InMemoryCIPushSubscriptionStore())
+        let repositories = [
+            CodeHostFixtures.repository(.azureDevOps, path: "CONTOSO/Fleet/ios", id: "guid-ios"),
+            CodeHostFixtures.repository(.azureDevOps, path: "CONTOSO/Fleet/android", id: "guid-android")
+        ]
+
+        await sut.removeAll(of: CodeHostFixtures.account(.azureDevOps, id: "az.1"), repositories: repositories)
+
+        XCTAssertEqual(registrar.deletedRelayHookIds, ["h-ios", "h-android"])
+        XCTAssertEqual(registrar.removedHostWebhooks.map(\.url), ["https://relay.test/ci/azureDevOps/h-ios", "https://relay.test/ci/azureDevOps/h-android"])
+        XCTAssertEqual(registrar.removedHostWebhooks.map(\.repository.externalId), ["guid-ios", "guid-android"])
+    }
+
+    func testRemoveAllLeavesTheRelayHooksOfRepositoriesAnotherAccountTurnedOn() async {
+        let registrar = StubRegistrar()
+        registrar.relayHookList = [
+            Self.relayHook(id: "h-shared", host: "azureDevOps", repositoryId: "azureDevOps:CONTOSO/Fleet/ios")
+        ]
+        let store = InMemoryCIPushSubscriptionStore([
+            // The same repository, the relay's same hook, both accounts.
+            Self.azureSubscription(accountId: "az.old", path: "CONTOSO/Fleet/ios", hookId: "h-shared"),
+            Self.azureSubscription(accountId: "az.new", path: "contoso/Fleet/ios", hookId: "h-shared")
+        ])
+        let sut = makeService(registrar: registrar, store: store)
+
+        await sut.removeAll(of: CodeHostFixtures.account(.azureDevOps, id: "az.old"),
+                            repositories: [CodeHostFixtures.repository(.azureDevOps, path: "CONTOSO/Fleet/ios", id: "guid-ios")])
+
+        XCTAssertTrue(registrar.deletedRelayHookIds.isEmpty, "The remaining account still uses it")
+        XCTAssertTrue(registrar.removedHostWebhooks.isEmpty)
+        XCTAssertEqual(store.items.map(\.accountId), ["az.new"])
+    }
+
+    func testRemoveAllMatchesTheRelayHooksByAccountWhenTheRelayListsIt() async {
+        let registrar = StubRegistrar()
+        var mine = Self.relayHook(id: "h-mine", host: "github", repositoryId: "github:octo/unknown")
+        mine.accountId = "code.1"
+        var theirs = Self.relayHook(id: "h-theirs", host: "github", repositoryId: "github:octo/a")
+        theirs.accountId = "code.2"
+        registrar.relayHookList = [mine, theirs]
+        let sut = makeService(registrar: registrar, store: InMemoryCIPushSubscriptionStore())
+
+        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"),
+                            repositories: [CodeHostFixtures.repository(.github, path: "octo/a")])
+
+        XCTAssertEqual(registrar.deletedRelayHookIds, ["h-mine"])
+    }
+
+    func testRemoveAllStillRemovesTheListedHooksWhenTheRelayListFails() async {
+        let registrar = StubRegistrar()
+        registrar.relayHooksError = .relay(.offline)
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a", hookId: "h-a")])
+        let sut = makeService(registrar: registrar, store: store)
+
+        await sut.removeAll(of: CodeHostFixtures.account(.github, id: "code.1"), repositories: [])
+
+        XCTAssertEqual(registrar.deletedRelayHookIds, ["h-a"])
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
+    private static func azureSubscription(accountId: String = "az.1", path: String, hookId: String) -> CIPushSubscription {
+        CIPushSubscription(accountId: accountId, host: .azureDevOps, repositoryId: "azureDevOps:\(path)", repositoryName: path,
+                           scope: .mine, hookId: hookId, hookURL: "https://relay.test/ci/azureDevOps/\(hookId)",
+                           enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "guid-\(hookId)")
+    }
+
+    private static func relayHook(id: String, host: String, repositoryId: String) -> PushRelayHookSummary {
+        PushRelayHookSummary(hookId: id, host: host, repositoryId: repositoryId,
+                             repositoryName: String(repositoryId.split(separator: ":").last ?? ""), scope: .mine,
+                             url: "https://relay.test/ci/\(host)/\(id)")
     }
 
     func testEnableAndDisableRefreshTheAlertToken() async throws {

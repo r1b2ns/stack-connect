@@ -211,8 +211,11 @@ final class AppDataResetter: AppDataResetting {
         let failedCount = failedCascades
 
         // 2. Every hook left on the relay, with the device secret still in
-        // the Keychain. The device registration stays.
+        // the Keychain (`PushRelayIdentityStore.identityKey`, read by
+        // `isRegistered`; step 5 keeps it anyway). The device registration
+        // stays. The client logs how many hooks of each kind went.
         if let relay, relay.isRegistered {
+            Log.print.info("[AppReset] Deleting every relay hook (\(accounts.count) accounts cleaned first, \(failedCount) failed)")
             await Self.bestEffort(timeout: remoteTimeout) {
                 do {
                     try await relay.deleteAllHooks()
@@ -220,6 +223,8 @@ final class AppDataResetter: AppDataResetting {
                     Log.print.error("[AppReset] Relay hooks not deleted: \(PushRelayError.from(error).category, privacy: .public)")
                 }
             }
+        } else {
+            Log.print.info("[AppReset] Relay hooks skipped: \(self.relay == nil ? "no relay" : "device not registered", privacy: .public)")
         }
 
         // 3. What the system shows.
