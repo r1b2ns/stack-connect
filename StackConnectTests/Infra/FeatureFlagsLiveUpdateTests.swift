@@ -145,34 +145,26 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         let subject = PassthroughSubject<Void, Never>()
         let flags = FeatureFlags(defaults: makeDefaults(), remoteValues: remote)
         var googlePlayWrites: [Bool] = []
-        var projectsWrites: [Bool] = []
         var reactions: [WidgetFeatureFlagsMirror.Change] = []
         let mirror = WidgetFeatureFlagsMirror(
             featureFlags: flags,
             flagChanges: subject.eraseToAnyPublisher(),
             setGooglePlayAccountsEnabled: { googlePlayWrites.append($0) },
-            setProjectsEnabled: { projectsWrites.append($0) },
             onChange: { reactions.append($0) }
         )
 
         mirror.start()
         XCTAssertEqual(googlePlayWrites, [false])
-        XCTAssertEqual(projectsWrites, [false])
         XCTAssertTrue(reactions.isEmpty, "The launch mirror reloads nothing")
-
-        remote.values = ["projects_enabled": true]
-        subject.send()
-        XCTAssertEqual(projectsWrites, [false, true])
-        XCTAssertEqual(reactions, [WidgetFeatureFlagsMirror.Change(googlePlayAccounts: false, projects: true)])
 
         remote.values = ["projects_enabled": true, "today_enabled": true]
         subject.send()
-        XCTAssertEqual(reactions.count, 1, "An unrelated flag change reloads no widget")
+        XCTAssertTrue(reactions.isEmpty, "An unrelated flag change (projects is no longer mirrored) reloads no widget")
 
-        remote.values = ["projects_enabled": true, "google_play_accounts_enabled": true]
+        remote.values = ["google_play_accounts_enabled": true]
         subject.send()
         XCTAssertEqual(googlePlayWrites.last, true)
-        XCTAssertEqual(reactions.last, WidgetFeatureFlagsMirror.Change(googlePlayAccounts: true, projects: false))
+        XCTAssertEqual(reactions, [WidgetFeatureFlagsMirror.Change(googlePlayAccounts: true)])
     }
 }
 

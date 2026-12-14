@@ -291,6 +291,24 @@ final class AccountImporterTests: XCTestCase {
         XCTAssertEqual(stored?.privateKey, "pk")
     }
 
+    /// Files exported before the Projects removal carry a "projects" key:
+    /// it is ignored and the account still imports, with no project rows.
+    func testAnOldFileWithProjectsStillImports() async throws {
+        let payload: [String: Any] = [
+            "name": "Team",
+            "providerType": "apple",
+            "role": "developer",
+            "credentials": ["issuerID": "issuer", "privateKeyID": "kid", "privateKey": "pk"],
+            "projects": [["id": "p1", "name": "Old project", "links": []]]
+        ]
+
+        let imported = try await importFile(payload).get()
+
+        XCTAssertEqual(imported.name, "Team")
+        let accounts = try await storedAccounts()
+        XCTAssertEqual(accounts.map(\.id), [imported.id])
+    }
+
     func testAppleIndividualKeyWithoutIssuerIDImports() async throws {
         for credentials: [String: String] in [
             ["issuerID": "", "privateKeyID": "ABC1234567", "privateKey": "pk"],

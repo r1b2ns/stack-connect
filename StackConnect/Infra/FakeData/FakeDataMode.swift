@@ -42,7 +42,6 @@ struct FakeDataMode: Equatable, Sendable {
     static let playQuotaArgumentKey = "StackFakePlayQuota"
     static let emptyArgumentKey = "StackFakeDataEmpty"
     static let appleIdSessionArgumentKey = "StackFakeAppleIdSession"
-    static let projectArgumentKey = "StackFakeDataProject"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -70,11 +69,6 @@ struct FakeDataMode: Equatable, Sendable {
     /// (only meaningful when enabled).
     let seedsAppleIdSession: Bool
 
-    /// One demo project with a fixed id (`FakeDataSeeder.demoProjectId`)
-    /// is seeded while the `projects` flag is ON (UI tests of project links;
-    /// only meaningful when enabled).
-    let seedsDemoProject: Bool
-
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -88,8 +82,7 @@ struct FakeDataMode: Equatable, Sendable {
         playDeveloperId: String? = nil,
         simulatesPlayQuota: Bool = false,
         startsEmpty: Bool = false,
-        seedsAppleIdSession: Bool = false,
-        seedsDemoProject: Bool = false
+        seedsAppleIdSession: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -98,7 +91,6 @@ struct FakeDataMode: Equatable, Sendable {
         self.simulatesPlayQuota = isEnabled && simulatesPlayQuota
         self.startsEmpty = isEnabled && startsEmpty
         self.seedsAppleIdSession = isEnabled && seedsAppleIdSession
-        self.seedsDemoProject = isEnabled && seedsDemoProject
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -121,8 +113,7 @@ struct FakeDataMode: Equatable, Sendable {
             playDeveloperId: Self.value(Self.playDeveloperIdArgumentKey, in: arguments),
             simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
             startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false,
-            seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false,
-            seedsDemoProject: Self.flag(Self.projectArgumentKey, in: arguments) ?? false
+            seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false
         )
     }
 

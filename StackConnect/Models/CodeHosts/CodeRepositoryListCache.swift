@@ -22,6 +22,11 @@ struct CodeRepositoryListCache: Codable, Equatable, Sendable {
     static func storageId(accountId: String) -> String {
         "coderepos.\(accountId)"
     }
+
+    /// The stored repository list of one code host account.
+    static func stored(accountId: String, storage: PersistentStorable) async -> CodeRepositoryListCache? {
+        try? await storage.fetch(CodeRepositoryListCache.self, id: storageId(accountId: accountId))
+    }
 }
 
 /// The row extras of a repository, loaded after the list.

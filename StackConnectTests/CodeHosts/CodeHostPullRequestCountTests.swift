@@ -86,30 +86,9 @@ final class CodeHostPullRequestCountTests: XCTestCase {
         XCTAssertEqual(transport.requests.count, 1)
     }
 
-    // MARK: - CI summary service
+    // MARK: - Repository summary
 
-    func testTheCISummaryCountsWithoutListingEveryPullRequest() async throws {
-        let provider = MockCodeHostProvider(host: .github)
-        let repository = CodeHostFixtures.repository(path: "o/r")
-        provider.pullRequestCounts[repository.id] = .success(CodePullRequestCount(count: 100, isLowerBound: true))
-        let account = CodeHostFixtures.account(.github)
-        let sut = CodeCISummaryService(providers: FixedCodeHostProviderResolver(provider: provider))
-
-        let summary = try await sut.summary(of: repository, account: account)
-
-        XCTAssertEqual(summary.openPullRequestCount, 100)
-        XCTAssertEqual(summary.openPullRequestCountIsLowerBound, true)
-        XCTAssertEqual(provider.openPullRequestsCalls, 0)
-        XCTAssertEqual(provider.pullRequestCountCalls, 1)
-    }
-
-    func testTheCIWidgetShowsALowerBound() {
-        let rows = [CodeCIRepositoryRow]()
-        XCTAssertFalse(CodeCIOverview.build(rows).openPullRequestCountIsLowerBound)
-        XCTAssertEqual(CodeCIOverview.openRequestsText(100, host: .github, isLowerBound: true),
-                       String(localized: "\(100)+ open pull requests"))
-        XCTAssertEqual(CodeCIOverview.openRequestsText(100, host: .gitlab, isLowerBound: true),
-                       String(localized: "\(100)+ open merge requests"))
+    func testTheRepositorySummaryShowsALowerBound() {
         XCTAssertEqual(CodeRepositorySummary(latestRun: nil, openPullRequestCount: 100, loadedAt: Date(),
                                              openPullRequestCountIsLowerBound: true).openPullRequestCountText, "100+")
         XCTAssertEqual(CodeRepositorySummary(latestRun: nil, openPullRequestCount: 7, loadedAt: Date()).openPullRequestCountText, "7")
@@ -212,15 +191,5 @@ final class CodeHostPullRequestCountTests: XCTestCase {
 
         let cache = try await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: account.id))
         XCTAssertEqual(cache?.repositories, [repository])
-    }
-}
-
-/// Hands out one provider for every account.
-@MainActor
-private struct FixedCodeHostProviderResolver: CodeHostProviderResolving {
-    let provider: MockCodeHostProvider
-
-    func provider(for account: AccountModel) -> (any CodeHostProviding)? {
-        provider
     }
 }

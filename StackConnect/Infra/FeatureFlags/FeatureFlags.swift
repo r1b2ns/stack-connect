@@ -179,21 +179,13 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case authenticator = "featureFlag.authenticator"
 
-    /// Gates Projects (plan `projects.md`): the Projects tab of the compact
-    /// tab bar (between Apps and Settings) and everything reached from it —
-    /// the projects list, the new project wizard, a project's home (its
-    /// scoped dashboard and releases) and a project's services.
-    /// A project groups App Store apps, Google Play apps and Firebase
-    /// projects of any account as references only. When OFF, nothing of the
-    /// feature is reachable; projects already saved stay in storage untouched
-    /// (an account deletion still removes its links from them) and show up
-    /// again once the flag is ON.
+    /// Reserved for the new Projects feature (not wired yet): nothing reads
+    /// it besides its definition. The previous Projects feature and its
+    /// stored data were removed (`LegacyProjectsCleanup`).
     ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `projects_enabled` (see `remoteConfigKey`), live — the tab and the
-    /// sidebar section appear or disappear in the running app (a user on
-    /// them falls back to the first tab / the Dashboard). A stored value (e.g. the launch
-    /// argument `-featureFlag.projects YES`) wins over it.
+    /// Remote: Firebase Remote Config parameter `projects_enabled` (see
+    /// `remoteConfigKey`). A stored value (e.g. the launch argument
+    /// `-featureFlag.projects YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case projects = "featureFlag.projects"
 

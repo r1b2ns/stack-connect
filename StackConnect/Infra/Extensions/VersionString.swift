@@ -1,8 +1,8 @@
 import Foundation
 
-/// Version strings as the Projects screens match them across stores (plan
-/// `projects.md` §7): "2.6", "2.6.0" and "v2.6.0" are the same version.
-enum ProjectVersionString {
+/// Version strings as they are matched across stores: "2.6", "2.6.0" and
+/// "v2.6.0" are the same version.
+enum VersionString {
 
     /// The matching key of `raw`: trimmed, lowercased, without a leading "v"
     /// or a trailing " (build)" Play Console adds to release names, and
@@ -27,13 +27,8 @@ enum ProjectVersionString {
         return result.isEmpty ? nil : result
     }
 
-    /// Whether `lhs` is a newer version than `rhs`: numeric components
-    /// compared one by one ("2.10" > "2.9"), missing ones as 0, a
-    /// non-numeric component by string order.
-    static func isNewer(_ lhs: String, than rhs: String) -> Bool {
-        compare(lhs, rhs) == .orderedDescending
-    }
-
+    /// Numeric components compared one by one ("2.10" > "2.9"), missing ones
+    /// as 0, a non-numeric component by string order.
     static func compare(_ lhs: String, _ rhs: String) -> ComparisonResult {
         let left = (normalized(lhs) ?? lhs).split(separator: ".").map(String.init)
         let right = (normalized(rhs) ?? rhs).split(separator: ".").map(String.init)
@@ -47,10 +42,5 @@ enum ProjectVersionString {
             }
         }
         return .orderedSame
-    }
-
-    /// The newest of `versions` (`nil` when empty).
-    static func newest(_ versions: [String]) -> String? {
-        versions.max { compare($0, $1) == .orderedAscending }
     }
 }

@@ -84,10 +84,6 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The Running Pipelines widget: a running or queued CI run, opening
     /// its run detail.
     case widgetPipelineRun = "widget_pipeline_run"
-    /// A project's Releases: a version chip of the timeline's picker.
-    case releaseVersion = "release_version"
-    /// A project's Releases: a timeline row, opening its item's screen.
-    case releaseEvent = "release_event"
     case appleProvider = "apple_provider"
     case firebaseProvider = "firebase_provider"
     case googlePlayProvider = "google_play_provider"

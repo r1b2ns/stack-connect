@@ -21,9 +21,6 @@ import Foundation
 /// - `reimport`     → `stackconnect://reimport/{accountId}`
 /// - `analyticsDashboard` → `stackconnect://analytics/{accountId}/{projectId}`
 ///   (a Firebase project's Analytics dashboard; the Firebase Analytics widgets)
-/// - `project`      → `stackconnect://project/{uuid}` (a project's home, flag
-///   `projects`; Spotlight and the project home-screen widget. Ignored, the
-///   Home opens, while the flag is OFF)
 /// - `today`        → `stackconnect://today` (Today, flag `today`: the first
 ///   tab's root, the split view's dashboard. The Home while the flag is OFF,
 ///   which is the same root)
@@ -54,7 +51,6 @@ enum DeepLink: Equatable {
     case review(accountId: String, appId: String, reviewId: String)
     case reimport(accountId: String)
     case analyticsDashboard(accountId: String, projectId: String)
-    case project(id: UUID)
     case today
     case delivery(accountId: String, repositoryId: String, runId: String)
     case pipelineRun(accountId: String, repositoryId: String, runId: String)
@@ -91,9 +87,6 @@ enum DeepLink: Equatable {
         case let .analyticsDashboard(accountId, projectId):
             components.host = "analytics"
             components.path = "/" + [accountId, projectId].map(Self.encode).joined(separator: "/")
-        case let .project(id):
-            components.host = "project"
-            components.path = "/" + id.uuidString
         case .today:
             components.host = "today"
         case let .delivery(accountId, repositoryId, runId):
@@ -138,9 +131,6 @@ enum DeepLink: Equatable {
             self = .reimport(accountId: segments[0])
         case "analytics" where segments.count >= 2:
             self = .analyticsDashboard(accountId: segments[0], projectId: segments[1])
-        case "project" where segments.count >= 1:
-            guard let id = UUID(uuidString: segments[0]) else { return nil }
-            self = .project(id: id)
         case "today":
             self = .today
         case "delivery" where segments.count >= 3:

@@ -468,3 +468,32 @@ extension AppStoreStateColor {
         }
     }
 }
+
+// MARK: - Kind header
+
+/// A widget's header from its kind: icon, name and tint.
+struct HomeWidgetKindHeader: View {
+    let kind: HomeWidgetKind
+    var count: Int = 0
+
+    var body: some View {
+        HomeWidgetSectionHeader(icon: kind.systemImage, title: kind.displayName, count: count, tint: kind.tintColor)
+    }
+}
+
+// MARK: - Loading row
+
+/// A widget row still loading.
+struct HomeWidgetLoadingRow: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+                .controlSize(.small)
+            Text(String(localized: "Loading…", comment: "Project widgets and releases: a row still loading."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+    }
+}

@@ -61,29 +61,22 @@ final class FirebaseAnalyticsHomeWidget<Flavor: FirebaseAnalyticsHomeWidgetFlavo
     @Published private(set) var state: FirebaseAnalyticsHomeWidgetState = .loading
     @Published private(set) var isLoading = false
 
-    /// What the widget reads: on a project dashboard it shows the project's
-    /// Firebase project (`WidgetScope.firebaseTarget(for:knownNames:)`).
-    let scope: WidgetScope
-
     private let storage: PersistentStorable
     private let refresher: FirebaseAnalyticsWidgetRefreshing
 
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
-        scope: WidgetScope = .everything,
         refresher: FirebaseAnalyticsWidgetRefreshing
     ) {
         self.configuration = configuration
         self.storage = storage
-        self.scope = scope
         self.refresher = refresher
     }
 
-    /// The project shown (the pinned one, or the project dashboard's
-    /// default), with the name the snapshot knows.
+    /// The pinned project, with the name the snapshot knows.
     var target: HomeWidgetFirebaseTarget? {
-        guard var target = scope.firebaseTarget(for: configuration) else { return nil }
+        guard var target = configuration.firebaseProject else { return nil }
         if let name = state.project?.displayName { target.displayName = name }
         return target
     }
@@ -93,7 +86,7 @@ final class FirebaseAnalyticsHomeWidget<Flavor: FirebaseAnalyticsHomeWidgetFlavo
         defer { isLoading = false }
 
         let snapshot = refresher.currentSnapshot()
-        guard let target = scope.firebaseTarget(for: configuration, knownNames: snapshot?.projectNames ?? [:]) else {
+        guard let target = configuration.firebaseProject else {
             state = .unavailable
             return
         }

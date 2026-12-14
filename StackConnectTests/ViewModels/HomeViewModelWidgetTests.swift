@@ -150,14 +150,6 @@ final class HomeViewModelWidgetTests: XCTestCase {
             sut.removeWidget(id: widget.id)
         }
         // No flag here: Running Pipelines is offered all the same.
-        XCTAssertEqual(Set(sut.availableWidgetKinds()),
-                       Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly }))
-        XCTAssertFalse(sut.availableWidgetKinds().contains(.currentRelease), "Project-only kinds stay off the global Home")
-    }
-
-    func testAddWidgetIgnoresProjectOnlyKinds() {
-        let before = sut.uiState.widgets.count
-        sut.addWidget(.projectApps)
-        XCTAssertEqual(sut.uiState.widgets.count, before)
+        XCTAssertEqual(Set(sut.availableWidgetKinds()), Set(HomeWidgetKind.allCases))
     }
 }

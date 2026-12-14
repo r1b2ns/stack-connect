@@ -199,20 +199,14 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         ])
     }
 
-    /// A scoped export carries the project links of the scoped apps even when
-    /// the sheet never loaded the app list (`appsForExport()` not called).
-    func testAScopedExportLoadsProjectsAndAppsItself() async throws {
+    /// The removed Projects feature: an export never carries a `projects`
+    /// key, even with the flag ON.
+    func testAScopedExportCarriesNoProjects() async throws {
         let account = makeGooglePlayAccount()
         try await storage.save(
-            [GooglePlayAppItem(id: "com.example.one", packageName: "com.example.one", title: "One", isManuallyAdded: false),
-             GooglePlayAppItem(id: "com.example.two", packageName: "com.example.two", title: "Two", isManuallyAdded: false)],
+            [GooglePlayAppItem(id: "com.example.one", packageName: "com.example.one", title: "One", isManuallyAdded: false)],
             id: GooglePlayAppItem.cacheKey(accountId: account.id)
         )
-        let project = ProjectModel(name: "Suite", links: [
-            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.one")),
-            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.two"))
-        ])
-        try await storage.save(project, id: project.storageId)
         let sut = SettingsAccountDetailViewModel(
             account: account, storage: storage, keychain: keychain, analytics: analytics,
             featureFlags: .testing([.projects: true]), statusProvider: statuses, notificationCenter: NotificationCenter()
@@ -222,10 +216,9 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
                                                         expirationDate: nil, appsBundles: ["com.example.one"])
 
         let url = try XCTUnwrap(exported)
-        let projects = AccountProjectsTransfer.projects(fromJSONObject: try decryptPayload(at: url)[AccountProjectsTransfer.payloadKey])
-        XCTAssertEqual(projects.map(\.name), ["Suite"], "the project isn't dropped")
-        XCTAssertEqual(projects.first?.links.map(\.item), [.googlePlayApp(accountId: account.id, packageName: "com.example.one")],
-                       "only the scoped app's link travels")
+        let payload = try decryptPayload(at: url)
+        XCTAssertNil(payload["projects"])
+        XCTAssertEqual(payload["appsBundles"] as? [String], ["com.example.one"])
     }
 
     func testAppsForExportOfAGooglePlayAccountReadsItsCachedAppList() async throws {

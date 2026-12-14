@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 private final class TodayRecordingNavigator: HomeRootNavigating {
     enum Call: Equatable {
-        case home, allReviews, networkAudit, route(HomeRoute), account(String), project(UUID), projects
+        case home, allReviews, networkAudit, route(HomeRoute), account(String)
     }
 
     private(set) var calls: [Call] = []
@@ -15,8 +15,6 @@ private final class TodayRecordingNavigator: HomeRootNavigating {
     func showNetworkAudit() { calls.append(.networkAudit) }
     func show(_ route: HomeRoute) { calls.append(.route(route)) }
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) { calls.append(.account(account.id)) }
-    func showProject(id: UUID) { calls.append(.project(id)) }
-    func showProjects() { calls.append(.projects) }
 }
 
 /// Today's deep links (plan `today.md` phase 6): `today`, a delivery's

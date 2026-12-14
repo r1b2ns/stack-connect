@@ -66,7 +66,6 @@ final class TodayCodeHostUITests: XCTestCase {
             "-featureFlag.githubAccounts", "YES",
             "-featureFlag.gitlabAccounts", "YES",
             "-featureFlag.azureDevOpsAccounts", "NO",
-            "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

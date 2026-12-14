@@ -107,11 +107,6 @@ enum RootSidebarItem: Hashable {
     case addAccount(ProviderType)
     /// The Authenticator's codes list (flag `authenticator`).
     case authenticator
-    /// The projects list in the middle column (flag `projects`); a project
-    /// picked there opens as the detail root.
-    case projects
-    /// One project's home, in the wide detail column (flag `projects`).
-    case project(id: UUID)
     case settings
 
     var accountId: String? {
@@ -121,18 +116,12 @@ enum RootSidebarItem: Hashable {
 
     /// `true` when the item lists things in the middle column (three columns);
     /// `false` when it opens straight in the wide detail column (two columns):
-    /// the Dashboard, a project's home, and Users and Access (a table with
-    /// an inspector).
+    /// the Dashboard and Users and Access (a table with an inspector).
     var usesContentColumn: Bool {
         switch self {
-        case .dashboard, .account(_, .users), .project: return false
+        case .dashboard, .account(_, .users): return false
         default: return true
         }
-    }
-
-    var projectId: UUID? {
-        if case let .project(id) = self { return id }
-        return nil
     }
 }
 
@@ -162,8 +151,6 @@ final class RootSplitCoordinator: ObservableObject {
     @Published private(set) var accountsRevision = 0
     /// Bumped by the Find command (⌘F); see `stackSearchShortcutFocus()`.
     @Published private(set) var searchRequest = 0
-    /// The new project wizard, opened by the sidebar's Projects "+".
-    @Published var isPresentingProjectWizard = false
 
     let contentCoordinator = HomeCoordinator()
     let detailCoordinator = HomeCoordinator()
@@ -243,42 +230,14 @@ final class RootSplitCoordinator: ObservableObject {
         ))
     }
 
-    // MARK: - Projects
-
-    /// The sidebar's Projects "+": the new project wizard, as a sheet.
-    func presentProjectWizard() {
-        isPresentingProjectWizard = true
-    }
-
-    /// The wizard finished: a new project is selected in the sidebar (a
-    /// user navigation, from the sidebar); a cancel leaves the selection.
-    func projectWizardDidFinish(createdId: UUID?) {
-        isPresentingProjectWizard = false
-        guard let createdId else { return }
-        select(.project(id: createdId), origin: .sidebar)
-    }
-
-    /// The sidebar reloaded its projects: a selected project that is gone
-    /// (deleted from its own services screen, or on another root) falls
-    /// back to the projects list — or to the Dashboard when the projects
-    /// flag is OFF (no list to go back to).
-    func projectsDidReload(ids: Set<UUID>) {
-        guard let id = selection.projectId, !ids.contains(id) else { return }
-        if features?.showsProjects == false {
-            showHome()
-        } else {
-            showProjects()
-        }
-    }
-
     // MARK: - Feature Flags
 
     /// The sidebar's flag-driven items, as last reported.
     private(set) var features: RootSidebarFeatures?
 
     /// A flag change (Remote Config, live) changed what the sidebar offers.
-    /// A selected item that is gone (Authenticator, Projects or a project,
-    /// a store's "Add Account") falls back to the Dashboard; the Dashboard's
+    /// A selected item that is gone (Authenticator, a store's "Add
+    /// Account") falls back to the Dashboard; the Dashboard's
     /// detail stack unwinds when its root switches between Today and the
     /// dashboard. Any other selection, and its stacks, stay as they are.
     func sidebarFeaturesDidChange(_ new: RootSidebarFeatures) {
@@ -287,8 +246,6 @@ final class RootSplitCoordinator: ObservableObject {
         switch selection {
         case .authenticator:
             if !new.showsAuthenticator { fallBackToDashboard() }
-        case .projects, .project:
-            if !new.showsProjects { fallBackToDashboard() }
         case .addAccount(let provider):
             if !new.addableProviders.contains(provider) { fallBackToDashboard() }
         case .dashboard:
@@ -357,19 +314,5 @@ extension RootSplitCoordinator: HomeRootNavigating {
         guard let first = routes.first else { return }
         showInDetail(first)
         routes.dropFirst().forEach(detailCoordinator.push)
-    }
-
-    /// Selects the project in the sidebar: its home fills the detail column.
-    func showProject(id: UUID) {
-        selection = .project(id: id)
-        resetDetail()
-        restoreColumnsIfNeeded()
-    }
-
-    /// Selects "All Projects": the list in the middle column.
-    func showProjects() {
-        selection = .projects
-        resetDetail()
-        restoreColumnsIfNeeded()
     }
 }

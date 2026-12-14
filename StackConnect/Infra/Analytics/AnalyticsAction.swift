@@ -38,8 +38,6 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addWidget = "add_widget"
     case removeWidget = "remove_widget"
     case reorderWidgets = "reorder_widgets"
-    /// A project dashboard widget switched between compact and expanded.
-    case resizeWidget = "resize_widget"
 
     // MARK: Today (flag `today`)
     /// A Today card was opened, with `kind` (the card kind, a fixed value),

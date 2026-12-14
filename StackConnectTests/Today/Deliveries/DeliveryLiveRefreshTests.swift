@@ -90,7 +90,7 @@ final class DeliveryLiveRefreshTests: XCTestCase {
 
     func testTheTestFlightCardFollowsThePolledBuild() async throws {
         try await world.storeBuilds([world.build("b2", state: "PROCESSING", uploadedMinutesAgo: 5)])
-        let cache = ProjectWidgetCache<TestFlightSummary>(storage: world.storage)
+        let cache = ServiceSnapshotCache<TestFlightSummary>(storage: world.storage)
         await cache.save(TestFlightSummary(latestBuild: world.build("b2", state: "PROCESSING", uploadedMinutesAgo: 5), groupCount: 1,
                                            externalGroupCount: 0, testerCount: 3), key: "testflight.asc.a2", accountId: "asc")
         builds.answers["a2"] = [world.build("b2", state: "VALID", uploadedMinutesAgo: 5)]

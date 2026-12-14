@@ -4,9 +4,9 @@ import StackCoreRust
 
 /// Today's deliveries in the fake data mode (plan `today.md` §7), relative
 /// to the clock:
-/// - a white label: the Azure DevOps repository `northwind/Mobile/white-label`
-///   linked in the project "Amperia White Label" with two iOS apps (Amperia
-///   and Amperia QA). One deploy run is still in CI, one delivered Amperia
+/// - a white label: the Azure DevOps repository `northwind/Mobile/amperia-ios`,
+///   linked by name (`DeliveryLinkResolver`'s strong rule) to two iOS apps
+///   (Amperia and Amperia QA, `com.northwind.amperia[.qa]`). One deploy run is still in CI, one delivered Amperia
 ///   QA 3.6.0 (2041) to TestFlight, one failed;
 /// - a Google Play internal-track delivery: the GitLab repository
 ///   `northwind/mobile/trailhead-android` (named like the Trailhead Play
@@ -19,10 +19,8 @@ enum FakeDeliveryCatalog {
 
     // MARK: - White label
 
-    static let projectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-0000000DE11E") ?? UUID()
-    static let projectName = "Amperia White Label"
     static let repositoryId = "8f2b6c1e-0000-4000-8000-000000000003"
-    static let repositoryPath = "northwind/Mobile/white-label"
+    static let repositoryPath = "northwind/Mobile/amperia-ios"
 
     /// The run ids the UI tests and the tracker rely on.
     static let runningRunId = "8123"
@@ -67,29 +65,12 @@ enum FakeDeliveryCatalog {
         }
     }
 
-    /// The project linking the repository and both apps.
-    static func project(clock: FakeClock) -> ProjectModel {
-        let links: [LinkedItemRef] = [
-            .repository(accountId: FakeDataSeeder.AccountID.northwindAzureDevOps, host: .azureDevOps, path: repositoryPath),
-            .appStoreApp(accountId: FakeDataSeeder.AccountID.northwindAppStore, appId: amperia.id),
-            .appStoreApp(accountId: FakeDataSeeder.AccountID.northwindAppStore, appId: amperiaQA.id)
-        ]
-        return ProjectModel(
-            id: projectId,
-            name: projectName,
-            colorKey: .green,
-            links: links.map { ProjectLink(item: $0) },
-            dashboard: ProjectDashboardDefaults.configurations(for: links),
-            createdAt: clock.date(daysAgo: 30)
-        )
-    }
-
-    /// Amperia QA's TestFlight widget cache: the tracker's "2 beta groups ·
-    /// 18 testers".
+    /// Amperia QA's TestFlight service snapshot: the tracker's "2 beta
+    /// groups · 18 testers".
     static func testFlightSummary(clock: FakeClock) -> (key: String, summary: TestFlightSummary) {
         let build = BuildModel(id: "build-amperia-qa-ios-\(readyBuildNumber)", version: readyBuildNumber, marketingVersion: "3.6.0",
                                processingState: "VALID", uploadedDate: clock.date(hoursAgo: 0.3), platform: "IOS")
-        return ("testflight.\(FakeDataSeeder.AccountID.northwindAppStore).\(amperiaQA.id)",
+        return (ServiceSnapshotKey.testFlight(accountId: FakeDataSeeder.AccountID.northwindAppStore, appId: amperiaQA.id),
                 TestFlightSummary(latestBuild: build, groupCount: 2, externalGroupCount: 1, testerCount: 18))
     }
 

@@ -45,7 +45,7 @@ final class DeliveryTrackerViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.delivery.state, .processing, "moved on since the card was opened")
         XCTAssertEqual(sut.uiState.currentJob?.id, "upload")
         XCTAssertEqual(sut.uiState.delivery.stage(.processing)?.status, .current)
-        XCTAssertEqual(sut.uiState.delivery.link, .project(name: "EV White Label"))
+        XCTAssertEqual(sut.uiState.delivery.link, .strongMatch)
     }
 
     func testAFailedRunShowsItsFailingJobAndLaterStagesNotStarted() async throws {
@@ -67,7 +67,7 @@ final class DeliveryTrackerViewModelTests: XCTestCase {
     func testAReadyTestFlightDeliveryOpensItsBuildWithTheAppStoreAccount() async throws {
         try await world.storeRuns([world.run("r1", startedMinutesAgo: 60, durationMinutes: 20)])
         try await world.storeBuilds([world.build("b2041", state: "VALID", uploadedMinutesAgo: 45)], processedAt: world.minutes(-30))
-        await ProjectWidgetCache<TestFlightSummary>(storage: world.storage).save(
+        await ServiceSnapshotCache<TestFlightSummary>(storage: world.storage).save(
             TestFlightSummary(latestBuild: nil, groupCount: 2, externalGroupCount: 1, testerCount: 24), key: "testflight.asc.a2", accountId: "asc"
         )
         let deliveryAll = await world.deliveries()

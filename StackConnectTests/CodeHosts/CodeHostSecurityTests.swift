@@ -215,15 +215,6 @@ final class CodeHostSecurityTests: XCTestCase {
                        "https://dev.azure.com/o/p/_git/r/pullrequest/3")
     }
 
-    func testReleaseLinksNeedAWebRepositoryURL() {
-        var repository = CodeHostFixtures.repository(path: "o/r")
-        repository.webURL = URL(string: "tel:+15555550100")
-
-        XCTAssertNil(CodeHostWebLinks.tag("v1", in: repository))
-        XCTAssertNil(CodeHostWebLinks.compare("v1", "v2", in: repository))
-        XCTAssertNil(CodeHostWebLinks.pullRequest(1, in: repository))
-    }
-
     // MARK: - Token cleared after the save
 
     private func makeEngine(reconnect account: AccountModel? = nil, keychain: MockKeyStorable, storage: MockPersistentStorable) -> CodeHostConnectionViewModel {

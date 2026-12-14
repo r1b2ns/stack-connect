@@ -79,6 +79,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let connectivity: ConnectivityProviding
     private let analytics: AnalyticsTracking
     private let liveRefresher: TodayLiveRefreshing
+    private let serviceSnapshots: TodayServiceSnapshotRefreshing
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
     private var isVisible = false
@@ -106,6 +107,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         liveRefresher: TodayLiveRefreshing? = nil,
+        serviceSnapshots: TodayServiceSnapshotRefreshing? = nil,
         now: @escaping () -> Date = Date.init,
         syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = TodayViewModel.syncChangeDebounce
     ) {
@@ -117,6 +119,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.connectivity = connectivity
         self.analytics = analytics
         self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage, recorder: DeliveryRecorder(storage: storage))
+        self.serviceSnapshots = serviceSnapshots ?? TodayServiceSnapshotRefresher(storage: storage)
         self.now = now
         uiState.date = now()
 
@@ -151,6 +154,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         opened.lastOpenedAt = now()
         await readStateStore.save(opened)
         await load()
+        await refreshServiceSnapshots()
     }
 
     func reappeared() async {
@@ -213,6 +217,16 @@ final class TodayViewModel: TodayViewModelProtocol {
         startLiveRefreshIfNeeded(cards: cards)
     }
 
+    // MARK: Service snapshots
+
+    /// TestFlight, downloads and Remote Config: fetched when stale (their
+    /// freshness rules), then the feed is rebuilt if one changed.
+    private func refreshServiceSnapshots() async {
+        if await serviceSnapshots.refreshStale() {
+            await load()
+        }
+    }
+
     // MARK: Live refresh
 
     func setVisible(_ visible: Bool) {
@@ -247,6 +261,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         uiState.isRefreshing = true
         await sync.syncAll(mode: .full, trigger: .manual, screen: .today).value
         await load()
+        await refreshServiceSnapshots()
         uiState.isRefreshing = false
         let failed = sync.syncState.lastError != nil || !uiState.feed.failedAccounts.isEmpty
         analytics.track(.action(.refresh, on: .today, result: failed ? .failure : .success))

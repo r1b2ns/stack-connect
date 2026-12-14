@@ -135,10 +135,10 @@ final class TodayProviderTests: XCTestCase {
         let ledger = app("2", "Ledger", state: .readyForSale, minutesAgo: 9000)
         try await save(trailhead)
         try await save(ledger)
-        let cache = ProjectWidgetCache<AppStoreDownloadsResult>(storage: storage)
-        await cache.save(.units(120, processingDate: nil), key: DownloadsWidget.cacheKey(trailhead, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-3600))
-        await cache.save(.units(30, processingDate: nil), key: DownloadsWidget.cacheKey(ledger, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-7200))
-        await cache.save(.units(9999, processingDate: nil), key: DownloadsWidget.cacheKey(ledger, period: .month), accountId: "asc", at: F.now)
+        let cache = ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+        await cache.save(.units(120, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: trailhead.accountId, appId: trailhead.id, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-3600))
+        await cache.save(.units(30, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: ledger.accountId, appId: ledger.id, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-7200))
+        await cache.save(.units(9999, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: ledger.accountId, appId: ledger.id, period: .month), accountId: "asc", at: F.now)
 
         let cards = await AppStoreTodayProvider(storage: storage).cards(context: context([apple]))
 
@@ -152,8 +152,8 @@ final class TodayProviderTests: XCTestCase {
     func testDownloadsWithoutAReportAddNoTile() async throws {
         let trailhead = app("1", "Trailhead", state: .readyForSale, minutesAgo: 9000)
         try await save(trailhead)
-        await ProjectWidgetCache<AppStoreDownloadsResult>(storage: storage)
-            .save(.reportsNotEnabled, key: DownloadsWidget.cacheKey(trailhead, period: .week), accountId: "asc", at: F.now)
+        await ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+            .save(.reportsNotEnabled, key: ServiceSnapshotKey.downloads(accountId: trailhead.accountId, appId: trailhead.id, period: .week), accountId: "asc", at: F.now)
 
         let cards = await AppStoreTodayProvider(storage: storage).cards(context: context([apple]))
 
@@ -281,17 +281,17 @@ final class TodayProviderTests: XCTestCase {
     func testARecentRemoteConfigPublishIsActivityAndLeavesAfterThreeDays() async {
         let project = firebaseProject()
         let target = HomeWidgetFirebaseTarget(project)
-        let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
+        let cache = ServiceSnapshotCache<RemoteConfigSummary>(storage: storage)
         let stored = Self.snapshot([project])
         let provider = FirebaseTodayProvider(storage: storage, snapshot: { stored })
 
-        await cache.save(remoteConfig(publishedMinutesAgo: 90), key: RemoteConfigWidget.cacheKey(target), accountId: "fb")
+        await cache.save(remoteConfig(publishedMinutesAgo: 90), key: ServiceSnapshotKey.remoteConfig(accountId: target.accountId, projectId: target.projectId), accountId: "fb")
         let recent = await provider.cards(context: context([firebase]))
         XCTAssertEqual(recent.map(\.section), [.activity])
         XCTAssertEqual(recent.first?.content.analyticsKind, "remote_config_published")
         XCTAssertEqual(recent.first?.destination, .remoteConfig(target))
 
-        await cache.save(remoteConfig(publishedMinutesAgo: 60 * 24 * 4), key: RemoteConfigWidget.cacheKey(target), accountId: "fb")
+        await cache.save(remoteConfig(publishedMinutesAgo: 60 * 24 * 4), key: ServiceSnapshotKey.remoteConfig(accountId: target.accountId, projectId: target.projectId), accountId: "fb")
         let old = await provider.cards(context: context([firebase]))
         XCTAssertTrue(old.isEmpty)
     }
@@ -323,7 +323,7 @@ final class TodayProviderTests: XCTestCase {
 
     private func saveTestFlight(_ build: BuildModel, for app: AppModel) async throws {
         let summary = TestFlightSummary(latestBuild: build, groupCount: 1, externalGroupCount: 0, testerCount: 3)
-        await ProjectWidgetCache<TestFlightSummary>(storage: storage).save(summary, key: TestFlightWidget.cacheKey(app), accountId: app.accountId, at: F.now)
+        await ServiceSnapshotCache<TestFlightSummary>(storage: storage).save(summary, key: ServiceSnapshotKey.testFlight(accountId: app.accountId, appId: app.id), accountId: app.accountId, at: F.now)
     }
 
     private func review(_ id: String, rating: Int, hoursAgo: Double, appId: String = "1") -> CustomerReviewModel {

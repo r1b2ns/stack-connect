@@ -40,20 +40,17 @@ struct CodeHostAccountSync: Sendable {
     let account: AccountModel
     let provider: any CodeHostProviding
     let storage: PersistentStorable
-    let projects: any ProjectStoring
     let now: @Sendable () -> Date
 
     init(
         account: AccountModel,
         provider: any CodeHostProviding,
         storage: PersistentStorable,
-        projects: any ProjectStoring,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.account = account
         self.provider = provider
         self.storage = storage
-        self.projects = projects
         self.now = now
     }
 
@@ -71,7 +68,7 @@ struct CodeHostAccountSync: Sendable {
         do {
             let repositories = try await repositoryList()
             let watched = await CodeHostWatchedRepositories.load(
-                accountId: account.id, repositories: repositories, storage: storage, projects: projects
+                accountId: account.id, repositories: repositories, storage: storage
             )
             if accountSnapshot.user == nil
                 || startedAt.timeIntervalSince(accountSnapshot.userFetchedAt ?? .distantPast) > Self.userMaxAge {

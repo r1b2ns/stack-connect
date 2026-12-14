@@ -67,25 +67,6 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
 
-    // MARK: Projects (flag `projects`)
-    /// The projects list (Projects tab).
-    case projects = "projects"
-    /// The new project wizard, one screen per step, and its linking step
-    /// opened alone to add items to a project.
-    case projectWizardIdentity = "project_wizard_identity"
-    case projectWizardLinks = "project_wizard_links"
-    case projectWizardReview = "project_wizard_review"
-    /// The store apps a new project can start from (wizard, identity step).
-    case projectWizardOrigin = "project_wizard_origin"
-    /// The "apps without a project" suggestions of the projects list.
-    case projectSuggestions = "project_suggestions"
-    /// A project's linked services (rename, color, links, delete).
-    case projectServices = "project_services"
-    /// A project's home: header, dashboard and releases.
-    case projectHome = "project_home"
-    /// Customize Widgets opened from a project's home (its dashboard).
-    case projectCustomizeWidgets = "project_customize_widgets"
-
     // MARK: Settings
     case settings = "settings"
     /// An account's settings (the gear of its content screen): status,

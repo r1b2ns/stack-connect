@@ -7,8 +7,8 @@ import Foundation
 /// | Version in App Review | Live | synced apps (`AppModel` states) |
 /// | Version rejected | Needs attention | same |
 /// | Awaiting release / phased release | Live | same + `phased.<versionId>` |
-/// | TestFlight build processing / ready / failed | Live → Activity, Attention | TestFlight project widget cache (`projectwidget.testflight.*`) |
-/// | Downloads, last 7 days | Numbers | Downloads project widget cache (`projectwidget.downloads.*.week`) |
+/// | TestFlight build processing / ready / failed | Live → Activity, Attention | TestFlight service snapshot (`servicesnapshot.testflight.*`, `TodayServiceSnapshotRefresher`) |
+/// | Downloads, last 7 days | Numbers | Downloads service snapshot (`servicesnapshot.downloads.*.week`) |
 ///
 /// Reviews of both stores come from `StoreReviewsTodayProvider`.
 struct AppStoreTodayProvider: TodayCardProviding {
@@ -53,10 +53,10 @@ struct AppStoreTodayProvider: TodayCardProviding {
     // MARK: TestFlight
 
     private func testFlightCards(apps: [AppModel], accounts: [String: AccountModel], now: Date) async -> [TodayCard] {
-        let cache = ProjectWidgetCache<TestFlightSummary>(storage: storage)
+        let cache = ServiceSnapshotCache<TestFlightSummary>(storage: storage)
         var cards: [TodayCard] = []
         for app in apps where accounts[app.accountId]?.canView(.testFlight) != false {
-            guard let summary = await cache.load(key: TestFlightWidget.cacheKey(app))?.value,
+            guard let summary = await cache.load(key: ServiceSnapshotKey.testFlight(accountId: app.accountId, appId: app.id))?.value,
                   let build = summary.latestBuild,
                   let card = Self.testFlightCard(build: build, app: app, now: now) else { continue }
             cards.append(card)
@@ -109,15 +109,15 @@ struct AppStoreTodayProvider: TodayCardProviding {
     // MARK: Downloads
 
     /// The latest weekly report of every app, summed ("Last 7 days"). Only
-    /// apps whose number was already fetched (the Downloads widget).
+    /// apps whose number was already fetched (`TodayServiceSnapshotRefresher`).
     private func downloadsCard(apps: [AppModel], now: Date) async -> TodayCard? {
-        let cache = ProjectWidgetCache<AppStoreDownloadsResult>(storage: storage)
+        let cache = ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
         var total = 0
         var counted = Set<String>()
         var latest: Date?
         var accountId: String?
         for app in apps where !counted.contains(app.id) {
-            guard let cached = await cache.load(key: DownloadsWidget.cacheKey(app, period: .week)),
+            guard let cached = await cache.load(key: ServiceSnapshotKey.downloads(accountId: app.accountId, appId: app.id, period: .week)),
                   now.timeIntervalSince(cached.fetchedAt) < Self.downloadsMaxAge,
                   case .units(let units, _) = cached.value else { continue }
             counted.insert(app.id)

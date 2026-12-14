@@ -50,10 +50,6 @@ struct HomeRouteView: View {
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:
             AuthenticatorSettingsViewFactory.build()
-        case .project(let id):
-            ProjectHomeViewFactory.build(projectId: id)
-        case .projectServices(let id):
-            ProjectServicesViewFactory.build(projectId: id)
         case .accountSettings(let account):
             AccountSettingsViewFactory.build(account: account)
         case .accountCredentials(let account):

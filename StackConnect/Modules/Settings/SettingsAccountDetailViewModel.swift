@@ -12,8 +12,7 @@ protocol SettingsAccountDetailViewModelProtocol: ObservableObject {
     func load() async
     /// - Returns: whether the account is gone.
     func deleteAccount() async -> Bool
-    /// Builds the export file, reading the projects and the scoped apps
-    /// itself (`AccountExportScope.projectInputs`).
+    /// Builds the export file.
     func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL?
     func appsForExport() async -> [ExportableApp]
 }
@@ -177,8 +176,6 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
 
     func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL? {
         guard uiState.account.isExportable else { return nil }
-        let inputs = await AccountExportScope.projectInputs(for: uiState.account, appsBundles: appsBundles,
-                                                            storage: storage, featureFlags: featureFlags)
         let url: URL?
         do {
             url = try exporter.export(AccountExportRequest(
@@ -187,9 +184,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
                 rules: rules,
                 password: password,
                 expirationDate: expirationDate,
-                appsBundles: appsBundles,
-                projects: inputs.projects,
-                scopedAppIdentifiers: inputs.scopedAppIdentifiers
+                appsBundles: appsBundles
             ))
         } catch {
             Log.print.error("[AccountDetail] Export failed: \(String(describing: error))")

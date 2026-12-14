@@ -368,9 +368,6 @@ enum DeliveryTrackerCopy {
         let commit = shortSHA ?? "—"
         let run = delivery.run.id
         switch delivery.link {
-        case .project(let name):
-            return String(localized: "today.delivery.tracker.footnoteProject", defaultValue: "Linked through the project \(name): commit \(commit) → run #\(run) → a build of an app of the project that reached the store after the run started (within 30 minutes of its end).",
-                          comment: "Delivery tracker footnote: how the stages were linked. Arguments: the project's name; the commit (7 characters); the run id.")
         case .strongMatch:
             return String(localized: "today.delivery.tracker.footnoteName", defaultValue: "Linked because the repository is named like the app: commit \(commit) → run #\(run) → a build that reached the store after the run started (within 30 minutes of its end).",
                           comment: "Delivery tracker footnote: the repository is in no project; it is linked to the app by name. Arguments: the commit (7 characters); the run id.")

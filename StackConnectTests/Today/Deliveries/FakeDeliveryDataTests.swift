@@ -28,9 +28,6 @@ final class FakeDeliveryDataTests: XCTestCase {
                 try await storage.save(snapshot, id: snapshot.storageId)
             }
         }
-        let project = FakeDeliveryCatalog.project(clock: clock)
-        try await storage.save(project, id: ProjectModel.storageId(for: project.id))
-
         let team = try XCTUnwrap(FakeAppStoreConnectCatalog.makeTeams(clock: clock, includesWhiteLabel: true)
             .first { $0.issuerId == FakeAppStoreConnectCatalog.northwindIssuerId })
         for seed in FakeDeliveryCatalog.appSeeds {
@@ -52,7 +49,7 @@ final class FakeDeliveryDataTests: XCTestCase {
         XCTAssertEqual(ready.state, .ready)
         XCTAssertEqual(ready.targets.map(\.app.name), ["Amperia QA"])
         XCTAssertEqual(ready.targets.first?.build.buildNumber, FakeDeliveryCatalog.readyBuildNumber)
-        XCTAssertEqual(ready.link, .project(name: FakeDeliveryCatalog.projectName))
+        XCTAssertEqual(ready.link, .strongMatch, "amperia-ios is named like com.northwind.amperia[.qa]")
         let failed = try XCTUnwrap(byRun[FakeDeliveryCatalog.failedRunId])
         XCTAssertEqual(failed.state, .failed)
         XCTAssertEqual(failed.stages.map(\.status), [.done, .failed, .notStarted, .notStarted, .notStarted])

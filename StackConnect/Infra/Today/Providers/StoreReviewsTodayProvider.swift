@@ -22,13 +22,18 @@ struct StoreReviewsTodayProvider: TodayCardProviding {
 
     func cards(context: TodayContext) async -> [TodayCard] {
         guard context.accounts.values.contains(where: { $0.providerType.category == .stores }) else { return [] }
-        let data = await ProjectWidgetDataLoader.loadStores(storage: storage, scope: .everything, resource: .review)
         guard let reviews = try? await storage.fetchAll(CustomerReviewModel.self), !reviews.isEmpty else { return [] }
+        let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
+        let allApps = (try? await storage.fetchAll(AppModel.self)) ?? []
+        let appStoreApps = HomeWidgetDataLoader.filterKnownAccounts(allApps.filter { !$0.isArchived }, accountsMap: accounts)
+        let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
+            storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false
+        )
         let rows = DashboardEntryBuilder.reviews(
-            reviews, appStoreApps: data.appStoreApps, googlePlaySources: data.googlePlay, accounts: data.accounts
+            reviews, appStoreApps: appStoreApps, googlePlaySources: googlePlay, accounts: accounts
         )
         var cards = rows.flatMap { Self.cards(for: $0, now: context.now) }
-        if let average = Self.averageRatingCard(rows: rows, reviews: reviews, data: data, now: context.now) {
+        if let average = Self.averageRatingCard(rows: rows, now: context.now) {
             cards.append(average)
         }
         return cards
@@ -62,15 +67,16 @@ struct StoreReviewsTodayProvider: TodayCardProviding {
         )
     }
 
-    /// The Ratings widget's overall average (both stores, synced reviews).
-    private static func averageRatingCard(
-        rows: [DashboardReview],
-        reviews: [CustomerReviewModel],
-        data: ProjectStoreData,
-        now: Date
-    ) -> TodayCard? {
-        let summary = RatingAllStoresSummary.build(reviews: reviews, data: data)
-        guard let average = summary.overall.average, let first = rows.first else { return nil }
+    /// The average rating of the synced reviews of both stores (ratings 1 to
+    /// 5 only). Internal for tests.
+    static func averageRating(of rows: [DashboardReview]) -> Double? {
+        let ratings = rows.map(\.review.rating).filter { (1...5).contains($0) }
+        guard !ratings.isEmpty else { return nil }
+        return Double(ratings.reduce(0, +)) / Double(ratings.count)
+    }
+
+    private static func averageRatingCard(rows: [DashboardReview], now: Date) -> TodayCard? {
+        guard let average = averageRating(of: rows), let first = rows.first else { return nil }
         let byStore = Dictionary(grouping: rows, by: \.provider)
         let provider = byStore.max { $0.value.count < $1.value.count }?.key ?? first.provider
         return TodayCard(
@@ -80,7 +86,7 @@ struct StoreReviewsTodayProvider: TodayCardProviding {
             date: now,
             source: TodaySource(provider: provider, accountId: first.accountId),
             dedupeKey: nil,
-            content: .metric(TodayMetric(kind: .averageRating, value: average, scope: nil, sampleCount: summary.overall.reviewCount)),
+            content: .metric(TodayMetric(kind: .averageRating, value: average, scope: nil, sampleCount: rows.count)),
             destination: .allReviews
         )
     }

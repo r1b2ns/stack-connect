@@ -120,8 +120,7 @@ final class FakeDataBootstrapSeedTests: XCTestCase {
 
         XCTAssertEqual(kinds.filter { $0 == .runningPipelines }.count, 1)
         XCTAssertEqual(kinds.first, .runningPipelines, "At the top of the Home")
-        XCTAssertFalse(kinds.contains { $0.isProjectOnly })
-        XCTAssertEqual(Set(kinds), Set(HomeWidgetKind.allCases.filter { !$0.isProjectOnly }), "Every Home widget")
+        XCTAssertEqual(Set(kinds), Set(HomeWidgetKind.allCases), "Every Home widget")
     }
 
     func testTheCodeHostFlagsAreOnInFakeModeButNotOnAnEmptyStore() {

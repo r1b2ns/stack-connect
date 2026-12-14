@@ -104,6 +104,24 @@ final class AccountCascadeDeleterTests: XCTestCase {
         XCTAssertEqual(keptTemplate?.accountId, otherAccount.id)
     }
 
+    // MARK: - Today service snapshots
+
+    func testDeleteRemovesTheAccountsServiceSnapshotsAndKeepsOthers() async throws {
+        try await seedAccount(account)
+        try await seedAccount(otherAccount)
+        let cache = ServiceSnapshotCache<TestFlightSummary>(storage: storage)
+        let summary = TestFlightSummary(latestBuild: nil, groupCount: 1, externalGroupCount: 0, testerCount: 3)
+        let mine = ServiceSnapshotKey.testFlight(accountId: account.id, appId: "a1")
+        let theirs = ServiceSnapshotKey.testFlight(accountId: otherAccount.id, appId: "a2")
+        await cache.save(summary, key: mine, accountId: account.id)
+        await cache.save(summary, key: theirs, accountId: otherAccount.id)
+
+        try await deleteAccount()
+
+        let remaining = try await storage.fetchAll(ServiceSnapshotEntry.self)
+        XCTAssertEqual(remaining.map(\.key), [theirs])
+    }
+
     // MARK: - Apps, versions, account record, credentials
 
     func testDeleteRemovesAppsVersionsAccountRecordAndCredentials() async throws {

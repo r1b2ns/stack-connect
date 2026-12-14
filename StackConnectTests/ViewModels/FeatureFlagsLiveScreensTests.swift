@@ -53,11 +53,11 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         let sut = makeTabs()
         XCTAssertEqual(sut.tabs, [.accounts, .settings])
 
-        publish(["projects_enabled": true, "authenticator_enabled": true])
+        publish(["authenticator_enabled": true])
 
-        XCTAssertEqual(sut.tabs, [.accounts, .projects, .authenticator, .settings])
-        sut.select(.projects)
-        XCTAssertEqual(sut.selection, .projects)
+        XCTAssertEqual(sut.tabs, [.accounts, .authenticator, .settings])
+        sut.select(.authenticator)
+        XCTAssertEqual(sut.selection, .authenticator)
     }
 
     func testSelectedTabTurnedOffFallsBackToTheFirstTabAndUnwindsItsStack() {
@@ -90,14 +90,14 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
     }
 
     func testUnrelatedFlagChangeKeepsSelectionAndStacks() {
-        remote.values = ["projects_enabled": true]
+        remote.values = ["authenticator_enabled": true]
         let sut = makeTabs()
-        sut.select(.projects)
+        sut.select(.authenticator)
         sut.accountsCoordinator.navigateToAccountsList()
 
-        publish(["projects_enabled": true, "google_play_accounts_enabled": true])
+        publish(["authenticator_enabled": true, "google_play_accounts_enabled": true])
 
-        XCTAssertEqual(sut.selection, .projects)
+        XCTAssertEqual(sut.selection, .authenticator)
         XCTAssertEqual(sut.accountsCoordinator.path.count, 1)
     }
 
@@ -109,30 +109,24 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             reloadTrigger: Empty().eraseToAnyPublisher(),
             queueCounter: { _ in 0 },
             featureFlags: flags,
-            notificationCenter: NotificationCenter(),
             flagChanges: changes
         )
         XCTAssertFalse(sut.uiState.showsAuthenticator)
         XCTAssertFalse(sut.uiState.features.addableProviders.contains(.googlePlay))
 
-        publish(["authenticator_enabled": true, "projects_enabled": true, "today_enabled": true,
+        publish(["authenticator_enabled": true, "today_enabled": true,
                  "google_play_accounts_enabled": true])
         await sut.load()
 
         XCTAssertTrue(sut.uiState.showsAuthenticator)
-        XCTAssertTrue(sut.uiState.showsProjects)
         XCTAssertTrue(sut.uiState.showsToday)
         XCTAssertTrue(sut.uiState.features.addableProviders.contains(.googlePlay))
     }
 
     func testSplitSelectionTurnedOffFallsBackToTheDashboard() {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        let on = RootSidebarFeatures(showsAuthenticator: true, showsProjects: true, showsToday: false, addableProviders: [.apple, .googlePlay])
+        let on = RootSidebarFeatures(showsAuthenticator: true, showsToday: false, addableProviders: [.apple, .googlePlay])
         sut.sidebarFeaturesDidChange(on)
-
-        sut.select(.project(id: UUID()), origin: .sidebar)
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsAuthenticator: true, showsProjects: false, addableProviders: [.apple, .googlePlay]))
-        XCTAssertEqual(sut.selection, .dashboard)
 
         sut.select(.authenticator, origin: .sidebar)
         sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsAuthenticator: false, addableProviders: [.apple, .googlePlay]))
@@ -155,18 +149,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         XCTAssertEqual(sut.detailRoute, .networkAudit)
     }
 
-    func testDeletedProjectWithTheFlagOffGoesToTheDashboardNotTheList() {
-        let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsProjects: true))
-        sut.select(.project(id: UUID()), origin: .sidebar)
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(showsProjects: false))
-        sut.select(.project(id: UUID()), origin: .sidebar)
-
-        sut.projectsDidReload(ids: [])
-
-        XCTAssertEqual(sut.selection, .dashboard)
-    }
-
     // MARK: - Settings
 
     func testSettingsAuthenticatorRowFollowsTheFlag() {
@@ -178,7 +160,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             appSettings: AppSettings(defaults: UserDefaults(suiteName: suite) ?? .standard),
             analytics: MockAnalyticsTracker(),
             featureFlags: flags,
-            notificationCenter: NotificationCenter(),
             flagChanges: changes
         )
         XCTAssertFalse(sut.uiState.showsAuthenticator)
@@ -196,7 +177,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             keychain: MockKeyStorable(),
             analytics: MockAnalyticsTracker(),
             featureFlags: flags,
-            notificationCenter: NotificationCenter(),
             flagChanges: changes
         )
         // Compiled default: ON in Debug (the test host).
@@ -241,7 +221,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
             keychain: MockKeyStorable(),
             analytics: MockAnalyticsTracker(),
             featureFlags: flags,
-            notificationCenter: NotificationCenter(),
             flagChanges: changes
         )
         XCTAssertTrue(sut.uiState.reviewsEnabled)

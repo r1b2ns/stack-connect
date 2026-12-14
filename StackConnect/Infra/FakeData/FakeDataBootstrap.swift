@@ -21,7 +21,6 @@ import SwiftData
 /// | Widget icon cache | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | WidgetKit snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | Firebase Analytics widgets snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
-/// | Project widget snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | `URLSession.shared` | network | `FakeNetworkURLProtocol` (fake images, everything else refused) |
 enum FakeDataBootstrap {
 
@@ -50,11 +49,6 @@ enum FakeDataBootstrap {
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                             appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
         }
-        if mode.seedsDemoProject, !mode.startsEmpty, FeatureFlags.shared.isEnabled(.projects) {
-            // `-StackFakeDataProject YES`: a project with a known id (UI tests
-            // open it through its deep link).
-            try FakeDataSeeder.seedDemoProject(container: container, clock: clock)
-        }
         // Today's white label deliveries need its Azure DevOps repository.
         let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
         if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {
@@ -64,10 +58,6 @@ enum FakeDataBootstrap {
             // And the deliveries (push → CI → store).
             try FakeDataSeeder.seedDeliveries(container: container, clock: clock, includesWhiteLabel: includesWhiteLabel,
                                               includesGooglePlay: includesGooglePlay)
-            // And the attention signals' project (crash spike ↔ review,
-            // current release across stores).
-            try FakeDataSeeder.seedTodaySignals(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
-                                                includesAzureDevOps: codeHosts.contains(.azureDevOps))
         }
         if let developerId = mode.playDeveloperId, !mode.startsEmpty {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
@@ -116,12 +106,10 @@ enum FakeDataBootstrap {
             WidgetIconCache.directoryOverride = nil
             WidgetDashboardSnapshotStore.directoryOverride = nil
             FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = nil
-            ProjectWidgetSnapshotStore.directoryOverride = nil
         } else {
             WidgetIconCache.directoryOverride = directory.appendingPathComponent("WidgetIcons", isDirectory: true)
             WidgetDashboardSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
             FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
-            ProjectWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
         }
         if !mode.startsEmpty {
             seedFirebaseWidgetProjects()
@@ -169,7 +157,7 @@ enum FakeDataBootstrap {
     static func seededDashboard() -> [HomeWidgetConfiguration] {
         let trailhead = firebaseWidgetTarget(FakeFirebaseCatalog.trailhead)
         let mosaic = firebaseWidgetTarget(FakeFirebaseCatalog.mosaic)
-        let kinds = [.runningPipelines] + HomeWidgetKind.allCases.filter { !$0.isProjectOnly && $0 != .runningPipelines }
+        let kinds = [.runningPipelines] + HomeWidgetKind.allCases.filter { $0 != .runningPipelines }
         return kinds.map { kind -> HomeWidgetConfiguration in
             switch kind {
             case .firebaseRealtime, .firebaseActiveUsers:

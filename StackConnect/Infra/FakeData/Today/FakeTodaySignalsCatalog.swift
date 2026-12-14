@@ -8,16 +8,9 @@ import StackCoreRust
 ///   expires in 9 days, with the two Trailhead profiles it signs;
 /// - a crash spike on Trailhead for iOS 4.2.0 (the Firebase project's
 ///   crash-free users by version, `versionStabilityReport`);
-/// - a 1-star Trailhead review written during the spike;
-/// - the project "Trailhead Release" linking Trailhead's App Store and
-///   Google Play apps, its Firebase project and (with Azure DevOps ON) its
-///   Azure DevOps repository: the review is linked to the spike, and with
-///   `projects` ON the phased release and the Play rollout are one current
-///   release card.
+/// - a 1-star Trailhead review written during the spike, linked to it by
+///   the Firebase app's bundle ID / package name.
 enum FakeTodaySignalsCatalog {
-
-    static let projectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-000000005A1E") ?? UUID()
-    static let projectName = "Trailhead Release"
 
     static let certificateId = "cert-northwind-labs-ci-distribution"
     static let certificateExpiresInDays: Double = 9
@@ -52,30 +45,6 @@ enum FakeTodaySignalsCatalog {
             body: "Since 4.2 the app closes when I open an offline map. Lost my track twice on the trail.",
             reviewerNickname: "summit_sam", createdDate: clock.iso(hoursAgo: 2), territory: "USA", response: nil
         ))
-    }
-
-    // MARK: - Project
-
-    @MainActor
-    static func project(clock: FakeClock, includesGooglePlay: Bool, includesAzureDevOps: Bool) -> ProjectModel {
-        var links: [LinkedItemRef] = [
-            .appStoreApp(accountId: FakeDataSeeder.AccountID.northwindAppStore, appId: FakeAppStoreConnectCatalog.trailhead.id),
-            .firebaseProject(accountId: FakeDataSeeder.AccountID.northwindFirebase, projectId: FakeFirebaseCatalog.trailhead.projectId)
-        ]
-        if includesGooglePlay {
-            links.append(.googlePlayApp(accountId: FakeDataSeeder.AccountID.northwindGooglePlay, packageName: FakeGooglePlayCatalog.trailhead.packageName))
-        }
-        if includesAzureDevOps {
-            links.append(.repository(accountId: FakeDataSeeder.AccountID.northwindAzureDevOps, host: .azureDevOps, path: "northwind/Mobile/Trailhead"))
-        }
-        return ProjectModel(
-            id: projectId,
-            name: projectName,
-            colorKey: .green,
-            links: links.map { ProjectLink(item: $0) },
-            dashboard: ProjectDashboardDefaults.configurations(for: links),
-            createdAt: clock.date(daysAgo: 20)
-        )
     }
 
     // MARK: - Firebase

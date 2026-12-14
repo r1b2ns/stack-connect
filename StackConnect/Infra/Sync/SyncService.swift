@@ -203,11 +203,11 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
         /// A code host account, synced only while its host's flag is ON
         /// (`isSynced`).
-        case codeHost(AccountModel, (any CodeHostProviding)?, any ProjectStoring)
+        case codeHost(AccountModel, (any CodeHostProviding)?)
 
         var account: AccountModel {
             switch self {
-            case .apple(let account, _), .googlePlay(let account, _, _), .growth(let account, _, _), .codeHost(let account, _, _):
+            case .apple(let account, _), .googlePlay(let account, _, _), .growth(let account, _, _), .codeHost(let account, _):
                 return account
             }
         }
@@ -400,7 +400,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // Code host accounts sync what Today and the Running Pipelines widget
         // show (`CodeHostAccountSync`).
         let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
-        let projects = ProjectStore.store(for: self.storage)
         // Google Play release and rollout alerts follow Settings › Push ›
         // Google Play, which exists only while `ciLiveActivity` is ON; with
         // the flag OFF the lifecycle changes are notified as before (legacy).
@@ -411,7 +410,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             let key = "credentials.\(account.id)"
             switch account.providerType {
             case .github, .gitlab, .azureDevOps:
-                return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain), projects)
+                return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain))
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
                 let releaseAlerts = GooglePlayReleaseAlertsMode.resolve(isGated: releaseAlertsGated,
@@ -603,9 +602,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // First among the post-steps (it is local and what the widgets
         // show), but bounded like the others: a snapshot that overruns
         // the deadline is no longer waited for. Its files are written
-        // atomically (`WidgetDashboardSnapshotStore.save`,
-        // `ProjectWidgetSnapshotStore.save`), so an abandoned write leaves
-        // the previous snapshot or the new one, never a torn file.
+        // atomically (`WidgetDashboardSnapshotStore.save`), so an abandoned
+        // write leaves the previous snapshot or the new one, never a torn file.
         if hasTime("widget snapshot") {
             await timed("widget snapshot", until: deadline, logs: logsTimings) { [weak self] in
                 guard let self else { return }
@@ -746,8 +744,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         case let .growth(account, adapter, options):
             return await GrowthAccountSync(account: account, adapter: adapter, options: options, storage: storage,
                                            mode: mode).run()
-        case let .codeHost(account, provider, projects):
-            return await runCodeHostSync(account: account, provider: provider, storage: storage, projects: projects)
+        case let .codeHost(account, provider):
+            return await runCodeHostSync(account: account, provider: provider, storage: storage)
         }
     }
 
@@ -864,8 +862,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private nonisolated static func runCodeHostSync(
         account: AccountModel,
         provider: (any CodeHostProviding)?,
-        storage: PersistentStorable,
-        projects: any ProjectStoring
+        storage: PersistentStorable
     ) async -> SyncChange {
         guard let provider else {
             Log.print.error("[Sync] No credentials for a \(account.providerType.rawValue, privacy: .public) account")
@@ -873,7 +870,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                                error: String(localized: "No credentials found for this account."))
             return .failed(accountId: account.id, category: .invalidCredentials)
         }
-        return await CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects).run()
+        return await CodeHostAccountSync(account: account, provider: provider, storage: storage).run()
     }
 
     private nonisolated static func runGooglePlaySync(

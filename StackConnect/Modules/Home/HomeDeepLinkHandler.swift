@@ -21,13 +21,6 @@ protocol HomeRootNavigating: AnyObject {
     /// Resets the navigation and opens `section` of `account` (its list
     /// screen), then `routes` on top of it, as if the user had tapped there.
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute])
-    /// Resets the navigation and opens a project's home (flag `projects`):
-    /// the Projects tab with the project pushed on iPhone, the project
-    /// selected in the sidebar on iPad.
-    func showProject(id: UUID)
-    /// Resets the navigation and opens the projects list (flag `projects`),
-    /// e.g. for a link to a project that no longer exists.
-    func showProjects()
 }
 
 extension HomeCoordinator: HomeRootNavigating {
@@ -57,15 +50,6 @@ extension HomeCoordinator: HomeRootNavigating {
             push(root)
         }
         routes.forEach(push)
-    }
-
-    func showProject(id: UUID) {
-        show(.project(id: id))
-    }
-
-    /// A plain Home stack has no projects list: the Home.
-    func showProjects() {
-        showHome()
     }
 }
 
@@ -103,12 +87,10 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `projects` gates project links the same way, `today` the delivery
-    /// and CI run links, and `ciLiveActivity` the pull request and
-    /// repository links of the alert pushes.
+    /// `today` gates the delivery and CI run links the same way, and
+    /// `ciLiveActivity` the pull request and repository links of the alert
+    /// pushes.
     var featureFlags: FeatureFlags = .shared
-    /// Where "project not found" is told to the projects list.
-    var projectsNotices: ProjectsListNoticeRouter = .shared
     /// The clock deliveries are built with (`TodayDeepLinkResolver`).
     var now: () -> Date = Date.init
 
@@ -131,12 +113,6 @@ struct HomeDeepLinkHandler {
             Task { await open(link) }
         case let .reimport(accountId):
             Task { await openReimport(accountId: accountId) }
-        case let .project(id):
-            guard featureFlags.isEnabled(.projects) else {
-                navigator.showHome()
-                return
-            }
-            Task { await openProject(id: id) }
         case .today:
             // Today is the root while its flag is ON (the first tab, the
             // split view's dashboard), the Home otherwise: the same root.
@@ -214,30 +190,6 @@ struct HomeDeepLinkHandler {
             return
         }
         navigator.show(route)
-    }
-
-    /// Opens the project's home, or the projects list with a short notice
-    /// when no project has that id (deleted, or a link from another device).
-    /// Callers check the `projects` flag first.
-    func openProject(id: UUID) async {
-        guard let storage else {
-            navigator.showHome()
-            return
-        }
-        let project: ProjectModel?
-        do {
-            project = try await storage.fetch(ProjectModel.self, id: ProjectModel.storageId(for: id))
-        } catch {
-            Log.print.error("[DeepLink] Failed to read a project: \(error.localizedDescription)")
-            project = nil
-        }
-        if project != nil {
-            navigator.showProject(id: id)
-        } else {
-            Log.print.info("[DeepLink] Project link to an unknown project: opening the projects list")
-            navigator.showProjects()
-            projectsNotices.post(.projectNotFound)
-        }
     }
 
     /// Resolves an entry-point link (`testflight`, `remote-config`,

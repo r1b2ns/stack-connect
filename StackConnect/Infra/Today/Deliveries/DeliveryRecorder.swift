@@ -37,20 +37,17 @@ final class DeliveryRecorder: DeliveryRecording {
 
     private let storage: PersistentStorable
     private let featureFlags: FeatureFlags
-    private let projects: (any ProjectStoring)?
     private let notifier: any DeliveryNotifying
     private let now: () -> Date
 
     init(
         storage: PersistentStorable,
         featureFlags: FeatureFlags = .shared,
-        projects: (any ProjectStoring)? = nil,
         notifier: (any DeliveryNotifying)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.storage = storage
         self.featureFlags = featureFlags
-        self.projects = projects
         self.notifier = notifier ?? LocalDeliveryNotifier()
         self.now = now
     }
@@ -59,7 +56,7 @@ final class DeliveryRecorder: DeliveryRecording {
     func record(notifies: Bool) async -> [Delivery] {
         guard featureFlags.isEnabled(.today) else { return [] }
         let date = now()
-        let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags, projects: projects)
+        let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags)
         let context = await loader.loadContext()
         let deliveries = context.links.isEmpty
             ? []

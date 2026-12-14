@@ -86,16 +86,14 @@ final class AccountSettingsViewModelTests: XCTestCase {
         XCTAssertNil(dict["appsBundles"])
     }
 
-    /// A scoped export carries the project links of the scoped apps even when
-    /// the sheet never loaded the app list (`appsForExport()` not called).
-    func testAScopedExportLoadsProjectsAndAppsItself() async throws {
+    /// The removed Projects feature: an export never carries a `projects`
+    /// key, even with the flag ON.
+    func testAScopedExportCarriesNoProjects() async throws {
         let account = makeGooglePlayAccount()
         try await storage.save(
             [GooglePlayAppItem(id: "com.b", packageName: "com.b", title: nil, isManuallyAdded: true)],
             id: GooglePlayAppItem.cacheKey(accountId: account.id)
         )
-        let project = ProjectModel(name: "Suite", links: [ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.b"))])
-        try await storage.save(project, id: project.storageId)
         let sut = AccountSettingsViewModel(account: account, storage: storage, keychain: keychain, featureFlags: .testing([.projects: true]))
 
         let exported = await sut.exportAccountWithRules(exportName: "Shared", rules: AccountRules(apps: [.view]), password: password,
@@ -103,8 +101,7 @@ final class AccountSettingsViewModelTests: XCTestCase {
 
         let url = try XCTUnwrap(exported)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        let projects = AccountProjectsTransfer.projects(fromJSONObject: try decryptPayload(at: url)[AccountProjectsTransfer.payloadKey])
-        XCTAssertEqual(projects.first?.links.map(\.item), [.googlePlayApp(accountId: account.id, packageName: "com.b")])
+        XCTAssertNil(try decryptPayload(at: url)["projects"])
     }
 
     func testAppsForExportOfAGooglePlayAccountReadsItsCachedAppList() async throws {

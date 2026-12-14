@@ -5,27 +5,18 @@ import UniformTypeIdentifiers
 
 // MARK: - Entry
 
-/// One item as Spotlight shows it, opened through its deep link (the item's
-/// unique identifier):
-/// - an app: its name, found by name or bundle id, opened through
-///   `stackconnect://app/{accountId}/{appId}`, grouped by account (the domain
-///   identifier);
-/// - a project (flag `projects`): its name, found by name or by the names of
-///   its linked items, opened through `stackconnect://project/{uuid}`, in the
-///   `projects` domain.
+/// One app as Spotlight shows it, opened through its deep link (the item's
+/// unique identifier): its name, found by name or bundle id, opened through
+/// `stackconnect://app/{accountId}/{appId}`, grouped by account (the domain
+/// identifier).
 struct AppSpotlightEntry: Equatable, Sendable {
-    /// The domain identifier of the project entries.
-    static let projectsDomain = "projects"
-
     let url: URL
-    /// The domain identifier: the app's account id, or `projectsDomain`.
+    /// The domain identifier: the app's account id.
     let accountId: String
     let name: String
-    /// The bundle id (App Store Connect) or package name (Google Play); for a
-    /// project, the description line ("3 items linked").
+    /// The bundle id (App Store Connect) or package name (Google Play).
     let bundleId: String
-    /// Extra words Spotlight matches: the bundle id for an app, the linked
-    /// items' names for a project.
+    /// Extra words Spotlight matches: the bundle id.
     let keywords: [String]
 
     /// An app: found by its bundle id too.
@@ -39,17 +30,6 @@ struct AppSpotlightEntry: Equatable, Sendable {
         self.name = name
         self.bundleId = bundleId
         self.keywords = keywords
-    }
-
-    /// A project: found by its name and its linked items' names.
-    static func project(_ project: ProjectModel, itemNames: [String]) -> AppSpotlightEntry {
-        AppSpotlightEntry(
-            url: DeepLink.project(id: project.id).url,
-            accountId: projectsDomain,
-            name: project.name,
-            bundleId: ProjectCopy.itemsLinked(project.visibleLinks.count),
-            keywords: itemNames
-        )
     }
 }
 
@@ -87,19 +67,17 @@ struct CoreSpotlightIndexWriter: AppSpotlightIndexWriting {
 
 // MARK: - Indexer
 
-/// Keeps the user's apps (and projects, flag `projects`) in Spotlight, so
-/// searching an app or project name opens it in StackConnect
+/// Keeps the user's apps in Spotlight, so searching an app name opens it in
+/// StackConnect
 /// (`AppSpotlightIndexer.deepLinkURL(from:)`).
 ///
 /// The index is rebuilt from storage — never patched — at launch, when a sync
 /// finishes (the app lists are what a sync writes), on every
 /// `accountsDidChange` (create, import, delete: a deleted account's apps are
-/// gone from storage, so they leave the index) and on every
-/// `projectsDidChange` (a deleted project leaves the index). Only what the UI
-/// shows is indexed: every stored account (whatever `googlePlayAccounts`
-/// says), the per-app scope, no archived apps; projects only while the
-/// `projects` flag is ON (read at each rebuild, so a launch with the flag OFF
-/// removes them).
+/// gone from storage, so they leave the index). Only what the UI shows is
+/// indexed: every stored account (whatever `googlePlayAccounts` says), the
+/// per-app scope, no archived apps. A rebuild replaces everything the app
+/// indexed, so entries of older versions (projects) leave the index.
 @MainActor
 final class AppSpotlightIndexer {
 
@@ -133,7 +111,6 @@ final class AppSpotlightIndexer {
     func start(syncState: AnyPublisher<SyncState, Never>) {
         if subscriptions.isEmpty {
             notificationCenter.publisher(for: .accountsDidChange)
-                .merge(with: notificationCenter.publisher(for: .projectsDidChange))
                 .sink { [weak self] _ in
                     Task { @MainActor [weak self] in self?.scheduleRebuild() }
                 }
@@ -167,49 +144,15 @@ final class AppSpotlightIndexer {
                 playApps[account.id] = (try? await storage.fetch([GooglePlayAppItem].self, id: GooglePlayAppItem.cacheKey(accountId: account.id))) ?? nil
             }
             let appEntries = Self.entries(accounts: accounts, apps: apps, googlePlayApps: playApps)
-            let projectEntries = await projectEntries()
             guard !Task.isCancelled else { return }
-            try await writer.replaceAll(with: appEntries + projectEntries)
-            Log.print.info("[Spotlight] Indexed \(appEntries.count) apps and \(projectEntries.count) projects")
+            try await writer.replaceAll(with: appEntries)
+            Log.print.info("[Spotlight] Indexed \(appEntries.count) apps")
         } catch {
             Log.print.error("[Spotlight] Index not updated: \(error.localizedDescription)")
         }
     }
 
-    /// The projects' entries, none while the `projects` flag is OFF. The
-    /// linked items are named from storage (`ProjectLinkResolver`, no
-    /// network): items that are gone add no keyword.
-    private func projectEntries() async -> [AppSpotlightEntry] {
-        guard featureFlags.isEnabled(.projects) else { return [] }
-        let projects: [ProjectModel]
-        do {
-            projects = try await storage.fetchAll(ProjectModel.self)
-        } catch {
-            Log.print.error("[Spotlight] Projects not read: \(error.localizedDescription)")
-            return []
-        }
-        let resolver = ProjectLinkResolver(storage: storage)
-        var itemNames: [UUID: [String]] = [:]
-        for project in projects {
-            let infos = await resolver.resolve(project.links, firebase: .empty)
-            itemNames[project.id] = infos.filter(\.isAvailable).map(\.title)
-        }
-        return Self.projectEntries(projects: projects, itemNames: itemNames)
-    }
-
     // MARK: - Pure mapping
-
-    /// One entry per project, in the projects list's order, keyed by the
-    /// names of its linked items (each once, empty names left out).
-    static func projectEntries(projects: [ProjectModel], itemNames: [UUID: [String]]) -> [AppSpotlightEntry] {
-        projects
-            .sorted { ($0.sortIndex, $0.createdAt) < ($1.sortIndex, $1.createdAt) }
-            .map { project in
-                var seen = Set<String>()
-                let names = (itemNames[project.id] ?? []).filter { !$0.isEmpty && seen.insert($0).inserted }
-                return .project(project, itemNames: names)
-            }
-    }
 
     /// The entries for `accounts` (already narrowed to the visible stores):
     /// App Store Connect apps from `apps`, Google Play apps from

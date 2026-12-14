@@ -69,7 +69,7 @@ final class ArchivedCodeRepositoriesViewModel: ArchivedCodeRepositoriesViewModel
         uiState.isLoading = uiState.repositories.isEmpty
         defer { uiState.isLoading = false }
         let account = uiState.account
-        let cache = await ProjectRepositoryCatalog.cache(accountId: account.id, storage: storage)
+        let cache = await CodeRepositoryListCache.stored(accountId: account.id, storage: storage)
         let archived = await annotationStore.archivedIds(accountId: account.id)
         uiState.repositories = (cache?.repositories ?? [])
             .filter { account.allowsRepository($0) && archived.contains($0.id) }

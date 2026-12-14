@@ -56,11 +56,10 @@ struct StackConnectApp: App {
         RemoteFeatureFlagsBootstrap.install(firebaseConfigured: AnalyticsBootstrap.didConfigureFirebase)
         if !Self.isUnitTestHost {
             // The widget extension can't read `FeatureFlags`: mirror
-            // `googlePlayAccounts` and `projects` into the App Group now and on
+            // `googlePlayAccounts` into the App Group now and on
             // every flag change (timelines reload when a value changed). Each
             // snapshot write widens Google Play to "flag ON or a stored Google
-            // Play account" (`WidgetDashboardSnapshotWriter.write`); the project
-            // widget is offered in the gallery only while ON.
+            // Play account" (`WidgetDashboardSnapshotWriter.write`).
             WidgetFeatureFlagsMirror.shared.start()
         }
 
@@ -106,6 +105,15 @@ struct StackConnectApp: App {
         // existing-install check of the one-shot `first_apps_loaded`. Not in a
         // unit-test host, which must not read the simulator's real store.
         if !Self.isUnitTestHost {
+            // Once per device: what the removed Projects feature stored
+            // (saved projects, its widgets' caches and snapshot) is deleted,
+            // so the new Projects start clean. Never in the fake data mode
+            // (its own store has no legacy data).
+            if !isFakeDataMode {
+                Task { @MainActor in
+                    await LegacyProjectsCleanup(storage: SwiftDataStorable.shared).runIfNeeded()
+                }
+            }
             AnalyticsUserPropertiesUpdater.shared.start()
             // `install_channel` (debug / sandbox / app_store), once per
             // launch, so internal and App Review devices can be filtered out.
@@ -129,18 +137,6 @@ struct StackConnectApp: App {
             // brought up to date once per launch. OFF clears the token.
             PushAlertTokenController.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
-            // The project home-screen widget's snapshot (flag `projects`),
-            // rewritten on project and account changes. While OFF it only
-            // starts to delete a snapshot an earlier launch left (never in
-            // the fake data mode). A flag flipped later starts it from
-            // `WidgetFeatureFlagsMirror`.
-            if ProjectWidgetSnapshotRefresher.shouldStart(
-                projectsEnabled: FeatureFlags.shared.isEnabled(.projects),
-                isFakeDataMode: isFakeDataMode,
-                hasSnapshot: ProjectWidgetSnapshotStore.hasSnapshotFile()
-            ) {
-                ProjectWidgetSnapshotRefresher.shared.start()
-            }
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.
             if !isFakeDataMode {

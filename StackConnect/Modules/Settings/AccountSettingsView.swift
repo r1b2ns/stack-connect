@@ -34,8 +34,7 @@ protocol AccountSettingsViewModelProtocol: ObservableObject {
     var uiState: AccountSettingsUiState { get set }
     func save() async
     func saveDeveloperId() async
-    /// Builds the export file, reading the projects and the scoped apps
-    /// itself (`AccountExportScope.projectInputs`).
+    /// Builds the export file.
     func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL?
     func appsForExport() async -> [ExportableApp]
 }
@@ -130,9 +129,7 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
     }
 
     func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL? {
-        let inputs = await AccountExportScope.projectInputs(for: uiState.account, appsBundles: appsBundles,
-                                                            storage: storage, featureFlags: featureFlags)
-        let url = makeExportFile(inputs: inputs, exportName: exportName, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
+        let url = makeExportFile(exportName: exportName, rules: rules, password: password, expirationDate: expirationDate, appsBundles: appsBundles)
         analytics.track(.action(
             .exportAccount,
             on: .exportAccount,
@@ -142,7 +139,7 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
         return url
     }
 
-    private func makeExportFile(inputs: (projects: [ProjectModel], scopedAppIdentifiers: Set<String>?), exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
+    private func makeExportFile(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) -> URL? {
         do {
             return try exporter.export(AccountExportRequest(
                 account: uiState.account,
@@ -150,9 +147,7 @@ final class AccountSettingsViewModel: AccountSettingsViewModelProtocol {
                 rules: rules,
                 password: password,
                 expirationDate: expirationDate,
-                appsBundles: appsBundles,
-                projects: inputs.projects,
-                scopedAppIdentifiers: inputs.scopedAppIdentifiers
+                appsBundles: appsBundles
             ))
         } catch {
             Log.print.error("[AccountSettings] Export failed: \(String(describing: error))")

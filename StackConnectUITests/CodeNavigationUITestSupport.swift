@@ -37,7 +37,6 @@ enum CodeNavigationUITest {
             "-featureFlag.codeBrowsing", codeBrowsing ? "YES" : "NO",
             "-featureFlag.codeHostCIWrites", ciWrites ? "YES" : "NO",
             "-featureFlag.today", "NO",
-            "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.appleIdSignIn", "NO",
             "-featureFlag.googlePlayAccounts", "NO",

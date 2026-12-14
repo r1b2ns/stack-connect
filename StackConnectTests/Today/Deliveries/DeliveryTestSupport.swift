@@ -2,7 +2,8 @@ import Foundation
 @testable import StackConnect
 
 /// A stored white label (plan `today.md` §7, the user's example): an Azure
-/// DevOps repository linked in a project with two App Store apps, its runs
+/// DevOps repository named like two App Store apps (`amperia-ios` for
+/// `com.northwind.amperia[.qa]`, the strong rule), its runs
 /// and the apps' TestFlight builds, all in one `MockPersistentStorable`.
 @MainActor
 final class DeliveryWorld {
@@ -13,26 +14,19 @@ final class DeliveryWorld {
 
     let asc = AccountModel(id: "asc", name: "Northwind", providerType: .apple)
     let azure = AccountModel(id: "az", name: "Northwind", providerType: .azureDevOps, authMethod: .accessToken)
-    let repository = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/ev-white-label", id: "wl")
+    let repository = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/amperia-ios", id: "wl")
     let amperia = AppModel(id: "a1", name: "Amperia", bundleId: "com.northwind.amperia", platform: "IOS", accountId: "asc")
     let amperiaQA = AppModel(id: "a2", name: "Amperia QA", bundleId: "com.northwind.amperia.qa", platform: "IOS", accountId: "asc")
 
     func minutes(_ value: Double) -> Date { now.addingTimeInterval(value * 60) }
 
-    /// Accounts, apps and the project.
+    /// Accounts and apps.
     func seed() async throws {
         try await storage.save(asc, id: asc.id)
         try await storage.save(azure, id: azure.id)
         for app in [amperia, amperiaQA] {
             try await storage.save(app, id: "\(app.accountId).\(app.id)")
         }
-        try await ProjectStore(storage: storage, notificationCenter: NotificationCenter()).create(
-            name: "EV White Label", color: .green,
-            items: [.repository(accountId: azure.id, host: .azureDevOps, path: repository.fullPath),
-                    .appStoreApp(accountId: asc.id, appId: amperia.id),
-                    .appStoreApp(accountId: asc.id, appId: amperiaQA.id)],
-            dashboard: []
-        )
     }
 
     func run(_ id: String, branch: String = "deploy/qa/amperia", startedMinutesAgo: Double, durationMinutes: Double? = nil,

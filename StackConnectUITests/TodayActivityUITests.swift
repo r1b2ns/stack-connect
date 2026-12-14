@@ -87,7 +87,6 @@ final class TodayActivityUITests: XCTestCase {
             // Code navigation OFF: the comment card opens the read-only
             // comments screen (ON it opens the pull request detail).
             "-featureFlag.codeBrowsing", "NO",
-            "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

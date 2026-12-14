@@ -175,8 +175,8 @@ final class DeliveryTrackerViewModel: DeliveryTrackerViewModelProtocol {
         }
         uiState.targetAccounts = accounts
         if let target = uiState.delivery.targets.first(where: { $0.store == .testFlight }) {
-            let key = "testflight.\(target.app.accountId).\(target.app.appId)"
-            uiState.testers = await ProjectWidgetCache<TestFlightSummary>(storage: storage).load(key: key)?.value
+            let key = ServiceSnapshotKey.testFlight(accountId: target.app.accountId, appId: target.app.appId)
+            uiState.testers = await ServiceSnapshotCache<TestFlightSummary>(storage: storage).load(key: key)?.value
         }
     }
 

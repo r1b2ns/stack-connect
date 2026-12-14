@@ -117,7 +117,7 @@ struct DeliveryBuildsService: DeliveryBuildsFetching {
 
     func recentBuilds(appId: String, account: AccountModel) async throws -> [BuildModel] {
         guard let credentials: AppleCredentials = keychain.object(forKey: "credentials.\(account.id)") else {
-            throw ProjectWidgetServiceError.noCredentials
+            throw ServiceSnapshotError.noCredentials
         }
         // One page: the Rust core's `fetchBuilds` follows every `links.next`
         // (its `limit` is the page size), which read every build of the app

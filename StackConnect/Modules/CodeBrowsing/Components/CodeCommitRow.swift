@@ -70,7 +70,16 @@ struct CodeCommitRow: View {
     /// "RM" for "Rubens Machion", "R1" for "r1b2ns"; empty without an author.
     static func initials(of author: String?) -> String {
         guard let author, !author.isEmpty else { return "" }
-        return ProjectModel.initials(of: author)
+        let words = author.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "_" })
+        let letters: String
+        if words.count >= 2 {
+            letters = words.prefix(2).compactMap(\.first).map(String.init).joined()
+        } else if let word = words.first {
+            letters = String(word.prefix(2))
+        } else {
+            letters = ""
+        }
+        return letters.uppercased()
     }
 
     private static let palette: [Color] = [.blue, .purple, .teal, .orange, .pink, .indigo, .green, .brown]

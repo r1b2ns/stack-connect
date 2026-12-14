@@ -39,10 +39,6 @@ enum HomeRoute: Hashable {
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator (flag `authenticator`).
     case authenticatorSettings
-    /// A project's home: dashboard and releases (flag `projects`).
-    case project(id: UUID)
-    /// A project's linked services: rename, color, links, delete.
-    case projectServices(id: UUID)
     case accountSettings(AccountModel)
     /// Settings › Accounts › an account › Credentials: the Keychain item.
     case accountCredentials(AccountModel)
@@ -517,43 +513,6 @@ final class HomeCoordinator: MainCoordinatorProtocol {
             resolved.fillMissingRules()
             navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId,
                                    crashSpikeVersion: crashSpikeVersion)
-        }
-    }
-
-    /// Opens a project release timeline row in its item's screen, once its
-    /// account is read from storage (nothing when it's gone).
-    @MainActor
-    func open(_ target: ProjectReleaseEventTarget, storage: PersistentStorable? = SwiftDataStorable.shared) {
-        let accountId: String
-        switch target {
-        case .appStoreVersion(_, let id), .build(_, _, let id), .googlePlayRelease(_, let id, _, _), .remoteConfig(_, _, let id):
-            accountId = id
-        case .webURL:
-            // A web page: the view opens it with `openURL`, no screen to push.
-            return
-        }
-        Task { @MainActor in
-            guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
-                Log.print.notice("[Home] Release event references unknown account \(accountId, privacy: .public)")
-                return
-            }
-            account.fillMissingRules()
-            switch target {
-            case .appStoreVersion(let version, _):
-                navigateToVersionDetail(version, account: account)
-            case .build(let build, let appId, _):
-                navigateToBuildDetail(build: build, appId: appId, account: account)
-            case .googlePlayRelease(let app, _, let track, let release):
-                if let release {
-                    navigateToGooglePlayReleaseDetail(release, track: track, app: app, account: account)
-                } else {
-                    navigateToGooglePlayTracks(app, account: account)
-                }
-            case .remoteConfig(let projectId, let displayName, _):
-                navigateToRemoteConfig(project: FirebaseProjectModel(id: projectId, displayName: displayName, projectId: projectId), account: account)
-            case .webURL:
-                break
-            }
         }
     }
 

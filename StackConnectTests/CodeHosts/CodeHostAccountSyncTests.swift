@@ -10,13 +10,11 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var provider: MockCodeHostProvider!
-    private var projects: ProjectStore!
     private var now = Date(timeIntervalSince1970: 1_800_000_000)
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
         provider = MockCodeHostProvider(host: .github, user: .success(CodeHostUser(login: "octocat")))
-        projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
         now = Date(timeIntervalSince1970: 1_800_000_000)
     }
 
@@ -37,7 +35,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     private func makeSUT() -> CodeHostAccountSync {
         let clock = now
-        return CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects, now: { clock })
+        return CodeHostAccountSync(account: account, provider: provider, storage: storage, now: { clock })
     }
 
     private func seed(repositories: [CodeRepository], fetchedHoursAgo: Double = 1) async throws {
@@ -58,18 +56,17 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     // MARK: - Watched repositories
 
-    func testWatchedAreLinkedThenFavoritesThenTheMostRecentlyPushed() {
+    func testWatchedAreFavoritesThenTheMostRecentlyPushed() {
         let repositories = (0..<12).map { repo("r\($0)", hoursAgo: Double($0)) }
 
         let watched = CodeHostWatchedRepositories.resolve(
             repositories: repositories,
-            linkedIds: [repositories[11].id],
             favoriteIds: [repositories[10].id, repositories[11].id],
             archivedIds: [repositories[0].id]
         )
 
-        XCTAssertEqual(watched.map(\.name), ["r11", "r10", "r1", "r2", "r3", "r4", "r5"],
-                       "linked, favorite, then 5 recent; the archived most recent one never")
+        XCTAssertEqual(watched.map(\.name), ["r10", "r11", "r1", "r2", "r3", "r4", "r5"],
+                       "favorites (most recently pushed first), then 5 recent; the archived most recent one never")
     }
 
     func testWatchedNeverPassTheCap() {
@@ -77,28 +74,37 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
         let watched = CodeHostWatchedRepositories.resolve(
             repositories: repositories,
-            linkedIds: Set(repositories.prefix(20).map(\.id)),
-            favoriteIds: [],
+            favoriteIds: Set(repositories.prefix(20).map(\.id)),
             archivedIds: []
         )
 
         XCTAssertEqual(watched.count, CodeHostWatchedRepositories.cap)
     }
 
-    func testWatchedReadProjectLinksAndAnnotationsFromStorage() async throws {
+    func testWatchedWithoutFavoritesAreTheFiveMostRecentlyPushedNotArchived() {
+        let repositories = (0..<9).map { repo("r\($0)", hoursAgo: Double($0)) }
+
+        let watched = CodeHostWatchedRepositories.resolve(
+            repositories: repositories,
+            favoriteIds: [],
+            archivedIds: [repositories[1].id]
+        )
+
+        XCTAssertEqual(watched.map(\.name), ["r0", "r2", "r3", "r4", "r5"])
+    }
+
+    func testWatchedReadAnnotationsFromStorage() async throws {
         let repositories = (0..<8).map { repo("r\($0)", hoursAgo: Double($0)) }
-        try await projects.create(name: "App", color: .blue, items: [
-            repositories[7].linkedItemRef(accountId: account.id),
-            repositories[6].linkedItemRef(accountId: "other.account")
-        ])
         let annotations = CodeRepositoryAnnotationStore(storage: storage)
+        try await annotations.setFavorite(true, repository: repositories[7], accountId: account.id)
         try await annotations.setFavorite(true, repository: repositories[5], accountId: account.id)
         try await annotations.setArchived(true, repository: repositories[0], accountId: account.id)
 
         let watched = await CodeHostWatchedRepositories.load(accountId: account.id, repositories: repositories,
-                                                              storage: storage, projects: projects)
+                                                              storage: storage)
 
-        XCTAssertEqual(watched.map(\.name), ["r7", "r5", "r1", "r2", "r3", "r4", "r6"])
+        XCTAssertEqual(watched.map(\.name), ["r5", "r7", "r1", "r2", "r3", "r4", "r6"],
+                       "favorites first, then the 5 most recent others; no project input any more")
     }
 
     // MARK: - Storing

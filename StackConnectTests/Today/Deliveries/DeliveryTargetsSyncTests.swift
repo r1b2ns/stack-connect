@@ -9,7 +9,6 @@ import StackCoreRust
 final class DeliveryTargetsSyncTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
-    private var projects: ProjectStore!
     private var builds: SpyDeliveryBuilds!
     private var appDistribution: SpyAppDistribution!
     private var clock: Date!
@@ -17,12 +16,15 @@ final class DeliveryTargetsSyncTests: XCTestCase {
 
     private let asc = AccountModel(id: "asc", name: "Northwind", providerType: .apple)
     private let azure = AccountModel(id: "az", name: "Northwind", providerType: .azureDevOps, authMethod: .accessToken)
-    private let whiteLabel = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/ev-white-label", id: "wl")
+    /// Named like no app: delivers nowhere.
+    private let docs = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/docs", id: "docs")
+    /// Named like Amperia's bundle ID plus a platform word: delivers to a1
+    /// and a2 (`com.northwind.amperia[.qa]`).
+    private let whiteLabel = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/amperia-ios", id: "wl")
     private let trailheadRepository = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/trailhead-ios", id: "th")
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
-        projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
         builds = SpyDeliveryBuilds()
         appDistribution = SpyAppDistribution()
         clock = Date(timeIntervalSince1970: 1_800_000_000)
@@ -32,7 +34,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
                     app("a3", "Trailhead", "com.northwind.trailhead"), app("a4", "Ledger", "com.northwind.ledger")] {
             try await storage.save(app, id: "\(app.accountId).\(app.id)")
         }
-        try await watch(whiteLabel)
+        try await watch(docs)
     }
 
     private func app(_ id: String, _ name: String, _ bundleId: String) -> AppModel {
@@ -48,16 +50,12 @@ final class DeliveryTargetsSyncTests: XCTestCase {
 
     private func makeSUT(flags: FeatureFlags? = nil, recorder: (any DeliveryRecording)? = nil) -> DeliveryTargetsSync {
         DeliveryTargetsSync(storage: storage, keychain: MockKeyStorable(), builds: builds, appDistribution: appDistribution,
-                            featureFlags: flags ?? self.flags, projects: projects, recorder: recorder, now: { [unowned self] in self.clock })
+                            featureFlags: flags ?? self.flags, recorder: recorder, now: { [unowned self] in self.clock })
     }
 
-    private func linkWhiteLabel(_ appIds: [String], firebaseAppId: String? = nil) async throws {
-        var items: [LinkedItemRef] = [.repository(accountId: azure.id, host: .azureDevOps, path: whiteLabel.fullPath)]
-        items += appIds.map { .appStoreApp(accountId: asc.id, appId: $0) }
-        if let firebaseAppId {
-            items.append(.firebaseApp(accountId: "fb", projectId: "amperia", appId: firebaseAppId))
-        }
-        try await projects.create(name: "EV White Label", color: .green, items: items, dashboard: [])
+    /// Watches the white label, which strongly matches a1 and a2.
+    private func watchWhiteLabel() async throws {
+        try await watch(whiteLabel)
     }
 
     private func stored(_ appId: String) async throws -> DeliveryTestFlightBuilds? {
@@ -71,8 +69,8 @@ final class DeliveryTargetsSyncTests: XCTestCase {
 
     // MARK: Scope
 
-    func testOnlyTheAppsOfTheRepositorysProjectAreRead() async throws {
-        try await linkWhiteLabel(["a1", "a2"])
+    func testOnlyTheAppsTheWatchedRepositoriesMatchAreRead() async throws {
+        try await watchWhiteLabel()
         builds.answers["a1"] = [build("b1", number: "2041", state: "PROCESSING", minutesAgo: 5)]
 
         await makeSUT().run(failedAccountIds: [], notifies: false)
@@ -85,12 +83,12 @@ final class DeliveryTargetsSyncTests: XCTestCase {
         XCTAssertNil(other)
     }
 
-    func testARepositoryInNoProjectReadsTheAppsItStronglyMatches() async throws {
+    func testARepositoryReadsTheAppsItStronglyMatches() async throws {
         try await watch(trailheadRepository)
 
         await makeSUT().run(failedAccountIds: [], notifies: false)
 
-        XCTAssertEqual(builds.calls, ["a3"], "trailhead-ios ↔ com.northwind.trailhead; the white label matches nothing")
+        XCTAssertEqual(builds.calls, ["a3"], "trailhead-ios ↔ com.northwind.trailhead; docs matches nothing")
     }
 
     func testAnAppMatchedBeforeIsStillRead() async throws {
@@ -105,8 +103,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
 
     func testNoWatchedRepositoryNoCall() async throws {
         try await storage.delete(CodeHostRepositorySnapshot.self,
-                                 id: CodeHostRepositorySnapshot.storageId(accountId: azure.id, repositoryId: whiteLabel.id))
-        try await linkWhiteLabel(["a1"])
+                                 id: CodeHostRepositorySnapshot.storageId(accountId: azure.id, repositoryId: docs.id))
 
         await makeSUT().run(failedAccountIds: [], notifies: false)
 
@@ -114,7 +111,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
     }
 
     func testAnAccountWhoseLegFailedIsSkipped() async throws {
-        try await linkWhiteLabel(["a1"])
+        try await watchWhiteLabel()
 
         await makeSUT().run(failedAccountIds: [asc.id], notifies: false)
 
@@ -131,7 +128,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
     }
 
     func testFlagOffReadsNothing() async throws {
-        try await linkWhiteLabel(["a1"])
+        try await watchWhiteLabel()
 
         await makeSUT(flags: .testing([.today: false, .azureDevOpsAccounts: true])).run(failedAccountIds: [], notifies: false)
 
@@ -139,7 +136,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
     }
 
     func testAFailureKeepsTheStoredBuilds() async throws {
-        try await linkWhiteLabel(["a1"])
+        try await watchWhiteLabel()
         builds.answers["a1"] = [build("b1", number: "2041", state: "VALID", minutesAgo: 5)]
         await makeSUT().run(failedAccountIds: [], notifies: false)
 
@@ -150,38 +147,10 @@ final class DeliveryTargetsSyncTests: XCTestCase {
         XCTAssertEqual(history?.builds.map(\.id), ["b1"])
     }
 
-    func testAppDistributionAppsOfTheProjectAreAsked() async throws {
-        try await storage.save(AccountModel(id: "fb", name: "Firebase", providerType: .firebase), id: "fb")
-        let firebaseAppId = "1:1234567890:ios:abc"
-        try await linkWhiteLabel([], firebaseAppId: firebaseAppId)
-        appDistribution.answers[firebaseAppId] = [AppDistributionRelease(id: "r1", displayVersion: "3.6.0", buildVersion: "2041",
-                                                                         createTime: clock)]
-
-        await makeSUT().run(failedAccountIds: [], notifies: false)
-
-        XCTAssertEqual(appDistribution.calls, [firebaseAppId])
-        let entry = try await storage.fetch(DeliveryAppDistributionReleases.self,
-                                            id: DeliveryAppDistributionReleases.storageId(accountId: "fb", appId: firebaseAppId))
-        XCTAssertEqual(entry?.releases.map(\.id), ["r1"])
-    }
-
-    func testAppDistributionWithoutAccessStoresNothing() async throws {
-        try await storage.save(AccountModel(id: "fb", name: "Firebase", providerType: .firebase), id: "fb")
-        let firebaseAppId = "1:1234567890:ios:abc"
-        try await linkWhiteLabel([], firebaseAppId: firebaseAppId)
-        appDistribution.error = ProjectWidgetServiceError.needsGoogleAccess
-
-        await makeSUT().run(failedAccountIds: [], notifies: false)
-
-        let entry = try await storage.fetch(DeliveryAppDistributionReleases.self,
-                                            id: DeliveryAppDistributionReleases.storageId(accountId: "fb", appId: firebaseAppId))
-        XCTAssertNil(entry)
-    }
-
     // MARK: Builds
 
     func testABuildSeenProcessingThenProcessedGetsItsProcessedTime() async throws {
-        try await linkWhiteLabel(["a1"])
+        try await watchWhiteLabel()
         builds.answers["a1"] = [build("b1", number: "2041", state: "PROCESSING", minutesAgo: 5)]
         await makeSUT().run(failedAccountIds: [], notifies: false)
 

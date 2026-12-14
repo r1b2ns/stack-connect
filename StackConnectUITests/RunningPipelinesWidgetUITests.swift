@@ -85,7 +85,6 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
             "-featureFlag.githubAccounts", codeHosts ? "YES" : "NO",
             "-featureFlag.gitlabAccounts", codeHosts ? "YES" : "NO",
             "-featureFlag.azureDevOpsAccounts", "NO",
-            "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

@@ -186,7 +186,9 @@ final class PushSettingsViewModelTests: XCTestCase {
 
     /// A second GitHub account ("gh.2") with "acme/café-web" and "acme/tools".
     private func addSecondAccount() async throws {
-        let second = CodeHostFixtures.account(.github, id: "gh.2")
+        // Named apart from the first ("Octo"): the list is sorted by name, so
+        // two equal names would make the order depend on storage iteration.
+        let second = AccountModel(id: "gh.2", name: "Octo 2", providerType: .github, authMethod: .accessToken)
         try await storage.save(second, id: second.id)
         let cafe = CodeHostFixtures.repository(.github, path: "acme/café-web")
         let tools = CodeHostFixtures.repository(.github, path: "acme/tools")
@@ -300,14 +302,13 @@ final class PushSettingsViewModelTests: XCTestCase {
 
     func testAScopeListsOnlyThatAccountAndItsRepositories() async throws {
         try await addSecondAccount()
-        let second = CodeHostFixtures.account(.github, id: "gh.2")
         let sut = makeViewModel(accountScope: "gh.2")
 
         await sut.load()
 
         XCTAssertEqual(sut.uiState.accounts.map(\.id), ["gh.2"], "No other account's section")
         XCTAssertEqual(visiblePaths(sut), ["acme/café-web", "acme/tools"], "The account's repositories only")
-        XCTAssertEqual(sut.uiState.scopedAccountName, second.name, "Titled with the account")
+        XCTAssertEqual(sut.uiState.scopedAccountName, "Octo 2", "Titled with the account")
     }
 
     func testAScopeOnAnotherHostsAccountListsNothing() async throws {

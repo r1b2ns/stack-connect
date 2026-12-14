@@ -10,8 +10,6 @@ enum RootTab: String, CaseIterable, Hashable {
     /// Today feed while flag `today` is ON (the Home is then pushed from it
     /// as "All apps and accounts").
     case accounts
-    /// The projects list (flag `projects`).
-    case projects
     /// The Authenticator's codes list (flag `authenticator`).
     case authenticator
     /// The Settings screen as a tab root.
@@ -27,7 +25,6 @@ enum RootTab: String, CaseIterable, Hashable {
                 ? String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
                 : String(localized: "Apps")
         case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
-        case .projects:      return String(localized: "Projects", comment: "Projects tab title and screen title.")
         case .settings:      return String(localized: "Settings")
         }
     }
@@ -38,7 +35,6 @@ enum RootTab: String, CaseIterable, Hashable {
         switch self {
         case .accounts:      return featureFlags.isEnabled(.today) ? "sun.max" : "apps.iphone"
         case .authenticator: return "lock.shield"
-        case .projects:      return "square.grid.2x2"
         case .settings:      return "gearshape"
         }
     }
@@ -49,13 +45,12 @@ enum RootTab: String, CaseIterable, Hashable {
     /// `systemImage(featureFlags:)` with the app's flags.
     var systemImage: String { systemImage(featureFlags: .shared) }
 
-    /// The tabs shown, in `allCases` order (Apps, Projects, Authenticator,
-    /// Settings): Projects and the Authenticator only while their flags are ON.
+    /// The tabs shown, in `allCases` order (Apps, Authenticator, Settings):
+    /// the Authenticator only while its flag is ON.
     static func available(featureFlags: FeatureFlags = .shared) -> [RootTab] {
         allCases.filter { tab in
             switch tab {
             case .authenticator: return featureFlags.isEnabled(.authenticator)
-            case .projects:      return featureFlags.isEnabled(.projects)
             case .accounts, .settings: return true
             }
         }
@@ -67,7 +62,6 @@ enum RootTab: String, CaseIterable, Hashable {
         switch self {
         case .accounts:      return .dashboard
         case .authenticator: return .authenticator
-        case .projects:      return .projects
         case .settings:      return .settings
         }
     }
@@ -90,7 +84,6 @@ final class RootTabCoordinator: ObservableObject {
 
     let accountsCoordinator: HomeCoordinator
     let authenticatorCoordinator: HomeCoordinator
-    let projectsCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
     /// The tabs shown (`RootTab.available`), recomputed on every flag change
     /// (`FeatureFlagsStore.changes`).
@@ -105,7 +98,6 @@ final class RootTabCoordinator: ObservableObject {
     init(
         accountsCoordinator: HomeCoordinator = HomeCoordinator(),
         authenticatorCoordinator: HomeCoordinator = HomeCoordinator(),
-        projectsCoordinator: HomeCoordinator = HomeCoordinator(),
         settingsCoordinator: HomeCoordinator = HomeCoordinator(),
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
@@ -113,7 +105,6 @@ final class RootTabCoordinator: ObservableObject {
     ) {
         self.accountsCoordinator = accountsCoordinator
         self.authenticatorCoordinator = authenticatorCoordinator
-        self.projectsCoordinator = projectsCoordinator
         self.settingsCoordinator = settingsCoordinator
         self.tabs = RootTab.available(featureFlags: featureFlags)
         self.showsToday = featureFlags.isEnabled(.today)
@@ -129,9 +120,6 @@ final class RootTabCoordinator: ObservableObject {
             self?.resetStacks()
         }
         authenticatorCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        projectsCoordinator.popToRootHandler = { [weak self] in
             self?.resetStacks()
         }
         // Remote Config changed a flag: the tab bar follows in place.
@@ -167,7 +155,6 @@ final class RootTabCoordinator: ObservableObject {
     private func coordinator(for tab: RootTab) -> HomeCoordinator? {
         switch tab {
         case .accounts:      return accountsCoordinator
-        case .projects:      return projectsCoordinator
         case .authenticator: return authenticatorCoordinator
         case .settings:      return settingsCoordinator
         }
@@ -195,7 +182,6 @@ final class RootTabCoordinator: ObservableObject {
     private func resetStacks() {
         accountsCoordinator.path = NavigationPath()
         authenticatorCoordinator.path = NavigationPath()
-        projectsCoordinator.path = NavigationPath()
         settingsCoordinator.path = NavigationPath()
     }
 }
@@ -204,8 +190,7 @@ final class RootTabCoordinator: ObservableObject {
 
 /// Every deep link opens in the Apps tab, on top of the Home, as before
 /// the tab bar existed — except the network audit, which lives in Settings
-/// and opens on the Settings stack (Back returns to Settings), and project
-/// links, which open in the Projects tab (Back returns to the list).
+/// and opens on the Settings stack (Back returns to Settings).
 extension RootTabCoordinator: HomeRootNavigating {
     func showHome() {
         selection = .accounts
@@ -230,25 +215,5 @@ extension RootTabCoordinator: HomeRootNavigating {
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {
         selection = .accounts
         accountsCoordinator.showAccount(account, section: section, routes: routes)
-    }
-
-    /// The project on the Projects tab's stack, over the list. Without the
-    /// tab (flag OFF), the Home.
-    func showProject(id: UUID) {
-        guard tabs.contains(.projects) else {
-            showHome()
-            return
-        }
-        selection = .projects
-        projectsCoordinator.show(.project(id: id))
-    }
-
-    func showProjects() {
-        guard tabs.contains(.projects) else {
-            showHome()
-            return
-        }
-        selection = .projects
-        projectsCoordinator.showHome()
     }
 }

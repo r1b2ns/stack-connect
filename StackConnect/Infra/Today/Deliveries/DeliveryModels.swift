@@ -188,9 +188,7 @@ struct DeliveryStage: Hashable, Sendable {
 
 /// How the repository was linked to the apps (the tracker's footnote).
 enum DeliveryLinkKind: Hashable, Sendable {
-    /// Both are in this project.
-    case project(name: String)
-    /// No project: the repository is named like the app's bundle ID /
+    /// The repository is named like the app, or like its bundle ID /
     /// package name.
     case strongMatch
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Reads what deliveries are made of from storage (no network): the code
-/// host snapshots of the watched repositories, the projects, the store apps
+/// host snapshots of the watched repositories, the store apps
 /// the device knows, each linked app's stored builds and the delivery
 /// memory. Shared by Today's provider, the delivery tracker, the sync's
 /// delivery step and the live refresh.
@@ -25,7 +25,6 @@ struct DeliveryDataLoader: Sendable {
 
     let storage: PersistentStorable
     var featureFlags: FeatureFlags = .shared
-    var projects: (any ProjectStoring)?
 
     // MARK: Context
 
@@ -49,13 +48,10 @@ struct DeliveryDataLoader: Sendable {
             return Context(accounts: accounts, repositories: [], links: [:], catalog: [], memory: memory)
         }
 
-        let projectList = (try? await ProjectStore.store(projects, for: storage).projects()) ?? []
         let catalog = await loadCatalog(accounts: accounts)
-        let firebaseAccountIds = Set(accounts.values.filter { $0.providerType == .firebase }.map(\.id))
         var links: [String: DeliveryLinkResolver.Link] = [:]
         for snapshot in snapshots where links[snapshot.repository.id] == nil {
-            if let link = DeliveryLinkResolver.link(for: snapshot.repository, projects: projectList, catalog: catalog,
-                                                    firebaseAccountIds: firebaseAccountIds) {
+            if let link = DeliveryLinkResolver.link(for: snapshot.repository, catalog: catalog) {
                 links[snapshot.repository.id] = link
             }
         }

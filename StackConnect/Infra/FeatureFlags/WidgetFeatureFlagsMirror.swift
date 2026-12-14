@@ -2,8 +2,8 @@ import Combine
 import Foundation
 import WidgetKit
 
-/// Mirrors the flags the widget extension needs (`googlePlayAccounts`,
-/// `projects`) into the App Group (`SharedFeatureFlags`): the extension can't
+/// Mirrors the flag the widget extension needs (`googlePlayAccounts`) into
+/// the App Group (`SharedFeatureFlags`): the extension can't
 /// read `FeatureFlags`. Runs at launch and again whenever the remote flags
 /// change (`FeatureFlagsStore.changes`), so a Remote Config update reaches
 /// the widgets without a relaunch.
@@ -20,18 +20,15 @@ final class WidgetFeatureFlagsMirror {
     /// What changed in the last mirror.
     struct Change: Equatable {
         var googlePlayAccounts = false
-        var projects = false
 
-        var isEmpty: Bool { !googlePlayAccounts && !projects }
+        var isEmpty: Bool { !googlePlayAccounts }
     }
 
     private let featureFlags: FeatureFlags
     private let flagChanges: AnyPublisher<Void, Never>?
     private let setGooglePlayAccountsEnabled: (Bool) -> Void
-    private let setProjectsEnabled: (Bool) -> Void
     private let onChange: @MainActor (Change) -> Void
     private var lastGooglePlayAccounts: Bool?
-    private var lastProjects: Bool?
     private var cancellables = Set<AnyCancellable>()
 
     /// - Parameters:
@@ -42,13 +39,11 @@ final class WidgetFeatureFlagsMirror {
         featureFlags: FeatureFlags = .shared,
         flagChanges: AnyPublisher<Void, Never>? = nil,
         setGooglePlayAccountsEnabled: @escaping (Bool) -> Void = { SharedFeatureFlags.setGooglePlayAccountsEnabled($0) },
-        setProjectsEnabled: @escaping (Bool) -> Void = { SharedFeatureFlags.setProjectsEnabled($0) },
         onChange: (@MainActor (Change) -> Void)? = nil
     ) {
         self.featureFlags = featureFlags
         self.flagChanges = flagChanges
         self.setGooglePlayAccountsEnabled = setGooglePlayAccountsEnabled
-        self.setProjectsEnabled = setProjectsEnabled
         self.onChange = onChange ?? Self.refreshWidgets
     }
 
@@ -61,37 +56,29 @@ final class WidgetFeatureFlagsMirror {
                 guard let self else { return }
                 let change = self.mirror()
                 guard !change.isEmpty else { return }
-                Log.print.info("[FeatureFlags] Widget flags changed (googlePlayAccounts: \(change.googlePlayAccounts), projects: \(change.projects))")
+                Log.print.info("[FeatureFlags] Widget flags changed (googlePlayAccounts: \(change.googlePlayAccounts))")
                 self.onChange(change)
             }
             .store(in: &cancellables)
     }
 
-    /// Writes both values to the App Group; returns which of them changed
-    /// since the previous mirror (nothing on the first one).
+    /// Writes the value to the App Group; returns whether it changed since
+    /// the previous mirror (nothing on the first one).
     @discardableResult
     func mirror() -> Change {
         let googlePlayAccounts = featureFlags.isEnabled(.googlePlayAccounts)
-        let projects = featureFlags.isEnabled(.projects)
         setGooglePlayAccountsEnabled(googlePlayAccounts)
-        setProjectsEnabled(projects)
         let change = Change(
-            googlePlayAccounts: lastGooglePlayAccounts.map { $0 != googlePlayAccounts } ?? false,
-            projects: lastProjects.map { $0 != projects } ?? false
+            googlePlayAccounts: lastGooglePlayAccounts.map { $0 != googlePlayAccounts } ?? false
         )
         lastGooglePlayAccounts = googlePlayAccounts
-        lastProjects = projects
         return change
     }
 
-    /// The app's reaction to a change: the project widget's snapshot is
-    /// written (ON) or deleted (OFF); a Google Play change rewrites the
+    /// The app's reaction to a change: a Google Play change rewrites the
     /// dashboard snapshot (re-widening the mirrored value). Every timeline
     /// reloads, so the widget gallery follows too.
     private static func refreshWidgets(_ change: Change) {
-        if change.projects {
-            ProjectWidgetSnapshotRefresher.shared.start()
-        }
         if change.googlePlayAccounts {
             Task { @MainActor in
                 // Reloads every timeline when done.

@@ -45,14 +45,3 @@ enum TodayReviewRules {
         (1...lowRatingThreshold).contains(review.rating)
     }
 }
-
-// MARK: - Projects
-
-extension ProjectStore {
-    /// `given`, else the storage's store (`store(for:)` lives on the main
-    /// actor): lets the providers, which run off it, reach the projects.
-    static func store(_ given: (any ProjectStoring)?, for storage: PersistentStorable) async -> any ProjectStoring {
-        if let given { return given }
-        return await MainActor.run { ProjectStore.store(for: storage) }
-    }
-}

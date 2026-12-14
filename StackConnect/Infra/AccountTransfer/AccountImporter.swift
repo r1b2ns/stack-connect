@@ -44,8 +44,8 @@ struct AccountImportError: Error, Equatable {
 ///
 /// Backward compatibility: the payload shape is read exactly as before. Absent
 /// `rules` ⇒ no permissions; absent `role` ⇒ `.unspecified`; absent / null /
-/// empty `appsBundles` ⇒ all apps (`AccountModel.allowsApp(bundleId:)`);
-/// absent `projects` ⇒ no project (`AccountProjectsTransfer`).
+/// empty `appsBundles` ⇒ all apps (`AccountModel.allowsApp(bundleId:)`). A
+/// `projects` key written by older versions is ignored.
 ///
 /// `@MainActor` because callers are `@MainActor` ViewModels and `KeyStorable` is
 /// not `Sendable` (same reasoning as `AccountCascadeDeleter`).
@@ -75,19 +75,15 @@ struct AccountImporter {
     /// nothing is saved and the message doesn't name the store. Re-importing
     /// a stored account (`replacingAccountId`) is a reconnect, never gated.
     private let featureFlags: FeatureFlags
-    /// Where the file's projects merge (flag `projects`).
-    private let projectStore: ProjectStoring
 
     init(
         storage: PersistentStorable,
         keychain: KeyStorable,
-        featureFlags: FeatureFlags = .shared,
-        projectStore: ProjectStoring? = nil
+        featureFlags: FeatureFlags = .shared
     ) {
         self.storage = storage
         self.keychain = keychain
         self.featureFlags = featureFlags
-        self.projectStore = projectStore ?? ProjectStore.store(for: storage)
     }
 
     /// - Returns: the saved account, or why nothing was saved.
@@ -213,7 +209,6 @@ struct AccountImporter {
 
         do {
             try await storage.save(account, id: account.id)
-            await importProjects(from: dict, into: account)
             AccountsChange.post()
             return .success(account)
         } catch {
@@ -222,26 +217,6 @@ struct AccountImporter {
     }
 
     // MARK: - Private
-
-    /// The file's projects (flag `projects`; ignored while OFF), moved from
-    /// the exported account id to `account`'s and merged by project id. A
-    /// failure is logged and never fails the account import: the account is
-    /// already saved.
-    private func importProjects(from dict: [String: Any], into account: AccountModel) async {
-        guard featureFlags.isEnabled(.projects),
-              let exportedAccountId = dict["id"] as? String else { return }
-        let projects = AccountProjectsTransfer.remapped(
-            AccountProjectsTransfer.projects(fromJSONObject: dict[AccountProjectsTransfer.payloadKey]),
-            from: exportedAccountId,
-            to: account.id
-        )
-        guard !projects.isEmpty else { return }
-        do {
-            try await projectStore.importProjects(projects)
-        } catch {
-            Log.print.error("[AccountImporter] Projects of the file not imported: \(error.localizedDescription)")
-        }
-    }
 
     private func failure(_ message: String, _ reason: AccountImportError.Reason) -> Result<AccountModel, AccountImportError> {
         .failure(AccountImportError(message: message, reason: reason))

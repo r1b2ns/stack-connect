@@ -2,7 +2,7 @@ import XCTest
 @testable import StackConnect
 
 /// Running Pipelines: which runs it lists (live only, the accounts the sync
-/// covers, the project's repositories), in which order, how many each size
+/// covers), in which order, how many each size
 /// shows, its empty states, its live refresh while visible, and that the
 /// galleries offer it whatever the feature flags say.
 @MainActor
@@ -44,15 +44,11 @@ final class RunningPipelinesWidgetTests: XCTestCase {
     private let api = CodeHostFixtures.repository(.github, path: "octo/api", id: "2")
     private let web = CodeHostFixtures.repository(.gitlab, path: "group/web", id: "3")
 
-    private func projectScope(_ items: Set<LinkedItemRef>) -> WidgetScope {
-        .project(ProjectScope(projectId: UUID(), items: items))
-    }
-
     // MARK: - Content: what it lists
 
     func testNoSyncedAccountReadsNoAccounts() {
         let content = RunningPipelinesContent.build(snapshots: [snapshot("gh", app, runs: [run("1", state: .running)])],
-                                                    syncedAccountIds: [], scope: .everything)
+                                                    syncedAccountIds: [])
         XCTAssertEqual(content, .noAccounts)
         XCTAssertTrue(content.runs.isEmpty)
     }
@@ -65,7 +61,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
             run("broken", state: .completed, conclusion: .failed, startedMinutesAgo: 60)
         ])]
 
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.runs.map(\.run.id), ["live", "waiting"])
         XCTAssertEqual(content.runs.first?.accountId, "gh")
@@ -78,13 +74,13 @@ final class RunningPipelinesWidgetTests: XCTestCase {
             snapshot("gh", api, runs: [], fetchedMinutesAgo: 2)
         ]
 
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content, .idle(lastCheckedAt: now.addingTimeInterval(-2 * 60)))
     }
 
     func testNoSnapshotYetReadsIdleWithoutACheckTime() {
-        let content = RunningPipelinesContent.build(snapshots: [], syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: [], syncedAccountIds: ["gh"])
         XCTAssertEqual(content, .idle(lastCheckedAt: nil))
     }
 
@@ -94,38 +90,9 @@ final class RunningPipelinesWidgetTests: XCTestCase {
             snapshot("gl", web, runs: [run("theirs", state: .running)])
         ]
 
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.runs.map(\.run.id), ["mine"])
-    }
-
-    func testAProjectListsOnlyItsLinkedRepositories() {
-        let snapshots = [
-            snapshot("gh", app, runs: [run("app-run", state: .running)]),
-            snapshot("gh", api, runs: [run("api-run", state: .running)]),
-            snapshot("gl", web, runs: [run("web-run", state: .running)])
-        ]
-        let scope = projectScope([
-            .repository(accountId: "gh", host: .github, path: "octo/app"),
-            .repository(accountId: "gl", host: .gitlab, path: "group/web"),
-            .appStoreApp(accountId: "asc", appId: "1")
-        ])
-
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh", "gl"], scope: scope)
-
-        XCTAssertEqual(Set(content.runs.map(\.run.id)), ["app-run", "web-run"])
-    }
-
-    func testAProjectWithoutRunningRepositoriesIsIdleWithItsOwnCheckTime() {
-        let snapshots = [
-            snapshot("gh", app, runs: [], fetchedMinutesAgo: 30),
-            snapshot("gh", api, runs: [run("api-run", state: .running)], fetchedMinutesAgo: 1)
-        ]
-        let scope = projectScope([.repository(accountId: "gh", host: .github, path: "octo/app")])
-
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"], scope: scope)
-
-        XCTAssertEqual(content, .idle(lastCheckedAt: now.addingTimeInterval(-30 * 60)))
     }
 
     func testTheSameRepositoryThroughTwoAccountsListsItsRunsOnce() {
@@ -134,7 +101,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
             snapshot("gh-work", app, runs: [run("1", state: .running)])
         ]
 
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh", "gh-work"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh", "gh-work"])
 
         XCTAssertEqual(content.runs.count, 1)
         XCTAssertEqual(content.runs.first?.accountId, "gh", "the first account in a stable order")
@@ -147,7 +114,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
                                                isStages: true, fetchedAt: now)
         stored.runProgress = ["1": progress]
 
-        let content = RunningPipelinesContent.build(snapshots: [stored], syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: [stored], syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.runs.first?.progress, progress)
     }
@@ -160,7 +127,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
             snapshot("gh", api, runs: [run("new", state: .running, startedMinutesAgo: 2)])
         ]
 
-        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.runs.map(\.run.id), ["new", "old", "queued"])
     }
@@ -171,7 +138,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         stored.runProgress = ["busy": CodePipelineRunProgress(runId: "busy", segments: [.init(name: "Test", state: .running)],
                                                               isStages: true, fetchedAt: now)]
 
-        let content = RunningPipelinesContent.build(snapshots: [stored], syncedAccountIds: ["gh"], scope: .everything)
+        let content = RunningPipelinesContent.build(snapshots: [stored], syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.runs.map(\.run.id), ["busy", "fresh"])
     }
@@ -179,7 +146,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
     func testCompactShowsTheFirstRunAndCountsTheRest() {
         let runs = (1...6).map { run("r\($0)", state: .running, startedMinutesAgo: Double($0)) }
         let content = RunningPipelinesContent.build(snapshots: [snapshot("gh", app, runs: runs)],
-                                                    syncedAccountIds: ["gh"], scope: .everything)
+                                                    syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.visibleRuns(size: .compact).map(\.run.id), ["r1"])
         XCTAssertEqual(content.hiddenCount(size: .compact), 5)
@@ -188,7 +155,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
     func testExpandedShowsUpToFourRunsAndCountsTheRest() {
         let runs = (1...6).map { run("r\($0)", state: .running, startedMinutesAgo: Double($0)) }
         let content = RunningPipelinesContent.build(snapshots: [snapshot("gh", app, runs: runs)],
-                                                    syncedAccountIds: ["gh"], scope: .everything)
+                                                    syncedAccountIds: ["gh"])
 
         XCTAssertEqual(content.visibleRuns(size: .expanded).map(\.run.id), ["r1", "r2", "r3", "r4"])
         XCTAssertEqual(content.hiddenCount(size: .expanded), 2)
@@ -196,7 +163,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
 
     func testFewRunsHideNothing() {
         let content = RunningPipelinesContent.build(snapshots: [snapshot("gh", app, runs: [run("1", state: .running)])],
-                                                    syncedAccountIds: ["gh"], scope: .everything)
+                                                    syncedAccountIds: ["gh"])
         XCTAssertEqual(content.hiddenCount(size: .expanded), 0)
         XCTAssertEqual(content.hiddenCount(size: .compact), 0)
         XCTAssertEqual(RunningPipelinesContent.idle(lastCheckedAt: nil).hiddenCount(size: .compact), 0)
@@ -204,10 +171,9 @@ final class RunningPipelinesWidgetTests: XCTestCase {
 
     // MARK: - Widget
 
-    private func makeSUT(scope: WidgetScope = .everything, flags: FeatureFlags? = nil,
-                         refresher: SpyRunsRefresher) -> RunningPipelinesWidget {
+    private func makeSUT(flags: FeatureFlags? = nil, refresher: SpyRunsRefresher) -> RunningPipelinesWidget {
         RunningPipelinesWidget(configuration: HomeWidgetConfiguration(kind: .runningPipelines), storage: storage,
-                               scope: scope, featureFlags: flags ?? flagsOn, liveRefresher: refresher)
+                               featureFlags: flags ?? flagsOn, liveRefresher: refresher)
     }
 
     private func save(_ snapshot: CodeHostRepositorySnapshot) async throws {
@@ -292,23 +258,18 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         XCTAssertTrue(sut.content.runs.isEmpty)
     }
 
-    func testTheRegistryBuildsTheWidgetWithItsScope() {
-        let scope = projectScope([.repository(accountId: "gh", host: .github, path: "octo/app")])
+    func testTheRegistryBuildsTheWidget() {
         let widget = HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: .runningPipelines), storage: storage,
-                                             scope: scope, featureFlags: flagsOn)
-        XCTAssertEqual((widget as? RunningPipelinesWidget)?.scope, scope)
+                                             featureFlags: flagsOn)
+        XCTAssertTrue(widget is RunningPipelinesWidget)
     }
 
     // MARK: - Kind and gating
 
-    func testTheKindIsOfferedOnTheHomeAndOnProjectsWithRepositories() {
+    func testTheKindIsOfferedOnTheHome() {
         let kind = HomeWidgetKind.runningPipelines
-        XCTAssertFalse(kind.isProjectOnly)
         XCTAssertFalse(kind.requiresFirebaseProject)
-        XCTAssertEqual(kind.supportedSizes, [.compact, .expanded])
-        XCTAssertTrue(WidgetScope.everything.canFeed(kind))
-        XCTAssertTrue(projectScope([.repository(accountId: "az", host: .azureDevOps, path: "o/p/r")]).canFeed(kind))
-        XCTAssertFalse(projectScope([.appStoreApp(accountId: "asc", appId: "1")]).canFeed(kind))
+        XCTAssertEqual(kind.category, .code)
     }
 
     /// Regression: with no code host flag ON nothing is synced, so the

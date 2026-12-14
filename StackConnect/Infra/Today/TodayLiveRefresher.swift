@@ -237,11 +237,11 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
         return changed
     }
 
-    /// Keeps the TestFlight card (`projectwidget.testflight.*`) in step when
-    /// its latest build is one just read.
+    /// Keeps the TestFlight snapshot (`servicesnapshot.testflight.*`) in step
+    /// when its latest build is one just read.
     private func updateTestFlightWidget(accountId: String, appId: String, fresh: [BuildModel]) async {
-        let cache = ProjectWidgetCache<TestFlightSummary>(storage: storage)
-        let key = "testflight.\(accountId).\(appId)"
+        let cache = ServiceSnapshotCache<TestFlightSummary>(storage: storage)
+        let key = ServiceSnapshotKey.testFlight(accountId: accountId, appId: appId)
         guard var cached = await cache.load(key: key), let latest = cached.value.latestBuild,
               let updated = fresh.first(where: { $0.id == latest.id }), updated != latest else { return }
         cached.value.latestBuild = updated

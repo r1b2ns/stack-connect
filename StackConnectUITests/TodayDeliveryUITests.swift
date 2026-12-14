@@ -79,7 +79,7 @@ final class TodayDeliveryUITests: XCTestCase {
         XCTAssertTrue(scrollTo(ready), "The ready stage")
         XCTAssertEqual(ready.value as? String, "Done", ready.label)
         XCTAssertTrue(scrollTo(element("deliveryTracker.footnote")), "How the stages were linked")
-        XCTAssertTrue(element("deliveryTracker.footnote").label.contains(FakeIds.projectName), "Linked through the project")
+        XCTAssertTrue(element("deliveryTracker.footnote").label.contains("named like the app"), "Linked by the repository's name")
     }
 
     func testTheFailedRunCardOpensTheFailingJob() {
@@ -100,7 +100,6 @@ final class TodayDeliveryUITests: XCTestCase {
     // MARK: - Helpers
 
     private enum FakeIds {
-        static let projectName = "Amperia White Label"
         static let failedJobId = "8102-job-sign"
     }
 
@@ -119,7 +118,6 @@ final class TodayDeliveryUITests: XCTestCase {
             "-featureFlag.githubAccounts", "NO",
             "-featureFlag.gitlabAccounts", "NO",
             "-featureFlag.azureDevOpsAccounts", "YES",
-            "-featureFlag.projects", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

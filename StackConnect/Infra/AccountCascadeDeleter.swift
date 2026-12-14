@@ -36,10 +36,8 @@ import Foundation
 ///    the account (`deleteAllRecords(accountId:)`);
 /// 8. Today's delivery builds of the account (`DeliveryTestFlightBuilds`,
 ///    `DeliveryAppDistributionReleases`), its certificates and profiles
-///    (`AppleSigningAssetsSnapshot`), the project widgets' cached answers
-///    of the account (`ProjectWidgetCacheEntry`), then its links in every project
-///    (`ProjectStore.removeLinks(ofAccount:)`): only the links go, the
-///    projects stay, even when left empty;
+///    (`AppleSigningAssetsSnapshot`) and Today's service snapshots of the
+///    account (`ServiceSnapshotEntry`);
 /// 9. for a code host, the webhooks of its repositories turned on in
 ///    Settings › Push (flag `ciLiveActivity`), on the host (with its token,
 ///    still stored) and on the relay, best effort
@@ -194,20 +192,12 @@ enum AccountCascadeDeleter {
             try? await storage.delete(AppleSigningAssetsSnapshot.self, id: AppleSigningAssetsSnapshot.storageId(accountId: account.id))
         }
 
-        // Best effort: the project widgets' cached answers of the account
-        // (`ProjectWidgetCacheEntry`, `projectwidget.<key>`).
-        let widgetCaches = ((try? await storage.fetchAll(ProjectWidgetCacheEntry.self)) ?? [])
+        // Best effort: Today's service snapshots of the account
+        // (`ServiceSnapshotEntry`, `servicesnapshot.<key>`).
+        let snapshots = ((try? await storage.fetchAll(ServiceSnapshotEntry.self)) ?? [])
             .filter { $0.accountId == account.id }
-        for entry in widgetCaches {
-            try? await storage.delete(ProjectWidgetCacheEntry.self, id: ProjectWidgetCacheEntry.storageId(key: entry.key))
-        }
-
-        // Best effort, like the other child deletions: a project keeps
-        // everything else, and a leftover link shows as unavailable.
-        do {
-            try await ProjectStore.store(for: storage).removeLinks(ofAccount: account.id)
-        } catch {
-            Log.print.error("[AccountCascadeDeleter] Project links cleanup failed: \(error.localizedDescription, privacy: .public)")
+        for entry in snapshots {
+            try? await storage.delete(ServiceSnapshotEntry.self, id: ServiceSnapshotEntry.storageId(key: entry.key))
         }
 
         // Best effort, before the token goes: the repositories' webhooks

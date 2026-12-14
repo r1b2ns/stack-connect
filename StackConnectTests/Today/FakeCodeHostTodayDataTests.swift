@@ -51,7 +51,7 @@ final class FakeCodeHostTodayDataTests: XCTestCase {
     func testTheRunningPipelinesWidgetListsALiveRunWithStagesOnEveryHost() throws {
         let seeded = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github, .gitlab, .azureDevOps])
         let content = RunningPipelinesContent.build(snapshots: seeded.flatMap(\.1),
-                                                    syncedAccountIds: Set(seeded.map(\.0.accountId)), scope: .everything)
+                                                    syncedAccountIds: Set(seeded.map(\.0.accountId)))
         let runs = content.runs
 
         XCTAssertGreaterThanOrEqual(runs.count, 3)

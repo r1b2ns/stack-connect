@@ -10,8 +10,7 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     /// The host's own identifier: GitHub's numeric id, GitLab's project id,
     /// Azure DevOps' repository GUID. GitLab and Azure DevOps API calls use it.
     let externalId: String
-    /// The full path as the host names it, the path of a
-    /// `LinkedItemRef.repository` link: "owner/name" (GitHub),
+    /// The full path as the host names it: "owner/name" (GitHub),
     /// "group/subgroup/name" (GitLab), "organization/project/repository"
     /// (Azure DevOps).
     let fullPath: String
@@ -47,11 +46,6 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     var namespace: String {
         let components = fullPath.split(separator: "/")
         return components.dropLast().joined(separator: "/")
-    }
-
-    /// The reference a project link stores (phase 5b).
-    func linkedItemRef(accountId: String) -> LinkedItemRef {
-        .repository(accountId: accountId, host: host, path: fullPath)
     }
 }
 
