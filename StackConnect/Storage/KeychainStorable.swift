@@ -21,7 +21,7 @@ import Security
 /// Thread-safe: used from many actors. One lock serializes the writes, deletes
 /// and the pending queue (so per-key ordering holds); reads only take it to
 /// look at the queue.
-final class KeychainStorable: KeyStorable, @unchecked Sendable {
+final class KeychainStorable: KeyStorable, AllItemsRemoving, @unchecked Sendable {
 
     // MARK: - Shared instance
 
@@ -185,6 +185,34 @@ final class KeychainStorable: KeyStorable, @unchecked Sendable {
             default:
                 pendingOperations[key] = nil
                 Log.print.error("[Keychain] Delete failed for key '\(key)': OSStatus \(status)")
+            }
+        }
+    }
+
+    /// Every generic-password item of this service goes (credentials, code
+    /// host tokens, Google logins, Apple ID sessions...) except the `kept`
+    /// keys, which are written back as they were. The queue of deferred
+    /// writes goes too, so nothing is replayed on the next unlock.
+    func removeAllItems(except kept: Set<String>) {
+        // Read before the lock: reads take it to look at the queue.
+        let keptValues = kept.compactMap { key in data(forKey: key).map { (key, $0) } }
+        lock.withLock {
+            pendingOperations = [:]
+            let status = backend.delete([
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service
+            ])
+            switch status {
+            case errSecSuccess, errSecItemNotFound:
+                Log.print.info("[Keychain] Removed every item of the app's service (\(keptValues.count) kept)")
+            default:
+                Log.print.error("[Keychain] Removing every item failed: OSStatus \(status)")
+            }
+            for (key, value) in keptValues {
+                let writeStatus = writeItem(value, forKey: key)
+                if writeStatus != errSecSuccess {
+                    Log.print.error("[Keychain] A kept item was not written back: OSStatus \(writeStatus)")
+                }
             }
         }
     }

@@ -151,6 +151,17 @@ final class MockPushRelayClient: PushRelayClienting {
         identity = nil
     }
 
+    var deleteAllHooksError: PushRelayError?
+    private(set) var deleteAllHooksCalls = 0
+    /// Runs when `deleteAllHooks` is called (ordering checks).
+    var onDeleteAllHooks: (() -> Void)?
+
+    func deleteAllHooks() async throws {
+        deleteAllHooksCalls += 1
+        onDeleteAllHooks?()
+        if let deleteAllHooksError { throw deleteAllHooksError }
+    }
+
     // MARK: App Store Connect (Phase 4)
 
     var reviewTokenError: PushRelayError?

@@ -180,6 +180,20 @@ struct StackConnectApp: App {
         return try ModelContainer(for: PersistedItem.self, configurations: configuration)
     }
 
+    /// After a factory reset: the welcome screen of a fresh install, except
+    /// in the DEBUG fake data mode (demo and UI test sessions skip it).
+    static func showsWelcomeAfterReset(hasSeenWelcome: Bool, isFakeDataMode: Bool) -> Bool {
+        !hasSeenWelcome && !isFakeDataMode
+    }
+
+    private static var isFakeDataMode: Bool {
+        #if DEBUG
+        FakeDataMode.current.isEnabled
+        #else
+        false
+        #endif
+    }
+
     /// The app is the host of a unit-test run: it shows no UI, so the Home
     /// never starts a sync against the simulator's real accounts (network and
     /// Google Play quota) while tests run.
@@ -238,6 +252,14 @@ struct StackConnectApp: App {
                     }
                     .interactiveDismissDisabled(true)
                 }
+            }
+            // Settings › "Delete All Accounts" left the app as freshly
+            // installed: the welcome screen shows again (never over fake data).
+            .onReceive(AppResetSession.shared.$generation.dropFirst()) { _ in
+                showWelcome = Self.showsWelcomeAfterReset(
+                    hasSeenWelcome: UserDefaults.standard.bool(forKey: "hasSeenWelcome"),
+                    isFakeDataMode: Self.isFakeDataMode
+                )
             }
             .modelContainer(modelContainer)
             // The app lock's window, above every sheet and cover of the scene

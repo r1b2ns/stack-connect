@@ -139,6 +139,14 @@ final class FakePushRelayClient: PushRelayClienting {
         return tested
     }
 
+    func deleteAllHooks() async throws {
+        hooksById = [:]
+        appStoreHooksById = [:]
+        revenueHooksById = [:]
+        playHooksById = [:]
+        playStatusReads = [:]
+    }
+
     func deleteDevice() async throws {
         revenueHooksById = [:]
         playHooksById = [:]

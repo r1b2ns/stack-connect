@@ -34,6 +34,11 @@ enum FakeDataBootstrap {
             reset(directory: directory)
         }
 
+        // Settings › "Delete All Accounts" ran in an earlier fake session:
+        // the store stays empty (no demo data seeded again) until
+        // `-StackFakeDataReset YES` wipes the directory, marker included.
+        let seeds = !mode.startsEmpty && !hasFactoryResetMarker(in: directory)
+
         let container = try makeContainer(directory: directory)
         // Before any flag read below: the code host accounts depend on them.
         FeatureFlags.sessionDefaults.merge(sessionDefaults(for: mode)) { _, fake in fake }
@@ -44,19 +49,19 @@ enum FakeDataBootstrap {
         // One Northwind account per code host whose flag is ON (ON by
         // default here, `sessionDefaults(for:)`).
         let codeHosts = Set(CodeHostKind.allCases.filter { FeatureFlags.shared.canAddAccounts(of: $0.providerType) })
-        if !mode.startsEmpty {
+        if seeds {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                             appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
         }
-        if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.projects) {
+        if seeds, FeatureFlags.shared.isEnabled(.projects) {
             // Flag `projects`: one project linking an item of every store.
             try FakeDataSeeder.seedDemoProject(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                                codeHosts: codeHosts)
         }
         // Today's white label deliveries need its Azure DevOps repository.
         let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
-        if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {
+        if seeds, FeatureFlags.shared.isEnabled(.today) {
             // Today's TestFlight, downloads and Remote Config caches, fresh.
             // And the code host accounts' runs, pull requests and tags.
             try FakeDataSeeder.seedTodayCaches(container: container, clock: clock, codeHosts: codeHosts)
@@ -64,21 +69,25 @@ enum FakeDataBootstrap {
             try FakeDataSeeder.seedDeliveries(container: container, clock: clock, includesWhiteLabel: includesWhiteLabel,
                                               includesGooglePlay: includesGooglePlay)
         }
-        if let developerId = mode.playDeveloperId, !mode.startsEmpty {
+        if let developerId = mode.playDeveloperId, seeds {
             try FakeDataSeeder.setPlayDeveloperId(developerId, container: container)
         }
 
         let keys = FakeKeyStorable()
-        FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
+        if seeds {
+            FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
+        }
         KeychainStorable.shared = keys
         // Authenticator codes: in memory, seeded each launch (`-StackFakeDataEmpty YES`: none).
         AuthenticatorStore.shared = InMemoryAuthenticatorStore(
-            accounts: mode.startsEmpty ? [] : FakeAuthenticatorCatalog.accounts(clock: clock, includesGooglePlay: includesGooglePlay)
+            accounts: !seeds ? [] : FakeAuthenticatorCatalog.accounts(clock: clock, includesGooglePlay: includesGooglePlay)
         )
 
         if let defaults = UserDefaults(suiteName: defaultsSuiteName) {
             UserDefaultsStorable.sharedDefaults = defaults
-            seedDashboardIfNeeded(UserDefaultsStorable(defaults: defaults))
+            if seeds {
+                seedDashboardIfNeeded(UserDefaultsStorable(defaults: defaults))
+            }
         }
 
         let playDevelopers = FakeGooglePlayCatalog.makeDevelopers(clock: clock)
@@ -116,7 +125,7 @@ enum FakeDataBootstrap {
             WidgetDashboardSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
             FirebaseAnalyticsWidgetSnapshotStore.directoryOverride = directory.appendingPathComponent("Widget", isDirectory: true)
         }
-        if !mode.startsEmpty {
+        if seeds {
             seedFirebaseWidgetProjects()
         }
         URLProtocol.registerClass(FakeNetworkURLProtocol.self)
@@ -202,6 +211,29 @@ enum FakeDataBootstrap {
             try FirebaseAnalyticsWidgetSnapshotStore.save(snapshot)
         } catch {
             Log.print.error("[FakeData] Firebase widgets snapshot seed failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Factory reset
+
+    /// The file that says Settings › "Delete All Accounts" emptied this fake
+    /// store (`FakeDataBootstrap.reset(directory:)` removes it).
+    static let factoryResetMarkerName = "FactoryReset.marker"
+
+    static func hasFactoryResetMarker(in directory: URL) -> Bool {
+        FileManager.default.fileExists(atPath: directory.appendingPathComponent(factoryResetMarkerName).path)
+    }
+
+    /// Called by the factory reset in fake data mode: later launches without
+    /// `-StackFakeDataReset YES` keep the store empty instead of seeding the
+    /// demo accounts again.
+    static func markFactoryReset(in directory: URL? = nil) {
+        do {
+            let directory = try directory ?? baseDirectory()
+            try Data().write(to: directory.appendingPathComponent(factoryResetMarkerName))
+            Log.print.notice("[FakeData] Factory reset: no demo data until -StackFakeDataReset YES")
+        } catch {
+            Log.print.error("[FakeData] Factory reset marker not written: \(error.localizedDescription)")
         }
     }
 

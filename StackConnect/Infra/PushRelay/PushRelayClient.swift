@@ -88,6 +88,11 @@ protocol PushRelayClienting: AnyObject {
     func hooks() async throws -> [PushRelayHookSummary]
     /// `DELETE /v1/hooks/{id}`.
     func deleteHook(id: String) async throws
+    /// `DELETE /v1/hooks`: every hook of the owner (CI, App Store Connect,
+    /// revenue and Google Play), its alert preferences and run history, in
+    /// one call. The device registration and the owner stay (factory reset,
+    /// Settings › "Delete All Accounts").
+    func deleteAllHooks() async throws
     /// `POST /v1/asc-hooks`: a new App Store Connect hook (URL and secret
     /// for the app's webhook).
     func createAppStoreHook() async throws -> PushRelayAppStoreHook
@@ -413,6 +418,23 @@ final class PushRelayClient: PushRelayClienting {
     func deleteHook(id: String) async throws {
         _ = try await send("DELETE", "/v1/hooks/\(id)")
         Log.print.info("[PushRelay] Hook deleted")
+    }
+
+    /// `{ ok: true, deleted: { hooks, ascHooks, revenueHooks } }`.
+    private struct DeleteAllHooksWire: Decodable {
+        struct Deleted: Decodable {
+            let hooks: Int?
+            let ascHooks: Int?
+            let revenueHooks: Int?
+        }
+        let deleted: Deleted?
+    }
+
+    func deleteAllHooks() async throws {
+        let data = try await send("DELETE", "/v1/hooks")
+        // Only counts are logged.
+        let deleted = (try? JSONDecoder().decode(DeleteAllHooksWire.self, from: data))?.deleted
+        Log.print.info("[PushRelay] Every hook deleted (CI: \(deleted?.hooks ?? 0), App Store Connect: \(deleted?.ascHooks ?? 0), revenue: \(deleted?.revenueHooks ?? 0))")
     }
 
     // MARK: - Alert preferences

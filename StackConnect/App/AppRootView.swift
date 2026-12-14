@@ -5,7 +5,23 @@ import SwiftUI
 @MainActor
 struct AppRootViewFactory {
     static func build() -> some View {
+        AppRootSessionEntry()
+    }
+}
+
+// MARK: - Session
+
+/// Rebuilds the whole root when the app's data is reset (Settings › "Delete
+/// All Accounts", `AppResetSession`): a new identity gives `AppRootEntry`
+/// fresh view models and coordinators, so every stack unwinds, the first
+/// tab is selected and the Home reads the empty stores, as on a fresh
+/// install.
+private struct AppRootSessionEntry: View {
+    @ObservedObject private var session = AppResetSession.shared
+
+    var body: some View {
         AppRootEntry()
+            .id(session.generation)
     }
 }
 

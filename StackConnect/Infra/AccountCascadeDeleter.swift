@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Account deletion is reachable from several places (the accounts list's
 /// swipe, an account's settings and Settings → "Delete All Accounts",
-/// `AllAccountsDeleter`). They all go through this single cascade so a new account-scoped
+/// `AppDataResetter`, which then wipes everything else). They all go through this single cascade so a new account-scoped
 /// model only has to be wired in once — keeping a copy per screen is how reply
 /// templates ended up orphaned after their account was deleted.
 ///
