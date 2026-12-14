@@ -261,6 +261,8 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
     case addAccount = "add_account"
     /// The Authenticator (flag `authenticator`): sidebar item or compact tab.
     case authenticator = "authenticator"
+    /// Projects (flag `projects`): the split view sidebar's Projects item.
+    case projects = "projects"
     case settings = "settings"
 
     init(_ item: RootSidebarItem) {
@@ -272,6 +274,7 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
         case .account(_, let section):         self.init(section)
         case .addAccount:                      self = .addAccount
         case .authenticator:                   self = .authenticator
+        case .projects:                        self = .projects
         case .settings:                        self = .settings
         }
     }

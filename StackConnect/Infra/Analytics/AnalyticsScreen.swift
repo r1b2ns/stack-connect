@@ -67,6 +67,16 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
 
+    // MARK: Projects (flag `projects`)
+    /// The projects list (Home's Projects card, the split view's Projects item).
+    case projects = "projects"
+    /// One project: its items grouped by store.
+    case projectDetail = "project_detail"
+    /// Create or edit a project (name and linked items).
+    case projectEditor = "project_editor"
+    /// The "Link Items" picker of the project editor.
+    case projectItemPicker = "project_item_picker"
+
     // MARK: Settings
     case settings = "settings"
     /// An account's settings (the gear of its content screen): status,

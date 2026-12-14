@@ -179,13 +179,23 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case authenticator = "featureFlag.authenticator"
 
-    /// Reserved for the new Projects feature (not wired yet): nothing reads
-    /// it besides its definition. The previous Projects feature and its
-    /// stored data were removed (`LegacyProjectsCleanup`).
+    /// Gates Projects: user-made groups of items from any account (App
+    /// Store Connect apps, Google Play apps, Firebase projects, code host
+    /// repositories), each project showing its items grouped by store like
+    /// the accounts list (`StackProject`, `StackProjectStore`). Read by the
+    /// Home's Projects card (under the Accounts card), the split view
+    /// sidebar's Projects item and the fake data mode's demo project. Stored
+    /// projects stay on the device while the flag is OFF (only the entry
+    /// points hide); an account deletion still removes its items from them.
+    /// The previous Projects feature and its stored data were removed
+    /// (`LegacyProjectsCleanup`).
     ///
-    /// Remote: Firebase Remote Config parameter `projects_enabled` (see
-    /// `remoteConfigKey`). A stored value (e.g. the launch argument
-    /// `-featureFlag.projects YES`) wins over it.
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `projects_enabled` (see `remoteConfigKey`), live — the Home card and
+    /// the sidebar item appear or disappear in the running app (a split
+    /// view on the Projects item falls back to the Dashboard). A stored
+    /// value (e.g. the launch argument `-featureFlag.projects YES`) wins
+    /// over it.
     /// Default: OFF, including in the DEBUG fake data mode.
     case projects = "featureFlag.projects"
 

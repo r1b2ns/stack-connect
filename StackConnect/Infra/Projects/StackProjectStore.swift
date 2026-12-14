@@ -1,0 +1,224 @@
+import Foundation
+
+extension Notification.Name {
+    /// Posted by `StackProjectStore` after every write that changed something,
+    /// so the Home card, the projects list and an open project reload.
+    static let stackProjectsDidChange = Notification.Name("stackProjectsDidChange")
+}
+
+enum StackProjectStoreError: Error, Equatable {
+    /// The name is empty once trimmed.
+    case emptyName
+    /// No project is stored under that id (deleted meanwhile).
+    case notFound
+}
+
+// MARK: - Protocol
+
+/// The user's projects (flag `projects`): create, rename, link items, delete.
+/// Local only: Codable documents in `PersistentStorable`.
+protocol StackProjectStoring: Sendable {
+    /// Every project, by `sortIndex` then creation date.
+    func projects() async throws -> [StackProject]
+    func project(id: UUID) async throws -> StackProject?
+    /// Creates a project at the end of the list. `items` are deduped.
+    @discardableResult
+    func create(name: String, items: [StackProjectItem]) async throws -> StackProject
+    /// Renames the project and replaces its known items with `items`
+    /// (deduped). Items this version can't read (`.unknown`) are kept.
+    @discardableResult
+    func update(id: UUID, name: String, items: [StackProjectItem]) async throws -> StackProject
+    func delete(id: UUID) async throws
+    /// Removes every item of `accountId` from every project (account
+    /// deletion cascade). Returns how many items were removed.
+    @discardableResult
+    func removeItems(ofAccount accountId: String) async throws -> Int
+    /// Removes, from every project, the items whose account isn't one of
+    /// `accountIds` (dangling links: the account was deleted while the
+    /// cascade couldn't run). Unknown items without an account id stay.
+    /// Returns how many items were removed.
+    @discardableResult
+    func removeItems(keepingAccounts accountIds: Set<String>) async throws -> Int
+}
+
+// MARK: - Implementation
+
+/// `StackProjectStoring` over `PersistentStorable`. Its writes run one at a
+/// time (`serialized`): an actor alone is reentrant at every storage `await`,
+/// so an account deletion's `removeItems(ofAccount:)` racing an edit could
+/// otherwise save the removed items back.
+actor StackProjectStore: StackProjectStoring {
+
+    private let storage: PersistentStorable
+    private let notificationCenter: NotificationCenter
+    private let now: @Sendable () -> Date
+    /// The last operation queued: the next one waits for it.
+    private var lastOperation: Task<Void, Never>?
+
+    init(storage: PersistentStorable, notificationCenter: NotificationCenter = .default, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.storage = storage
+        self.notificationCenter = notificationCenter
+        self.now = now
+    }
+
+    // MARK: Shared store
+
+    @MainActor private static var sharedStore: StackProjectStore?
+    @MainActor private static var sharedStorageId: ObjectIdentifier?
+
+    /// The one store over the app's storage (`SwiftDataStorable.shared`), so
+    /// every screen and the account deletion cascade queue on the same store.
+    @MainActor
+    static var shared: StackProjectStore {
+        let storage: SwiftDataStorable = SwiftDataStorable.shared
+        let storageId = ObjectIdentifier(storage)
+        if let store = sharedStore, sharedStorageId == storageId { return store }
+        let store = StackProjectStore(storage: storage)
+        sharedStore = store
+        sharedStorageId = storageId
+        return store
+    }
+
+    /// `shared` when `storage` is the app's storage and `notificationCenter`
+    /// the default one; a store of its own otherwise (tests inject theirs).
+    @MainActor
+    static func store(for storage: PersistentStorable, notificationCenter: NotificationCenter = .default) -> StackProjectStore {
+        if notificationCenter === NotificationCenter.default,
+           let appStorage = SwiftDataStorable.shared,
+           (storage as AnyObject) === appStorage {
+            return shared
+        }
+        return StackProjectStore(storage: storage, notificationCenter: notificationCenter)
+    }
+
+    // MARK: StackProjectStoring
+
+    func projects() async throws -> [StackProject] {
+        try await serialized { try await $0.unserializedProjects() }
+    }
+
+    func project(id: UUID) async throws -> StackProject? {
+        try await serialized { try await $0.unserializedProject(id: id) }
+    }
+
+    @discardableResult
+    func create(name: String, items: [StackProjectItem]) async throws -> StackProject {
+        let trimmed = try Self.validated(name)
+        let createdAt = now()
+        return try await serialized { store in
+            let existing = try await store.unserializedProjects()
+            let project = StackProject(
+                name: trimmed,
+                items: Self.deduped(items),
+                createdAt: createdAt,
+                sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1
+            )
+            try await store.storage.save(project, id: project.storageId)
+            Log.print.info("[Projects] Created a project with \(project.items.count) items")
+            store.didChange()
+            return project
+        }
+    }
+
+    @discardableResult
+    func update(id: UUID, name: String, items: [StackProjectItem]) async throws -> StackProject {
+        let trimmed = try Self.validated(name)
+        return try await serialized { store in
+            guard var project = try await store.unserializedProject(id: id) else { throw StackProjectStoreError.notFound }
+            let unknown = project.items.filter(\.isUnknown)
+            project.name = trimmed
+            project.items = Self.deduped(items.filter { !$0.isUnknown }) + unknown
+            try await store.storage.save(project, id: project.storageId)
+            Log.print.info("[Projects] Saved a project with \(project.items.count) items")
+            store.didChange()
+            return project
+        }
+    }
+
+    func delete(id: UUID) async throws {
+        try await serialized { store in
+            try await store.storage.delete(StackProject.self, id: StackProject.storageId(for: id))
+            Log.print.info("[Projects] Deleted a project")
+            store.didChange()
+        }
+    }
+
+    @discardableResult
+    func removeItems(ofAccount accountId: String) async throws -> Int {
+        try await removeItems(where: { $0.accountId == accountId })
+    }
+
+    @discardableResult
+    func removeItems(keepingAccounts accountIds: Set<String>) async throws -> Int {
+        try await removeItems(where: { item in
+            guard let accountId = item.accountId else { return false }
+            return !accountIds.contains(accountId)
+        })
+    }
+
+    // MARK: - Helpers
+
+    private func removeItems(where shouldRemove: @escaping @Sendable (StackProjectItem) -> Bool) async throws -> Int {
+        try await serialized { store in
+            var removed = 0
+            for var project in try await store.storage.fetchAll(StackProject.self) {
+                let before = project.items.count
+                project.items.removeAll(where: shouldRemove)
+                guard project.items.count != before else { continue }
+                try await store.storage.save(project, id: project.storageId)
+                removed += before - project.items.count
+            }
+            if removed > 0 {
+                Log.print.info("[Projects] Removed \(removed) items of accounts that are gone")
+                store.didChange()
+            }
+            return removed
+        }
+    }
+
+    /// Runs `operation` after every operation queued before it has finished.
+    /// The queue position is taken synchronously on the actor, so calls run
+    /// in the order they reached the store. `operation` must only use the
+    /// `unserialized…` helpers (a nested `serialized` call would wait on itself).
+    private func serialized<Value: Sendable>(_ operation: @escaping @Sendable (StackProjectStore) async throws -> Value) async throws -> Value {
+        let previous = lastOperation
+        let task = Task<Value, Error> {
+            await previous?.value
+            return try await operation(self)
+        }
+        lastOperation = Task { _ = try? await task.value }
+        return try await task.value
+    }
+
+    private func unserializedProjects() async throws -> [StackProject] {
+        try await storage.fetchAll(StackProject.self).sorted(by: Self.listOrder)
+    }
+
+    private func unserializedProject(id: UUID) async throws -> StackProject? {
+        try await storage.fetch(StackProject.self, id: StackProject.storageId(for: id))
+    }
+
+    private nonisolated func didChange() {
+        let center = notificationCenter
+        Task { @MainActor in
+            center.post(name: .stackProjectsDidChange, object: nil)
+        }
+    }
+
+    static func validated(_ name: String) throws -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw StackProjectStoreError.emptyName }
+        return trimmed
+    }
+
+    /// `items` without repeats, first occurrence kept.
+    static func deduped(_ items: [StackProjectItem]) -> [StackProjectItem] {
+        var seen = Set<StackProjectItem>()
+        return items.filter { seen.insert($0).inserted }
+    }
+
+    private static func listOrder(_ lhs: StackProject, _ rhs: StackProject) -> Bool {
+        if lhs.sortIndex != rhs.sortIndex { return lhs.sortIndex < rhs.sortIndex }
+        return lhs.createdAt < rhs.createdAt
+    }
+}

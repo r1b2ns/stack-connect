@@ -56,6 +56,11 @@ struct HomeUiState {
     /// The accounts were read from storage at least once (keeps the
     /// no-accounts empty state from flashing before the first load).
     var hasLoadedAccounts = false
+    /// Flag `projects`: the Projects card under the Accounts card. Follows
+    /// the flag live (Remote Config).
+    var isProjectsEnabled = false
+    /// How many projects are stored (the Projects card's count).
+    var projectCount = 0
     var widgets: [any HomeWidget] = []
     /// The Firebase projects a Firebase Analytics widget can pin (Customize
     /// Widgets), sorted by name.
@@ -112,6 +117,10 @@ struct HomeUiState {
     /// No account yet: the Home shows the "Connect your first account" empty
     /// state instead of the Accounts card.
     var showsAddAccountEmptyState: Bool { hasLoadedAccounts && accountsSummary.total == 0 }
+
+    /// The Projects card: flag `projects` ON and the Accounts card shown
+    /// (a project only groups items of stored accounts).
+    var showsProjects: Bool { isProjectsEnabled && hasLoadedAccounts && !showsAddAccountEmptyState }
 
     /// The "No widgets yet / Add Widgets" card: shown when no widget is
     /// configured, except while the no-accounts empty state is up (widgets
@@ -177,6 +186,8 @@ final class HomeViewModel: HomeViewModelProtocol {
     /// silent push launch builds the scene there): it runs once the app
     /// becomes active, so the push's bounded run isn't replaced by it.
     private let foregroundGate: ForegroundWorkGating
+    /// The projects, for the Projects card's count (flag `projects`).
+    private let projectStore: StackProjectStoring
     private var cancellables = Set<AnyCancellable>()
 
     /// Preferences key of the dashboard layout (also seeded by the DEBUG fake data mode).
@@ -212,7 +223,8 @@ final class HomeViewModel: HomeViewModelProtocol {
         statusResolver: AccountStatusResolving? = nil,
         firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil,
         flagChanges: AnyPublisher<Void, Never>? = nil,
-        foregroundGate: ForegroundWorkGating? = nil
+        foregroundGate: ForegroundWorkGating? = nil,
+        projectStore: StackProjectStoring? = nil
     ) {
         self.foregroundGate = foregroundGate ?? ForegroundWorkGate(notificationCenter: notificationCenter)
         self.autoReauth = autoReauth
@@ -240,7 +252,9 @@ final class HomeViewModel: HomeViewModelProtocol {
             return AppleAccountConnection(credentials: credentials)
         }
 
+        self.projectStore = projectStore ?? StackProjectStore.store(for: storage ?? SwiftDataStorable.shared, notificationCenter: notificationCenter)
         uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
+        uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
         loadWidgetConfigurations()
 
         syncService.$state
@@ -293,6 +307,14 @@ final class HomeViewModel: HomeViewModelProtocol {
             .sink { [weak self] event in self?.autoReauthEvent(event) }
             .store(in: &cancellables)
 
+        // A project was created or deleted: the Projects card's count.
+        notificationCenter.publisher(for: .stackProjectsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadProjectCount() }
+            }
+            .store(in: &cancellables)
+
         // The wizard or Settings added, imported or deleted accounts.
         notificationCenter.publisher(for: .accountsDidChange)
             .receive(on: DispatchQueue.main)
@@ -308,7 +330,15 @@ final class HomeViewModel: HomeViewModelProtocol {
             .sink { [weak self] in
                 guard let self else { return }
                 self.uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: self.featureFlags)
-                Task { await self.reloadWidgets() }
+                // The Projects card appears or disappears in place.
+                let projectsWasEnabled = self.uiState.isProjectsEnabled
+                self.uiState.isProjectsEnabled = self.featureFlags.isEnabled(.projects)
+                Task {
+                    if !projectsWasEnabled && self.uiState.isProjectsEnabled {
+                        await self.reloadProjectCount()
+                    }
+                    await self.reloadWidgets()
+                }
             }
             .store(in: &cancellables)
     }
@@ -332,6 +362,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         uiState.isLoading = true
         await reloadWidgets()
         await checkExpiredAccounts()
+        await reloadProjectCount()
         uiState.isLoading = false
 
         // Network, throttled per project: after the local content is up.
@@ -363,6 +394,16 @@ final class HomeViewModel: HomeViewModelProtocol {
     }
 
     // MARK: - Accounts summary
+
+    /// The Projects card's count; nothing read while flag `projects` is OFF.
+    func reloadProjectCount() async {
+        guard uiState.isProjectsEnabled else { return }
+        do {
+            uiState.projectCount = try await projectStore.projects().count
+        } catch {
+            Log.print.error("[Home] Failed to count projects: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     private func reloadAccountsSummary() async {
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []

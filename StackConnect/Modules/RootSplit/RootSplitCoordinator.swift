@@ -107,6 +107,8 @@ enum RootSidebarItem: Hashable {
     case addAccount(ProviderType)
     /// The Authenticator's codes list (flag `authenticator`).
     case authenticator
+    /// The projects list (flag `projects`); a project opens in the detail column.
+    case projects
     case settings
 
     var accountId: String? {
@@ -246,6 +248,8 @@ final class RootSplitCoordinator: ObservableObject {
         switch selection {
         case .authenticator:
             if !new.showsAuthenticator { fallBackToDashboard() }
+        case .projects:
+            if !new.showsProjects { fallBackToDashboard() }
         case .addAccount(let provider):
             if !new.addableProviders.contains(provider) { fallBackToDashboard() }
         case .dashboard:

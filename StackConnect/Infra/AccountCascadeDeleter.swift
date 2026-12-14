@@ -36,8 +36,10 @@ import Foundation
 ///    the account (`deleteAllRecords(accountId:)`);
 /// 8. Today's delivery builds of the account (`DeliveryTestFlightBuilds`,
 ///    `DeliveryAppDistributionReleases`), its certificates and profiles
-///    (`AppleSigningAssetsSnapshot`) and Today's service snapshots of the
-///    account (`ServiceSnapshotEntry`);
+///    (`AppleSigningAssetsSnapshot`), Today's service snapshots of the
+///    account (`ServiceSnapshotEntry`), then its items in every project
+///    (`StackProjectStore.removeItems(ofAccount:)`): only the links go, the
+///    projects stay, even when left empty;
 /// 9. for a code host, the webhooks of its repositories turned on in
 ///    Settings › Push (flag `ciLiveActivity`), on the host (with its token,
 ///    still stored) and on the relay, best effort
@@ -198,6 +200,15 @@ enum AccountCascadeDeleter {
             .filter { $0.accountId == account.id }
         for entry in snapshots {
             try? await storage.delete(ServiceSnapshotEntry.self, id: ServiceSnapshotEntry.storageId(key: entry.key))
+        }
+
+        // Best effort: the account's items in every project (flag
+        // `projects`). A leftover link is hidden and cleaned by the project
+        // screen anyway.
+        do {
+            try await StackProjectStore.store(for: storage).removeItems(ofAccount: account.id)
+        } catch {
+            Log.print.error("[AccountCascadeDeleter] Project items cleanup failed: \(error.localizedDescription, privacy: .public)")
         }
 
         // Best effort, before the token goes: the repositories' webhooks

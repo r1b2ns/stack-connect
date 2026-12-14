@@ -66,6 +66,7 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
                 }
             }
             buildAccountsSection()
+            buildProjectsSection()
             buildWidgetsSection()
         }
     }
@@ -115,6 +116,30 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
                     StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
                 }
                 .foregroundStyle(.primary)
+            }
+        }
+    }
+
+    // MARK: - Projects Section
+
+    /// The Projects card (flag `projects`, live), right below the Accounts
+    /// card: opens the projects list.
+    @ViewBuilder
+    private func buildProjectsSection() -> some View {
+        if viewModel.uiState.showsProjects {
+            Section {
+                StackTrackedButton(.projects, on: .home) {
+                    coordinator.navigateToProjectsList()
+                } label: {
+                    StackSummaryRow(
+                        systemName: StackProjectCopy.systemImage,
+                        color: StackProjectCopy.color,
+                        title: StackProjectCopy.title,
+                        countText: StackProjectCopy.projectCount(viewModel.uiState.projectCount)
+                    )
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("home.projects")
             }
         }
     }

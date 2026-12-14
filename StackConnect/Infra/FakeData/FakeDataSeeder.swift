@@ -112,6 +112,48 @@ enum FakeDataSeeder {
         Log.print.notice("[FakeData] Seeded \(seeded.count) fake accounts (Google Play: \(includesGooglePlay))")
     }
 
+    // MARK: - Projects
+
+    /// The demo project's id (flag `projects`), fixed so UI tests can find it.
+    static let demoProjectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-0000000DE770") ?? UUID()
+
+    /// "Trailhead": the Northwind Trailhead App Store app, its Google Play
+    /// app (when Google Play is seeded), its Firebase project and its Azure
+    /// DevOps repository (or the first code host seeded), so the project
+    /// screen shows every section. Only written when no project with its id
+    /// is stored (the user may have edited it).
+    @MainActor
+    static func seedDemoProject(container: ModelContainer, clock: FakeClock, includesGooglePlay: Bool,
+                                codeHosts: Set<CodeHostKind>) throws {
+        let context = ModelContext(container)
+        let typeName = String(describing: StackProject.self)
+        let identifier = StackProject.storageId(for: demoProjectId)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        guard !items.contains(where: { $0.typeName == typeName && $0.identifier == identifier }) else { return }
+        let project = demoProject(clock: clock, includesGooglePlay: includesGooglePlay, codeHosts: codeHosts)
+        context.insert(PersistedItem(typeName: typeName, identifier: identifier, payload: try JSONEncoder().encode(project)))
+        try context.save()
+        Log.print.notice("[FakeData] Seeded the demo project")
+    }
+
+    static func demoProject(clock: FakeClock, includesGooglePlay: Bool, codeHosts: Set<CodeHostKind>) -> StackProject {
+        var links: [StackProjectItem] = [
+            .appStoreApp(accountId: AccountID.northwindAppStore, appId: FakeAppStoreConnectCatalog.trailhead.id)
+        ]
+        if includesGooglePlay {
+            links.append(.googlePlayApp(accountId: AccountID.northwindGooglePlay, packageName: FakeGooglePlayCatalog.trailhead.packageName))
+        }
+        links.append(.firebaseProject(accountId: AccountID.northwindFirebase, projectId: FakeFirebaseCatalog.trailhead.projectId))
+        let host = codeHosts.contains(.azureDevOps) ? .azureDevOps : CodeHostKind.allCases.first(where: codeHosts.contains)
+        if let host {
+            let repositories = FakeCodeHostCatalog.repositories(for: host, clock: clock).map(\.repository)
+            if let repository = repositories.first(where: { $0.name.localizedCaseInsensitiveContains("trailhead") }) ?? repositories.first {
+                links.append(.repository(accountId: AccountID.codeHost(host), host: host, path: repository.fullPath))
+            }
+        }
+        return StackProject(id: demoProjectId, name: "Trailhead", items: links, createdAt: clock.date(daysAgo: 7))
+    }
+
     // MARK: - Today
 
     /// The service snapshots Today reads (flag `today`): TestFlight,

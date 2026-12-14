@@ -44,6 +44,8 @@ struct RootSidebarUiState {
     var showsAuthenticator = false
     /// The Dashboard item is Today (flag `today`).
     var showsToday = false
+    /// The Projects item (flag `projects`).
+    var showsProjects = false
 
     /// What the feature flags let the sidebar offer; the split coordinator
     /// watches it to move off an item that a flag change removed.
@@ -51,7 +53,8 @@ struct RootSidebarUiState {
         RootSidebarFeatures(
             showsAuthenticator: showsAuthenticator,
             showsToday: showsToday,
-            addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider))
+            addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider)),
+            showsProjects: showsProjects
         )
     }
 }
@@ -62,6 +65,7 @@ struct RootSidebarFeatures: Equatable {
     var showsToday = false
     /// Stores whose "Add Account" row shows.
     var addableProviders: Set<ProviderType> = []
+    var showsProjects = false
 }
 
 // MARK: - Implementation
@@ -149,6 +153,7 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
     private func readFeatureFlags() {
         uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
         uiState.showsToday = featureFlags.isEnabled(.today)
+        uiState.showsProjects = featureFlags.isEnabled(.projects)
     }
 
     @discardableResult

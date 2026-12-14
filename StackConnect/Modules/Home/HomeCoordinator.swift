@@ -56,6 +56,10 @@ enum HomeRoute: Hashable {
     /// The unified accounts list (every store, grouped, searchable).
     /// From Home's accounts card and from Settings › Accounts.
     case accountsList
+    /// The projects list (flag `projects`): Home's Projects card.
+    case projectsList
+    /// One project (flag `projects`), by id: its items grouped by store.
+    case stackProject(id: UUID)
     case appList(AccountModel)
     case firebaseProjectList(AccountModel)
     case firebaseProjectDetail(project: FirebaseProjectModel, account: AccountModel)
@@ -344,6 +348,15 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToAccountsList() {
         push(HomeRoute.accountsList)
+    }
+
+    /// Home's Projects card (flag `projects`).
+    func navigateToProjectsList() {
+        push(HomeRoute.projectsList)
+    }
+
+    func navigateToProject(id: UUID) {
+        push(HomeRoute.stackProject(id: id))
     }
 
     /// The account's settings: the gear of every account content screen.

@@ -1,0 +1,122 @@
+import XCTest
+@testable import StackConnect
+
+@MainActor
+final class ProjectsListViewModelTests: XCTestCase {
+
+    private var storage: MockPersistentStorable!
+    private var center: NotificationCenter!
+    private var store: StackProjectStore!
+    private var analytics: MockAnalyticsTracker!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        storage = MockPersistentStorable()
+        center = NotificationCenter()
+        store = StackProjectStore(storage: storage, notificationCenter: center)
+        analytics = MockAnalyticsTracker()
+    }
+
+    override func tearDown() async throws {
+        storage = nil
+        center = nil
+        store = nil
+        analytics = nil
+        try await super.tearDown()
+    }
+
+    private func makeSUT(inventory: StackProjectInventory = StackProjectFixtures.inventory()) -> ProjectsListViewModel {
+        ProjectsListViewModel(store: store, storage: storage, inventory: StubStackProjectInventoryLoader(inventory),
+                              analytics: analytics, notificationCenter: center)
+    }
+
+    func testNoProjectShowsTheEmptyState() async {
+        let sut = makeSUT()
+        XCTAssertFalse(sut.uiState.showsEmptyState, "not before the first load")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.hasLoaded)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+    }
+
+    func testRowsCountTheResolvedItemsPerStoreInSectionOrder() async throws {
+        try await store.create(name: "Contoso", items: [StackProjectFixtures.azureItem, StackProjectFixtures.iosItem,
+                                                       StackProjectFixtures.githubItem, StackProjectFixtures.androidItem,
+                                                       .appStoreApp(accountId: "gone", appId: "9")])
+        let sut = makeSUT()
+
+        await sut.load()
+
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        XCTAssertEqual(row.name, "Contoso")
+        XCTAssertEqual(row.itemCount, 4, "the item of a deleted account isn't counted")
+        XCTAssertEqual(row.groups.map(\.id), ["apple", "googlePlay", "code"])
+        XCTAssertEqual(row.groups.map(\.count), [1, 1, 2])
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    func testACreatedProjectAppearsThroughTheChangeNotification() async throws {
+        let sut = makeSUT()
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+
+        // No direct reload: only the store's change notification can bring the row in.
+        try await store.create(name: "New", items: [])
+
+        await projectsEventually("the created project never appeared") { sut.uiState.rows.map(\.name) == ["New"] }
+    }
+
+    func testSearchFiltersByName() async throws {
+        try await store.create(name: "Contoso", items: [])
+        try await store.create(name: "Trailhead", items: [])
+        let sut = makeSUT()
+        await sut.load()
+
+        sut.uiState.query = "VOLT"
+        XCTAssertEqual(sut.uiState.visibleRows.map(\.name), ["Contoso"])
+
+        sut.uiState.query = "nothing"
+        XCTAssertTrue(sut.uiState.showsNoResults)
+
+        sut.clearSearch()
+        XCTAssertEqual(sut.uiState.visibleRows.count, 2)
+    }
+
+    func testDeleteAsksFirstThenDeletesAndTracks() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+
+        sut.requestDelete(row)
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.isDestructive, true)
+        let stillStored = try await store.project(id: project.id)
+        XCTAssertNotNil(stillStored, "nothing deleted before the confirmation")
+
+        await sut.confirmDelete()
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        let stored = try await store.project(id: project.id)
+        XCTAssertNil(stored)
+        XCTAssertEqual(analytics.trackedEvents.last,
+                       .action(.deleteProject, on: .projects, result: .success, parameters: ["count": .string("1")]))
+    }
+
+    func testCancelDeleteKeepsTheProject() async throws {
+        try await store.create(name: "Contoso", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+
+        sut.cancelDelete()
+        await sut.confirmDelete()
+
+        XCTAssertNil(sut.uiState.deleteConfirmation)
+        let count = try await store.projects().count
+        XCTAssertEqual(count, 1)
+    }
+}

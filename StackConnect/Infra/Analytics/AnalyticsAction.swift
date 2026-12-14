@@ -127,6 +127,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case updateToken = "update_token"
     case saveAccount = "save_account"
     case deleteAccount = "delete_account"
+    /// Projects (flag `projects`): a project saved as new, saved after an
+    /// edit, or deleted, with `result` and the item count bucket.
+    case createProject = "create_project"
+    case updateProject = "update_project"
+    case deleteProject = "delete_project"
     case exportAccount = "export_account"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"

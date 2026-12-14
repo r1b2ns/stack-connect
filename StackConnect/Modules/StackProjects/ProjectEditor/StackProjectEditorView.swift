@@ -1,0 +1,165 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct StackProjectEditorViewFactory {
+    /// The create / edit sheet. `onFinish` gets the saved project, or `nil`
+    /// when cancelled.
+    static func build(mode: StackProjectEditorMode, onFinish: @escaping (StackProject?) -> Void) -> some View {
+        StackProjectEditorEntry(mode: mode, onFinish: onFinish)
+    }
+}
+
+// MARK: - Entry
+
+private struct StackProjectEditorEntry: View {
+    @StateObject private var coordinator = StackProjectEditorCoordinator()
+    @StateObject private var viewModel: StackProjectEditorViewModel
+    let onFinish: (StackProject?) -> Void
+
+    init(mode: StackProjectEditorMode, onFinish: @escaping (StackProject?) -> Void) {
+        _viewModel = StateObject(wrappedValue: StackProjectEditorViewModel(mode: mode))
+        self.onFinish = onFinish
+    }
+
+    var body: some View {
+        NavigationStack(path: $coordinator.path) {
+            StackProjectEditorView(viewModel: viewModel, onFinish: onFinish)
+                .navigationDestination(for: StackProjectEditorRoute.self) { route in
+                    switch route {
+                    case .linkItems:
+                        StackProjectItemPickerViewFactory.build(makeViewModel: viewModel.makePickerViewModel)
+                    }
+                }
+        }
+        .environmentObject(coordinator)
+        .stackFormSheet()
+    }
+}
+
+// MARK: - View
+
+/// Name (required) and the linked items, grouped by store; "Link Items"
+/// opens the picker of every account's items.
+struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    let onFinish: (StackProject?) -> Void
+    @EnvironmentObject private var coordinator: StackProjectEditorCoordinator
+    @FocusState private var isNameFocused: Bool
+
+    private var state: StackProjectEditorUiState { viewModel.uiState }
+
+    var body: some View {
+        Form {
+            buildNameSection()
+            buildLinkSection()
+            ForEach(state.groups) { group in
+                buildGroupSection(group)
+            }
+            if let error = state.errorMessage {
+                Section {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+        }
+        .navigationTitle(state.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .trackScreen(.projectEditor)
+        .toolbar { buildToolbar() }
+        // Again when the picker closes (a Firebase list it loaded live).
+        .onAppear { Task { await viewModel.load() } }
+        .task {
+            if state.isNew { isNameFocused = true }
+        }
+        .interactiveDismissDisabled(state.isSaving)
+    }
+
+    // MARK: - Sections
+
+    private func buildNameSection() -> some View {
+        Section {
+            TextField(
+                String(localized: "Project Name", comment: "Projects: placeholder of the project name field."),
+                text: $viewModel.uiState.name
+            )
+            .focused($isNameFocused)
+            .textInputAutocapitalization(.words)
+            .submitLabel(.done)
+            .accessibilityIdentifier("projectEditor.name")
+        } header: {
+            Text("Name", comment: "Projects: header of the project name field.")
+        }
+    }
+
+    private func buildLinkSection() -> some View {
+        Section {
+            StackTrackedButton(.linkItems, on: .projectEditor) {
+                coordinator.showLinkItems()
+            } label: {
+                StackListRow(
+                    icon: "link",
+                    iconColor: .blue,
+                    title: String(localized: "Link Items", comment: "Projects: opens the picker of the apps, Firebase projects and repositories to link to a project."),
+                    value: StackProjectCopy.itemCount(state.selectedCount)
+                )
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("projectEditor.linkItems")
+        } footer: {
+            Text("Apps, Firebase projects and repositories from any of your accounts. An item can belong to more than one project.",
+                 comment: "Projects: footer of the Link Items row of the project editor.")
+        }
+    }
+
+    private func buildGroupSection(_ group: StackProjectItemGroup) -> some View {
+        Section {
+            ForEach(group.items) { item in
+                StackProjectItemRow(item: item, showsChevron: false)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            viewModel.remove(item.item)
+                        } label: {
+                            Label(String(localized: "Unlink", comment: "Projects: removes an item from the project being edited (the item stays in its account)."),
+                                  systemImage: "minus.circle")
+                        }
+                    }
+            }
+        } header: {
+            StackAccountGroupHeader(projectGroup: group)
+        }
+    }
+
+    // MARK: - Toolbar
+
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .projectEditor) {
+                onFinish(nil)
+            }
+            .accessibilityIdentifier("projectEditor.cancel")
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            if state.isSaving {
+                ProgressView()
+            } else {
+                Button(state.isNew
+                       ? String(localized: "Create", comment: "Projects: saves a new project.")
+                       : String(localized: "Save")) {
+                    Task {
+                        if let saved = await viewModel.save() {
+                            onFinish(saved)
+                        }
+                    }
+                }
+                .fontWeight(.semibold)
+                .disabled(!state.canSave)
+                .accessibilityIdentifier("projectEditor.save")
+            }
+        }
+    }
+}

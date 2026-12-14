@@ -78,6 +78,10 @@ struct HomeRouteView: View {
             ImportDevicesViewFactory.build(account: account)
         case .accountsList:
             AccountsListViewFactory.build()
+        case .projectsList:
+            ProjectsListViewFactory.build()
+        case .stackProject(let id):
+            StackProjectViewFactory.build(projectId: id)
         case .appList(let account):
             StoresScreens.buildAppList(account: account)
         case .firebaseProjectList(let account):

@@ -122,6 +122,8 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
             AccountsListViewFactory.build(initialEntry: .kind(.provider(provider)))
         case .authenticator:
             AuthenticatorListViewFactory.build()
+        case .projects:
+            ProjectsListViewFactory.build()
         case .settings:
             SettingsViewFactory.build()
         }

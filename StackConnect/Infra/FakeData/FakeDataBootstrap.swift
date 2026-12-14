@@ -49,6 +49,11 @@ enum FakeDataBootstrap {
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                             appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
         }
+        if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.projects) {
+            // Flag `projects`: one project linking an item of every store.
+            try FakeDataSeeder.seedDemoProject(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
+                                               codeHosts: codeHosts)
+        }
         // Today's white label deliveries need its Azure DevOps repository.
         let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
         if !mode.startsEmpty, FeatureFlags.shared.isEnabled(.today) {

@@ -13,6 +13,7 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
     var body: some View {
         List(selection: $selection) {
             buildDashboardRow()
+            buildProjectsRow()
             buildReleasesSection()
             ForEach(viewModel.uiState.providerSections) { section in
                 buildProviderSection(section)
@@ -38,6 +39,15 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
             }
         }
         .tag(RootSidebarItem.dashboard)
+    }
+
+    /// "Projects" (flag `projects`), under the Dashboard.
+    @ViewBuilder
+    private func buildProjectsRow() -> some View {
+        if viewModel.uiState.showsProjects {
+            Label(StackProjectCopy.title, systemImage: StackProjectCopy.systemImage)
+                .tag(RootSidebarItem.projects)
+        }
     }
 
     private func buildReleasesSection() -> some View {

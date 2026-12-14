@@ -344,6 +344,25 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
     }
 
+    /// Projects (flag `projects`): screens, buttons, actions and the sidebar
+    /// destination are stable snake_case values that fit Firebase's limits
+    /// and collide with nothing.
+    func testProjectsAreTrackable() {
+        let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker]
+        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject]
+        let actions: [AnalyticsAction] = [.createProject, .updateProject, .deleteProject]
+        let raws = screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue)
+            + [AnalyticsSidebarDestination.projects.rawValue]
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
+        XCTAssertEqual(Set(AnalyticsAction.allCases.map(\.rawValue)).count, AnalyticsAction.allCases.count)
+        XCTAssertEqual(AnalyticsSidebarDestination(.projects), .projects)
+    }
+
     /// The Remote Config rule builder: its new button and action are stable
     /// snake_case values that fit Firebase's limits, and the action carries
     /// the condition count only.

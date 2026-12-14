@@ -544,6 +544,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case replyTemplates = "reply_templates"
     case template = "template"
 
+    // MARK: Projects (flag `projects`)
+    /// Home's Projects card.
+    case projects = "projects"
+    /// The project editor's "Link Items" row.
+    case linkItems = "link_items"
+    /// An item of a project, opening its own screen.
+    case projectItem = "project_item"
+    /// The projects list's empty state button.
+    case createProject = "create_project"
+
     // MARK: Firebase / Google Play
     case project = "project"
     case apps = "apps"

@@ -1,0 +1,103 @@
+import SwiftUI
+
+// MARK: - Item icon
+
+/// An item's icon: the store icon of an app when known (as app lists draw
+/// it), the store's tile otherwise (Firebase projects, repositories, apps
+/// without a public icon).
+struct StackProjectItemIcon: View {
+
+    let provider: ProviderType
+    let iconURL: URL?
+    var size: CGFloat = 44
+
+    var body: some View {
+        switch provider {
+        case .apple:
+            StackAppIcon(url: iconURL, size: size, cornerRadius: size * 0.225)
+        case .googlePlay:
+            StackAppIcon(url: iconURL, size: size, cornerRadius: size * 0.225) {
+                buildTile()
+            }
+        case .firebase, .github, .gitlab, .azureDevOps:
+            buildTile()
+        }
+    }
+
+    private func buildTile() -> some View {
+        StackIconTile(systemName: provider.iconName, color: provider.color, size: size, font: size > 36 ? .title3 : .body)
+    }
+}
+
+// MARK: - Item row
+
+/// One linked item of a project: `{icon} {name / account · identifier} ——— {chevron}`.
+/// Render it as the `label` of a button; the tap belongs to the caller.
+struct StackProjectItemRow: View {
+
+    let item: StackProjectResolvedItem
+    var showsChevron = true
+
+    var body: some View {
+        HStack(spacing: 12) {
+            StackProjectItemIcon(provider: item.provider, iconURL: item.iconURL)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title)
+                    .font(.body)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if item.isMissingFromCache {
+                    Text("Open this account once to load its details.",
+                         comment: "Projects: under a linked item that isn't in its account's saved list yet.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .italic()
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            if showsChevron && item.route != nil {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Acme Inc. · com.acme.app": the account, then the item's identifier
+    /// when it isn't already the title.
+    private var subtitle: String {
+        var parts = [item.account.name]
+        if let detail = item.detail, !detail.isEmpty, detail != item.title {
+            parts.append(detail)
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - Group header
+
+extension StackAccountGroupHeader {
+    /// The header of a project's store section: "Code · 2 items".
+    init(projectGroup group: StackProjectItemGroup, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+        self.init(
+            kind: group.kind,
+            count: group.items.count,
+            countText: StackProjectCopy.itemCount(group.items.count),
+            identifierPrefix: "projectGroup.header",
+            isExpanded: isExpanded,
+            onToggle: onToggle
+        )
+    }
+}
