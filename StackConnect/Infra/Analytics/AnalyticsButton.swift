@@ -35,6 +35,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case loadMore = "load_more"
     /// "Share Error" on a full-screen / inline error or an error alert.
     case shareError = "share_error"
+    /// "Ask an Admin" on a code host permission error: shares a message
+    /// asking a manager or admin to grant the permission (never sent to
+    /// analytics; `kind` and `permission` only).
+    case sharePermissionRequest = "share_permission_request"
     /// Skips the rest of a paged guide (the connection guide).
     case skip = "skip"
     /// Adds a rule ("and") to a condition being built (Remote Config).

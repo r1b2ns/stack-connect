@@ -22,7 +22,7 @@ struct StackErrorShareAlertButton: View {
 
     var body: some View {
         Button(String(localized: "Share Error")) {
-            StackTrackShareErrorTapModifier.trackTap(on: screen, with: analytics)
+            StackTrackShareTapModifier.trackTap(on: screen, with: analytics)
             let report = ErrorShareReport.make(message: message, context: context, environment: .current())
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(450))

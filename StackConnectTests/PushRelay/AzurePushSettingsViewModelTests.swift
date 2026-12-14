@@ -231,6 +231,7 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.tokenFlow.isShowingSheet)
         XCTAssertFalse(sut.uiState.tokenFlow.isShowingTokenUpdate)
         XCTAssertEqual(row(sut)?.errorMessage, PushSettingsCopy.missingPushScopes(.azureDevOps))
+        XCTAssertNil(row(sut)?.permissionRequest, "Token scopes are the person's own fix: no Ask an Admin")
         XCTAssertTrue(service.enableCalls.isEmpty)
     }
 
@@ -316,6 +317,9 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(row(sut)?.isOn, false)
         XCTAssertEqual(row(sut)?.errorMessage, CIWebhookError.missingProjectPermission(.azureDevOps).message)
         XCTAssertNotEqual(row(sut)?.errorMessage, PushSettingsCopy.missingPushScopes(.azureDevOps))
+        XCTAssertEqual(row(sut)?.permissionRequest,
+                       CodeHostPermissionRequest(kind: .manageWebhooks, host: .azureDevOps, repositoryPath: "fabrikam/Fabrikam/app"),
+                       "Only a project admin grants Edit subscriptions: Ask an Admin")
         XCTAssertEqual(row(sut)?.failedAction, .enable(.mine))
         let deleted = hooks.requests.filter { $0.httpMethod == "DELETE" }.compactMap { $0.url?.lastPathComponent }
         XCTAssertEqual(deleted, ["sub-run"], "The subscription created before the refusal is rolled back")

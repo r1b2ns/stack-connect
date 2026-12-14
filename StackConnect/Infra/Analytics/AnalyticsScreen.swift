@@ -273,6 +273,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
     /// shown when a CI action needs write access the token lacks.
     case codeReadOnlyToken = "code_read_only_token"
+    /// The local notification saying a deployment review from a push action
+    /// or the Live Activity was refused for a missing permission: its "Ask an
+    /// Admin" action (no screen view: it's a notification).
+    case deploymentReviewNotice = "deployment_review_notice"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.

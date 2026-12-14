@@ -99,7 +99,7 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
             Text(message)
         }
         .codeReadOnlyTokenFlow(
-            sheet.tokenFlow, host: host, purpose: .merge, account: state.account,
+            sheet.tokenFlow, host: host, purpose: .merge, account: state.account, repository: state.repository,
             onCloseSheet: { viewModel.closeReadOnlySheet(updateToken: $0) },
             onSheetDismiss: { viewModel.readOnlySheetDidDismiss() },
             onTokenUpdateFinished: { Task { await viewModel.tokenUpdateDidFinish() } }

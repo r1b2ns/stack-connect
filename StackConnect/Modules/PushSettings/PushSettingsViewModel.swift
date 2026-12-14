@@ -66,6 +66,10 @@ struct PushSettingsRepositoryRow: Identifiable, Equatable {
     var inFlight: PushSettingsRowAction?
     var failedAction: PushSettingsRowAction?
     var errorMessage: String?
+    /// The error is a missing permission an admin grants: the row offers
+    /// "Ask an Admin" with this request. `nil` for any other error (token
+    /// scopes included: the person fixes their own token).
+    var permissionRequest: CodeHostPermissionRequest?
 
     var id: String { repository.id }
     var isOn: Bool { subscription != nil }
@@ -436,6 +440,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             $0.inFlight = action
             $0.errorMessage = nil
             $0.failedAction = nil
+            $0.permissionRequest = nil
         }
         if case .enable(let scope) = action, !(await hasPushScopes(account, repositoryId: repositoryId, scope: scope)) {
             update(repositoryId: repositoryId, accountId: accountId) { $0.inFlight = nil }
@@ -461,6 +466,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             update(repositoryId: repositoryId, accountId: accountId) {
                 $0.errorMessage = webhookError.message
                 $0.failedAction = action
+                $0.permissionRequest = webhookError.permissionRequest(for: row.repository)
                 // The scope picked stays the one in effect.
                 $0.scope = $0.subscription?.scope ?? $0.scope
             }

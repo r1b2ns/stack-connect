@@ -19,6 +19,10 @@ struct StackPermissionNeededSheet: View {
     let screen: AnalyticsScreen
     let onPrimary: () -> Void
     let onSecondary: () -> Void
+    /// The permission is (also) one only a manager or admin grants: "Ask an
+    /// Admin" shares the request, between the primary and the secondary
+    /// buttons. `nil`: no such button.
+    var permissionRequest: CodeHostPermissionRequest? = nil
 
     var body: some View {
         ScrollView {
@@ -53,6 +57,9 @@ struct StackPermissionNeededSheet: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .accessibilityIdentifier("permissionNeeded.primary")
+                    if let permissionRequest {
+                        StackPermissionRequestShareLink(request: permissionRequest, style: .button)
+                    }
                     StackTrackedButton(secondaryButton, on: screen, action: onSecondary) {
                         Text(secondaryTitle)
                             .frame(maxWidth: .infinity)

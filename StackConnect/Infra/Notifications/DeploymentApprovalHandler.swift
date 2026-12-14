@@ -40,6 +40,19 @@ enum DeploymentReviewOutcome: Equatable, Sendable {
         }
     }
 
+    /// The permission to ask a manager or admin for: being an approver of
+    /// the environment, when the host said the user may not review it;
+    /// `nil` for every other outcome (GitLab's self-approval included: no
+    /// role fixes it for the deployment's own author).
+    var permissionKind: CodeHostPermissionKind? {
+        switch self {
+        case .notAllowed:
+            return .approveDeployments
+        case .reviewed, .alreadyDecided, .unreachable, .unavailable, .manualActionOnly, .selfApprovalNotAllowed, .approvedJobNotStarted:
+            return nil
+        }
+    }
+
     static func from(_ error: Error) -> DeploymentReviewOutcome {
         switch error as? CodeDeploymentApprovalError {
         case .selfApprovalNotAllowed?: return .selfApprovalNotAllowed
@@ -82,13 +95,39 @@ final class LocalDeploymentReviewNotifier: DeploymentReviewNotifying {
         let link: DeepLink = request.gitLab == nil && !request.runId.isEmpty
             ? .pipelineRun(accountId: request.accountId, repositoryId: request.repositoryId, runId: request.runId)
             : .repository(accountId: request.accountId, repositoryId: request.repositoryId)
-        content.userInfo = ["deeplink": link.url.absoluteString]
+        content.userInfo = Self.userInfo(link: link, permissionRequest: Self.permissionRequest(for: outcome, request: request))
+        if content.userInfo[Self.permissionRequestKey] != nil {
+            // "Ask an Admin" among the notice's actions.
+            content.categoryIdentifier = PushNotificationCategory.deployReviewDenied
+        }
         let notification = UNNotificationRequest(identifier: "deploymentReview.\(UUID().uuidString)", content: content, trigger: nil)
         do {
             try await UNUserNotificationCenter.current().add(notification)
         } catch {
             Log.print.error("[PushAlerts] Review failure notice not posted: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    /// The `userInfo` key of the "Ask an Admin" request
+    /// (`CodeHostPermissionRequest.userInfo`).
+    static let permissionRequestKey = "permissionRequest"
+
+    /// The request "Ask an Admin" shares from the failure notice: the
+    /// repository and environment the review was for; `nil` when the
+    /// outcome isn't about a permission.
+    static func permissionRequest(for outcome: DeploymentReviewOutcome, request: DeploymentReviewRequest) -> CodeHostPermissionRequest? {
+        guard let kind = outcome.permissionKind else { return nil }
+        return CodeHostPermissionRequest(kind: kind, repositoryId: request.repositoryId, environment: request.environment)
+    }
+
+    /// The notice's `userInfo`: its deep link and, for a permission
+    /// failure, the request (display values only, never a token).
+    static func userInfo(link: DeepLink, permissionRequest: CodeHostPermissionRequest?) -> [AnyHashable: Any] {
+        var info: [AnyHashable: Any] = ["deeplink": link.url.absoluteString]
+        if let permissionRequest {
+            info[permissionRequestKey] = permissionRequest.userInfo
+        }
+        return info
     }
 
     static func text(for outcome: DeploymentReviewOutcome, state: CodeDeploymentReviewState,

@@ -332018,6 +332018,3326 @@
           }
         }
       }
+    },
+    "Owner: %@" : {
+      "comment" : "Permission request message line. Argument: the GitHub owner (organization or user) of the repository.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigentümer: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propietario: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propietario: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriétaire : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietario: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーナー: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소유자: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigenaar: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietário: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietário: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ägare: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擁有者：%@"
+          }
+        }
+      }
+    },
+    "Group: %@" : {
+      "comment" : "Permission request message line. Argument: the GitLab group path of the project.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppe: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupe : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gruppo: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그룹: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groep: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Группа: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupp: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群組：%@"
+          }
+        }
+      }
+    },
+    "Organization: %@" : {
+      "comment" : "Permission request message line. Argument: the Azure DevOps organization.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organización: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organización: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzazione: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組織: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조직: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisatie: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organização: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organização: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Организация: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organisation: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組織：%@"
+          }
+        }
+      }
+    },
+    "Project: %@" : {
+      "comment" : "Permission request message line. Argument: the Azure DevOps project.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proyecto: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progetto: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案：%@"
+          }
+        }
+      }
+    },
+    "Repository: %@" : {
+      "comment" : "Permission request message line. Argument: the repository's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôt : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Репозиторий: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫：%@"
+          }
+        }
+      }
+    },
+    "Environment: %@" : {
+      "comment" : "Permission request message line. Argument: the deployment environment (or Azure DevOps stage) name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebung: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entorno: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entorno: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environnement : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiente: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "環境: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "환경: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omgeving: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiente: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiente: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окружение: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miljö: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "環境：%@"
+          }
+        }
+      }
+    },
+    "Hi, could you grant me a permission in %@?" : {
+      "comment" : "First line of the message asking a manager or admin to grant a permission. Argument: GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, könntest du mir eine Berechtigung in %@ erteilen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿podrías darme un permiso en %@?"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿me podrías dar un permiso en %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, pourrais-tu m'accorder une autorisation dans %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, potresti concedermi un permesso su %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。%@ で権限を付与していただけますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요, %@에서 권한을 부여해 주실 수 있나요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je me een recht geven in %@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, você pode me conceder uma permissão no %@?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes conceder-me uma permissão no %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здравствуйте! Не могли бы вы выдать мне разрешение в %@?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej, kan du ge mig en behörighet i %@?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以在 %@ 中授予我一項權限嗎？"
+          }
+        }
+      }
+    },
+    "What I need: %@" : {
+      "comment" : "Permission request message line. Argument: the permission or role, and what it is for (a full sentence).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ich brauche: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que necesito: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que necesito: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dont j'ai besoin : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa mi serve: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "必要なもの: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필요한 것: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wat ik nodig heb: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que preciso: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que preciso: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что нужно: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det jag behöver: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我需要：%@"
+          }
+        }
+      }
+    },
+    "Where to set it: %@" : {
+      "comment" : "Permission request message line. Argument: where in the host's settings an admin grants it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo man es einstellt: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde se configura: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde se configura: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où le configurer : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove impostarlo: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定場所: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 위치: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar je het instelt: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde configurar: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde configurar: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где это настроить: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Var det ställs in: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定位置：%@"
+          }
+        }
+      }
+    },
+    "Why: to follow CI runs and get alerts on my phone with StackConnect." : {
+      "comment" : "Permission request message line: why the permission is asked for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warum: um CI-Läufe zu verfolgen und Benachrichtigungen mit StackConnect auf meinem Handy zu erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por qué: para seguir las ejecuciones de CI y recibir alertas en mi teléfono con StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por qué: para seguir las ejecuciones de CI y recibir alertas en mi celular con StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi : pour suivre les exécutions CI et recevoir des alertes sur mon téléphone avec StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perché: per seguire le esecuzioni CI e ricevere avvisi sul telefono con StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "理由: StackConnect で CI の実行を追跡し、iPhone で通知を受け取るためです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이유: StackConnect로 휴대폰에서 CI 실행을 확인하고 알림을 받기 위해서입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waarom: om CI-runs te volgen en meldingen op mijn telefoon te krijgen met StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por quê: para acompanhar execuções de CI e receber alertas no meu celular com o StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porquê: para acompanhar execuções de CI e receber alertas no meu telemóvel com o StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зачем: чтобы следить за запусками CI и получать уведомления на телефон в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varför: för att följa CI-körningar och få aviseringar i mobilen med StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原因：為了用 StackConnect 在手機上追蹤 CI 執行並接收通知。"
+          }
+        }
+      }
+    },
+    "Download StackConnect: %@" : {
+      "comment" : "Permission request message line. Argument: StackConnect's App Store link.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect laden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga StackConnect: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga StackConnect: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger StackConnect : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica StackConnect: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect をダウンロード: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect 다운로드: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download StackConnect: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baixe o StackConnect: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarregue o StackConnect: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скачать StackConnect: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ladda ned StackConnect: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載 StackConnect：%@"
+          }
+        }
+      }
+    },
+    "Thanks!" : {
+      "comment" : "Last line of the message asking a manager or admin to grant a permission.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danke!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Gracias!"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Gracias!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci !"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grazie!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よろしくお願いします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "감사합니다!"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedankt!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigado!"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigado!"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо!"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tack!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "謝謝！"
+          }
+        }
+      }
+    },
+    "Permission request: %@" : {
+      "comment" : "Subject line (e.g. for Mail) of the message asking an admin to grant a permission. Argument: the repository's full path, e.g. acme/web.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigungsanfrage: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de permiso: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de permiso: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande d'autorisation : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta di permesso: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限のリクエスト: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "권한 요청: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzoek om rechten: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de permissão: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de permissão: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос разрешения: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om behörighet: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "權限請求：%@"
+          }
+        }
+      }
+    },
+    "The Admin role on this repository, so I can manage its webhooks." : {
+      "comment" : "Permission request, GitHub webhooks. 'Admin' is GitHub's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Admin für dieses Repository, damit ich seine Webhooks verwalten kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Admin en este repositorio, para poder gestionar sus webhooks."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Admin en este repositorio, para poder administrar sus webhooks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Admin sur ce dépôt, pour pouvoir gérer ses webhooks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Admin su questo repository, per poter gestire i suoi webhook."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhook を管理するための、このリポジトリの Admin ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹훅을 관리할 수 있도록 이 저장소의 Admin 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Admin voor deze repository, zodat ik de webhooks kan beheren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Admin neste repositório, para eu poder gerenciar os webhooks."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Admin neste repositório, para poder gerir os webhooks."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Admin в этом репозитории, чтобы управлять его веб-хуками."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Admin i det här repositoryt, så att jag kan hantera dess webhooks."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Admin 角色，讓我可以管理它的 Webhook。"
+          }
+        }
+      }
+    },
+    "To be a required reviewer of this deployment environment, so I can approve deployments." : {
+      "comment" : "Permission request, GitHub deployment approvals. 'Required reviewer' is GitHub's setting name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Required reviewer dieser Deployment-Umgebung eingetragen zu werden, damit ich Deployments genehmigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser required reviewer de este entorno de despliegue, para poder aprobar despliegues."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser required reviewer de este entorno de despliegue, para poder aprobar despliegues."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être required reviewer de cet environnement de déploiement, pour pouvoir approuver les déploiements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere required reviewer di questo ambiente di deployment, per poter approvare i deployment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デプロイを承認するための、このデプロイ環境の Required reviewer への登録。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배포를 승인할 수 있도록 이 배포 환경의 Required reviewer로 지정."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required reviewer worden van deze deploymentomgeving, zodat ik deployments kan goedkeuren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser required reviewer deste ambiente de deploy, para eu poder aprovar deploys."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser required reviewer deste ambiente de implementação, para poder aprovar implementações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стать Required reviewer этого окружения развертывания, чтобы одобрять развертывания."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Att bli Required reviewer för den här driftsättningsmiljön, så att jag kan godkänna driftsättningar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成為此部署環境的 Required reviewer，讓我可以核准部署。"
+          }
+        }
+      }
+    },
+    "The Write role on this repository, so I can re-run, cancel and run workflows." : {
+      "comment" : "Permission request, GitHub Actions writes. 'Write' is GitHub's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Write für dieses Repository, damit ich Workflows erneut ausführen, abbrechen und starten kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio, para poder volver a ejecutar, cancelar y ejecutar workflows."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio, para poder volver a ejecutar, cancelar y ejecutar workflows."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Write sur ce dépôt, pour pouvoir relancer, annuler et exécuter des workflows."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Write su questo repository, per poter rieseguire, annullare ed eseguire i workflow."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワークフローの再実行、キャンセル、実行のための、このリポジトリの Write ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "워크플로를 다시 실행, 취소, 실행할 수 있도록 이 저장소의 Write 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Write voor deze repository, zodat ik workflows opnieuw kan uitvoeren, annuleren en starten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Write neste repositório, para eu poder reexecutar, cancelar e executar workflows."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Write neste repositório, para poder reexecutar, cancelar e executar workflows."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Write в этом репозитории, чтобы перезапускать, отменять и запускать workflow."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Write i det här repositoryt, så att jag kan köra om, avbryta och köra arbetsflöden."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Write 角色，讓我可以重新執行、取消及執行工作流程。"
+          }
+        }
+      }
+    },
+    "The Write role on this repository, so I can comment on and review pull requests." : {
+      "comment" : "Permission request, GitHub pull request reviews. 'Write' is GitHub's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Write für dieses Repository, damit ich Pull Requests kommentieren und reviewen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio, para poder comentar y revisar pull requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio, para poder comentar y revisar pull requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Write sur ce dépôt, pour pouvoir commenter et relire les pull requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Write su questo repository, per poter commentare e revisionare le pull request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プルリクエストへのコメントとレビューのための、このリポジトリの Write ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "풀 리퀘스트에 댓글을 달고 리뷰할 수 있도록 이 저장소의 Write 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Write voor deze repository, zodat ik pull requests kan becommentariëren en reviewen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Write neste repositório, para eu poder comentar e revisar pull requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Write neste repositório, para poder comentar e rever pull requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Write в этом репозитории, чтобы комментировать и проверять pull request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Write i det här repositoryt, så att jag kan kommentera och granska pull requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Write 角色，讓我可以留言及審查 Pull Request。"
+          }
+        }
+      }
+    },
+    "The Write role on this repository, and to be allowed to merge by its branch protection rules, so I can merge pull requests." : {
+      "comment" : "Permission request, GitHub merges. 'Write' is GitHub's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Write für dieses Repository und die Erlaubnis zum Mergen in den Branch-Schutzregeln, damit ich Pull Requests mergen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio y permiso para fusionar en sus reglas de protección de ramas, para poder fusionar pull requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Write en este repositorio y permiso para fusionar en sus reglas de protección de ramas, para poder fusionar pull requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Write sur ce dépôt, et l'autorisation de fusionner dans ses règles de protection de branche, pour pouvoir fusionner les pull requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Write su questo repository e il permesso di merge nelle regole di protezione dei branch, per poter fare il merge delle pull request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プルリクエストをマージするための、このリポジトリの Write ロールと、ブランチ保護ルールでのマージ許可。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "풀 리퀘스트를 병합할 수 있도록 이 저장소의 Write 역할과 브랜치 보호 규칙의 병합 허용."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Write voor deze repository en toestemming om te mergen in de branchbeveiligingsregels, zodat ik pull requests kan mergen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Write neste repositório e permissão para fazer merge nas regras de proteção de branch, para eu poder fazer merge de pull requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Write neste repositório e permissão para fazer merge nas regras de proteção de branch, para poder fazer merge de pull requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Write в этом репозитории и разрешение на слияние в правилах защиты веток, чтобы сливать pull request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Write i det här repositoryt och tillåtelse att merga i dess regler för grenskydd, så att jag kan merga pull requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Write 角色，以及分支保護規則中的合併許可，讓我可以合併 Pull Request。"
+          }
+        }
+      }
+    },
+    "The Maintainer role in this project, so I can manage its webhooks." : {
+      "comment" : "Permission request, GitLab webhooks. 'Maintainer' is GitLab's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Maintainer in diesem Projekt, damit ich seine Webhooks verwalten kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Maintainer en este proyecto, para poder gestionar sus webhooks."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Maintainer en este proyecto, para poder administrar sus webhooks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Maintainer dans ce projet, pour pouvoir gérer ses webhooks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Maintainer in questo progetto, per poter gestire i suoi webhook."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webhook を管理するための、このプロジェクトの Maintainer ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹훅을 관리할 수 있도록 이 프로젝트의 Maintainer 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Maintainer in dit project, zodat ik de webhooks kan beheren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Maintainer neste projeto, para eu poder gerenciar os webhooks."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Maintainer neste projeto, para poder gerir os webhooks."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Maintainer в этом проекте, чтобы управлять его веб-хуками."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Maintainer i det här projektet, så att jag kan hantera dess webhooks."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案的 Maintainer 角色，讓我可以管理它的 Webhook。"
+          }
+        }
+      }
+    },
+    "To be an approver in the approval rules of this protected environment, so I can approve deployments." : {
+      "comment" : "Permission request, GitLab deployment approvals. 'Approval rules' and 'protected environment' are GitLab's names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Genehmigungsregeln dieser geschützten Umgebung als Genehmiger eingetragen zu werden, damit ich Deployments genehmigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprobador en las reglas de aprobación de este entorno protegido, para poder aprobar despliegues."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprobador en las reglas de aprobación de este entorno protegido, para poder aprobar despliegues."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être approbateur dans les règles d'approbation de cet environnement protégé, pour pouvoir approuver les déploiements."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere approvatore nelle regole di approvazione di questo ambiente protetto, per poter approvare i deployment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デプロイを承認するための、この保護環境の承認ルールでの承認者への登録。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "배포를 승인할 수 있도록 이 보호된 환경의 승인 규칙에 승인자로 지정."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goedkeurder worden in de goedkeuringsregels van deze beveiligde omgeving, zodat ik deployments kan goedkeuren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprovador nas regras de aprovação deste ambiente protegido, para eu poder aprovar deploys."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprovador nas regras de aprovação deste ambiente protegido, para poder aprovar implementações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стать утверждающим в правилах утверждения этого защищенного окружения, чтобы одобрять развертывания."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Att bli godkännare i godkännanderegler för den här skyddade miljön, så att jag kan godkänna driftsättningar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成為此受保護環境核准規則中的核准者，讓我可以核准部署。"
+          }
+        }
+      }
+    },
+    "The Developer role in this project, so I can retry, cancel and run pipelines." : {
+      "comment" : "Permission request, GitLab pipeline writes. 'Developer' is GitLab's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Developer in diesem Projekt, damit ich Pipelines wiederholen, abbrechen und starten kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer en este proyecto, para poder reintentar, cancelar y ejecutar pipelines."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer en este proyecto, para poder reintentar, cancelar y ejecutar pipelines."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Developer dans ce projet, pour pouvoir relancer, annuler et exécuter des pipelines."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Developer in questo progetto, per poter riprovare, annullare ed eseguire le pipeline."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイプラインの再試行、キャンセル、実行のための、このプロジェクトの Developer ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파이프라인을 재시도, 취소, 실행할 수 있도록 이 프로젝트의 Developer 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Developer in dit project, zodat ik pipelines opnieuw kan proberen, annuleren en starten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Developer neste projeto, para eu poder repetir, cancelar e executar pipelines."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Developer neste projeto, para poder repetir, cancelar e executar pipelines."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Developer в этом проекте, чтобы повторять, отменять и запускать пайплайны."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Developer i det här projektet, så att jag kan försöka igen, avbryta och köra pipelines."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案的 Developer 角色，讓我可以重試、取消及執行管線。"
+          }
+        }
+      }
+    },
+    "The Developer role in this project, so I can comment on and approve merge requests." : {
+      "comment" : "Permission request, GitLab merge request reviews. 'Developer' is GitLab's role name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Developer in diesem Projekt, damit ich Merge Requests kommentieren und genehmigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer en este proyecto, para poder comentar y aprobar merge requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer en este proyecto, para poder comentar y aprobar merge requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Developer dans ce projet, pour pouvoir commenter et approuver les merge requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Developer in questo progetto, per poter commentare e approvare le merge request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージリクエストへのコメントと承認のための、このプロジェクトの Developer ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "머지 리퀘스트에 댓글을 달고 승인할 수 있도록 이 프로젝트의 Developer 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Developer in dit project, zodat ik merge requests kan becommentariëren en goedkeuren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Developer neste projeto, para eu poder comentar e aprovar merge requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Developer neste projeto, para poder comentar e aprovar merge requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Developer в этом проекте, чтобы комментировать и одобрять merge request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Developer i det här projektet, så att jag kan kommentera och godkänna merge requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案的 Developer 角色，讓我可以留言及核准合併請求。"
+          }
+        }
+      }
+    },
+    "The Developer or Maintainer role in this project, as the protected branch's Allowed to merge setting requires, so I can merge merge requests." : {
+      "comment" : "Permission request, GitLab merges. 'Developer', 'Maintainer' and 'Allowed to merge' are GitLab's names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Rolle Developer oder Maintainer in diesem Projekt, wie es die Einstellung Allowed to merge des geschützten Branches verlangt, damit ich Merge Requests mergen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer o Maintainer en este proyecto, según exija el ajuste Allowed to merge de la rama protegida, para poder fusionar merge requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El rol Developer o Maintainer en este proyecto, según exija la opción Allowed to merge de la rama protegida, para poder fusionar merge requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le rôle Developer ou Maintainer dans ce projet, selon le réglage Allowed to merge de la branche protégée, pour pouvoir fusionner les merge requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il ruolo Developer o Maintainer in questo progetto, come richiede l'impostazione Allowed to merge del branch protetto, per poter fare il merge delle merge request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージリクエストをマージするための、保護ブランチの Allowed to merge 設定が求める、このプロジェクトの Developer または Maintainer ロール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "머지 리퀘스트를 병합할 수 있도록 보호된 브랜치의 Allowed to merge 설정이 요구하는 이 프로젝트의 Developer 또는 Maintainer 역할."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rol Developer of Maintainer in dit project, zoals de instelling Allowed to merge van de beveiligde branch vereist, zodat ik merge requests kan mergen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O papel Developer ou Maintainer neste projeto, conforme a configuração Allowed to merge do branch protegido exigir, para eu poder fazer merge de merge requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A função Developer ou Maintainer neste projeto, conforme a definição Allowed to merge do branch protegido exigir, para poder fazer merge de merge requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Роль Developer или Maintainer в этом проекте, как требует настройка Allowed to merge защищенной ветки, чтобы сливать merge request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rollen Developer eller Maintainer i det här projektet, som inställningen Allowed to merge för den skyddade grenen kräver, så att jag kan merga merge requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案的 Developer 或 Maintainer 角色（依受保護分支的 Allowed to merge 設定而定），讓我可以合併合併請求。"
+          }
+        }
+      }
+    },
+    "The Edit subscriptions permission for service hooks in this project, or membership in Project Administrators, so I can create service hooks." : {
+      "comment" : "Permission request, Azure DevOps service hooks. 'Edit subscriptions' and 'Project Administrators' are Azure DevOps names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigung Edit subscriptions für Service Hooks in diesem Projekt oder die Mitgliedschaft in Project Administrators, damit ich Service Hooks erstellen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso Edit subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear service hooks."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso Edit subscriptions de service hooks en este proyecto, o ser miembro de Project Administrators, para poder crear service hooks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'autorisation Edit subscriptions des service hooks dans ce projet, ou l'appartenance à Project Administrators, pour pouvoir créer des service hooks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il permesso Edit subscriptions dei service hook in questo progetto, o l'appartenenza a Project Administrators, per poter creare i service hook."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスフックを作成するための、このプロジェクトのサービスフックの Edit subscriptions 権限、または Project Administrators のメンバーシップ。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스 후크를 만들 수 있도록 이 프로젝트의 서비스 후크 Edit subscriptions 권한 또는 Project Administrators 멤버십."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het recht Edit subscriptions voor service hooks in dit project, of lidmaatschap van Project Administrators, zodat ik service hooks kan maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão Edit subscriptions de service hooks neste projeto, ou fazer parte de Project Administrators, para eu poder criar service hooks."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão Edit subscriptions de service hooks neste projeto, ou pertencer a Project Administrators, para poder criar service hooks."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешение Edit subscriptions для service hooks в этом проекте или членство в Project Administrators, чтобы создавать service hooks."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behörigheten Edit subscriptions för service hooks i det här projektet, eller medlemskap i Project Administrators, så att jag kan skapa service hooks."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案中服務勾點的 Edit subscriptions 權限，或 Project Administrators 成員資格，讓我可以建立服務勾點。"
+          }
+        }
+      }
+    },
+    "To be an approver in the approvals of this environment or stage, so I can approve pipeline runs." : {
+      "comment" : "Permission request, Azure DevOps pipeline approvals.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Genehmigungen dieser Umgebung oder Stage als Genehmiger eingetragen zu werden, damit ich Pipeline-Läufe genehmigen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprobador en las aprobaciones de este entorno o etapa, para poder aprobar ejecuciones de pipelines."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprobador en las aprobaciones de este entorno o etapa, para poder aprobar ejecuciones de pipelines."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Être approbateur dans les approbations de cet environnement ou de cette étape, pour pouvoir approuver les exécutions de pipeline."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essere approvatore nelle approvazioni di questo ambiente o stage, per poter approvare le esecuzioni della pipeline."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイプラインの実行を承認するための、この環境またはステージの承認での承認者への登録。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파이프라인 실행을 승인할 수 있도록 이 환경 또는 스테이지의 승인에 승인자로 지정."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goedkeurder worden in de goedkeuringen van deze omgeving of stage, zodat ik pipelineruns kan goedkeuren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprovador nas aprovações deste ambiente ou estágio, para eu poder aprovar execuções do pipeline."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ser aprovador nas aprovações deste ambiente ou fase, para poder aprovar execuções do pipeline."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стать утверждающим в утверждениях этого окружения или этапа, чтобы одобрять запуски пайплайна."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Att bli godkännare i godkännanden för den här miljön eller fasen, så att jag kan godkänna pipelinekörningar."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成為此環境或階段核准中的核准者，讓我可以核准管線執行。"
+          }
+        }
+      }
+    },
+    "The Queue builds and Stop builds permissions on this pipeline, so I can re-run, cancel and run it." : {
+      "comment" : "Permission request, Azure DevOps pipeline writes. 'Queue builds' and 'Stop builds' are Azure DevOps permission names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigungen Queue builds und Stop builds für diese Pipeline, damit ich sie erneut ausführen, abbrechen und starten kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los permisos Queue builds y Stop builds en este pipeline, para poder volver a ejecutarlo, cancelarlo y ejecutarlo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los permisos Queue builds y Stop builds en este pipeline, para poder volver a ejecutarlo, cancelarlo y ejecutarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les autorisations Queue builds et Stop builds sur ce pipeline, pour pouvoir le relancer, l'annuler et l'exécuter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I permessi Queue builds e Stop builds su questa pipeline, per poterla rieseguire, annullare ed eseguire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パイプラインの再実行、キャンセル、実行のための、このパイプラインの Queue builds と Stop builds 権限。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파이프라인을 다시 실행, 취소, 실행할 수 있도록 Queue builds 및 Stop builds 권한."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rechten Queue builds en Stop builds voor deze pipeline, zodat ik hem opnieuw kan uitvoeren, annuleren en starten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As permissões Queue builds e Stop builds neste pipeline, para eu poder reexecutar, cancelar e executar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As permissões Queue builds e Stop builds neste pipeline, para poder reexecutar, cancelar e executar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешения Queue builds и Stop builds для этого пайплайна, чтобы перезапускать, отменять и запускать его."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behörigheterna Queue builds och Stop builds för den här pipelinen, så att jag kan köra om, avbryta och köra den."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此管線的 Queue builds 與 Stop builds 權限，讓我可以重新執行、取消及執行它。"
+          }
+        }
+      }
+    },
+    "The Contribute to pull requests permission on this repository, so I can comment on and review pull requests." : {
+      "comment" : "Permission request, Azure DevOps pull request reviews. 'Contribute to pull requests' is an Azure DevOps permission name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigung Contribute to pull requests für dieses Repository, damit ich Pull Requests kommentieren und reviewen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso Contribute to pull requests en este repositorio, para poder comentar y revisar pull requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso Contribute to pull requests en este repositorio, para poder comentar y revisar pull requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'autorisation Contribute to pull requests sur ce dépôt, pour pouvoir commenter et relire les pull requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il permesso Contribute to pull requests su questo repository, per poter commentare e revisionare le pull request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プルリクエストへのコメントとレビューのための、このリポジトリの Contribute to pull requests 権限。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "풀 리퀘스트에 댓글을 달고 리뷰할 수 있도록 이 저장소의 Contribute to pull requests 권한."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het recht Contribute to pull requests voor deze repository, zodat ik pull requests kan becommentariëren en reviewen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão Contribute to pull requests neste repositório, para eu poder comentar e revisar pull requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão Contribute to pull requests neste repositório, para poder comentar e rever pull requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешение Contribute to pull requests в этом репозитории, чтобы комментировать и проверять pull request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behörigheten Contribute to pull requests i det här repositoryt, så att jag kan kommentera och granska pull requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Contribute to pull requests 權限，讓我可以留言及審查 Pull Request。"
+          }
+        }
+      }
+    },
+    "The Contribute and Contribute to pull requests permissions on this repository, so I can complete pull requests." : {
+      "comment" : "Permission request, Azure DevOps pull request completion. 'Contribute' and 'Contribute to pull requests' are Azure DevOps permission names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigungen Contribute und Contribute to pull requests für dieses Repository, damit ich Pull Requests abschließen kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los permisos Contribute y Contribute to pull requests en este repositorio, para poder completar pull requests."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los permisos Contribute y Contribute to pull requests en este repositorio, para poder completar pull requests."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les autorisations Contribute et Contribute to pull requests sur ce dépôt, pour pouvoir terminer les pull requests."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I permessi Contribute e Contribute to pull requests su questo repository, per poter completare le pull request."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プルリクエストを完了するための、このリポジトリの Contribute と Contribute to pull requests 権限。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "풀 리퀘스트를 완료할 수 있도록 이 저장소의 Contribute 및 Contribute to pull requests 권한."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De rechten Contribute en Contribute to pull requests voor deze repository, zodat ik pull requests kan voltooien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As permissões Contribute e Contribute to pull requests neste repositório, para eu poder concluir pull requests."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As permissões Contribute e Contribute to pull requests neste repositório, para poder concluir pull requests."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешения Contribute и Contribute to pull requests в этом репозитории, чтобы завершать pull request."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behörigheterna Contribute och Contribute to pull requests i det här repositoryt, så att jag kan slutföra pull requests."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫的 Contribute 與 Contribute to pull requests 權限，讓我可以完成 Pull Request。"
+          }
+        }
+      }
+    },
+    "the repository's Settings › Environments › the environment › Required reviewers." : {
+      "comment" : "Permission request, GitHub: where deployment reviewers are set. GitHub menu names: keep them as GitHub shows them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den Settings des Repositorys › Environments › die Umgebung › Required reviewers."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Environments › el entorno › Required reviewers."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Environments › el entorno › Required reviewers."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans les Settings du dépôt › Environments › l'environnement › Required reviewers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nelle Settings del repository › Environments › l'ambiente › Required reviewers."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの Settings › Environments › 対象の環境 › Required reviewers。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소의 Settings › Environments › 해당 환경 › Required reviewers."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in de Settings van de repository › Environments › de omgeving › Required reviewers."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Environments › o ambiente › Required reviewers."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Environments › o ambiente › Required reviewers."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в Settings репозитория › Environments › окружение › Required reviewers."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i repositoryts Settings › Environments › miljön › Required reviewers."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫的 Settings › Environments › 該環境 › Required reviewers。"
+          }
+        }
+      }
+    },
+    "the repository's Settings › Collaborators and teams, and its branch rules in Settings › Branches." : {
+      "comment" : "Permission request, GitHub: where roles and branch protection are set. GitHub menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den Settings des Repositorys › Collaborators and teams sowie die Branch-Regeln unter Settings › Branches."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Collaborators and teams, y sus reglas de ramas en Settings › Branches."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Collaborators and teams, y sus reglas de ramas en Settings › Branches."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans les Settings du dépôt › Collaborators and teams, et ses règles de branche dans Settings › Branches."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nelle Settings del repository › Collaborators and teams, e le regole dei branch in Settings › Branches."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの Settings › Collaborators and teams と、Settings › Branches のブランチルール。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소의 Settings › Collaborators and teams 및 Settings › Branches의 브랜치 규칙."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in de Settings van de repository › Collaborators and teams, en de branchregels in Settings › Branches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Collaborators and teams, e as regras de branch em Settings › Branches."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Collaborators and teams, e as regras de branch em Settings › Branches."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в Settings репозитория › Collaborators and teams и правила веток в Settings › Branches."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i repositoryts Settings › Collaborators and teams och grenreglerna i Settings › Branches."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫的 Settings › Collaborators and teams，以及 Settings › Branches 中的分支規則。"
+          }
+        }
+      }
+    },
+    "the repository's Settings › Collaborators and teams." : {
+      "comment" : "Permission request, GitHub: where repository roles are set. GitHub menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den Settings des Repositorys › Collaborators and teams."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Collaborators and teams."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del repositorio › Collaborators and teams."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans les Settings du dépôt › Collaborators and teams."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nelle Settings del repository › Collaborators and teams."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの Settings › Collaborators and teams。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소의 Settings › Collaborators and teams."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in de Settings van de repository › Collaborators and teams."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Collaborators and teams."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do repositório › Collaborators and teams."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в Settings репозитория › Collaborators and teams."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i repositoryts Settings › Collaborators and teams."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫的 Settings › Collaborators and teams。"
+          }
+        }
+      }
+    },
+    "the project's Settings › CI/CD › Protected environments." : {
+      "comment" : "Permission request, GitLab: where deployment approval rules are set. GitLab menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in den Settings des Projekts › CI/CD › Protected environments."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del proyecto › CI/CD › Protected environments."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en Settings del proyecto › CI/CD › Protected environments."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans les Settings du projet › CI/CD › Protected environments."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nelle Settings del progetto › CI/CD › Protected environments."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトの Settings › CI/CD › Protected environments。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 Settings › CI/CD › Protected environments."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in de Settings van het project › CI/CD › Protected environments."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do projeto › CI/CD › Protected environments."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nas Settings do projeto › CI/CD › Protected environments."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в Settings проекта › CI/CD › Protected environments."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i projektets Settings › CI/CD › Protected environments."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案的 Settings › CI/CD › Protected environments。"
+          }
+        }
+      }
+    },
+    "the project's Manage › Members, and Settings › Repository › Protected branches." : {
+      "comment" : "Permission request, GitLab: where roles and protected branches are set. GitLab menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "im Projekt unter Manage › Members sowie Settings › Repository › Protected branches."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el proyecto, Manage › Members, y Settings › Repository › Protected branches."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el proyecto, Manage › Members, y Settings › Repository › Protected branches."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans le projet, Manage › Members, et Settings › Repository › Protected branches."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nel progetto, Manage › Members, e Settings › Repository › Protected branches."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトの Manage › Members と Settings › Repository › Protected branches。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 Manage › Members 및 Settings › Repository › Protected branches."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in het project onder Manage › Members, en Settings › Repository › Protected branches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no projeto, Manage › Members, e Settings › Repository › Protected branches."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no projeto, Manage › Members, e Settings › Repository › Protected branches."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в проекте: Manage › Members и Settings › Repository › Protected branches."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i projektets Manage › Members och Settings › Repository › Protected branches."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案的 Manage › Members，以及 Settings › Repository › Protected branches。"
+          }
+        }
+      }
+    },
+    "the project's Manage › Members." : {
+      "comment" : "Permission request, GitLab: where project roles are set. GitLab menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "im Projekt unter Manage › Members."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el proyecto, Manage › Members."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el proyecto, Manage › Members."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dans le projet, Manage › Members."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nel progetto, Manage › Members."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトの Manage › Members。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트의 Manage › Members."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in het project onder Manage › Members."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no projeto, Manage › Members."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no projeto, Manage › Members."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "в проекте: Manage › Members."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i projektets Manage › Members."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案的 Manage › Members。"
+          }
+        }
+      }
+    },
+    "Project Settings › Service hooks › Security, or Project Settings › Permissions." : {
+      "comment" : "Permission request, Azure DevOps: where service hook permissions are set. Azure DevOps menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security oder Project Settings › Permissions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, o Project Settings › Permissions."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, o Project Settings › Permissions."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, ou Project Settings › Permissions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, oppure Project Settings › Permissions."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security、または Project Settings › Permissions。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security 또는 Project Settings › Permissions."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, of Project Settings › Permissions."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, ou Project Settings › Permissions."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security, ou Project Settings › Permissions."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security или Project Settings › Permissions."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security eller Project Settings › Permissions."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Service hooks › Security，或 Project Settings › Permissions。"
+          }
+        }
+      }
+    },
+    "Pipelines › Environments › the environment › Approvals and checks, or the stage's pre-deployment approvals." : {
+      "comment" : "Permission request, Azure DevOps: where pipeline approvers are set. Azure DevOps menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › die Umgebung › Approvals and checks oder die Pre-deployment approvals der Stage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › el entorno › Approvals and checks, o las pre-deployment approvals de la etapa."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › el entorno › Approvals and checks, o las pre-deployment approvals de la etapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › l'environnement › Approvals and checks, ou les pre-deployment approvals de l'étape."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › l'ambiente › Approvals and checks, oppure le pre-deployment approvals dello stage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › 対象の環境 › Approvals and checks、またはステージの pre-deployment approvals。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › 해당 환경 › Approvals and checks 또는 스테이지의 pre-deployment approvals."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › de omgeving › Approvals and checks, of de pre-deployment approvals van de stage."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › o ambiente › Approvals and checks, ou as pre-deployment approvals do estágio."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › o ambiente › Approvals and checks, ou as pre-deployment approvals da fase."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › окружение › Approvals and checks или pre-deployment approvals этапа."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › miljön › Approvals and checks, eller fasens pre-deployment approvals."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › Environments › 該環境 › Approvals and checks，或階段的 pre-deployment approvals。"
+          }
+        }
+      }
+    },
+    "Pipelines › the pipeline › More actions › Manage security." : {
+      "comment" : "Permission request, Azure DevOps: where pipeline permissions are set. Azure DevOps menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › die Pipeline › More actions › Manage security."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › el pipeline › More actions › Manage security."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › el pipeline › More actions › Manage security."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › le pipeline › More actions › Manage security."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › la pipeline › More actions › Manage security."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › 対象のパイプライン › More actions › Manage security。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › 해당 파이프라인 › More actions › Manage security."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › de pipeline › More actions › Manage security."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › o pipeline › More actions › Manage security."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › o pipeline › More actions › Manage security."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › пайплайн › More actions › Manage security."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › pipelinen › More actions › Manage security."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines › 該管線 › More actions › Manage security。"
+          }
+        }
+      }
+    },
+    "Project Settings › Repositories › the repository › Security." : {
+      "comment" : "Permission request, Azure DevOps: where repository permissions are set. Azure DevOps menu names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › das Repository › Security."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › el repositorio › Security."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › el repositorio › Security."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › le dépôt › Security."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › il repository › Security."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › 対象のリポジトリ › Security。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › 해당 저장소 › Security."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › de repository › Security."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › o repositório › Security."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › o repositório › Security."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › репозиторий › Security."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › repositoryt › Security."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Settings › Repositories › 該儲存庫 › Security。"
+          }
+        }
+      }
+    },
+    "Ask an Admin" : {
+      "comment" : "Button that shares a message asking the user's manager or admin to grant a code host permission (GitHub, GitLab, Azure DevOps). Also its accessibility label and a notification action.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir a un admin"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir a un admin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à un admin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi a un admin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者に依頼"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자에게 요청"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vraag een beheerder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir a um admin"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir a um admin"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попросить админа"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fråga en admin"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請管理員協助"
+          }
+        }
+      }
+    },
+    "Shares a message asking your manager or admin to grant this permission." : {
+      "comment" : "Accessibility hint of the Ask an Admin button on a code host permission error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilt eine Nachricht, in der du deine Führungskraft oder deinen Admin bittest, diese Berechtigung zu erteilen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte un mensaje que pide a tu responsable o admin que te dé este permiso."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte un mensaje que le pide a tu jefe o admin que te dé este permiso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage un message demandant à ton responsable ou admin d'accorder cette autorisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide un messaggio che chiede al tuo responsabile o admin di concedere questo permesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この権限の付与をマネージャーまたは管理者に依頼するメッセージを共有します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자나 매니저에게 이 권한을 부여해 달라고 요청하는 메시지를 공유합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deelt een bericht waarin je je manager of beheerder vraagt dit recht te geven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilha uma mensagem pedindo ao seu gestor ou admin para conceder esta permissão."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilha uma mensagem a pedir ao seu responsável ou admin que conceda esta permissão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляет сообщение с просьбой к руководителю или администратору выдать это разрешение."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delar ett meddelande där du ber din chef eller admin att ge den här behörigheten."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享一則訊息，請你的主管或管理員授予此權限。"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

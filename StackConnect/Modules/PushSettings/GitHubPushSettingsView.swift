@@ -243,6 +243,11 @@ private struct PushSettingsRepositoryRowView: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    // A permission only an admin grants: "Ask an Admin".
+                    if let request = row.permissionRequest {
+                        StackPermissionRequestShareLink(request: request, style: .icon)
+                            .font(.footnote)
+                    }
                     if row.failedAction != nil {
                         Button(String(localized: "Retry"), action: onRetry)
                             .font(.footnote)

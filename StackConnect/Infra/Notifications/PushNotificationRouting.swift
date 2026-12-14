@@ -17,8 +17,14 @@ enum PushNotificationCategory {
     /// Notification Service Extension writes their text and deep link.
     static let revenue = "ASC_REVENUE"
 
+    /// The app's own notice that a review from a push action or the Live
+    /// Activity was refused for a missing permission: "Ask an Admin".
+    static let deployReviewDenied = "DEPLOY_REVIEW_DENIED"
+
     static let approveAction = "DEPLOY_APPROVE"
     static let rejectAction = "DEPLOY_REJECT"
+    /// Opens the app on the share sheet with the permission request.
+    static let askAdminAction = "ASK_ADMIN"
 
     /// Registered at launch (`AppDelegate`). The review actions need the
     /// device unlocked; Reject is destructive. Neither opens the app: the
@@ -34,8 +40,14 @@ enum PushNotificationCategory {
             title: String(localized: "Reject", comment: "Action of a 'Deploy waiting for approval' notification: rejects the deployment on GitHub."),
             options: [.authenticationRequired, .destructive]
         )
+        let askAdmin = UNNotificationAction(
+            identifier: askAdminAction,
+            title: StackPermissionRequestShareLink.title,
+            options: [.foreground]
+        )
         return [
             UNNotificationCategory(identifier: codeHostAlert, actions: [], intentIdentifiers: []),
+            UNNotificationCategory(identifier: deployReviewDenied, actions: [askAdmin], intentIdentifiers: []),
             UNNotificationCategory(identifier: appStoreConnectAlert, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: revenue, actions: [], intentIdentifiers: []),
             UNNotificationCategory(identifier: deployApproval, actions: [approve, reject], intentIdentifiers: [])
@@ -192,6 +204,9 @@ enum NotificationResponseOutcome: Equatable {
     case open(URL)
     /// Approve / Reject of a deploy approval push.
     case reviewDeployment(DeploymentReviewRequest)
+    /// "Ask an Admin" of a review refused for a missing permission: the
+    /// share sheet with the request.
+    case sharePermissionRequest(CodeHostPermissionRequest)
     case none
 }
 
@@ -224,6 +239,10 @@ enum NotificationResponseRouter {
             return .reviewDeployment(DeploymentReviewRequest(accountId: accountId, repositoryId: repositoryId,
                                                              runId: approval.runId, environment: approval.environment, state: state,
                                                              gitLab: approval.gitLab, azure: approval.azure))
+        case PushNotificationCategory.askAdminAction:
+            guard let info = userInfo[LocalDeploymentReviewNotifier.permissionRequestKey] as? [String: Any],
+                  let request = CodeHostPermissionRequest(userInfo: info) else { return .none }
+            return .sharePermissionRequest(request)
         case UNNotificationDefaultActionIdentifier:
             if let url = payload?.deepLink, url.scheme == DeepLink.scheme {
                 return .open(url)

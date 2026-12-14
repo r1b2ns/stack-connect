@@ -131,11 +131,33 @@ final class AnalyticsCoverageTests: XCTestCase {
     func testShareErrorTapNeedsATrackedScreen() {
         let analytics = MockAnalyticsTracker()
 
-        StackTrackShareErrorTapModifier.trackTap(on: nil, with: analytics)
+        StackTrackShareTapModifier.trackTap(on: nil, with: analytics)
         XCTAssertTrue(analytics.trackedEvents.isEmpty)
 
-        StackTrackShareErrorTapModifier.trackTap(on: .appList, with: analytics)
+        StackTrackShareTapModifier.trackTap(on: .appList, with: analytics)
         XCTAssertEqual(analytics.taps(of: .shareError).first?.parameters["screen_name"], .string("app_list"))
+    }
+
+    /// "Ask an Admin" on a code host permission error: its own button, with
+    /// the host and the permission only (never the message or the
+    /// repository), and only on a tracked screen.
+    func testSharePermissionRequestTapNeedsATrackedScreenAndCarriesNoMessage() throws {
+        let analytics = MockAnalyticsTracker()
+        let request = CodeHostPermissionRequest(kind: .runPipelines, host: .github, repositoryPath: "octo/secret-repo")
+        let parameters = StackPermissionRequestShareLink.analyticsParameters(request)
+
+        StackTrackShareTapModifier.trackTap(.sharePermissionRequest, parameters: parameters, on: nil, with: analytics)
+        XCTAssertTrue(analytics.trackedEvents.isEmpty)
+
+        StackTrackShareTapModifier.trackTap(.sharePermissionRequest, parameters: parameters, on: .codeReadOnlyToken, with: analytics)
+        let event = try XCTUnwrap(analytics.taps(of: .sharePermissionRequest).first)
+        XCTAssertEqual(event.parameters["screen_name"], .string("code_read_only_token"))
+        XCTAssertEqual(event.parameters["permission"], .string("run_pipelines"))
+        let values = event.parameters.values.map { "\($0)" }.joined()
+        XCTAssertFalse(values.contains("octo"), "Never the repository")
+        XCTAssertFalse(values.contains("apps.apple.com"), "Never the message")
+        XCTAssertTrue(AnalyticsButton.allCases.contains(.sharePermissionRequest))
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
     }
 
     func testErrorCategoryParametersForAnyError() {

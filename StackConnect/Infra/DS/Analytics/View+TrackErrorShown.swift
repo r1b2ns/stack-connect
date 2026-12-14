@@ -75,22 +75,28 @@ extension View {
     }
 }
 
-/// Tracks a "Share Error" tap on the current tracked screen. A `ShareLink`
-/// has no action closure, so the tap is observed alongside it.
-struct StackTrackShareErrorTapModifier: ViewModifier {
+/// Tracks the tap on a share button (`ShareLink`) on the current tracked
+/// screen: "Share Error" (`share_error`) by default, or "Ask an Admin"
+/// (`share_permission_request`). A `ShareLink` has no action closure, so the
+/// tap is observed alongside it. What is shared is never sent.
+struct StackTrackShareTapModifier: ViewModifier {
+
+    var button: AnalyticsButton = .shareError
+    var parameters: [String: AnalyticsValue] = [:]
 
     @Environment(\.analytics) private var analytics
     @Environment(\.analyticsScreen) private var screen
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(TapGesture().onEnded {
-            Self.trackTap(on: screen, with: analytics)
+            Self.trackTap(button, parameters: parameters, on: screen, with: analytics)
         })
     }
 
-    /// Sends `button_tap share_error` when a tracked screen is known.
-    static func trackTap(on screen: AnalyticsScreen?, with analytics: any AnalyticsTracking) {
+    /// Sends `button_tap <button>` when a tracked screen is known.
+    static func trackTap(_ button: AnalyticsButton = .shareError, parameters: [String: AnalyticsValue] = [:],
+                         on screen: AnalyticsScreen?, with analytics: any AnalyticsTracking) {
         guard let screen else { return }
-        analytics.track(.buttonTap(.shareError, on: screen))
+        analytics.track(.buttonTap(button, on: screen, parameters: parameters))
     }
 }

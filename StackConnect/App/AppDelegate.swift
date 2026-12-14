@@ -200,6 +200,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 await DeploymentApprovalHandler.shared.handle(request)
                 completionHandler()
             }
+        case .sharePermissionRequest(let request):
+            Task { @MainActor in PermissionRequestSharePresenter.shared.share(request) }
+            completionHandler()
         case .none:
             completionHandler()
         }

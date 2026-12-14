@@ -32,7 +32,7 @@ struct StackErrorShareLink: View {
                 Label(String(localized: "Share Error"), systemImage: "square.and.arrow.up")
             }
             .accessibilityHint(Self.accessibilityHint)
-            .modifier(StackTrackShareErrorTapModifier())
+            .modifier(StackTrackShareTapModifier())
         case .icon:
             ShareLink(item: report.text, subject: Text(report.subject)) {
                 Image(systemName: "square.and.arrow.up")
@@ -42,7 +42,7 @@ struct StackErrorShareLink: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(String(localized: "Share Error"))
             .accessibilityHint(Self.accessibilityHint)
-            .modifier(StackTrackShareErrorTapModifier())
+            .modifier(StackTrackShareTapModifier())
         }
     }
 

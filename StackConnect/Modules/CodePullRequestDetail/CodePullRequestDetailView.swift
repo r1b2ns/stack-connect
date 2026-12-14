@@ -91,7 +91,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         }
         .codeReadOnlyTokenFlow(
             reviewState?.generalComment.tokenFlow ?? CodeReadOnlyTokenFlow(), host: repository.host, purpose: .pullRequests,
-            account: state.account,
+            account: state.account, repository: repository,
             onCloseSheet: { viewModel.review?.closeReadOnlySheet(.generalComment, updateToken: $0) },
             onSheetDismiss: { viewModel.review?.readOnlySheetDidDismiss(.generalComment) },
             onTokenUpdateFinished: { Task { await viewModel.review?.tokenUpdateDidFinish(.generalComment) } }

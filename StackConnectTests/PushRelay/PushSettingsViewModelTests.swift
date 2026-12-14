@@ -341,6 +341,8 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(row?.isOn, false)
         XCTAssertEqual(row?.errorMessage, CIWebhookError.missingPermission(.github).message)
         XCTAssertEqual(row?.failedAction, .enable(.mine))
+        XCTAssertEqual(row?.permissionRequest,
+                       CodeHostPermissionRequest(kind: .manageWebhooks, host: .github, repositoryPath: "octo/watched"))
         XCTAssertEqual(analytics.actions(of: .enableCIPush).first?.parameters["error_category"], .string("forbidden"))
 
         service.enableError = nil
@@ -348,6 +350,7 @@ final class PushSettingsViewModelTests: XCTestCase {
 
         row = sut.uiState.accounts.first?.repositories.first { $0.id == "github:octo/watched" }
         XCTAssertEqual(row?.isOn, true)
+        XCTAssertNil(row?.permissionRequest, "A new attempt clears Ask an Admin")
         XCTAssertNil(row?.errorMessage)
         XCTAssertNil(row?.failedAction)
         XCTAssertEqual(service.enableCalls.count, 2)
@@ -364,6 +367,19 @@ final class PushSettingsViewModelTests: XCTestCase {
         let row = sut.uiState.accounts.first?.repositories.first { $0.id == "github:octo/older" }
         XCTAssertEqual(row?.scope, .mine)
         XCTAssertEqual(row?.failedAction, .enable(.all))
+        XCTAssertNil(row?.permissionRequest, "A server error isn't a permission: no Ask an Admin")
+    }
+
+    func testAnInvalidTokenOffersNoAskAnAdmin() async throws {
+        service.enableError = .invalidToken(.github)
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setEnabled(true, repositoryId: "github:octo/watched", accountId: github.id)
+
+        let row = try XCTUnwrap(sut.uiState.accounts.first?.repositories.first { $0.id == "github:octo/watched" })
+        XCTAssertNotNil(row.errorMessage)
+        XCTAssertNil(row.permissionRequest)
     }
 }
 

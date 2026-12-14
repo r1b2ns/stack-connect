@@ -139,7 +139,7 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
             Text(message)
         }
         .codeReadOnlyTokenFlow(
-            submit.tokenFlow, host: host, purpose: .review, account: state.account,
+            submit.tokenFlow, host: host, purpose: .review, account: state.account, repository: state.repository,
             onCloseSheet: { viewModel.closeReadOnlySheet(.review, updateToken: $0) },
             onSheetDismiss: { viewModel.readOnlySheetDidDismiss(.review) },
             onTokenUpdateFinished: { Task { await viewModel.tokenUpdateDidFinish(.review) } }

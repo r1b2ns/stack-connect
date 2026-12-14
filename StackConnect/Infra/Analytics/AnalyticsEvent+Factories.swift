@@ -28,6 +28,9 @@ enum AnalyticsParameterKey {
     static let failedCount = "failed_count"
     static let enabled = "enabled"
     static let kind = "kind"
+    /// "Ask an Admin": which code host permission is asked for
+    /// (`CodeHostPermissionKind` raw value). Never the message.
+    static let permission = "permission"
     /// The segment picked on a screen with tabs (the pull request detail's
     /// `overview` / `conversation`).
     static let tab = "tab"

@@ -105,6 +105,24 @@ enum CIWebhookError: Error, Equatable, Sendable {
         }
     }
 
+    /// The permission to ask a manager or admin for ("Ask an Admin" on the
+    /// repository's row): the webhook role / service hook permission when
+    /// the host refused it; `nil` for every other failure.
+    var permissionKind: CodeHostPermissionKind? {
+        switch self {
+        case .missingPermission, .missingProjectPermission:
+            return .manageWebhooks
+        case .hostNotSupported, .missingCredentials, .invalidToken, .rejected, .codeHost, .relay:
+            return nil
+        }
+    }
+
+    /// The request "Ask an Admin" shares for `repository`; `nil` when this
+    /// failure isn't about a permission.
+    func permissionRequest(for repository: CodeRepository) -> CodeHostPermissionRequest? {
+        permissionKind.map { CodeHostPermissionRequest(kind: $0, repository: repository) }
+    }
+
     static func from(_ error: Error, host: CodeHostKind) -> CIWebhookError {
         if let error = error as? CIWebhookError { return error }
         if let error = error as? PushRelayError {

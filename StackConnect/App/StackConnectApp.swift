@@ -213,6 +213,9 @@ struct StackConnectApp: App {
             // "Sign in again" when an Apple ID session expires (accounts
             // added with Sign in with Apple ID).
             .appleSessionExpiryPrompt()
+            // "Ask an Admin" from a notification (a refused deployment
+            // review): the share sheet with the permission request.
+            .permissionRequestSharePrompt()
             // App Store review request after a successful foreground sync,
             // every third launch, at most once per launch; then the Home tip
             // card (never in the same launch as a review request).
