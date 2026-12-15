@@ -81,7 +81,6 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
             preferences: MockKeyStorable(),
             homePreset: RecordingHomePreset(),
             featureFlags: .testing([
-                .githubAccounts: true, .gitlabAccounts: true, .azureDevOpsAccounts: true,
                 .googlePlayAccounts: true, .projects: true
             ]),
             analytics: analytics,

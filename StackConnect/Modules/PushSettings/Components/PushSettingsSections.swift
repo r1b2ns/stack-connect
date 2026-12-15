@@ -87,3 +87,53 @@ struct PushAlertCategoryToggle: View {
         .accessibilityIdentifier("pushSettings.alert.\(category.rawValue)")
     }
 }
+
+/// No account of the screen's provider (Settings › Push › App Store
+/// Connect, › Google Play, › GitHub, › GitLab or › Azure DevOps): the
+/// store's tile, "No … Account", why to connect one and "Connect …
+/// Account", which opens the account wizard on that provider
+/// (`PushSettingsCoordinator.presentWizard(_:)`). Without the button when
+/// new accounts of the provider can't be added (its flag is OFF).
+struct PushSettingsNoAccountState: View {
+    let provider: ProviderType
+    let message: String
+    let canConnect: Bool
+    let onConnect: () -> Void
+
+    var body: some View {
+        StackEmptyStateView(
+            icon: .provider(provider),
+            title: PushSettingsCopy.noAccountTitle(provider),
+            message: message,
+            actionTitle: canConnect ? PushSettingsCopy.connectAccountButton(provider) : nil,
+            identifier: "pushSettings.emptyState.\(provider.rawValue)",
+            buttonIdentifier: "pushSettings.emptyState.connect.\(provider.rawValue)",
+            action: onConnect
+        )
+    }
+}
+
+extension View {
+    /// The account wizard of the no-account empty state
+    /// (`PushSettingsCoordinator.wizardEntry`), full screen. `onDismiss`
+    /// runs once it is gone, connected or not: the screen loads again, so a
+    /// new account shows at once.
+    func pushSettingsAccountWizard(coordinator: PushSettingsCoordinator, onDismiss: @escaping () -> Void) -> some View {
+        modifier(PushSettingsAccountWizardModifier(coordinator: coordinator, onDismiss: onDismiss))
+    }
+}
+
+private struct PushSettingsAccountWizardModifier: ViewModifier {
+
+    @ObservedObject var coordinator: PushSettingsCoordinator
+    let onDismiss: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: onDismiss) { entry in
+                AccountWizardViewFactory.build(entry: entry) {
+                    coordinator.dismissWizard()
+                }
+            }
+    }
+}

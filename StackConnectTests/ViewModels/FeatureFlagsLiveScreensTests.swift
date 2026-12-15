@@ -239,14 +239,17 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .type)
         XCTAssertNil(sut.uiState.config.kindConfig(for: .provider(.googlePlay)))
 
-        publish(["google_play_accounts_enabled": true, "gitlab_accounts_enabled": true])
+        XCTAssertNotNil(sut.uiState.config.kindConfig(for: .provider(.gitlab)), "Code hosts are always offered")
+
+        publish(["google_play_accounts_enabled": true])
 
         XCTAssertNotNil(sut.uiState.config.kindConfig(for: .provider(.googlePlay)))
         XCTAssertNotNil(sut.uiState.config.kindConfig(for: .provider(.gitlab)))
 
-        publish(["gitlab_accounts_enabled": true])
+        publish([:])
 
         XCTAssertNil(sut.uiState.config.kindConfig(for: .provider(.googlePlay)))
+        XCTAssertNotNil(sut.uiState.config.kindConfig(for: .provider(.gitlab)))
         XCTAssertEqual(sut.uiState.step, .type)
     }
 

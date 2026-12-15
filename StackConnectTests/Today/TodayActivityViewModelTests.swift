@@ -12,7 +12,7 @@ final class TodayActivityViewModelTests: XCTestCase {
     private var storage: MockPersistentStorable!
     private var analytics: MockAnalyticsTracker!
     private var provider: StubTodayProvider!
-    private let flagsOn = FeatureFlags.testing([.today: true, .githubAccounts: true, .gitlabAccounts: true])
+    private let flagsOn = FeatureFlags.testing([.today: true])
 
     private var calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -106,13 +106,13 @@ final class TodayActivityViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.days.flatMap(\.items).map(\.id), ["gh1", "gl1", "tf"])
     }
 
-    func testAHostWhoseFlagIsOffIsNotOffered() async throws {
+    func testEveryHostWithAnAccountIsOffered() async throws {
         try await save(F.account("gh", provider: .github), F.account("az", provider: .azureDevOps))
         let sut = makeSUT()
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.filters, [.all, .host(.github)])
+        XCTAssertEqual(sut.uiState.filters, [.all, .host(.github), .host(.azureDevOps)])
     }
 
     // MARK: - New and opening

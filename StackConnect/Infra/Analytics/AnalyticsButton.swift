@@ -109,6 +109,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
     case openSystemSettings = "open_system_settings"
     /// The usage analytics opt-out sheet (`AnalyticsScreen.analyticsOptOut`):
+    /// Settings › Push › a store or code host without an account: the empty
+    /// state's "Connect … Account" (`kind`: the provider), tracked on that
+    /// screen; it opens the account wizard on the provider.
+    case pushSettingsConnectAccount = "push_settings_connect_account"
     /// analytics stay on, the sheet closes.
     case keepAnalyticsOn = "keep_analytics_on"
     /// The usage analytics opt-out sheet: analytics turned off. Tracked

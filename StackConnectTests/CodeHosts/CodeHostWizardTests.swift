@@ -35,7 +35,7 @@ final class CodeHostWizardTests: XCTestCase {
     }
 
     private var allOn: FeatureFlags {
-        .testing([.githubAccounts: true, .gitlabAccounts: true, .azureDevOpsAccounts: true])
+        .testing([:])
     }
 
     private func makeSUT(_ entry: AccountWizardEntry = .chooseKind) -> AccountWizardViewModel {

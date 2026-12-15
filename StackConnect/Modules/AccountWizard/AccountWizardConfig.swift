@@ -360,8 +360,6 @@ extension AccountWizardConfig {
         isGoogleSignInConfigured: Bool
     ) -> AccountWizardConfig {
         let appleIdSignIn = featureFlags.isEnabled(.appleIdSignIn)
-        // `githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts` OFF leave
-        // their code host out (`canAddAccounts(of:)`).
         var kinds = featureFlags.providersForNewAccounts
             .sorted { displayOrder($0) < displayOrder($1) }
             .map { provider in

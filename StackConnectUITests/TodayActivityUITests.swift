@@ -81,9 +81,7 @@ final class TodayActivityUITests: XCTestCase {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-featureFlag.today", "YES",
-            "-featureFlag.githubAccounts", "YES",
-            "-featureFlag.gitlabAccounts", "YES",
-            "-featureFlag.azureDevOpsAccounts", "NO",
+            "-StackFakeCodeHosts", "github,gitlab",
             // Code navigation OFF: the comment card opens the read-only
             // comments screen (ON it opens the pull request detail).
             "-featureFlag.codeBrowsing", "NO",

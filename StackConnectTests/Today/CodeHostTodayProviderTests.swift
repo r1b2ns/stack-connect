@@ -11,7 +11,7 @@ final class CodeHostTodayProviderTests: XCTestCase {
     private typealias F = TodayFixtures
 
     private var storage: MockPersistentStorable!
-    private let flagsOn = FeatureFlags.testing([.today: true, .githubAccounts: true, .gitlabAccounts: true])
+    private let flagsOn = FeatureFlags.testing([.today: true])
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
@@ -192,23 +192,21 @@ final class CodeHostTodayProviderTests: XCTestCase {
 
     // MARK: - Gates
 
-    func testNothingWithoutACodeHostAccountOrWithItsFlagOff() async throws {
+    func testNothingWithoutACodeHostAccount() async throws {
         let stored = [snapshot(runs: [run("live", nil, state: .running, minutesAgo: 3)])]
 
         let noAccount = try await cards(stored, accounts: [F.account("apple")])
-        let flagOff = try await cards(stored, flags: .testing([.today: true, .githubAccounts: false]))
 
         XCTAssertTrue(noAccount.isEmpty)
-        XCTAssertTrue(flagOff.isEmpty)
     }
 
-    /// The provider follows the sync (`SyncService.isSynced`: the host's
-    /// flag only). Flag `today` gates the Today screen that asks it, not
-    /// the data: the Running Pipelines widget reads the same runs.
-    func testTheHostFlagAloneDecidesWhateverToday() async throws {
+    /// The provider follows the sync (`SyncService.isSynced`: code hosts
+    /// always). Flag `today` gates the Today screen that asks it, not the
+    /// data: the Running Pipelines widget reads the same runs.
+    func testTheRunsShowWhateverToday() async throws {
         let stored = [snapshot(runs: [run("live", nil, state: .running, minutesAgo: 3)])]
 
-        let todayOff = try await cards(stored, flags: .testing([.today: false, .githubAccounts: true]))
+        let todayOff = try await cards(stored, flags: .testing([.today: false]))
 
         XCTAssertFalse(todayOff.isEmpty)
     }

@@ -9,7 +9,7 @@ import XCTest
 final class RunningPipelinesWidgetTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
-    private let flagsOn = FeatureFlags.testing([.today: true, .githubAccounts: true, .gitlabAccounts: true])
+    private let flagsOn = FeatureFlags.testing([.today: true])
     private let github = CodeHostFixtures.account(.github, id: "gh")
     private let gitlab = CodeHostFixtures.account(.gitlab, id: "gl")
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -201,16 +201,6 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         XCTAssertEqual(sut.content, .noAccounts)
     }
 
-    func testWithTheCodeHostFlagsOffTheAccountsDoNotCount() async throws {
-        try await storage.save(github, id: github.id)
-        try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
-        let sut = makeSUT(flags: .testing([.today: true]), refresher: SpyRunsRefresher())
-
-        await sut.load()
-
-        XCTAssertEqual(sut.content, .noAccounts)
-    }
-
     func testPollsOnlyWhileVisibleAndSomethingRuns() async throws {
         try await storage.save(github, id: github.id)
         try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
@@ -272,37 +262,37 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         XCTAssertEqual(kind.category, .code)
     }
 
-    /// Regression: with no code host flag ON nothing is synced, so the
-    /// widget shows its no-accounts state (even with a stored account).
-    func testWithNoFlagAtAllTheWidgetAsksToConnectAnAccount() async throws {
+    /// Code host accounts are always synced: with no flag at all the widget
+    /// lists a stored account's runs.
+    func testWithNoFlagAtAllTheWidgetListsTheStoredRuns() async throws {
         try await storage.save(github, id: github.id)
         try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
         let sut = makeSUT(flags: .testing([:]), refresher: SpyRunsRefresher())
 
         await sut.load()
 
-        XCTAssertEqual(sut.content, .noAccounts)
+        XCTAssertEqual(sut.content.runs.map(\.run.id), ["live"])
     }
 
     /// Regression: with Today OFF the widget lists the stored runs of the
-    /// accounts whose host flag is ON.
+    /// code host accounts.
     func testLoadListsTheStoredRunsWithTodayOff() async throws {
         try await storage.save(github, id: github.id)
         try await storage.save(gitlab, id: gitlab.id)
         try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
         try await save(snapshot("gl", app, runs: [run("gl-live", state: .running)]))
-        let sut = makeSUT(flags: .testing([.today: false, .githubAccounts: true]), refresher: SpyRunsRefresher())
+        let sut = makeSUT(flags: .testing([.today: false]), refresher: SpyRunsRefresher())
 
         await sut.load()
 
-        XCTAssertEqual(sut.content.runs.map(\.run.id), ["live"], "only the host whose flag is ON")
+        XCTAssertEqual(Set(sut.content.runs.map(\.run.id)), ["live", "gl-live"], "every code host account")
     }
 
 
     /// Regression: the widget was offered only with flag `today` and a
     /// code host flag ON; it is offered with no flag at all.
     func testTheHomeGalleryOffersItWhateverTheFlags() {
-        for flags in [FeatureFlags.testing([:]), .testing([.today: false, .githubAccounts: true]), flagsOn] {
+        for flags in [FeatureFlags.testing([:]), .testing([.today: false]), flagsOn] {
             let home = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: MockKeyStorable(),
                                      syncService: .shared, featureFlags: flags)
             XCTAssertTrue(home.availableWidgetKinds().contains(.runningPipelines))

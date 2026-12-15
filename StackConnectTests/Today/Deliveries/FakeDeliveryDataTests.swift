@@ -10,7 +10,7 @@ import XCTest
 final class FakeDeliveryDataTests: XCTestCase {
 
     private let clock = FakeClock(now: Date(timeIntervalSince1970: 1_800_000_000))
-    private let flags = FeatureFlags.testing([.today: true, .azureDevOpsAccounts: true, .gitlabAccounts: true])
+    private let flags = FeatureFlags.testing([.today: true])
 
     /// What the sync would store in fake mode with the Azure DevOps account.
     private func storedWhiteLabel() async throws -> MockPersistentStorable {

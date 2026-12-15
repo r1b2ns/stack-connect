@@ -12,7 +12,7 @@ final class CodeHostActivityTodayProviderTests: XCTestCase {
     private typealias F = TodayFixtures
 
     private var storage: MockPersistentStorable!
-    private let flagsOn = FeatureFlags.testing([.today: true, .githubAccounts: true, .gitlabAccounts: true])
+    private let flagsOn = FeatureFlags.testing([.today: true])
     private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
 
     override func setUp() async throws {

@@ -318,12 +318,12 @@ final class CodeHostAccountSyncTests: XCTestCase {
         )
     }
 
-    func testSyncServiceRunsTheCodeHostLegWithTodayAndTheHostFlagOn() async throws {
+    func testSyncServiceRunsTheCodeHostLegWithTodayOn() async throws {
         let hello = repo("hello", hoursAgo: 1)
         try await seed(repositories: [hello])
         provider.recentRuns[hello.id] = .success([run("r", .failed)])
 
-        let sut = syncService([.today: true, .githubAccounts: true])
+        let sut = syncService([.today: true])
         await sut.syncAll().value
 
         let value15 = try await snapshot(hello)?.runs.map(\.id)
@@ -332,36 +332,16 @@ final class CodeHostAccountSyncTests: XCTestCase {
         XCTAssertNotNil(value16)
     }
 
-    func testSyncServiceSkipsCodeHostsWhileTheHostFlagIsOff() async throws {
-        let hello = repo("hello", hoursAgo: 1)
-        try await seed(repositories: [hello])
-
-        // Held: `syncAll` keeps the service weakly.
-        let hostOff = syncService([.today: true, .githubAccounts: false])
-        await hostOff.syncAll().value
-        XCTAssertNotNil(hostOff.state.lastSyncedAt, "the run happened")
-
-        XCTAssertTrue(provider.recentRunsCalls.isEmpty)
-        let value17 = try await snapshot(hello)
-        XCTAssertNil(value17)
-        let value18 = try await metadata()
-        XCTAssertNil(value18)
-        XCTAssertFalse(SyncService.isSynced(account, featureFlags: .testing([.today: true])))
-        XCTAssertFalse(SyncService.isSynced(account, featureFlags: .testing([:])))
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.today: true, .githubAccounts: true])))
-    }
-
     /// Regression: the Running Pipelines widget reads what this leg stores,
-    /// so a code host account syncs with its host's flag ON even while
-    /// Today is OFF.
-    func testCodeHostsAreSyncedWithTheirHostFlagWhateverToday() {
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.githubAccounts: true])))
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.today: false, .githubAccounts: true])))
+    /// so every code host account syncs, whatever Today says.
+    func testCodeHostsAreAlwaysSyncedWhateverToday() {
         let azure = CodeHostFixtures.account(.azureDevOps, id: "az")
-        XCTAssertTrue(SyncService.isSynced(azure, featureFlags: .testing([.azureDevOpsAccounts: true])))
-        XCTAssertFalse(SyncService.isSynced(azure, featureFlags: .testing([.githubAccounts: true])), "another host's flag")
         let gitlab = CodeHostFixtures.account(.gitlab, id: "gl")
-        XCTAssertTrue(SyncService.isSynced(gitlab, featureFlags: .testing([.gitlabAccounts: true])))
+        for flags in [FeatureFlags.testing([:]), .testing([.today: true]), .testing([.today: false])] {
+            XCTAssertTrue(SyncService.isSynced(account, featureFlags: flags))
+            XCTAssertTrue(SyncService.isSynced(azure, featureFlags: flags))
+            XCTAssertTrue(SyncService.isSynced(gitlab, featureFlags: flags))
+        }
     }
 
     func testSyncServiceRunsTheCodeHostLegWithTodayOff() async throws {
@@ -369,7 +349,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
         try await seed(repositories: [hello])
         provider.recentRuns[hello.id] = .success([run("r", nil, state: .running)])
 
-        let sut = syncService([.today: false, .githubAccounts: true])
+        let sut = syncService([.today: false])
         await sut.syncAll().value
 
         let runs = try await snapshot(hello)?.runs.map(\.id)
@@ -389,7 +369,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
             codeHostProviders: MockCodeHostProviderFactory(provider: provider),
             widgetSnapshotWriter: { _ in },
             analytics: MockAnalyticsTracker(),
-            featureFlags: .testing([.today: true, .githubAccounts: true])
+            featureFlags: .testing([.today: true])
         )
 
         await sut.syncAll().value

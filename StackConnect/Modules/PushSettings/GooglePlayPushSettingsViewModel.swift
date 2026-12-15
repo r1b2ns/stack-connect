@@ -26,6 +26,9 @@ protocol GooglePlayPushSettingsViewModelProtocol: ObservableObject {
     func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
     /// Opens the Play Console step of an account that is on.
     func showSetup(accountId: String)
+    /// The no-account empty state's "Connect … Account": tracked, then the
+    /// account wizard's entry on Google Play (the coordinator presents it).
+    func connectAccount() -> AccountWizardEntry
     /// Polls the relay until Play Console's test notification arrives (3 s,
     /// up to 3 min); runs while the setup sheet is visible.
     func waitForTestNotification() async
@@ -120,8 +123,21 @@ struct GooglePlayPushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account shows; `nil`
     /// (Settings › Push) for every Google Play account.
     var accountScope: String?
+    /// The first load is done (the empty state waits for it, so it never
+    /// flashes before the accounts are read).
+    var hasLoaded = false
+    /// New accounts of the provider may be added (its flag): the empty
+    /// state offers "Connect … Account".
+    var canConnectAccount = true
 
     var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The empty state's tile and wizard.
+    var provider: ProviderType { .googlePlay }
+
+    /// No Google Play account once loaded (Settings › Push, not one
+    /// account's screen): the whole screen is the empty state.
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
 
     /// The scoped account's name (the screen's title) once loaded.
     var scopedAccountName: String? {
@@ -156,6 +172,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
     private let analytics: AnalyticsTracking
     private let notificationAuthorization: NotificationAuthorizationCenter
     private let releaseAlertsSettings: any GooglePlayReleaseAlertsSettingsStoring
+    private let featureFlags: FeatureFlags
 
     init(
         storage: PersistentStorable? = nil,
@@ -166,8 +183,10 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
-        accountScope: String? = nil
+        accountScope: String? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
+        self.featureFlags = featureFlags
         self.storage = storage ?? SwiftDataStorable.shared
         self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
         self.service = service ?? GooglePlayRevenueAlertService.shared
@@ -185,9 +204,20 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         uiState.isLoading = true
         uiState.status = await loadStatus()
         uiState.accounts = await loadAccounts()
+        uiState.canConnectAccount = featureFlags.canAddAccounts(of: .googlePlay)
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
+        uiState.hasLoaded = true
         uiState.isLoading = false
+    }
+
+    // MARK: - No account
+
+    func connectAccount() -> AccountWizardEntry {
+        Log.print.info("[PushSettings] Connect Google Play Account tapped from the empty state")
+        analytics.track(.buttonTap(.pushSettingsConnectAccount, on: .pushSettingsGooglePlay,
+                                   parameters: [AnalyticsParameterKey.kind: .string(ProviderType.googlePlay.rawValue)]))
+        return .kind(.provider(.googlePlay))
     }
 
     func refreshNotificationAuthorization() async {

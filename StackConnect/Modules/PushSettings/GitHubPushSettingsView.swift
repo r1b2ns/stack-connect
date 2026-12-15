@@ -49,14 +49,17 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     var body: some View {
         List {
+            // No account: the empty state alone (overlay), nothing to set up.
             // While searching only the matching repositories show, like
             // Settings › Accounts hides its other sections.
-            if !viewModel.uiState.isSearching {
-                buildLiveActivitiesSection()
-                buildStatusSection()
-                buildNotificationsSections()
+            if !viewModel.uiState.showsEmptyState {
+                if !viewModel.uiState.isSearching {
+                    buildLiveActivitiesSection()
+                    buildStatusSection()
+                    buildNotificationsSections()
+                }
+                buildAccountSections()
             }
-            buildAccountSections()
         }
         .navigationTitle(viewModel.uiState.scopedAccountName ?? viewModel.uiState.host.displayName)
         .navigationBarTitleDisplayMode(.inline)
@@ -64,15 +67,26 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             text: $viewModel.uiState.searchQuery,
             prompt: String(localized: "Search repositories", comment: "Code host account: placeholder of the repository search."),
             resultCount: viewModel.uiState.visibleRepositoryCount,
-            on: screen
+            on: screen,
+            isEnabled: viewModel.uiState.showsSearch
         )
         .trackScreen(screen)
         .overlay {
             if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
                 ProgressView()
+            } else if viewModel.uiState.showsEmptyState {
+                // Code host accounts can always be added.
+                PushSettingsNoAccountState(provider: viewModel.uiState.provider, message: buildNoAccountText(),
+                                           canConnect: true) {
+                    coordinator.presentWizard(viewModel.connectAccount())
+                }
             } else if viewModel.uiState.showsNoResults {
                 ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
             }
+        }
+        // Back from the wizard: a new account shows at once.
+        .pushSettingsAccountWizard(coordinator: coordinator) {
+            Task { await viewModel.load() }
         }
         // Azure DevOps: the token lacks the push scopes ("Update Token").
         .codeReadOnlyTokenFlow(
@@ -160,7 +174,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildAccountSections() -> some View {
-        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
+        if viewModel.uiState.hasLoaded && !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
             Section {
                 StackNoticeRow(text: buildNoAccountText())
             }

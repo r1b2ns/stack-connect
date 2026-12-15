@@ -95,7 +95,6 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         inventoryLoader: StackProjectInventoryLoading
     ) -> OnboardingFlowViewModel {
         var values: [FeatureFlag: Bool] = [
-            .githubAccounts: true, .gitlabAccounts: true, .azureDevOpsAccounts: true,
             .googlePlayAccounts: true, .projects: true
         ]
         values.merge(flags) { _, new in new }
@@ -260,9 +259,9 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(all.uiState.providers(for: .stores), [.apple, .googlePlay])
         XCTAssertEqual(all.uiState.progressSteps.count, 5)
 
-        let release = makeSUT(flags: [.githubAccounts: false, .gitlabAccounts: false, .azureDevOpsAccounts: false,
-                                      .googlePlayAccounts: false])
-        XCTAssertEqual(release.uiState.connectSteps, [.stores, .growth], "No code host can be added: no Code step")
+        let release = makeSUT(flags: [.googlePlayAccounts: false])
+        XCTAssertEqual(release.uiState.connectSteps, [.code, .stores, .growth], "Code hosts can always be added")
+        XCTAssertEqual(release.uiState.providers(for: .code), [.github, .gitlab, .azureDevOps])
         XCTAssertEqual(release.uiState.providers(for: .stores), [.apple], "Google Play only with its flag")
     }
 

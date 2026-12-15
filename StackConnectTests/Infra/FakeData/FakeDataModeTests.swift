@@ -123,20 +123,28 @@ final class FakeDataBootstrapSeedTests: XCTestCase {
         XCTAssertEqual(Set(kinds), Set(HomeWidgetKind.allCases), "Every Home widget")
     }
 
-    func testTheCodeHostFlagsAreOnInFakeModeButNotOnAnEmptyStore() {
-        let codeHostFlags: [FeatureFlag] = [.githubAccounts, .gitlabAccounts, .azureDevOpsAccounts]
+    func testTheSessionDefaultsTurnOnThePlayReleaseWritesOnly() {
         let seeded = FakeDataBootstrap.sessionDefaults(for: FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:]))
         let empty = FakeDataBootstrap.sessionDefaults(
             for: FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeDataEmpty", "YES"], environment: [:])
         )
 
-        for flag in codeHostFlags {
-            XCTAssertEqual(seeded[flag], true, "\(flag)")
-            XCTAssertNil(empty[flag], "\(flag)")
-        }
+        XCTAssertEqual(seeded, [.googlePlayReleaseWrites: true])
         XCTAssertEqual(seeded[.googlePlayReleaseWrites], true)
         XCTAssertEqual(empty[.googlePlayReleaseWrites], true)
         XCTAssertNil(seeded[.googlePlayAccounts], "Google Play stays out (App Review 2.3.10)")
+    }
+
+    func testEveryCodeHostIsSeededUnlessTheLaunchArgumentNarrowsIt() {
+        let all = FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:])
+        let some = FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeCodeHosts", "gitlab, azureDevOps"], environment: [:])
+        let none = FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeCodeHosts", "none"], environment: [:])
+        let off = FakeDataMode(arguments: ["-StackFakeCodeHosts", "github"], environment: [:])
+
+        XCTAssertEqual(all.codeHosts, Set(CodeHostKind.allCases))
+        XCTAssertEqual(some.codeHosts, [.gitlab, .azureDevOps])
+        XCTAssertEqual(none.codeHosts, [])
+        XCTAssertEqual(off.codeHosts, [], "Only with the mode itself")
     }
 }
 #endif

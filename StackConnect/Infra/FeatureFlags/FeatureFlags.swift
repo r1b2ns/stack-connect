@@ -183,37 +183,6 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case projects = "featureFlag.projects"
 
-    /// Gates adding NEW GitHub accounts (plan `projects.md` §9, phase 5): the
-    /// GitHub kind of the account wizard's Type step (personal access token,
-    /// repositories, review), the "Add" of the Code section in Settings ›
-    /// Accounts and the fake data mode's GitHub account. Accounts already
-    /// stored are never gated: they stay listed (Code section) and their
-    /// repositories keep opening. The single policy is
-    /// `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `github_accounts_enabled` (see `remoteConfigKey`), live.
-    /// A stored value (e.g. the launch argument `-featureFlag.githubAccounts
-    /// YES`) wins over it.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case githubAccounts = "featureFlag.githubAccounts"
-
-    /// Gates adding NEW GitLab accounts (gitlab.com or self-managed), exactly
-    /// like `githubAccounts`. Remote Config parameter `gitlab_accounts_enabled`.
-    /// Launch argument `-featureFlag.gitlabAccounts YES`.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case gitlabAccounts = "featureFlag.gitlabAccounts"
-
-    /// Gates adding NEW Azure DevOps accounts (one organization each), exactly
-    /// like `githubAccounts`. Remote Config parameter
-    /// `azure_devops_accounts_enabled`. Launch argument
-    /// `-featureFlag.azureDevOpsAccounts YES`.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case azureDevOpsAccounts = "featureFlag.azureDevOpsAccounts"
-
     /// Gates Today (plan `today.md`): the first tab of the compact tab bar
     /// is titled "Today" (`sun.max`) and its root is the Today feed — what is
     /// live, what needs attention, the numbers and the new reviews across
@@ -284,7 +253,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
-             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
+             .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -313,12 +282,6 @@ enum FeatureFlag: String, CaseIterable {
             return "account_categories_enabled"
         case .projects:
             return "projects_enabled"
-        case .githubAccounts:
-            return "github_accounts_enabled"
-        case .gitlabAccounts:
-            return "gitlab_accounts_enabled"
-        case .azureDevOpsAccounts:
-            return "azure_devops_accounts_enabled"
         case .today:
             return "today_enabled"
         case .codeBrowsing:
@@ -380,8 +343,8 @@ struct FeatureFlags: @unchecked Sendable {
     /// Defaults for this launch only, applied between a stored value and the
     /// compiled-in default. Never persisted, so nothing leaks into a later
     /// launch. Set once at startup, before any screen exists — the DEBUG fake
-    /// data mode turns `googlePlayReleaseWrites` and the code host account
-    /// flags ON this way (`FakeDataBootstrap.sessionDefaults(for:)`).
+    /// data mode turns `googlePlayReleaseWrites` ON this way
+    /// (`FakeDataBootstrap.sessionDefaults(for:)`).
     nonisolated(unsafe) static var sessionDefaults: [FeatureFlag: Bool] = [:]
 
     #if DEBUG

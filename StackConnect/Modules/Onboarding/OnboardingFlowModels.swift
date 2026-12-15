@@ -200,8 +200,8 @@ extension AccountProviderGroup.Kind {
 }
 
 /// The providers each connect loop offers: only those new accounts may be
-/// added to (`FeatureFlags.canAddAccounts(of:)`: Google Play and the code
-/// hosts follow their flags). A loop with no provider is skipped.
+/// added to (`FeatureFlags.canAddAccounts(of:)`: Google Play follows its
+/// flag). A loop with no provider is skipped.
 enum OnboardingConnectCatalog {
 
     static func providers(for category: AccountCategory, featureFlags: FeatureFlags) -> [ProviderType] {

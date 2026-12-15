@@ -26,8 +26,9 @@ private struct PushSettingsEntry: View {
 /// one shortcut per code host to its push settings: Settings › Push ›
 /// GitHub / GitLab / Azure DevOps (`HomeRoute.pushSettingsGitHub` /
 /// `.pushSettingsGitLab` / `.pushSettingsAzureDevOps`, through
-/// `HomeCoordinator`). The Azure DevOps row shows only once an Azure DevOps
-/// account is connected. Pushed on the Settings stack
+/// `HomeCoordinator`). Every code host row shows, with or without an
+/// account ("Not connected": its screen offers to connect one). Pushed on
+/// the Settings stack
 /// (`HomeRoute.pushSettings`).
 struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
@@ -116,10 +117,8 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
 
     private func buildHostsSection() -> some View {
         Section {
-            buildHostRow(.github)
-            buildHostRow(.gitlab)
-            if viewModel.uiState.showsAzureDevOps {
-                buildHostRow(.azureDevOps)
+            ForEach(viewModel.uiState.hostRows, id: \.self) { host in
+                buildHostRow(host)
             }
             ForEach(viewModel.uiState.comingSoonHosts, id: \.self) { host in
                 buildComingSoonRow(host)

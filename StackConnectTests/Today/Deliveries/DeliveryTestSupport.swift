@@ -10,7 +10,7 @@ final class DeliveryWorld {
 
     let storage = MockPersistentStorable()
     let now = Date(timeIntervalSince1970: 1_800_000_000)
-    let flags = FeatureFlags.testing([.today: true, .azureDevOpsAccounts: true])
+    let flags = FeatureFlags.testing([.today: true])
 
     let asc = AccountModel(id: "asc", name: "Northwind", providerType: .apple)
     let azure = AccountModel(id: "az", name: "Northwind", providerType: .azureDevOps, authMethod: .accessToken)

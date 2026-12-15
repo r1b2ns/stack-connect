@@ -38,20 +38,22 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.gitHub, .loading)
         XCTAssertEqual(sut.uiState.gitLab, .loading)
         XCTAssertEqual(sut.uiState.azureDevOps, .loading)
-        XCTAssertFalse(sut.uiState.showsAzureDevOps, "Hidden until an Azure DevOps account is known")
+        XCTAssertEqual(sut.uiState.hostRows, [.github, .gitlab, .azureDevOps], "Every code host row, from the start")
         XCTAssertEqual(sut.uiState.comingSoonHosts, [], "GitHub, GitLab and Azure DevOps are supported")
     }
 
     // MARK: - Azure DevOps row
 
-    func testAzureDevOpsRowIsHiddenWithoutAnAzureDevOpsAccount() async throws {
+    /// No Azure DevOps account: the row still shows ("Not connected"); its
+    /// screen offers to connect one.
+    func testAzureDevOpsRowShowsWithoutAnAzureDevOpsAccount() async throws {
         try await storage.save(github, id: github.id)
         let sut = makeViewModel()
 
         await sut.load()
 
         XCTAssertEqual(sut.uiState.azureDevOps, .noAccount)
-        XCTAssertFalse(sut.uiState.showsAzureDevOps)
+        XCTAssertTrue(sut.uiState.hostRows.contains(.azureDevOps))
     }
 
     func testAzureDevOpsRowShowsOnceAnAccountExistsAndCountsItsRepositories() async throws {
@@ -68,7 +70,7 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.azureDevOps, .repositoriesOn(1))
-        XCTAssertTrue(sut.uiState.showsAzureDevOps)
+        XCTAssertTrue(sut.uiState.hostRows.contains(.azureDevOps))
         XCTAssertEqual(sut.uiState.summary(of: .azureDevOps), .repositoriesOn(1))
         XCTAssertEqual(sut.uiState.gitHub, .noAccount)
     }
@@ -80,7 +82,7 @@ final class PushSettingsHubViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.azureDevOps, .repositoriesOn(0))
-        XCTAssertTrue(sut.uiState.showsAzureDevOps)
+        XCTAssertTrue(sut.uiState.hostRows.contains(.azureDevOps))
     }
 
     func testAzureDevOpsRowAnalyticsAreStable() {

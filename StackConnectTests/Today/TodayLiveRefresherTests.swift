@@ -13,7 +13,7 @@ final class TodayLiveRefresherTests: XCTestCase {
     private var keychain: MockKeyStorable!
     private let account = CodeHostFixtures.account(.github, id: "gh")
     private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
-    private let flags = FeatureFlags.testing([.today: true, .githubAccounts: true])
+    private let flags = FeatureFlags.testing([.today: true])
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
@@ -67,24 +67,14 @@ final class TodayLiveRefresherTests: XCTestCase {
     }
 
     /// Regression: the Running Pipelines widget polls with Today OFF.
-    func testTodayOffStillListsTheLiveRunsOfAHostWhoseFlagIsOn() async throws {
+    func testTodayOffStillListsTheLiveRuns() async throws {
         _ = try await store([run("live", nil, state: .running)])
         let sut = TodayLiveRefresher(storage: storage, keychain: keychain, providers: MockCodeHostProviderFactory(provider: provider),
-                                     featureFlags: .testing([.today: false, .githubAccounts: true]), sleep: { _ in })
+                                     featureFlags: .testing([.today: false]), sleep: { _ in })
 
         let live = await sut.liveRuns()
 
         XCTAssertEqual(live.map(\.run.id), ["live"])
-    }
-
-    func testFlagsOffMeanNoLiveRuns() async throws {
-        _ = try await store([run("live", nil, state: .running)])
-        let sut = TodayLiveRefresher(storage: storage, keychain: keychain, providers: MockCodeHostProviderFactory(provider: provider),
-                                     featureFlags: .testing([.today: true]), sleep: { _ in })
-
-        let live = await sut.liveRuns()
-
-        XCTAssertTrue(live.isEmpty)
     }
 
     func testTheLoopPollsUntilNothingIsLiveThenStops() async throws {

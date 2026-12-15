@@ -100,7 +100,7 @@ final class WidgetGalleryTests: XCTestCase {
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTheFlagsOn() {
-        let sut = makeHome(.testing([.today: true, .githubAccounts: true]))
+        let sut = makeHome(.testing([.today: true]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }
@@ -112,7 +112,7 @@ final class WidgetGalleryTests: XCTestCase {
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTodayOff() {
-        let sut = makeHome(.testing([.today: false, .azureDevOpsAccounts: true]))
+        let sut = makeHome(.testing([.today: false]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }

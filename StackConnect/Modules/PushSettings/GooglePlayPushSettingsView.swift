@@ -45,11 +45,14 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
 
     var body: some View {
         List {
-            buildHeaderSection()
-            PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
-                                      onCopyOwnerId: { coordinator.copyToPasteboard($0) })
-            buildNotificationsSection()
-            buildAccountSections()
+            // No account: the empty state alone (overlay), nothing to set up.
+            if !viewModel.uiState.showsEmptyState {
+                buildHeaderSection()
+                PushSettingsStatusSection(status: viewModel.uiState.status, showsOwnerId: viewModel.uiState.showsOwnerId,
+                                          onCopyOwnerId: { coordinator.copyToPasteboard($0) })
+                buildNotificationsSection()
+                buildAccountSections()
+            }
         }
         .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "Google Play"))
         .navigationBarTitleDisplayMode(.inline)
@@ -57,7 +60,16 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
         .overlay {
             if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
                 ProgressView()
+            } else if viewModel.uiState.showsEmptyState {
+                PushSettingsNoAccountState(provider: viewModel.uiState.provider, message: Self.noAccountMessage,
+                                           canConnect: viewModel.uiState.canConnectAccount) {
+                    coordinator.presentWizard(viewModel.connectAccount())
+                }
             }
+        }
+        // Back from the wizard: a new account shows at once.
+        .pushSettingsAccountWizard(coordinator: coordinator) {
+            Task { await viewModel.load() }
         }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
@@ -76,6 +88,11 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
                 onDone: { viewModel.dismissSetup() }
             )
         }
+    }
+
+    private static var noAccountMessage: String {
+        String(localized: "Connect a Google Play account to get its revenue alerts here.",
+               comment: "Settings › Push › Google Play: no Google Play account connected.")
     }
 
     // MARK: - Sections
@@ -120,10 +137,10 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
 
     @ViewBuilder
     private func buildAccountSections() -> some View {
-        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts {
+        if viewModel.uiState.hasLoaded && !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts {
+            // One account's screen whose account is gone.
             Section {
-                StackNoticeRow(text: String(localized: "Connect a Google Play account to get its revenue alerts here.",
-                                            comment: "Settings › Push › Google Play: no Google Play account connected."))
+                StackNoticeRow(text: Self.noAccountMessage)
             }
         }
         ForEach(viewModel.uiState.accounts) { section in

@@ -331,3 +331,72 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.status, .unavailable(message: PushRelayError.notConfiguredMessage))
     }
 }
+
+// MARK: - No account (empty state)
+
+/// Settings › Push › App Store Connect without an account: the empty state
+/// and its "Connect App Store Connect Account", which opens the wizard on
+/// App Store Connect (its methods, email and password included, follow
+/// `appleIdSignIn` there).
+extension AppStorePushSettingsViewModelTests {
+
+    private func makeViewModel(storage: MockPersistentStorable, accountScope: String? = nil) -> AppStorePushSettingsViewModel {
+        AppStorePushSettingsViewModel(storage: storage, service: service, relay: relay, analytics: analytics,
+                                      areActivitiesEnabled: { true }, notificationAuthorization: center, showsOwnerId: false,
+                                      accountScope: accountScope, featureFlags: .testing([:]))
+    }
+
+    func testNoAccountShowsTheEmptyStateWithoutSearchOnceLoaded() async {
+        let sut = makeViewModel(storage: MockPersistentStorable())
+        XCTAssertFalse(sut.uiState.showsEmptyState, "Never before the accounts are read")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertFalse(sut.uiState.showsSearch)
+        XCTAssertTrue(sut.uiState.canConnectAccount, "App Store Connect accounts can always be added")
+        XCTAssertEqual(sut.uiState.provider, .apple)
+    }
+
+    func testAnAccountShowsTheContentAndTheSearch() async {
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.showsSearch)
+    }
+
+    func testAScopedScreenWithoutItsAccountShowsNoEmptyState() async {
+        let sut = makeViewModel(storage: MockPersistentStorable(), accountScope: "gone")
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    func testConnectOpensTheWizardOnAppStoreConnectAndIsTracked() async {
+        let sut = makeViewModel(storage: MockPersistentStorable())
+        await sut.load()
+
+        XCTAssertEqual(sut.connectAccount(), .kind(.provider(.apple)))
+
+        let tap = analytics.taps(of: .pushSettingsConnectAccount).first
+        XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.screenName], .string(AnalyticsScreen.pushSettingsAppStoreConnect.rawValue))
+        XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.kind], .string(ProviderType.apple.rawValue))
+    }
+
+    /// Back from the wizard with a new account: the next load shows it.
+    func testLoadingAgainAfterConnectingShowsTheContent() async throws {
+        let emptyStorage = MockPersistentStorable()
+        let sut = makeViewModel(storage: emptyStorage)
+        await sut.load()
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+
+        try await emptyStorage.save(account, id: account.id)
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [account.id])
+    }
+}

@@ -40,15 +40,15 @@ enum FakeDataBootstrap {
         let seeds = !mode.startsEmpty && !hasFactoryResetMarker(in: directory)
 
         let container = try makeContainer(directory: directory)
-        // Before any flag read below: the code host accounts depend on them.
+        // Before any flag read below.
         FeatureFlags.sessionDefaults.merge(sessionDefaults(for: mode)) { _, fake in fake }
         // No Google Play account unless `googlePlayAccounts` is ON (launch
         // argument): this mode is used to capture App Store screenshots. The
         // flag is deliberately NOT turned on through `sessionDefaults`.
         let includesGooglePlay = FeatureFlags.shared.isEnabled(.googlePlayAccounts)
-        // One Northwind account per code host whose flag is ON (ON by
-        // default here, `sessionDefaults(for:)`).
-        let codeHosts = Set(CodeHostKind.allCases.filter { FeatureFlags.shared.canAddAccounts(of: $0.providerType) })
+        // One Northwind account per code host (every host unless
+        // `-StackFakeCodeHosts` narrows it).
+        let codeHosts = mode.codeHosts
         if seeds {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
@@ -139,20 +139,8 @@ enum FakeDataBootstrap {
     /// as a `-featureFlag.X NO` launch argument still wins):
     /// - `googlePlayReleaseWrites`: release writes run against the in-memory
     ///   Play backend (plan R6).
-    /// - `githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts` (not with
-    ///   `-StackFakeDataEmpty YES`): the Northwind code host accounts are
-    ///   seeded and synced (`SyncService.isSynced`), so the seeded Running
-    ///   Pipelines widget lists their live runs. On an empty store they stay
-    ///   at their default (the account wizard's UI tests see the shipped
-    ///   Type step).
     static func sessionDefaults(for mode: FakeDataMode) -> [FeatureFlag: Bool] {
-        var defaults: [FeatureFlag: Bool] = [.googlePlayReleaseWrites: true]
-        if !mode.startsEmpty {
-            for flag: FeatureFlag in [.githubAccounts, .gitlabAccounts, .azureDevOpsAccounts] {
-                defaults[flag] = true
-            }
-        }
-        return defaults
+        [.googlePlayReleaseWrites: true]
     }
 
     /// A fresh fake session opens on a full dashboard (every Home widget):

@@ -46,7 +46,7 @@ final class DeliveryLiveRefreshTests: XCTestCase {
         builds.answers["a2"] = [world.build("b2", number: "2042", state: "VALID", uploadedMinutesAgo: 5)]
         let sut = TodayLiveRefresher(storage: world.storage, keychain: MockKeyStorable(),
                                      providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .azureDevOps)),
-                                     featureFlags: .testing([.today: false, .azureDevOpsAccounts: true]), builds: builds,
+                                     featureFlags: .testing([.today: false]), builds: builds,
                                      now: { [unowned self] in self.clock }, sleep: { _ in await Task.yield() })
 
         let processing = await sut.processingBuilds()

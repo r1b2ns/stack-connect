@@ -1028,3 +1028,83 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(read, saved)
     }
 }
+
+// MARK: - No account (empty state)
+
+/// Settings › Push › GitHub / GitLab / Azure DevOps without an account: the
+/// empty state and its "Connect … Account", which opens the wizard on the
+/// screen's host.
+extension PushSettingsViewModelTests {
+
+    private func makeEmptyViewModel(host: CodeHostKind, accountScope: String? = nil) -> PushSettingsViewModel {
+        PushSettingsViewModel(host: host, storage: MockPersistentStorable(), keychain: keychain, service: service, relay: relay,
+                              providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: host)),
+                              analytics: analytics, areActivitiesEnabled: { true },
+                              notificationAuthorization: notificationCenter, showsOwnerId: false,
+                              accountScope: accountScope)
+    }
+
+    func testNoAccountShowsTheEmptyStateWithoutSearchOnceLoaded() async {
+        let sut = makeEmptyViewModel(host: .github)
+        XCTAssertFalse(sut.uiState.showsEmptyState, "Never before the accounts are read")
+        XCTAssertTrue(sut.uiState.showsSearch)
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertFalse(sut.uiState.showsSearch)
+        XCTAssertEqual(sut.uiState.provider, .github)
+    }
+
+    func testAnAccountShowsTheContentAndTheSearch() async {
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.showsSearch)
+        XCTAssertTrue(sut.uiState.hasAccounts)
+    }
+
+    /// One account's screen (from its settings) whose account is gone keeps
+    /// its notice: connecting another account wouldn't show there.
+    func testAScopedScreenWithoutItsAccountShowsNoEmptyState() async {
+        let sut = makeEmptyViewModel(host: .github, accountScope: "gone")
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    func testConnectOpensTheWizardOnTheScreensHostAndIsTracked() async {
+        for host in CodeHostKind.allCases {
+            let sut = makeEmptyViewModel(host: host)
+            await sut.load()
+
+            XCTAssertEqual(sut.connectAccount(), .kind(.provider(host.providerType)), "\(host)")
+
+            let tap = analytics.taps(of: .pushSettingsConnectAccount).last
+            XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.screenName], .string(host.pushSettingsScreen.rawValue))
+            XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.kind], .string(host.providerType.rawValue))
+        }
+        XCTAssertEqual(analytics.taps(of: .pushSettingsConnectAccount).count, CodeHostKind.allCases.count)
+    }
+
+    /// Back from the wizard with a new account: the next load shows it.
+    func testLoadingAgainAfterConnectingShowsTheContent() async throws {
+        let emptyStorage = MockPersistentStorable()
+        let sut = PushSettingsViewModel(storage: emptyStorage, keychain: keychain, service: service, relay: relay,
+                                        providers: MockCodeHostProviderFactory(provider: MockCodeHostProvider(host: .github)),
+                                        analytics: analytics, areActivitiesEnabled: { true },
+                                        notificationAuthorization: notificationCenter, showsOwnerId: false)
+        await sut.load()
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+
+        try await emptyStorage.save(github, id: github.id)
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [github.id])
+        XCTAssertTrue(sut.uiState.showsSearch)
+    }
+}

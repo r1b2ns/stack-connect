@@ -31,6 +31,11 @@ protocol AppStorePushSettingsViewModelProtocol: ObservableObject {
     func setRevenueAlerts(_ isOn: Bool, appId: String, accountId: String) async
     /// The last failed "Revenue alerts" change of the row, again.
     func retryRevenueAlerts(appId: String, accountId: String) async
+    /// The no-account empty state's "Connect … Account": tracked, then the
+    /// account wizard's entry on App Store Connect (the coordinator presents
+    /// it; the wizard offers email and password only while `appleIdSignIn`
+    /// is ON).
+    func connectAccount() -> AccountWizardEntry
 }
 
 // MARK: - UiState
@@ -151,8 +156,25 @@ struct AppStorePushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account shows; `nil`
     /// (Settings › Push) for every App Store Connect account.
     var accountScope: String?
+    /// The first load is done (the empty state waits for it, so it never
+    /// flashes before the accounts are read).
+    var hasLoaded = false
+    /// New accounts of the provider may be added (its flag): the empty
+    /// state offers "Connect … Account".
+    var canConnectAccount = true
 
     var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The empty state's tile and wizard.
+    var provider: ProviderType { .apple }
+
+    /// No App Store Connect account once loaded (Settings › Push, not one
+    /// account's screen): the whole screen is the empty state, without the
+    /// search.
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
+
+    /// The app search: hidden once loaded without any account.
+    var showsSearch: Bool { !hasLoaded || hasAccounts }
 
     /// The scoped account's name (the screen's title) once loaded.
     var scopedAccountName: String? {
@@ -212,6 +234,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
     private let revenue: AppStoreRevenueAlertManaging
+    private let featureFlags: FeatureFlags
 
     init(
         storage: PersistentStorable? = nil,
@@ -222,8 +245,10 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         revenue: AppStoreRevenueAlertManaging? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
-        accountScope: String? = nil
+        accountScope: String? = nil,
+        featureFlags: FeatureFlags = .shared
     ) {
+        self.featureFlags = featureFlags
         self.storage = storage ?? SwiftDataStorable.shared
         self.service = service ?? AppStorePushService.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
@@ -243,12 +268,23 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         refreshActivitiesAuthorization()
         uiState.status = await loadStatus()
         uiState.accounts = await loadAccounts()
+        uiState.canConnectAccount = featureFlags.canAddAccounts(of: .apple)
         await loadRevenueEntries()
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
+        uiState.hasLoaded = true
         uiState.isLoading = false
         await loadDeliveries()
         await reconcileRevenue()
+    }
+
+    // MARK: - No account
+
+    func connectAccount() -> AccountWizardEntry {
+        Log.print.info("[PushSettings] Connect App Store Connect Account tapped from the empty state")
+        analytics.track(.buttonTap(.pushSettingsConnectAccount, on: .pushSettingsAppStoreConnect,
+                                   parameters: [AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue)]))
+        return .kind(.provider(.apple))
     }
 
     func refreshActivitiesAuthorization() {

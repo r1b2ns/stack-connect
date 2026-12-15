@@ -44,13 +44,16 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
 
     var body: some View {
         List {
-            if !viewModel.uiState.isSearching {
-                buildHeaderSection()
-                buildLiveActivitiesSection()
-                buildStatusSection()
-                buildNotificationsSections()
+            // No account: the empty state alone (overlay), nothing to set up.
+            if !viewModel.uiState.showsEmptyState {
+                if !viewModel.uiState.isSearching {
+                    buildHeaderSection()
+                    buildLiveActivitiesSection()
+                    buildStatusSection()
+                    buildNotificationsSections()
+                }
+                buildAccountSections()
             }
-            buildAccountSections()
         }
         .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "App Store Connect"))
         .navigationBarTitleDisplayMode(.inline)
@@ -58,15 +61,25 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             text: $viewModel.uiState.searchQuery,
             prompt: String(localized: "Search apps"),
             resultCount: viewModel.uiState.visibleAppCount,
-            on: .pushSettingsAppStoreConnect
+            on: .pushSettingsAppStoreConnect,
+            isEnabled: viewModel.uiState.showsSearch
         )
         .trackScreen(.pushSettingsAppStoreConnect)
         .overlay {
             if viewModel.uiState.isLoading && viewModel.uiState.accounts.isEmpty {
                 ProgressView()
+            } else if viewModel.uiState.showsEmptyState {
+                PushSettingsNoAccountState(provider: viewModel.uiState.provider, message: Self.noAccountMessage,
+                                           canConnect: viewModel.uiState.canConnectAccount) {
+                    coordinator.presentWizard(viewModel.connectAccount())
+                }
             } else if viewModel.uiState.showsNoResults {
                 ContentUnavailableView.search(text: viewModel.uiState.searchQuery)
             }
+        }
+        // Back from the wizard: a new account shows at once.
+        .pushSettingsAccountWizard(coordinator: coordinator) {
+            Task { await viewModel.load() }
         }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
@@ -75,6 +88,11 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             viewModel.refreshActivitiesAuthorization()
             Task { await viewModel.refreshNotificationAuthorization() }
         }
+    }
+
+    private static var noAccountMessage: String {
+        String(localized: "Connect an App Store Connect account to get its alerts here.",
+               comment: "Settings › Push › App Store Connect: no App Store Connect account connected.")
     }
 
     // MARK: - Sections
@@ -134,10 +152,10 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
 
     @ViewBuilder
     private func buildAccountSections() -> some View {
-        if !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
+        if viewModel.uiState.hasLoaded && !viewModel.uiState.isLoading && !viewModel.uiState.hasAccounts && !viewModel.uiState.isSearching {
+            // One account's screen whose account is gone.
             Section {
-                StackNoticeRow(text: String(localized: "Connect an App Store Connect account to get its alerts here.",
-                                            comment: "Settings › Push › App Store Connect: no App Store Connect account connected."))
+                StackNoticeRow(text: Self.noAccountMessage)
             }
         }
         ForEach(viewModel.uiState.visibleAccounts) { section in

@@ -115,7 +115,7 @@ final class TodayDeepLinkTests: XCTestCase {
     }
 
     func testDeliveryAndRunLinksOpenTheHomeWithTheFlagOff() {
-        let off = handler(flags: FeatureFlags.testing([.today: false, .azureDevOpsAccounts: true]))
+        let off = handler(flags: FeatureFlags.testing([.today: false]))
 
         off.handle(deliveryLink().url)
         off.handle(DeepLink.pipelineRun(accountId: world.azure.id, repositoryId: world.repository.id, runId: "r1").url)

@@ -229,7 +229,7 @@ final class DeliveryTodayProviderTests: XCTestCase {
     func testFlagOffNoCards() async throws {
         try await world.storeRuns([world.run("r1", startedMinutesAgo: 30, durationMinutes: 15)])
         try await world.storeBuilds([world.build("b2041", state: "PROCESSING", uploadedMinutesAgo: 18)])
-        let provider = DeliveryTodayProvider(storage: world.storage, featureFlags: .testing([.today: false, .azureDevOpsAccounts: true]))
+        let provider = DeliveryTodayProvider(storage: world.storage, featureFlags: .testing([.today: false]))
 
         let cards = await provider.cards(context: TodayContext(now: world.now, accounts: [world.azure.id: world.azure]))
 

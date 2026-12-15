@@ -41,8 +41,7 @@ enum FakeDataSeeder {
     ///     without Google Play).
     ///   - appleIdSession: the personal App Store Connect account was added
     ///     with email and password (`-StackFakeAppleIdSession YES`).
-    ///   - codeHosts: the code hosts whose flag is ON (`githubAccounts`,
-    ///     `gitlabAccounts`, `azureDevOpsAccounts`): one Northwind account each.
+    ///   - codeHosts: the code hosts to seed: one Northwind account each.
     static func accounts(clock: FakeClock, includesGooglePlay: Bool = true, appleIdSession: Bool = false,
                          codeHosts: Set<CodeHostKind> = []) -> [AccountModel] {
         let all = [

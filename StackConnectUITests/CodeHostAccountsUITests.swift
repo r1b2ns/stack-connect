@@ -1,12 +1,11 @@
 import XCTest
 
-/// Code host accounts (flags `githubAccounts`, `gitlabAccounts`,
-/// `azureDevOpsAccounts`, plan `projects.md` phase 5a) on fake data: with
-/// the GitHub flag ON the accounts list has a Code group and the fake GitHub
-/// account lists its repositories; with the flag OFF the wizard's Type step
-/// has no GitHub row (and with it ON, it has). On each host's Credentials
-/// step, "Copy Link" sits next to the token page link. Repositories can be
-/// favorited, archived and unarchived like apps.
+/// Code host accounts (plan `projects.md` phase 5a) on fake data: the
+/// accounts list has a Code group and the fake GitHub account lists its
+/// repositories; the wizard's Type step offers GitHub, GitLab and Azure
+/// DevOps. On each host's Credentials step, "Copy Link" sits next to the
+/// token page link. Repositories can be favorited, archived and unarchived
+/// like apps.
 final class CodeHostAccountsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -22,8 +21,8 @@ final class CodeHostAccountsUITests: XCTestCase {
 
     // MARK: - Accounts list and repositories
 
-    func testGitHubFlagOnShowsTheCodeGroupAndTheFakeRepositories() {
-        app = launch(github: true, empty: false)
+    func testTheCodeGroupShowsTheFakeRepositories() {
+        app = launch(empty: false)
 
         let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
         XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home")
@@ -41,25 +40,13 @@ final class CodeHostAccountsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["codeRepository.northwind-labs/ledger-pocket"].firstMatch.exists)
     }
 
-    func testGitHubFlagOffShowsNoCodeGroup() {
-        app = launch(github: false, empty: false)
-
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home")
-        accounts.tap()
-
-        let firebase = app.descendants(matching: .any)["accountGroup.header.firebase"].firstMatch
-        XCTAssertTrue(firebase.waitForExistence(timeout: 15), "The list is shown")
-        XCTAssertFalse(app.descendants(matching: .any)["accountGroup.header.code"].firstMatch.exists, "No fake code host account")
-    }
-
     // MARK: - Favorite and archive
 
     /// Like an app list: favoriting a repository (swipe) moves it to the
     /// Favorites section; hiding one (swipe) takes it out of the list and
     /// into "Hidden Repositories" (the last row), where Show puts it back.
     func testRepositoriesCanBeFavoritedArchivedAndUnarchived() {
-        app = launch(github: true, empty: false)
+        app = launch(empty: false)
         openGitHubRepositories()
 
         // Favorite.
@@ -112,22 +99,15 @@ final class CodeHostAccountsUITests: XCTestCase {
 
     // MARK: - Wizard
 
-    func testGitHubIsAbsentFromTheWizardWithTheFlagOff() {
-        app = launch(github: false, empty: true)
+    func testEveryCodeHostIsOfferedByTheWizard() {
+        app = launch(empty: true)
         openTypeStep()
 
-        XCTAssertTrue(app.buttons["accountWizard.kind.apple"].firstMatch.exists, "The Type step")
-        XCTAssertFalse(app.buttons["accountWizard.kind.github"].firstMatch.exists, "No GitHub with the flag OFF")
-    }
-
-    func testGitHubIsOfferedByTheWizardWithTheFlagOn() {
-        app = launch(github: true, empty: true)
-        openTypeStep()
-
+        for kind in ["github", "gitlab", "azureDevOps"] {
+            XCTAssertTrue(revealKind(kind).exists, "\(kind) in the Code section")
+        }
         let github = app.buttons["accountWizard.kind.github"].firstMatch
-        if !github.exists { app.swipeUp() }
-        XCTAssertTrue(github.waitForExistence(timeout: 5), "GitHub in the Code section")
-        XCTAssertFalse(app.buttons["accountWizard.kind.gitlab"].firstMatch.exists, "GitLab has its own flag (OFF)")
+        if !github.isHittable { app.swipeDown() }
         github.tap()
 
         XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.waitForExistence(timeout: 10), "Straight to the token form")
@@ -136,7 +116,7 @@ final class CodeHostAccountsUITests: XCTestCase {
     // MARK: - Copy the token page link
 
     func testGitHubCredentialsCopyTheTokenPageLinkWithoutLeavingTheApp() {
-        app = launch(github: true, empty: true)
+        app = launch(empty: true)
         openTypeStep()
         openCredentials(of: "github")
 
@@ -152,7 +132,7 @@ final class CodeHostAccountsUITests: XCTestCase {
     }
 
     func testGitLabCredentialsOfferToCopyTheTokenPageLink() {
-        app = launch(github: false, gitlab: true, empty: true)
+        app = launch(empty: true)
         openTypeStep()
         openCredentials(of: "gitlab")
 
@@ -161,7 +141,7 @@ final class CodeHostAccountsUITests: XCTestCase {
     }
 
     func testAzureDevOpsCredentialsOfferToCopyTheTokenPageLink() {
-        app = launch(github: false, azureDevOps: true, empty: true)
+        app = launch(empty: true)
         openTypeStep()
         openCredentials(of: "azureDevOps")
 
@@ -187,14 +167,14 @@ final class CodeHostAccountsUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", label, "codeRepository.")).firstMatch
     }
 
-    private func launch(github: Bool, gitlab: Bool = false, azureDevOps: Bool = false, empty: Bool) -> XCUIApplication {
+    /// Fake data with only the GitHub account seeded (one "Northwind Labs,
+    /// Personal Access Token" row), or an empty store.
+    private func launch(empty: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.githubAccounts", github ? "YES" : "NO",
-            "-featureFlag.gitlabAccounts", gitlab ? "YES" : "NO",
-            "-featureFlag.azureDevOpsAccounts", azureDevOps ? "YES" : "NO",
+            "-StackFakeCodeHosts", "github",
             "-featureFlag.appleIdSignIn", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
@@ -220,11 +200,22 @@ final class CodeHostAccountsUITests: XCTestCase {
     /// The Type step › a code host (`github`, `gitlab`, `azureDevOps`) › its
     /// Credentials step (the token form).
     private func openCredentials(of kind: String, file: StaticString = #filePath, line: UInt = #line) {
-        let row = app.buttons["accountWizard.kind.\(kind)"].firstMatch
-        if !row.exists { app.swipeUp() }
+        let row = revealKind(kind)
         XCTAssertTrue(row.waitForExistence(timeout: 5), "\(kind) in the Code section", file: file, line: line)
         row.tap()
         XCTAssertTrue(app.secureTextFields["codeHost.token"].firstMatch.waitForExistence(timeout: 10), "The token form", file: file, line: line)
+    }
+
+    /// The Type step's row of `kind`, scrolled into view (the code hosts sit
+    /// below the stores).
+    private func revealKind(_ kind: String) -> XCUIElement {
+        let row = app.buttons["accountWizard.kind.\(kind)"].firstMatch
+        var swipes = 0
+        while !(row.exists && row.isHittable) && swipes < 3 {
+            app.swipeUp()
+            swipes += 1
+        }
+        return row
     }
 
     /// "Copy Link", next to the token page link below the bottom button.

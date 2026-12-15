@@ -1158,3 +1158,83 @@ final class PushSettingsHubGooglePlayTests: XCTestCase {
         XCTAssertEqual(routes, [.pushSettingsGooglePlay])
     }
 }
+
+// MARK: - No account (empty state)
+
+/// Settings › Push › Google Play without an account: the empty state and its
+/// "Connect Google Play Account", which opens the wizard on Google Play
+/// (only while `googlePlayAccounts` lets new accounts be added).
+extension GooglePlayPushSettingsViewModelTests {
+
+    private func makeViewModel(storage: MockPersistentStorable, analytics: MockAnalyticsTracker = MockAnalyticsTracker(),
+                               flags: FeatureFlags = .googlePlayOn, accountScope: String? = nil) -> GooglePlayPushSettingsViewModel {
+        GooglePlayPushSettingsViewModel(storage: storage, service: service, relay: relay, keychain: keychain,
+                                        analytics: analytics,
+                                        notificationAuthorization: StubNotificationAuthorizationCenter(status: .authorized),
+                                        showsOwnerId: false, accountScope: accountScope, featureFlags: flags)
+    }
+
+    func testNoAccountShowsTheEmptyStateOnceLoaded() async {
+        let sut = makeViewModel(storage: MockPersistentStorable())
+        XCTAssertFalse(sut.uiState.showsEmptyState, "Never before the accounts are read")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.canConnectAccount)
+        XCTAssertEqual(sut.uiState.provider, .googlePlay)
+    }
+
+    func testAnAccountShowsTheContent() async {
+        let sut = makeViewModel(storage: storage)
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.hasAccounts)
+    }
+
+    func testAScopedScreenWithoutItsAccountShowsNoEmptyState() async {
+        let sut = makeViewModel(storage: MockPersistentStorable(), accountScope: "gone")
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    /// 2.3.10: no new Google Play account while the flag is OFF, so no button.
+    func testNoConnectButtonWhileGooglePlayAccountsIsOff() async {
+        let sut = makeViewModel(storage: MockPersistentStorable(), flags: .googlePlayOff)
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertFalse(sut.uiState.canConnectAccount)
+    }
+
+    func testConnectOpensTheWizardOnGooglePlayAndIsTracked() async {
+        let analytics = MockAnalyticsTracker()
+        let sut = makeViewModel(storage: MockPersistentStorable(), analytics: analytics)
+        await sut.load()
+
+        XCTAssertEqual(sut.connectAccount(), .kind(.provider(.googlePlay)))
+
+        let tap = analytics.taps(of: .pushSettingsConnectAccount).first
+        XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.screenName], .string(AnalyticsScreen.pushSettingsGooglePlay.rawValue))
+        XCTAssertEqual(tap?.parameters[AnalyticsParameterKey.kind], .string(ProviderType.googlePlay.rawValue))
+    }
+
+    /// Back from the wizard with a new account: the next load shows it.
+    func testLoadingAgainAfterConnectingShowsTheContent() async throws {
+        let emptyStorage = MockPersistentStorable()
+        let sut = makeViewModel(storage: emptyStorage)
+        await sut.load()
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+
+        try await emptyStorage.save(account, id: account.id)
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+        XCTAssertEqual(sut.uiState.accounts.map(\.id), [account.id])
+    }
+}

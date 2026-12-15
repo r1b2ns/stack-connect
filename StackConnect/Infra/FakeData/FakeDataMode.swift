@@ -27,6 +27,11 @@ import Foundation
 ///   (an Apple ID session) instead of an API key, to see what such accounts
 ///   can't use (`AccountFeature`, e.g. App Detail's disabled Analytics).
 ///   Only with the mode itself.
+/// - `-StackFakeCodeHosts <hosts>` seeds a Northwind account only for the
+///   listed code hosts (comma-separated `CodeHostKind` raw values, e.g.
+///   `gitlab` or `github,gitlab`; `none` for no code host account). Without
+///   it every code host (GitHub, GitLab, Azure DevOps) gets one. Used by the
+///   UI tests that need a single host. Only with the mode itself.
 ///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
@@ -42,6 +47,7 @@ struct FakeDataMode: Equatable, Sendable {
     static let playQuotaArgumentKey = "StackFakePlayQuota"
     static let emptyArgumentKey = "StackFakeDataEmpty"
     static let appleIdSessionArgumentKey = "StackFakeAppleIdSession"
+    static let codeHostsArgumentKey = "StackFakeCodeHosts"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -69,6 +75,10 @@ struct FakeDataMode: Equatable, Sendable {
     /// (only meaningful when enabled).
     let seedsAppleIdSession: Bool
 
+    /// The code hosts that get a Northwind account (only meaningful when
+    /// enabled). Every host unless `-StackFakeCodeHosts` narrows it.
+    let codeHosts: Set<CodeHostKind>
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -82,7 +92,8 @@ struct FakeDataMode: Equatable, Sendable {
         playDeveloperId: String? = nil,
         simulatesPlayQuota: Bool = false,
         startsEmpty: Bool = false,
-        seedsAppleIdSession: Bool = false
+        seedsAppleIdSession: Bool = false,
+        codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases)
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -91,6 +102,7 @@ struct FakeDataMode: Equatable, Sendable {
         self.simulatesPlayQuota = isEnabled && simulatesPlayQuota
         self.startsEmpty = isEnabled && startsEmpty
         self.seedsAppleIdSession = isEnabled && seedsAppleIdSession
+        self.codeHosts = isEnabled ? codeHosts : []
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -113,7 +125,8 @@ struct FakeDataMode: Equatable, Sendable {
             playDeveloperId: Self.value(Self.playDeveloperIdArgumentKey, in: arguments),
             simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
             startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false,
-            seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false
+            seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false,
+            codeHosts: Self.codeHosts(Self.value(Self.codeHostsArgumentKey, in: arguments))
         )
     }
 
@@ -140,6 +153,14 @@ struct FakeDataMode: Equatable, Sendable {
             result = arguments[valueIndex]
         }
         return result
+    }
+
+    /// The hosts listed in `-StackFakeCodeHosts` (`none` → no host, unknown
+    /// names ignored), or every host when the argument is absent.
+    private static func codeHosts(_ raw: String?) -> Set<CodeHostKind> {
+        guard let raw else { return Set(CodeHostKind.allCases) }
+        let names = raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return Set(names.compactMap(CodeHostKind.init(rawValue:)))
     }
 
     /// `YES` / `true` / `1` → true, `NO` / `false` / `0` → false (case-insensitive),

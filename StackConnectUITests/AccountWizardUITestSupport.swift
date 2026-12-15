@@ -45,7 +45,15 @@ extension XCUIApplication {
         XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Home's call to action", file: file, line: line)
         connect.tap()
 
+        XCTAssertTrue(buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step",
+                      file: file, line: line)
+        // The rows below the stores (code hosts, import) may need a scroll.
         let row = buttons["accountWizard.kind.\(kind)"].firstMatch
+        var swipes = 0
+        while !(row.exists && row.isHittable) && swipes < 4 {
+            swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The \(kind) row of the wizard's Type step", file: file, line: line)
         row.tap()
     }

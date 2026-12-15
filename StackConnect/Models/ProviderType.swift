@@ -9,9 +9,7 @@ enum ProviderType: String, Codable, CaseIterable, Hashable {
     case apple
     case firebase
     case googlePlay
-    /// Code hosts (plan `projects.md` §9, phase 5), each behind its own flag
-    /// for new accounts (`githubAccounts`, `gitlabAccounts`,
-    /// `azureDevOpsAccounts`).
+    /// Code hosts (plan `projects.md` §9, phase 5).
     case github
     case gitlab
     case azureDevOps

@@ -31,6 +31,9 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     /// The token wizard closed: the scopes are checked again and, when they
     /// are there now, the repository waiting for them is turned on.
     func tokenUpdateDidFinish() async
+    /// The no-account empty state's "Connect … Account": tracked, then the
+    /// account wizard's entry on the host (the coordinator presents it).
+    func connectAccount() -> AccountWizardEntry
 }
 
 // MARK: - UiState
@@ -116,6 +119,9 @@ struct PushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account and its
     /// repositories show; `nil` (Settings › Push) for every account of `host`.
     var accountScope: String?
+    /// The first load is done (the empty state waits for it, so it never
+    /// flashes before the accounts are read).
+    var hasLoaded = false
 
     /// The scoped account's name (the screen's title) once loaded.
     var scopedAccountName: String? {
@@ -125,6 +131,16 @@ struct PushSettingsUiState: Equatable {
 
     /// At least one account of `host` is connected.
     var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The account provider of `host` (the empty state's tile and wizard).
+    var provider: ProviderType { host.providerType }
+
+    /// No account of `host` once loaded (Settings › Push, not one account's
+    /// screen): the whole screen is the empty state, without the search.
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
+
+    /// The repository search: hidden once loaded without any account.
+    var showsSearch: Bool { !hasLoaded || hasAccounts }
     var hasGitHubAccounts: Bool { hasAccounts }
 
     /// A query is typed: only the matching repositories show; the status,
@@ -265,7 +281,18 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         uiState.accounts = loadedSections
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
+        uiState.hasLoaded = true
         uiState.isLoading = false
+    }
+
+    // MARK: - No account
+
+    func connectAccount() -> AccountWizardEntry {
+        let provider = host.providerType
+        Log.print.info("[PushSettings] Connect \(provider.rawValue, privacy: .public) Account tapped from the empty state")
+        analytics.track(.buttonTap(.pushSettingsConnectAccount, on: screen,
+                                   parameters: [AnalyticsParameterKey.kind: .string(provider.rawValue)]))
+        return .kind(.provider(provider))
     }
 
     func refreshActivitiesAuthorization() {

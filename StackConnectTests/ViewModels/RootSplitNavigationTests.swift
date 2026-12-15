@@ -282,7 +282,7 @@ final class RootSidebarViewModelTests: XCTestCase {
         await sut.load()
 
         let sections = sut.uiState.providerSections
-        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps])
         XCTAssertEqual(sections[0].accounts.map(\.name), ["Alpha", "zeta"])
         XCTAssertEqual(sections[1].accounts.map(\.id), ["4"])
         XCTAssertEqual(sections[2].accounts.map(\.id), ["3"])
@@ -309,7 +309,7 @@ final class RootSidebarViewModelTests: XCTestCase {
         await off.load()
 
         let sections = off.uiState.providerSections
-        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps])
         XCTAssertEqual(sections[1].accounts.map(\.id), ["play"])
         XCTAssertFalse(sections[1].canAddAccounts, "No new Google Play account while the flag is OFF")
         XCTAssertTrue(sections[0].canAddAccounts)
@@ -322,7 +322,7 @@ final class RootSidebarViewModelTests: XCTestCase {
 
         await off.load()
 
-        XCTAssertEqual(off.uiState.providerSections.map(\.provider), [.apple, .firebase])
+        XCTAssertEqual(off.uiState.providerSections.map(\.provider), [.apple, .firebase, .github, .gitlab, .azureDevOps])
     }
 
     func testFlagOnKeepsAnAddableGooglePlaySectionWithoutAccounts() async {
@@ -336,7 +336,7 @@ final class RootSidebarViewModelTests: XCTestCase {
     func testEmptyStorageKeepsOneEmptySectionPerStore() async {
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.providerSections.count, 3)
+        XCTAssertEqual(sut.uiState.providerSections.count, ProviderType.allCases.count, "Stores and code hosts")
         XCTAssertTrue(sut.uiState.providerSections.allSatisfy { $0.accounts.isEmpty })
     }
 

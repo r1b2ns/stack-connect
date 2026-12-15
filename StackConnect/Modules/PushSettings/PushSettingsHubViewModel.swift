@@ -40,8 +40,8 @@ enum PushSettingsAppStoreSummary: Equatable {
 struct PushSettingsHubUiState: Equatable {
     var gitHub: PushSettingsGitHubSummary = .loading
     var gitLab: PushSettingsGitHubSummary = .loading
-    /// Shown only once an Azure DevOps account is connected (the accounts
-    /// themselves are behind flag `azureDevOpsAccounts`).
+    /// Always shown, like GitHub and GitLab ("Not connected" without an
+    /// account: its screen offers to connect one).
     var azureDevOps: PushSettingsGitHubSummary = .loading
     var appStoreConnect: PushSettingsAppStoreSummary = .loading
     /// Google Play: the apps of the accounts with "Release and rollout
@@ -61,11 +61,9 @@ struct PushSettingsHubUiState: Equatable {
 
     var showsBackgroundSync: Bool { backgroundSync != nil }
 
-    /// The Azure DevOps row: at least one Azure DevOps account is stored.
-    var showsAzureDevOps: Bool {
-        if case .repositoriesOn = azureDevOps { return true }
-        return false
-    }
+    /// The code host rows, in `CodeHostKind` order: every supported host
+    /// (GitHub, GitLab, Azure DevOps), with or without an account.
+    var hostRows: [CodeHostKind] = CodeHostKind.allCases.filter { CodeHostCIWebhookRegistrar.supportedHosts.contains($0) }
 
     /// The summary of `host`'s row.
     func summary(of host: CodeHostKind) -> PushSettingsGitHubSummary {
@@ -83,8 +81,8 @@ struct PushSettingsHubUiState: Equatable {
 /// Google Play (`HomeRoute.pushSettingsGooglePlay`), then one row per code
 /// host. GitHub, GitLab and Azure DevOps open their
 /// settings (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab` /
-/// `.pushSettingsAzureDevOps`); the Azure DevOps row shows only once an
-/// Azure DevOps account is connected.
+/// `.pushSettingsAzureDevOps`); every row shows with or without an account
+/// (each screen offers to connect one).
 @MainActor
 final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 

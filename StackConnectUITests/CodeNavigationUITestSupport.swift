@@ -31,9 +31,7 @@ enum CodeNavigationUITest {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.githubAccounts", gitlab || azureDevOps ? "NO" : "YES",
-            "-featureFlag.gitlabAccounts", gitlab ? "YES" : "NO",
-            "-featureFlag.azureDevOpsAccounts", azureDevOps ? "YES" : "NO",
+            "-StackFakeCodeHosts", gitlab ? "gitlab" : azureDevOps ? "azureDevOps" : "github",
             "-featureFlag.codeBrowsing", codeBrowsing ? "YES" : "NO",
             "-featureFlag.codeHostCIWrites", ciWrites ? "YES" : "NO",
             "-featureFlag.today", "NO",

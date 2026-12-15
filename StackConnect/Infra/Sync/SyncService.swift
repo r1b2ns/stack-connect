@@ -751,17 +751,14 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     /// Which accounts the app sync covers: the stores always, Growth
     /// (Firebase) accounts only while `accountCategories` is ON (their screens
-    /// read the cache then; with the flag OFF they load everything live), code
-    /// host accounts only while their host's flag (`githubAccounts`,
-    /// `gitlabAccounts`, `azureDevOpsAccounts`) is ON, whatever `today` says:
-    /// Today and the Running Pipelines widget read what their leg stores.
+    /// read the cache then; with the flag OFF they load everything live) and the
+    /// code host accounts always, whatever `today` says: Today and the Running
+    /// Pipelines widget read what their leg stores.
     /// Today's own steps (deliveries, signing assets) check `today` themselves.
     nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
         switch account.providerType {
-        case .apple, .googlePlay: return true
+        case .apple, .googlePlay, .github, .gitlab, .azureDevOps: return true
         case .firebase: return featureFlags.isEnabled(.accountCategories)
-        case .github, .gitlab, .azureDevOps:
-            return featureFlags.canAddAccounts(of: account.providerType)
         }
     }
 

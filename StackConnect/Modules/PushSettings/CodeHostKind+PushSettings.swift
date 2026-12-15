@@ -59,3 +59,22 @@ enum PushSettingsCopy {
         }
     }
 }
+
+// MARK: - No account
+
+extension PushSettingsCopy {
+
+    /// The empty state's title when no account of `provider` is connected.
+    static func noAccountTitle(_ provider: ProviderType) -> String {
+        let name = provider.displayName
+        return String(localized: "No \(name) Account",
+                      comment: "Settings › Push › a store or code host: title of the empty state when no account of it is connected. The placeholder is the service's name (App Store Connect, Google Play, GitHub, GitLab, Azure DevOps), never translated.")
+    }
+
+    /// The empty state's button: opens the account wizard on `provider`.
+    static func connectAccountButton(_ provider: ProviderType) -> String {
+        let name = provider.displayName
+        return String(localized: "Connect \(name) Account",
+                      comment: "Settings › Push › a store or code host, empty state: button that opens the account wizard on that service. The placeholder is the service's name (App Store Connect, Google Play, GitHub, GitLab, Azure DevOps), never translated.")
+    }
+}
