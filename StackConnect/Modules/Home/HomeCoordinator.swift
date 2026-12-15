@@ -11,8 +11,9 @@ enum HomeRoute: Hashable {
     case accountDetail(AccountModel)
     case license
     case tipJar
-    /// Settings › Privacy › Audit (flag `networkAudit`).
-    case networkAudit
+    /// Settings › Privacy › Audit (flag `networkAudit`), opening on
+    /// `initialFilter` (`.all` from the Settings row and deep links).
+    case networkAudit(initialFilter: NetworkAuditFilter = .all)
     case networkAuditEvent(NetworkAuditEventSummary)
     case networkAuditRetention
     /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
@@ -258,8 +259,10 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         push(HomeRoute.tipJar)
     }
 
-    func navigateToNetworkAudit() {
-        push(HomeRoute.networkAudit)
+    /// The Audit, opening on `initialFilter` (the analytics opt-out sheet's
+    /// "Open Audit" opens it on `.telemetry`).
+    func navigateToNetworkAudit(initialFilter: NetworkAuditFilter = .all) {
+        push(HomeRoute.networkAudit(initialFilter: initialFilter))
     }
 
     func navigateToPushSettings() {

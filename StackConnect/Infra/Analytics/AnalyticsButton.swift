@@ -108,6 +108,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsGooglePlay = "push_settings_google_play"
     /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
     case openSystemSettings = "open_system_settings"
+    /// The usage analytics opt-out sheet (`AnalyticsScreen.analyticsOptOut`):
+    /// analytics stay on, the sheet closes.
+    case keepAnalyticsOn = "keep_analytics_on"
+    /// The usage analytics opt-out sheet: analytics turned off. Tracked
+    /// before turning them off, so it is still sent.
+    case turnOffAnalytics = "turn_off_analytics"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"

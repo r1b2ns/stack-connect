@@ -109,6 +109,152 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertFalse(settings.isEnabled(.analyticsEnabled))
     }
 
+    // MARK: - Usage analytics opt-out sheet
+
+    private func makeOptOutSUT(
+        tracker: MockAnalyticsTracker = MockAnalyticsTracker(isEnabled: true),
+        networkAudit: Bool = true
+    ) -> SettingsViewModel {
+        SettingsViewModel(
+            storage: MockPersistentStorable(),
+            keychain: MockKeyStorable(),
+            analytics: tracker,
+            featureFlags: .testing(networkAudit: networkAudit),
+            statusProvider: MockAccountStatusProvider(),
+            notificationCenter: NotificationCenter()
+        )
+    }
+
+    private func screenViews(of screen: AnalyticsScreen, in tracker: MockAnalyticsTracker) -> [AnalyticsEvent] {
+        tracker.trackedEvents.filter {
+            $0.name == AnalyticsEventName.screenView
+                && $0.parameters[AnalyticsParameterKey.screenName] == .string(screen.rawValue)
+        }
+    }
+
+    private func screenName(of event: AnalyticsEvent?) -> AnalyticsValue? {
+        event?.parameters[AnalyticsParameterKey.screenName]
+    }
+
+    func testSwitchingAnalyticsOffPresentsTheSheetAndKeepsAnalyticsOn() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+
+        sut.requestAnalyticsChange(false)
+
+        XCTAssertTrue(sut.uiState.showAnalyticsOptOut)
+        XCTAssertTrue(sut.uiState.analyticsEnabled, "The switch shows ON until confirmed")
+        XCTAssertTrue(tracker.setEnabledCalls.isEmpty, "Nothing is turned off yet")
+        XCTAssertEqual(screenViews(of: .analyticsOptOut, in: tracker).count, 1, "The sheet shown is tracked")
+    }
+
+    func testSwitchingAnalyticsOffTwiceTracksTheSheetOnce() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+
+        sut.requestAnalyticsChange(false)
+        sut.requestAnalyticsChange(false)
+
+        XCTAssertEqual(screenViews(of: .analyticsOptOut, in: tracker).count, 1)
+    }
+
+    func testConfirmingTheOptOutTracksTurnOffBeforeDisablingAnalytics() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+        sut.requestAnalyticsChange(false)
+
+        sut.confirmAnalyticsOptOut()
+
+        // The mock drops events once disabled: recorded means sent first.
+        let turnOff = tracker.taps(of: .turnOffAnalytics)
+        XCTAssertEqual(turnOff.count, 1, "Turn Off is tracked while analytics are still on")
+        XCTAssertEqual(screenName(of: turnOff.first), .string(AnalyticsScreen.analyticsOptOut.rawValue))
+        XCTAssertEqual(tracker.setEnabledCalls, [false])
+        XCTAssertFalse(sut.uiState.analyticsEnabled)
+        XCTAssertFalse(sut.uiState.showAnalyticsOptOut)
+    }
+
+    func testConfirmingWithoutTheSheetDoesNothing() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+
+        sut.confirmAnalyticsOptOut()
+
+        XCTAssertTrue(tracker.setEnabledCalls.isEmpty)
+        XCTAssertTrue(sut.uiState.analyticsEnabled)
+    }
+
+    func testKeepOnClosesTheSheetAndKeepsAnalyticsOn() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+        sut.requestAnalyticsChange(false)
+
+        sut.keepAnalyticsOn()
+
+        XCTAssertFalse(sut.uiState.showAnalyticsOptOut)
+        XCTAssertTrue(sut.uiState.analyticsEnabled)
+        XCTAssertTrue(tracker.setEnabledCalls.isEmpty)
+        XCTAssertEqual(tracker.taps(of: .keepAnalyticsOn).count, 1)
+        XCTAssertEqual(screenName(of: tracker.taps(of: .keepAnalyticsOn).first), .string(AnalyticsScreen.analyticsOptOut.rawValue))
+    }
+
+    func testDismissingTheSheetKeepsAnalyticsOn() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker)
+        sut.requestAnalyticsChange(false)
+
+        // Swiped down: SwiftUI resets the binding, then `onDismiss`.
+        sut.uiState.showAnalyticsOptOut = false
+        sut.cancelAnalyticsOptOut()
+
+        XCTAssertFalse(sut.uiState.showAnalyticsOptOut)
+        XCTAssertTrue(sut.uiState.analyticsEnabled)
+        XCTAssertTrue(tracker.setEnabledCalls.isEmpty)
+        XCTAssertFalse(sut.takePendingNetworkAudit(), "No Audit after a plain dismissal")
+    }
+
+    func testSwitchingAnalyticsOnAppliesWithoutTheSheet() {
+        let tracker = MockAnalyticsTracker(isEnabled: false)
+        let sut = makeOptOutSUT(tracker: tracker)
+
+        sut.requestAnalyticsChange(true)
+
+        XCTAssertFalse(sut.uiState.showAnalyticsOptOut)
+        XCTAssertEqual(tracker.setEnabledCalls, [true])
+        XCTAssertTrue(sut.uiState.analyticsEnabled)
+        XCTAssertTrue(screenViews(of: .analyticsOptOut, in: tracker).isEmpty)
+    }
+
+    func testAuditFromTheSheetKeepsAnalyticsOnAndOpensTheAuditOnce() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker, networkAudit: true)
+        sut.requestAnalyticsChange(false)
+
+        sut.openNetworkAuditFromAnalyticsOptOut()
+        sut.cancelAnalyticsOptOut() // `onDismiss`
+
+        XCTAssertFalse(sut.uiState.showAnalyticsOptOut)
+        XCTAssertTrue(sut.uiState.analyticsEnabled)
+        XCTAssertTrue(tracker.setEnabledCalls.isEmpty)
+        let audit = tracker.taps(of: .networkAudit)
+        XCTAssertEqual(audit.count, 1)
+        XCTAssertEqual(screenName(of: audit.first), .string(AnalyticsScreen.analyticsOptOut.rawValue))
+        XCTAssertTrue(sut.takePendingNetworkAudit(), "The Audit opens once the sheet is gone")
+        XCTAssertFalse(sut.takePendingNetworkAudit(), "Only once")
+    }
+
+    func testAuditFromTheSheetIsIgnoredWithoutTheAudit() {
+        let tracker = MockAnalyticsTracker(isEnabled: true)
+        let sut = makeOptOutSUT(tracker: tracker, networkAudit: false)
+        sut.requestAnalyticsChange(false)
+
+        sut.openNetworkAuditFromAnalyticsOptOut()
+
+        XCTAssertTrue(sut.uiState.showAnalyticsOptOut, "The sheet stays: there is no Audit to open")
+        XCTAssertFalse(sut.takePendingNetworkAudit())
+        XCTAssertTrue(tracker.taps(of: .networkAudit).isEmpty)
+    }
+
     // MARK: - Accounts summary
 
     func testAccountsSummaryCountsEveryStoredAccountByStoreAndThoseNeedingAttention() async throws {

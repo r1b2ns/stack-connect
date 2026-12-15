@@ -76,6 +76,23 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         ) {
             Task { await viewModel.deleteAllAccounts() }
         }
+        // "Share usage analytics" switched OFF: explained first, confirmed
+        // in the sheet. Any other way out keeps analytics ON; the Audit
+        // opens once the sheet is gone.
+        .sheet(isPresented: $viewModel.uiState.showAnalyticsOptOut, onDismiss: {
+            viewModel.cancelAnalyticsOptOut()
+            if viewModel.takePendingNetworkAudit() {
+                // "Open Audit" from the sheet: straight to what analytics send.
+                homeCoordinator.navigateToNetworkAudit(initialFilter: .telemetry)
+            }
+        }) {
+            AnalyticsOptOutSheet(
+                showsNetworkAudit: viewModel.uiState.showsNetworkAudit,
+                onOpenAudit: { viewModel.openNetworkAuditFromAnalyticsOptOut() },
+                onKeepOn: { viewModel.keepAnalyticsOn() },
+                onTurnOff: { viewModel.confirmAnalyticsOptOut() }
+            )
+        }
         .disabled(viewModel.uiState.isDeletingAll)
         .overlay {
             if viewModel.uiState.isDeletingAll {
@@ -215,6 +232,8 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         .accessibilityIdentifier("settings.authenticator")
     }
 
+    /// Switching it OFF presents the opt-out sheet first (the switch stays
+    /// ON until confirmed); switching it ON applies right away.
     private func buildAnalyticsRow() -> some View {
         StackToggleRow(
             icon: "chart.bar.fill",
@@ -223,9 +242,10 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             subtitle: String(localized: "Sends anonymous usage data to help improve StackConnect"),
             isOn: Binding(
                 get: { viewModel.uiState.analyticsEnabled },
-                set: { viewModel.setAnalyticsEnabled($0) }
+                set: { viewModel.requestAnalyticsChange($0) }
             )
         )
+        .accessibilityIdentifier("settings.analytics")
     }
 
     private func buildNetworkAuditRow() -> some View {

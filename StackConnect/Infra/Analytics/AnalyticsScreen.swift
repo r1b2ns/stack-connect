@@ -96,6 +96,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
+    /// Settings › Share usage analytics switched off: the sheet that explains
+    /// what is collected before asking to confirm. Its Audit button reports
+    /// `AnalyticsButton.networkAudit` on this screen.
+    case analyticsOptOut = "analytics_opt_out"
     /// Settings › Push: the CI Live Activity's repositories (flag
     /// `ciLiveActivity`).
     case pushSettings = "push_settings"

@@ -296,7 +296,7 @@ extension RootSplitCoordinator: HomeRootNavigating {
     /// Settings row does (full width; the sidebar button brings Settings back).
     func showNetworkAudit() {
         selection = .settings
-        showInDetail(.networkAudit)
+        showInDetail(.networkAudit())
     }
 
     /// Opens on top of the dashboard, so Back returns to it (as on iPhone,

@@ -11,6 +11,23 @@ protocol SettingsViewModelProtocol: ObservableObject {
     func loadAccountsSummary() async
     func setPreReviewChecklistEnabled(_ enabled: Bool)
     func setAnalyticsEnabled(_ enabled: Bool)
+    /// The "Share usage analytics" switch moved: ON applies right away, OFF
+    /// presents the opt-out sheet first and leaves analytics ON until it is
+    /// confirmed (`confirmAnalyticsOptOut`).
+    func requestAnalyticsChange(_ enabled: Bool)
+    /// The opt-out sheet's "Turn Off": tracked, then analytics turned off.
+    func confirmAnalyticsOptOut()
+    /// The opt-out sheet's "Keep On": closes it, analytics stay ON.
+    func keepAnalyticsOn()
+    /// The opt-out sheet went away without a choice (swiped down): analytics
+    /// stay ON. Safe to call more than once.
+    func cancelAnalyticsOptOut()
+    /// The opt-out sheet's Audit button: closes it, analytics stay ON, and
+    /// asks for the Audit once the sheet is gone (`takePendingNetworkAudit`).
+    func openNetworkAuditFromAnalyticsOptOut()
+    /// Called when the opt-out sheet is gone: `true` once if its Audit button
+    /// was tapped, so the view navigates to the Audit.
+    func takePendingNetworkAudit() -> Bool
     /// "Open iOS Settings" tapped: tracks it and asks `navigator` (the
     /// Settings coordinator) to leave for the app's page in iOS Settings.
     func openSystemSettings(via navigator: SystemSettingsOpening)
@@ -30,6 +47,13 @@ struct SettingsUiState {
     var buildNumber: String = ""
     var preReviewChecklistEnabled: Bool = true
     var analyticsEnabled: Bool = true
+    /// The usage analytics opt-out sheet, presented when the switch is
+    /// turned OFF. Analytics stay ON (and the switch shows ON) until it is
+    /// confirmed.
+    var showAnalyticsOptOut: Bool = false
+    /// The opt-out sheet's Audit button was tapped: the Audit opens once the
+    /// sheet is dismissed.
+    var pendingNetworkAudit: Bool = false
     /// Settings › Privacy › Audit (flag `networkAudit`).
     var showsNetworkAudit: Bool = false
     /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
@@ -211,6 +235,59 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.isDeletingAll = false
         // Whatever is left, the UI starts over from what the stores hold.
         appSession.didResetAppData()
+    }
+
+    // MARK: - Usage analytics opt-out
+
+    func requestAnalyticsChange(_ enabled: Bool) {
+        guard !enabled else {
+            setAnalyticsEnabled(true)
+            return
+        }
+        guard uiState.analyticsEnabled, !uiState.showAnalyticsOptOut else { return }
+        // The switch snaps back to ON: nothing changes until confirmed.
+        uiState.analyticsEnabled = analytics.isEnabled
+        uiState.showAnalyticsOptOut = true
+        analytics.track(.screenView(.analyticsOptOut))
+        Log.print.info("[Settings] Usage analytics opt-out sheet presented")
+    }
+
+    func confirmAnalyticsOptOut() {
+        guard uiState.showAnalyticsOptOut else { return }
+        // Before turning analytics off: the event still goes out.
+        analytics.track(.buttonTap(.turnOffAnalytics, on: .analyticsOptOut))
+        uiState.showAnalyticsOptOut = false
+        setAnalyticsEnabled(false)
+    }
+
+    func keepAnalyticsOn() {
+        guard uiState.showAnalyticsOptOut else { return }
+        analytics.track(.buttonTap(.keepAnalyticsOn, on: .analyticsOptOut))
+        closeAnalyticsOptOut()
+    }
+
+    func cancelAnalyticsOptOut() {
+        closeAnalyticsOptOut()
+    }
+
+    func openNetworkAuditFromAnalyticsOptOut() {
+        guard uiState.showAnalyticsOptOut, uiState.showsNetworkAudit else { return }
+        analytics.track(.buttonTap(.networkAudit, on: .analyticsOptOut))
+        uiState.pendingNetworkAudit = true
+        closeAnalyticsOptOut()
+    }
+
+    func takePendingNetworkAudit() -> Bool {
+        guard uiState.pendingNetworkAudit else { return false }
+        uiState.pendingNetworkAudit = false
+        return true
+    }
+
+    /// Closes the sheet without touching the setting; the switch shows what
+    /// the tracker holds (ON).
+    private func closeAnalyticsOptOut() {
+        uiState.showAnalyticsOptOut = false
+        uiState.analyticsEnabled = analytics.isEnabled
     }
 
     /// Delegates to the tracker, which owns the setting and the opt-out

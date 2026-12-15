@@ -19,8 +19,8 @@ struct HomeRouteView: View {
             LicenseViewFactory.build()
         case .tipJar:
             TipJarViewFactory.build()
-        case .networkAudit:
-            NetworkAuditViewFactory.build()
+        case .networkAudit(let initialFilter):
+            NetworkAuditViewFactory.build(initialFilter: initialFilter)
         case .networkAuditEvent(let summary):
             NetworkAuditDetailViewFactory.build(summary: summary)
         case .networkAuditRetention:

@@ -126,12 +126,12 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
         sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay]))
         sut.select(.settings, origin: .sidebar)
-        sut.showInDetail(.networkAudit)
+        sut.showInDetail(.networkAudit())
 
         sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple]))
 
         XCTAssertEqual(sut.selection, .settings)
-        XCTAssertEqual(sut.detailRoute, .networkAudit)
+        XCTAssertEqual(sut.detailRoute, .networkAudit())
     }
 
     // MARK: - Settings

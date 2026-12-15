@@ -128,7 +128,7 @@ final class RootSplitCoordinatorTests: XCTestCase {
         sut.showNetworkAudit()
 
         XCTAssertEqual(sut.selection, .settings, "The audit lives in Settings")
-        XCTAssertEqual(sut.detailRoute, .networkAudit)
+        XCTAssertEqual(sut.detailRoute, .networkAudit())
         XCTAssertTrue(sut.detailCoordinator.path.isEmpty, "The audit is the detail root, not pushed")
         XCTAssertEqual(sut.columnVisibility, .detailOnly, "Full width, as from the Settings row")
     }
@@ -138,7 +138,7 @@ final class RootSplitCoordinatorTests: XCTestCase {
 
         HomeDeepLinkHandler(navigator: sut, storage: nil, featureFlags: .testing(networkAudit: true)).handle(url)
         XCTAssertEqual(sut.selection, .settings)
-        XCTAssertEqual(sut.detailRoute, .networkAudit)
+        XCTAssertEqual(sut.detailRoute, .networkAudit())
 
         HomeDeepLinkHandler(navigator: sut, storage: nil, featureFlags: .testing(networkAudit: false)).handle(url)
         XCTAssertEqual(sut.selection, .dashboard)
