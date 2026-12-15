@@ -145,6 +145,31 @@ struct HomeDeepLinkHandler {
                 return
             }
             Task { await openCodeHost(link) }
+        case .revenue:
+            Task { await openRevenue(link) }
+        }
+    }
+
+    /// The revenue alert pushes: the app's Revenue screen over its detail
+    /// (as reached by hand: the app list › the app › Revenue). The app's
+    /// detail alone while `ciLiveActivity` is OFF (the screen's flag), the
+    /// Home when the account or the app is gone.
+    func openRevenue(_ link: DeepLink) async {
+        guard let storage, let destination = await DeepLinkResolver(storage: storage).resolve(link) else {
+            Log.print.info("[DeepLink] Revenue link to an unknown account or app: opening the Home")
+            navigator.showHome()
+            return
+        }
+        let showsRevenue = featureFlags.isEnabled(.ciLiveActivity)
+        switch destination {
+        case let .appStoreApp(app, account):
+            let revenue: [HomeRoute] = showsRevenue ? [.revenue(.appStore(app, account: account))] : []
+            navigator.showAccount(account, section: .apps, routes: [.appDetail(app: app, account: account)] + revenue)
+        case let .googlePlayApp(app, account):
+            let revenue: [HomeRoute] = showsRevenue ? [.revenue(.googlePlay(app, account: account))] : []
+            navigator.showAccount(account, section: .apps, routes: [.googlePlayAppDetail(app: app, account: account)] + revenue)
+        case .review:
+            navigator.showHome()
         }
     }
 

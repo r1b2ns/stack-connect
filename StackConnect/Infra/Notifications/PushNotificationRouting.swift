@@ -222,9 +222,10 @@ enum NotificationResponseRouter {
         AppStoreHookDirectory.shared.entry(hookId: hookId).map { DeepLink.app(accountId: $0.accountId, appId: $0.appId).url }
     }
 
-    /// The app of a revenue hook, from the App Group directory.
+    /// The Revenue screen of a revenue hook's app, from the App Group
+    /// directory.
     static func revenueHookLink(hookId: String) -> URL? {
-        AppStoreRevenueHookDirectory.shared.entry(hookId: hookId).map { DeepLink.app(accountId: $0.accountId, appId: $0.appId).url }
+        AppStoreRevenueHookDirectory.shared.entry(hookId: hookId).map { DeepLink.revenue(accountId: $0.accountId, appId: $0.appId).url }
     }
 
     static func outcome(userInfo: [AnyHashable: Any], actionIdentifier: String,

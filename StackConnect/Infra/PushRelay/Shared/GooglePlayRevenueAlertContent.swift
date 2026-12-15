@@ -104,8 +104,8 @@ enum GooglePlayRevenueAlertContent {
 
     /// "Google Play" (the relay's title, kept: the store tells it apart
     /// from an App Store revenue alert of the same app) and the event with
-    /// the app's name and product, opening the app's screen
-    /// (`stackconnect://app/<account>/<package name>`); `nil` (keep the
+    /// the app's name and product, opening the app's Revenue screen
+    /// (`stackconnect://revenue/<account>/<package name>`); `nil` (keep the
     /// relay's text) when the hook or the app is unknown on this device. An
     /// event the device can't word keeps `fallbackBody`.
     static func resolve(_ payload: GooglePlayRevenueAlertPayload, entry: GooglePlayRevenueHookEntry?,
@@ -114,7 +114,7 @@ enum GooglePlayRevenueAlertContent {
         let appName = entry.app(packageName: appId)?.displayName ?? appId
         let body = body(for: payload, appName: appName) ?? fallbackBody
         return AppStoreAlertText(title: String(localized: "Google Play"), body: body,
-                                 deepLink: DeepLink.app(accountId: entry.accountId, appId: appId).url)
+                                 deepLink: DeepLink.revenue(accountId: entry.accountId, appId: appId).url)
     }
 
     /// "New purchase: My App · coins.100", "New subscription: My App";

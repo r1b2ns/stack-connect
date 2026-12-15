@@ -53,6 +53,9 @@ struct DeepLinkResolver {
         switch link {
         case let .app(accountId, appId):
             return await resolveApp(accountId: accountId, appId: appId)
+        case let .revenue(accountId, appId):
+            // The app the Revenue screen opens over (its detail).
+            return await resolveApp(accountId: accountId, appId: appId)
         case let .review(accountId, appId, reviewId):
             return await resolveReview(accountId: accountId, appId: appId, reviewId: reviewId)
         case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .reimport, .analyticsDashboard,
@@ -73,7 +76,7 @@ struct DeepLinkResolver {
         case let .analyticsDashboard(accountId, projectId):
             return await analyticsDashboardLanding(accountId: accountId, projectId: projectId)
         case .home, .reviews, .networkAudit, .app, .review, .reimport, .today, .delivery, .pipelineRun,
-             .pullRequest, .repository:
+             .pullRequest, .repository, .revenue:
             return nil
         }
     }

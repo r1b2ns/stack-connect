@@ -162,6 +162,8 @@ struct GooglePlayAppDetailUiState {
     var permissionDeniedMessage: String?
     /// One section per track with a release, from the caches only.
     var releaseSections: [GooglePlayAppDetailTrackSection] = []
+    /// The Revenue row (`RevenueAvailability`).
+    var showsRevenue = false
 
     /// Release sections and "See all tracks" need the `version` rule (R5).
     var canViewReleases: Bool {
@@ -221,6 +223,7 @@ final class GooglePlayAppDetailViewModel: GooglePlayAppDetailViewModelProtocol {
         self.uiState = GooglePlayAppDetailUiState(account: account, app: app)
         self.storage = storage ?? SwiftDataStorable.shared
         self.featureFlags = featureFlags
+        self.uiState.showsRevenue = RevenueAvailability.isAvailable(for: account, featureFlags: featureFlags)
     }
 
     func load() async {

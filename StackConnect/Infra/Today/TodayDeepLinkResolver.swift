@@ -19,7 +19,7 @@ struct TodayDeepLinkResolver {
         case let .pipelineRun(accountId, repositoryId, runId):
             return await runRoute(accountId: accountId, repositoryId: repositoryId, runId: runId)
         case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .app, .review, .reimport,
-             .analyticsDashboard, .today, .pullRequest, .repository:
+             .analyticsDashboard, .today, .pullRequest, .repository, .revenue:
             return nil
         }
     }

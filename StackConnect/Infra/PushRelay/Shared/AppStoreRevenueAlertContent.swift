@@ -116,7 +116,7 @@ enum AppStoreRevenueEventKind: Equatable, Sendable {
 enum AppStoreRevenueAlertContent {
 
     /// The title (the app's name) and body for `payload` once its hook
-    /// resolved to `entry`, opening the app's detail; `nil` (keep the
+    /// resolved to `entry`, opening the app's Revenue screen; `nil` (keep the
     /// relay's text) when the hook is unknown on this device. An event the
     /// device can't word keeps `fallbackBody` (the relay's text).
     static func resolve(_ payload: AppStoreRevenueAlertPayload, entry: AppStoreRevenueHookEntry?, fallbackBody: String,
@@ -127,7 +127,7 @@ enum AppStoreRevenueAlertContent {
             : entry.appName
         let body = body(for: payload, locale: locale) ?? fallbackBody
         return AppStoreAlertText(title: title, body: payload.isSandbox ? sandboxMarked(body) : body,
-                                 deepLink: DeepLink.app(accountId: entry.accountId, appId: entry.appId).url)
+                                 deepLink: DeepLink.revenue(accountId: entry.accountId, appId: entry.appId).url)
     }
 
     /// "New subscription: pro.monthly · $9.99"; `nil` for an event the
