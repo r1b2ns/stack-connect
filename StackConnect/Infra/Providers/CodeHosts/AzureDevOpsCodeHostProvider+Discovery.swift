@@ -34,3 +34,21 @@ struct AzureItemContent: Decodable {
     let path: String?
     let content: String?
 }
+
+// MARK: - Lookup
+
+/// The feed's repository lookup (Pending names repositories of the
+/// organization): `GET {project}/_apis/git/repositories/{name}`.
+extension AzureDevOpsCodeHostProvider: CodeRepositoryLookup {
+
+    func repository(path: String) async throws -> CodeRepository {
+        let components = path.split(separator: "/").map(String.init)
+        guard components.count == 3 else { throw CodeHostError.notFound }
+        let (data, response) = try await client.get(try url(
+            "/\(CodeHostHTTPClient.segment(components[1]))/_apis/git/repositories/\(CodeHostHTTPClient.segment(components[2]))",
+            query: [("api-version", Self.apiVersion)]
+        ))
+        try Self.requireJSON(data, response: response)
+        return Self.map(try CodeHostHTTPClient.decode(AzureRepository.self, from: data), organization: organization)
+    }
+}

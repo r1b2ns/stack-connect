@@ -303,7 +303,7 @@ struct CodeHostHTTPClient: Sendable {
     /// A GET of `url` with `headers`, marked so an intercepting protocol's
     /// own session refuses cross-origin redirects too (the token headers go
     /// with it).
-    private func authenticatedRequest(_ url: URL) -> URLRequest {
+    func authenticatedRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 30
@@ -314,7 +314,7 @@ struct CodeHostHTTPClient: Sendable {
         return CodeHostRedirectGuard.marked(request)
     }
 
-    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         do {
             return try await transport.send(request)
         } catch {

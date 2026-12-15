@@ -264,13 +264,53 @@ protocol CodeInboxReading: Sendable {
     func inbox(filter: CodeInboxFilter, viewer: CodeHostUser?, repositories: [CodeRepository]) async throws -> [CodeInboxItem]
 }
 
-/// Mark read / done (plan phase 6). Declared now; no adapter conforms yet.
-/// Azure DevOps has no read state and never conforms.
+/// Mark read / done (plan phase 6): GitHub `PATCH /notifications/threads/{id}`
+/// and `PUT /notifications`, GitLab `POST /todos/:id/mark_as_done` and
+/// `POST /todos/mark_as_done`. Azure DevOps has no read state (an item leaves
+/// Pending when the viewer acts on it) and never conforms. A token that
+/// can't write gets `.missingScope` (GitLab `read_api`).
 protocol CodeInboxWriting: Sendable {
     var host: CodeHostKind { get }
 
     func markRead(_ item: CodeInboxItem) async throws
     func markAllRead() async throws
+}
+
+/// Mute a thread: no more notifications for it (GitHub only:
+/// `PUT /notifications/threads/{id}/subscription` with `ignored`).
+protocol CodeInboxMuting: Sendable {
+    var host: CodeHostKind { get }
+
+    func mute(_ item: CodeInboxItem) async throws
+}
+
+extension CodeHostKind {
+
+    /// The inbox has a read state (mark read, read all, unread dots):
+    /// GitHub and GitLab, not Azure DevOps.
+    var inboxHasReadState: Bool { self != .azureDevOps }
+
+    /// A thread can be muted (GitHub).
+    var supportsInboxMute: Bool { self == .github }
+}
+
+/// A repository by its full path, for a feed item naming one the account
+/// doesn't list (a fork's home, a watched repository of another owner).
+protocol CodeRepositoryLookup: Sendable {
+    var host: CodeHostKind { get }
+
+    /// The repository at `path` ("owner/name", "group/sub/name",
+    /// "organization/project/repository"); `.notFound` when the token can't
+    /// see it.
+    func repository(path: String) async throws -> CodeRepository
+}
+
+/// A release by the host's id (GitHub notifications name a release by id).
+protocol CodeReleaseLookup: Sendable {
+    var host: CodeHostKind { get }
+
+    /// The release `id`; `nil` when it's gone.
+    func release(id: String, in repository: CodeRepository) async throws -> CodeRelease?
 }
 
 /// The commits of a push (every host).

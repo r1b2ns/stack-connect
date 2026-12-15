@@ -15,6 +15,9 @@ struct GitHubCodeHostProvider: CodeHostProviding {
     /// Waits before each look for a dispatched run when the host didn't
     /// return its id (`findDispatchedRun`); tests shorten them.
     var dispatchLookupDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(3)]
+    /// The feed's conditional reads (`ETag`, `X-Poll-Interval`): received
+    /// events and notifications (`+Feed`); tests pass their own.
+    var pollingCache: CodeHostPollingCache = .shared
 
     init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport(),
          workflowCache: GitHubWorkflowJobsCache = .shared) {

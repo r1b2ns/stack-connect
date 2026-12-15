@@ -9,11 +9,13 @@ extension GitHubCodeHostProvider: CodeActivityFeedReading, CodeInboxReading, Cod
 
     // MARK: - Activity
 
-    /// One page of 100 received events; `repositories` is ignored.
+    /// One page of 100 received events; `repositories` is ignored. Polled
+    /// politely (`pollingCache`): `If-None-Match` with the last `ETag`, and no
+    /// call before `X-Poll-Interval` has passed.
     func activityFeed(viewer: CodeHostUser, repositories: [CodeRepository]) async throws -> [CodeFeedEvent] {
-        let (events, _) = try await client.get([GitHubFeedEvent].self, from: try url(
+        let events = try await client.getPolled([GitHubFeedEvent].self, from: try url(
             "/users/\(CodeHostHTTPClient.segment(viewer.login))/received_events", query: [("per_page", "100")]
-        ))
+        ), cache: pollingCache)
         return events.compactMap { Self.map($0, webBase: Self.webBase(for: baseURL)) }
     }
 
@@ -120,6 +122,8 @@ extension GitHubCodeHostProvider: CodeActivityFeedReading, CodeInboxReading, Cod
     // MARK: - Inbox
 
     /// `all=false` for Unread, `participating=true` for Participating.
+    /// Polled like the Activity (`ETag`, `X-Poll-Interval`); a write
+    /// (`+InboxWriting`) forgets the cached answers.
     func inbox(filter: CodeInboxFilter, viewer: CodeHostUser?, repositories: [CodeRepository]) async throws -> [CodeInboxItem] {
         var query = [("per_page", "50")]
         switch filter {
@@ -127,7 +131,8 @@ extension GitHubCodeHostProvider: CodeActivityFeedReading, CodeInboxReading, Cod
         case .participating: query += [("all", "true"), ("participating", "true")]
         case .all:           query.append(("all", "true"))
         }
-        let (threads, _) = try await client.get([GitHubNotificationThread].self, from: try url("/notifications", query: query))
+        let threads = try await client.getPolled([GitHubNotificationThread].self, from: try url("/notifications", query: query),
+                                                 cache: pollingCache)
         return threads.compactMap { Self.map($0, webBase: Self.webBase(for: baseURL)) }
     }
 
