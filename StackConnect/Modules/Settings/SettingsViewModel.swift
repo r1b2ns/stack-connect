@@ -101,6 +101,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
     private let featureFlags: FeatureFlags
     private let dataResetter: AppDataResetting
     private let appSession: AppSessionResetting
+    private let deletion: AccountDeletionPresenting
     /// Resolved on use: the fake data mode swaps `AuthenticatorStore.shared`
     /// at launch.
     private let authenticatorStore: () -> AuthenticatorStoring
@@ -118,7 +119,8 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         flagChanges: AnyPublisher<Void, Never>? = nil,
         dataResetter: AppDataResetting? = nil,
         appSession: AppSessionResetting? = nil,
-        authenticator: AuthenticatorStoring? = nil
+        authenticator: AuthenticatorStoring? = nil,
+        deletion: AccountDeletionPresenting? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -129,6 +131,7 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         self.featureFlags = featureFlags
         self.dataResetter = dataResetter ?? AppDataResetter.live(storage: storage, keychain: keychain)
         self.appSession = appSession ?? AppResetSession.shared
+        self.deletion = deletion ?? AccountDeletionSession.shared
         self.authenticatorStore = { authenticator ?? AuthenticatorStore.shared }
 
         let info = Bundle.main.infoDictionary
@@ -213,8 +216,23 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         analytics.track(.buttonTap(.confirmDeleteAllAccounts, on: .settings))
         uiState.showDeleteAllConfirmation = false
         uiState.isDeletingAll = true
-        do {
-            let result = try await dataResetter.resetAll()
+        // Behind the app-blocking account deletion screen: each account,
+        // then the rest of the reset, then the UI starts over (whatever is
+        // left, from what the stores hold) while the screen still covers it.
+        let report = await deletion.resetAllAccounts(using: dataResetter) { [weak self] in
+            await self?.loadAccountsSummary()
+            self?.uiState.isDeletingAll = false
+            self?.appSession.didResetAppData()
+        }
+        uiState.isDeletingAll = false
+        // Another deletion was running: the reset never started, nothing
+        // to report.
+        guard !report.wasIgnored else { return }
+        let extra: [String: AnalyticsValue] = [
+            AnalyticsParameterKey.warningCount: .int(report.warningCount),
+            AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket(seconds: report.duration).rawValue)
+        ]
+        if let result = report.reset {
             // Success once everything local is gone; `failedCount` counts
             // the accounts whose remote cleanup (webhooks, relay hooks)
             // failed.
@@ -222,19 +240,15 @@ final class SettingsViewModel: SettingsViewModelProtocol {
                 .deleteAllAccounts,
                 on: .settings,
                 result: .success,
-                parameters: [
+                parameters: extra.merging([
                     AnalyticsParameterKey.count: .int(result.accountCount),
                     AnalyticsParameterKey.failedCount: .int(result.failedAccountCount)
-                ]
+                ]) { _, new in new }
             ))
-        } catch {
-            Log.print.error("[Settings] Factory reset incomplete: \(error.localizedDescription)")
-            analytics.track(.action(.deleteAllAccounts, on: .settings, result: .failure))
+        } else {
+            Log.print.error("[Settings] Factory reset incomplete")
+            analytics.track(.action(.deleteAllAccounts, on: .settings, result: .failure, parameters: extra))
         }
-        await loadAccountsSummary()
-        uiState.isDeletingAll = false
-        // Whatever is left, the UI starts over from what the stores hold.
-        appSession.didResetAppData()
     }
 
     // MARK: - Usage analytics opt-out

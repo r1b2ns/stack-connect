@@ -8,6 +8,13 @@ import StackProtocols
 protocol AccountsListViewModelProtocol: ObservableObject {
     var uiState: AccountsListUiState { get set }
     func loadAccounts() async
+    /// The row's swipe "Delete": asks for confirmation first. Nothing is
+    /// deleted and no cover shows until it is confirmed.
+    func requestDelete(_ account: AccountModel)
+    /// The confirmation was dismissed (Cancel): nothing happens.
+    func cancelDelete()
+    /// The confirmation accepted: deletes `account` behind the app-blocking
+    /// account deletion screen (`AccountDeletionPresenting`), then reloads.
     func deleteAccount(_ account: AccountModel) async
     func clearSearch()
     /// Expands or collapses a store section (tap on its header) and saves
@@ -37,6 +44,9 @@ struct AccountsListUiState {
     /// only while it is ON (its copy is the same either way). Set by the
     /// ViewModel.
     var isFirstAccountPromptEnabled = false
+    /// The account the swipe's "Delete" asks to confirm, `nil` otherwise.
+    var pendingDeletion: AccountModel?
+    var showDeleteConfirmation = false
 
     /// "Add Account" and "Import StackConnect Export File" above the groups:
     /// hidden while searching (the list is the search result then).
@@ -87,6 +97,7 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private let collapseStore: AccountGroupCollapseStoring
+    private let deletion: AccountDeletionPresenting
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -97,9 +108,11 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         statusProvider: AccountStatusProviding? = nil,
         collapseStore: AccountGroupCollapseStoring = AccountGroupCollapseStore(),
         notificationCenter: NotificationCenter = .default,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        flagChanges: AnyPublisher<Void, Never>? = nil,
+        deletion: AccountDeletionPresenting? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.deletion = deletion ?? AccountDeletionSession.shared
         self.storage = storage
         self.keychain = keychain
         self.analytics = analytics
@@ -153,19 +166,42 @@ final class AccountsListViewModel: AccountsListViewModelProtocol {
         collapseStore.saveCollapsedGroupIds(uiState.listing.collapsedGroupIds)
     }
 
-    /// Removes the account with its apps, versions, reply templates and
-    /// Keychain credentials (`AccountCascadeDeleter`), then reloads.
-    func deleteAccount(_ account: AccountModel) async {
+    func requestDelete(_ account: AccountModel) {
         analytics.track(.buttonTap(.delete, on: .accountsList))
-        let parameters = [AnalyticsParameterKey.kind: AnalyticsValue.string(account.providerType.rawValue)]
-        do {
-            try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain)
-            Log.print.info("[AccountsList] Deleted account and related data: \(account.name)")
-            analytics.track(.action(.deleteAccount, on: .accountsList, result: .success, parameters: parameters))
-        } catch {
-            Log.print.error("[AccountsList] Failed to delete account: \(error.localizedDescription)")
-            analytics.track(.action(.deleteAccount, on: .accountsList, result: .failure, parameters: parameters))
+        uiState.pendingDeletion = account
+        uiState.showDeleteConfirmation = true
+    }
+
+    func cancelDelete() {
+        uiState.showDeleteConfirmation = false
+        uiState.pendingDeletion = nil
+    }
+
+    /// Removes the account with its apps, versions, reply templates and
+    /// Keychain credentials (`AccountCascadeDeleter`) behind the account
+    /// deletion screen, then reloads.
+    func deleteAccount(_ account: AccountModel) async {
+        analytics.track(.buttonTap(.confirmDelete, on: .accountsList))
+        uiState.showDeleteConfirmation = false
+        uiState.pendingDeletion = nil
+        let storage = storage
+        let keychain = keychain
+        let report = await deletion.deleteAccount(account) { progress in
+            try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, progress: progress)
         }
+        // Another deletion was running: nothing happened, nothing to report.
+        guard !report.wasIgnored else { return }
+        if report.succeeded {
+            Log.print.info("[AccountsList] Deleted account and related data: \(account.name)")
+        } else {
+            Log.print.error("[AccountsList] Failed to delete account")
+        }
+        analytics.track(.action(
+            .deleteAccount,
+            on: .accountsList,
+            result: report.succeeded ? .success : .failure,
+            parameters: AnalyticsParameterKey.accountDeletionParameters(kind: account.providerType, report: report)
+        ))
         await loadAccounts()
     }
 

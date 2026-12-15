@@ -89,6 +89,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case supportProject = "support_project"
     case deleteAllAccounts = "delete_all_accounts"
     case confirmDeleteAllAccounts = "confirm_delete_all_accounts"
+    /// The account deletion screen: the link to a repository's webhook
+    /// settings, for a webhook that couldn't be removed (`kind`: provider).
+    case openWebhookSettings = "open_webhook_settings"
     /// Settings › Privacy › Audit row, and the entry points inside the Audit.
     case networkAudit = "network_audit"
     case networkAuditRetention = "network_audit_retention"
@@ -106,13 +109,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
     /// Settings › Push › Google Play row (flag `ciLiveActivity`).
     case pushSettingsGooglePlay = "push_settings_google_play"
-    /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
-    case openSystemSettings = "open_system_settings"
-    /// The usage analytics opt-out sheet (`AnalyticsScreen.analyticsOptOut`):
     /// Settings › Push › a store or code host without an account: the empty
     /// state's "Connect … Account" (`kind`: the provider), tracked on that
     /// screen; it opens the account wizard on the provider.
     case pushSettingsConnectAccount = "push_settings_connect_account"
+    /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
+    case openSystemSettings = "open_system_settings"
+    /// The usage analytics opt-out sheet (`AnalyticsScreen.analyticsOptOut`):
     /// analytics stay on, the sheet closes.
     case keepAnalyticsOn = "keep_analytics_on"
     /// The usage analytics opt-out sheet: analytics turned off. Tracked

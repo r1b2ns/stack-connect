@@ -73,6 +73,20 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
                     coordinator.dismissWizard()
                 }
             }
+            // The swipe's "Delete" asks first, like the account settings:
+            // the deletion (and its app-blocking screen) starts only once
+            // confirmed. Attached to the screen, presenting the account
+            // (SwiftUI resets the binding before the confirm action runs).
+            .stackConfirmationAlert(
+                presenting: viewModel.uiState.pendingDeletion,
+                confirmation: Self.deleteConfirmation(for:),
+                isPresented: Binding(
+                    get: { viewModel.uiState.showDeleteConfirmation },
+                    set: { if !$0 { viewModel.cancelDelete() } }
+                )
+            ) { account in
+                Task { await viewModel.deleteAccount(account) }
+            }
             .alert(
                 String(localized: "Account Expired"),
                 isPresented: Binding(
@@ -88,6 +102,17 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
             } message: { account in
                 Text("The account \"\(account.name)\" has expired. Re-import its file to keep using it.")
             }
+    }
+
+    /// The same words as the account settings' "Delete Account".
+    static func deleteConfirmation(for account: AccountModel) -> StackConfirmation {
+        StackConfirmation(
+            title: String(localized: "Delete Account"),
+            message: String(localized: "Are you sure you want to delete \"\(account.name)\"? This action cannot be undone."),
+            confirmTitle: String(localized: "Delete"),
+            isDestructive: true,
+            confirmIdentifier: "accountsList.confirmDelete"
+        )
     }
 
     // MARK: - Content
@@ -185,7 +210,7 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
         .foregroundStyle(.primary)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) {
-                Task { await viewModel.deleteAccount(account) }
+                viewModel.requestDelete(account)
             } label: {
                 Label(String(localized: "Delete"), systemImage: "trash")
             }

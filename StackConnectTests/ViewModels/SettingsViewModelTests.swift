@@ -368,7 +368,8 @@ final class SettingsViewModelTests: XCTestCase {
         featureFlags: FeatureFlags = .googlePlayOn,
         session: MockAppSession = MockAppSession(),
         resetter: AppDataResetting? = nil,
-        authenticator: AuthenticatorStoring = InMemoryAuthenticatorStore(notificationCenter: NotificationCenter())
+        authenticator: AuthenticatorStoring = InMemoryAuthenticatorStore(notificationCenter: NotificationCenter()),
+        deletion: AccountDeletionSession? = nil
     ) -> SettingsViewModel {
         // The real reset over the mocks: no device effect, no preference
         // domain, no file, no relay.
@@ -384,8 +385,15 @@ final class SettingsViewModelTests: XCTestCase {
         )
         return SettingsViewModel(storage: storage, keychain: keychain, analytics: analytics, featureFlags: featureFlags,
                                  statusProvider: MockAccountStatusProvider(), notificationCenter: NotificationCenter(),
-                                 dataResetter: resetter, appSession: session, authenticator: authenticator)
+                                 dataResetter: resetter, appSession: session, authenticator: authenticator,
+                                 deletion: deletion ?? AccountDeletionTestSupport.makeSession(analytics: analytics))
     }
+
+    /// The `delete_all_accounts` parameters added by the deletion screen.
+    private static let instantResetParameters: [String: AnalyticsValue] = [
+        AnalyticsParameterKey.warningCount: .int(0),
+        AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket.under5s.rawValue)
+    ]
 
     // MARK: Authenticator codes warning
 
@@ -511,10 +519,10 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.accountsSummary, .empty)
         XCTAssertEqual(session.resetCount, 1)
         XCTAssertEqual(analytics.actions(of: .deleteAllAccounts), [
-            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: [
+            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: Self.instantResetParameters.merging([
                 AnalyticsParameterKey.count: .int(0),
                 AnalyticsParameterKey.failedCount: .int(0)
-            ])
+            ]) { _, new in new })
         ])
     }
 
@@ -636,8 +644,11 @@ final class SettingsViewModelTests: XCTestCase {
         resetter.fails = true
         let session = MockAppSession()
         let analytics = MockAnalyticsTracker()
+        let deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
         let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(), analytics: analytics,
-                                   session: session, resetter: resetter)
+                                   session: session, resetter: resetter, deletion: deletion)
+        let closer = AccountDeletionTestSupport.closeOnFailure(deletion)
+        defer { closer.cancel() }
 
         await sut.deleteAllAccounts()
 
@@ -658,10 +669,10 @@ final class SettingsViewModelTests: XCTestCase {
 
         XCTAssertEqual(analytics.taps(of: .confirmDeleteAllAccounts), [.buttonTap(.confirmDeleteAllAccounts, on: .settings)])
         XCTAssertEqual(analytics.actions(of: .deleteAllAccounts), [
-            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: [
+            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: Self.instantResetParameters.merging([
                 AnalyticsParameterKey.count: .int(1),
                 AnalyticsParameterKey.failedCount: .int(0)
-            ])
+            ]) { _, new in new })
         ])
     }
 
@@ -688,7 +699,10 @@ final class SettingsViewModelTests: XCTestCase {
         let analytics = MockAnalyticsTracker()
         try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
         await storage.failDeleteEverything()
-        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics)
+        let deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics, deletion: deletion)
+        let closer = AccountDeletionTestSupport.closeOnFailure(deletion)
+        defer { closer.cancel() }
 
         await sut.deleteAllAccounts()
 
@@ -705,11 +719,98 @@ final class SettingsViewModelTests: XCTestCase {
         await sut.deleteAllAccounts()
 
         XCTAssertEqual(analytics.actions(of: .deleteAllAccounts), [
-            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: [
+            .action(.deleteAllAccounts, on: .settings, result: .success, parameters: Self.instantResetParameters.merging([
                 AnalyticsParameterKey.count: .int(2),
                 AnalyticsParameterKey.failedCount: .int(1)
-            ])
+            ]) { _, new in new })
         ])
+    }
+
+    /// Regression: a reset ignored because a deletion runs is not tracked
+    /// as an incomplete reset, and the UI doesn't start over.
+    func testAnIgnoredResetIsNotTrackedAsAFailure() async {
+        let resetter = MockAppDataResetter()
+        let analytics = MockAnalyticsTracker()
+        let session = MockAppSession()
+        let busy = BusyAccountDeletionPresenter()
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        let authenticator = InMemoryAuthenticatorStore(notificationCenter: NotificationCenter())
+        let sut = SettingsViewModel(storage: storage, keychain: keychain, analytics: analytics, featureFlags: .googlePlayOn,
+                                    statusProvider: MockAccountStatusProvider(), notificationCenter: NotificationCenter(),
+                                    dataResetter: resetter, appSession: session, authenticator: authenticator, deletion: busy)
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertEqual(busy.resetCalls, 1)
+        XCTAssertEqual(resetter.resetCount, 0)
+        XCTAssertEqual(session.resetCount, 0)
+        XCTAssertTrue(analytics.actions(of: .deleteAllAccounts).isEmpty)
+        XCTAssertFalse(sut.uiState.isDeletingAll)
+    }
+
+    // MARK: Confirmation and cover
+
+    /// Cancel on the Delete All confirmation: no reset, no cover.
+    func testCancelingDeleteAllDeletesNothingAndShowsNoCover() async throws {
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
+        let resetter = MockAppDataResetter()
+        let analytics = MockAnalyticsTracker()
+        let deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
+        let session = MockAppSession()
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics, session: session,
+                                   resetter: resetter, deletion: deletion)
+
+        sut.requestDeleteAllAccounts()
+        sut.uiState.showDeleteAllConfirmation = false
+
+        XCTAssertEqual(resetter.resetCount, 0)
+        XCTAssertEqual(session.resetCount, 0)
+        XCTAssertFalse(deletion.uiState.isPresented)
+        XCTAssertEqual(deletion.uiState.phase, .idle)
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(accounts.count, 1)
+        XCTAssertTrue(analytics.taps(of: .confirmDeleteAllAccounts).isEmpty)
+    }
+
+    /// Confirmed: the cover shows while the reset runs and stays on the
+    /// result ("Start Over"); the UI starts over underneath.
+    func testConfirmingDeleteAllShowsTheCoverAndResets() async throws {
+        let storage = MockPersistentStorable()
+        let keychain = MockKeyStorable()
+        try await seedAccount(AccountModel(name: "Team", providerType: .apple), storage: storage, keychain: keychain)
+        let analytics = MockAnalyticsTracker()
+        let deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
+        let session = MockAppSession()
+        let sut = makeDeleteAllSUT(storage: storage, keychain: keychain, analytics: analytics, session: session, deletion: deletion)
+        sut.requestDeleteAllAccounts()
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertTrue(deletion.uiState.isPresented)
+        XCTAssertEqual(deletion.uiState.scope, .all)
+        XCTAssertEqual(deletion.uiState.phase, .finished(.success))
+        XCTAssertEqual(deletion.uiState.primaryButtonTitle, AccountDeletionCopy.startOver)
+        XCTAssertEqual(session.resetCount, 1)
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertTrue(accounts.isEmpty)
+    }
+
+    /// While the reset runs the cover is up (and Settings' own overlay).
+    func testTheCoverIsUpWhileTheResetRuns() async {
+        let resetter = MockAppDataResetter()
+        let deletion = AccountDeletionTestSupport.makeSession()
+        var duringReset: (presented: Bool, running: Bool)?
+        resetter.onReset = { duringReset = (deletion.uiState.isPresented, deletion.uiState.isRunning) }
+        let sut = makeDeleteAllSUT(storage: MockPersistentStorable(), keychain: MockKeyStorable(), analytics: MockAnalyticsTracker(),
+                                   resetter: resetter, deletion: deletion)
+
+        await sut.deleteAllAccounts()
+
+        XCTAssertEqual(duringReset?.presented, true)
+        XCTAssertEqual(duringReset?.running, true)
     }
 
     // MARK: - Open iOS Settings

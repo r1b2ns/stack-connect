@@ -47,6 +47,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountWizardReview = "account_wizard_review"
     case accountWizardDone = "account_wizard_done"
 
+    /// The app-blocking account deletion screen (one account, or Settings ›
+    /// "Delete All Accounts"): `kind` (provider) and `scope` (`one` / `all`).
+    case accountDeletion = "account_deletion"
+
     // MARK: App lock
     /// The app lock screen (Settings › Security › Require Face ID).
     case appLock = "app_lock"

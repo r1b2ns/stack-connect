@@ -16,8 +16,10 @@ protocol CIPushSubscriptionManaging: AnyObject {
     /// being deleted: its token is still in the Keychain). `repositories`
     /// is the account's stored repository list, read before the cascade
     /// drops it: the relay hooks of those repositories the device list lost
-    /// track of go too.
-    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async
+    /// track of go too. Reports the host webhooks it tried to remove and
+    /// those left on the host.
+    @discardableResult
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async -> PushHookRemovalReport
     /// Brings every turned-on repository's webhook events up to date with
     /// the stored alert categories (no network for them), best effort (once
     /// per launch, `PushAlertTokenController`).
@@ -101,39 +103,54 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
     /// 2. the host's webhooks / Azure DevOps service hooks delivering to
     ///    those hooks' URLs, with the token still stored;
     /// 3. the account's rows of the device list.
-    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async {
+    @discardableResult
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async -> PushHookRemovalReport {
         let all = await store.subscriptions()
         let owned = all.filter { $0.accountId == account.id }
         let others = all.filter { $0.accountId != account.id }
         let orphans = await orphanRelayHooks(of: account, owned: owned, others: others, repositories: repositories)
-        guard !owned.isEmpty || !orphans.isEmpty else { return }
+        guard !owned.isEmpty || !orphans.isEmpty else { return .none }
         // The relay keeps one hook per repository: another account that
         // turned the same repository on shares it, and keeps it.
         let otherHookIds = Set(others.map(\.hookId))
         let removable = owned.filter { !otherHookIds.contains($0.hookId) }
 
         var relayFailures = 0
+        var failedRelayHookIds = Set<String>()
         for hookId in removable.map(\.hookId) + orphans.map(\.hookId) {
             do {
                 try await registrar.deleteRelayHook(id: hookId)
             } catch {
                 relayFailures += 1
+                failedRelayHookIds.insert(hookId)
                 Log.print.error("[PushRelay] Relay hook of a deleted account not removed: \(Self.category(of: error), privacy: .public)")
             }
         }
 
         let known = Dictionary(repositories.map { (CodeRepository.comparableId($0.id), $0) }, uniquingKeysWith: { first, _ in first })
-        var hostWebhooks: [(url: String, repository: CodeRepository)] = removable.map { ($0.hookURL, CodeHostCIWebhookRegistrar.repository(of: $0)) }
+        var hostWebhooks: [(url: String, hookId: String, repository: CodeRepository)] = removable.map {
+            ($0.hookURL, $0.hookId, CodeHostCIWebhookRegistrar.repository(of: $0))
+        }
         for hook in orphans {
             guard let repository = known[CodeRepository.comparableId(hook.repositoryId)] else { continue }
-            hostWebhooks.append((hook.url, repository))
+            hostWebhooks.append((hook.url, hook.hookId, repository))
         }
         var hostFailures = 0
+        var leftovers: [AccountDeletionLeftover] = []
         for webhook in hostWebhooks {
             do {
                 try await registrar.removeHostWebhook(url: webhook.url, in: webhook.repository, account: account)
             } catch {
                 hostFailures += 1
+                // The repository's web page (from the stored list when the
+                // subscription's copy has none), never the delivery URL.
+                let page = known[CodeRepository.comparableId(webhook.repository.id)] ?? webhook.repository
+                leftovers.append(AccountDeletionLeftover(
+                    name: webhook.repository.fullPath,
+                    settingsURL: webhook.repository.host.webhookSettingsURL(for: page),
+                    isDisconnected: !failedRelayHookIds.contains(webhook.hookId),
+                    itemId: webhook.hookId
+                ))
                 Log.print.notice("[PushRelay] Webhook of a deleted account left on the host: \(Self.category(of: error), privacy: .public)")
             }
         }
@@ -145,6 +162,7 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
         Log.print.info("[PushRelay] Deleted account's hooks: \(owned.count) listed, \(orphans.count) found on the relay, \(relayFailures) relay and \(hostFailures) host removals failed")
         await observer.refresh()
         await alerts.refresh()
+        return PushHookRemovalReport(total: hostWebhooks.count, leftovers: leftovers)
     }
 
     /// The relay's CI hooks of `account` missing from the device list

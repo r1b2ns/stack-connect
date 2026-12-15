@@ -439,10 +439,17 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
     /// The repositories handed over with each `removeAll`, by account id.
     private(set) var removedRepositories: [String: [CodeRepository]] = [:]
 
-    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async {
+    /// What `removeAll(of:repositories:)` reports (default: every owned
+    /// subscription removed).
+    var removalReport: PushHookRemovalReport?
+
+    @discardableResult
+    func removeAll(of account: AccountModel, repositories: [CodeRepository]) async -> PushHookRemovalReport {
         removedAccounts.append(account.id)
         removedRepositories[account.id] = repositories
+        let owned = items.filter { $0.accountId == account.id }.count
         items.removeAll { $0.accountId == account.id }
+        return removalReport ?? PushHookRemovalReport(total: owned)
     }
 
     private(set) var syncWebhookEventsCalls = 0

@@ -10,6 +10,8 @@ protocol SettingsAccountDetailViewModelProtocol: ObservableObject {
     /// Re-reads the account and its status (edits made in Account Settings,
     /// a reconnect that worked).
     func load() async
+    /// The confirmation accepted: deletes the account behind the
+    /// app-blocking account deletion screen (`AccountDeletionPresenting`).
     /// - Returns: whether the account is gone.
     func deleteAccount() async -> Bool
     /// Builds the export file.
@@ -88,6 +90,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
+    private let deletion: AccountDeletionPresenting
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -99,10 +102,12 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        flagChanges: AnyPublisher<Void, Never>? = nil,
+        deletion: AccountDeletionPresenting? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = SettingsAccountDetailUiState(account: account)
+        self.deletion = deletion ?? AccountDeletionSession.shared
         self.storage = storage
         self.keychain = keychain
         self.exporter = exporter ?? AccountExporter(keychain: keychain)
@@ -161,17 +166,25 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     func deleteAccount() async -> Bool {
         analytics.track(.buttonTap(.confirmDelete, on: .accountDetail))
         let account = uiState.account
-        let parameters = [AnalyticsParameterKey.kind: AnalyticsValue.string(account.providerType.rawValue)]
-        do {
-            try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain)
-            Log.print.info("[AccountDetail] Deleted account and related data: \(account.name)")
-            analytics.track(.action(.deleteAccount, on: .accountDetail, result: .success, parameters: parameters))
-            return true
-        } catch {
-            Log.print.error("[AccountDetail] Failed to delete account: \(error.localizedDescription)")
-            analytics.track(.action(.deleteAccount, on: .accountDetail, result: .failure, parameters: parameters))
-            return false
+        let storage = storage
+        let keychain = keychain
+        let report = await deletion.deleteAccount(account) { progress in
+            try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, progress: progress)
         }
+        // Another deletion was running: nothing happened, nothing to report.
+        guard !report.wasIgnored else { return false }
+        if report.succeeded {
+            Log.print.info("[AccountDetail] Deleted account and related data: \(account.name)")
+        } else {
+            Log.print.error("[AccountDetail] Failed to delete account")
+        }
+        analytics.track(.action(
+            .deleteAccount,
+            on: .accountDetail,
+            result: report.succeeded ? .success : .failure,
+            parameters: AnalyticsParameterKey.accountDeletionParameters(kind: account.providerType, report: report)
+        ))
+        return report.succeeded
     }
 
     func exportAccountWithRules(exportName: String, rules: AccountRules, password: String, expirationDate: Date?, appsBundles: [String]?) async -> URL? {

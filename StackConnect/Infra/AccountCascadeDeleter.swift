@@ -63,6 +63,12 @@ import Foundation
 /// Then posts `AccountsChange` so account-derived state (analytics user
 /// properties) is recomputed, whichever screen deleted the account.
 ///
+/// Progress: `progress` receives the plan (the user-facing steps that apply,
+/// `AccountDeletionPlan`, once the reads are done) and each step's state, so
+/// the account deletion screen (`AccountDeletionSession`) can follow the
+/// real phases above, grouped. The returned `AccountDeletionResult` counts
+/// what went and lists the webhooks the best effort steps left behind.
+///
 /// Error semantics:
 /// - Reads propagate. They all run before anything is deleted, so a failed read
 ///   leaves storage untouched and the caller can simply retry.
@@ -70,6 +76,7 @@ import Foundation
 ///   best-effort: one failure does not stop the cascade.
 /// - Deleting the `AccountModel` propagates. When it fails the keychain
 ///   credentials are kept, so the still-stored account remains usable.
+/// - The step running when an error propagates is reported `.failed`.
 ///
 /// `@MainActor` because every caller is a `@MainActor` ViewModel and `KeyStorable`
 /// is not `Sendable`: isolating the helper keeps the keychain on the caller's
@@ -77,6 +84,7 @@ import Foundation
 @MainActor
 enum AccountCascadeDeleter {
 
+    @discardableResult
     static func delete(
         _ account: AccountModel,
         storage: PersistentStorable,
@@ -85,8 +93,47 @@ enum AccountCascadeDeleter {
         appleSessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared,
         ciPushSubscriptions: (any CIPushSubscriptionManaging)? = CIPushSubscriptionService.forAccountDeletion,
         appStorePush: (any AppStorePushManaging)? = AppStorePushService.forAccountDeletion,
-        googlePlayRevenue: (any GooglePlayRevenueAlertManaging)? = GooglePlayRevenueAlertService.forAccountDeletion
-    ) async throws {
+        googlePlayRevenue: (any GooglePlayRevenueAlertManaging)? = GooglePlayRevenueAlertService.forAccountDeletion,
+        progress: AccountDeletionProgressHandler? = nil
+    ) async throws -> AccountDeletionResult {
+        var current: AccountDeletionStep = .preparing
+        func begin(_ step: AccountDeletionStep) {
+            current = step
+            progress?(.step(step, .active))
+        }
+        func finish(_ step: AccountDeletionStep, _ state: AccountDeletionStepState = .done) {
+            progress?(.step(step, state))
+        }
+        do {
+            return try await run(
+                account, storage: storage, keychain: keychain, googleAuth: googleAuth,
+                appleSessionStatus: appleSessionStatus, ciPushSubscriptions: ciPushSubscriptions,
+                appStorePush: appStorePush, googlePlayRevenue: googlePlayRevenue,
+                progress: progress, begin: begin, finish: finish
+            )
+        } catch {
+            finish(current, .failed)
+            throw error
+        }
+    }
+
+    // swiftlint:disable:next function_body_length function_parameter_count
+    private static func run(
+        _ account: AccountModel,
+        storage: PersistentStorable,
+        keychain: KeyStorable,
+        googleAuth: (any GoogleAuthServicing)?,
+        appleSessionStatus: AppleSessionStatusTracking,
+        ciPushSubscriptions: (any CIPushSubscriptionManaging)?,
+        appStorePush: (any AppStorePushManaging)?,
+        googlePlayRevenue: (any GooglePlayRevenueAlertManaging)?,
+        progress: AccountDeletionProgressHandler?,
+        begin: (AccountDeletionStep) -> Void,
+        finish: (AccountDeletionStep, AccountDeletionStepState) -> Void
+    ) async throws -> AccountDeletionResult {
+        var result = AccountDeletionResult()
+        begin(.preparing)
+
         // Read before the credentials go.
         let googleLoginId = GoogleLoginReferences.loginId(of: account, keychain: keychain)
         let appleSession = AppleSessionReferences.reference(of: account, keychain: keychain)
@@ -132,13 +179,52 @@ enum AccountCascadeDeleter {
             googlePlayCacheDeletions = []
         }
 
+        // For the plan only (best effort, never stops the cascade): what the
+        // screen counts, whether push webhooks are on, and whether a sign-in
+        // goes with the account.
+        let pushTargetCount = await pushTargetCount(
+            of: account, ciPushSubscriptions: ciPushSubscriptions,
+            appStorePush: appStorePush, googlePlayRevenue: googlePlayRevenue
+        )
+        let otherAccounts = ((try? await storage.fetchAll(AccountModel.self)) ?? []).filter { $0.id != account.id }
+        var signOut: AccountDeletionPlan.SignOut?
+        if let googleLoginId, GoogleLoginReferences.accounts(using: googleLoginId, in: otherAccounts, keychain: keychain).isEmpty {
+            signOut = .google
+        } else if let appleSession,
+                  AppleSessionReferences.accounts(using: appleSession.appleId, in: otherAccounts, keychain: keychain).isEmpty {
+            signOut = .appleId
+        }
+        switch account.providerType {
+        case .apple:
+            result.itemCount = accountApps.count
+            result.versionCount = accountApps.reduce(0) { $0 + (versionsByAppId[$1.id]?.count ?? 0) }
+        case .googlePlay:
+            let packages = (try? await storage.fetch([GooglePlayAppItem].self, id: GooglePlayAppItem.cacheKey(accountId: account.id))) ?? []
+            result.itemCount = max(packages.count, accountApps.count)
+        case .github, .gitlab, .azureDevOps:
+            result.itemCount = codeRepositories.count
+        case .firebase:
+            result.itemCount = accountApps.count
+        }
+        progress?(.planned(AccountDeletionPlan(
+            steps: AccountDeletionPlan.steps(for: account.providerType, hasPush: pushTargetCount > 0, signOut: signOut),
+            itemCount: result.itemCount,
+            versionCount: result.versionCount,
+            pushTargetCount: pushTargetCount,
+            signOut: signOut
+        )))
+        finish(.preparing, .done)
+
+        begin(.removingItems)
         for app in accountApps {
             for version in versionsByAppId[app.id] ?? [] {
                 try? await storage.delete(AppStoreVersionModel.self, id: "version.\(version.id)")
             }
             try? await storage.delete(AppModel.self, id: "\(account.id).\(app.id)")
         }
+        finish(.removingItems, .done)
 
+        begin(.clearingCache)
         for template in accountTemplates {
             try? await storage.delete(ReplyTemplateModel.self, id: template.id)
         }
@@ -209,35 +295,55 @@ enum AccountCascadeDeleter {
         for entry in snapshots {
             try? await storage.delete(ServiceSnapshotEntry.self, id: ServiceSnapshotEntry.storageId(key: entry.key))
         }
+        finish(.clearingCache, .done)
 
         // Best effort: the account's items in every project (flag
         // `projects`). A leftover link is hidden and cleaned by the project
         // screen anyway.
+        begin(.unlinkingProjects)
         do {
-            try await StackProjectStore.store(for: storage).removeItems(ofAccount: account.id)
+            result.projectLinksRemoved = try await StackProjectStore.store(for: storage).removeItems(ofAccount: account.id)
+            finish(.unlinkingProjects, .done)
         } catch {
             Log.print.error("[AccountCascadeDeleter] Project items cleanup failed: \(error.localizedDescription, privacy: .public)")
+            finish(.unlinkingProjects, .warning)
         }
 
         // Best effort, before the token goes: the repositories' webhooks
         // (host and relay), so no run of a deleted account reaches the lock
         // screen.
+        begin(.turningOffPush)
+        var push = PushHookRemovalReport.none
         if account.providerType.codeHost != nil, let ciPushSubscriptions {
-            await ciPushSubscriptions.removeAll(of: account, repositories: codeRepositories)
+            push = push + (await ciPushSubscriptions.removeAll(of: account, repositories: codeRepositories))
         }
         // Same for an App Store Connect account's apps (webhook, relay hook,
         // App Group directory entry).
         if account.providerType == .apple, let appStorePush {
-            await appStorePush.removeAll(of: account)
+            push = push + (await appStorePush.removeAll(of: account))
         }
         // And a Google Play account's revenue alerts (Pub/Sub subscription,
         // relay hook, App Group directory entry), while its key is there.
         if account.providerType == .googlePlay, let googlePlayRevenue {
-            await googlePlayRevenue.removeAll(of: account)
+            push = push + (await googlePlayRevenue.removeAll(of: account))
         }
+        result.webhookCount = push.total
+        result.leftovers = push.leftovers
+        if !push.leftovers.isEmpty {
+            Log.print.notice("[AccountCascadeDeleter] \(push.leftovers.count) of \(push.total) webhooks left on the provider")
+        }
+        finish(.turningOffPush, push.leftovers.isEmpty ? .done : .warning)
 
+        begin(.removingAccount)
         try await storage.delete(AccountModel.self, id: account.id)
+        finish(.removingAccount, .done)
+
+        begin(.deletingCredentials)
         keychain.removeObject(forKey: "credentials.\(account.id)")
+        result.credentialsDeleted = true
+        finish(.deletingCredentials, .done)
+
+        begin(.signingOut)
         if let googleLoginId {
             await releaseGoogleLoginIfUnused(googleLoginId, storage: storage, keychain: keychain, googleAuth: googleAuth)
         }
@@ -251,7 +357,32 @@ enum AccountCascadeDeleter {
                 status: appleSessionStatus
             )
         }
+        finish(.signingOut, .done)
         AccountsChange.post()
+        return result
+    }
+
+    /// How many repositories or apps of `account` have push webhooks on
+    /// (Settings › Push). Reads the device lists only.
+    private static func pushTargetCount(
+        of account: AccountModel,
+        ciPushSubscriptions: (any CIPushSubscriptionManaging)?,
+        appStorePush: (any AppStorePushManaging)?,
+        googlePlayRevenue: (any GooglePlayRevenueAlertManaging)?
+    ) async -> Int {
+        switch account.providerType {
+        case .github, .gitlab, .azureDevOps:
+            guard let ciPushSubscriptions else { return 0 }
+            return await ciPushSubscriptions.subscriptions().filter { $0.accountId == account.id }.count
+        case .apple:
+            guard let appStorePush else { return 0 }
+            return await appStorePush.entries().filter { $0.accountId == account.id }.count
+        case .googlePlay:
+            guard let googlePlayRevenue else { return 0 }
+            return await googlePlayRevenue.entries().filter { $0.accountId == account.id }.count
+        case .firebase:
+            return 0
+        }
     }
 
     /// Signs the Google login out (plan G6: sign-out revokes the grant) when

@@ -66,6 +66,8 @@ enum AnalyticsParameterKey {
     static let trigger = "trigger"
     /// How long work took, bucketed: `AnalyticsDurationBucket` raw value.
     static let durationBucket = "duration_bucket"
+    /// Account deletion: how many webhooks stayed on a provider.
+    static let warningCount = "warning_count"
     /// A Google Play track, by kind only: `AnalyticsTrackKind` raw value
     /// (custom track names are user-chosen, so never sent).
     static let track = "track"
@@ -297,4 +299,16 @@ extension AnalyticsEvent {
 
     /// Sent right after the user turns analytics back on.
     static let analyticsEnabled = AnalyticsEvent(name: AnalyticsEventName.analyticsEnabled)
+}
+
+extension AnalyticsParameterKey {
+    /// `delete_account`'s parameters: the provider, how many webhooks
+    /// stayed on it and how long the deletion took (bucketed).
+    static func accountDeletionParameters(kind: ProviderType, report: AccountDeletionReport) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.warningCount: .int(report.warningCount),
+            AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket(seconds: report.duration).rawValue)
+        ]
+    }
 }

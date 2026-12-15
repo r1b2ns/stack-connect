@@ -97,9 +97,15 @@ final class MockAppStorePushService: AppStorePushManaging {
         items.removeAll { $0.hookId == entry.hookId }
     }
 
-    func removeAll(of account: AccountModel) async {
+    /// What `removeAll(of:)` reports (default: every owned entry removed).
+    var removalReport: PushHookRemovalReport?
+
+    @discardableResult
+    func removeAll(of account: AccountModel) async -> PushHookRemovalReport {
         removedAccounts.append(account.id)
+        let owned = items.filter { $0.accountId == account.id }.count
         items.removeAll { $0.accountId == account.id }
+        return removalReport ?? PushHookRemovalReport(total: owned)
     }
 
     func sendTest(_ entry: AppStoreHookEntry, account: AccountModel) async throws {

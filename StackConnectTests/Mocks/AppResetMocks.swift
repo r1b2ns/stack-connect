@@ -34,10 +34,18 @@ final class MockAppDataResetter: AppDataResetting {
 
     var result = AppDataReset(accountCount: 0, failedAccountCount: 0)
     var fails = false
+    /// Replayed to `progress` before returning.
+    var events: [AppResetProgressEvent] = []
+    /// Runs before returning (to see the state while the reset runs).
+    var onReset: (@MainActor () async -> Void)?
     private(set) var resetCount = 0
 
-    func resetAll() async throws -> AppDataReset {
+    func resetAll(progress: AppResetProgressHandler?) async throws -> AppDataReset {
         resetCount += 1
+        for event in events {
+            progress?(event)
+        }
+        await onReset?()
         if fails { throw InjectedFailure() }
         return result
     }

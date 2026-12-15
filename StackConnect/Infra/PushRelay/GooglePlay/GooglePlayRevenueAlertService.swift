@@ -166,7 +166,9 @@ protocol GooglePlayRevenueAlertManaging: AnyObject {
     /// until the relay records a test newer than `entry.lastTestAt`.
     func waitForTest(_ entry: GooglePlayRevenueHookEntry) async -> GooglePlayRevenueTestOutcome
     /// Every hook of `account`, best effort (the account is being deleted).
-    func removeAll(of account: AccountModel) async
+    /// Reports the hooks it tried to remove and those it couldn't.
+    @discardableResult
+    func removeAll(of account: AccountModel) async -> PushHookRemovalReport
 }
 
 @MainActor
@@ -393,19 +395,23 @@ final class GooglePlayRevenueAlertService: GooglePlayRevenueAlertManaging {
 
     // MARK: - Account deletion
 
-    func removeAll(of account: AccountModel) async {
+    @discardableResult
+    func removeAll(of account: AccountModel) async -> PushHookRemovalReport {
         let owned = await store.entries().filter { $0.accountId == account.id }
-        guard !owned.isEmpty else { return }
+        guard !owned.isEmpty else { return .none }
+        var leftovers: [AccountDeletionLeftover] = []
         for entry in owned {
             do {
                 try await disable(entry, account: account)
             } catch {
                 Log.print.error("[PlayRevenueAlerts] Hook of a deleted account not removed: \(GooglePlayRevenueAlertError.from(error).category, privacy: .public)")
+                leftovers.append(AccountDeletionLeftover(name: account.name, settingsURL: nil, isDisconnected: false, itemId: entry.hookId))
                 // Gone with the account either way.
                 await store.remove(hookId: entry.hookId)
             }
         }
         await alerts.refresh()
+        return PushHookRemovalReport(total: owned.count, leftovers: leftovers)
     }
 
     // MARK: - Private

@@ -15,13 +15,37 @@ enum AppDataResetError: Error, Equatable {
     case storageNotWipeable
 }
 
+/// What the reset reports while it runs (the account deletion screen).
+enum AppResetProgressEvent {
+    /// The stored accounts, deleted one by one in this order.
+    case accountsListed([AccountModel])
+    case accountStarted(index: Int)
+    /// The cascade's own progress for the account at `index`.
+    case account(index: Int, AccountDeletionEvent)
+    /// `result` is `nil` when its cascade failed or timed out (its local
+    /// data is wiped anyway).
+    case accountFinished(index: Int, result: AccountDeletionResult?)
+    /// Steps 2–9: relay hooks, the store, the Keychain, the preferences,
+    /// files and caches.
+    case wipeStarted
+}
+
+typealias AppResetProgressHandler = @MainActor (AppResetProgressEvent) -> Void
+
 /// Settings › "Delete All Accounts": everything the app stored goes, so the
 /// app is left as a fresh install has it.
 @MainActor
 protocol AppDataResetting: AnyObject {
+    /// - Parameter progress: told about each account and the wipe.
     /// - Throws: when the store could not be emptied. Every other step is
     ///   best effort and still runs.
-    func resetAll() async throws -> AppDataReset
+    func resetAll(progress: AppResetProgressHandler?) async throws -> AppDataReset
+}
+
+extension AppDataResetting {
+    func resetAll() async throws -> AppDataReset {
+        try await resetAll(progress: nil)
+    }
 }
 
 /// One `UserDefaults` persistent domain the reset empties
@@ -128,6 +152,8 @@ protocol AppResetSystemEffects: AnyObject {
 final class AppDataResetter: AppDataResetting {
 
     typealias AccountCascade = @MainActor (AccountModel) async throws -> Void
+    /// The cascade with its progress (`AccountCascadeDeleter`).
+    typealias ProgressAccountCascade = @MainActor (AccountModel, AccountDeletionProgressHandler?) async throws -> AccountDeletionResult
 
     /// Keychain items that survive the reset: the relay device identity
     /// (device id and secret) and the tokens it last accepted. Not user
@@ -148,7 +174,7 @@ final class AppDataResetter: AppDataResetting {
     private let files: () -> [URL]
     private let relay: (any PushRelayClienting)?
     private let system: AppResetSystemEffects
-    private let cascade: AccountCascade
+    private let cascade: ProgressAccountCascade
     private let notificationCenter: NotificationCenter
     private let fileManager: FileManager
     private let remoteTimeout: Duration
@@ -174,15 +200,22 @@ final class AppDataResetter: AppDataResetting {
         self.files = files
         self.relay = relay
         self.system = system
-        self.cascade = cascade ?? { account in
-            try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain)
+        if let cascade {
+            self.cascade = { account, _ in
+                try await cascade(account)
+                return AccountDeletionResult()
+            }
+        } else {
+            self.cascade = { account, progress in
+                try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, progress: progress)
+            }
         }
         self.notificationCenter = notificationCenter
         self.fileManager = fileManager
         self.remoteTimeout = remoteTimeout
     }
 
-    func resetAll() async throws -> AppDataReset {
+    func resetAll(progress: AppResetProgressHandler?) async throws -> AppDataReset {
         Log.print.notice("[AppReset] Factory reset started")
 
         // 1. Remote cleanup per account, while its keys are still there.
@@ -196,19 +229,25 @@ final class AppDataResetter: AppDataResetting {
             accounts = []
         }
         failedCascades = 0
-        for account in accounts {
+        progress?(.accountsListed(accounts))
+        for (index, account) in accounts.enumerated() {
+            progress?(.accountStarted(index: index))
+            let outcome = CascadeOutcome()
             await Self.bestEffort(timeout: remoteTimeout) { [cascade] in
                 do {
-                    try await cascade(account)
+                    outcome.result = try await cascade(account) { event in progress?(.account(index: index, event)) }
                 } catch {
                     self.failedCascades += 1
                 }
             }
+            progress?(.accountFinished(index: index, result: outcome.result))
         }
         if failedCascades > 0 {
             Log.print.error("[AppReset] \(self.failedCascades) of \(accounts.count) account cascades failed (wiped anyway)")
         }
         let failedCount = failedCascades
+
+        progress?(.wipeStarted)
 
         // 2. Every hook left on the relay, with the device secret still in
         // the Keychain (`PushRelayIdentityStore.identityKey`, read by
@@ -288,6 +327,12 @@ final class AppDataResetter: AppDataResetting {
     }
 
     // MARK: - Private
+
+    /// One account's cascade result, written from the timed-out task.
+    @MainActor
+    private final class CascadeOutcome {
+        var result: AccountDeletionResult?
+    }
 
     private func removeAuthenticatorAccounts() {
         if let wipeable = authenticator as? AllItemsRemoving {

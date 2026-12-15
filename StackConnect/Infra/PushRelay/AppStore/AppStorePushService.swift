@@ -74,8 +74,10 @@ protocol AppStorePushManaging: AnyObject {
     func enable(app: AppModel, account: AccountModel) async throws -> AppStoreHookEntry
     func disable(_ entry: AppStoreHookEntry, account: AccountModel?) async throws
     /// Every app of `account`, best effort (the account is being deleted:
-    /// its key is still in the Keychain).
-    func removeAll(of account: AccountModel) async
+    /// its key is still in the Keychain). Reports the webhooks it tried to
+    /// remove and those left on App Store Connect.
+    @discardableResult
+    func removeAll(of account: AccountModel) async -> PushHookRemovalReport
     /// "Send test" (D14: enabled webhooks only).
     func sendTest(_ entry: AppStoreHookEntry, account: AccountModel) async throws
     /// The most recent delivery of the last week, `nil` without any.
@@ -182,24 +184,30 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         await refreshTokenForwarding()
     }
 
-    func removeAll(of account: AccountModel) async {
+    @discardableResult
+    func removeAll(of account: AccountModel) async -> PushHookRemovalReport {
         // "Revenue alerts" of the account's apps too (their URLs and relay
         // hooks). Never the shared service in a unit-test host.
         if let revenue = injectedRevenue ?? (Self.isUnitTestHost ? nil : AppStoreRevenueAlertService.shared) {
             await revenue.removeAll(of: account)
         }
         let owned = await store.entries().filter { $0.accountId == account.id }
-        guard !owned.isEmpty else { return }
+        guard !owned.isEmpty else { return .none }
+        var leftovers: [AccountDeletionLeftover] = []
         for entry in owned {
             do {
                 try await registrar.unregister(entry, account: account)
             } catch {
                 Log.print.error("[AppStorePush] Webhook of a deleted account not removed: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
+                // App Store Connect has no stable web page for an app's
+                // webhooks: no link.
+                leftovers.append(AccountDeletionLeftover(name: entry.appName, settingsURL: nil, isDisconnected: false, itemId: entry.hookId))
             }
             // Gone with the account either way.
             await store.remove(hookId: entry.hookId)
         }
         await refreshTokenForwarding()
+        return PushHookRemovalReport(total: owned.count, leftovers: leftovers)
     }
 
     func sendTest(_ entry: AppStoreHookEntry, account: AccountModel) async throws {

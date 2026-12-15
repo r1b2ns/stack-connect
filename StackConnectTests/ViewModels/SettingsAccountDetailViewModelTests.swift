@@ -12,6 +12,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
     private var keychain: MockKeyStorable!
     private var analytics: MockAnalyticsTracker!
     private var statuses: MockAccountStatusProvider!
+    private var deletion: AccountDeletionSession!
 
     private let password = "aVeryStrongPass123"
 
@@ -21,6 +22,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         keychain = MockKeyStorable()
         analytics = MockAnalyticsTracker()
         statuses = MockAccountStatusProvider()
+        deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
     }
 
     override func tearDown() async throws {
@@ -28,6 +30,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         keychain = nil
         analytics = nil
         statuses = nil
+        deletion = nil
         try await super.tearDown()
     }
 
@@ -38,7 +41,8 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
             keychain: keychain,
             analytics: analytics,
             statusProvider: statuses,
-            notificationCenter: NotificationCenter()
+            notificationCenter: NotificationCenter(),
+            deletion: deletion
         )
     }
 
@@ -280,11 +284,81 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         let account = makeAppleAccount()
         try await storage.save(account, id: account.id)
         await storage.failDelete(AccountModel.self, id: account.id)
+        let closer = AccountDeletionTestSupport.closeOnFailure(deletion)
+        defer { closer.cancel() }
 
         let isGone = await makeSUT(account).deleteAccount()
 
         XCTAssertFalse(isGone)
         XCTAssertEqual(analytics.results(of: .deleteAccount), [.failure])
+    }
+
+    func testDeleteTracksWarningCountAndDuration() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+
+        _ = await makeSUT(account).deleteAccount()
+
+        XCTAssertEqual(analytics.actions(of: .deleteAccount), [
+            .action(.deleteAccount, on: .accountDetail, result: .success, parameters: [
+                AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue),
+                AnalyticsParameterKey.warningCount: .int(0),
+                AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket.under5s.rawValue)
+            ])
+        ])
+    }
+
+    /// Regression: a deletion ignored because another one runs is not a
+    /// failure: no `delete_account` event, the screen stays.
+    func testAnIgnoredDeletionIsNotTracked() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let busy = BusyAccountDeletionPresenter()
+        let sut = SettingsAccountDetailViewModel(account: account, storage: storage, keychain: keychain, analytics: analytics,
+                                                 statusProvider: statuses, notificationCenter: NotificationCenter(), deletion: busy)
+
+        let isGone = await sut.deleteAccount()
+
+        XCTAssertFalse(isGone)
+        XCTAssertEqual(busy.deleteCalls, 1)
+        XCTAssertTrue(analytics.actions(of: .deleteAccount).isEmpty)
+    }
+
+    // MARK: - Delete confirmation
+
+    /// "Delete Account" opens the confirmation (the View sets the flag);
+    /// Cancel closes it: nothing is deleted and no cover shows.
+    func testCancelingTheConfirmationDeletesNothingAndShowsNoCover() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let sut = makeSUT(account)
+
+        sut.uiState.showDeleteConfirmation = true
+        sut.uiState.showDeleteConfirmation = false
+
+        XCTAssertFalse(deletion.uiState.isPresented)
+        XCTAssertEqual(deletion.uiState.phase, .idle)
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(accounts.map(\.id), [account.id])
+        let credentials: AppleCredentials? = keychain.object(forKey: "credentials.\(account.id)")
+        XCTAssertNotNil(credentials)
+        XCTAssertTrue(analytics.taps(of: .confirmDelete).isEmpty)
+        XCTAssertTrue(analytics.actions(of: .deleteAccount).isEmpty)
+    }
+
+    func testConfirmingShowsTheCoverAndDeletes() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let sut = makeSUT(account)
+        sut.uiState.showDeleteConfirmation = true
+
+        let isGone = await sut.deleteAccount()
+
+        XCTAssertTrue(isGone)
+        XCTAssertTrue(deletion.uiState.isPresented, "The cover stays until Done")
+        XCTAssertEqual(deletion.uiState.phase, .finished(.success))
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertTrue(accounts.isEmpty)
     }
 
     // MARK: - Provisioning tools (Certificates, Identifiers, Devices, Profiles)

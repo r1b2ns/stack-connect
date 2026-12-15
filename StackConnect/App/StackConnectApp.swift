@@ -265,6 +265,10 @@ struct StackConnectApp: App {
                 )
             }
             .modelContainer(modelContainer)
+            // The account deletion screen's window, above every sheet and
+            // cover while an account (or every account) is being deleted,
+            // below the app lock's.
+            .accountDeletionCover()
             // The app lock's window, above every sheet and cover of the scene
             // (lock screen, and the privacy cover of the app switcher).
             .appLockCover()
