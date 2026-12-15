@@ -208,9 +208,16 @@ struct PushOnboardingUiState: Equatable {
 
     var failedCount: Int { taskRows.filter { $0.state == .failed }.count }
 
-    /// What was set up: the done page's sentence.
+    /// The done page's sentence; `nil` while the items still load (started
+    /// on the done page).
+    var doneSummary: String? { setupItems == nil ? nil : summary }
+
+    /// What was set up: the done page's sentence. Failed tasks never count;
+    /// tasks still running count as they will be (the done page can be
+    /// reached while they finish, e.g. the fake data mode's `done` start),
+    /// and before any ran, the plan of the selection does.
     var summary: String {
-        let done = taskRows.filter { $0.state == .done }.map(\.task)
+        let done = taskRows.isEmpty ? plannedTasks : taskRows.filter { $0.state != .failed }.map(\.task)
         let repositories = done.filter { if case .repository = $0 { return true } else { return false } }.count
         var appIds = Set<String>()
         for task in done {
@@ -246,7 +253,10 @@ struct PushOnboardingUiState: Equatable {
     var isPrimaryPurple: Bool { step == .paywall && !isOwned }
 
     var isPrimaryEnabled: Bool {
-        guard result == nil, !isBusy else { return false }
+        guard result == nil else { return false }
+        // Done is final: Continue only closes, so it never waits.
+        if step == .done { return true }
+        guard !isBusy else { return false }
         return step != .configure || setupItems != nil
     }
 
@@ -302,7 +312,10 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         Log.print.info("[PushOnboarding] Started (\(self.uiState.context.profile.rawValue, privacy: .public))")
         async let entitlement = purchasing.currentEntitlement()
         async let products = loadProducts()
-        let (existing, loaded) = await (entitlement, products)
+        // Started on the setup (the fake data mode's start step): its items
+        // load alongside, so the page shows the selection as soon as it can.
+        async let itemsLoaded: Void = [.configure, .applying, .done].contains(uiState.step) ? loadSetupItems() : ()
+        let (existing, loaded, _) = await (entitlement, products, itemsLoaded)
         uiState.existingEntitlement = existing
         if let loaded, !loaded.isEmpty { uiState.products = loaded }
         // Started past the paywall (the fake data mode's start step).

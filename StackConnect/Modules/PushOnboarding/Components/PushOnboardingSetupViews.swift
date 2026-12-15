@@ -167,7 +167,8 @@ struct PushOnboardingApplyingView: View {
 /// "Your alerts are on", with what sends them.
 struct PushOnboardingDoneView: View {
 
-    let summary: String
+    /// `nil`: still loading what is set up.
+    let summary: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -175,8 +176,14 @@ struct PushOnboardingDoneView: View {
                 .font(.system(size: 64))
                 .foregroundStyle(.green)
                 .accessibilityHidden(true)
-            StackStepHeader(title: PushOnboardingCopy.doneTitle, message: PushOnboardingCopy.doneMessage(summary: summary))
-                .accessibilityIdentifier("pushOnboarding.done.summary")
+            if let summary {
+                StackStepHeader(title: PushOnboardingCopy.doneTitle, message: PushOnboardingCopy.doneMessage(summary: summary))
+                    .accessibilityIdentifier("pushOnboarding.done.summary")
+            } else {
+                StackStepHeader(title: PushOnboardingCopy.doneTitle)
+                ProgressView()
+                    .accessibilityIdentifier("pushOnboarding.done.loading")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 64)

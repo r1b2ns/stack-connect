@@ -143,7 +143,7 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
         case .applying:
             PushOnboardingApplyingView(rows: state.taskRows, failedCount: state.isApplying ? 0 : state.failedCount)
         case .done:
-            PushOnboardingDoneView(summary: state.summary)
+            PushOnboardingDoneView(summary: state.doneSummary)
         }
     }
 

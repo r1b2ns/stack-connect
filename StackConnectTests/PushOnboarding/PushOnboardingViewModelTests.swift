@@ -553,4 +553,47 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(done.uiState.step, .done)
         XCTAssertFalse(done.uiState.taskRows.isEmpty)
     }
+
+    /// Regression: started on done (fake data `-StackFakePushStep done`) the
+    /// page said "Nothing sends alerts yet." with Continue disabled while
+    /// the default selection was being applied.
+    func testStartingOnDoneAppliesTheDefaultsAndCanContinue() async throws {
+        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
+        let sut = makeSUT(profile: .developer, setup: setup, startStep: .done)
+
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled, "Done can always continue")
+        XCTAssertNil(sut.uiState.doneSummary, "Loading, not \"Nothing sends alerts yet.\"")
+
+        await sut.start()
+
+        XCTAssertEqual(sut.uiState.step, .done)
+        XCTAssertEqual(setup.performed.map(\.kind), ["device", "repo", "app"], "The developer's defaults were applied")
+        XCTAssertEqual(sut.uiState.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 1))
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.result, .subscribed)
+    }
+
+    func testDoneCountsTasksStillRunningAndContinueNeverWaits() throws {
+        var state = PushOnboardingUiState(context: PushOnboardingContext(profile: .developer, connected: .both))
+        let items = FakePushAlertsSetup.catalog(connected: .both)
+        state.step = .done
+        state.setupItems = items
+        state.selection = PushSetupSelection.defaults(for: .developer, items: items)
+        XCTAssertEqual(state.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 1), "Before any task ran: the plan")
+
+        let tasks = PushSetupPlan.tasks(items: items, selection: state.selection)
+        state.taskRows = [PushSetupTaskRow(task: tasks[0], state: .done),
+                          PushSetupTaskRow(task: tasks[1], state: .active),
+                          PushSetupTaskRow(task: tasks[2], state: .failed)]
+        state.isApplying = true
+
+        XCTAssertTrue(state.isPrimaryEnabled, "Continue on done never waits for the setup")
+        XCTAssertEqual(state.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 0), "Failed tasks never count")
+
+        state.step = .applying
+        XCTAssertFalse(state.isPrimaryEnabled, "Applying still waits")
+    }
 }
