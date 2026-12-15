@@ -92,6 +92,7 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 buildReleaseSections()
                 buildStoreSection()
                 buildReviewsSection()
+                buildRevenueSection()
                 buildPlayConsoleSection()
             }
         } else {
@@ -145,6 +146,23 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
         guard let language = viewModel.uiState.defaultLanguage else { return String(localized: "Android") }
         return String(localized: "Android · Default language: \(GooglePlayLanguage.displayName(for: language))",
                       comment: "Google Play app detail header: platform, then the default store listing language.")
+    }
+
+    // MARK: - Revenue
+
+    /// The revenue alerts this device received (flag `ciLiveActivity`).
+    @ViewBuilder
+    private func buildRevenueSection() -> some View {
+        if viewModel.uiState.showsRevenue {
+            Section {
+                StackTrackedButton(.revenue, on: .googlePlayAppDetail) {
+                    homeCoordinator.navigateToRevenue(.googlePlay(app, account: account))
+                } label: {
+                    StackListRow(icon: "dollarsign", iconColor: .green, title: String(localized: "Revenue"))
+                }
+                .accessibilityIdentifier("googlePlayAppDetail.revenue")
+            }
+        }
     }
 
     // MARK: - Menu

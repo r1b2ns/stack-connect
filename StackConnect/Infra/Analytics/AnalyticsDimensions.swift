@@ -148,6 +148,8 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case pullRequest = "pull_request"
     /// A repository's home (code host alert pushes, flag `ciLiveActivity`).
     case repository = "repository"
+    /// An app's Revenue screen (revenue alert pushes, flag `ciLiveActivity`).
+    case revenue = "revenue"
     /// Not a link the app understands.
     case unknown = "unknown"
 
@@ -172,6 +174,7 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
         case .pipelineRun:  self = .pipelineRun
         case .pullRequest:  self = .pullRequest
         case .repository:   self = .repository
+        case .revenue:      self = .revenue
         }
     }
 }

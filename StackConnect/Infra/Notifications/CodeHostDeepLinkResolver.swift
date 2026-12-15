@@ -29,7 +29,7 @@ struct CodeHostDeepLinkResolver {
             guard let (account, repository, _) = await resolve(accountId: accountId, repositoryId: repositoryId) else { return nil }
             return .codeRepositoryDetail(repository: repository, account: account)
         case .home, .reviews, .networkAudit, .testFlight, .remoteConfig, .certificates, .app, .review, .reimport,
-             .analyticsDashboard, .today, .delivery, .pipelineRun:
+             .analyticsDashboard, .today, .delivery, .pipelineRun, .revenue:
             return nil
         }
     }

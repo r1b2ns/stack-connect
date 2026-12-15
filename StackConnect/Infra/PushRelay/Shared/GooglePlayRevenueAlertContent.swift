@@ -10,8 +10,10 @@ import Foundation
 /// | "revenue_renewals", host: "googlePlay", store: "googlePlay", hookId,
 /// event, category, accountId, appId, deepLink, productId?, productType?
 /// ("subscription" / "oneTime"), refundType? ("full" / "partial"),
-/// eventTimeMillis?}`. RTDN carries no price; the product id is often
-/// missing (subscription notifications).
+/// eventTimeMillis?, orderId?}`. RTDN carries no price; the product id is
+/// often missing (subscription notifications). The order id is read when
+/// sent (the Revenue screen's detail shows it); the push service doesn't
+/// send it today.
 struct GooglePlayRevenueAlertPayload: Equatable, Sendable {
 
     static let host = "googlePlay"
@@ -27,9 +29,13 @@ struct GooglePlayRevenueAlertPayload: Equatable, Sendable {
     let appId: String?
     let deepLink: URL?
     let productId: String?
+    let orderId: String?
+    /// When Google Play says it happened (milliseconds since 1970).
+    let eventTimeMillis: Int64?
 
     init(kind: String = "revenue", hookId: String, event: String, category: String? = nil, accountId: String? = nil,
-         appId: String? = nil, deepLink: URL? = nil, productId: String? = nil) {
+         appId: String? = nil, deepLink: URL? = nil, productId: String? = nil, orderId: String? = nil,
+         eventTimeMillis: Int64? = nil) {
         self.kind = kind
         self.hookId = hookId
         self.event = event
@@ -38,6 +44,8 @@ struct GooglePlayRevenueAlertPayload: Equatable, Sendable {
         self.appId = appId
         self.deepLink = deepLink
         self.productId = productId
+        self.orderId = orderId
+        self.eventTimeMillis = eventTimeMillis
     }
 
     /// `nil` unless `userInfo["sc"]` is a Google Play revenue push with a
@@ -49,7 +57,13 @@ struct GooglePlayRevenueAlertPayload: Equatable, Sendable {
               let hookId = Self.nonEmpty(sc["hookId"]) else { return nil }
         self.init(kind: kind, hookId: hookId, event: Self.nonEmpty(sc["event"]) ?? "", category: Self.nonEmpty(sc["category"]),
                   accountId: Self.nonEmpty(sc["accountId"]), appId: Self.nonEmpty(sc["appId"]),
-                  deepLink: Self.nonEmpty(sc["deepLink"]).flatMap(URL.init(string:)), productId: Self.nonEmpty(sc["productId"]))
+                  deepLink: Self.nonEmpty(sc["deepLink"]).flatMap(URL.init(string:)), productId: Self.nonEmpty(sc["productId"]),
+                  orderId: Self.nonEmpty(sc["orderId"]), eventTimeMillis: Self.nonEmpty(sc["eventTimeMillis"]).flatMap { Int64($0) })
+    }
+
+    /// `eventTimeMillis` as a date.
+    var eventDate: Date? {
+        eventTimeMillis.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
     }
 
     /// What happened: the category first, else the event name.
@@ -90,8 +104,8 @@ enum GooglePlayRevenueAlertContent {
 
     /// "Google Play" (the relay's title, kept: the store tells it apart
     /// from an App Store revenue alert of the same app) and the event with
-    /// the app's name and product, opening the app's screen
-    /// (`stackconnect://app/<account>/<package name>`); `nil` (keep the
+    /// the app's name and product, opening the app's Revenue screen
+    /// (`stackconnect://revenue/<account>/<package name>`); `nil` (keep the
     /// relay's text) when the hook or the app is unknown on this device. An
     /// event the device can't word keeps `fallbackBody`.
     static func resolve(_ payload: GooglePlayRevenueAlertPayload, entry: GooglePlayRevenueHookEntry?,
@@ -100,7 +114,7 @@ enum GooglePlayRevenueAlertContent {
         let appName = entry.app(packageName: appId)?.displayName ?? appId
         let body = body(for: payload, appName: appName) ?? fallbackBody
         return AppStoreAlertText(title: String(localized: "Google Play"), body: body,
-                                 deepLink: DeepLink.app(accountId: entry.accountId, appId: appId).url)
+                                 deepLink: DeepLink.revenue(accountId: entry.accountId, appId: appId).url)
     }
 
     /// "New purchase: My App · coins.100", "New subscription: My App";

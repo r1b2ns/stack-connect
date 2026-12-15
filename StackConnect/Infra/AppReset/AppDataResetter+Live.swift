@@ -55,7 +55,8 @@ extension AppDataResetter {
             WidgetIconCache.directory(),
             AppStoreHookDirectory.defaultFileURL,
             AppStoreRevenueHookDirectory.defaultFileURL,
-            GooglePlayRevenueHookDirectory.defaultFileURL
+            GooglePlayRevenueHookDirectory.defaultFileURL,
+            RevenueEventStore.defaultFileURL
         ].compactMap { $0 }
         guard !isFakeDataMode else { return urls }
         urls.append(AnalyticsReportFileStore.baseDirectory())

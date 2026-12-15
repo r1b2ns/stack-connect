@@ -720,8 +720,8 @@ final class GooglePlayRevenueAlertContentTests: XCTestCase {
 
         XCTAssertEqual(text.title, "Google Play")
         XCTAssertEqual(text.body, "New purchase: Trailhead · coins.100")
-        XCTAssertEqual(text.deepLink, DeepLink.app(accountId: "acc-1", appId: "com.acme.trail").url)
-        XCTAssertEqual(DeepLink(url: text.deepLink), .app(accountId: "acc-1", appId: "com.acme.trail"), "Opens the app's screen")
+        XCTAssertEqual(text.deepLink, DeepLink.revenue(accountId: "acc-1", appId: "com.acme.trail").url)
+        XCTAssertEqual(DeepLink(url: text.deepLink), .revenue(accountId: "acc-1", appId: "com.acme.trail"), "Opens the app's Revenue screen")
     }
 
     func testASubscriptionWithoutAProductNamesTheApp() throws {

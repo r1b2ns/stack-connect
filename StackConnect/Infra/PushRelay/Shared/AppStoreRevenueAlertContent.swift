@@ -11,7 +11,9 @@ import Foundation
 /// "revenue_renewals", host: "appStoreConnect", hookId, event
 /// (notificationType), subtype?, environment? ("Sandbox" / "Production"),
 /// productId?, price? (milliunits: 9990 = 9.99), currency? (ISO 4217),
-/// storefront? (ISO 3166-1 alpha-3)}`.
+/// storefront? (ISO 3166-1 alpha-3), transactionId?, originalTransactionId?}`.
+/// The two transaction ids are read when sent (the Revenue screen's detail
+/// shows one); the push service doesn't send them today.
 struct AppStoreRevenueAlertPayload: Equatable, Sendable {
 
     static let kinds: Set<String> = ["revenue", "revenue_renewals"]
@@ -28,9 +30,12 @@ struct AppStoreRevenueAlertPayload: Equatable, Sendable {
     let price: Int64?
     let currency: String?
     let storefront: String?
+    let transactionId: String?
+    let originalTransactionId: String?
 
     init(kind: String = "revenue", hookId: String, event: String, subtype: String? = nil, environment: String? = nil,
-         productId: String? = nil, price: Int64? = nil, currency: String? = nil, storefront: String? = nil) {
+         productId: String? = nil, price: Int64? = nil, currency: String? = nil, storefront: String? = nil,
+         transactionId: String? = nil, originalTransactionId: String? = nil) {
         self.kind = kind
         self.hookId = hookId
         self.event = event
@@ -40,6 +45,8 @@ struct AppStoreRevenueAlertPayload: Equatable, Sendable {
         self.price = price
         self.currency = currency
         self.storefront = storefront
+        self.transactionId = transactionId
+        self.originalTransactionId = originalTransactionId
     }
 
     /// `nil` unless `userInfo["sc"]` is a revenue push with a hook id.
@@ -50,7 +57,8 @@ struct AppStoreRevenueAlertPayload: Equatable, Sendable {
         self.init(kind: kind, hookId: hookId, event: (sc["event"] as? String) ?? "", subtype: Self.nonEmpty(sc["subtype"]),
                   environment: Self.nonEmpty(sc["environment"]), productId: Self.nonEmpty(sc["productId"]),
                   price: Self.integer(sc["price"]), currency: Self.nonEmpty(sc["currency"]),
-                  storefront: Self.nonEmpty(sc["storefront"]))
+                  storefront: Self.nonEmpty(sc["storefront"]), transactionId: Self.identifier(sc["transactionId"]),
+                  originalTransactionId: Self.identifier(sc["originalTransactionId"]))
     }
 
     var isSandbox: Bool {
@@ -78,6 +86,12 @@ struct AppStoreRevenueAlertPayload: Equatable, Sendable {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    /// A string, or a JSON number sent for one (transaction ids are digits).
+    private static func identifier(_ value: Any?) -> String? {
+        if let number = value as? NSNumber { return number.stringValue }
+        return nonEmpty(value)
+    }
+
     /// A JSON number, or a string the relay may send for one.
     private static func integer(_ value: Any?) -> Int64? {
         if let number = value as? NSNumber { return number.int64Value }
@@ -102,7 +116,7 @@ enum AppStoreRevenueEventKind: Equatable, Sendable {
 enum AppStoreRevenueAlertContent {
 
     /// The title (the app's name) and body for `payload` once its hook
-    /// resolved to `entry`, opening the app's detail; `nil` (keep the
+    /// resolved to `entry`, opening the app's Revenue screen; `nil` (keep the
     /// relay's text) when the hook is unknown on this device. An event the
     /// device can't word keeps `fallbackBody` (the relay's text).
     static func resolve(_ payload: AppStoreRevenueAlertPayload, entry: AppStoreRevenueHookEntry?, fallbackBody: String,
@@ -113,7 +127,7 @@ enum AppStoreRevenueAlertContent {
             : entry.appName
         let body = body(for: payload, locale: locale) ?? fallbackBody
         return AppStoreAlertText(title: title, body: payload.isSandbox ? sandboxMarked(body) : body,
-                                 deepLink: DeepLink.app(accountId: entry.accountId, appId: entry.appId).url)
+                                 deepLink: DeepLink.revenue(accountId: entry.accountId, appId: entry.appId).url)
     }
 
     /// "New subscription: pro.monthly · $9.99"; `nil` for an event the
