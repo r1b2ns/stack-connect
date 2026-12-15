@@ -688,6 +688,26 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case onboardingProjectSelectAll = "onboarding_project_select_all"
     case onboardingProjectCreate = "onboarding_project_create"
     case onboardingProjectAnother = "onboarding_project_another"
+
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`)
+    /// A plan of the paywall (`kind`: monthly / yearly).
+    case onboardingPushPlan = "onboarding_push_plan"
+    /// Start the free trial / Subscribe (`kind`, `trial`).
+    case onboardingPushSubscribe = "onboarding_push_subscribe"
+    case onboardingPushRestore = "onboarding_push_restore"
+    /// The paywall's "Not now": push is left out, the onboarding goes on.
+    case onboardingPushNotNow = "onboarding_push_not_now"
+    /// "Redeem Code": the App Store's offer code sheet.
+    case onboardingPushRedeem = "onboarding_push_redeem"
+    case onboardingPushAllow = "onboarding_push_allow"
+    /// "Turn On Alerts" (`count` items).
+    case onboardingPushTurnOn = "onboarding_push_turn_on"
+    /// "Later" on "Choose what sends alerts": everything stays off.
+    case onboardingPushLater = "onboarding_push_later"
+    /// A toggle of "Choose what sends alerts" (`kind`: repo / app / revenue, `selected`).
+    case onboardingPushToggle = "onboarding_push_toggle"
+    /// My runs / All runs (`mode`: mine / all).
+    case onboardingPushRunsMode = "onboarding_push_runs_mode"
 }
 
 extension AnalyticsButton {

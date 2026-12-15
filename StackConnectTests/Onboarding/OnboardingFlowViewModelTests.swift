@@ -463,7 +463,8 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.completion, .noAccounts)
         XCTAssertEqual(actions(.onboardingCompleted).first?.parameters, [
             "action_name": .string("onboarding_completed"), "result": .string("no_accounts"),
-            "profile": .string("developer"), "count": .int(0), "project_count": .int(0), "app_lock": .bool(false)
+            "profile": .string("developer"), "count": .int(0), "project_count": .int(0), "app_lock": .bool(false),
+            "push": .string("skipped")
         ])
         XCTAssertEqual(lastScreen()?.parameters, ["screen_name": .string("home"), "source": .string("onboarding")])
     }

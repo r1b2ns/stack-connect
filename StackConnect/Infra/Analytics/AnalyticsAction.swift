@@ -427,6 +427,14 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// The onboarding closed (`result`: finished / skipped_projects /
     /// no_accounts, `profile`, `count` accounts, `project_count`, `app_lock`).
     case onboardingCompleted = "onboarding_completed"
+    /// A purchase, restore or offer code of StackConnect Push ended
+    /// (`result`, `kind`: monthly / yearly / offer_code / restore). Never the code.
+    case onboardingPushPurchase = "onboarding_push_purchase"
+    /// The notification prompt was answered (`outcome`: allowed / denied).
+    case onboardingPushPermission = "onboarding_push_permission"
+    /// The chosen alerts were set up (`result`, `repos`, `apps`,
+    /// `revenue_kinds`, `failed_count`).
+    case onboardingPushConfigured = "onboarding_push_configured"
 }
 
 /// Result of an `AnalyticsAction`. Never carries error text: send an error

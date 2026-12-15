@@ -5,8 +5,9 @@ import StackProtocols
 
 /// One screen of the first-launch onboarding, in order: three welcome pages,
 /// the profile, the connect loops (Code, Mobile, Analytics), then — with flag
-/// `projects` — what Projects are and the creation of projects, and last the
-/// app lock (Face ID) when the device can use it and it is still off.
+/// `projects` — what Projects are and the creation of projects, then — with
+/// flag `pushOnboarding` — the StackConnect Push pages, and last the app lock
+/// (Face ID) when the device can use it and it is still off.
 enum OnboardingStep: Hashable {
     /// Welcome page 1, 2 or 3.
     case welcome(Int)
@@ -22,6 +23,10 @@ enum OnboardingStep: Hashable {
     case projectItemsProvider(AccountProviderGroup.Kind)
     case projectReview
     case projectCreated
+    /// The StackConnect Push pages (`Modules/PushOnboarding`, flag
+    /// `pushOnboarding`): their own header, steps and buttons. Every way
+    /// out of the onboarding passes through them once when they are offered.
+    case push
     /// The last step: turn on the app lock. Every way out of the onboarding
     /// passes through it when it is offered.
     case appLock
@@ -42,7 +47,7 @@ enum OnboardingStep: Hashable {
         switch self {
         case .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview, .projectCreated:
             return true
-        case .welcome, .profile, .connect, .projectsIntro, .appLock:
+        case .welcome, .profile, .connect, .projectsIntro, .push, .appLock:
             return false
         }
     }
@@ -59,6 +64,7 @@ enum OnboardingStep: Hashable {
         case .projectItemsProvider: return .onboardingProjectItemsProvider
         case .projectReview:      return .onboardingProjectReview
         case .projectCreated:     return .onboardingProjectCreated
+        case .push:               return .onboardingPush
         case .appLock:            return .onboardingAppLock
         }
     }
@@ -72,7 +78,7 @@ enum OnboardingStep: Hashable {
             return [AnalyticsParameterKey.category: .string(category.rawValue)]
         case .projectItemsProvider(let kind):
             return [AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue)]
-        case .profile, .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated, .appLock:
+        case .profile, .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated, .push, .appLock:
             return [:]
         }
     }
@@ -321,6 +327,8 @@ struct OnboardingCreatedProject: Identifiable, Hashable {
     let name: String
     let color: StackProjectColor
     let itemCount: Int
+    /// What the push pages offer first in "Choose what sends alerts".
+    var items: [StackProjectItem] = []
 }
 
 /// How the onboarding ended, as `onboarding_completed` reports it.

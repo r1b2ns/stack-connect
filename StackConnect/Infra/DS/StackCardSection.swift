@@ -160,9 +160,11 @@ struct StackBigButtonStyle: ButtonStyle {
     }
 
     var kind: Kind = .filled
+    /// The filled background (and the plain kind's text) when enabled.
+    var tint: Color = .accentColor
 
     func makeBody(configuration: Configuration) -> some View {
-        StackBigButtonBody(configuration: configuration, kind: kind)
+        StackBigButtonBody(configuration: configuration, kind: kind, tint: tint)
     }
 }
 
@@ -172,6 +174,7 @@ private struct StackBigButtonBody: View {
 
     let configuration: ButtonStyleConfiguration
     let kind: StackBigButtonStyle.Kind
+    let tint: Color
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -187,12 +190,12 @@ private struct StackBigButtonBody: View {
 
     private var foreground: Color {
         guard isEnabled else { return Color(.secondaryLabel) }
-        return kind == .filled ? .white : .accentColor
+        return kind == .filled ? .white : tint
     }
 
     private var background: Color {
         switch kind {
-        case .filled: return isEnabled ? .accentColor : Color(.systemGray5)
+        case .filled: return isEnabled ? tint : Color(.systemGray5)
         case .plain: return Color(.secondarySystemGroupedBackground)
         }
     }
