@@ -59,8 +59,11 @@ final class CodePullRequestReviewUITests: XCTestCase {
         XCTAssertTrue(app.runRow(CodePullRequestUITest.tagsFailedCheckRun).waitForExistence(timeout: 15), "The head's runs")
         app.goBack()
 
-        // Conversation: a general comment, then the "New" divider above it
-        // on the next visit.
+        // Conversation: a general comment of yours, then no "New" divider
+        // on the next visit: your own comments are never new (the divider
+        // only marks someone else's comment sent after your last visit,
+        // `firstNewItemId`; the fake catalog has none, see the view model
+        // tests for the divider itself).
         XCTAssertTrue(app.pullRequestTab("Conversation").waitForExistence(timeout: 10))
         app.pullRequestTab("Conversation").tap()
         XCTAssertTrue(app.element(prefix: "codePullRequestDetail.comment.", containing: "Looks good").waitForExistence(timeout: 10),
@@ -77,8 +80,9 @@ final class CodePullRequestReviewUITests: XCTestCase {
         app.goBack()
         app.openPullRequest(CodePullRequestUITest.tagsPullRequest)
         app.pullRequestTab("Conversation").tap()
-        XCTAssertTrue(app.element("codePullRequestDetail.newDivider").waitForExistence(timeout: 10),
-                      "New Since Your Last Visit above the comment sent after the last visit")
+        XCTAssertTrue(app.element(prefix: "codePullRequestDetail.comment.", containing: "Checked on the simulator.")
+            .waitForExistence(timeout: 10), "Your comment is still in the conversation")
+        XCTAssertFalse(app.element("codePullRequestDetail.newDivider").exists, "Your own comment isn't new since your last visit")
     }
 
     // MARK: - Diff, comments and review

@@ -179,7 +179,11 @@ final class CodeNavigationUITests: XCTestCase {
     /// Regression: the Runs filter chips were cut at the trailing edge (the
     /// strip sat inside the row's insets, the last chip ran past it). The
     /// strip now spans the row like the run rows, and the last chip ("Mine")
-    /// is fully inside it — checked in Portuguese, the widest copy.
+    /// scrolls fully inside it — checked in Portuguese, the widest copy.
+    /// Whether the chips fit without scrolling depends on the device and the
+    /// OS's list margins (on an iPhone 16 Pro / iOS 18 the Portuguese chips
+    /// are ~17 pt wider than the row), so the strip is scrolled to its end
+    /// first, as a user would.
     func testTheRunsFilterChipsAreNotCutAtTheEdge() {
         app = CodeNavigationUITest.launch(codeBrowsing: true, language: "pt-BR", locale: "pt_BR")
         app.openCodeRepository(CodeNavigationUITest.githubRepository, accountsLabel: "Contas", tokenLabel: "Token de acesso pessoal")
@@ -194,6 +198,7 @@ final class CodeNavigationUITests: XCTestCase {
         let chips = strip.buttons
         XCTAssertEqual(chips.count, 4, "All, Failed, Running, Mine")
         let last = chips.element(boundBy: chips.count - 1)
+        strip.swipeLeft()
 
         XCTAssertLessThanOrEqual(strip.frame.minX, row.frame.minX + 1, "The strip starts where the rows start")
         XCTAssertGreaterThanOrEqual(strip.frame.maxX, row.frame.maxX - 1, "The strip ends where the rows end")
