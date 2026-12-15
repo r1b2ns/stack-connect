@@ -117,7 +117,7 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
     func dependencies() -> PushOnboardingDependencies {
         PushOnboardingDependencies(
             purchasing: FakePushSubscriptionPurchasing(
-                entitlement: isSubscribed ? FakePushSubscriptionPurchasing.redeemedCodeEntitlement : nil,
+                entitlement: isSubscribed ? FakePushSubscriptionPurchasing.redeemedCodeEntitlement() : nil,
                 isTrialEligible: isTrialEligible, purchaseResult: purchase, redeemResult: redeem, restoreResult: restore,
                 delay: delay),
             entitlementReporter: PushEntitlementReportingStub(),

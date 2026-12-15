@@ -126,11 +126,12 @@ final class PushSubscriptionPurchasingTests: XCTestCase {
     }
 
     func testTheFakeRedeemsThreeFreeMonths() async {
-        let fake = FakePushSubscriptionPurchasing()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fake = FakePushSubscriptionPurchasing(now: { now })
         let outcome = await fake.redeemOfferCode()
-        XCTAssertEqual(outcome, .redeemed(FakePushSubscriptionPurchasing.redeemedCodeEntitlement))
-        XCTAssertEqual(FakePushSubscriptionPurchasing.redeemedCodeEntitlement.freeMonths, 3)
-        XCTAssertEqual(FakePushSubscriptionPurchasing.redeemedCodeEntitlement.plan, .yearly)
+        XCTAssertEqual(outcome, .redeemed(FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now)))
+        XCTAssertEqual(FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now).freeMonths, 3)
+        XCTAssertEqual(FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now).plan, .yearly)
         XCTAssertEqual(fake.redeemCount, 1)
         let value11 = await fake.currentEntitlement()
         XCTAssertNotNil(value11)
@@ -139,7 +140,7 @@ final class PushSubscriptionPurchasingTests: XCTestCase {
     func testTheFakeRestores() async {
         let value12 = await FakePushSubscriptionPurchasing().restore()
         XCTAssertEqual(value12, .nothingToRestore)
-        let existing = FakePushSubscriptionPurchasing.redeemedCodeEntitlement
+        let existing = FakePushSubscriptionPurchasing.redeemedCodeEntitlement()
         let fake = FakePushSubscriptionPurchasing(entitlement: existing, restoreResult: .restored)
         let value13 = await fake.restore()
         XCTAssertEqual(value13, .restored(existing))
@@ -148,9 +149,67 @@ final class PushSubscriptionPurchasingTests: XCTestCase {
 
     func testTheEntitlementStubSendsNothing() async {
         // Billing comes last: the seam exists, the stub only logs.
-        await PushEntitlementReportingStub().report(FakePushSubscriptionPurchasing.redeemedCodeEntitlement)
+        await PushEntitlementReportingStub().report(FakePushSubscriptionPurchasing.redeemedCodeEntitlement())
         let recorder = RecordingPushEntitlementReporter()
-        await recorder.report(FakePushSubscriptionPurchasing.redeemedCodeEntitlement)
+        await recorder.report(FakePushSubscriptionPurchasing.redeemedCodeEntitlement())
         XCTAssertEqual(recorder.reported.count, 1)
+    }
+}
+
+// MARK: - Fake dates follow today
+
+/// Regression: the fake's dates were fixed in Dec 2025, so "Free until"
+/// showed a past date once that day was behind.
+final class FakePushSubscriptionDatesTests: XCTestCase {
+
+    private let calendar = Calendar.current
+    private let now = Date(timeIntervalSince1970: 1_800_000_000) // Jan 15, 2027
+
+    private func startOfToday() -> Date { calendar.startOfDay(for: now) }
+
+    func testTheCodeIsFreeForThreeMonthsFromToday() async throws {
+        let fake = FakePushSubscriptionPurchasing(now: { [now] in now })
+
+        guard case .redeemed(let entitlement) = await fake.redeemOfferCode() else { return XCTFail("Redeemed") }
+
+        let freeUntil = try XCTUnwrap(entitlement.freeUntil)
+        XCTAssertGreaterThan(freeUntil, now)
+        XCTAssertEqual(freeUntil, calendar.date(byAdding: .month, value: 3, to: startOfToday()))
+        XCTAssertEqual(entitlement.renewsAt, freeUntil)
+        XCTAssertEqual(entitlement.freeMonths, 3)
+    }
+
+    func testAlreadySubscribedIsStillFreeToday() throws {
+        let entitlement = FakePushSubscriptionPurchasing.redeemedCodeEntitlement()
+        let freeUntil = try XCTUnwrap(entitlement.freeUntil)
+        XCTAssertGreaterThan(freeUntil, Date(), "Never a date in the past, whatever today is")
+    }
+
+    func testTheTrialEndsFourteenDaysFromToday() async throws {
+        let fake = FakePushSubscriptionPurchasing(now: { [now] in now })
+
+        guard case .purchased(let entitlement) = await fake.purchase(.yearly) else { return XCTFail("Purchased") }
+
+        let freeUntil = try XCTUnwrap(entitlement.freeUntil)
+        XCTAssertGreaterThan(freeUntil, now)
+        XCTAssertEqual(freeUntil, calendar.date(byAdding: .day, value: PushSubscriptionCatalog.trialDays, to: startOfToday()))
+    }
+
+    func testAPurchaseWithoutTrialRenewsOnePeriodFromToday() async {
+        let yearly = FakePushSubscriptionPurchasing(isTrialEligible: false, now: { [now] in now })
+        let monthly = FakePushSubscriptionPurchasing(isTrialEligible: false, now: { [now] in now })
+
+        guard case .purchased(let year) = await yearly.purchase(.yearly),
+              case .purchased(let month) = await monthly.purchase(.monthly) else { return XCTFail("Purchased") }
+
+        XCTAssertEqual(year.renewsAt, calendar.date(byAdding: .year, value: 1, to: startOfToday()))
+        XCTAssertEqual(month.renewsAt, calendar.date(byAdding: .month, value: 1, to: startOfToday()))
+        XCTAssertGreaterThan(month.renewsAt ?? .distantPast, now)
+    }
+
+    func testARestoredSubscriptionRenewsInTheFuture() async {
+        let fake = FakePushSubscriptionPurchasing(restoreResult: .restored, now: { [now] in now })
+        guard case .restored(let entitlement) = await fake.restore() else { return XCTFail("Restored") }
+        XCTAssertGreaterThan(entitlement.renewsAt ?? .distantPast, now)
     }
 }

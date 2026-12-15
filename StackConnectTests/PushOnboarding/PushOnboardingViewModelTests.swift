@@ -255,7 +255,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
     // MARK: Paywall: redeem and restore
 
     func testRedeemingACodeGoesToThePermissionWithItsFreeMonths() async {
-        let purchasing = FakePushSubscriptionPurchasing()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let purchasing = FakePushSubscriptionPurchasing(now: { now })
         let sut = makeSUT(purchasing: purchasing)
         await advanceToPaywall(sut)
 
@@ -265,7 +266,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .permission)
         XCTAssertEqual(sut.uiState.arrival, .redeemed(months: 3))
         XCTAssertEqual(sut.uiState.arrival?.eyebrow, PushOnboardingCopy.codeRedeemedEyebrow(months: 3))
-        XCTAssertEqual(reporter.reported, [FakePushSubscriptionPurchasing.redeemedCodeEntitlement])
+        XCTAssertEqual(reporter.reported, [FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now)])
         XCTAssertEqual(taps(.onboardingPushRedeem).count, 1)
         let purchase = actions(.onboardingPushPurchase).first
         XCTAssertEqual(purchase?.parameters["kind"], .string("offer_code"))
@@ -326,7 +327,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
     // MARK: Paywall: already subscribed
 
     func testAnActiveSubscriptionReplacesTheOffer() async {
-        let existing = FakePushSubscriptionPurchasing.redeemedCodeEntitlement
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let existing = FakePushSubscriptionPurchasing.redeemedCodeEntitlement(now: now)
         let sut = makeSUT(purchasing: FakePushSubscriptionPurchasing(entitlement: existing))
         await advanceToPaywall(sut)
         let state = sut.uiState
@@ -338,7 +340,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertFalse(state.showsPaywallLinks)
         XCTAssertEqual(state.ownedRows.map(\.title), [PushOnboardingCopy.planRow, PushOnboardingCopy.freeUntilRow, PushOnboardingCopy.thenRow])
         XCTAssertEqual(state.ownedRows[0].value, PushOnboardingCopy.planName(.yearly))
-        XCTAssertEqual(state.ownedRows[1].value, FakePushSubscriptionPurchasing.codeEnds.formatted(date: .abbreviated, time: .omitted))
+        XCTAssertEqual(state.ownedRows[1].value, FakePushSubscriptionPurchasing.codeEnds(from: now).formatted(date: .abbreviated, time: .omitted))
         XCTAssertEqual(state.ownedRows[2].value, PushOnboardingCopy.priceSlashPeriod(PushSubscriptionCatalog.fallback(.yearly)))
         XCTAssertEqual(state.ownedBody, PushOnboardingCopy.ownedBody(existing, product: PushSubscriptionCatalog.fallback(.yearly)))
         XCTAssertEqual(screenViews.last?.parameters["subscribed"], .bool(true))

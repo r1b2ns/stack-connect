@@ -79,7 +79,9 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
         let dependencies = scenario.dependencies()
 
         let entitlement = await dependencies.purchasing.currentEntitlement()
-        XCTAssertEqual(entitlement, FakePushSubscriptionPurchasing.redeemedCodeEntitlement)
+        XCTAssertEqual(entitlement?.source, .offerCode)
+        XCTAssertEqual(entitlement?.freeMonths, 3)
+        XCTAssertGreaterThan(entitlement?.freeUntil ?? .distantPast, Date(), "Free until a future date")
         let items = await dependencies.setup.items(for: scenario.context)
         XCTAssertEqual(items, FakePushAlertsSetup.catalog(connected: .stores))
         let allowed = await dependencies.permission.requestAuthorization()

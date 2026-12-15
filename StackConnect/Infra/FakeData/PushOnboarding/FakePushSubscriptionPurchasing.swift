@@ -27,10 +27,34 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
     }
 
     /// The free period an offer code gives in the fake (the prototype's
-    /// "3 months free"), and the fixed dates the screens show.
+    /// "3 months free").
     static let codeMonths = 3
-    static let referenceDate = Date(timeIntervalSince1970: 1_765_756_800) // Dec 15, 2025, 00:00 UTC
-    static var codeEnds: Date { Calendar(identifier: .gregorian).date(byAdding: .month, value: codeMonths, to: referenceDate) ?? referenceDate }
+
+    /// Every fake date counts from the start of `now`'s day in the user's
+    /// calendar, so the screens always show a future date that doesn't
+    /// drift a day with the time zone.
+    static func startOfDay(_ now: Date, calendar: Calendar = .current) -> Date {
+        calendar.startOfDay(for: now)
+    }
+
+    /// When a code redeemed `now` stops being free: three months later.
+    static func codeEnds(from now: Date = Date(), calendar: Calendar = .current) -> Date {
+        let day = startOfDay(now, calendar: calendar)
+        return calendar.date(byAdding: .month, value: codeMonths, to: day) ?? day
+    }
+
+    /// When a free trial started `now` ends.
+    static func trialEnds(from now: Date = Date(), calendar: Calendar = .current) -> Date {
+        let day = startOfDay(now, calendar: calendar)
+        return calendar.date(byAdding: .day, value: PushSubscriptionCatalog.trialDays, to: day) ?? day
+    }
+
+    /// When a paid `plan` bought `now` renews: one period later.
+    static func renewal(of plan: PushSubscriptionPlan, from now: Date = Date(), calendar: Calendar = .current) -> Date {
+        let day = startOfDay(now, calendar: calendar)
+        let component: Calendar.Component = plan == .yearly ? .year : .month
+        return calendar.date(byAdding: component, value: 1, to: day) ?? day
+    }
 
     private let lock = NSLock()
     private var entitlement: PushEntitlement?
@@ -40,6 +64,7 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
     private let redeemResult: RedeemResult
     private let restoreResult: RestoreResult
     private let delay: Duration
+    private let now: @Sendable () -> Date
 
     private(set) var purchasedPlans: [PushSubscriptionPlan] = []
     private(set) var redeemCount = 0
@@ -51,7 +76,8 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
          purchaseResult: PurchaseResult = .success,
          redeemResult: RedeemResult = .redeemed,
          restoreResult: RestoreResult = .none,
-         delay: Duration = .zero) {
+         delay: Duration = .zero,
+         now: @escaping @Sendable () -> Date = { Date() }) {
         self.entitlement = entitlement
         self.isTrialEligible = isTrialEligible
         self.productsFail = productsFail
@@ -59,12 +85,14 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
         self.redeemResult = redeemResult
         self.restoreResult = restoreResult
         self.delay = delay
+        self.now = now
     }
 
-    /// An offer code redeemed before the onboarding (the "Already
-    /// subscribed" path): Yearly, free for three months.
-    static var redeemedCodeEntitlement: PushEntitlement {
-        PushEntitlement(plan: .yearly, source: .offerCode, freeUntil: codeEnds, renewsAt: codeEnds, freeMonths: codeMonths)
+    /// An offer code redeemed `now` (also the "Already subscribed" path):
+    /// Yearly, free for three months from today.
+    static func redeemedCodeEntitlement(now: Date = Date()) -> PushEntitlement {
+        let ends = codeEnds(from: now)
+        return PushEntitlement(plan: .yearly, source: .offerCode, freeUntil: ends, renewsAt: ends, freeMonths: codeMonths)
     }
 
     func products() async throws -> [PushSubscriptionProduct] {
@@ -86,10 +114,11 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
         lock.withLock { purchasedPlans.append(plan) }
         switch purchaseResult {
         case .success:
-            let trialEnds = Calendar(identifier: .gregorian).date(byAdding: .day, value: PushSubscriptionCatalog.trialDays, to: Self.referenceDate)
+            let today = now()
+            let trialEnds = Self.trialEnds(from: today)
             let granted = isTrialEligible
                 ? PushEntitlement(plan: plan, source: .freeTrial, freeUntil: trialEnds, renewsAt: trialEnds)
-                : PushEntitlement(plan: plan, source: .purchase, renewsAt: Self.referenceDate)
+                : PushEntitlement(plan: plan, source: .purchase, renewsAt: Self.renewal(of: plan, from: today))
             lock.withLock { entitlement = granted }
             return .purchased(granted)
         case .cancelled: return .cancelled
@@ -104,7 +133,8 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
         switch restoreResult {
         case .restored:
             let restored = lock.withLock { () -> PushEntitlement in
-                let value = entitlement ?? PushEntitlement(plan: .yearly, source: .purchase, renewsAt: Self.codeEnds)
+                let value = entitlement ?? PushEntitlement(plan: .yearly, source: .purchase,
+                                                           renewsAt: Self.renewal(of: .yearly, from: now()))
                 entitlement = value
                 return value
             }
@@ -119,7 +149,7 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
         lock.withLock { redeemCount += 1 }
         switch redeemResult {
         case .redeemed:
-            let granted = Self.redeemedCodeEntitlement
+            let granted = Self.redeemedCodeEntitlement(now: now())
             lock.withLock { entitlement = granted }
             return .redeemed(granted)
         case .cancelled: return .cancelled
