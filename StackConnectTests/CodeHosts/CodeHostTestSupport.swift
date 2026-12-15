@@ -171,6 +171,23 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
         return try (commitsByRange[key] ?? .success([])).get()
     }
 
+    // MARK: Discovery (conformances in `CodeRepositoryExtrasTestSupport.swift`)
+
+    var extrasResult: Result<CodeRepositoryExtras, CodeHostError> = .success(.empty)
+    var readmeResult: Result<CodeReadme?, CodeHostError> = .success(nil)
+    /// Keyed by cursor (`""` for the first page); missing ⇒ an empty last page.
+    var releasePages: [String: Result<CodePage<CodeRelease>, CodeHostError>] = [:]
+    /// The answer of every `release(tag:in:)` call.
+    var releaseByTagResult: Result<CodeRelease?, CodeHostError> = .success(nil)
+    var contributorsResult: Result<[CodeContributor], CodeHostError> = .success([])
+    private var _discoveryCalls: [String] = []
+    /// "extras", "readme", "releases@<cursor>", "release:<tag>", "contributors", in order.
+    var discoveryCalls: [String] { lock.withLock { _discoveryCalls } }
+
+    func recordDiscoveryCall(_ call: String) {
+        lock.withLock { _discoveryCalls.append(call) }
+    }
+
     // MARK: Today
 
     /// Keyed by `CodeRepository.id`; missing ⇒ no runs.

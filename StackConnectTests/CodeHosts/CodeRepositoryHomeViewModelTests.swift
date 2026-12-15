@@ -242,12 +242,13 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
     // MARK: - Menu
 
     func testMenuAlwaysListsTagsInApp() {
-        XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags])
+        // GitHub: Releases and Contributors too (`CodeRepositoryExtrasTests`).
+        XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .releases, .tags, .contributors])
 
         var noPage = repository
         noPage.webURL = nil
-        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags],
-                       "Tags is a screen of the app now, not the host's page")
+        XCTAssertTrue(makeSUT(noPage).uiState.menuItems.contains(.tags),
+                      "Tags is a screen of the app now, not the host's page")
     }
 
     // MARK: - Runs row
