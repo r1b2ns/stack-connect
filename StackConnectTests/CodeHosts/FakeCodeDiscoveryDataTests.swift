@@ -25,7 +25,7 @@ final class FakeCodeDiscoveryDataTests: XCTestCase {
         XCTAssertNotNil(factory.makeCapability((any CodeInboxReading).self, credentials: credentials))
         XCTAssertNotNil(factory.makeCapability((any CodeActivityFeedReading).self, credentials: credentials))
         XCTAssertNotNil(factory.makeCapability((any CodeRepositorySearching).self, credentials: credentials))
-        XCTAssertNil(factory.makeCapability((any CodeIssueWriting).self, credentials: credentials), "Writes come in a later phase")
+        XCTAssertNotNil(factory.makeCapability((any CodeIssueWriting).self, credentials: credentials), "Issue writes (phase 5)")
     }
 
     // MARK: - Repository

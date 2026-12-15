@@ -92,16 +92,23 @@ final class CodeNavigationUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("Failed"), card.label)
 
         // Branches › feature/projects: back on the home, on that branch.
-        app.buttons["codeRepositoryHome.branches"].firstMatch.tap()
+        // The menu follows the board now (Branches below Releases, Commits).
+        let branches = app.buttons["codeRepositoryHome.branches"].firstMatch
+        XCTAssertTrue(app.scrollTo(branches), "The Branches row")
+        branches.tap()
         let feature = app.buttons["codeBranches.branch.\(CodeNavigationUITest.featureBranch)"].firstMatch
         XCTAssertTrue(feature.waitForExistence(timeout: 15), "feature/projects in Branches")
         feature.tap()
+        // Back on the home where Branches was (lower in the menu now): up to the branch row.
+        XCTAssertTrue(app.scrollBackTo(branchRow), "The branch row")
         XCTAssertTrue(waitForLabel(of: branchRow, containing: CodeNavigationUITest.featureBranch, timeout: 10),
                       "The home shows the picked branch: \(branchRow.label)")
         XCTAssertTrue(waitForLabel(of: card, containing: "Build & Test", timeout: 15), "That branch's latest run: \(card.label)")
 
         // Commits › the rich commit.
-        app.buttons["codeRepositoryHome.commits"].firstMatch.tap()
+        let commits = app.buttons["codeRepositoryHome.commits"].firstMatch
+        XCTAssertTrue(app.scrollTo(commits), "The Commits row")
+        commits.tap()
         let commit = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",
                                                       "codeCommit.row", CodeNavigationUITest.richCommitTitle)).firstMatch
         XCTAssertTrue(commit.waitForExistence(timeout: 15), "The commit in Commits")
