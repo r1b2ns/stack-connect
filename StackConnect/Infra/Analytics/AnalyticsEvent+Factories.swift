@@ -45,6 +45,8 @@ enum AnalyticsParameterKey {
     static let method = "method"
     /// A fork of the default branch only (fork sheet).
     static let defaultBranchOnly = "default_branch_only"
+    /// Why an issue was closed (`completed`, `not_planned`).
+    static let closeReason = "close_reason"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     /// Settings › Push: which runs of a repository start a Live Activity

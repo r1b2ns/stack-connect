@@ -95,6 +95,11 @@ enum CodeWritePurpose: Equatable {
     /// Star, watch or fork a repository (plan
     /// `code-repositories-and-feed.md`, phase 4): the user's own scopes.
     case discovery
+    /// Create, edit, close or comment on issues / work items (plan phase
+    /// 5). Its own purpose rather than `.discovery`: the permission differs
+    /// (GitHub "Issues", Azure DevOps "Work Items"). No "Ask an Admin"
+    /// (no permission request kind for issues yet).
+    case issues
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -105,6 +110,7 @@ enum CodeWritePurpose: Equatable {
         case .merge:        return CodeMergeCopy.readOnlyMessage(host)
         case .push:         return PushSettingsCopy.pushScopesMessage(host)
         case .discovery:    return CodeRepositoryActionsCopy.readOnlyMessage(host)
+        case .issues:       return CodeIssuesCopy.readOnlyMessage(host)
         }
     }
 
@@ -113,13 +119,14 @@ enum CodeWritePurpose: Equatable {
     /// role in the repository, so both fixes are offered. `nil` for `.push`:
     /// that sheet is only about the token's own scopes, which the person
     /// changes themselves (an admin can't). `nil` for `.discovery` too:
-    /// stars, watching and forks are the person's own.
+    /// stars, watching and forks are the person's own; and for `.issues`
+    /// (the token's scope is what's usually missing).
     var permissionKind: CodeHostPermissionKind? {
         switch self {
         case .ci:                    return .runPipelines
         case .pullRequests, .review: return .reviewPullRequests
         case .merge:                 return .mergePullRequests
-        case .push, .discovery:      return nil
+        case .push, .discovery, .issues: return nil
         }
     }
 
@@ -138,6 +145,7 @@ enum CodeWritePurpose: Equatable {
         case .merge:                 return CodeMergeCopy.writePermission(host)
         case .push:                  return PushSettingsCopy.pushScopes(host)
         case .discovery:             return CodeRepositoryActionsCopy.writePermission(host)
+        case .issues:                return CodeIssuesCopy.writePermission(host)
         }
     }
 }

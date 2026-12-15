@@ -418,6 +418,23 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// home, with `enabled` (linked after it). Never a project name.
     case linkRepositoryProject = "link_repository_project"
 
+    // MARK: Issue writes (flag `codeIssues`)
+    /// Create an issue / work item from the New Issue sheet, with `kind`
+    /// (the host). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads, `error_code` `read_only` when
+    /// known before the call). Never a title or a body.
+    case createIssue = "create_issue"
+    /// Check or uncheck a task of an issue's body (same parameters, plus
+    /// `enabled`: checked after it).
+    case toggleIssueTask = "toggle_issue_task"
+    /// Close an issue / work item (same parameters, plus
+    /// `close_reason`: `completed` or `not_planned`).
+    case closeIssue = "close_issue"
+    /// Reopen an issue / work item (same parameters).
+    case reopenIssue = "reopen_issue"
+    /// Comment on an issue / work item (same parameters). Never the text.
+    case commentIssue = "comment_issue"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),

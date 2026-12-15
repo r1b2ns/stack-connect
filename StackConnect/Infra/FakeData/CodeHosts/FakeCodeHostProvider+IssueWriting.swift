@@ -20,9 +20,11 @@ extension FakeCodeHostProvider: CodeIssueWriting {
         let labels = draft.labels.map { name in
             FakeCodeDiscoveryCatalog.labelOptions(for: host).first { $0.name == name } ?? CodeLabel(name: name, colorHex: nil)
         }
+        // Azure DevOps names people: the fake token user is the organization.
+        let assignees = draft.assignees.map { host == .azureDevOps && $0 == Self.user(for: host).login ? author : $0 }
         let now = Date()
         let issue = CodeIssue(
-            number: number, title: draft.title, state: .open, author: author, labels: labels, assignees: draft.assignees,
+            number: number, title: draft.title, state: .open, author: author, labels: labels, assignees: assignees,
             createdAt: now, updatedAt: now, commentCount: 0, body: draft.body.isEmpty ? nil : draft.body,
             webURL: FakeCodeDiscoveryCatalog.issueWebURL(number, repository: repository),
             workItem: host == .azureDevOps

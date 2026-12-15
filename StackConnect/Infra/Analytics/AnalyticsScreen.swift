@@ -287,6 +287,15 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Repository discovery writes: the repository home's Add to Project
     /// sheet.
     case codeRepositoryProjects = "code_repository_projects"
+    /// Issues (flag `codeIssues`, plan `code-repositories-and-feed.md`
+    /// phase 5): a repository's issues / work items with the Open, Assigned
+    /// to me, Mine and Closed chips.
+    case codeIssues = "code_issues"
+    /// Issues: one issue / work item (state, tasks, labels, body,
+    /// sub-issues, comments, close / reopen).
+    case codeIssueDetail = "code_issue_detail"
+    /// Issues: the New Issue / New Work Item sheet.
+    case codeNewIssue = "code_new_issue"
     /// The local notification saying a deployment review from a push action
     /// or the Live Activity was refused for a missing permission: its "Ask an
     /// Admin" action (no screen view: it's a notification).

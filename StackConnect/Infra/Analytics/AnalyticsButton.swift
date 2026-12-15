@@ -365,6 +365,19 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case openFork = "open_fork"
     /// The Add to Project sheet's project row (links or unlinks).
     case repositoryProjectRow = "repository_project_row"
+    /// Issues (flag `codeIssues`): the repository home's Issues / Work
+    /// items row.
+    case codeIssues = "code_issues"
+    /// Issues: a row of the list, or a sub-issue of the detail (the issue).
+    case codeIssue = "code_issue"
+    /// Issues: the list's "+" (the New Issue sheet).
+    case newIssue = "new_issue"
+    /// New Issue: the Markdown toolbar's Bold, Code and Task List.
+    case issueMarkdownBold = "issue_markdown_bold"
+    case issueMarkdownCode = "issue_markdown_code"
+    case issueMarkdownTaskList = "issue_markdown_task_list"
+    /// New Issue: "Open Issue" on the created state.
+    case openCreatedIssue = "open_created_issue"
     /// Repository home extras: the header's website link.
     case repositoryWebsite = "repository_website"
     /// Pull request reviews: the pull request detail's "Files Changed" row.

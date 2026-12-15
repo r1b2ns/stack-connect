@@ -8732,6 +8732,1254 @@
         }
       }
     },
+    "code.issues.area" : {
+      "comment" : "Work item detail (Azure DevOps): the work item's area path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Área"
+          }
+        }
+      }
+    },
+    "code.issues.assignee" : {
+      "comment" : "Issue detail and New Issue: who the issue is assigned to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assignee"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responsável"
+          }
+        }
+      }
+    },
+    "code.issues.bold" : {
+      "comment" : "New Issue: Markdown toolbar button that adds bold text (VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negrito"
+          }
+        }
+      }
+    },
+    "code.issues.boldSample" : {
+      "comment" : "New Issue: the word the Bold button inserts between ** marks, to be typed over.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bold"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "negrito"
+          }
+        }
+      }
+    },
+    "code.issues.closeCompleted" : {
+      "comment" : "Issue detail (GitHub, GitLab): closes the issue as done.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close as Completed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar como concluída"
+          }
+        }
+      }
+    },
+    "code.issues.closeNotPlanned" : {
+      "comment" : "Issue detail (GitHub): closes the issue as won't do.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close as Not Planned"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar como não planejada"
+          }
+        }
+      }
+    },
+    "code.issues.closeWorkItem" : {
+      "comment" : "Work item detail (Azure DevOps): moves the work item to its closed state.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Work Item"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar work item"
+          }
+        }
+      }
+    },
+    "code.issues.code" : {
+      "comment" : "New Issue: Markdown toolbar button that adds inline code (VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código"
+          }
+        }
+      }
+    },
+    "code.issues.codeSample" : {
+      "comment" : "New Issue: the word the Code button inserts between ` marks, to be typed over.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "code"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "código"
+          }
+        }
+      }
+    },
+    "code.issues.commentPlaceholder" : {
+      "comment" : "Issue detail: placeholder of the comment field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a comment"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar um comentário"
+          }
+        }
+      }
+    },
+    "code.issues.commentSent" : {
+      "comment" : "Issue detail: toast once a comment was posted.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment sent"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentário enviado"
+          }
+        }
+      }
+    },
+    "code.issues.comments" : {
+      "comment" : "Issues: how many comments a row's issue has, after the number, author and time.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comentário"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comentários"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.issues.commentsHeader" : {
+      "comment" : "Issue detail: section header of the comments.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comments"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentários"
+          }
+        }
+      }
+    },
+    "code.issues.create" : {
+      "comment" : "New Issue: creates the issue / work item.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar"
+          }
+        }
+      }
+    },
+    "code.issues.createFailed" : {
+      "comment" : "New Issue: title of the alert when creating failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Create the Issue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar a issue"
+          }
+        }
+      }
+    },
+    "code.issues.created" : {
+      "comment" : "New Issue: title once the issue was created. The placeholder is its number.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@ Created"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue #%@ criada"
+          }
+        }
+      }
+    },
+    "code.issues.created.azure" : {
+      "comment" : "New Work Item (Azure DevOps): title once the work item was created. The placeholder is its id.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work Item %@ Created"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work item %@ criado"
+          }
+        }
+      }
+    },
+    "code.issues.description" : {
+      "comment" : "New Issue: the Markdown body field (VoiceOver label and placeholder).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrição"
+          }
+        }
+      }
+    },
+    "code.issues.empty" : {
+      "comment" : "Issues: the selected filter lists nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No issues with this filter."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma issue com esse filtro."
+          }
+        }
+      }
+    },
+    "code.issues.empty.azure" : {
+      "comment" : "Work Items (Azure DevOps): the selected filter lists nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No work items with this filter."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum work item com esse filtro."
+          }
+        }
+      }
+    },
+    "code.issues.filter.assigned" : {
+      "comment" : "Issues: filter chip of the open issues / work items assigned to the token's user.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assigned to Me"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atribuídas a mim"
+          }
+        }
+      }
+    },
+    "code.issues.filter.closed" : {
+      "comment" : "Issues: filter chip of the closed issues / work items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechadas"
+          }
+        }
+      }
+    },
+    "code.issues.filter.mine" : {
+      "comment" : "Issues: filter chip of the open issues / work items the token's user opened.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mine"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minhas"
+          }
+        }
+      }
+    },
+    "code.issues.filter.open" : {
+      "comment" : "Issues: filter chip of the open issues / work items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abertas"
+          }
+        }
+      }
+    },
+    "code.issues.iteration" : {
+      "comment" : "Work item detail (Azure DevOps): the work item's iteration (sprint) path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iteration"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iteração"
+          }
+        }
+      }
+    },
+    "code.issues.labels" : {
+      "comment" : "Issue detail and New Issue: the issue's labels (Azure DevOps: tags).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels"
+          }
+        }
+      }
+    },
+    "code.issues.me" : {
+      "comment" : "New Issue: assigns the issue to the token's user. The placeholder is their login or name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me (%@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eu (%@)"
+          }
+        }
+      }
+    },
+    "code.issues.new" : {
+      "comment" : "Issues: the + button that creates an issue, and the title of the sheet that creates it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Issue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova issue"
+          }
+        }
+      }
+    },
+    "code.issues.new.azure" : {
+      "comment" : "Work Items (Azure DevOps): the + button that creates a work item, and the title of the sheet that creates it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Work Item"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo work item"
+          }
+        }
+      }
+    },
+    "code.issues.noComments" : {
+      "comment" : "Issue detail: the issue has no comment.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No comments yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum comentário ainda."
+          }
+        }
+      }
+    },
+    "code.issues.noDescription" : {
+      "comment" : "Issue detail: the issue has no body.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No description."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem descrição."
+          }
+        }
+      }
+    },
+    "code.issues.noLabels" : {
+      "comment" : "New Issue: the repository defines no label to pick.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repository has no labels."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório não tem labels."
+          }
+        }
+      }
+    },
+    "code.issues.noOne" : {
+      "comment" : "New Issue: the issue is assigned to nobody.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No One"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém"
+          }
+        }
+      }
+    },
+    "code.issues.none" : {
+      "comment" : "Issue detail: no labels, no assignee or no project.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        }
+      }
+    },
+    "code.issues.nothingToPreview" : {
+      "comment" : "New Issue: the preview of an empty body.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to preview."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada para mostrar."
+          }
+        }
+      }
+    },
+    "code.issues.openIssue" : {
+      "comment" : "New Issue: opens the issue just created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Issue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir issue"
+          }
+        }
+      }
+    },
+    "code.issues.openWorkItem" : {
+      "comment" : "New Work Item (Azure DevOps): opens the work item just created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Work Item"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir work item"
+          }
+        }
+      }
+    },
+    "code.issues.preview" : {
+      "comment" : "New Issue: segment that shows the Markdown body rendered.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia"
+          }
+        }
+      }
+    },
+    "code.issues.project" : {
+      "comment" : "Issue detail: the StackConnect project the repository belongs to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto"
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.azure" : {
+      "comment" : "Work Items, Azure DevOps: why writing work items needs a new token. Work Items and Read & write are Azure DevOps' scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create, edit, close or comment on work items, the token needs the Work Items scope with Read & write. Reading keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar, editar, fechar ou comentar work items, o token precisa do escopo Work Items com Read & write. A leitura continua funcionando sem ele."
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.banner" : {
+      "comment" : "New Issue: banner shown when the token can't create issues.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create issues, the token needs write access to issues. Everything else keeps reading."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar issues, o token precisa de escrita em issues. Os outros dados continuam só leitura."
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.banner.azure" : {
+      "comment" : "New Work Item (Azure DevOps): banner shown when the token can't create work items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create work items, the token needs write access to work items. Everything else keeps reading."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar work items, o token precisa de escrita em work items. Os outros dados continuam só leitura."
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.github" : {
+      "comment" : "Issues, GitHub: why writing issues needs a new token. Issues, public_repo and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create, edit, close or comment on issues, the token needs the Issues permission with read and write access (classic tokens: the public_repo or repo scope). Reading keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar, editar, fechar ou comentar issues, o token precisa da permissão Issues com leitura e escrita (tokens clássicos: o escopo public_repo ou repo). A leitura continua funcionando sem ela."
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.gitlab" : {
+      "comment" : "Issues, GitLab: why writing issues needs a new token. api is GitLab's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create, edit, close or comment on issues, the token needs the api scope. Reading keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar, editar, fechar ou comentar issues, o token precisa do escopo api. A leitura continua funcionando sem ele."
+          }
+        }
+      }
+    },
+    "code.issues.readOnly.title" : {
+      "comment" : "New Issue: title of the banner shown when the token can't create issues.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Token Only Reads"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este token só lê"
+          }
+        }
+      }
+    },
+    "code.issues.reopen" : {
+      "comment" : "Issue detail: reopens a closed issue.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopen Issue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir issue"
+          }
+        }
+      }
+    },
+    "code.issues.reopen.azure" : {
+      "comment" : "Work item detail (Azure DevOps): moves a closed work item back to its new state.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopen Work Item"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reabrir work item"
+          }
+        }
+      }
+    },
+    "code.issues.repository" : {
+      "comment" : "New Issue: the repository the issue goes to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório"
+          }
+        }
+      }
+    },
+    "code.issues.send" : {
+      "comment" : "Issue detail: sends the comment typed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar"
+          }
+        }
+      }
+    },
+    "code.issues.someone" : {
+      "comment" : "Issue detail: author of a comment the host names no one for.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguém"
+          }
+        }
+      }
+    },
+    "code.issues.state.closed" : {
+      "comment" : "Issue detail: badge of a closed issue.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechada"
+          }
+        }
+      }
+    },
+    "code.issues.state.closed.accessibility" : {
+      "comment" : "Issues, VoiceOver: the row's issue is closed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechada"
+          }
+        }
+      }
+    },
+    "code.issues.state.notPlanned" : {
+      "comment" : "Issue detail, GitHub: badge of an issue closed as not planned.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Planned"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não planejada"
+          }
+        }
+      }
+    },
+    "code.issues.state.open" : {
+      "comment" : "Issue detail: badge of an open issue.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aberta"
+          }
+        }
+      }
+    },
+    "code.issues.state.open.accessibility" : {
+      "comment" : "Issues, VoiceOver: the row's issue is open.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aberta"
+          }
+        }
+      }
+    },
+    "code.issues.subIssues" : {
+      "comment" : "Issue detail: section of the issues under this one (GitHub sub-issues).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sub-issues"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sub-issues"
+          }
+        }
+      }
+    },
+    "code.issues.subIssues.azure" : {
+      "comment" : "Work item detail (Azure DevOps): section of the work items under this one.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Child Work Items"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work items filhos"
+          }
+        }
+      }
+    },
+    "code.issues.tags" : {
+      "comment" : "Work item detail (Azure DevOps): the work item's tags. \"Tags\" is Azure DevOps' name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        }
+      }
+    },
+    "code.issues.taskList" : {
+      "comment" : "New Issue: Markdown toolbar button that adds a task list item (VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task List"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista de tarefas"
+          }
+        }
+      }
+    },
+    "code.issues.taskSample" : {
+      "comment" : "New Issue: the text of the task item the Task List button inserts, to be typed over.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarefa"
+          }
+        }
+      }
+    },
+    "code.issues.tasks" : {
+      "comment" : "Issues: a row's task list progress, after the number, author and time. The placeholders are numbers: tasks done, tasks in all.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@ tasks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@/%2$@ tarefas"
+          }
+        }
+      }
+    },
+    "code.issues.tasksOf" : {
+      "comment" : "Issue detail: how many tasks of the body's task list are checked. The placeholders are numbers: tasks done, tasks in all.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ tasks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ de %2$@ tarefas"
+          }
+        }
+      }
+    },
+    "code.issues.title" : {
+      "comment" : "Repository home: menu row that opens the repository's issues (GitHub, GitLab); also the Issues screen's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issues"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issues"
+          }
+        }
+      }
+    },
+    "code.issues.title.azure" : {
+      "comment" : "Repository home, Azure DevOps: menu row that opens the project's work items; also the Work Items screen's title. \"Work items\" is Azure DevOps' name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work Items"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work items"
+          }
+        }
+      }
+    },
+    "code.issues.titleField" : {
+      "comment" : "New Issue: the title field's label.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título"
+          }
+        }
+      }
+    },
+    "code.issues.titlePlaceholder" : {
+      "comment" : "New Issue: placeholder of the title field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short summary"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumo curto"
+          }
+        }
+      }
+    },
+    "code.issues.type" : {
+      "comment" : "Work item detail and New Work Item (Azure DevOps): the work item type (Bug, User Story, Task, Feature).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "code.issues.updateFailed" : {
+      "comment" : "Issue detail: title of the alert when a task toggle, close, reopen or comment failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Update the Issue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar a issue"
+          }
+        }
+      }
+    },
+    "code.issues.updateToken" : {
+      "comment" : "New Issue: opens the account's token update, from the read-only banner.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar token"
+          }
+        }
+      }
+    },
+    "code.issues.workItem" : {
+      "comment" : "Work Items (Azure DevOps): a row's type and id, e.g. Bug 4821. The first placeholder is the work item type (Bug, User Story, Task, Feature) as Azure DevOps names it, the second the id.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "code.issues.write" : {
+      "comment" : "New Issue: segment that edits the Markdown body.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrever"
+          }
+        }
+      }
+    },
+    "code.issues.writeNote" : {
+      "comment" : "Issue detail: note under the close / reopen button.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closing, editing and commenting need a token that writes issues."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar, editar e comentar precisam de escrita em issues no token."
+          }
+        }
+      }
+    },
     "code.projects.empty" : {
       "comment" : "Repository home, Add to Project sheet: the user has no StackConnect project. Projects is the projects screen.",
       "localizations" : {

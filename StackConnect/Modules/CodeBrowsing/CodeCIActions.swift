@@ -34,6 +34,10 @@ final class CodeHostWriteAccessCache {
     /// 4): the user's own permissions (GitHub Starring / Watching /
     /// Administration), apart from CI's and pull requests'.
     static let discovery = CodeHostWriteAccessCache()
+    /// Create, edit, close and comment on issues / work items (plan phase
+    /// 5): apart from the others, as a token may write issues and nothing
+    /// else (GitHub fine-grained "Issues", Azure DevOps "Work Items").
+    static let issues = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []
