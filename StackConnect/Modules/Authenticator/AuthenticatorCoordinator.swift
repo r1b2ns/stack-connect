@@ -77,18 +77,29 @@ struct AuthenticatorLinkSuggestion: Hashable, Identifiable {
 
 /// Navigation of the Add sheet: its stack and the way out.
 @MainActor
-final class AuthenticatorAddCoordinator: ObservableObject {
+final class AuthenticatorAddCoordinator: ObservableObject, SystemSettingsOpening {
 
     @Published var path: [AuthenticatorAddRoute] = []
 
     private let onFinish: () -> Void
     private let onImport: (Int) -> Void
+    private let systemSettings: SystemSettingsOpening
 
     /// `onImport`: codes were imported (their count), after which the sheet
     /// closes like `onFinish`.
-    init(onFinish: @escaping () -> Void, onImport: @escaping (Int) -> Void = { _ in }) {
+    init(
+        onFinish: @escaping () -> Void,
+        onImport: @escaping (Int) -> Void = { _ in },
+        systemSettings: SystemSettingsOpening = SystemSettingsOpener()
+    ) {
         self.onFinish = onFinish
         self.onImport = onImport
+        self.systemSettings = systemSettings
+    }
+
+    /// The scanner without camera access: the app's page in iOS Settings.
+    func openSystemSettings() {
+        systemSettings.openSystemSettings()
     }
 
     func showScanner() {

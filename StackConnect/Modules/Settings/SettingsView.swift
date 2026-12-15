@@ -120,7 +120,27 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
             .foregroundStyle(.primary)
             // UI tests: opens Settings › Accounts.
             .accessibilityIdentifier("settings.accounts")
+
+            buildSystemSettingsRow()
         }
+    }
+
+    /// StackConnect's page in the iOS Settings app (language, notifications,
+    /// permissions): leaves the app, hence the `↗` indicator.
+    private func buildSystemSettingsRow() -> some View {
+        Button {
+            viewModel.openSystemSettings(via: homeCoordinator)
+        } label: {
+            StackListRow(
+                icon: "gearshape.fill",
+                iconColor: .gray,
+                title: String(localized: "Open iOS Settings", comment: "Settings: row that opens StackConnect's page in the iOS Settings app."),
+                subtitle: String(localized: "Language, notifications and permissions", comment: "Settings: subtitle of the Open iOS Settings row (what can be changed there)."),
+                opensExternally: true
+            )
+        }
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("settings.openSystemSettings")
     }
 
     /// App-wide iCloud Sync: a preview, OFF and disabled, with nothing behind

@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 import StackProtocols
 @testable import StackConnect
 
@@ -563,5 +564,64 @@ final class SettingsViewModelTests: XCTestCase {
                 AnalyticsParameterKey.failedCount: .int(1)
             ])
         ])
+    }
+
+    // MARK: - Open iOS Settings
+
+    func testOpenSystemSettingsTracksTheTapAndAsksTheCoordinator() {
+        let tracker = MockAnalyticsTracker()
+        let (sut, _, defaults, suite) = makeSUT(analytics: tracker)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let navigator = SpySystemSettingsOpener()
+
+        sut.openSystemSettings(via: navigator)
+
+        XCTAssertEqual(navigator.openCount, 1)
+        XCTAssertEqual(tracker.trackedEvents, [.buttonTap(.openSystemSettings, on: .settings)])
+        XCTAssertEqual(AnalyticsButton.openSystemSettings.rawValue, "open_system_settings")
+    }
+
+    func testHomeCoordinatorOpensTheAppSettingsURL() {
+        var opened: [URL] = []
+        let coordinator = HomeCoordinator(systemSettings: SystemSettingsOpener { opened.append($0) })
+
+        coordinator.openSystemSettings()
+
+        XCTAssertEqual(opened, [URL(string: UIApplication.openSettingsURLString)])
+        XCTAssertTrue(coordinator.path.isEmpty, "Leaving the app pushes no route")
+    }
+
+    func testSettingsRowOpensTheAppSettingsURLThroughTheCoordinator() {
+        let tracker = MockAnalyticsTracker()
+        let (sut, _, defaults, suite) = makeSUT(analytics: tracker)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var opened: [URL] = []
+        let coordinator = HomeCoordinator(systemSettings: SystemSettingsOpener { opened.append($0) })
+
+        sut.openSystemSettings(via: coordinator)
+
+        XCTAssertEqual(opened, [SystemSettingsOpener.settingsURL])
+        XCTAssertEqual(tracker.trackedEvents, [.buttonTap(.openSystemSettings, on: .settings)])
+    }
+
+    func testPushAndAuthenticatorCoordinatorsShareTheOpener() {
+        var opened: [URL] = []
+        let opener = SystemSettingsOpener { opened.append($0) }
+
+        PushSettingsCoordinator(systemSettings: opener).openSystemSettings()
+        AuthenticatorAddCoordinator(onFinish: {}, systemSettings: opener).openSystemSettings()
+
+        XCTAssertEqual(opened.count, 2)
+        XCTAssertEqual(Set(opened), [URL(string: UIApplication.openSettingsURLString)!])
+    }
+}
+
+/// Records `openSystemSettings()` calls instead of leaving the app.
+@MainActor
+private final class SpySystemSettingsOpener: SystemSettingsOpening {
+    private(set) var openCount = 0
+
+    func openSystemSettings() {
+        openCount += 1
     }
 }

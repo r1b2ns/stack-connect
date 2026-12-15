@@ -184,7 +184,7 @@ enum HomeRoute: Hashable {
     case analyticsReportFiles(appId: String, appName: String, report: AnalyticsCatalogReport, account: AccountModel)
 }
 
-final class HomeCoordinator: MainCoordinatorProtocol {
+final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     @Published var path = NavigationPath()
 
     /// When set, every route is handed to this closure instead of being pushed
@@ -204,9 +204,17 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     /// deleted, since there is no single stack to unwind there.
     var popToRootHandler: (() -> Void)?
 
-    init(routeHandler: ((HomeRoute) -> Void)? = nil, popToRootHandler: (() -> Void)? = nil) {
+    /// Leaves the app for its page in iOS Settings (Settings › Open iOS Settings).
+    private let systemSettings: SystemSettingsOpening
+
+    init(
+        routeHandler: ((HomeRoute) -> Void)? = nil,
+        popToRootHandler: (() -> Void)? = nil,
+        systemSettings: SystemSettingsOpening = SystemSettingsOpener()
+    ) {
         self.routeHandler = routeHandler
         self.popToRootHandler = popToRootHandler
+        self.systemSettings = systemSettings
     }
 
     /// Single funnel for every `navigateTo…` call.
@@ -256,6 +264,13 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToPushSettings() {
         push(HomeRoute.pushSettings)
+    }
+
+    /// StackConnect's page in the iOS Settings app (language, notifications,
+    /// permissions). Not a route: it leaves the app.
+    @MainActor
+    func openSystemSettings() {
+        systemSettings.openSystemSettings()
     }
 
     func navigateToPushSettingsGitHub() {

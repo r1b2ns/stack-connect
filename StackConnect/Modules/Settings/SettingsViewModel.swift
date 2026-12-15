@@ -11,6 +11,9 @@ protocol SettingsViewModelProtocol: ObservableObject {
     func loadAccountsSummary() async
     func setPreReviewChecklistEnabled(_ enabled: Bool)
     func setAnalyticsEnabled(_ enabled: Bool)
+    /// "Open iOS Settings" tapped: tracks it and asks `navigator` (the
+    /// Settings coordinator) to leave for the app's page in iOS Settings.
+    func openSystemSettings(via navigator: SystemSettingsOpening)
     /// "Delete All Accounts" tapped: asks for confirmation.
     func requestDeleteAllAccounts()
     /// The confirmation accepted: a factory reset. Every stored account
@@ -156,6 +159,12 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             parameters: [AnalyticsParameterKey.enabled: .bool(enabled)]
         ))
         Log.print.info("[Settings] Pre-review checklist enabled: \(enabled)")
+    }
+
+    func openSystemSettings(via navigator: SystemSettingsOpening) {
+        analytics.track(.buttonTap(.openSystemSettings, on: .settings))
+        Log.print.info("[Settings] Opening the app's page in iOS Settings")
+        navigator.openSystemSettings()
     }
 
     func requestDeleteAllAccounts() {

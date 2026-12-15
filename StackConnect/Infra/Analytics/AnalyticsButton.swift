@@ -106,6 +106,8 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
     /// Settings › Push › Google Play row (flag `ciLiveActivity`).
     case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
+    case openSystemSettings = "open_system_settings"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"
