@@ -133,8 +133,10 @@ struct RevenueDetailSummary: Equatable, Identifiable {
 /// (new subscriptions, renewals, purchases) minus refunds. Prices come in
 /// the customer's currency; when the period mixes currencies the headline
 /// uses the one most events have (ties: alphabetical) and leaves the others
-/// out (their rows still show their own amount). Sandbox events are listed
-/// and counted, never added to an amount (no real money).
+/// out (their rows still show their own amount, the note says so). A tile
+/// sums each currency on its own, the headline's first ("€11.98 + $1.99").
+/// Sandbox events are listed and counted, never added to an amount (no real
+/// money).
 struct RevenueSummary: Equatable {
 
     /// The activity list shows the newest 15 (as the prototype).
@@ -176,8 +178,15 @@ struct RevenueSummary: Equatable {
                 sum + Int64(event.kind.sign) * Self.countedPrice(event, currency: currency)
             }
             headline = format.money(total, currency: currency)
-            headlineNote = String(localized: "Estimate: list prices of the sales below, minus refunds, before Apple’s commission and taxes.",
+            let estimate = String(localized: "Estimate: list prices of the sales below, minus refunds, before Apple’s commission and taxes.",
                                   comment: "Revenue screen (App Store): note under the estimated total.")
+            if Self.hasAmounts(inRange, outside: currency) {
+                let leftOut = String(localized: "Sales in other currencies are not included.",
+                                     comment: "Revenue screen (App Store): added to the note under the estimated total when some sales or refunds of the period are in another currency than the total's.")
+                headlineNote = estimate + " " + leftOut
+            } else {
+                headlineNote = estimate
+            }
         } else {
             let sales = inRange.filter(\.kind.isSale).count
             headline = String(localized: "\(sales) sales",
@@ -196,8 +205,7 @@ struct RevenueSummary: Equatable {
                 caption = String(localized: "Payment failed", comment: "Revenue screen: caption of the Billing problems tile.")
             case .newSubscription, .renewal, .purchase, .refund:
                 if let currency {
-                    let amount = items.reduce(Int64(0)) { $0 + Self.countedPrice($1, currency: currency) }
-                    caption = format.money(kind == .refund ? -amount : amount, currency: currency)
+                    caption = Self.amounts(of: items, headlineCurrency: currency, negative: kind == .refund, format: format)
                 } else {
                     caption = nil
                 }
@@ -264,13 +272,47 @@ struct RevenueSummary: Equatable {
 
     /// The currency most events of the period carry (ties: alphabetical),
     /// else the most frequent of every event, else the locale's.
+    /// Only events that add to an amount vote (sales and refunds with a
+    /// price, no sandbox): a cancellation or a test purchase never picks it.
     static func headlineCurrency(of events: [RevenueEvent], fallback: [RevenueEvent], locale: Locale) -> String {
-        mostFrequentCurrency(events) ?? mostFrequentCurrency(fallback) ?? locale.currency?.identifier ?? "USD"
+        mostFrequentCurrency(events.filter(isCounted)) ?? mostFrequentCurrency(fallback.filter(isCounted))
+            ?? mostFrequentCurrency(events) ?? mostFrequentCurrency(fallback) ?? locale.currency?.identifier ?? "USD"
+    }
+
+    /// A sale or a refund with a price and a currency, not a sandbox one.
+    private static func isCounted(_ event: RevenueEvent) -> Bool {
+        event.kind.sign != 0 && !event.isSandbox && event.price != nil && event.currency != nil
     }
 
     private static func mostFrequentCurrency(_ events: [RevenueEvent]) -> String? {
         let counts = events.compactMap(\.currency).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
         return counts.max { lhs, rhs in lhs.value == rhs.value ? lhs.key > rhs.key : lhs.value < rhs.value }?.key
+    }
+
+    /// Each currency of `events` summed on its own, the headline's first
+    /// then alphabetical, joined with " + " ("€11.98 + $1.99"; refunds
+    /// "−€1.99 + −$0.99"). Zero in the headline's currency without any.
+    static func amounts(of events: [RevenueEvent], headlineCurrency: String, negative: Bool, format: RevenueFormat) -> String {
+        var sums: [String: Int64] = [:]
+        for event in events where !event.isSandbox {
+            guard let price = event.price, let currency = event.currency else { continue }
+            sums[currency, default: 0] += price
+        }
+        let currencies = sums.keys.sorted { lhs, rhs in
+            if lhs == headlineCurrency { return true }
+            if rhs == headlineCurrency { return false }
+            return lhs < rhs
+        }
+        guard !currencies.isEmpty else { return format.money(0, currency: headlineCurrency) }
+        return currencies
+            .map { format.money(negative ? -(sums[$0] ?? 0) : (sums[$0] ?? 0), currency: $0) }
+            .joined(separator: " + ")
+    }
+
+    /// A sale or a refund of `events` priced in another currency than
+    /// `currency` (left out of the headline).
+    static func hasAmounts(_ events: [RevenueEvent], outside currency: String) -> Bool {
+        events.contains { isCounted($0) && $0.currency != currency }
     }
 
     /// What `event` adds to an amount in `currency`: its price, or 0

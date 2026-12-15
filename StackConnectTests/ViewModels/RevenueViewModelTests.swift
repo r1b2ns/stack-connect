@@ -264,6 +264,50 @@ final class RevenueViewModelTests: XCTestCase {
         XCTAssertEqual(summary.rows.first { $0.id == "usd" }?.amount, "$99.99")
     }
 
+    /// Regression: a tile whose only sale was in another currency than the
+    /// headline's showed "€0.00" next to a count of 1 (fake data's USD
+    /// renewal on a euro day). Each currency is summed on its own now, the
+    /// headline's first.
+    func testATileSumsEachCurrencyOfItsSales() async {
+        service.stored = [
+            apple("eur1", .newSubscription, at: minutesAgo(1), price: 9990, currency: "EUR"),
+            apple("eur2", .newSubscription, at: minutesAgo(2), price: 1990, currency: "EUR"),
+            apple("usd", .newSubscription, at: minutesAgo(3), price: 1990, currency: "USD"),
+            apple("renewal", .renewal, at: minutesAgo(4), price: 1990, currency: "USD"),
+            apple("refundEur", .refund, at: minutesAgo(5), price: 1990, currency: "EUR"),
+            apple("refundBrl", .refund, at: minutesAgo(6), price: 9900, currency: "BRL")
+        ]
+        let sut = makeSUT()
+        await sut.load()
+        let tiles = Dictionary(uniqueKeysWithValues: sut.uiState.summary.tiles.map { ($0.kind, $0) })
+
+        XCTAssertEqual(sut.uiState.summary.headlineCurrency, "EUR")
+        XCTAssertEqual(tiles[.newSubscription]?.caption, "€11.98 + $1.99")
+        XCTAssertEqual(tiles[.renewal]?.caption, "$1.99", "Never €0.00 for a USD-only renewal")
+        XCTAssertEqual(tiles[.refund]?.caption, "\u{2212}€1.99 + \u{2212}R$9.90")
+        XCTAssertEqual(tiles[.purchase]?.caption, "€0.00", "No sale: zero in the headline's currency")
+    }
+
+    func testTheNoteSaysWhenSalesInOtherCurrenciesAreLeftOut() async {
+        let estimate = String(localized: "Estimate: list prices of the sales below, minus refunds, before Apple’s commission and taxes.")
+        let leftOut = String(localized: "Sales in other currencies are not included.")
+        service.stored = [apple("eur", .purchase, at: minutesAgo(1), currency: "EUR"),
+                          apple("eur2", .purchase, at: minutesAgo(2), currency: "EUR"),
+                          apple("usd", .renewal, at: minutesAgo(3), currency: "USD")]
+        let mixed = makeSUT()
+        await mixed.load()
+        service.stored = [apple("eur", .purchase, at: minutesAgo(1), currency: "EUR"),
+                          apple("usdCancel", .cancellation, at: minutesAgo(2), currency: "USD"),
+                          apple("usdSandbox", .purchase, at: minutesAgo(3), currency: "USD", sandbox: true)]
+        let single = makeSUT()
+        await single.load()
+
+        XCTAssertEqual(mixed.uiState.summary.headlineNote, estimate + " " + leftOut)
+        XCTAssertEqual(single.uiState.summary.headlineCurrency, "EUR", "Only sales and refunds pick the headline's currency")
+        XCTAssertEqual(single.uiState.summary.headlineNote, estimate,
+                       "A cancellation or a sandbox purchase in another currency adds nothing to leave out")
+    }
+
     func testATieBetweenCurrenciesPicksTheFirstAlphabetically() {
         let events = [apple("u", .purchase, at: now, currency: "USD"), apple("e", .purchase, at: now, currency: "EUR")]
 
