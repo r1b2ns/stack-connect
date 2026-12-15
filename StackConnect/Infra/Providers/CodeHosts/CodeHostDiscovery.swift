@@ -128,18 +128,70 @@ protocol CodeContributorReading: Sendable {
     func contributors(in repository: CodeRepository) async throws -> [CodeContributor]
 }
 
-/// Star / unstar, watch / unwatch and fork (plan phase 4). Declared now;
-/// no adapter conforms yet.
+/// Star / unstar, watch / unwatch and fork (plan phase 4). GitHub and
+/// GitLab do all three; Azure DevOps only forks (inside the organization,
+/// into one of its projects): its `setStarred` / `setWatching` throw
+/// `.actionRejected`, and the home never offers them
+/// (`CodeHostKind.supports(.star)` / `.watch`). Writes need a token that
+/// writes (GitHub classic `public_repo` / `repo`, fine-grained Starring /
+/// Watching / Administration; GitLab `api`; Azure DevOps Code read & write):
+/// a 403 is `.missingScope` ("This token only reads").
 protocol CodeRepositoryDiscoveryWriting: Sendable {
     var host: CodeHostKind { get }
 
     func setStarred(_ starred: Bool, repository: CodeRepository) async throws
     func setWatching(_ watching: Bool, repository: CodeRepository) async throws
 
+    /// Where `repository` can be forked: the token user's account first
+    /// (GitHub, GitLab), then the organizations / groups / projects.
+    func forkDestinations(for repository: CodeRepository) async throws -> [CodeForkDestination]
+
     /// Asks the host to fork `repository` into `namespace` (the token's
-    /// user when `nil`) as `name`; the host creates it asynchronously and
-    /// returns the new repository (maybe still importing).
+    /// user when `nil`; an Azure DevOps project id, required there) as
+    /// `name` (the repository's own name when `nil`), with only the default
+    /// branch when `defaultBranchOnly` (GitHub, GitLab). The host creates it
+    /// asynchronously and returns the new repository (maybe still
+    /// importing): poll `forkReadiness(of:)` (`CodeForkWaiter`).
     func fork(_ repository: CodeRepository, into namespace: String?, name: String?, defaultBranchOnly: Bool) async throws -> CodeRepository
+
+    /// Whether the fork `fork(…)` returned is ready.
+    func forkReadiness(of fork: CodeRepository) async throws -> CodeForkReadiness
+}
+
+/// Polls `CodeRepositoryDiscoveryWriting.forkReadiness(of:)` until the fork
+/// is ready, waiting `delays` between reads. A fork still creating once the
+/// delays run out is handed back as it is (the host keeps going; its home
+/// says so when opened too early). `.failed` throws `.actionRejected`. A
+/// read that fails (a 404 while GitHub creates it is `.creating`, not an
+/// error) is retried like `.creating`, except a missing scope.
+struct CodeForkWaiter: Sendable {
+
+    /// About a minute in all.
+    var delays: [Duration] = [.seconds(1), .seconds(2), .seconds(2), .seconds(3), .seconds(3),
+                              .seconds(5), .seconds(5), .seconds(5), .seconds(10), .seconds(10), .seconds(15)]
+
+    func waitUntilReady(_ fork: CodeRepository, writer: any CodeRepositoryDiscoveryWriting) async throws -> CodeRepository {
+        for delay in [Duration.zero] + delays {
+            if delay > .zero {
+                try await Task.sleep(for: delay)
+            }
+            do {
+                switch try await writer.forkReadiness(of: fork) {
+                case .ready(let ready): return ready
+                case .creating:         continue
+                case .failed:           throw CodeHostError.actionRejected
+                }
+            } catch let error as CodeHostError where error == .actionRejected || error == .missingScope || error == .invalidToken {
+                throw error
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Log.print.notice("[CodeFork] Readiness read failed: \(CodeHostError.from(error).category, privacy: .public)")
+            }
+        }
+        Log.print.notice("[CodeFork] Fork still creating after the last poll")
+        return fork
+    }
 }
 
 // MARK: - Issues

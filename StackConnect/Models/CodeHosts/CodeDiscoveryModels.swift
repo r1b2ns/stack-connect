@@ -152,3 +152,52 @@ struct CodeContributor: Identifiable, Hashable, Sendable {
 
     var id: String { login }
 }
+
+// MARK: - Fork
+
+/// Where a fork can go (plan `code-repositories-and-feed.md`, fork sheet):
+/// the token user's own account / namespace, an organization (GitHub), a
+/// group (GitLab), or a project of the organization (Azure DevOps).
+struct CodeForkDestination: Identifiable, Hashable, Sendable {
+
+    enum Kind: String, Hashable, Sendable {
+        /// The token user's account (GitHub) or namespace (GitLab).
+        case personal
+        case organization
+        case group
+        /// An Azure DevOps project.
+        case project
+    }
+
+    /// What `CodeRepositoryDiscoveryWriting.fork(_:into:…)` takes as the
+    /// namespace: an organization login (GitHub), a namespace full path
+    /// (GitLab), a project id (Azure DevOps). The personal destination is
+    /// forked into with `nil` on GitHub and GitLab.
+    let id: String
+    /// "northwind-labs", "northwind/mobile", "Mobile".
+    let name: String
+    let kind: Kind
+    /// The repository can't be forked here: GitHub refuses a fork into the
+    /// account or organization that owns it.
+    var isDisabled = false
+    /// The repository lives here (its GitLab namespace, its Azure DevOps
+    /// project): a fork here needs another name.
+    var isSource = false
+
+    /// The namespace `fork(_:into:…)` sends: `nil` for the personal one
+    /// (the host's default).
+    var namespace: String? {
+        kind == .personal ? nil : id
+    }
+}
+
+/// Where an asked-for fork is: hosts create it asynchronously (GitHub
+/// answers 202, GitLab imports it).
+enum CodeForkReadiness: Equatable, Sendable {
+    /// Done: the fork as the host now describes it.
+    case ready(CodeRepository)
+    /// Still being created / imported.
+    case creating
+    /// The host gave up (GitLab `import_status: failed`).
+    case failed
+}
