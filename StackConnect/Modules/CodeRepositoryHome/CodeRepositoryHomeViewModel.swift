@@ -21,6 +21,9 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
     /// "Restart Failed" on the latest run card: its confirmation (or the
     /// read-only sheet).
     func requestRestartFailed()
+    /// Star / Watch / Fork / Project (flag `codeDiscovery`, plan
+    /// `code-repositories-and-feed.md` phase 4).
+    var repositoryActions: CodeRepositoryActionCenter { get }
 }
 
 // MARK: - Menu
@@ -161,6 +164,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     @Published private(set) var uiState: CodeRepositoryHomeUiState
     let refSelection: CodeRefSelection
     let ciActions: CodeCIActionCenter
+    let repositoryActions: CodeRepositoryActionCenter
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
@@ -181,6 +185,9 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         providers: (any CodeHostProviderMaking)? = nil,
         featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
+        discoveryAccessCache: CodeHostWriteAccessCache? = nil,
+        projectStore: (any StackProjectStoring)? = nil,
+        forkWaiter: CodeForkWaiter = CodeForkWaiter(),
         notificationCenter: NotificationCenter = .default
     ) {
         let state = CodeRepositoryHomeUiState(repository: repository, account: account)
@@ -194,10 +201,20 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRepositoryHome)
+        let discoveryRunner = CodeDiscoveryWriteRunner(account: account, repository: repository, keychain: keychain,
+                                                       analytics: analytics, providers: providers, accessCache: discoveryAccessCache)
+        self.repositoryActions = CodeRepositoryActionCenter(
+            runner: discoveryRunner, featureFlags: featureFlags,
+            projectStore: projectStore ?? StackProjectStore.store(for: self.storage, notificationCenter: notificationCenter),
+            notificationCenter: notificationCenter, analytics: analytics, forkWaiter: forkWaiter
+        )
         refSelection.observe { [weak self] ref in
             self?.didSelect(ref)
         }
         ciActions.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        repositoryActions.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         // A pull request merged from its detail: one less open.
@@ -222,8 +239,10 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         guard !uiState.hasLoaded, !uiState.isLoading else { return }
         await seedFromCache()
         async let access: Void = ciActions.loadWriteAccess()
+        async let projects: Void = repositoryActions.load()
         await performLoad()
         await access
+        await projects
     }
 
     // MARK: - Write actions
@@ -312,7 +331,10 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         async let people = Self.contributorCount(contributors, repository: repository)
         async let readme = Self.readme(readmes, repository: repository)
 
-        if let extras = await extras { uiState.extras = extras }
+        if let extras = await extras {
+            uiState.extras = extras
+            await repositoryActions.apply(extras)
+        }
         if let latest = await latest { uiState.latestRelease = latest }
         if let people = await people { uiState.contributorCount = people }
         // A failed read keeps what an earlier load showed.

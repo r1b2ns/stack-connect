@@ -55,6 +55,9 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }
         .codeCIActions(viewModel.ciActions)
+        .codeRepositoryActions(viewModel.repositoryActions) { fork in
+            coordinator.navigateToCodeRepositoryDetail(repository: fork, account: state.account)
+        }
     }
 
     // MARK: - Header
@@ -85,8 +88,15 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .accessibilityAddTraits(.isHeader)
             .listRowSeparator(.hidden)
 
-            if let extras = state.extras {
+            if let extras = viewModel.repositoryActions.state.applied(to: state.extras) {
                 CodeRepositoryStatsRow(extras: extras)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+
+            if viewModel.repositoryActions.state.showsRow {
+                CodeRepositoryActionRow(center: viewModel.repositoryActions)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }

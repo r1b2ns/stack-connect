@@ -342,6 +342,15 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
                 Task { await self?.loadAnnotations() }
             }
             .store(in: &cancellables)
+        // Starred / watched (or forked) from a repository home: the Starred
+        // and Watching lists read again.
+        notificationCenter.publisher(for: .codeRepositoryDiscoveryDidChange)
+            .filter { ($0.object as? String) == accountId }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.loadScopes() }
+            }
+            .store(in: &cancellables)
         // A pull request merged from its detail: one less open on its row
         // (as on the repository home).
         notificationCenter.publisher(for: .codePullRequestMerged)
