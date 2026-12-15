@@ -22,6 +22,7 @@ import SwiftData
 /// | WidgetKit snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | Firebase Analytics widgets snapshot | App Group container | private folder (App Group with `-StackFakeDataWidgets YES`) |
 /// | `URLSession.shared` | network | `FakeNetworkURLProtocol` (fake images, everything else refused) |
+/// | Revenue hooks and events | App Group container | private folder (`FakeRevenueCatalog`) |
 enum FakeDataBootstrap {
 
     static let defaultsSuiteName = "zeroSixteen.stackconnect.fakedata"
@@ -108,10 +109,16 @@ enum FakeDataBootstrap {
         BackendEnvironment.pushRelay = FakePushRelayClient()
         // Nor App Store Connect's webhook endpoints, and the demo apps' hooks
         // never reach the App Group the extensions read.
-        BackendEnvironment.appStoreWebhooks = FakeAppStoreWebhookManagerFactory()
+        let webhooks = InMemoryAppStoreWebhookManager()
+        BackendEnvironment.appStoreWebhooks = FakeAppStoreWebhookManagerFactory(manager: webhooks)
         // Nor the Google Play accounts' Google Cloud projects (Pub/Sub).
         BackendEnvironment.googlePubSub = FakeGooglePubSubSessionFactory()
         AppStoreHookDirectory.directoryOverride = directory.appendingPathComponent("PushAlerts", isDirectory: true)
+        if seeds {
+            // Revenue alerts on for the demo apps, and their events (the
+            // Revenue screen), in the private folder above.
+            FakeRevenueCatalog.seed(clock: clock, includesGooglePlay: includesGooglePlay, webhooks: webhooks)
+        }
 
         if mode.feedsHomeScreenWidgets {
             // `-StackFakeDataWidgets YES`: the WidgetKit extension can only read
