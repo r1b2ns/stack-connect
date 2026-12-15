@@ -331896,6 +331896,12 @@
             "state" : "translated",
             "value" : "Começar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer"
+          }
         }
       }
     },
@@ -331906,6 +331912,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agora não"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
@@ -331918,6 +331930,12 @@
             "state" : "translated",
             "value" : "Criar um projeto"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un projet"
+          }
         }
       }
     },
@@ -331928,6 +331946,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Talvez depois"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peut-être plus tard"
           }
         }
       }
@@ -331940,6 +331964,12 @@
             "state" : "translated",
             "value" : "Ir para a Home"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à l’accueil"
+          }
         }
       }
     },
@@ -331950,6 +331980,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conectar uma conta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter un compte"
           }
         }
       }
@@ -331962,6 +331998,12 @@
             "state" : "translated",
             "value" : "Montar eu mesmo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le créer moi-même"
+          }
         }
       }
     },
@@ -331972,6 +332014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha pelo menos um item"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez au moins un élément"
           }
         }
       }
@@ -331984,6 +332032,12 @@
             "state" : "translated",
             "value" : "Avançar · %@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivant · %@"
+          }
         }
       }
     },
@@ -331994,6 +332048,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar outro projeto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un autre projet"
           }
         }
       }
@@ -332006,6 +332066,12 @@
             "state" : "translated",
             "value" : "Progresso: passo %lld de %lld"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progression : étape %lld sur %lld"
+          }
         }
       }
     },
@@ -332016,6 +332082,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Novo projeto · %lld de 4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau projet · %lld sur 4"
           }
         }
       }
@@ -332028,6 +332100,12 @@
             "state" : "translated",
             "value" : "O que é"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que c’est"
+          }
         }
       }
     },
@@ -332038,6 +332116,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sua segurança"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre sécurité"
           }
         }
       }
@@ -332050,6 +332134,12 @@
             "state" : "translated",
             "value" : "Para quem é"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour qui"
+          }
         }
       }
     },
@@ -332060,6 +332150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld de %lld · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur %lld · %@"
           }
         }
       }
@@ -332072,6 +332168,12 @@
             "state" : "translated",
             "value" : "Toda a stack do seu app, em um só lugar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute votre stack d’apps, au même endroit"
+          }
         }
       }
     },
@@ -332082,6 +332184,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O StackConnect reúne suas lojas, repositórios de código e analytics, para você acompanhar avaliações, lançamentos, pipelines e usuários pelo iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect réunit vos stores, vos hébergeurs de code et vos analytics, pour suivre avis, versions, pipelines et utilisateurs depuis votre iPhone."
           }
         }
       }
@@ -332094,6 +332202,12 @@
             "state" : "translated",
             "value" : "O StackConnect reúne suas lojas e analytics, para você acompanhar avaliações, lançamentos e usuários pelo iPhone."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect réunit vos stores et vos analytics, pour suivre avis, versions et utilisateurs depuis votre iPhone."
+          }
         }
       }
     },
@@ -332104,6 +332218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma Home montada com widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un accueil composé de widgets"
           }
         }
       }
@@ -332116,6 +332236,12 @@
             "state" : "translated",
             "value" : "Suas chaves ficam no seu aparelho"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos clés restent sur votre appareil"
+          }
         }
       }
     },
@@ -332126,6 +332252,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O StackConnect fala direto com cada serviço. As credenciais ficam no Keychain do iOS, e nenhum servidor do StackConnect fica entre você e seus dados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StackConnect communique directement avec chaque service. Les identifiants sont stockés dans le trousseau iOS, et aucun serveur StackConnect ne se trouve entre vous et vos données."
           }
         }
       }
@@ -332138,6 +332270,12 @@
             "state" : "translated",
             "value" : "O Network Audit mostra cada requisição que o app faz"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’audit réseau montre chaque requête de l’app"
+          }
         }
       }
     },
@@ -332148,6 +332286,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Código aberto: qualquer pessoa pode ler o código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open source : tout le monde peut lire le code"
           }
         }
       }
@@ -332160,6 +332304,12 @@
             "state" : "translated",
             "value" : "O analytics pode ser desligado nos Ajustes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les analytics peuvent être désactivées dans Réglages"
+          }
         }
       }
     },
@@ -332170,6 +332320,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feito para todo o time do app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pensé pour toute l’équipe de l’app"
           }
         }
       }
@@ -332182,6 +332338,12 @@
             "state" : "translated",
             "value" : "Desenvolvedores, marketing, gestores, suporte e admins veem o que importa para cada um. A seguir, conte qual é o seu papel e sugerimos uma Home para você."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeurs, marketing, managers, support et admins voient chacun ce qui compte pour eux. Indiquez ensuite votre rôle et nous vous suggérerons un accueil."
+          }
         }
       }
     },
@@ -332193,6 +332355,12 @@
             "state" : "translated",
             "value" : "O que você faz?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quel est votre rôle ?"
+          }
         }
       }
     },
@@ -332203,6 +332371,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vamos sugerir uma Home para o seu papel. Você pode mudar quando quiser."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous suggérerons un accueil adapté à votre rôle. Vous pourrez le modifier à tout moment."
           }
         }
       }
@@ -332221,6 +332395,12 @@
             "state" : "translated",
             "value" : "Código"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
         }
       }
     },
@@ -332234,6 +332414,12 @@
           }
         },
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mobile"
@@ -332255,6 +332441,12 @@
             "state" : "translated",
             "value" : "Analytics"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analytics"
+          }
         }
       }
     },
@@ -332265,6 +332457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecte seu código"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez votre code"
           }
         }
       }
@@ -332277,6 +332475,12 @@
             "state" : "translated",
             "value" : "Conecte suas lojas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez vos stores"
+          }
         }
       }
     },
@@ -332287,6 +332491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecte seu analytics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez vos analytics"
           }
         }
       }
@@ -332299,6 +332509,12 @@
             "state" : "translated",
             "value" : "Acompanhe pipelines, pull requests e releases dos seus repositórios de código."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez pipelines, pull requests et versions de vos hébergeurs de code."
+          }
         }
       }
     },
@@ -332309,6 +332525,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Veja apps, builds, avaliações e lançamentos de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez apps, builds, avis et versions de %@."
           }
         }
       }
@@ -332321,6 +332543,12 @@
             "state" : "translated",
             "value" : "Acompanhe usuários, atividade em tempo real e estabilidade pelo Firebase."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez utilisateurs, activité en temps réel et stabilité depuis Firebase."
+          }
         }
       }
     },
@@ -332331,6 +332559,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adicionar outra conta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un autre compte ?"
           }
         }
       }
@@ -332343,6 +332577,12 @@
             "state" : "translated",
             "value" : "Você conectou 1 conta aqui. Adicione mais, do mesmo provedor ou de outro, ou continue."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez connecté 1 compte ici. Ajoutez-en d’autres, du même fournisseur ou d’un autre, ou continuez."
+          }
         }
       }
     },
@@ -332354,6 +332594,12 @@
             "state" : "translated",
             "value" : "Você conectou %lld contas aqui. Adicione mais, do mesmo provedor ou de outro, ou continue."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez connecté %lld comptes ici. Ajoutez-en d’autres, du même fournisseur ou d’un autre, ou continuez."
+          }
         }
       }
     },
@@ -332364,6 +332610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha um provedor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un fournisseur"
           }
         }
       }
@@ -332382,6 +332634,12 @@
             "state" : "translated",
             "value" : "Adicionar outra"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un autre"
+          }
         }
       }
     },
@@ -332398,6 +332656,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sincronizando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation"
           }
         }
       }
@@ -332416,6 +332680,12 @@
             "state" : "translated",
             "value" : "Sincronizada"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisé"
+          }
         }
       }
     },
@@ -332426,6 +332696,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agrupe tudo por produto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regroupez tout par produit"
           }
         }
       }
@@ -332438,6 +332714,12 @@
             "state" : "translated",
             "value" : "Um projeto junta as peças de um produto: os apps iOS e Android, o projeto do Firebase e os repositórios, de qualquer conta. Cada projeto ganha seu próprio painel."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un projet réunit les éléments d’un produit : ses apps iOS et Android, son projet Firebase et ses dépôts, quel que soit le compte d’origine. Chaque projet a son propre tableau de bord."
+          }
         }
       }
     },
@@ -332448,6 +332730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um projeto junta as peças de um produto: o app iOS, o projeto do Firebase e os repositórios, de qualquer conta. Cada projeto ganha seu próprio painel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un projet réunit les éléments d’un produit : son app iOS, son projet Firebase et ses dépôts, quel que soit le compte d’origine. Chaque projet a son propre tableau de bord."
           }
         }
       }
@@ -332460,6 +332748,12 @@
             "state" : "translated",
             "value" : "Exemplo: app Checkout"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exemple : app Checkout"
+          }
         }
       }
     },
@@ -332467,6 +332761,12 @@
       "comment" : "Onboarding Projects step: example item chip.",
       "localizations" : {
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App iOS"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "App iOS"
@@ -332482,6 +332782,12 @@
             "state" : "translated",
             "value" : "App Android"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Android"
+          }
         }
       }
     },
@@ -332492,6 +332798,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Projeto do Firebase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projet Firebase"
           }
         }
       }
@@ -332504,6 +332816,12 @@
             "state" : "translated",
             "value" : "2 repositórios"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 dépôts"
+          }
         }
       }
     },
@@ -332514,6 +332832,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Você pode criar projetos depois de conectar uma conta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pourrez créer des projets après avoir connecté un compte."
           }
         }
       }
@@ -332526,6 +332850,12 @@
             "state" : "translated",
             "value" : "Comece pelo que você já tem"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partez de ce que vous avez"
+          }
         }
       }
     },
@@ -332536,6 +332866,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estes itens parecem ser o mesmo produto nas suas contas: mesmo bundle ID, o bundle ID registrado em um projeto do Firebase ou um nome parecido. Escolha um para começar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces éléments semblent correspondre au même produit dans vos comptes : même bundle ID, bundle ID enregistré dans un projet Firebase ou nom similaire. Choisissez-en un pour commencer."
           }
         }
       }
@@ -332548,6 +332884,12 @@
             "state" : "translated",
             "value" : "Nenhum item correspondente nas suas contas. Monte o projeto você mesmo: você escolhe os itens nos próximos passos."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément correspondant dans vos comptes. Créez le projet vous-même : vous choisirez ses éléments aux étapes suivantes."
+          }
         }
       }
     },
@@ -332558,6 +332900,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dê um nome ao projeto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommez votre projet"
           }
         }
       }
@@ -332570,6 +332918,12 @@
             "state" : "translated",
             "value" : "Um projeto não tem ambientes. Para separar produção e homologação, crie dois projetos."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un projet n’a pas d’environnements. Pour séparer production et staging, créez deux projets."
+          }
         }
       }
     },
@@ -332581,6 +332935,12 @@
             "state" : "translated",
             "value" : "Vincular itens"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier des éléments"
+          }
         }
       }
     },
@@ -332591,6 +332951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhum item ainda. Suas contas ainda estão sincronizando ou não têm apps, projetos ou repositórios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément pour l’instant. Vos comptes sont encore en synchronisation, ou n’ont ni apps, ni projets, ni dépôts."
           }
         }
       }
@@ -332609,6 +332975,12 @@
             "state" : "translated",
             "value" : "Sugeridos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggérés"
+          }
         }
       }
     },
@@ -332626,6 +332998,12 @@
             "state" : "translated",
             "value" : "Todos os itens"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les éléments"
+          }
         }
       }
     },
@@ -332636,6 +333014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld de %lld selecionados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur %lld sélectionnés"
           }
         }
       }
@@ -332648,6 +333032,12 @@
             "state" : "translated",
             "value" : "Agrupados pela conta ou organização de origem. O que você marcar aqui é mantido ao voltar."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regroupés par compte ou organisation d’origine. Ce que vous cochez ici est conservé quand vous revenez en arrière."
+          }
         }
       }
     },
@@ -332659,6 +333049,12 @@
             "state" : "translated",
             "value" : "Buscar por nome ou identificador"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher par nom ou identifiant"
+          }
         }
       }
     },
@@ -332669,6 +333065,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhum item corresponde a “%@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément ne correspond à « %@ »."
           }
         }
       }
@@ -332687,6 +333089,12 @@
             "state" : "translated",
             "value" : "Selecionar todos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout sélectionner"
+          }
         }
       }
     },
@@ -332704,6 +333112,12 @@
             "state" : "translated",
             "value" : "Desmarcar todos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désélectionner"
+          }
         }
       }
     },
@@ -332715,6 +333129,12 @@
             "state" : "translated",
             "value" : "Selecionar todos os itens de %@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner tous les éléments de %@"
+          }
         }
       }
     },
@@ -332725,6 +333145,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desmarcar todos os itens de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désélectionner tous les éléments de %@"
           }
         }
       }
@@ -332743,6 +333169,12 @@
             "state" : "translated",
             "value" : "Concluído"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
+          }
         }
       }
     },
@@ -332760,6 +333192,12 @@
             "state" : "translated",
             "value" : "Revisão"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification"
+          }
         }
       }
     },
@@ -332770,6 +333208,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O projeto ganha seu próprio painel e linha do tempo de lançamentos. Você pode adicionar ou remover itens depois, nos ajustes do projeto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le projet a son propre tableau de bord et sa chronologie des versions. Vous pourrez ajouter ou retirer des éléments plus tard dans les réglages du projet."
           }
         }
       }
@@ -332782,6 +333226,12 @@
             "state" : "translated",
             "value" : "Não foi possível criar o projeto. Tente de novo."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de créer le projet. Réessayez."
+          }
         }
       }
     },
@@ -332793,6 +333243,12 @@
             "state" : "translated",
             "value" : "%@ está pronto"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est prêt"
+          }
         }
       }
     },
@@ -332803,6 +333259,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ele já aparece em Projetos. Tem outro produto? Crie o projeto dele agora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrouvez-le dans Projets. Un autre produit ? Créez son projet maintenant."
           }
         }
       }
@@ -332821,6 +333283,12 @@
             "state" : "translated",
             "value" : "Desenvolvedor"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Développeur"
+          }
         }
       }
     },
@@ -332834,6 +333302,12 @@
           }
         },
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marketing"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marketing"
@@ -332855,6 +333329,12 @@
             "state" : "translated",
             "value" : "Gestor"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manager"
+          }
         }
       }
     },
@@ -332872,6 +333352,12 @@
             "state" : "translated",
             "value" : "Suporte ao cliente"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support client"
+          }
         }
       }
     },
@@ -332885,6 +333371,12 @@
           }
         },
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Admin"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Admin"
@@ -332906,6 +333398,12 @@
             "state" : "translated",
             "value" : "Outro"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre"
+          }
         }
       }
     },
@@ -332916,6 +333414,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pipelines, builds e lançamentos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, builds et versions"
           }
         }
       }
@@ -332928,6 +333432,12 @@
             "state" : "translated",
             "value" : "Usuários, crescimento e avaliações"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateurs, croissance et avis"
+          }
         }
       }
     },
@@ -332938,6 +333448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status dos lançamentos e saúde do app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État des versions et santé"
           }
         }
       }
@@ -332950,6 +333466,12 @@
             "state" : "translated",
             "value" : "Avaliações e crashes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avis et crashs"
+          }
         }
       }
     },
@@ -332960,6 +333482,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contas, acessos e lançamentos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes, accès et versions"
           }
         }
       }
@@ -332972,6 +333500,12 @@
             "state" : "translated",
             "value" : "Um pouco de tudo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un peu de tout"
+          }
         }
       }
     },
@@ -332983,6 +333517,12 @@
             "state" : "translated",
             "value" : "Actions, pull requests, releases"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions, pull requests, versions"
+          }
         }
       }
     },
@@ -332990,6 +333530,12 @@
       "comment" : "Onboarding connect loop: what a GitLab account brings.",
       "localizations" : {
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, merge requests, tags"
+          }
+        },
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pipelines, merge requests, tags"
@@ -333005,6 +333551,12 @@
             "state" : "translated",
             "value" : "Pipelines, pull requests, aprovações"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines, pull requests, approbations"
+          }
         }
       }
     },
@@ -333015,6 +333567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps, builds, avaliações, TestFlight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps, builds, avis, TestFlight"
           }
         }
       }
@@ -333027,6 +333585,12 @@
             "state" : "translated",
             "value" : "Lançamentos, faixas, avaliações"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions, canaux, avis"
+          }
         }
       }
     },
@@ -333037,6 +333601,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuários, tempo real, estabilidade, Remote Config"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateurs, temps réel, stabilité, Remote Config"
           }
         }
       }
@@ -333049,6 +333619,12 @@
             "state" : "translated",
             "value" : "Mesmo bundle ID"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même bundle ID"
+          }
         }
       }
     },
@@ -333059,6 +333635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mesmo pacote"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même package"
           }
         }
       }
@@ -333071,6 +333653,12 @@
             "state" : "translated",
             "value" : "Bundle ID registrado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bundle ID enregistré"
+          }
         }
       }
     },
@@ -333081,6 +333669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nome parecido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom similaire"
           }
         }
       }
@@ -333093,6 +333687,12 @@
             "state" : "translated",
             "value" : "Variante, confira"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variante, à vérifier"
+          }
         }
       }
     },
@@ -333103,6 +333703,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cinza"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gris"
           }
         }
       }
@@ -333115,6 +333721,12 @@
             "state" : "translated",
             "value" : "Mostra seu primeiro projeto do Firebase assim que ele sincronizar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche votre premier projet Firebase une fois synchronisé"
+          }
         }
       }
     },
@@ -333125,6 +333737,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conecte uma conta do Firebase para preenchê-lo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez un compte Firebase pour le remplir"
           }
         }
       }
@@ -333143,6 +333761,12 @@
             "state" : "translated",
             "value" : "Falha na sincronização"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la synchronisation"
+          }
         }
       }
     },
@@ -333160,6 +333784,12 @@
             "state" : "translated",
             "value" : "Tentar de novo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
         }
       }
     },
@@ -333170,6 +333800,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sincronizando suas contas…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisation de vos comptes…"
           }
         }
       }
