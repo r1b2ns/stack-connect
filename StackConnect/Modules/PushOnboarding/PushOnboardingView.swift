@@ -11,7 +11,7 @@ struct PushOnboardingViewFactory {
                       startStep: PushOnboardingStep = .live,
                       dependencies: PushOnboardingDependencies? = nil,
                       onFinish: @escaping (PushOnboardingResult) -> Void) -> some View {
-        PushOnboardingEntry(context: context, startStep: startStep, dependencies: dependencies ?? .live(), onFinish: onFinish)
+        PushOnboardingEntry(context: context, startStep: startStep, dependencies: dependencies ?? .current(), onFinish: onFinish)
     }
 }
 

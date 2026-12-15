@@ -23,4 +23,14 @@ struct PushOnboardingDependencies {
         )
     }
 
+    /// The live set, or the fake data mode's scripted one
+    /// (`FakePushOnboardingScenario`).
+    static func current() -> PushOnboardingDependencies {
+        #if DEBUG
+        if let scenario = FakePushOnboardingScenario.current {
+            return scenario.dependencies()
+        }
+        #endif
+        return live()
+    }
 }

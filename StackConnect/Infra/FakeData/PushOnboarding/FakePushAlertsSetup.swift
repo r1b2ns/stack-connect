@@ -8,19 +8,28 @@ import Foundation
 @MainActor
 final class FakePushAlertsSetup: PushAlertsSetting {
 
-    let itemsToOffer: PushSetupItems
+    private let itemsProvider: (PushOnboardingContext) -> PushSetupItems
     let failingKinds: Set<String>
     let delay: Duration
     private(set) var performed: [PushSetupTask] = []
 
     init(items: PushSetupItems, failingKinds: Set<String> = [], delay: Duration = .zero) {
-        self.itemsToOffer = items
+        self.itemsProvider = { _ in items }
+        self.failingKinds = failingKinds
+        self.delay = delay
+    }
+
+    /// Items that follow the context handed over (the whole onboarding in
+    /// the fake data mode: what its accounts cover, its project's name).
+    init(failingKinds: Set<String> = [], delay: Duration = .zero,
+         itemsProvider: @escaping (PushOnboardingContext) -> PushSetupItems) {
+        self.itemsProvider = itemsProvider
         self.failingKinds = failingKinds
         self.delay = delay
     }
 
     func items(for context: PushOnboardingContext) async -> PushSetupItems {
-        itemsToOffer
+        itemsProvider(context)
     }
 
     func perform(_ task: PushSetupTask) async throws {
