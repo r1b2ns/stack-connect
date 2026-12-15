@@ -284,7 +284,7 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
     func testPullRequestOpensItsDetailFromTheRepositoryIdAlone() async {
         let route = await resolver(flags()).route(for: .pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 42))
 
-        guard case let .codePullRequestDetail(pull, repository, routedAccount)? = route else {
+        guard case let .codePullRequestDetail(pull, repository, routedAccount, _)? = route else {
             return XCTFail("Expected the pull request detail, got \(String(describing: route))")
         }
         XCTAssertEqual(pull.number, 42)

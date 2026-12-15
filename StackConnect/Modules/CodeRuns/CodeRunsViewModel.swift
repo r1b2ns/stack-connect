@@ -165,6 +165,7 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         repository: CodeRepository,
         account: AccountModel,
         scope: CodeRunsScope = .repository,
+        initialFilter: CodeRunsFilter = .all,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -172,7 +173,10 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil
     ) {
-        self.uiState = CodeRunsUiState(repository: repository, account: account, scope: scope)
+        var uiState = CodeRunsUiState(repository: repository, account: account, scope: scope)
+        // The Feed's "CI failed" without a run id opens on Failed.
+        uiState.filter = initialFilter
+        self.uiState = uiState
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics

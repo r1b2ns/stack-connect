@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct CodeRunsViewFactory {
-    static func build(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) -> some View {
-        CodeRunsEntry(repository: repository, account: account, scope: scope)
+    /// `filter`: the chip it opens on (the Feed's "CI failed": Failed).
+    static func build(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope,
+                      filter: CodeRunsFilter = .all) -> some View {
+        CodeRunsEntry(repository: repository, account: account, scope: scope, filter: filter)
     }
 }
 
@@ -14,8 +16,9 @@ struct CodeRunsViewFactory {
 private struct CodeRunsEntry: View {
     @StateObject private var viewModel: CodeRunsViewModel
 
-    init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) {
-        _viewModel = StateObject(wrappedValue: CodeRunsViewModel(repository: repository, account: account, scope: scope))
+    init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope, filter: CodeRunsFilter) {
+        _viewModel = StateObject(wrappedValue: CodeRunsViewModel(repository: repository, account: account, scope: scope,
+                                                                 initialFilter: filter))
     }
 
     var body: some View {

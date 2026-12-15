@@ -54,7 +54,7 @@ final class CodePullRequestNavigationTests: XCTestCase {
     func testTodayOpensThePullRequestDetailWithCodeNavigation() {
         let route = HomeRoute.pullRequest(target: target(), account: account, featureFlags: .testing([.codeBrowsing: true]))
 
-        guard case .codePullRequestDetail(let pull, let routeRepository, let routeAccount) = route else {
+        guard case .codePullRequestDetail(let pull, let routeRepository, let routeAccount, _) = route else {
             return XCTFail("expected the pull request detail, got \(route)")
         }
         XCTAssertEqual(pull.number, 42)

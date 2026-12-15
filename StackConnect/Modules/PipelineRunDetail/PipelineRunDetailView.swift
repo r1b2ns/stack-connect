@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct PipelineRunDetailViewFactory {
-    static func build(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) -> some View {
-        PipelineRunDetailEntry(run: run, repository: repository, account: account)
+    /// `jobId`: the job opened first (the Feed's failing job); else the
+    /// first failing one.
+    static func build(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil) -> some View {
+        PipelineRunDetailEntry(run: run, repository: repository, account: account, jobId: jobId)
     }
 }
 
@@ -14,8 +16,9 @@ struct PipelineRunDetailViewFactory {
 private struct PipelineRunDetailEntry: View {
     @StateObject private var viewModel: PipelineRunDetailViewModel
 
-    init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) {
-        _viewModel = StateObject(wrappedValue: PipelineRunDetailViewModel(run: run, repository: repository, account: account))
+    init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String?) {
+        _viewModel = StateObject(wrappedValue: PipelineRunDetailViewModel(run: run, repository: repository, account: account,
+                                                                          initialJobId: jobId))
     }
 
     var body: some View {

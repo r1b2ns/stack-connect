@@ -197,6 +197,9 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     private(set) var shaCopiedResetTask: Task<Void, Never>?
     /// Excerpts already read, by job id (this screen's life only).
     private var excerpts: [String: PipelineRunExcerptState] = [:]
+    /// The job to open first instead of `defaultJob(in:)` (the Feed's "CI
+    /// failed" names the failing job), when the run has it.
+    private let initialJobId: String?
     /// How often a live run is read again (`pollWhileLive`).
     private let pollInterval: Duration
     private var provider: (any CodeHostProviding)?
@@ -208,6 +211,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         run: CodePipelineRun,
         repository: CodeRepository,
         account: AccountModel,
+        initialJobId: String? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
@@ -218,6 +222,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         copiedDuration: Duration = .seconds(1.5)
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+        self.initialJobId = initialJobId
         self.pasteboard = pasteboard
         self.copiedDuration = copiedDuration
         self.pollInterval = pollInterval
@@ -417,7 +422,8 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
             uiState.jobsError = codeHostError.message(host: repository.host)
             return
         }
-        let selected = uiState.hasSelected ? uiState.selectedJob : Self.defaultJob(in: uiState.jobs)
+        let preferred = initialJobId.flatMap { id in uiState.jobs.first { $0.id == id } }
+        let selected = uiState.hasSelected ? uiState.selectedJob : (preferred ?? Self.defaultJob(in: uiState.jobs))
         uiState.selectedJobId = selected?.id
         uiState.hasSelected = true
         if let selected {
