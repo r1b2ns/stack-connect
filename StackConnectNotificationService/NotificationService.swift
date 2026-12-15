@@ -20,6 +20,10 @@ import UserNotifications
 /// with its own async runtime) would put the extension at risk of its
 /// ~24 MB memory limit. The alert opens the app's detail, which lists its
 /// builds.
+///
+/// Every revenue alert whose hook resolves is also recorded in the App
+/// Group (`RevenueEventRecorder` → `RevenueEventStore`) for the app's
+/// Revenue screen.
 final class NotificationService: UNNotificationServiceExtension {
 
     private var contentHandler: ((UNNotificationContent) -> Void)?
@@ -34,8 +38,14 @@ final class NotificationService: UNNotificationServiceExtension {
         // the app, the event is worded here with the app and the product,
         // a tap opens the app.
         if let play = GooglePlayRevenueAlertPayload(userInfo: content.userInfo) {
-            let text = GooglePlayRevenueAlertContent.resolve(play, entry: GooglePlayRevenueHookDirectory.shared.entry(hookId: play.hookId),
-                                                             fallbackBody: content.body)
+            let entry = GooglePlayRevenueHookDirectory.shared.entry(hookId: play.hookId)
+            // The Revenue screen's list: one small file write, before
+            // delivering (a hook unknown here records nothing).
+            if let entry {
+                RevenueEventRecorder.record(RevenueEventRecorder.event(from: play, entry: entry, notificationId: request.identifier,
+                                                                       now: Date()))
+            }
+            let text = GooglePlayRevenueAlertContent.resolve(play, entry: entry, fallbackBody: content.body)
             guard let text, let mutable = content.mutableCopy() as? UNMutableNotificationContent else {
                 deliver(content)
                 return
@@ -50,8 +60,12 @@ final class NotificationService: UNNotificationServiceExtension {
         // "Revenue alerts" on): its own hook directory, the app's name as
         // the title, the event and price worded here, a tap opens the app.
         if let revenue = AppStoreRevenueAlertPayload(userInfo: content.userInfo) {
-            let text = AppStoreRevenueAlertContent.resolve(revenue, entry: AppStoreRevenueHookDirectory.shared.entry(hookId: revenue.hookId),
-                                                           fallbackBody: content.body)
+            let entry = AppStoreRevenueHookDirectory.shared.entry(hookId: revenue.hookId)
+            if let entry {
+                RevenueEventRecorder.record(RevenueEventRecorder.event(from: revenue, entry: entry, notificationId: request.identifier,
+                                                                       now: Date()))
+            }
+            let text = AppStoreRevenueAlertContent.resolve(revenue, entry: entry, fallbackBody: content.body)
             guard let text, let mutable = content.mutableCopy() as? UNMutableNotificationContent else {
                 deliver(content)
                 return

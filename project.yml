@@ -415,6 +415,7 @@ targets:
       - path: StackConnect/Infra/PushRelay/Shared/GooglePlayRevenueHookDirectory.swift
       - path: StackConnect/Infra/PushRelay/Shared/GooglePlayRevenueAlertContent.swift
       - path: StackConnect/Infra/PushRelay/Shared/RevenueEventStore.swift
+      - path: StackConnect/Infra/PushRelay/Shared/RevenueEventRecorder.swift
       - path: StackConnect/Infra/Notifications/DeepLink.swift
 
     info:
