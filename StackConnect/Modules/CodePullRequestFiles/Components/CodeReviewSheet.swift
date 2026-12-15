@@ -38,7 +38,8 @@ enum CodeReviewPalette {
     static func tint(_ verdict: CodeReviewSubmissionVerdict) -> Color {
         switch verdict {
         case .comment:        return .accentColor
-        case .approve:        return StackDiffPalette.addedText
+        case .approve, .approveWithSuggestions: return StackDiffPalette.addedText
+        case .waitForAuthor:  return .orange
         case .requestChanges: return StackDiffPalette.removedText
         }
     }
@@ -48,7 +49,8 @@ enum CodeReviewPalette {
     static func sentSymbol(_ verdict: CodeReviewSubmissionVerdict) -> String {
         switch verdict {
         case .comment:        return "text.bubble.fill"
-        case .approve:        return "checkmark"
+        case .approve, .approveWithSuggestions: return "checkmark"
+        case .waitForAuthor:  return "clock"
         case .requestChanges: return "exclamationmark"
         }
     }
@@ -56,7 +58,9 @@ enum CodeReviewPalette {
     static func fill(_ verdict: CodeReviewSubmissionVerdict) -> Color {
         switch verdict {
         case .comment:        return .accentColor
-        case .approve:        return dynamic(light: 0x0B7A43, dark: 0x17804A)
+        case .approve, .approveWithSuggestions: return dynamic(light: 0x0B7A43, dark: 0x17804A)
+        // White text at 4.5:1 or more on both.
+        case .waitForAuthor:  return dynamic(light: 0x9A4D00, dark: 0xA35200)
         case .requestChanges: return dynamic(light: 0xB42318, dark: 0xC4342A)
         }
     }
@@ -237,7 +241,7 @@ struct CodeReviewSheet<ViewModel: CodePullRequestReviewViewModelProtocol>: View 
     private func buildVerdictSection() -> some View {
         let selected = state.selectedVerdict
         return Section {
-            ForEach(CodeReviewSubmissionVerdict.sheetOrder, id: \.self) { verdict in
+            ForEach(CodeReviewSubmissionVerdict.sheetOrder(for: host), id: \.self) { verdict in
                 let isAvailable = state.isAvailable(verdict)
                 StackRadioRow(
                     title: CodeReviewCopy.verdictTitle(verdict, host: host),

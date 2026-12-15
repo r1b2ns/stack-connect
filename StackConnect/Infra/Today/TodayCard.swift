@@ -273,10 +273,10 @@ struct TodayPullRequestTarget: Hashable {
 }
 
 extension CodeHostKind {
-    /// "#42" (GitHub, Azure DevOps) or "!42" (GitLab), as each host writes a
+    /// "#42" (GitHub) or "!42" (GitLab, Azure DevOps), as each host writes a
     /// pull / merge request's number.
     func pullRequestReference(_ number: Int) -> String {
-        self == .gitlab ? "!\(number)" : "#\(number)"
+        self == .github ? "#\(number)" : "!\(number)"
     }
 }
 

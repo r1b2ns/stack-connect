@@ -60,8 +60,38 @@ struct CodeGeneralCommentState: Equatable {
 
 extension CodeReviewSubmissionVerdict {
 
-    /// The verdicts in the sheet's order.
+    /// The verdicts in the sheet's order (GitHub, GitLab).
     static let sheetOrder: [CodeReviewSubmissionVerdict] = [.comment, .approve, .requestChanges]
+
+    /// The verdicts `host` takes, in the sheet's order: Azure DevOps adds
+    /// its other votes (prototype `PullRequestDetail.dc.html`: Approve,
+    /// Approve with Suggestions, Wait for Author, Reject), Comment kept to
+    /// send line comments without a vote.
+    static func sheetOrder(for host: CodeHostKind) -> [CodeReviewSubmissionVerdict] {
+        host == .azureDevOps ? [.comment, .approve, .approveWithSuggestions, .waitForAuthor, .requestChanges] : sheetOrder
+    }
+
+    /// The Azure DevOps vote (`nil`: no vote, Comment).
+    var azureVote: Int? {
+        switch self {
+        case .comment:                return nil
+        case .approve:                return 10
+        case .approveWithSuggestions: return 5
+        case .waitForAuthor:          return -5
+        case .requestChanges:         return -10
+        }
+    }
+
+    /// The reviewer state it leaves.
+    var resultingVerdict: CodeReviewVerdict {
+        switch self {
+        case .comment:                return .commented
+        case .approve:                return .approved
+        case .approveWithSuggestions: return .approvedWithSuggestions
+        case .waitForAuthor:          return .waitingForAuthor
+        case .requestChanges:         return .changesRequested
+        }
+    }
 
     /// The analytics `verdict` value (`comment`, `approve`,
     /// `request_changes`).
@@ -70,6 +100,8 @@ extension CodeReviewSubmissionVerdict {
         case .comment:        return "comment"
         case .approve:        return "approve"
         case .requestChanges: return "request_changes"
+        case .approveWithSuggestions: return "approve_with_suggestions"
+        case .waitForAuthor:  return "wait_for_author"
         }
     }
 }

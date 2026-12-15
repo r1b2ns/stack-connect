@@ -171,6 +171,7 @@ final class PullRequestCommentsViewModelTests: XCTestCase {
 
     func testGitLabWritesMergeRequestsWithAnExclamationMark() {
         XCTAssertEqual(CodeHostKind.gitlab.pullRequestReference(42), "!42")
-        XCTAssertEqual(CodeHostKind.azureDevOps.pullRequestReference(42), "#42")
+        XCTAssertEqual(CodeHostKind.azureDevOps.pullRequestReference(42), "!42", "Azure DevOps writes !42 too (prototype)")
+        XCTAssertEqual(CodeHostKind.github.pullRequestReference(42), "#42")
     }
 }

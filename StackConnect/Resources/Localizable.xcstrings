@@ -2742,6 +2742,40 @@
         }
       }
     },
+    "code.merge.button.azure" : {
+      "comment" : "Pull request detail, Azure DevOps: button opening the merge sheet and the sheet's confirm. Complete is Azure DevOps' word for merging a pull request.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir"
+          }
+        }
+      }
+    },
+    "code.merge.sheet.title.azure" : {
+      "comment" : "Pull request merge sheet, Azure DevOps: title. Complete is Azure DevOps' word for merging. The placeholder is the pull request's reference, e.g. !47.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir · %@"
+          }
+        }
+      }
+    },
     "code.pr.empty.closed" : {
       "comment" : "Pull requests, Closed filter: no pull / merge request was merged or closed lately.",
       "localizations" : {
@@ -2772,6 +2806,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fechados"
+          }
+        }
+      }
+    },
+    "code.review.note.azure.votes" : {
+      "comment" : "Pull request review sheet, Azure DevOps: how the verdict maps to the vote. Approve, Approve with Suggestions, Wait for Author, Reject and Comment are the verdicts' names in the app; 10, 5, −5 and −10 are Azure DevOps vote values.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Azure DevOps your verdict becomes your vote on the pull request: Approve (10), Approve with Suggestions (5), Wait for Author (−5), Reject (−10). Comment doesn’t change your vote."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Azure DevOps o parecer vira seu voto no pull request: Aprovar (10), Aprovar com sugestões (5), Aguardar autor (−5), Rejeitar (−10). Comentar não muda o voto."
+          }
+        }
+      }
+    },
+    "code.review.sent.approveWithSuggestions" : {
+      "comment" : "Pull request review sheet, Azure DevOps: the Approve with Suggestions vote was sent.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You approved the pull request with suggestions."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você aprovou o pull request com sugestões."
+          }
+        }
+      }
+    },
+    "code.review.sent.waitForAuthor" : {
+      "comment" : "Pull request review sheet, Azure DevOps: the Wait for Author vote was sent. The pull request stays open.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You voted Wait for Author."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você votou Aguardar autor."
+          }
+        }
+      }
+    },
+    "code.review.verdict.approveWithSuggestions" : {
+      "comment" : "Pull request review sheet, Azure DevOps: verdict voting Approve with suggestions (5).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve with Suggestions"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovar com sugestões"
+          }
+        }
+      }
+    },
+    "code.review.verdict.approveWithSuggestions.help" : {
+      "comment" : "Pull request review sheet, Azure DevOps: help under the Approve with Suggestions verdict.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approves, and your comments ask for small changes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprova, e seus comentários pedem pequenas mudanças."
+          }
+        }
+      }
+    },
+    "code.review.verdict.waitForAuthor" : {
+      "comment" : "Pull request review sheet, Azure DevOps: verdict voting Wait for author (−5). The pull request stays open.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for Author"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardar autor"
+          }
+        }
+      }
+    },
+    "code.review.verdict.waitForAuthor.help" : {
+      "comment" : "Pull request review sheet, Azure DevOps: help under the Wait for Author verdict. Completion is Azure DevOps' merge.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holds the completion until the author responds."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segura a conclusão até o autor responder."
+          }
+        }
+      }
+    },
+    "code.review.verdict.waitForAuthor.own" : {
+      "comment" : "Pull request review sheet, Azure DevOps: why Wait for Author is off on a pull request the user opened.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can’t vote Wait for Author on your own pull request."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você não pode votar Aguardar autor no seu próprio pull request."
           }
         }
       }

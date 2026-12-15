@@ -65,7 +65,7 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
                     buildForm()
                 }
             }
-            .navigationTitle(CodeMergeCopy.sheetTitle(state.reference))
+            .navigationTitle(CodeMergeCopy.sheetTitle(state.reference, host: host))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if sheet.result == nil {
@@ -227,7 +227,7 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
                     isEditing = false
                     Task { await viewModel.merge() }
                 } label: {
-                    StackActionButtonLabel(title: CodeMergeCopy.confirmTitle(sheet.method), color: CodeMergePalette.fill,
+                    StackActionButtonLabel(title: CodeMergeCopy.confirmTitle(sheet.method, host: host), color: CodeMergePalette.fill,
                                            style: state.canMerge || sheet.isMerging ? .filled : .disabled)
                         .opacity(sheet.isMerging ? 0 : 1)
                         .overlay {

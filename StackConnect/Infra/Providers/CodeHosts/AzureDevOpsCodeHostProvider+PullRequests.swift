@@ -150,12 +150,7 @@ extension AzureDevOpsCodeHostProvider: CodePullRequestReading, CodePullRequestWr
         if let summary = submission.trimmedSummary {
             _ = try await send(.post, threadsURL, body: Self.threadBody(summary, at: nil, pullRequest: pullRequest, changeTrackingId: nil))
         }
-        let vote: Int
-        switch submission.verdict {
-        case .comment:        return
-        case .approve:        vote = 10
-        case .requestChanges: vote = -10
-        }
+        guard let vote = submission.verdict.azureVote else { return }
         guard let viewerId = await authenticatedUserId() else { throw CodePullRequestWriteError.actionRejected(hostMessage: nil) }
         let path = pullRequestPath(pullRequest.number, in: repository) + "/reviewers/\(CodeHostHTTPClient.segment(viewerId))"
         _ = try await send(.put, try url(path, query: [("api-version", Self.apiVersion)]), body: AzureVoteBody(vote: vote))

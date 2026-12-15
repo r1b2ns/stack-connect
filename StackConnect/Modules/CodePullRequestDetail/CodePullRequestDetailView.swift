@@ -184,7 +184,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         let showsReview = reviewState?.canReview == true
         let showsMerge = viewModel.merge?.uiState.canShowMerge == true
         if showsReview || showsMerge {
-            CodePullRequestActionsBar(pendingCount: reviewState?.pendingCount ?? 0, showsReview: showsReview, showsMerge: showsMerge) {
+            CodePullRequestActionsBar(pendingCount: reviewState?.pendingCount ?? 0, host: repository.host, showsReview: showsReview, showsMerge: showsMerge) {
                 viewModel.review?.presentReview(from: presenterId, on: .codePullRequestDetail)
             } onMerge: {
                 Task { await viewModel.merge?.present() }

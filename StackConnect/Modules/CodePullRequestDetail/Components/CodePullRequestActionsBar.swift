@@ -8,6 +8,8 @@ import SwiftUI
 struct CodePullRequestActionsBar: View {
 
     let pendingCount: Int
+    /// Merge, or Complete on Azure DevOps.
+    var host: CodeHostKind = .github
     var showsReview = true
     var showsMerge = false
     let onReview: () -> Void
@@ -32,7 +34,7 @@ struct CodePullRequestActionsBar: View {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.triangle.merge")
                     .accessibilityHidden(true)
-                Text(CodeMergeCopy.mergeButton)
+                Text(CodeMergeCopy.mergeButton(host))
                     .fontWeight(.semibold)
                     .lineLimit(1)
             }

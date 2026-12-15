@@ -161,6 +161,12 @@ enum CodeReviewCopy {
             }
             return String(localized: "code.review.verdict.requestChanges", defaultValue: "Request Changes",
                           comment: "Pull request review sheet: verdict asking the author for changes. The pull request stays open.")
+        case .approveWithSuggestions:
+            return String(localized: "code.review.verdict.approveWithSuggestions", defaultValue: "Approve with Suggestions",
+                          comment: "Pull request review sheet, Azure DevOps: verdict voting Approve with suggestions (5).")
+        case .waitForAuthor:
+            return String(localized: "code.review.verdict.waitForAuthor", defaultValue: "Wait for Author",
+                          comment: "Pull request review sheet, Azure DevOps: verdict voting Wait for author (−5). The pull request stays open.")
         }
     }
 
@@ -201,6 +207,20 @@ enum CodeReviewCopy {
             }
             return String(localized: "code.review.verdict.requestChanges.help", defaultValue: "The pull request stays open until the author responds.",
                           comment: "Pull request review sheet: help under the Request Changes (Azure DevOps: Reject) verdict.")
+        case .approveWithSuggestions:
+            if !isAvailable {
+                return String(localized: "code.review.verdict.approve.own", defaultValue: "You can't approve your own pull request.",
+                              comment: "Pull request review sheet: why Approve is off on a pull request the user opened.")
+            }
+            return String(localized: "code.review.verdict.approveWithSuggestions.help", defaultValue: "Approves, and your comments ask for small changes.",
+                          comment: "Pull request review sheet, Azure DevOps: help under the Approve with Suggestions verdict.")
+        case .waitForAuthor:
+            if !isAvailable {
+                return String(localized: "code.review.verdict.waitForAuthor.own", defaultValue: "You can't vote Wait for Author on your own pull request.",
+                              comment: "Pull request review sheet, Azure DevOps: why Wait for Author is off on a pull request the user opened.")
+            }
+            return String(localized: "code.review.verdict.waitForAuthor.help", defaultValue: "Holds the completion until the author responds.",
+                          comment: "Pull request review sheet, Azure DevOps: help under the Wait for Author verdict. Completion is Azure DevOps' merge.")
         }
     }
 
@@ -217,9 +237,9 @@ enum CodeReviewCopy {
                           defaultValue: "GitLab can't mark Request Changes through its API: the app removes your approval, if any, and sends the summary saying you requested changes.",
                           comment: "Pull request review sheet, GitLab: what Request Changes does there. Request Changes is the verdict's name in the app.")
         case .azureDevOps:
-            return String(localized: "code.review.note.azure",
-                          defaultValue: "On Azure DevOps your verdict becomes your vote on the pull request: Approve (10), Reject (−10). Comment doesn't change your vote.",
-                          comment: "Pull request review sheet, Azure DevOps: how the verdict maps to the vote. Approve, Reject and Comment are the verdicts' names in the app; 10 and −10 are Azure DevOps vote values.")
+            return String(localized: "code.review.note.azure.votes",
+                          defaultValue: "On Azure DevOps your verdict becomes your vote on the pull request: Approve (10), Approve with Suggestions (5), Wait for Author (−5), Reject (−10). Comment doesn't change your vote.",
+                          comment: "Pull request review sheet, Azure DevOps: how the verdict maps to the vote. Approve, Approve with Suggestions, Wait for Author, Reject and Comment are the verdicts' names in the app; 10, 5, −5 and −10 are Azure DevOps vote values.")
         }
     }
 
@@ -275,6 +295,12 @@ enum CodeReviewCopy {
             }
             return String(localized: "code.review.sent.requestChanges", defaultValue: "You requested changes with \(count) comments.",
                           comment: "Pull request review sheet: the change request was sent with line comments. The placeholder is their count.")
+        case .approveWithSuggestions:
+            return String(localized: "code.review.sent.approveWithSuggestions", defaultValue: "You approved the pull request with suggestions.",
+                          comment: "Pull request review sheet, Azure DevOps: the Approve with Suggestions vote was sent.")
+        case .waitForAuthor:
+            return String(localized: "code.review.sent.waitForAuthor", defaultValue: "You voted Wait for Author.",
+                          comment: "Pull request review sheet, Azure DevOps: the Wait for Author vote was sent. The pull request stays open.")
         }
     }
 

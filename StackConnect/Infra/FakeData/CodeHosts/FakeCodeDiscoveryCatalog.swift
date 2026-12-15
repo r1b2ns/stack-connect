@@ -449,7 +449,7 @@ enum FakeCodeDiscoveryCatalog {
         guard let primary = repositories.first else { return [] }
         let primaryPath = primary.repository.fullPath
         let secondaryPath = repositories.dropFirst().first?.repository.fullPath ?? primaryPath
-        let pull = host == .gitlab ? "!" : "#"
+        let pull = host == .github ? "#" : "!"
         let me = FakeCodeHostProvider.user(for: host).login
         let branch = primary.repository.defaultBranch ?? "main"
         let headCommits = primary.browsing.commitsByBranch[branch] ?? []

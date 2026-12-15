@@ -10,10 +10,33 @@ enum CodeMergeCopy {
     static let mergeButton = String(localized: "code.merge.button", defaultValue: "Merge",
                                     comment: "Pull request detail: button opening the merge sheet; also the merge sheet's button for a merge commit.")
 
+    /// Azure DevOps completes a pull request (prototype: Concluir): the
+    /// bar's button and the sheet's confirm there.
+    static let completeButton = String(localized: "code.merge.button.azure", defaultValue: "Complete",
+                                       comment: "Pull request detail, Azure DevOps: button opening the merge sheet and the sheet's confirm. Complete is Azure DevOps' word for merging a pull request.")
+
+    /// The bar's button: Merge, or Complete on Azure DevOps.
+    static func mergeButton(_ host: CodeHostKind) -> String {
+        host == .azureDevOps ? completeButton : mergeButton
+    }
+
     /// "Merge · #47".
     static func sheetTitle(_ reference: String) -> String {
         String(localized: "code.merge.sheet.title", defaultValue: "Merge · \(reference)",
                comment: "Pull request merge sheet: title. The placeholder is the pull request's reference, e.g. #47 or !47.")
+    }
+
+    /// "Merge · #47", "Complete · !47" on Azure DevOps.
+    static func sheetTitle(_ reference: String, host: CodeHostKind) -> String {
+        guard host == .azureDevOps else { return sheetTitle(reference) }
+        return String(localized: "code.merge.sheet.title.azure", defaultValue: "Complete · \(reference)",
+                      comment: "Pull request merge sheet, Azure DevOps: title. Complete is Azure DevOps' word for merging. The placeholder is the pull request's reference, e.g. !47.")
+    }
+
+    /// The sheet's confirm on `host`: Complete on Azure DevOps (the method
+    /// is picked above it), else by method.
+    static func confirmTitle(_ method: CodeMergeMethod, host: CodeHostKind) -> String {
+        host == .azureDevOps ? completeButton : confirmTitle(method)
     }
 
     /// The sheet's Merge: "Merge", "Squash and Merge", "Rebase and Merge"…

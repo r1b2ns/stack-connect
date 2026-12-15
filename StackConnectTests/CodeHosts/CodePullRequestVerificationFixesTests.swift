@@ -36,7 +36,7 @@ final class CodePullRequestVerificationFixesTests: XCTestCase {
         XCTAssertTrue(CodePullRequestRow.detail(pull, host: .gitlab).hasPrefix("!48 · ana-lima"),
                       "GitLab rows read !48, as the detail's header")
         XCTAssertTrue(CodePullRequestRow.detail(pull, host: .github).hasPrefix("#48 · ana-lima"))
-        XCTAssertTrue(CodePullRequestRow.detail(pull, host: .azureDevOps).hasPrefix("#48 · ana-lima"))
+        XCTAssertTrue(CodePullRequestRow.detail(pull, host: .azureDevOps).hasPrefix("!48 · ana-lima"), "Azure DevOps rows read !48")
         XCTAssertFalse(CodePullRequestRow.detail(pull, host: .gitlab).contains("#48"))
     }
 

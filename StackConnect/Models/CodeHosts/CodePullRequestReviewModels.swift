@@ -575,6 +575,10 @@ enum CodeReviewSubmissionVerdict: String, Codable, Hashable, Sendable {
     /// and a summary note saying changes are requested (no API sets the
     /// reviewer state); Azure DevOps vote -10.
     case requestChanges
+    /// Azure DevOps only: vote 5 (Approve with suggestions).
+    case approveWithSuggestions
+    /// Azure DevOps only: vote -5 (Wait for author).
+    case waitForAuthor
 
     /// Not allowed on your own pull request.
     var needsAnotherAuthor: Bool { self != .comment }
