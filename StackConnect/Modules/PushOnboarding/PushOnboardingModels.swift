@@ -36,12 +36,20 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
         }
     }
 
-    /// How many header dots are filled: one per page reached, all four once
-    /// the paywall is behind.
+    /// How many header dots are filled, as the prototype's `dots`: dot `k`
+    /// is filled when `k <= max(i, permission or done ? 3 : -1)`, `i` being
+    /// the step's index in `introOrder` (-1 past it). So the intro pages
+    /// fill one more each, permission and done fill all four, and configure
+    /// and applying show every dot grey.
     var filledDots: Int {
-        if let index = Self.introOrder.firstIndex(of: self) { return index + 1 }
-        return Self.dotCount
+        let index = Self.introOrder.firstIndex(of: self) ?? -1
+        let floor = (self == .permission || self == .done) ? Self.dotCount - 1 : -1
+        return max(index, floor) + 1
     }
+
+    /// The page the progress dots announce to VoiceOver: the filled dots, or
+    /// the last page on configure and applying (no dot filled there).
+    var progressPage: Int { filledDots == 0 ? Self.dotCount : filledDots }
 
     /// The step Back returns to: only the alerts, privacy and paywall pages
     /// have one (no way back past the purchase).

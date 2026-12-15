@@ -91,7 +91,7 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
             Spacer(minLength: 8)
 
             StackStepProgressBar(current: state.step.filledDots, total: PushOnboardingStep.dotCount,
-                                 accessibilityText: PushOnboardingCopy.progressLabel(page: state.step.filledDots,
+                                 accessibilityText: PushOnboardingCopy.progressLabel(page: state.step.progressPage,
                                                                                      of: PushOnboardingStep.dotCount),
                                  tint: .pushOnboardingPurple)
                 .accessibilityIdentifier("pushOnboarding.progress")
