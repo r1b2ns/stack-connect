@@ -69,12 +69,93 @@ struct CodeTaskProgress: Hashable, Sendable {
         return total > 0 ? CodeTaskProgress(completed: completed, total: total) : nil
     }
 
-    /// `true` for `- [x]`, `false` for `- [ ]`, `nil` for any other line.
-    private static func taskState(of line: String) -> Bool? {
+    /// `true` for `- [x]`, `false` for `- [ ]`, `nil` for any other line
+    /// (`line` trimmed of its indentation).
+    static func taskState(of line: String) -> Bool? {
         for bullet in ["- ", "* ", "+ "] where line.hasPrefix(bullet) {
             let rest = line.dropFirst(bullet.count)
             if rest.hasPrefix("[ ]") { return false }
             if rest.hasPrefix("[x]") || rest.hasPrefix("[X]") { return true }
+        }
+        return nil
+    }
+}
+
+// MARK: - Task list editing
+
+/// An issue body cut at its task list items (the same lines
+/// `CodeTaskProgress.parse` counts), so the issue detail draws each item as
+/// a checkbox, and toggling one rewrites only that line of the Markdown
+/// (`- [ ]` ↔ `- [x]`): the body sent back to the host is otherwise
+/// untouched.
+enum CodeTaskList {
+
+    enum Segment: Hashable {
+        /// Markdown between task items (fenced code blocks kept whole).
+        case markdown(String)
+        /// The `index`-th task item (0-based, in body order).
+        case task(index: Int, text: String, isDone: Bool, depth: Int)
+    }
+
+    /// `markdown` as Markdown runs and task items, in order.
+    static func segments(of markdown: String) -> [Segment] {
+        var segments: [Segment] = []
+        var pending: [String] = []
+        var inFence = false
+        var index = 0
+
+        func flush() {
+            let text = pending.joined(separator: "\n")
+            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                segments.append(.markdown(text))
+            }
+            pending = []
+        }
+
+        for rawLine in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = String(rawLine)
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+                inFence.toggle()
+                pending.append(line)
+                continue
+            }
+            guard !inFence, let isDone = CodeTaskProgress.taskState(of: trimmed) else {
+                pending.append(line)
+                continue
+            }
+            flush()
+            // "- [ ]" is five characters: the bullet, a space, the box.
+            let text = String(trimmed.dropFirst(5)).trimmingCharacters(in: .whitespacesAndNewlines)
+            let indent = line.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+            segments.append(.task(index: index, text: text, isDone: isDone, depth: min(indent / 2, 3)))
+            index += 1
+        }
+        flush()
+        return segments
+    }
+
+    /// `markdown` with its `index`-th task item checked or unchecked;
+    /// `nil` when it has no such item.
+    static func toggling(_ index: Int, in markdown: String) -> String? {
+        var lines = markdown.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        var inFence = false
+        var current = 0
+        for position in lines.indices {
+            let trimmed = lines[position].trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+                inFence.toggle()
+                continue
+            }
+            guard !inFence, let isDone = CodeTaskProgress.taskState(of: trimmed) else { continue }
+            guard current == index else {
+                current += 1
+                continue
+            }
+            let box = isDone ? (lines[position].range(of: "[x]") ?? lines[position].range(of: "[X]")) : lines[position].range(of: "[ ]")
+            guard let box else { return nil }
+            lines[position].replaceSubrange(box, with: isDone ? "[ ]" : "[x]")
+            return lines.joined(separator: "\n")
         }
         return nil
     }
@@ -189,7 +270,7 @@ struct CodeIssueComment: Identifiable, Hashable, Sendable {
     var webURL: URL?
 }
 
-// MARK: - Writes (protocol surface, phase 5)
+// MARK: - Writes (plan phase 5)
 
 /// A new issue (`CodeIssueWriting.createIssue`).
 struct CodeIssueDraft: Hashable, Sendable {
@@ -229,5 +310,16 @@ enum CodeHTMLText {
         text = text.replacingOccurrences(of: "\n{3,}", with: "\n\n", options: .regularExpression)
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Plain text (a new work item's description, a comment) as the HTML
+    /// Azure DevOps stores: `&`, `<`, `>` and `"` escaped, line breaks as
+    /// `<br>`. Markdown marks stay as typed.
+    static func html(fromPlainText text: String) -> String {
+        var html = text.replacingOccurrences(of: "\r\n", with: "\n")
+        for (character, entity) in [("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;")] {
+            html = html.replacingOccurrences(of: character, with: entity)
+        }
+        return html.replacingOccurrences(of: "\n", with: "<br>")
     }
 }

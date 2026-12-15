@@ -213,16 +213,31 @@ protocol CodeIssueReading: Sendable {
     func issueComments(number: Int, in repository: CodeRepository) async throws -> [CodeIssueComment]
 }
 
-/// Create, edit, comment, close / reopen (plan phase 5). Declared now; no
-/// adapter conforms yet. Writes need a token with issue write access (a
-/// 403 is `.missingScope`: "This token only reads").
+/// Create, edit, comment, close / reopen (plan phase 5). Writes need a
+/// token with issue write access: GitHub classic `public_repo` / `repo`,
+/// fine-grained "Issues: Read and write"; GitLab `api`; Azure DevOps "Work
+/// Items: Read & write". A 403 (Azure DevOps: 401) is `.missingScope`
+/// ("This token only reads"). The screens don't probe up front: the first
+/// refused write tells (`CodeHostWriteAccessCache.issues`).
 protocol CodeIssueWriting: Sendable {
     var host: CodeHostKind { get }
 
     func writeAccess(to repository: CodeRepository) async -> CodeHostWriteAccess
+
+    /// Creates `draft` (Azure DevOps: a work item of `draft.workItemType`,
+    /// "Bug" when `nil`) and returns it as the host stored it.
     func createIssue(_ draft: CodeIssueDraft, in repository: CodeRepository) async throws -> CodeIssue
+
+    /// Changes what `edit` sets (title, body, labels, assignees, state with
+    /// its close reason) and returns the issue as it is now. Azure DevOps
+    /// moves the work item to its process's closed / new state.
     func editIssue(number: Int, _ edit: CodeIssueEdit, in repository: CodeRepository) async throws -> CodeIssue
+
     func addIssueComment(_ body: String, number: Int, in repository: CodeRepository) async throws -> CodeIssueComment
+
+    /// The labels a new issue can take (one page); Azure DevOps tags are
+    /// free text: none offered.
+    func issueLabels(in repository: CodeRepository) async throws -> [CodeLabel]
 }
 
 // MARK: - Feed

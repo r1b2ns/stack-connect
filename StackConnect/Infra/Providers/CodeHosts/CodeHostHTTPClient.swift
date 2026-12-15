@@ -160,11 +160,14 @@ struct CodeHostHTTPClient: Sendable {
     /// a 2xx answer (often empty: 202 / 204) and its headers. Mapped like a
     /// read, plus: 409 / 422 (and 400, which Azure DevOps answers for a stage
     /// it can't retry) are `.actionRejected`. Never logs the URL or the body.
-    func write(_ method: WriteMethod, _ url: URL, body: (some Encodable)?) async throws -> (Data, HTTPURLResponse) {
+    /// `contentType` is the body's type (Azure DevOps work items take a JSON
+    /// Patch: `application/json-patch+json`).
+    func write(_ method: WriteMethod, _ url: URL, body: (some Encodable)?,
+               contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         var request = authenticatedRequest(url)
         request.httpMethod = method.rawValue
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             do {
                 request.httpBody = try JSONEncoder().encode(body)
             } catch {
