@@ -101,7 +101,8 @@ extension FakeCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
     }
 
     func inbox(filter: CodeInboxFilter, viewer: CodeHostUser?, repositories: [CodeRepository]) async throws -> [CodeInboxItem] {
-        FakeCodeDiscoveryCatalog.inbox(for: host, clock: clock).filter(filter.matches)
+        FakeCodeInboxWriteStore.shared.applied(to: FakeCodeDiscoveryCatalog.inbox(for: host, clock: clock), host: host)
+            .filter(filter.matches)
     }
 
     /// The branch's commits from the head on (`commitCount` of them, 3 when

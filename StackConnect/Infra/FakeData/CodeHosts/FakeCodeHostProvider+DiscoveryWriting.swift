@@ -122,6 +122,10 @@ final class FakeCodeDiscoveryWriteStore: @unchecked Sendable {
     private var watching: [String: (isWatching: Bool, repository: CodeRepository)] = [:]
     private var forksById: [String: Fork] = [:]
     private var forkOrder: [String] = []
+    /// Forks of a catalog repository by someone else, opened from the feed
+    /// (a ForkEvent): they open with their source's data but aren't the
+    /// account's (never listed).
+    private var foreignForks: [String: Fork] = [:]
 
     func setStarred(_ isStarred: Bool, repository: CodeRepository, wasStarred: Bool) {
         lock.withLock {
@@ -144,7 +148,14 @@ final class FakeCodeDiscoveryWriteStore: @unchecked Sendable {
     }
 
     func fork(id: String) -> Fork? {
-        lock.withLock { forksById[id] }
+        lock.withLock { forksById[id] ?? foreignForks[id] }
+    }
+
+    /// Records `fork`, someone else's fork of `source` (the feed's lookup).
+    func addForeignFork(_ fork: CodeRepository, of source: CodeRepository) {
+        lock.withLock {
+            foreignForks[fork.id] = Fork(repository: fork, sourceId: source.id, createdAt: .distantPast)
+        }
     }
 
     func forks(host: CodeHostKind) -> [Fork] {

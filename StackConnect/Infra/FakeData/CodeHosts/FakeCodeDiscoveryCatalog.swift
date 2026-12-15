@@ -465,7 +465,7 @@ enum FakeCodeDiscoveryCatalog {
                   excerpt: "Bump version to 3.2.0", hoursAgo: 1, target: .pullRequest(number: reviewRequestedPullRequest)),
             event("comment", .pullRequestComment, actor: "mateus-r", subject: "\(pull)\(reviewRequestedPullRequest)",
                   excerpt: "Can we bump the build number in the widget target too?", hoursAgo: 1.5,
-                  target: .pullRequest(number: reviewRequestedPullRequest, commentId: "fake-comment-1")),
+                  target: .pullRequest(number: reviewRequestedPullRequest, commentId: "issue.9002")),
             event("release", .releasePublished, actor: me, subject: releaseTag, excerpt: "Trails, offline", hoursAgo: 2,
                   target: .release(tag: releaseTag)),
             event("push", .push, actor: "mateus-r", subject: branch, excerpt: headCommits.first?.title, hoursAgo: 4, target: .push(push)),
