@@ -86,7 +86,7 @@ extension URLRequest {
 // MARK: - Provider mock
 
 /// `CodeHostProviding` with scripted answers and call counts.
-final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
+final class MockCodeHostProvider: CodeHostProviding, CodeClosedPullRequestReading, @unchecked Sendable {
 
     let host: CodeHostKind
     var user: Result<CodeHostUser, CodeHostError>
@@ -152,6 +152,14 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
     func openPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
         lock.withLock { _openPullRequestsCalls += 1 }
         return try (pullRequests[repository.id] ?? .success([])).get()
+    }
+
+    /// The Closed chip's list, by repository id; missing ⇒ the read fails
+    /// (no Closed chip).
+    var closedPullRequests: [String: Result<[CodePullRequest], CodeHostError>] = [:]
+
+    func recentlyClosedPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
+        try (closedPullRequests[repository.id] ?? .failure(.notFound)).get()
     }
 
     func openPullRequestCount(in repository: CodeRepository) async throws -> CodePullRequestCount {

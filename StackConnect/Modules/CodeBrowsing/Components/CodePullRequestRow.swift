@@ -152,8 +152,13 @@ struct CodePullRequestRowLabel: View {
 
     @ViewBuilder
     private func buildBadges() -> some View {
-        if badgesBelow && (review != nil || pull.isDraft) {
+        if badgesBelow && (review != nil || pull.isDraft || pull.closure != nil) {
             StackFlowLayout(spacing: 6, lineSpacing: 4) {
+                if let closure = pull.closure {
+                    // The Closed chip: Merged or Closed, as the detail says.
+                    let badge = CodePullRequestCopy.state(closure == .merged ? .merged : .closed)
+                    StackCapsuleBadge(title: badge.title, color: badge.color)
+                }
                 if let review {
                     let badge = CodePullRequestCopy.reviewState(review)
                     StackCapsuleBadge(title: badge.title, color: badge.color)

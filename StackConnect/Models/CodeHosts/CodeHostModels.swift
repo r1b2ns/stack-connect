@@ -298,6 +298,10 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
     /// Azure DevOps `lastMergeSourceCommit`), for the list's CI dot. `nil`
     /// when unknown (caches written before it existed).
     var headSHA: String? = nil
+    /// How it left the open list (the list's Closed chip); `nil` while open.
+    var closure: CodePullRequestClosure? = nil
+    /// When it was merged or closed.
+    var closedAt: Date? = nil
 
     var id: Int { number }
 
@@ -308,6 +312,13 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
         let keys = Set([user.login.lowercased()] + [user.id?.lowercased()].compactMap { $0 })
         return reviewers.contains { keys.contains($0.lowercased()) }
     }
+}
+
+/// How a pull / merge request left the open list.
+enum CodePullRequestClosure: String, Codable, Hashable, Sendable {
+    case merged
+    /// Closed (GitHub, GitLab) or abandoned (Azure DevOps) without merging.
+    case closed
 }
 
 /// How many pull / merge requests are open, read from a single page.

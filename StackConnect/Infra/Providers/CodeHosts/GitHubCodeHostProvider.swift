@@ -647,12 +647,17 @@ struct GitHubPullRequest: Decodable {
     let base: Ref?
     /// Users asked to review who haven't yet (teams are left out).
     var requestedReviewers: [User]? = nil
+    /// Closed ones (the Closed chip): merged when `merged_at` is set.
+    var mergedAt: String? = nil
+    var closedAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case number, title, user, draft, head, base
         case createdAt = "created_at"
         case htmlURL = "html_url"
         case requestedReviewers = "requested_reviewers"
+        case mergedAt = "merged_at"
+        case closedAt = "closed_at"
     }
 }
 

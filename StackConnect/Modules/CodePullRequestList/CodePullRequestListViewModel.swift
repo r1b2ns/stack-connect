@@ -26,6 +26,8 @@ enum CodePullRequestFilter: String, CaseIterable, Hashable {
     case toReview = "to_review"
     /// Opened by the token's user.
     case mine
+    /// Merged or closed lately (`CodeClosedPullRequestReading`, one page).
+    case closed
 }
 
 // MARK: - UiState
@@ -39,6 +41,11 @@ struct CodePullRequestListUiState {
     var reviewsEnabled: Bool
     /// Newest first.
     var pullRequests: [CodePullRequest] = []
+    /// Merged or closed lately, newest first (the Closed chip); read best
+    /// effort beside the open ones.
+    var closedPullRequests: [CodePullRequest] = []
+    /// The host answered the closed list (the Closed chip shows then).
+    var hasClosedList = false
     /// Who the token belongs to; `nil` when unknown (no filters then).
     var user: CodeHostUser?
     var filter: CodePullRequestFilter = .all
@@ -65,11 +72,12 @@ struct CodePullRequestListUiState {
     var availableFilters: [CodePullRequestFilter] {
         guard reviewsEnabled, user != nil else { return [] }
         let knowsReviewers = pullRequests.contains { $0.requestedReviewers != nil } || !reviewSummaries.isEmpty
-        return knowsReviewers ? [.all, .toReview, .mine] : [.all, .mine]
+        let open: [CodePullRequestFilter] = knowsReviewers ? [.all, .toReview, .mine] : [.all, .mine]
+        return hasClosedList ? open + [.closed] : open
     }
 
     var visiblePullRequests: [CodePullRequest] {
-        pullRequests.filter { includes($0, in: filter) }
+        filter == .closed ? closedPullRequests : pullRequests.filter { includes($0, in: filter) }
     }
 
     func includes(_ pull: CodePullRequest, in filter: CodePullRequestFilter) -> Bool {
@@ -77,6 +85,7 @@ struct CodePullRequestListUiState {
         case .all:      return true
         case .toReview: return awaitsReview(pull)
         case .mine:     return isMine(pull)
+        case .closed:   return pull.closure != nil
         }
     }
 
@@ -100,13 +109,13 @@ struct CodePullRequestListUiState {
 
     /// The row's badge; `nil` while unknown.
     func reviewState(of pull: CodePullRequest) -> CodePullRequestReviewSummary.State? {
-        guard reviewsEnabled else { return nil }
+        guard reviewsEnabled, pull.closure == nil else { return nil }
         return reviewSummaries[pull.number]?.state
     }
 
     /// The row's CI dot; `nil` (no slot) until any head was looked up.
     func ci(of pull: CodePullRequest) -> CodeCommitCIState? {
-        guard reviewsEnabled, !checkedSHAs.isEmpty else { return nil }
+        guard reviewsEnabled, pull.closure == nil, !checkedSHAs.isEmpty else { return nil }
         guard let sha = pull.headSHA else { return .unknown }
         if let status = statuses[sha] { return .status(status) }
         return checkedSHAs.contains(sha) ? CodeCommitCIState.none : .unknown
@@ -184,6 +193,12 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
     /// `event`'s pull request, if it's this list's, is no longer open.
     func didMerge(_ event: CodePullRequestMergedEvent) {
         guard event.accountId == uiState.account.id, event.repositoryId == uiState.repository.id else { return }
+        if var merged = uiState.pullRequests.first(where: { $0.number == event.number }), uiState.hasClosedList {
+            merged.closure = .merged
+            merged.closedAt = Date()
+            uiState.closedPullRequests.removeAll { $0.number == event.number }
+            uiState.closedPullRequests.insert(merged, at: 0)
+        }
         uiState.pullRequests.removeAll { $0.number == event.number }
         uiState.reviewSummaries[event.number] = nil
     }
@@ -234,7 +249,12 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
             uiState.user = await CodeHostTokenUser.load(account: uiState.account, storage: storage, keychain: keychain,
                                                         providers: providers)
         }
+        async let closed = Self.closedPullRequests(in: repository, reader: provider as? any CodeClosedPullRequestReading)
         await loadReviewStates(of: pulls)
+        if let closed = await closed {
+            uiState.closedPullRequests = closed
+            uiState.hasClosedList = true
+        }
         if !uiState.availableFilters.contains(uiState.filter) {
             uiState.filter = .all
         }
@@ -268,6 +288,19 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
                                                     reader: (any CodePullRequestReading)?) async -> [Int: CodePullRequestReviewSummary] {
         guard let reader, !pulls.isEmpty else { return [:] }
         return await reader.reviewSummaries(for: pulls, in: repository, viewer: viewer)
+    }
+
+    /// The Closed chip's list; `nil` when the host can't say or the read
+    /// failed (no chip then).
+    nonisolated private static func closedPullRequests(in repository: CodeRepository,
+                                                       reader: (any CodeClosedPullRequestReading)?) async -> [CodePullRequest]? {
+        guard let reader else { return nil }
+        do {
+            return try await reader.recentlyClosedPullRequests(in: repository)
+        } catch {
+            Log.print.error("[CodePullRequestList] Closed pull requests failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
     }
 
     /// `nil` when not looked up (no browser, no SHA) or the lookup failed.

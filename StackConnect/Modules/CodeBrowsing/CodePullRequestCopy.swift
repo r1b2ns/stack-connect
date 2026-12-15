@@ -20,6 +20,9 @@ enum CodePullRequestCopy {
         case .mine:
             return String(localized: "code.pr.filter.mine", defaultValue: "Mine",
                           comment: "Pull requests filter chip: the ones the user opened.")
+        case .closed:
+            return String(localized: "code.pr.filter.closed", defaultValue: "Closed",
+                          comment: "Pull requests filter chip: the pull / merge requests merged or closed lately.")
         }
     }
 
@@ -40,6 +43,9 @@ enum CodePullRequestCopy {
         case .mine:
             return String(localized: "code.pr.empty.mine", defaultValue: "You have nothing open here.",
                           comment: "Pull requests, Mine filter: the user has no open pull / merge request in this repository.")
+        case .closed:
+            return String(localized: "code.pr.empty.closed", defaultValue: "Nothing merged or closed recently.",
+                          comment: "Pull requests, Closed filter: no pull / merge request was merged or closed lately.")
         }
     }
 

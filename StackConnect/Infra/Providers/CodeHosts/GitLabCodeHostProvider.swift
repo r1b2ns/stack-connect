@@ -685,9 +685,15 @@ struct GitLabMergeRequest: Decodable {
     var sha: String? = nil
     /// The list says whether it conflicts with the target.
     var hasConflicts: Bool? = nil
+    /// "opened", "closed", "locked" or "merged" (the Closed chip).
+    var state: String? = nil
+    var mergedAt: String? = nil
+    var closedAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case iid, title, author, draft, reviewers, sha
+        case iid, title, author, draft, reviewers, sha, state
+        case mergedAt = "merged_at"
+        case closedAt = "closed_at"
         case hasConflicts = "has_conflicts"
         case createdAt = "created_at"
         case webURL = "web_url"

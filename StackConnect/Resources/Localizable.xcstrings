@@ -2742,6 +2742,40 @@
         }
       }
     },
+    "code.pr.empty.closed" : {
+      "comment" : "Pull requests, Closed filter: no pull / merge request was merged or closed lately.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing merged or closed recently."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada mesclado ou fechado recentemente."
+          }
+        }
+      }
+    },
+    "code.pr.filter.closed" : {
+      "comment" : "Pull requests filter chip: the pull / merge requests merged or closed lately.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechados"
+          }
+        }
+      }
+    },
     "Come back here and paste the token in the field above." : {
       "comment" : "Account wizard, code host token steps: last step.",
       "localizations" : {
