@@ -79,6 +79,9 @@ final class CodeIssuesUITests: XCTestCase {
         let comment = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Taking the API part today.")).firstMatch
         XCTAssertTrue(comment.waitForExistence(timeout: 10), "The comment")
+        // Regression: the field came back focused after the send and the
+        // keyboard covered Reopen.
+        XCTAssertTrue(waitForDisappearance(of: app.keyboards.firstMatch, timeout: 5), "The keyboard goes after sending")
         attachScreenshot("github-issue-commented")
 
         // Close as completed, then reopen.

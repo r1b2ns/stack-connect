@@ -15,6 +15,11 @@ struct StackCommentComposer: View {
     let sendIdentifier: String
     let onSend: () -> Void
 
+    /// Dropped once a send ends with the field cleared: the field is off
+    /// while sending, and SwiftUI focuses it again when it turns back on,
+    /// which brought the keyboard back over the buttons below.
+    @FocusState private var isFocused: Bool
+
     private var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -22,6 +27,7 @@ struct StackCommentComposer: View {
             TextField(placeholder, text: $text, axis: .vertical)
                 .lineLimit(1...6)
                 .disabled(isSending)
+                .focused($isFocused)
                 .accessibilityIdentifier(fieldIdentifier)
             Button(action: onSend) {
                 ZStack {
@@ -38,5 +44,13 @@ struct StackCommentComposer: View {
             .accessibilityIdentifier(sendIdentifier)
         }
         .padding(.vertical, 2)
+        .onChange(of: isSending) { wasSending, sending in
+            guard wasSending, !sending else { return }
+            // After the caller cleared the text (a sent comment); a failed
+            // send keeps the text and the keyboard.
+            DispatchQueue.main.async {
+                if !hasText { isFocused = false }
+            }
+        }
     }
 }
