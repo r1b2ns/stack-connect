@@ -240,6 +240,15 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeBranches = "code_branches"
     /// Code navigation: a repository's tags (pick one, or its commits).
     case codeTags = "code_tags"
+    /// Repository home extras (plan `code-repositories-and-feed.md`): a
+    /// repository's releases (GitHub, GitLab).
+    case codeReleases = "code_releases"
+    /// Repository home extras: one release (notes, assets, tag).
+    case codeReleaseDetail = "code_release_detail"
+    /// Repository home extras: a repository's contributors (GitHub, GitLab).
+    case codeContributors = "code_contributors"
+    /// Repository home extras: a repository's README in full.
+    case codeReadme = "code_readme"
     /// Code navigation: the commits of a branch, grouped by day.
     case codeCommits = "code_commits"
     /// Code navigation: a repository's open pull / merge requests.

@@ -190,10 +190,19 @@ struct StackMarkdownText: View {
 
     let markdown: String
     var font: Font = .subheadline
+    /// Shows only the first blocks (a preview: a README on the repository
+    /// home, collapsed release notes); `nil` shows them all.
+    var maxBlocks: Int? = nil
+
+    private var visibleBlocks: [StackMarkdown.Block] {
+        let blocks = StackMarkdown.blocks(from: markdown)
+        guard let maxBlocks else { return blocks }
+        return Array(blocks.prefix(maxBlocks))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(StackMarkdown.blocks(from: markdown).enumerated()), id: \.offset) { _, block in
+            ForEach(Array(visibleBlocks.enumerated()), id: \.offset) { _, block in
                 buildBlock(block)
             }
         }

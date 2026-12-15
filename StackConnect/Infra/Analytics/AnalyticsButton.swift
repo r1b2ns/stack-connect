@@ -328,6 +328,28 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Pull request reviews: the pull request detail's segment, with `tab`
     /// (`overview`, `conversation`).
     case pullRequestTab = "pull_request_tab"
+    /// Repository home extras (plan `code-repositories-and-feed.md`): the
+    /// Releases row (opens Releases).
+    case codeReleases = "code_releases"
+    /// Repository home extras: a release row of Releases (its detail).
+    case codeRelease = "code_release"
+    /// Repository home extras: the release detail's tag row (the tag's
+    /// commits).
+    case codeReleaseTag = "code_release_tag"
+    /// Repository home extras: "Read All" / "Show Less" of a release's
+    /// notes.
+    case releaseNotesToggle = "release_notes_toggle"
+    /// Repository home extras: a release asset (its download, in the
+    /// browser).
+    case releaseAsset = "release_asset"
+    /// Repository home extras: the Contributors row (opens Contributors).
+    case codeContributors = "code_contributors"
+    /// Repository home extras: a contributor row (their host profile).
+    case codeContributor = "code_contributor"
+    /// Repository home extras: "Read Full README" (the README screen).
+    case readFullReadme = "read_full_readme"
+    /// Repository home extras: the header's website link.
+    case repositoryWebsite = "repository_website"
     /// Pull request reviews: the pull request detail's "Files Changed" row.
     case pullRequestFiles = "pull_request_files"
     /// Pull request reviews: a diff line tapped (opens the comment

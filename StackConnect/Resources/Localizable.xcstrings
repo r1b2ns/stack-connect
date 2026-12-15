@@ -71701,6 +71701,81 @@
         }
       }
     },
+    "code.contributors.commits" : {
+      "comment" : "Contributors: how many commits a person made to the repository.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commits"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.contributors.empty" : {
+      "comment" : "Contributors: nobody committed to the repository yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contributors yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum colaborador ainda."
+          }
+        }
+      }
+    },
+    "code.contributors.footer" : {
+      "comment" : "Contributors: footer of the list, ordered by commit count.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By commits. A row opens the profile in the browser."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por commits. Uma linha abre o perfil no navegador."
+          }
+        }
+      }
+    },
     "code.diff.binary" : {
       "comment" : "Diff: the file is binary (an image, an archive).",
       "localizations" : {
@@ -73392,6 +73467,23 @@
         }
       }
     },
+    "code.home.forks" : {
+      "comment" : "Repository home header, VoiceOver: how many forks the repository has. The placeholder is a number, e.g. 14 or 1.2K.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ forks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ forks"
+          }
+        }
+      }
+    },
     "code.home.latestRunOn" : {
       "comment" : "Repository home: title of the latest CI run card. The placeholder is a branch name, e.g. main.",
       "localizations" : {
@@ -73477,6 +73569,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的最新執行"
+          }
+        }
+      }
+    },
+    "code.home.license" : {
+      "comment" : "Repository home header, VoiceOver: the repository's license. The placeholder is a license name, e.g. MIT.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licença: %@"
           }
         }
       }
@@ -73748,6 +73857,23 @@
         }
       }
     },
+    "code.home.stars" : {
+      "comment" : "Repository home header, VoiceOver: how many people starred the repository. The placeholder is a number, e.g. 128 or 1.2K.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stars"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ estrelas"
+          }
+        }
+      }
+    },
     "code.home.switchBranch" : {
       "comment" : "Repository home: trailing text of the selected branch row, which opens the branches.",
       "localizations" : {
@@ -73922,6 +74048,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "檢視執行"
+          }
+        }
+      }
+    },
+    "code.home.website" : {
+      "comment" : "Repository home header, VoiceOver: the project's own website, which opens in the browser. The placeholder is a domain, e.g. example.com.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site: %@"
           }
         }
       }
@@ -74905,6 +75048,23 @@
         }
       }
     },
+    "code.menu.contributors" : {
+      "comment" : "Repository home: menu row that opens the people who committed to the repository; also the Contributors screen's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contributors"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colaboradores"
+          }
+        }
+      }
+    },
     "code.menu.openCount" : {
       "comment" : "Repository home: how many pull / merge requests are open, after the row title. The placeholder is a number, e.g. 6 or 100+.",
       "localizations" : {
@@ -74990,6 +75150,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 個開啟中"
+          }
+        }
+      }
+    },
+    "code.menu.releases" : {
+      "comment" : "Repository home: menu row that opens the repository's releases (GitHub, GitLab); also the Releases screen's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releases"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releases"
           }
         }
       }
@@ -87151,6 +87328,244 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待作者"
+          }
+        }
+      }
+    },
+    "code.readme.readFull" : {
+      "comment" : "Repository home: below the README's first paragraphs, opens the whole README.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Full README"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler README completo"
+          }
+        }
+      }
+    },
+    "code.release.files" : {
+      "comment" : "Release detail: section header of the files attached to the release (binaries, source code).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos"
+          }
+        }
+      }
+    },
+    "code.release.filesFooter" : {
+      "comment" : "Release detail: footer of the release's files.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file opens its download in the browser."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um arquivo abre o download no navegador."
+          }
+        }
+      }
+    },
+    "code.release.noNotes" : {
+      "comment" : "Release detail: the release has no notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No release notes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem notas."
+          }
+        }
+      }
+    },
+    "code.release.notes" : {
+      "comment" : "Release detail: section header of the release notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        }
+      }
+    },
+    "code.release.publishedBy" : {
+      "comment" : "Release detail: who published the release. The placeholder is a user name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Published by %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicada por %@"
+          }
+        }
+      }
+    },
+    "code.release.readAll" : {
+      "comment" : "Release detail: shows the rest of long release notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read All"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler tudo"
+          }
+        }
+      }
+    },
+    "code.release.showLess" : {
+      "comment" : "Release detail: collapses release notes shown in full.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Less"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar menos"
+          }
+        }
+      }
+    },
+    "code.release.sourceCode" : {
+      "comment" : "Release detail: the source archive the host generates for the release. The placeholder is an archive format, e.g. zip or tar.gz.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code (%@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Código-fonte (%@)"
+          }
+        }
+      }
+    },
+    "code.release.title" : {
+      "comment" : "Release detail: navigation title of one release (notes, files, tag).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release"
+          }
+        }
+      }
+    },
+    "code.releases.draft" : {
+      "comment" : "Releases and release detail: badge of a draft release, not published yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rascunho"
+          }
+        }
+      }
+    },
+    "code.releases.empty" : {
+      "comment" : "Releases: the repository has published no release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No releases yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma release ainda."
+          }
+        }
+      }
+    },
+    "code.releases.latest" : {
+      "comment" : "Releases and release detail: badge of the newest published, non pre-release release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais recente"
+          }
+        }
+      }
+    },
+    "code.releases.prerelease" : {
+      "comment" : "Releases and release detail: badge of a release marked as a pre-release (beta).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pre-release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pré-release"
           }
         }
       }

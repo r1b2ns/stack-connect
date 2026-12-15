@@ -48,6 +48,8 @@ struct StackListRow: View {
     var isNew = false
     /// A custom capsule after the title (e.g. Settings' Audit "NEW").
     var titleBadge: String? = nil
+    /// The color of `titleBadge` (blue unless set).
+    var titleBadgeColor: Color = .blue
     /// The title's color while enabled (e.g. `.red` for a destructive row).
     var titleColor: Color = .primary
     /// Overrides the trailing indicator; `nil` derives it from
@@ -67,7 +69,8 @@ struct StackListRow: View {
                 subtitle: subtitle,
                 titleColor: titleColor,
                 isNew: isNew,
-                titleBadge: titleBadge
+                titleBadge: titleBadge,
+                titleBadgeColor: titleBadgeColor
             )
 
             Spacer()

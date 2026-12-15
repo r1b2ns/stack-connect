@@ -24,6 +24,8 @@ struct StackRowLabel: View {
     /// A custom capsule after the title (e.g. Settings' Audit "NEW"), drawn
     /// in blue. Ignored when `isNew` is set.
     var titleBadge: String? = nil
+    /// The color of `titleBadge` (e.g. green for a release's "Latest").
+    var titleBadgeColor: Color = .blue
 
     var body: some View {
         HStack(spacing: 12) {
@@ -57,7 +59,7 @@ struct StackRowLabel: View {
         } else if let titleBadge {
             HStack(spacing: 6) {
                 text
-                StackCapsuleBadge(title: titleBadge, color: .blue)
+                StackCapsuleBadge(title: titleBadge, color: titleBadgeColor)
             }
         } else {
             text
