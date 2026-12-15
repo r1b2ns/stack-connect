@@ -8,7 +8,7 @@ import Foundation
 enum FakeCodeHostCatalog {
 
     struct Repository: Sendable {
-        let repository: CodeRepository
+        var repository: CodeRepository
         /// The catalog's headline run: whether the repository has CI, the
         /// seed of Today's runs. Not listed: the provider and the repository
         /// list cache answer the newest browsing run of the default branch
@@ -368,7 +368,7 @@ enum FakeCodeHostCatalog {
         }
     }
 
-    private static func webURL(_ host: CodeHostKind, path: String) -> URL? {
+    static func webURL(_ host: CodeHostKind, path: String) -> URL? {
         switch host {
         case .github:
             return URL(string: "https://github.com/\(path)")
@@ -409,9 +409,17 @@ struct FakeCodeHostProvider: CodeHostProviding {
         FakeCodeHostCatalog.repositories(for: host, clock: clock)
     }
 
+    /// The catalog's repository, or a fork this session created
+    /// (`FakeCodeDiscoveryWriteStore`): its source's data under the fork's
+    /// name, so "Open Fork" shows a full home.
     func entry(_ repository: CodeRepository) throws -> FakeCodeHostCatalog.Repository {
-        guard let entry = catalog.first(where: { $0.repository.id == repository.id }) else { throw CodeHostError.notFound }
-        return entry
+        if let entry = catalog.first(where: { $0.repository.id == repository.id }) { return entry }
+        if let fork = FakeCodeDiscoveryWriteStore.shared.fork(id: repository.id),
+           var entry = catalog.first(where: { $0.repository.id == fork.sourceId }) {
+            entry.repository = fork.repository
+            return entry
+        }
+        throw CodeHostError.notFound
     }
 
     func currentUser() async throws -> CodeHostUser {
@@ -426,8 +434,9 @@ struct FakeCodeHostProvider: CodeHostProviding {
         }
     }
 
+    /// The catalog's, then the forks this session created.
     func repositories() async throws -> [CodeRepository] {
-        catalog.map(\.repository)
+        catalog.map(\.repository) + FakeCodeDiscoveryWriteStore.shared.forks(host: host).map(\.repository)
     }
 
     /// The newest run of the branch (the default one when `nil`) among the

@@ -16,7 +16,8 @@ extension FakeCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
 
     func repositoryExtras(of repository: CodeRepository) async throws -> CodeRepositoryExtras {
         guard host.supports(.repositoryExtras) else { return .empty }
-        return FakeCodeDiscoveryCatalog.extras(for: try entry(repository).repository)
+        let repository = try entry(repository).repository
+        return FakeCodeDiscoveryWriteStore.shared.applied(to: FakeCodeDiscoveryCatalog.extras(for: repository), of: repository)
     }
 
     func readme(of repository: CodeRepository, ref: String?) async throws -> CodeReadme? {
@@ -24,11 +25,12 @@ extension FakeCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
     }
 
     func starredRepositories() async throws -> [CodeDiscoveredRepository] {
-        FakeCodeDiscoveryCatalog.starred(for: host, clock: clock)
+        FakeCodeDiscoveryWriteStore.shared.appliedStars(to: FakeCodeDiscoveryCatalog.starred(for: host, clock: clock), host: host)
     }
 
     func watchedRepositories(among known: [CodeRepository]) async throws -> [CodeDiscoveredRepository] {
-        FakeCodeDiscoveryCatalog.watched(for: host, among: known, clock: clock)
+        FakeCodeDiscoveryWriteStore.shared.appliedWatches(to: FakeCodeDiscoveryCatalog.watched(for: host, among: known, clock: clock),
+                                                          host: host)
     }
 
     func searchRepositories(_ query: String, sort: CodeRepositorySearchSort, cursor: String?) async throws -> CodePage<CodeDiscoveredRepository> {
