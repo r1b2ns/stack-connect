@@ -108,7 +108,7 @@ final class CodeIssuesViewModelTests: XCTestCase {
         XCTAssertEqual(state.count(of: .mine), "2")
         XCTAssertEqual(state.count(of: .closed), "1")
         XCTAssertEqual(CodeIssuesCopy.filterTitle(.open, count: state.count(of: .open)), "Open · 3+")
-        XCTAssertEqual(Set(provider.calls), Set(CodeIssueFilter.allCases.map { "issues:\(MockIssueProvider.key($0, cursor: nil))" }))
+        XCTAssertEqual(Set(provider.calls), Set(CodeIssueFilter.filters(for: .github).map { "issues:\(MockIssueProvider.key($0, cursor: nil))" }))
 
         sut.setFilter(.closed)
         XCTAssertEqual(sut.uiState.issues.map(\.number), [90], "A chip shows its own page, no new call")
@@ -193,8 +193,36 @@ final class CodeIssuesViewModelTests: XCTestCase {
         XCTAssertEqual(bug.workItem?.type, "Bug")
         XCTAssertTrue(CodeIssueRow.meta(of: bug, host: .azureDevOps).hasPrefix("Bug 4821 · Active · Jordan Avery"),
                       CodeIssueRow.meta(of: bug, host: .azureDevOps))
-        XCTAssertEqual(list.uiState.count(of: .closed), "2")
         XCTAssertEqual(CodeIssuesCopy.title(.azureDevOps), "Work Items")
+    }
+
+    /// The prototype's Work items chips: Assigned to Me (selected) / Active /
+    /// New / Resolved, each counted from the process state; a resolved work
+    /// item assigned to you leaves Assigned to Me.
+    func testAzureWorkItemChipsFollowTheProcessStates() async throws {
+        let clock = FakeClock(now: Date())
+        let repository = try XCTUnwrap(FakeCodeHostCatalog.repositories(for: .azureDevOps, clock: clock).first?.repository)
+        let list = CodeIssuesViewModel(repository: repository, account: account(.azureDevOps), storage: storage, keychain: keychain,
+                                       analytics: analytics,
+                                       providers: MockIssueProviderFactory(provider: FakeCodeHostProvider(host: .azureDevOps, clock: clock)),
+                                       notificationCenter: notifications)
+        XCTAssertEqual(list.uiState.filters, [.assignedToMe, .active, .new, .resolved])
+        XCTAssertEqual(list.uiState.filter, .assignedToMe)
+        await list.load()
+
+        XCTAssertEqual(Set(list.uiState.issues.map(\.number)), [4821, 4790], "Assigned to you, not resolved")
+        XCTAssertEqual(list.uiState.count(of: .active), "2")
+        XCTAssertEqual(list.uiState.count(of: .new), "2")
+        XCTAssertEqual(list.uiState.count(of: .resolved), "3", "Resolved, and the closed ones")
+        XCTAssertNil(list.uiState.count(of: .closed), "No GitHub chips on Azure DevOps")
+        list.setFilter(.resolved)
+        XCTAssertTrue(list.uiState.issues.contains { $0.number == 4655 }, "The resolved bug")
+        XCTAssertEqual(CodeIssuesCopy.filterTitle(.resolved, count: "3"), "Resolved · 3")
+    }
+
+    func testGitHubAndGitLabKeepTheFourIssueChips() {
+        XCTAssertEqual(CodeIssueFilter.filters(for: .github), [.open, .assignedToMe, .mine, .closed])
+        XCTAssertEqual(CodeIssueFilter.filters(for: .gitlab), [.open, .assignedToMe, .mine, .closed])
     }
 
     func testGitHubRowMetaShowsNumberAuthorAndTasks() {

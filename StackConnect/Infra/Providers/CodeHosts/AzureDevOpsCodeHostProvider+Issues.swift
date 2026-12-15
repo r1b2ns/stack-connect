@@ -21,14 +21,32 @@ extension AzureDevOpsCodeHostProvider: CodeIssueReading {
     ]
 
     /// The WIQL of `filter` in the URL's project, newest change first.
+    /// Assigned to Me leaves resolved work items out (they wait for
+    /// someone else to close them); Active / New / Resolved list the
+    /// states of every process that mean the same
+    /// (`CodeIssueFilter.activeWorkItemStates`…).
     static func workItemQuery(_ filter: CodeIssueFilter) -> String {
-        let closed = closedWorkItemStates.map { "'\($0)'" }.joined(separator: ", ")
+        func list(_ states: [String]) -> String { states.map { "'\($0)'" }.joined(separator: ", ") }
+        let closed = list(closedWorkItemStates)
         var clauses = ["[System.TeamProject] = @project"]
-        clauses.append(filter == .closed ? "[System.State] IN (\(closed))" : "[System.State] NOT IN (\(closed))")
+        switch filter {
+        case .open, .mine:
+            clauses.append("[System.State] NOT IN (\(closed))")
+        case .closed:
+            clauses.append("[System.State] IN (\(closed))")
+        case .assignedToMe:
+            clauses.append("[System.State] NOT IN (\(list(closedWorkItemStates + ["Resolved"])))")
+        case .active:
+            clauses.append("[System.State] IN (\(list(CodeIssueFilter.activeWorkItemStates)))")
+        case .new:
+            clauses.append("[System.State] IN (\(list(CodeIssueFilter.newWorkItemStates)))")
+        case .resolved:
+            clauses.append("[System.State] IN (\(list(CodeIssueFilter.resolvedWorkItemStates)))")
+        }
         switch filter {
         case .assignedToMe: clauses.append("[System.AssignedTo] = @Me")
         case .mine:         clauses.append("[System.CreatedBy] = @Me")
-        case .open, .closed: break
+        case .open, .closed, .active, .new, .resolved: break
         }
         return "SELECT [System.Id] FROM WorkItems WHERE \(clauses.joined(separator: " AND ")) ORDER BY [System.ChangedDate] DESC"
     }

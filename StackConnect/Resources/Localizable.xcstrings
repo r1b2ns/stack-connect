@@ -2691,6 +2691,57 @@
         }
       }
     },
+    "code.issues.filter.active" : {
+      "comment" : "Work Items (Azure DevOps): filter chip of the work items in progress (Active, Committed, Doing).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativos"
+          }
+        }
+      }
+    },
+    "code.issues.filter.new" : {
+      "comment" : "Work Items (Azure DevOps): filter chip of the work items not started yet (New, To Do).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novos"
+          }
+        }
+      }
+    },
+    "code.issues.filter.resolved" : {
+      "comment" : "Work Items (Azure DevOps): filter chip of the resolved or closed work items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolvidos"
+          }
+        }
+      }
+    },
     "Come back here and paste the token in the field above." : {
       "comment" : "Account wizard, code host token steps: last step.",
       "localizations" : {

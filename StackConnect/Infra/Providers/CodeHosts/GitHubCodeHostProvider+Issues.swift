@@ -25,7 +25,8 @@ extension GitHubCodeHostProvider: CodeIssueReading {
         case .mine:
             guard let login = viewer?.login else { return .empty }
             query.append(("creator", login))
-        case .open, .closed:
+        case .open, .closed, .active, .new, .resolved:
+            // Azure DevOps chips: GitHub and GitLab only list by state.
             break
         }
         let (issues, response) = try await client.get([GitHubIssue].self, from: try url("/repos/\(repository.fullPath)/issues", query: query))

@@ -50,10 +50,11 @@ struct CodeIssuesUiState {
     init(repository: CodeRepository, account: AccountModel) {
         self.repository = repository
         self.account = account
+        self.filter = CodeIssueFilter.filters(for: repository.host)[0]
     }
 
     var host: CodeHostKind { repository.host }
-    var filters: [CodeIssueFilter] { CodeIssueFilter.allCases }
+    var filters: [CodeIssueFilter] { CodeIssueFilter.filters(for: repository.host) }
     var page: CodeIssueFilterPage { pages[filter] ?? CodeIssueFilterPage() }
     var issues: [CodeIssue] { page.issues }
     var hasMore: Bool { page.nextCursor != nil }
@@ -160,7 +161,7 @@ final class CodeIssuesViewModel: CodeIssuesViewModelProtocol {
     private func performLoad() async {
         let repository = uiState.repository
         guard let reader = makeReader() else {
-            for filter in CodeIssueFilter.allCases {
+            for filter in uiState.filters {
                 uiState.pages[filter] = CodeIssueFilterPage(hasLoaded: true, error: CodeBrowsingCopy.noCredentials)
             }
             uiState.hasLoaded = true
@@ -176,8 +177,9 @@ final class CodeIssuesViewModel: CodeIssuesViewModelProtocol {
                                                           providers: providers)
         }
         let viewer = uiState.viewer
+        let filters = uiState.filters
         let pages = await withTaskGroup(of: (CodeIssueFilter, Result<CodePage<CodeIssue>, CodeHostError>).self) { group in
-            for filter in CodeIssueFilter.allCases {
+            for filter in filters {
                 group.addTask {
                     (filter, await Self.firstPage(reader, filter: filter, viewer: viewer, repository: repository))
                 }

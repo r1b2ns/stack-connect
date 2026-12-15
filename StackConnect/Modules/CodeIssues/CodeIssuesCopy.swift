@@ -49,6 +49,15 @@ enum CodeIssuesCopy {
         case .closed:
             return String(localized: "code.issues.filter.closed", defaultValue: "Closed",
                           comment: "Issues: filter chip of the closed issues / work items.")
+        case .active:
+            return String(localized: "code.issues.filter.active", defaultValue: "Active",
+                          comment: "Work Items (Azure DevOps): filter chip of the work items in progress (Active, Committed, Doing).")
+        case .new:
+            return String(localized: "code.issues.filter.new", defaultValue: "New",
+                          comment: "Work Items (Azure DevOps): filter chip of the work items not started yet (New, To Do).")
+        case .resolved:
+            return String(localized: "code.issues.filter.resolved", defaultValue: "Resolved",
+                          comment: "Work Items (Azure DevOps): filter chip of the resolved or closed work items.")
         }
     }
 

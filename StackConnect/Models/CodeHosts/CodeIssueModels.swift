@@ -239,23 +239,53 @@ struct CodeIssue: Identifiable, Hashable, Sendable {
     }
 }
 
-/// The chips of the Issues list.
+/// The chips of the Issues list: Open / Assigned to Me / Mine / Closed on
+/// GitHub and GitLab; Assigned to Me / Active / New / Resolved on Azure
+/// DevOps (the prototype's Work items), whose states depend on the process
+/// (Agile, Scrum, CMMI, Basic): each chip takes the states of every process
+/// that mean the same.
 enum CodeIssueFilter: String, CaseIterable, Hashable, Sendable {
     case open
     case assignedToMe
     case mine
     case closed
+    /// Azure DevOps: work in progress.
+    case active
+    /// Azure DevOps: not started.
+    case new
+    /// Azure DevOps: resolved or closed.
+    case resolved
+
+    /// The chips of `host`, in order (the first is selected on opening).
+    static func filters(for host: CodeHostKind) -> [CodeIssueFilter] {
+        host == .azureDevOps ? [.assignedToMe, .active, .new, .resolved] : [.open, .assignedToMe, .mine, .closed]
+    }
+
+    /// Azure DevOps process states of New (Agile, CMMI), To Do (Basic),
+    /// New (Scrum) and Proposed (CMMI).
+    static let newWorkItemStates = ["New", "To Do", "Proposed"]
+    /// Active (Agile, CMMI), Approved / Committed (Scrum), Doing (Basic).
+    static let activeWorkItemStates = ["Active", "Approved", "Committed", "Doing", "In Progress"]
+    /// Resolved (Agile, CMMI) and the closed states (Closed, Done).
+    static let resolvedWorkItemStates = ["Resolved", "Closed", "Done"]
 
     /// The state the filter lists.
-    var state: CodeIssueState { self == .closed ? .closed : .open }
+    var state: CodeIssueState { self == .closed || self == .resolved ? .closed : .open }
 
     /// On-device check, for the fake data mode and hosts that can't filter.
+    /// Azure DevOps chips read the work item's process state.
     func matches(_ issue: CodeIssue, viewer: CodeHostUser?) -> Bool {
+        let processState = issue.workItem?.processState
         switch self {
         case .open:         return issue.isOpen
         case .closed:       return !issue.isOpen
-        case .assignedToMe: return issue.isOpen && issue.isAssigned(to: viewer)
+        case .assignedToMe:
+            guard issue.isOpen, issue.isAssigned(to: viewer) else { return false }
+            return processState.map { !Self.resolvedWorkItemStates.contains($0) } ?? true
         case .mine:         return issue.isOpen && issue.isAuthored(by: viewer)
+        case .active:       return processState.map(Self.activeWorkItemStates.contains) ?? false
+        case .new:          return processState.map(Self.newWorkItemStates.contains) ?? false
+        case .resolved:     return processState.map(Self.resolvedWorkItemStates.contains) ?? !issue.isOpen
         }
     }
 }

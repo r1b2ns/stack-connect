@@ -88,7 +88,7 @@ final class AzureDevOpsCodeDiscoveryTests: XCTestCase {
         let wiql = try XCTUnwrap(transport.requests(to: "\(project)/_apis/wit/wiql").first)
         let body = String(decoding: wiql.httpBody ?? Data(), as: UTF8.self)
         XCTAssertTrue(body.contains("[System.AssignedTo] = @Me"), body)
-        XCTAssertTrue(body.contains("NOT IN ('Closed', 'Done', 'Removed')"), body)
+        XCTAssertTrue(body.contains("NOT IN ('Closed', 'Done', 'Removed', 'Resolved')"), "Resolved leaves Assigned to Me: \(body)")
         let fields = try XCTUnwrap(transport.requests(to: "\(project)/_apis/wit/workitems").first)
         XCTAssertEqual(fields.queryValue("ids"), "4821,4790")
     }
@@ -110,6 +110,15 @@ final class AzureDevOpsCodeDiscoveryTests: XCTestCase {
         XCTAssertTrue(AzureDevOpsCodeHostProvider.workItemQuery(.mine).contains("[System.CreatedBy] = @Me"))
         XCTAssertFalse(AzureDevOpsCodeHostProvider.workItemQuery(.open).contains("@Me"))
         XCTAssertTrue(AzureDevOpsCodeHostProvider.workItemQuery(.open).contains("[System.TeamProject] = @project"))
+        // The Work items chips.
+        let assigned = AzureDevOpsCodeHostProvider.workItemQuery(.assignedToMe)
+        XCTAssertTrue(assigned.contains("[System.AssignedTo] = @Me"))
+        XCTAssertTrue(assigned.contains("[System.State] NOT IN ('Closed', 'Done', 'Removed', 'Resolved')"), assigned)
+        XCTAssertTrue(AzureDevOpsCodeHostProvider.workItemQuery(.active)
+            .contains("[System.State] IN ('Active', 'Approved', 'Committed', 'Doing', 'In Progress')"))
+        XCTAssertTrue(AzureDevOpsCodeHostProvider.workItemQuery(.new).contains("[System.State] IN ('New', 'To Do', 'Proposed')"))
+        XCTAssertTrue(AzureDevOpsCodeHostProvider.workItemQuery(.resolved).contains("[System.State] IN ('Resolved', 'Closed', 'Done')"))
+        XCTAssertFalse(AzureDevOpsCodeHostProvider.workItemQuery(.active).contains("@Me"))
     }
 
     func testIssueDetailReadsChildrenAndTheHTMLDescription() async throws {

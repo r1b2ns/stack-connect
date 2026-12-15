@@ -360,6 +360,10 @@ enum FakeCodeDiscoveryCatalog {
                           assignees: ["Lukas Klein"], daysAgo: 2, workItem: fields("Task", "New")),
                 IssueSeed(number: 4700, title: "Offline maps for every region", open: true, author: "Avery Johnson",
                           labels: [tag("roadmap")], daysAgo: 40, workItem: fields("Feature", "New")),
+                // Resolved: still open on Azure DevOps (waits for someone to
+                // close it), under the Resolved chip, not Assigned to Me.
+                IssueSeed(number: 4655, title: "Sync toast stays on screen", open: true, author: meName,
+                          assignees: [meName], daysAgo: 8, workItem: fields("Bug", "Resolved")),
                 IssueSeed(number: 4650, title: "Sign in with passkeys", open: false, author: "Avery Johnson",
                           daysAgo: 60, workItem: fields("User Story", "Closed"))
             ]
