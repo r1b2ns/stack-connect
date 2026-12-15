@@ -9,8 +9,9 @@ import SwiftUI
 struct PushOnboardingViewFactory {
     static func build(context: PushOnboardingContext,
                       startStep: PushOnboardingStep = .live,
+                      dependencies: PushOnboardingDependencies? = nil,
                       onFinish: @escaping (PushOnboardingResult) -> Void) -> some View {
-        PushOnboardingEntry(context: context, startStep: startStep, onFinish: onFinish)
+        PushOnboardingEntry(context: context, startStep: startStep, dependencies: dependencies ?? .live(), onFinish: onFinish)
     }
 }
 
@@ -20,9 +21,10 @@ private struct PushOnboardingEntry: View {
     @StateObject private var coordinator: PushOnboardingCoordinator
     @StateObject private var viewModel: PushOnboardingViewModel
 
-    init(context: PushOnboardingContext, startStep: PushOnboardingStep, onFinish: @escaping (PushOnboardingResult) -> Void) {
+    init(context: PushOnboardingContext, startStep: PushOnboardingStep, dependencies: PushOnboardingDependencies,
+         onFinish: @escaping (PushOnboardingResult) -> Void) {
         _coordinator = StateObject(wrappedValue: PushOnboardingCoordinator(onFinish: onFinish))
-        _viewModel = StateObject(wrappedValue: PushOnboardingViewModel(context: context, startStep: startStep))
+        _viewModel = StateObject(wrappedValue: PushOnboardingViewModel(context: context, startStep: startStep, dependencies: dependencies))
     }
 
     var body: some View {
@@ -115,7 +117,17 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
             PushOnboardingAlertsPageView(alerts: state.alerts)
         case .privacy:
             PushOnboardingPrivacyPageView(facts: PushOnboardingCatalog.privacyFacts)
-        case .paywall, .permission, .configure, .applying, .done:
+        case .paywall:
+            if state.isOwned {
+                PushOnboardingOwnedView(message: state.ownedBody ?? "", rows: state.ownedRows)
+            } else {
+                PushOnboardingPaywallView(plans: state.planOptions, selectedPlan: state.selectedPlan,
+                                          renewalText: state.renewalText, message: state.paywallMessage,
+                                          isEnabled: !state.isBusy) { plan in
+                    viewModel.selectPlan(plan)
+                }
+            }
+        case .permission, .configure, .applying, .done:
             StackStepHeader(eyebrow: state.step.introPage.map(PushOnboardingCopy.introEyebrow(page:)),
                             eyebrowColor: .pushOnboardingPurple, title: state.step.rawValue)
         }
@@ -124,12 +136,25 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
     // MARK: - Buttons
 
     private func buildActionBar() -> some View {
-        StackFlowActionBar(
-            primaryTitle: state.primaryTitle,
-            isPrimaryEnabled: state.isPrimaryEnabled,
-            primaryIdentifier: "pushOnboarding.primary",
-            primary: { Task { await viewModel.primary() } }
-        )
+        VStack(spacing: 0) {
+            StackFlowActionBar(
+                primaryTitle: state.primaryTitle,
+                isPrimaryEnabled: state.isPrimaryEnabled,
+                isPrimaryBusy: state.isPrimaryBusy,
+                primaryIdentifier: "pushOnboarding.primary",
+                primaryTint: state.isPrimaryPurple ? .pushOnboardingPurple : .accentColor,
+                primary: { Task { await viewModel.primary() } },
+                secondaryTitle: state.secondaryTitle,
+                isSecondaryEnabled: state.isSecondaryEnabled,
+                secondaryIdentifier: "pushOnboarding.secondary",
+                secondary: { Task { await viewModel.secondary() } }
+            )
+            if state.showsPaywallLinks {
+                PushOnboardingPaywallLinks(isEnabled: !state.isBusy,
+                                           onRedeem: { Task { await viewModel.redeemCode() } },
+                                           onRestore: { Task { await viewModel.restorePurchases() } })
+            }
+        }
     }
 }
 
