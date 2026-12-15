@@ -439,7 +439,8 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.selection.appIds.isEmpty)
         XCTAssertEqual(sut.uiState.selection.revenueKinds, [.renewals])
         XCTAssertEqual(sut.uiState.selection.runsScope, .all)
-        XCTAssertEqual(sut.uiState.itemCount, 3)
+        XCTAssertEqual(sut.uiState.itemCount, 2, "Revenue alerts ride on their app, which is off")
+        XCTAssertFalse(sut.uiState.plannedTasks.contains { $0.kind == "revenue" }, "Regression: no revenue task with Checkout off")
         XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["kind"] }, [.string("repo"), .string("app"), .string("revenue")])
         XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["selected"] }, [.bool(true), .bool(false), .bool(true)])
         XCTAssertEqual(taps(.onboardingPushRunsMode).map { $0.parameters["mode"] }, [.string("all")])
@@ -527,14 +528,14 @@ final class PushOnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1), "Only what was set up")
     }
 
-    func testRevenueAlertsAloneCountTheirApp() async {
+    func testMarketingTurnsOnRevenueWithItsApp() async {
         let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .stores))
         let sut = makeSUT(profile: .marketing, connected: .stores, setup: setup)
         await advanceToConfigure(sut)
 
         await sut.primary()
 
-        XCTAssertEqual(setup.performed.map(\.kind), ["device", "revenue"])
+        XCTAssertEqual(setup.performed.map(\.kind), ["device", "app", "revenue"], "Marketing starts with the revenue app on")
         XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1))
         XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["revenue_kinds"], .int(3))
     }

@@ -569,7 +569,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         analytics.track(.action(.onboardingPushConfigured, on: .onboardingPushApplying, result: failed == 0 ? .success : .failure, parameters: [
             AnalyticsParameterKey.repos: .int(PushSetupPlan.repositoryCount(items: items, selection: uiState.selection)),
             AnalyticsParameterKey.apps: .int(items.apps.filter { uiState.selection.appIds.contains($0.id) }.count),
-            AnalyticsParameterKey.revenueKinds: .int(items.revenueApp == nil ? 0 : uiState.selection.revenueKinds.count),
+            AnalyticsParameterKey.revenueKinds: .int(tasks.contains { $0.kind == "revenue" } ? uiState.selection.revenueKinds.count : 0),
             AnalyticsParameterKey.failedCount: .int(failed)
         ]))
         Log.print.notice("[PushOnboarding] Setup finished: \(tasks.count - failed) of \(tasks.count) tasks")

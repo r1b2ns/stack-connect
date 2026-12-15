@@ -29,7 +29,7 @@ final class PushOnboardingSetupTests: XCTestCase {
 
         let marketing = PushSetupSelection.defaults(for: .marketing, items: both)
         XCTAssertTrue(marketing.repositoryIds.isEmpty)
-        XCTAssertTrue(marketing.appIds.isEmpty)
+        XCTAssertEqual(marketing.appIds, [firstApp], "Its revenue alerts need the app on")
         XCTAssertEqual(marketing.revenueKinds, [.newSubscriptions, .refunds, .cancellations])
 
         let manager = PushSetupSelection.defaults(for: .manager, items: both)
@@ -83,6 +83,36 @@ final class PushOnboardingSetupTests: XCTestCase {
         XCTAssertEqual(tasks.map(\.kind), ["device", "repo", "app", "revenue"])
     }
 
+    /// Regression: revenue alerts used to run with their app turned off.
+    func testRevenueAlertsNeedTheirAppOn() throws {
+        let revenueApp = try XCTUnwrap(both.revenueApp)
+        var selection = PushSetupSelection(revenueKinds: [.newSubscriptions, .refunds])
+
+        XCTAssertEqual(PushSetupPlan.tasks(items: both, selection: selection), [.registerDevice],
+                       "Revenue kinds on but the app off: nothing to turn on")
+
+        selection.appIds = [revenueApp.id]
+        XCTAssertEqual(PushSetupPlan.tasks(items: both, selection: selection), [
+            .registerDevice,
+            .appStoreAlerts(revenueApp),
+            .revenueAlerts(revenueApp, kinds: [.newSubscriptions, .refunds])
+        ])
+        XCTAssertEqual(PushSetupPlan.itemCount(items: both, selection: selection), 1)
+
+        selection.revenueKinds = []
+        XCTAssertEqual(PushSetupPlan.tasks(items: both, selection: selection).map(\.kind), ["device", "app"],
+                       "The app on without revenue kinds: no revenue task")
+    }
+
+    func testRevenueBelongsToTheAppInItsHeaderNotToAnotherApp() throws {
+        let revenueApp = try XCTUnwrap(both.revenueApp)
+        let otherApps = both.apps.filter { $0.id != revenueApp.id }
+        XCTAssertFalse(otherApps.isEmpty)
+        let selection = PushSetupSelection(appIds: Set(otherApps.map(\.id)), revenueKinds: [.refunds])
+
+        XCTAssertFalse(PushSetupPlan.tasks(items: both, selection: selection).contains { $0.kind == "revenue" })
+    }
+
     func testNothingSelectedStillRegistersTheIPhone() {
         XCTAssertEqual(PushSetupPlan.tasks(items: both, selection: PushSetupSelection()), [.registerDevice])
         XCTAssertEqual(PushSetupPlan.itemCount(items: both, selection: PushSetupSelection()), 0)
@@ -96,7 +126,7 @@ final class PushOnboardingSetupTests: XCTestCase {
         XCTAssertEqual(PushSetupPlan.appCount(items: both, selection: selection), 1, "The revenue app is already on")
 
         selection.appIds = []
-        XCTAssertEqual(PushSetupPlan.appCount(items: both, selection: selection), 1, "Revenue alerts alone count their app")
+        XCTAssertEqual(PushSetupPlan.appCount(items: both, selection: selection), 0, "Revenue alerts never add an item")
         XCTAssertEqual(PushSetupPlan.repositoryCount(items: both, selection: selection), 3)
     }
 

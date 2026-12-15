@@ -101,8 +101,12 @@ struct PushSetupSelection: Equatable, Sendable {
         if followsApps(profile), let first = items.apps.first {
             selection.appIds = [first.id]
         }
-        if items.revenueApp != nil {
+        if let revenueApp = items.revenueApp {
             selection.revenueKinds = revenueKinds(for: profile)
+            // Revenue alerts belong to their app and only run while it is on
+            // (prototype `tasks()`), so a profile that starts with revenue
+            // kinds on also starts with that app on.
+            if !selection.revenueKinds.isEmpty { selection.appIds.insert(revenueApp.id) }
         }
         return selection
     }
@@ -177,13 +181,15 @@ enum PushSetupTask: Equatable, Hashable, Identifiable, Sendable {
 enum PushSetupPlan {
 
     /// The tasks for `selection`, in order (prototype `tasks()`): this
-    /// iPhone first, then each repository and app, then revenue alerts.
+    /// iPhone first, then each repository and app, then revenue alerts,
+    /// only when a revenue kind is on AND their app (the one named in the
+    /// "Revenue alerts" header) is on.
     static func tasks(items: PushSetupItems, selection: PushSetupSelection) -> [PushSetupTask] {
         var tasks: [PushSetupTask] = [.registerDevice]
         tasks += items.repositories.filter { selection.repositoryIds.contains($0.id) }
             .map { .repository($0, scope: selection.runsScope) }
         tasks += items.apps.filter { selection.appIds.contains($0.id) }.map(PushSetupTask.appStoreAlerts)
-        if let app = items.revenueApp, !selection.revenueKinds.isEmpty {
+        if let app = items.revenueApp, !selection.revenueKinds.isEmpty, selection.appIds.contains(app.id) {
             tasks.append(.revenueAlerts(app, kinds: selection.revenueKinds))
         }
         return tasks
@@ -194,12 +200,10 @@ enum PushSetupPlan {
         items.repositories.filter { selection.repositoryIds.contains($0.id) }.count
     }
 
-    /// The apps that send alerts: those turned on, plus the revenue app when
-    /// a revenue kind is.
+    /// The apps turned on (prototype `selCount()`): revenue alerts ride on
+    /// their app, so they never add an item.
     static func appCount(items: PushSetupItems, selection: PushSetupSelection) -> Int {
-        var ids = Set(items.apps.filter { selection.appIds.contains($0.id) }.map(\.id))
-        if let app = items.revenueApp, !selection.revenueKinds.isEmpty { ids.insert(app.id) }
-        return ids.count
+        items.apps.filter { selection.appIds.contains($0.id) }.count
     }
 
     /// "Turn On Alerts · N items".
