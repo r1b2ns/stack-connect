@@ -136,6 +136,8 @@ struct HomeRouteView: View {
             PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account)
         case .deliveryTracker(let delivery, let account):
             DeliveryTrackerViewFactory.build(delivery: delivery, account: account)
+        case .revenue(let target):
+            RevenueViewFactory.build(target: target)
         case .todayActivity(let newSince):
             TodayActivityViewFactory.build(newSince: newSince)
         case .pullRequestComments(let target, let account):

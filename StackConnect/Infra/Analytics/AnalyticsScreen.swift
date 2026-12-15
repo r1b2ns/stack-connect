@@ -280,6 +280,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.
     case deliveryTracker = "delivery_tracker"
+    /// One app's revenue: the revenue alerts this device received (flag
+    /// `ciLiveActivity`).
+    case revenue = "revenue"
     /// Every Activity card of Today, grouped by day ("See all").
     case todayActivity = "today_activity"
     /// A pull / merge request's comments opened from Today (read only).

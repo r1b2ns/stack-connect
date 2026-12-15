@@ -457,6 +457,22 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case resolutionCenter = "resolution_center"
     case createPlatform = "create_platform"
 
+    // MARK: Revenue
+    /// App Detail / Google Play App Detail: the Revenue row (flag
+    /// `ciLiveActivity`).
+    case revenue = "revenue"
+    /// Revenue screen: Today / 7 Days.
+    case revenueRange = "revenue_range"
+    /// Revenue screen: a kind's tile (filters the list).
+    case revenueTile = "revenue_tile"
+    /// Revenue screen: "Show All" (clears the tile filter).
+    case revenueShowAll = "revenue_show_all"
+    /// Revenue screen: a row (opens its detail).
+    case revenueEvent = "revenue_event"
+    /// Revenue screen, alerts off: "Turn On Revenue Alerts" (the account's
+    /// push settings).
+    case turnOnRevenueAlerts = "turn_on_revenue_alerts"
+
     // MARK: App Information / Privacy / Accessibility
     case localizations = "localizations"
     case localization = "localization"
