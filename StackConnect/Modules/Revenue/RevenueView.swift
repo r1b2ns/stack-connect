@@ -35,7 +35,7 @@ private struct RevenueEntry: View {
 /// off, or while an Apple ID account needs an API key.
 ///
 /// Accessibility identifiers (UI tests): `revenue.screen`, `revenue.badge`,
-/// `revenue.range`, `revenue.headline`, `revenue.tile.<kind>`,
+/// `revenue.appText`, `revenue.range`, `revenue.headline`, `revenue.tile.<kind>`,
 /// `revenue.activityTitle`, `revenue.showAll`, `revenue.row.<index>`,
 /// `revenue.empty`, `revenue.footer`, `revenue.detail.<row key>`,
 /// `revenue.detail.done`, `revenue.gate.title`, `revenue.gate.button`.
@@ -78,6 +78,9 @@ struct RevenueView<ViewModel: RevenueViewModelProtocol>: View {
         .sheet(item: Binding(get: { state.detail }, set: { if $0 == nil { viewModel.closeDetail() } })) { detail in
             RevenueDetailSheet(detail: detail) { viewModel.closeDetail() }
                 .presentationDetents([.medium])
+                // Opaque like the prototype (iOS 26 sheets are glass by
+                // default): grouped background, the rows on their card.
+                .presentationBackground(Color(.systemGroupedBackground))
         }
         .fullScreenCover(item: $coordinator.wizardEntry) { entry in
             AccountWizardViewFactory.build(entry: entry) {
@@ -97,8 +100,8 @@ struct RevenueView<ViewModel: RevenueViewModelProtocol>: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .accessibilityIdentifier("revenue.appText")
         }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Gate
@@ -220,6 +223,8 @@ struct RevenueView<ViewModel: RevenueViewModelProtocol>: View {
             Text(summary.activityTitle.uppercased(with: .current))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                // Read as written ("Refunds"), shown in capitals.
+                .accessibilityLabel(Text(summary.activityTitle))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("revenue.activityTitle")
             Spacer()
@@ -332,6 +337,8 @@ private struct RevenueDetailSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(detail.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
