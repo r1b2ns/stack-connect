@@ -57,7 +57,36 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
                     }
                 }
             }
+            .sheet(isPresented: $coordinator.isReorderingGroups) {
+                ProjectsListGroupReorderSheet(groups: state.projectGroups) { orderedIds in
+                    coordinator.dismissReorderGroups()
+                    Task { await viewModel.moveGroups(orderedIds: orderedIds) }
+                } onCancel: {
+                    coordinator.dismissReorderGroups()
+                }
+            }
+            .stackNameEntryAlert(
+                presenting: coordinator.groupNamePrompt,
+                prompt: \.prompt,
+                isPresented: Binding(
+                    get: { coordinator.groupNamePrompt != nil },
+                    set: { if !$0 { coordinator.dismissGroupNamePrompt() } }
+                ),
+                transform: StackProject.cappedName
+            ) { prompt, name in
+                coordinator.dismissGroupNamePrompt()
+                Task { await saveGroupName(name, for: prompt) }
+            }
             .toast(message: $viewModel.uiState.toastMessage)
+    }
+
+    private func saveGroupName(_ name: String, for prompt: ProjectsListGroupNamePrompt) async {
+        switch prompt {
+        case .create(let row):
+            await viewModel.createGroup(named: name, moving: row)
+        case .rename(let group):
+            await viewModel.renameGroup(group, to: name)
+        }
     }
 
     // MARK: - Content
@@ -92,8 +121,8 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
-            ForEach(state.visibleRows) { row in
-                buildRow(row)
+            ForEach(state.sections) { section in
+                buildSection(section)
             }
         }
         .listStyle(.insetGrouped)
@@ -115,6 +144,103 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         ) { row in
             Task { await viewModel.confirmDelete(row) }
         }
+        // On the List for the same reasons as the project's confirmation.
+        .stackConfirmationAlert(
+            presenting: state.pendingGroupDelete,
+            confirmation: ProjectsListUiState.deleteGroupConfirmation(for:),
+            isPresented: Binding(
+                get: { viewModel.uiState.pendingGroupDelete != nil },
+                set: { if !$0 { viewModel.cancelDeleteGroup() } }
+            )
+        ) { group in
+            Task { await viewModel.confirmDeleteGroup(group) }
+        }
+        .confirmationDialog(
+            StackProjectGroupCopy.moveToGroup,
+            isPresented: Binding(
+                get: { coordinator.movingRow != nil },
+                set: { if !$0 { coordinator.dismissMove() } }
+            ),
+            titleVisibility: .visible,
+            presenting: coordinator.movingRow
+        ) { row in
+            buildMoveChoices(for: row)
+        }
+    }
+
+    // MARK: - Sections
+
+    @ViewBuilder
+    private func buildSection(_ section: ProjectsListSection) -> some View {
+        if let title = section.title {
+            Section {
+                buildSectionRows(section)
+            } header: {
+                buildSectionHeader(section, title: title)
+            }
+        } else {
+            Section {
+                buildSectionRows(section)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildSectionRows(_ section: ProjectsListSection) -> some View {
+        if section.rows.isEmpty {
+            Text(StackProjectGroupCopy.emptyGroup)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("projects.group.empty")
+        }
+        ForEach(section.rows) { row in
+            buildRow(row)
+        }
+    }
+
+    @ViewBuilder
+    private func buildSectionHeader(_ section: ProjectsListSection, title: String) -> some View {
+        if let group = state.projectGroups.first(where: { $0.id == section.groupId }) {
+            StackMenuSectionHeader(
+                title: title,
+                menuAccessibilityLabel: StackProjectGroupCopy.groupOptions,
+                headerIdentifier: "projects.group.header",
+                menuIdentifier: "projects.group.menu"
+            ) {
+                StackTrackedButton(.edit, on: .projects) {
+                    coordinator.presentRename(group)
+                } label: {
+                    Label(StackProjectGroupCopy.renameEllipsis, systemImage: "pencil")
+                }
+                .accessibilityIdentifier("projects.group.rename")
+                StackTrackedButton(.delete, on: .projects, role: .destructive) {
+                    viewModel.requestDeleteGroup(group)
+                } label: {
+                    Label(StackProjectGroupCopy.deleteGroup, systemImage: "trash")
+                }
+                .accessibilityIdentifier("projects.group.delete")
+            }
+        } else {
+            Text(title)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("projects.group.header")
+        }
+    }
+
+    /// The Move dialog's (and the context submenu's) choices: No Group and
+    /// the other groups, then "New Group…".
+    @ViewBuilder
+    private func buildMoveChoices(for row: ProjectsListRow) -> some View {
+        ForEach(state.moveTargets(for: row)) { target in
+            Button(target.title) {
+                coordinator.dismissMove()
+                Task { await viewModel.moveProject(row, toGroup: target.groupId) }
+            }
+        }
+        Button(StackProjectGroupCopy.newGroupEllipsis) {
+            coordinator.presentNewGroupAfterDismissal(moving: row)
+        }
+        .accessibilityIdentifier("projects.move.newGroup")
     }
 
     private func buildRow(_ row: ProjectsListRow) -> some View {
@@ -136,6 +262,26 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             }
             .tint(.red)
             .accessibilityIdentifier("projects.delete")
+
+            Button {
+                coordinator.presentMove(row)
+            } label: {
+                Label(StackProjectGroupCopy.move, systemImage: "folder")
+            }
+            .tint(.indigo)
+            .accessibilityIdentifier("projects.move")
+        }
+        .contextMenu {
+            Menu {
+                buildMoveChoices(for: row)
+            } label: {
+                Label(StackProjectGroupCopy.moveToGroup, systemImage: "folder")
+            }
+            Button(role: .destructive) {
+                viewModel.requestDelete(row)
+            } label: {
+                Label(String(localized: "Delete"), systemImage: "trash")
+            }
         }
     }
 
@@ -144,12 +290,31 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            StackTrackedButton(.add, on: .projects) {
-                coordinator.presentCreate()
+            Menu {
+                StackTrackedButton(.add, on: .projects) {
+                    coordinator.presentCreate()
+                } label: {
+                    Label(StackProjectGroupCopy.newProject, systemImage: StackProjectCopy.systemImage)
+                }
+                .accessibilityIdentifier("projects.newProject")
+                StackTrackedButton(.create, on: .projects) {
+                    coordinator.presentNewGroup()
+                } label: {
+                    Label(StackProjectGroupCopy.newGroup, systemImage: "folder.badge.plus")
+                }
+                .accessibilityIdentifier("projects.newGroup")
+                if state.projectGroups.count >= 2 {
+                    Button {
+                        coordinator.presentReorderGroups()
+                    } label: {
+                        Label(StackProjectGroupCopy.reorderGroups, systemImage: "arrow.up.arrow.down")
+                    }
+                    .accessibilityIdentifier("projects.reorderGroups")
+                }
             } label: {
                 Image(systemName: "plus")
             }
-            .accessibilityLabel(String(localized: "New Project", comment: "Projects: title of the sheet that creates a project."))
+            .accessibilityLabel(StackProjectGroupCopy.addMenu)
             .accessibilityIdentifier("projects.add")
         }
     }

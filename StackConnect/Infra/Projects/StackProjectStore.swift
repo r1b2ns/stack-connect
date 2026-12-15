@@ -9,7 +9,7 @@ extension Notification.Name {
 enum StackProjectStoreError: Error, Equatable {
     /// The name is empty once trimmed.
     case emptyName
-    /// No project is stored under that id (deleted meanwhile).
+    /// No project (or group) is stored under that id (deleted meanwhile).
     case notFound
 }
 
@@ -53,6 +53,30 @@ protocol StackProjectStoring: Sendable {
     /// Returns how many items were removed.
     @discardableResult
     func removeItems(keepingAccounts accountIds: Set<String>) async throws -> Int
+
+    // MARK: Groups
+
+    /// Every group (section of the projects list), by `sortIndex` then
+    /// creation date.
+    func groups() async throws -> [StackProjectGroup]
+    /// Creates a group at the end of the groups. The name is trimmed and
+    /// capped; `.emptyName` when nothing is left.
+    @discardableResult
+    func createGroup(name: String) async throws -> StackProjectGroup
+    /// Renames a group (`.notFound` when it is gone, `.emptyName` when blank).
+    @discardableResult
+    func renameGroup(id: UUID, name: String) async throws -> StackProjectGroup
+    /// Deletes a group. Its projects become ungrouped, never deleted, in the
+    /// same operation.
+    func deleteGroup(id: UUID) async throws
+    /// Orders the groups as `orderedIds`. Unknown ids are ignored; groups
+    /// missing from it keep their relative order after the listed ones.
+    func moveGroups(orderedIds: [UUID]) async throws
+    /// Moves a project into a group (`nil`: ungrouped), at the end of it.
+    /// `.notFound` when the project or the group is gone; no change when the
+    /// project is already there.
+    @discardableResult
+    func moveProject(id: UUID, toGroup groupId: UUID?) async throws -> StackProject
 }
 
 extension StackProjectStoring {
@@ -223,6 +247,103 @@ actor StackProjectStore: StackProjectStoring {
         })
     }
 
+    // MARK: Groups
+
+    func groups() async throws -> [StackProjectGroup] {
+        try await serialized { try await $0.unserializedGroups() }
+    }
+
+    @discardableResult
+    func createGroup(name: String) async throws -> StackProjectGroup {
+        let trimmed = try Self.validated(name)
+        let createdAt = now()
+        return try await serialized { store in
+            let existing = try await store.unserializedGroups()
+            let group = StackProjectGroup(
+                name: trimmed,
+                createdAt: createdAt,
+                sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1
+            )
+            try await store.storage.save(group, id: group.storageId)
+            Log.print.info("[Projects] Created a group")
+            store.didChange()
+            return group
+        }
+    }
+
+    @discardableResult
+    func renameGroup(id: UUID, name: String) async throws -> StackProjectGroup {
+        let trimmed = try Self.validated(name)
+        return try await serialized { store in
+            guard var group = try await store.unserializedGroup(id: id) else { throw StackProjectStoreError.notFound }
+            guard group.name != trimmed else { return group }
+            group.name = trimmed
+            try await store.storage.save(group, id: group.storageId)
+            Log.print.info("[Projects] Renamed a group")
+            store.didChange()
+            return group
+        }
+    }
+
+    func deleteGroup(id: UUID) async throws {
+        try await serialized { store in
+            // Ungroup first: a failure leaves the group in place, so nothing
+            // points at a deleted group because of this operation.
+            var ungrouped = 0
+            for var project in try await store.storage.fetchAll(StackProject.self) where project.groupId == id {
+                project.groupId = nil
+                try await store.storage.save(project, id: project.storageId)
+                ungrouped += 1
+            }
+            let group = try await store.unserializedGroup(id: id)
+            let existed = group != nil
+            if existed {
+                try await store.storage.delete(StackProjectGroup.self, id: StackProjectGroup.storageId(for: id))
+            }
+            guard existed || ungrouped > 0 else { return }
+            Log.print.info("[Projects] Deleted a group, \(ungrouped) projects ungrouped")
+            store.didChange()
+        }
+    }
+
+    func moveGroups(orderedIds: [UUID]) async throws {
+        try await serialized { store in
+            let groups = try await store.unserializedGroups()
+            let byId = Dictionary(groups.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            var seen = Set<UUID>()
+            let listed = orderedIds.filter { byId[$0] != nil && seen.insert($0).inserted }.compactMap { byId[$0] }
+            let ordered = listed + groups.filter { !seen.contains($0.id) }
+            var changed = 0
+            for (index, var group) in ordered.enumerated() where group.sortIndex != index {
+                group.sortIndex = index
+                try await store.storage.save(group, id: group.storageId)
+                changed += 1
+            }
+            guard changed > 0 else { return }
+            Log.print.info("[Projects] Reordered the groups")
+            store.didChange()
+        }
+    }
+
+    @discardableResult
+    func moveProject(id: UUID, toGroup groupId: UUID?) async throws -> StackProject {
+        try await serialized { store in
+            guard var project = try await store.unserializedProject(id: id) else { throw StackProjectStoreError.notFound }
+            guard project.groupId != groupId else { return project }
+            if let groupId {
+                let target = try await store.unserializedGroup(id: groupId)
+                guard target != nil else { throw StackProjectStoreError.notFound }
+            }
+            let siblings = try await store.unserializedProjects().filter { $0.groupId == groupId && $0.id != id }
+            project.groupId = groupId
+            project.sortIndex = (siblings.map(\.sortIndex).max() ?? -1) + 1
+            try await store.storage.save(project, id: project.storageId)
+            Log.print.info("[Projects] Moved a project \(groupId == nil ? "out of its group" : "to a group", privacy: .public)")
+            store.didChange()
+            return project
+        }
+    }
+
     // MARK: - Helpers
 
     /// Reads the project, applies `change` and saves it when it changed.
@@ -278,6 +399,17 @@ actor StackProjectStore: StackProjectStoring {
 
     private func unserializedProject(id: UUID) async throws -> StackProject? {
         try await storage.fetch(StackProject.self, id: StackProject.storageId(for: id))
+    }
+
+    private func unserializedGroups() async throws -> [StackProjectGroup] {
+        try await storage.fetchAll(StackProjectGroup.self).sorted { lhs, rhs in
+            if lhs.sortIndex != rhs.sortIndex { return lhs.sortIndex < rhs.sortIndex }
+            return lhs.createdAt < rhs.createdAt
+        }
+    }
+
+    private func unserializedGroup(id: UUID) async throws -> StackProjectGroup? {
+        try await storage.fetch(StackProjectGroup.self, id: StackProjectGroup.storageId(for: id))
     }
 
     private nonisolated func didChange() {

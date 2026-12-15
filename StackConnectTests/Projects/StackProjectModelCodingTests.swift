@@ -100,4 +100,38 @@ final class StackProjectModelCodingTests: XCTestCase {
         XCTAssertNotEqual(name, "ProjectModel")
         XCTAssertNotEqual(name, "ProjectWidgetCacheEntry")
     }
+
+    // MARK: - Groups
+
+    /// Projects saved before groups existed have no `groupId`: ungrouped.
+    func testAProjectWithoutAGroupIdDecodesUngrouped() throws {
+        let raw = #"{"id":"5C0FFEE0-0000-4000-8000-000000000003","name":"Old","createdAt":0,"sortIndex":1,"items":[]}"#
+
+        let project = try JSONDecoder().decode(StackProject.self, from: Data(raw.utf8))
+
+        XCTAssertEqual(project.name, "Old")
+        XCTAssertNil(project.groupId)
+    }
+
+    func testGroupIdRoundTrips() throws {
+        let groupId = UUID()
+        let project = StackProject(name: "Contoso", createdAt: Date(timeIntervalSince1970: 1_000), groupId: groupId)
+
+        let encoded = try json(project)
+        let decoded = try JSONDecoder().decode(StackProject.self, from: JSONEncoder().encode(project))
+
+        XCTAssertEqual(encoded["groupId"] as? String, groupId.uuidString)
+        XCTAssertEqual(decoded, project)
+        XCTAssertEqual(decoded.groupId, groupId)
+        XCTAssertNil(try json(StackProject(name: "Loose"))["groupId"], "no key for an ungrouped project")
+    }
+
+    func testGroupRoundTripsUnderItsStorageId() throws {
+        let group = StackProjectGroup(name: "Clients", createdAt: Date(timeIntervalSince1970: 1_000), sortIndex: 2)
+
+        let decoded = try JSONDecoder().decode(StackProjectGroup.self, from: JSONEncoder().encode(group))
+
+        XCTAssertEqual(decoded, group)
+        XCTAssertEqual(group.storageId, "stackprojectgroup.\(group.id.uuidString)")
+    }
 }

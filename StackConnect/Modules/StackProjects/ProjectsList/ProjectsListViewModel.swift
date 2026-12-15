@@ -17,6 +17,25 @@ protocol ProjectsListViewModelProtocol: ObservableObject {
     /// The confirmation closed (Cancel, or SwiftUI resetting its binding).
     func cancelDelete()
     func clearSearch()
+
+    // MARK: Groups
+
+    /// "New Group" (toolbar) or "New Group…" (moving `row`): creates the
+    /// group, then moves `row` into it. A blank name changes nothing.
+    func createGroup(named name: String, moving row: ProjectsListRow?) async
+    /// A group header's "Rename…". A blank name changes nothing.
+    func renameGroup(_ group: StackProjectGroup, to name: String) async
+    /// A group header's "Delete Group": asks for a confirmation first.
+    func requestDeleteGroup(_ group: StackProjectGroup)
+    /// The confirmation's "Delete Group" (receives the group it presented,
+    /// as `confirmDelete(_:)`). Its projects become ungrouped.
+    func confirmDeleteGroup(_ group: StackProjectGroup) async
+    /// The group confirmation closed.
+    func cancelDeleteGroup()
+    /// Moves a project into a group (`nil`: No Group).
+    func moveProject(_ row: ProjectsListRow, toGroup groupId: UUID?) async
+    /// The reorder sheet's "Done": the groups in their new order.
+    func moveGroups(orderedIds: [UUID]) async
 }
 
 // MARK: - UiState
@@ -39,6 +58,31 @@ struct ProjectsListRow: Identifiable, Hashable {
     let groups: [ProjectsListGroupCount]
     /// The project's color; `nil` keeps the default Projects tint.
     var color: StackProjectColor? = nil
+    /// The project's group (user-made section), `nil` when ungrouped or when
+    /// its group no longer exists.
+    var groupId: UUID? = nil
+}
+
+/// A section of the projects list: one per group, in the groups' order,
+/// then the projects in no group.
+struct ProjectsListSection: Identifiable, Hashable {
+    let id: String
+    /// `nil` for the No Group section.
+    let groupId: UUID?
+    /// The group's name, "No Group", or `nil` (no header) when there are no
+    /// groups at all.
+    let title: String?
+    let rows: [ProjectsListRow]
+
+    static let ungroupedId = "projects.ungrouped"
+}
+
+/// A place a project can be moved to: a group or No Group.
+struct ProjectsListMoveTarget: Identifiable, Hashable {
+    let groupId: UUID?
+    let title: String
+
+    var id: String { groupId?.uuidString ?? ProjectsListSection.ungroupedId }
 }
 
 struct ProjectsListUiState {
@@ -48,6 +92,10 @@ struct ProjectsListUiState {
     /// The project whose deletion is being confirmed.
     var pendingDelete: ProjectsListRow?
     var toastMessage: ToastMessage?
+    /// The user-made groups (sections), in their order.
+    var projectGroups: [StackProjectGroup] = []
+    /// The group whose deletion is being confirmed.
+    var pendingGroupDelete: StackProjectGroup?
 
     /// `rows` narrowed to the search (name, case- and diacritic-insensitive).
     var visibleRows: [ProjectsListRow] {
@@ -58,11 +106,58 @@ struct ProjectsListUiState {
 
     var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    /// No project yet: the "Create Project" empty state.
-    var showsEmptyState: Bool { hasLoaded && rows.isEmpty }
+    /// No project and no group yet: the "Create Project" empty state.
+    var showsEmptyState: Bool { hasLoaded && rows.isEmpty && projectGroups.isEmpty }
 
-    /// Projects exist but none matches the search.
-    var showsNoResults: Bool { !rows.isEmpty && visibleRows.isEmpty }
+    /// Projects (or groups) exist but no project matches the search.
+    var showsNoResults: Bool { isSearching && visibleRows.isEmpty && !(rows.isEmpty && projectGroups.isEmpty) }
+
+    /// `visibleRows` by group: every group in order (an empty one too, unless
+    /// searching), then No Group last and only when it has rows. Without any
+    /// group, one section without a header (the plain list).
+    var sections: [ProjectsListSection] {
+        let visible = visibleRows
+        let knownIds = Set(projectGroups.map(\.id))
+        var sections: [ProjectsListSection] = projectGroups.compactMap { group in
+            let rows = visible.filter { $0.groupId == group.id }
+            if rows.isEmpty && isSearching { return nil }
+            return ProjectsListSection(id: group.id.uuidString, groupId: group.id, title: group.name, rows: rows)
+        }
+        let ungrouped = visible.filter { row in row.groupId.map { !knownIds.contains($0) } ?? true }
+        if !ungrouped.isEmpty {
+            sections.append(ProjectsListSection(
+                id: ProjectsListSection.ungroupedId,
+                groupId: nil,
+                title: projectGroups.isEmpty ? nil : StackProjectGroupCopy.noGroup,
+                rows: ungrouped
+            ))
+        }
+        return sections
+    }
+
+    /// Where `row` can be moved: No Group (unless it is there), then every
+    /// group but its own.
+    func moveTargets(for row: ProjectsListRow) -> [ProjectsListMoveTarget] {
+        var targets: [ProjectsListMoveTarget] = []
+        if row.groupId != nil {
+            targets.append(ProjectsListMoveTarget(groupId: nil, title: StackProjectGroupCopy.noGroup))
+        }
+        targets += projectGroups
+            .filter { $0.id != row.groupId }
+            .map { ProjectsListMoveTarget(groupId: $0.id, title: $0.name) }
+        return targets
+    }
+
+    /// The confirmation asked before deleting `group`.
+    static func deleteGroupConfirmation(for group: StackProjectGroup) -> StackConfirmation {
+        StackConfirmation(
+            title: StackProjectGroupCopy.deleteTitle(group.name),
+            message: StackProjectGroupCopy.deleteMessage,
+            confirmTitle: StackProjectGroupCopy.deleteGroup,
+            isDestructive: true,
+            confirmIdentifier: "projects.group.confirmDelete"
+        )
+    }
 
     var deleteConfirmation: StackConfirmation? {
         pendingDelete.map(Self.deleteConfirmation(for:))
@@ -129,14 +224,23 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         let generation = rowsGeneration
         do {
             let projects = try await store.projects()
+            let groups = try await store.groups()
             let inventory = await inventory.load()
             // A deletion finished meanwhile: these rows predate it.
             guard generation == rowsGeneration else { return }
-            let rows = projects.map { Self.row(for: $0, inventory: inventory) }
+            let groupIds = Set(groups.map(\.id))
+            let rows = projects.map { Self.row(for: $0, inventory: inventory, groupIds: groupIds) }
             // Every write to `uiState` re-renders the list: only publish rows
-            // that actually changed.
+            // (and groups) that actually changed.
+            if groups != uiState.projectGroups {
+                uiState.projectGroups = groups
+            }
             if rows != uiState.rows {
                 uiState.rows = rows
+            }
+            // The group being confirmed was deleted elsewhere.
+            if let pending = uiState.pendingGroupDelete, !groupIds.contains(pending.id) {
+                uiState.pendingGroupDelete = nil
             }
             // The project being confirmed was deleted elsewhere.
             if let pending = uiState.pendingDelete, !rows.contains(where: { $0.id == pending.id }) {
@@ -181,7 +285,7 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     /// A project or account changed elsewhere. Held while a deletion is being
     /// confirmed, so the list under the confirmation doesn't change.
     func reloadAfterChange() async {
-        guard uiState.pendingDelete == nil else {
+        guard uiState.pendingDelete == nil, uiState.pendingGroupDelete == nil else {
             hasDeferredReload = true
             return
         }
@@ -198,14 +302,96 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         uiState.query = ""
     }
 
-    static func row(for project: StackProject, inventory: StackProjectInventory) -> ProjectsListRow {
+    /// `groupIds`: the groups that exist; a project pointing at another one
+    /// is ungrouped. `nil` keeps the project's group as stored.
+    static func row(for project: StackProject, inventory: StackProjectInventory, groupIds: Set<UUID>? = nil) -> ProjectsListRow {
         let resolved = project.items.compactMap(inventory.resolve)
+        let groupId = project.groupId.flatMap { id in (groupIds?.contains(id) ?? true) ? id : nil }
         return ProjectsListRow(
             id: project.id,
             name: project.name,
             itemCount: resolved.count,
             groups: StackProjectGrouping.counts(of: resolved).map { ProjectsListGroupCount(kind: $0.kind, count: $0.count) },
-            color: project.color
+            color: project.color,
+            groupId: groupId
         )
+    }
+
+    // MARK: - Groups
+
+    func createGroup(named name: String, moving row: ProjectsListRow?) async {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        do {
+            let group = try await store.createGroup(name: name)
+            if let row {
+                try await store.moveProject(id: row.id, toGroup: group.id)
+            }
+            await load()
+        } catch {
+            showGroupError(error, action: "create a group")
+        }
+    }
+
+    func renameGroup(_ group: StackProjectGroup, to name: String) async {
+        guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        do {
+            try await store.renameGroup(id: group.id, name: name)
+            await load()
+        } catch {
+            showGroupError(error, action: "rename a group")
+        }
+    }
+
+    func requestDeleteGroup(_ group: StackProjectGroup) {
+        uiState.pendingGroupDelete = group
+    }
+
+    func cancelDeleteGroup() {
+        guard uiState.pendingGroupDelete != nil else { return }
+        uiState.pendingGroupDelete = nil
+        runDeferredReload()
+    }
+
+    func confirmDeleteGroup(_ group: StackProjectGroup) async {
+        if uiState.pendingGroupDelete != nil {
+            uiState.pendingGroupDelete = nil
+        }
+        defer { runDeferredReload() }
+        do {
+            try await store.deleteGroup(id: group.id)
+            // A load started before the deletion must not bring the group back.
+            rowsGeneration += 1
+            uiState.projectGroups.removeAll { $0.id == group.id }
+            for index in uiState.rows.indices where uiState.rows[index].groupId == group.id {
+                uiState.rows[index].groupId = nil
+            }
+        } catch {
+            showGroupError(error, action: "delete a group")
+        }
+    }
+
+    func moveProject(_ row: ProjectsListRow, toGroup groupId: UUID?) async {
+        guard row.groupId != groupId else { return }
+        do {
+            try await store.moveProject(id: row.id, toGroup: groupId)
+            await load()
+        } catch {
+            showGroupError(error, action: "move a project")
+        }
+    }
+
+    func moveGroups(orderedIds: [UUID]) async {
+        guard orderedIds != uiState.projectGroups.map(\.id) else { return }
+        do {
+            try await store.moveGroups(orderedIds: orderedIds)
+            await load()
+        } catch {
+            showGroupError(error, action: "reorder the groups")
+        }
+    }
+
+    private func showGroupError(_ error: Error, action: StaticString) {
+        Log.print.error("[Projects] Failed to \(String(describing: action), privacy: .public): \(error.localizedDescription, privacy: .public)")
+        uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
     }
 }

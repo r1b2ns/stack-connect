@@ -26,6 +26,10 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     /// What the project is for, as the user wrote it: trimmed, `nil` when
     /// empty. Projects saved before descriptions existed decode with none.
     var description: String?
+    /// The user-made group (section of the projects list) the project is in,
+    /// `nil` when ungrouped. Projects saved before groups existed decode with
+    /// none. A group id that no longer resolves reads as ungrouped.
+    var groupId: UUID?
 
     init(
         id: UUID = UUID(),
@@ -35,7 +39,8 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         sortIndex: Int = 0,
         favoriteItems: [StackProjectItem] = [],
         color: StackProjectColor? = nil,
-        description: String? = nil
+        description: String? = nil,
+        groupId: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -45,10 +50,11 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         self.favoriteItems = favoriteItems
         self.color = color
         self.description = description
+        self.groupId = groupId
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, items, createdAt, sortIndex, favoriteItems, color, description
+        case id, name, items, createdAt, sortIndex, favoriteItems, color, description, groupId
     }
 
     /// Custom only so `favoriteItems`, `color` and `description` are optional
@@ -64,6 +70,7 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         // A palette key this version doesn't know (or none) is no color.
         color = (try? container.decodeIfPresent(String.self, forKey: .color)).flatMap { $0 }.flatMap(StackProjectColor.init(rawValue:))
         description = try container.decodeIfPresent(String.self, forKey: .description)
+        groupId = try container.decodeIfPresent(UUID.self, forKey: .groupId)
     }
 
     /// The longest project name, in user-perceived characters after
