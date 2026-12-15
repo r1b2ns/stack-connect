@@ -51,7 +51,13 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
             .stackSearchFieldBehavior()
             .trackSearch(query: state.searchQuery, resultCount: state.filteredRepositories.count, on: .codeRepositoryList)
             .onChange(of: state.searchQuery) { viewModel.searchQueryDidChange() }
-            .toolbar { StackAccountSettingsToolbarItem(account: state.account, screen: .codeRepositoryList) }
+            .toolbar {
+                // The Feed's bell (flag `codeFeed`) with the unread count.
+                ToolbarItem(placement: .topBarTrailing) {
+                    CodeFeedToolbarBell(account: state.account)
+                }
+                StackAccountSettingsToolbarItem(account: state.account, screen: .codeRepositoryList)
+            }
             .navigationTitle(state.account.name)
             .trackScreen(.codeRepositoryList)
             .task { await viewModel.load() }
