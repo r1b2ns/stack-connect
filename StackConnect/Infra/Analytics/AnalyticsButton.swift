@@ -348,6 +348,23 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case codeContributor = "code_contributor"
     /// Repository home extras: "Read Full README" (the README screen).
     case readFullReadme = "read_full_readme"
+    /// Repository discovery writes (flag `codeDiscovery`): the repository
+    /// home's Star / Watch / Fork / Project action buttons.
+    case starRepository = "star_repository"
+    case watchRepository = "watch_repository"
+    case forkRepository = "fork_repository"
+    case repositoryProject = "repository_project"
+    /// The fork sheet's destination row (account, organization, group or
+    /// project), with `kind` (`CodeForkDestination.Kind`).
+    case forkDestination = "fork_destination"
+    /// The fork sheet's "Default Branch Only" switch, with `enabled`.
+    case forkDefaultBranchOnly = "fork_default_branch_only"
+    /// The fork sheet's Create Fork (and Try Again after a failure).
+    case createFork = "create_fork"
+    /// The fork sheet's "Open Fork" (the fork's repository home).
+    case openFork = "open_fork"
+    /// The Add to Project sheet's project row (links or unlinks).
+    case repositoryProjectRow = "repository_project_row"
     /// Repository home extras: the header's website link.
     case repositoryWebsite = "repository_website"
     /// Pull request reviews: the pull request detail's "Files Changed" row.

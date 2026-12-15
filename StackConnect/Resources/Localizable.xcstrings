@@ -8035,6 +8035,771 @@
         }
       }
     },
+    "code.actions.error.title" : {
+      "comment" : "Repository home: title of the alert when starring, watching or adding to a project failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Do It"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível"
+          }
+        }
+      }
+    },
+    "code.actions.fork" : {
+      "comment" : "Repository home: action button that opens the sheet creating a fork of the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork"
+          }
+        }
+      }
+    },
+    "code.actions.forkCount" : {
+      "comment" : "Repository home: the Fork action button with how many forks the repository has. The placeholder is a number, e.g. 14 or 1.2K.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork · %@"
+          }
+        }
+      }
+    },
+    "code.actions.inProject" : {
+      "comment" : "Repository home: the Project action button once the repository is in a StackConnect project. Short: it sits in a row of four buttons.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projeto"
+          }
+        }
+      }
+    },
+    "code.actions.project" : {
+      "comment" : "Repository home: action button that adds the repository to a StackConnect project. Short: it sits in a row of four buttons.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao projeto"
+          }
+        }
+      }
+    },
+    "code.actions.readOnly.azure" : {
+      "comment" : "Repository home, Azure DevOps: why forking needs a new token. Code and Read & write are Azure DevOps' scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To fork, the token needs the Code scope with Read & write. Browsing keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para fazer fork, o token precisa do escopo Code com Read & write. A navegação continua funcionando sem ele."
+          }
+        }
+      }
+    },
+    "code.actions.readOnly.github" : {
+      "comment" : "Repository home, GitHub: why starring, watching or forking needs a new token. Starring, Watching, Administration, public_repo and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To star, watch or fork, the token needs the Starring, Watching and Administration permissions with read and write access (classic tokens: the public_repo or repo scope). Browsing keeps working without them."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dar estrela, observar ou fazer fork, o token precisa das permissões Starring, Watching e Administration com leitura e escrita (tokens clássicos: o escopo public_repo ou repo). A navegação continua funcionando sem elas."
+          }
+        }
+      }
+    },
+    "code.actions.readOnly.gitlab" : {
+      "comment" : "Repository home, GitLab: why starring, watching or forking needs a new token. api is GitLab's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To star, watch or fork, the token needs the api scope. Browsing keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dar estrela, observar ou fazer fork, o token precisa do escopo api. A navegação continua funcionando sem ele."
+          }
+        }
+      }
+    },
+    "code.actions.star" : {
+      "comment" : "Repository home: action button that stars the repository on GitHub / GitLab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dar estrela"
+          }
+        }
+      }
+    },
+    "code.actions.starred" : {
+      "comment" : "Repository home: the Star action button once the user starred the repository (tap unstars).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starred"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com estrela"
+          }
+        }
+      }
+    },
+    "code.actions.watch" : {
+      "comment" : "Repository home: action button that watches the repository (all its notifications) on GitHub / GitLab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observar"
+          }
+        }
+      }
+    },
+    "code.actions.watchNote.github" : {
+      "comment" : "Repository home, GitHub: what watching changes, shown under the action buttons while watching. “Watching” is the repository list's chip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watching on GitHub: the repository shows under “Watching” in the account’s list and you get its notifications."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observando no GitHub: o repositório aparece em “Observando” na lista da conta e você recebe as notificações dele."
+          }
+        }
+      }
+    },
+    "code.actions.watchNote.gitlab" : {
+      "comment" : "Repository home, GitLab: what watching changes, shown under the action buttons while watching. Watch is GitLab's notification level; “Watching” is the repository list's chip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab’s Watch notification level: you get every notification of the project. The app keeps it under “Watching”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nível de notificação Observar no GitLab: você recebe todas as notificações do projeto. O app guarda o projeto em “Observando”."
+          }
+        }
+      }
+    },
+    "code.actions.watching" : {
+      "comment" : "Repository home: the Watch action button while the user watches the repository (tap stops watching).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watching"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observando"
+          }
+        }
+      }
+    },
+    "code.fork.createsPath" : {
+      "comment" : "Fork sheet: footer under the name with where the fork will be. The placeholder is the fork's path, e.g. my-org/trailhead-ios.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creates %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cria %@."
+          }
+        }
+      }
+    },
+    "code.fork.creating.message" : {
+      "comment" : "Fork sheet: while the fork is created. The placeholder is the host, e.g. GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ creates the fork in the background. It may take a few seconds."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ cria o fork em segundo plano. Pode levar alguns segundos."
+          }
+        }
+      }
+    },
+    "code.fork.creating.title" : {
+      "comment" : "Fork sheet: title while the host creates the fork.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating Fork…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criando fork…"
+          }
+        }
+      }
+    },
+    "code.fork.defaultBranchOnly" : {
+      "comment" : "Fork sheet: switch that copies only the default branch (GitHub, GitLab).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Branch Only"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só a branch padrão"
+          }
+        }
+      }
+    },
+    "code.fork.destination" : {
+      "comment" : "Fork sheet: section header of where the fork goes (account, organization, group or project).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destination"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destino"
+          }
+        }
+      }
+    },
+    "code.fork.done.title" : {
+      "comment" : "Fork sheet: title once the fork exists.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork Created"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork criado"
+          }
+        }
+      }
+    },
+    "code.fork.edit" : {
+      "comment" : "Fork sheet: button back to the form after the fork failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Name or Destination"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar nome ou destino"
+          }
+        }
+      }
+    },
+    "code.fork.failed.title" : {
+      "comment" : "Fork sheet: title when the host refused or failed to create the fork.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Create the Fork"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar o fork"
+          }
+        }
+      }
+    },
+    "code.fork.footer.azure" : {
+      "comment" : "Fork sheet, Azure DevOps: a fork stays in the organization.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Azure DevOps the fork stays in the same organization: pick the project it goes to."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Azure DevOps o fork fica na mesma organização: escolha o projeto de destino."
+          }
+        }
+      }
+    },
+    "code.fork.footer.github" : {
+      "comment" : "Fork sheet, GitHub: why the owner of the repository can't be picked.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub doesn’t fork a repository into the account or organization that owns it: pick another one."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitHub não faz fork de um repositório na conta ou organização dona dele: escolha outra."
+          }
+        }
+      }
+    },
+    "code.fork.footer.gitlab" : {
+      "comment" : "Fork sheet, GitLab: where a fork can go.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On GitLab the fork can go to your namespace, with another path when the project is already there, or to a group."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No GitLab dá para criar o fork no seu namespace, com outro caminho quando o projeto já está lá, ou num grupo."
+          }
+        }
+      }
+    },
+    "code.fork.name" : {
+      "comment" : "Fork sheet: the fork's name field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        }
+      }
+    },
+    "code.fork.needsWrites" : {
+      "comment" : "Fork sheet: note under Create Fork.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forking needs a token that writes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O fork precisa de um token com escrita."
+          }
+        }
+      }
+    },
+    "code.fork.noDestinations" : {
+      "comment" : "Fork sheet: no account, organization, group or project to fork into.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s nowhere this token can fork to."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não há onde este token possa criar o fork."
+          }
+        }
+      }
+    },
+    "code.fork.note.group" : {
+      "comment" : "Fork sheet, GitLab: a group the fork can go to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo"
+          }
+        }
+      }
+    },
+    "code.fork.note.group.source" : {
+      "comment" : "Fork sheet, GitLab: the group that holds the project: the fork needs another path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group · where the project is"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo · onde está o projeto"
+          }
+        }
+      }
+    },
+    "code.fork.note.namespace" : {
+      "comment" : "Fork sheet, GitLab: the user's own namespace.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your namespace"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu namespace"
+          }
+        }
+      }
+    },
+    "code.fork.note.namespace.source" : {
+      "comment" : "Fork sheet, GitLab: the user's namespace, where the project already is: the fork needs another path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your namespace · with another path"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu namespace · com outro caminho"
+          }
+        }
+      }
+    },
+    "code.fork.note.organization" : {
+      "comment" : "Fork sheet, GitHub: an organization the fork can go to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organization"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organização"
+          }
+        }
+      }
+    },
+    "code.fork.note.organization.owner" : {
+      "comment" : "Fork sheet, GitHub: the organization that owns the repository, which can't take a fork of it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organization · owner of this repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organização · dona deste repositório"
+          }
+        }
+      }
+    },
+    "code.fork.note.personal" : {
+      "comment" : "Fork sheet, GitHub: the user's own account.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta"
+          }
+        }
+      }
+    },
+    "code.fork.note.personal.owner" : {
+      "comment" : "Fork sheet, GitHub: the user's own account, which can't take a fork of their own repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account · owner of this repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta · dono deste repositório"
+          }
+        }
+      }
+    },
+    "code.fork.note.project" : {
+      "comment" : "Fork sheet, Azure DevOps: a project of the organization the fork can go to.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto"
+          }
+        }
+      }
+    },
+    "code.fork.note.project.source" : {
+      "comment" : "Fork sheet, Azure DevOps: the project that holds the repository: the fork needs another name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project · where the repository is"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projeto · onde está o repositório"
+          }
+        }
+      }
+    },
+    "code.fork.open" : {
+      "comment" : "Fork sheet: button that opens the new fork's repository home.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Fork"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir fork"
+          }
+        }
+      }
+    },
+    "code.fork.section" : {
+      "comment" : "Fork sheet: section header of the fork's name and options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fork"
+          }
+        }
+      }
+    },
+    "code.fork.title" : {
+      "comment" : "Fork sheet: title, and its button that creates the fork.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Fork"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar fork"
+          }
+        }
+      }
+    },
+    "code.projects.empty" : {
+      "comment" : "Repository home, Add to Project sheet: the user has no StackConnect project. Projects is the projects screen.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet. Create one in Projects."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum projeto ainda. Crie um em Projetos."
+          }
+        }
+      }
+    },
+    "code.projects.error" : {
+      "comment" : "Repository home, Add to Project sheet: linking or unlinking the repository failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project couldn’t be updated. Try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar o projeto. Tente novamente."
+          }
+        }
+      }
+    },
+    "code.projects.footer" : {
+      "comment" : "Repository home, Add to Project sheet: footer under the projects.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects live only in StackConnect: they group this repository with apps and other repositories."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos ficam só no StackConnect: agrupam este repositório com apps e outros repositórios."
+          }
+        }
+      }
+    },
+    "code.projects.title" : {
+      "comment" : "Repository home: title of the sheet that adds the repository to StackConnect projects.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao projeto"
+          }
+        }
+      }
+    },
     "onboarding.appLock.cancelled" : {
       "comment" : "Onboarding app lock step: the confirmation prompt was cancelled.",
       "localizations" : {

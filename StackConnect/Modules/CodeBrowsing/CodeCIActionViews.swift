@@ -92,6 +92,9 @@ enum CodeWritePurpose: Equatable {
     /// Turn push on for a repository (Settings › Push, Azure DevOps): the
     /// service hook and approval scopes.
     case push
+    /// Star, watch or fork a repository (plan
+    /// `code-repositories-and-feed.md`, phase 4): the user's own scopes.
+    case discovery
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -101,6 +104,7 @@ enum CodeWritePurpose: Equatable {
         case .review:       return CodeReviewCopy.readOnlyMessage(host) + "\n\n" + CodeReviewCopy.reviewNotSent
         case .merge:        return CodeMergeCopy.readOnlyMessage(host)
         case .push:         return PushSettingsCopy.pushScopesMessage(host)
+        case .discovery:    return CodeRepositoryActionsCopy.readOnlyMessage(host)
         }
     }
 
@@ -108,13 +112,14 @@ enum CodeWritePurpose: Equatable {
     /// read-only sheet). A 403 on a write may be the token or the person's
     /// role in the repository, so both fixes are offered. `nil` for `.push`:
     /// that sheet is only about the token's own scopes, which the person
-    /// changes themselves (an admin can't).
+    /// changes themselves (an admin can't). `nil` for `.discovery` too:
+    /// stars, watching and forks are the person's own.
     var permissionKind: CodeHostPermissionKind? {
         switch self {
         case .ci:                    return .runPipelines
         case .pullRequests, .review: return .reviewPullRequests
         case .merge:                 return .mergePullRequests
-        case .push:                  return nil
+        case .push, .discovery:      return nil
         }
     }
 
@@ -132,6 +137,7 @@ enum CodeWritePurpose: Equatable {
         case .pullRequests, .review: return CodeReviewCopy.writePermission(host)
         case .merge:                 return CodeMergeCopy.writePermission(host)
         case .push:                  return PushSettingsCopy.pushScopes(host)
+        case .discovery:             return CodeRepositoryActionsCopy.writePermission(host)
         }
     }
 }

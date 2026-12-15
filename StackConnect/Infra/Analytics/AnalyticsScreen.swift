@@ -281,6 +281,12 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
     /// shown when a CI action needs write access the token lacks.
     case codeReadOnlyToken = "code_read_only_token"
+    /// Repository discovery writes (flag `codeDiscovery`): the fork sheet
+    /// (destination, name, default branch only, creating, created).
+    case codeFork = "code_fork"
+    /// Repository discovery writes: the repository home's Add to Project
+    /// sheet.
+    case codeRepositoryProjects = "code_repository_projects"
     /// The local notification saying a deployment review from a push action
     /// or the Live Activity was refused for a missing permission: its "Ask an
     /// Admin" action (no screen view: it's a notification).

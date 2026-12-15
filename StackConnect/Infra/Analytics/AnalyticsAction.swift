@@ -401,6 +401,23 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// name or the commit message.
     case mergePullRequest = "merge_pull_request"
 
+    // MARK: Repository discovery writes (flag `codeDiscovery`)
+    /// Star or unstar a repository on GitHub / GitLab from its home, with
+    /// `enabled` (starred after it). `success`, or `failure` with
+    /// `error_category` (`forbidden` when the token only reads, `error_code`
+    /// `read_only` when known before the call). Always with `kind` (the
+    /// host). Never a repository name.
+    case starRepository = "star_repository"
+    /// Watch or stop watching a repository (same parameters).
+    case watchRepository = "watch_repository"
+    /// Fork a repository from the fork sheet, until it's ready (same
+    /// parameters, plus `default_branch_only` on GitHub / GitLab). Never the
+    /// destination or the fork's name.
+    case forkRepository = "fork_repository"
+    /// Link or unlink the repository to a StackConnect project from its
+    /// home, with `enabled` (linked after it). Never a project name.
+    case linkRepositoryProject = "link_repository_project"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),

@@ -30,6 +30,10 @@ final class CodeHostWriteAccessCache {
     /// token may write one and not the other (GitHub fine-grained
     /// permissions Actions / Pull requests).
     static let pullRequests = CodeHostWriteAccessCache()
+    /// Star, watch and fork (plan `code-repositories-and-feed.md`, phase
+    /// 4): the user's own permissions (GitHub Starring / Watching /
+    /// Administration), apart from CI's and pull requests'.
+    static let discovery = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []
