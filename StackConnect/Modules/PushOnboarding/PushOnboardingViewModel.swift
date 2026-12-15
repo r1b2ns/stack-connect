@@ -85,6 +85,16 @@ struct PushOnboardingUiState: Equatable {
     /// How the subscription was obtained, once it was.
     var arrival: PushSubscriptionArrival?
 
+    // Permission
+    /// The system prompt is showing.
+    var isRequestingPermission = false
+    /// Notifications were not allowed: the banner shows, the button says
+    /// Continue.
+    var isPermissionDenied = false
+    /// Carried to "Choose what sends alerts": its banner says alerts wait
+    /// for notifications (Live Activities still work).
+    var notificationsOff = false
+
     /// Set once the push pages ended: the onboarding moves on.
     var result: PushOnboardingResult?
 
@@ -97,7 +107,7 @@ struct PushOnboardingUiState: Equatable {
 
     var canGoBack: Bool { step.previous != nil && result == nil && !isBusy }
 
-    var isBusy: Bool { isPurchasing }
+    var isBusy: Bool { isPurchasing || isRequestingPermission }
 
     /// The first page's example, picked by the profile (and, for Other, by
     /// the accounts connected).
@@ -179,7 +189,9 @@ struct PushOnboardingUiState: Equatable {
         case .paywall:
             if isOwned { return PushOnboardingCopy.continueTitle }
             return trialDays.map(PushOnboardingCopy.startTrial(days:)) ?? PushOnboardingCopy.subscribe
-        case .permission, .configure, .applying, .done:
+        case .permission:
+            return isPermissionDenied ? PushOnboardingCopy.continueTitle : PushOnboardingCopy.allowNotifications
+        case .configure, .applying, .done:
             return PushOnboardingCopy.continueTitle
         }
     }
@@ -189,7 +201,7 @@ struct PushOnboardingUiState: Equatable {
 
     var isPrimaryEnabled: Bool { result == nil && !isBusy }
 
-    var isPrimaryBusy: Bool { step == .paywall && isPurchasing }
+    var isPrimaryBusy: Bool { (step == .paywall && isPurchasing) || (step == .permission && isRequestingPermission) }
 
     var secondaryTitle: String? {
         switch step {
@@ -215,6 +227,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
 
     private let purchasing: any PushSubscriptionPurchasing
     private let entitlementReporter: any PushEntitlementReporting
+    private let permission: any PushNotificationPermissionRequesting
     private let analytics: AnalyticsTracking
     private var hasStarted = false
 
@@ -224,6 +237,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         self.uiState = PushOnboardingUiState(context: context, step: startStep)
         self.purchasing = dependencies.purchasing
         self.entitlementReporter = dependencies.entitlementReporter
+        self.permission = dependencies.permission
         self.analytics = dependencies.analytics
     }
 
@@ -268,7 +282,9 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
             } else {
                 await purchase()
             }
-        case .permission, .configure, .applying, .done:
+        case .permission:
+            await requestPermission()
+        case .configure, .applying, .done:
             end(.subscribed)
         }
     }
@@ -381,6 +397,32 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
 
     private func trackPurchase(_ result: AnalyticsResult, _ parameters: [String: AnalyticsValue]) {
         analytics.track(.action(.onboardingPushPurchase, on: .onboardingPushPaywall, result: result, parameters: parameters))
+    }
+
+    // MARK: Permission
+
+    /// Allow Notifications shows the iOS prompt; after a refusal the banner
+    /// shows and Continue goes on, alerts waiting for notifications.
+    private func requestPermission() async {
+        if uiState.isPermissionDenied {
+            tap(.onboardingContinue, [AnalyticsParameterKey.enabled: .bool(false)])
+            uiState.notificationsOff = true
+            go(.configure)
+            return
+        }
+        tap(.onboardingPushAllow)
+        uiState.isRequestingPermission = true
+        let allowed = await permission.requestAuthorization()
+        uiState.isRequestingPermission = false
+        guard uiState.result == nil else { return }
+        analytics.track(.action(.onboardingPushPermission, on: .onboardingPushPermission,
+                                parameters: [AnalyticsParameterKey.outcome: .string(allowed ? "allowed" : "denied")]))
+        if allowed {
+            uiState.notificationsOff = false
+            go(.configure)
+        } else {
+            uiState.isPermissionDenied = true
+        }
     }
 
     // MARK: Helpers

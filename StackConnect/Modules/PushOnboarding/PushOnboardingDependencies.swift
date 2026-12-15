@@ -9,12 +9,14 @@ import StackProtocols
 struct PushOnboardingDependencies {
     var purchasing: any PushSubscriptionPurchasing
     var entitlementReporter: any PushEntitlementReporting
+    var permission: any PushNotificationPermissionRequesting
     var analytics: AnalyticsTracking
 
     static func live() -> PushOnboardingDependencies {
         PushOnboardingDependencies(
             purchasing: StoreKitPushSubscriptionPurchasing(),
             entitlementReporter: PushEntitlementReportingStub(),
+            permission: LivePushNotificationPermission(),
             analytics: AnalyticsService.shared
         )
     }

@@ -127,7 +127,9 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
                     viewModel.selectPlan(plan)
                 }
             }
-        case .permission, .configure, .applying, .done:
+        case .permission:
+            PushOnboardingPermissionView(eyebrow: state.arrival?.eyebrow, isDenied: state.isPermissionDenied)
+        case .configure, .applying, .done:
             StackStepHeader(eyebrow: state.step.introPage.map(PushOnboardingCopy.introEyebrow(page:)),
                             eyebrowColor: .pushOnboardingPurple, title: state.step.rawValue)
         }

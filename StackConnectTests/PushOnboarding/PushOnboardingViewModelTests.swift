@@ -26,13 +26,22 @@ final class PushOnboardingViewModelTests: XCTestCase {
         profile: OnboardingProfile = .developer,
         connected: PushConnectedAccounts = .both,
         purchasing: FakePushSubscriptionPurchasing = FakePushSubscriptionPurchasing(),
+        permission: FakePushNotificationPermission = FakePushNotificationPermission(),
         startStep: PushOnboardingStep = .live
     ) -> PushOnboardingViewModel {
         PushOnboardingViewModel(
             context: PushOnboardingContext(profile: profile, connected: connected),
             startStep: startStep,
-            dependencies: PushOnboardingDependencies(purchasing: purchasing, entitlementReporter: reporter, analytics: analytics)
+            dependencies: PushOnboardingDependencies(purchasing: purchasing, entitlementReporter: reporter,
+                                                     permission: permission, analytics: analytics)
         )
+    }
+
+    /// … → Paywall → bought → Permission.
+    private func advanceToPermission(_ sut: PushOnboardingViewModel) async {
+        await advanceToPaywall(sut)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .permission)
     }
 
     /// Live → Alerts → Privacy → Paywall.
@@ -340,5 +349,51 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         XCTAssertEqual(sut.uiState.ownedRows.map(\.title), [PushOnboardingCopy.planRow, PushOnboardingCopy.renewsOnRow, PushOnboardingCopy.priceRow])
         XCTAssertEqual(sut.uiState.ownedRows[2].value, PushOnboardingCopy.priceSlashPeriod(PushSubscriptionCatalog.fallback(.monthly)))
+    }
+
+    // MARK: Permission
+
+    func testAllowingNotificationsGoesToTheSetup() async {
+        let permission = FakePushNotificationPermission(allows: true)
+        let sut = makeSUT(permission: permission)
+        await advanceToPermission(sut)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.allowNotifications)
+        XCTAssertNil(sut.uiState.secondaryTitle)
+
+        await sut.primary()
+
+        XCTAssertEqual(permission.requestCount, 1)
+        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertFalse(sut.uiState.notificationsOff)
+        XCTAssertEqual(taps(.onboardingPushAllow).count, 1)
+        XCTAssertEqual(actions(.onboardingPushPermission).first?.parameters["outcome"], .string("allowed"))
+    }
+
+    func testDenyingNotificationsShowsTheBannerThenContinues() async {
+        let permission = FakePushNotificationPermission(allows: false)
+        let sut = makeSUT(permission: permission)
+        await advanceToPermission(sut)
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .permission, "Stays, with the banner")
+        XCTAssertTrue(sut.uiState.isPermissionDenied)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle)
+        XCTAssertEqual(actions(.onboardingPushPermission).first?.parameters["outcome"], .string("denied"))
+
+        await sut.primary()
+
+        XCTAssertEqual(permission.requestCount, 1, "iOS asks once: Continue doesn't ask again")
+        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertTrue(sut.uiState.notificationsOff, "Choose what sends alerts says alerts wait")
+    }
+
+    func testThePermissionStepHasNoBack() async {
+        let sut = makeSUT()
+        await advanceToPermission(sut)
+        XCTAssertFalse(sut.uiState.canGoBack)
+        sut.back()
+        XCTAssertEqual(sut.uiState.step, .permission)
+        XCTAssertEqual(sut.uiState.step.filledDots, 4)
     }
 }

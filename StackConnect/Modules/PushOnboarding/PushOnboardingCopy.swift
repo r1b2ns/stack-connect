@@ -302,4 +302,26 @@ enum PushOnboardingCopy {
         return String(localized: "push.onb.permission.redeemedMonths", defaultValue: "Code redeemed · \(months) months free",
                       comment: "Onboarding push permission step: eyebrow (shown uppercased) after an offer code was redeemed. Argument: free months.")
     }
+
+    // MARK: Permission
+
+    static var permissionTitle: String {
+        String(localized: "push.onb.permission.title", defaultValue: "One last thing: allow notifications",
+               comment: "Onboarding push permission step: title.")
+    }
+
+    static var permissionMessage: String {
+        String(localized: "push.onb.permission.message", defaultValue: "iOS asks once. Without it, StackConnect can’t show alerts or Live Activities.",
+               comment: "Onboarding push permission step: body.")
+    }
+
+    static var allowNotifications: String {
+        String(localized: "push.onb.permission.allow", defaultValue: "Allow Notifications",
+               comment: "Onboarding push permission step: primary button; shows the iOS notification prompt.")
+    }
+
+    static var permissionDenied: String {
+        String(localized: "push.onb.permission.denied", defaultValue: "Notifications are off, so push can’t reach you. Turn them on in iOS Settings › StackConnect › Notifications. Your subscription stays active.",
+               comment: "Onboarding push permission step: banner after notifications were not allowed. 'Settings › StackConnect › Notifications' is the iOS path.")
+    }
 }
