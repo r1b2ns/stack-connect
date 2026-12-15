@@ -100,6 +100,7 @@ struct CodeIssueDetailView<ViewModel: CodeIssueDetailViewModelProtocol>: View {
             buildOpenSection(issue)
         }
         .listStyle(.insetGrouped)
+        .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.refresh() }
     }
 
@@ -151,6 +152,8 @@ struct CodeIssueDetailView<ViewModel: CodeIssueDetailViewModelProtocol>: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(CodeIssueStateIcon.color(of: issue), in: Capsule())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
             .accessibilityIdentifier("codeIssueDetail.state")
     }
 
@@ -337,6 +340,8 @@ struct CodeIssueDetailView<ViewModel: CodeIssueDetailViewModelProtocol>: View {
                 Task {
                     if await viewModel.sendComment(text) {
                         comment = ""
+                        // Sent: the keyboard goes, Close / Reopen show again.
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     }
                 }
             }
