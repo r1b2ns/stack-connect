@@ -128,7 +128,8 @@ enum AnalyticsParameterKey {
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
-    /// The Today section of a card (`TodaySection.analyticsValue`).
+    /// The Today section of a card (`TodaySection.analyticsValue`); the
+    /// onboarding Link Items section of a toggled row (suggested / manual / provider).
     static let section = "section"
     /// The account type behind a Today card (`ProviderType` raw value).
     static let provider = "provider"
@@ -152,12 +153,18 @@ enum AnalyticsParameterKey {
     static let fromSuggestion = "from_suggestion"
     /// How many items of that suggestion the project kept.
     static let suggestedKept = "suggested_kept"
+    /// The project was saved with a description (never its text).
+    static let hasDescription = "has_description"
+    /// The project's name was changed on the onboarding Review step.
+    static let nameEditedInReview = "name_edited_in_review"
     /// How many store sections (App Store Connect, Google Play, Firebase, Code) the project's items span.
     static let sectionCount = "section_count"
     /// The onboarding profile (`OnboardingProfile` raw value, or `none`).
     static let profile = "profile"
     /// Projects created during the onboarding.
     static let projectCount = "project_count"
+    /// `onboarding_completed`: the app lock is on when the onboarding ends.
+    static let appLock = "app_lock"
     /// `onboarding_home_preset`: the profile's widgets replaced the Home
     /// (`false`: the Home already had a layout or accounts, kept as it was).
     static let applied = "applied"

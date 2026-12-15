@@ -230,3 +230,41 @@ struct OnboardingProjectsIntroView: View {
         .padding(.top, 8)
     }
 }
+
+// MARK: - App lock
+
+/// The last step: lock StackConnect behind Face ID (Touch ID, Optic ID or
+/// the passcode, as the device offers). The buttons are the action bar's.
+struct OnboardingAppLockStepView: View {
+
+    let biometry: AppLockBiometry
+    let eyebrow: String
+    /// Turned on: the confirmation shows until the Home opens.
+    let isEnabled: Bool
+    /// The last prompt was cancelled or failed.
+    let message: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            StackIconTile(systemName: biometry.symbolName, color: .green, size: 88, font: .system(size: 44, weight: .medium))
+                .accessibilityHidden(true)
+            StackStepHeader(eyebrow: eyebrow, eyebrowColor: .green, title: OnboardingFlowCopy.appLockTitle(biometry),
+                            message: OnboardingFlowCopy.appLockMessage(biometry), isProminent: true)
+            if isEnabled {
+                Label(OnboardingFlowCopy.appLockEnabled, systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.green)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("onboarding.appLock.enabled")
+            } else if let message {
+                Label(message, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .accessibilityIdentifier("onboarding.appLock.message")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 16)
+        .animation(.default, value: isEnabled)
+    }
+}

@@ -5,7 +5,8 @@ import StackProtocols
 
 /// One screen of the first-launch onboarding, in order: three welcome pages,
 /// the profile, the connect loops (Code, Mobile, Analytics), then — with flag
-/// `projects` — what Projects are and the creation of projects.
+/// `projects` — what Projects are and the creation of projects, and last the
+/// app lock (Face ID) when the device can use it and it is still off.
 enum OnboardingStep: Hashable {
     /// Welcome page 1, 2 or 3.
     case welcome(Int)
@@ -21,8 +22,13 @@ enum OnboardingStep: Hashable {
     case projectItemsProvider(AccountProviderGroup.Kind)
     case projectReview
     case projectCreated
+    /// The last step: turn on the app lock. Every way out of the onboarding
+    /// passes through it when it is offered.
+    case appLock
 
     static let welcomePageCount = 3
+    /// `source` of a welcome page's `screen_view` reached by a swipe.
+    static let swipeSource = "swipe"
     /// The connect loops, in the order they are offered.
     static let connectOrder: [AccountCategory] = [.code, .stores, .growth]
 
@@ -36,7 +42,7 @@ enum OnboardingStep: Hashable {
         switch self {
         case .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview, .projectCreated:
             return true
-        case .welcome, .profile, .connect, .projectsIntro:
+        case .welcome, .profile, .connect, .projectsIntro, .appLock:
             return false
         }
     }
@@ -53,6 +59,7 @@ enum OnboardingStep: Hashable {
         case .projectItemsProvider: return .onboardingProjectItemsProvider
         case .projectReview:      return .onboardingProjectReview
         case .projectCreated:     return .onboardingProjectCreated
+        case .appLock:            return .onboardingAppLock
         }
     }
 
@@ -65,7 +72,7 @@ enum OnboardingStep: Hashable {
             return [AnalyticsParameterKey.category: .string(category.rawValue)]
         case .projectItemsProvider(let kind):
             return [AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue)]
-        case .profile, .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated:
+        case .profile, .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectReview, .projectCreated, .appLock:
             return [:]
         }
     }
@@ -238,8 +245,19 @@ struct OnboardingProjectDraft: Equatable {
     var items: [StackProjectItem] = []
     /// The product suggestion the project started from, if any.
     var suggestion: ProjectSuggestion?
+    /// Optional, typed on Review; trimmed on save, `nil` when empty.
+    var description = ""
+    /// The name when Review last opened: an edit there differs from it.
+    var reviewNameBaseline: String?
+    /// The name was changed on Review (kept after Back from Review).
+    var wasNameEditedInReview = false
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The name differs from what Review opened with (now, or on an earlier visit).
+    var isNameEditedInReview: Bool {
+        wasNameEditedInReview || reviewNameBaseline.map { $0 != trimmedName } == true
+    }
 }
 
 /// One linkable item on the Link Items step.

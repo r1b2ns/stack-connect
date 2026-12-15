@@ -37,22 +37,22 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: OnboardingFlowCoordinator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var state: OnboardingFlowUiState { viewModel.uiState }
 
     var body: some View {
         VStack(spacing: 0) {
             buildTopBar()
-            ScrollView {
-                buildStep()
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: 600)
-                    .frame(maxWidth: .infinity)
+            if case .welcome(let page) = state.step {
+                buildWelcomePager(page: page)
+            } else {
+                buildStepScroll {
+                    buildStep()
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .id(state.step)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .id(state.step)
             buildActionBar()
                 .frame(maxWidth: 600)
         }
@@ -78,7 +78,7 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
             Group {
                 if state.canGoBack {
                     Button {
-                        withAnimation { viewModel.back() }
+                        withAnimation(reduceMotion ? nil : .default) { viewModel.back() }
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "chevron.backward")
@@ -119,10 +119,43 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
 
     // MARK: - Steps
 
+    /// A step's content in a vertical scroll, at most 600 pt wide.
+    private func buildStepScroll<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            content()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// The welcome pages, the only steps paged by a horizontal swipe. The
+    /// selection is the step's page: a swipe reports it to the view model,
+    /// and Next / Back / Skip move it (animated unless Reduce Motion is on).
+    private func buildWelcomePager(page: Int) -> some View {
+        TabView(selection: Binding(
+            get: { page },
+            set: { viewModel.swipeToWelcomePage($0) }
+        )) {
+            ForEach(1...OnboardingStep.welcomePageCount, id: \.self) { index in
+                buildStepScroll {
+                    OnboardingWelcomePageView(page: index, serviceNames: serviceNames, codeHostNames: codeHostNames)
+                }
+                .tag(index)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .animation(reduceMotion ? nil : .default, value: page)
+        .accessibilityIdentifier("onboarding.welcomePager")
+    }
+
     @ViewBuilder
     private func buildStep() -> some View {
         switch state.step {
         case .welcome(let page):
+            // Shown by `buildWelcomePager`; kept for an exhaustive switch.
             OnboardingWelcomePageView(page: page, serviceNames: serviceNames, codeHostNames: codeHostNames)
         case .profile:
             OnboardingProfileStepView(selection: state.profile) { profile in
@@ -148,7 +181,7 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
             }
         case .projectName:
             OnboardingProjectNameView(
-                name: $viewModel.uiState.draft.name,
+                name: projectNameBinding,
                 color: Binding(get: { viewModel.uiState.draft.color }, set: { viewModel.selectColor($0) })
             ) {
                 Task { await viewModel.primary() }
@@ -156,6 +189,7 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
         case .projectItems:
             OnboardingProjectItemsView(
                 suggested: state.suggestedRows,
+                manual: state.manualSections,
                 providers: state.providerSummaries,
                 selection: Set(state.draft.items),
                 reason: { state.reason(for: $0) },
@@ -176,9 +210,18 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                 onToggleCompany: { viewModel.toggleCompany($0) }
             )
         case .projectReview:
-            OnboardingProjectReviewView(draft: state.draft, sections: state.reviewSections, errorMessage: state.errorMessage)
+            OnboardingProjectReviewView(name: projectNameBinding, description: $viewModel.uiState.draft.description,
+                                        draft: state.draft, sections: state.reviewSections, errorMessage: state.errorMessage)
         case .projectCreated:
             OnboardingProjectCreatedView(projects: state.createdProjects)
+        case .appLock:
+            OnboardingAppLockStepView(
+                biometry: state.appLockBiometry,
+                eyebrow: OnboardingFlowCopy.stepEyebrow(step: state.progressPosition ?? state.progressSteps.count,
+                                                        of: state.progressSteps.count, topic: OnboardingFlowCopy.securityTopic),
+                isEnabled: state.didEnableAppLock,
+                message: state.appLockMessage
+            )
         }
     }
 
@@ -202,6 +245,11 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                     .padding(.bottom, 8)
             }
         }
+    }
+
+    /// The project name, capped by the view model as it is typed or pasted.
+    private var projectNameBinding: Binding<String> {
+        Binding(get: { viewModel.uiState.draft.name }, set: { viewModel.setProjectName($0) })
     }
 
     // MARK: - Copy

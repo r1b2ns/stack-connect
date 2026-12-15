@@ -59,6 +59,10 @@ final class OnboardingFlowViewModelTests: XCTestCase {
     private var accountSync: StubOnboardingAccountSync!
     private var projectStore: StackProjectStore!
     private var firebaseApps: StubFirebaseAppsLoader!
+    /// The app lock step: unavailable (no passcode) unless a test turns it on.
+    private var lockAuthenticator: MockDeviceOwnerAuthenticator!
+    private var lockPreferences: AppLockPreferences!
+    private var appLock: MockAppLock!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -69,6 +73,10 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         accountSync = StubOnboardingAccountSync()
         projectStore = StackProjectStore(storage: storage, notificationCenter: NotificationCenter())
         firebaseApps = StubFirebaseAppsLoader()
+        lockAuthenticator = MockDeviceOwnerAuthenticator()
+        lockAuthenticator.canAuthenticate = false
+        lockPreferences = AppLockPreferences(storage: MockKeyStorable())
+        appLock = MockAppLock()
     }
 
     override func tearDown() async throws {
@@ -79,6 +87,9 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         accountSync = nil
         projectStore = nil
         firebaseApps = nil
+        lockAuthenticator = nil
+        lockPreferences = nil
+        appLock = nil
         try await super.tearDown()
     }
 
@@ -109,7 +120,9 @@ final class OnboardingFlowViewModelTests: XCTestCase {
             projectStore: projectStore,
             inventoryLoader: inventoryLoader,
             firebaseProjects: nil,
-            firebaseApps: firebaseApps
+            firebaseApps: firebaseApps,
+            appLock: AppLockSwitch(preferences: lockPreferences, lock: appLock, authenticator: lockAuthenticator),
+            appLockConfirmationDelay: .zero
         )
     }
 
@@ -169,6 +182,71 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .profile)
         XCTAssertEqual(taps(.onboardingNext).map { $0.parameters["page"] }, [.int(1), .int(2), .int(3)])
         XCTAssertEqual(lastScreen()?.parameters["screen_name"], .string("onboarding_profile"))
+    }
+
+    func testSwipingToAWelcomePageMovesThereWithoutAButtonTap() async {
+        let sut = makeSUT()
+        await sut.start()
+
+        sut.swipeToWelcomePage(2)
+
+        XCTAssertEqual(sut.uiState.step, .welcome(2))
+        XCTAssertEqual(lastScreen()?.parameters, [
+            "screen_name": .string("onboarding_welcome"), "page": .int(2), "source": .string("swipe")
+        ])
+        XCTAssertEqual(screenViews.count, 2)
+        XCTAssertTrue(taps(.onboardingNext).isEmpty, "A swipe is not a Next tap")
+        XCTAssertTrue(taps(.onboardingBack).isEmpty)
+        XCTAssertEqual(sut.uiState.primaryTitle, OnboardingFlowCopy.next)
+        XCTAssertTrue(sut.uiState.canGoBack)
+
+        sut.swipeToWelcomePage(3)
+        XCTAssertEqual(sut.uiState.step, .welcome(3))
+        XCTAssertEqual(sut.uiState.primaryTitle, OnboardingFlowCopy.getStarted)
+
+        // Next still works after swiping: it leaves the welcome pages.
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .profile)
+        XCTAssertEqual(taps(.onboardingNext).map { $0.parameters["page"] }, [.int(3)])
+        XCTAssertNil(lastScreen()?.parameters["source"], "Button moves have no source")
+    }
+
+    func testSwipingBackReturnsToThePreviousWelcomePage() async {
+        let sut = makeSUT()
+        await sut.start()
+        await sut.primary()
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .welcome(3))
+
+        sut.swipeToWelcomePage(2)
+        XCTAssertEqual(sut.uiState.step, .welcome(2))
+        sut.swipeToWelcomePage(1)
+
+        XCTAssertEqual(sut.uiState.step, .welcome(1))
+        XCTAssertFalse(sut.uiState.canGoBack)
+        XCTAssertEqual(screenViews.map { $0.parameters["page"] }, [.int(1), .int(2), .int(3), .int(2), .int(1)])
+        XCTAssertEqual(screenViews.suffix(2).map { $0.parameters["source"] }, [.string("swipe"), .string("swipe")])
+        XCTAssertTrue(taps(.onboardingBack).isEmpty, "A swipe is not a Back tap")
+    }
+
+    func testSwipeIsIgnoredOffTheWelcomePagesOrOnTheSamePage() async {
+        let sut = makeSUT()
+        await sut.start()
+
+        sut.swipeToWelcomePage(1)
+        sut.swipeToWelcomePage(0)
+        sut.swipeToWelcomePage(OnboardingStep.welcomePageCount + 1)
+        XCTAssertEqual(sut.uiState.step, .welcome(1))
+        XCTAssertEqual(screenViews.count, 1, "No screen_view for the page already shown or an invalid page")
+
+        await sut.skip()
+        XCTAssertEqual(sut.uiState.step, .profile)
+        let events = analytics.trackedEvents.count
+
+        sut.swipeToWelcomePage(3)
+
+        XCTAssertEqual(sut.uiState.step, .profile, "Only the welcome pages are paged by a swipe")
+        XCTAssertEqual(analytics.trackedEvents.count, events)
     }
 
     func testSkipOnTheWelcomeGoesToTheProfile() async {
@@ -385,7 +463,7 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.completion, .noAccounts)
         XCTAssertEqual(actions(.onboardingCompleted).first?.parameters, [
             "action_name": .string("onboarding_completed"), "result": .string("no_accounts"),
-            "profile": .string("developer"), "count": .int(0), "project_count": .int(0)
+            "profile": .string("developer"), "count": .int(0), "project_count": .int(0), "app_lock": .bool(false)
         ])
         XCTAssertEqual(lastScreen()?.parameters, ["screen_name": .string("home"), "source": .string("onboarding")])
     }
@@ -560,6 +638,308 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         await sut.primary()
         XCTAssertEqual(sut.uiState.completion, .finished)
         XCTAssertEqual(taps(.onboardingGoHome).last?.parameters["project_count"], .int(1))
+    }
+
+    // MARK: Review: name, description, rows
+
+    /// The Checkout suggestion as picked, straight to Review.
+    private func advanceToReview(_ sut: OnboardingFlowViewModel) async throws {
+        await advanceToProjects(sut)
+        await sut.primary()
+        sut.pickSuggestion(try XCTUnwrap(sut.uiState.suggestions.first))
+        await sut.primary()
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .projectReview)
+    }
+
+    func testReviewListsOneRowPerItemByStore() async throws {
+        let sut = makeSUT(inventory: try await checkoutInventory())
+        try await advanceToReview(sut)
+
+        let sections = sut.uiState.reviewSections
+        XCTAssertEqual(sections.map(\.id), ["apple", "googlePlay", "firebase"])
+        XCTAssertEqual(sections.map { $0.rows.map(\.title) }, [["Checkout"], ["Checkout"], ["checkout-prod"]])
+        XCTAssertEqual(sections.map { $0.rows.map(\.subtitle) }, [
+            ["Acme Apple · com.example.checkout"], ["Acme Play · com.example.checkout"], ["Acme Firebase"]
+        ], "Account · identifier under each name (an identifier equal to the name isn't repeated, as on Link Items)")
+        XCTAssertEqual(sections.map { $0.rows.map(\.provider) }, [[.apple], [.googlePlay], [.firebase]])
+    }
+
+    func testEditingTheNameOnReviewIsValidatedAndKeptGoingBack() async throws {
+        let sut = makeSUT(inventory: try await checkoutInventory())
+        try await advanceToReview(sut)
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+
+        sut.uiState.draft.name = "   "
+        XCTAssertFalse(sut.uiState.isPrimaryEnabled, "Same rule as the Name step: not empty once trimmed")
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .projectReview)
+        XCTAssertTrue(actions(.onboardingProjectCreated).isEmpty)
+
+        sut.uiState.draft.name = "Checkout Pro"
+        sut.back()
+        sut.back()
+        XCTAssertEqual(sut.uiState.step, .projectName)
+        XCTAssertEqual(sut.uiState.draft.name, "Checkout Pro", "The Name step shows the name edited on Review")
+
+        await sut.primary()
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .projectReview)
+        await sut.primary()
+
+        let stored = try await projectStore.projects()
+        XCTAssertEqual(stored.map(\.name), ["Checkout Pro"])
+        let created = try XCTUnwrap(actions(.onboardingProjectCreated).first)
+        XCTAssertEqual(created.parameters["name_edited_in_review"], .bool(true), "Kept after leaving Review and coming back")
+        XCTAssertEqual(created.parameters["has_description"], .bool(false))
+    }
+
+    func testTheDescriptionIsTrimmedAndSaved() async throws {
+        let sut = makeSUT(inventory: try await checkoutInventory())
+        try await advanceToReview(sut)
+
+        sut.uiState.draft.description = "  Payments for the web store.\n "
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .projectCreated)
+        let stored = try await projectStore.projects()
+        XCTAssertEqual(stored.first?.description, "Payments for the web store.")
+        XCTAssertEqual(stored.first?.name, "Checkout")
+        let created = try XCTUnwrap(actions(.onboardingProjectCreated).first)
+        XCTAssertEqual(created.parameters["has_description"], .bool(true))
+        XCTAssertEqual(created.parameters["name_edited_in_review"], .bool(false))
+        XCTAssertFalse(created.parameters.values.contains(.string("Payments for the web store.")), "No text in analytics")
+        XCTAssertFalse(created.parameters.values.contains(.string("Checkout")), "No text in analytics")
+    }
+
+    func testABlankDescriptionIsSavedAsNil() async throws {
+        let sut = makeSUT(inventory: try await checkoutInventory())
+        try await advanceToReview(sut)
+
+        sut.uiState.draft.description = " \n  "
+        await sut.primary()
+
+        let stored = try await projectStore.projects()
+        XCTAssertEqual(stored.count, 1)
+        XCTAssertNil(stored.first?.description)
+        XCTAssertEqual(actions(.onboardingProjectCreated).first?.parameters["has_description"], .bool(false))
+    }
+
+    // MARK: App lock step
+
+    /// A device with a passcode and `biometry`, the lock still off.
+    private func offerAppLock(_ biometry: AppLockBiometry = .faceID) {
+        lockAuthenticator.canAuthenticate = true
+        lockAuthenticator.biometry = biometry
+    }
+
+    private func assertOnAppLock(_ sut: OnboardingFlowViewModel, pending: OnboardingCompletion,
+                                 file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(sut.uiState.step, .appLock, file: file, line: line)
+        XCTAssertNil(sut.uiState.completion, "The app lock step comes before the Home", file: file, line: line)
+        XCTAssertEqual(sut.uiState.pendingCompletion, pending, file: file, line: line)
+        XCTAssertEqual(sut.uiState.progressSteps.last, .appLock, "Last in the progress", file: file, line: line)
+        XCTAssertEqual(sut.uiState.progressPosition, sut.uiState.progressSteps.count, file: file, line: line)
+        XCTAssertFalse(sut.uiState.canGoBack, file: file, line: line)
+        XCTAssertTrue(sut.uiState.canSkip, file: file, line: line)
+    }
+
+    /// Guards against the live app lock (`AppLockSwitch.live()`) leaking
+    /// into the tests: the step list must follow the injected lock only,
+    /// whatever passcode the machine running them has.
+    func testTheStepsFollowTheInjectedAppLockOnly() async {
+        let unavailable = makeSUT()
+        offerAppLock()
+        let available = makeSUT()
+
+        XCTAssertFalse(unavailable.uiState.offersAppLock, "The injected lock says no passcode")
+        XCTAssertTrue(available.uiState.offersAppLock, "The injected lock says a passcode is set")
+        XCTAssertFalse(unavailable.uiState.progressSteps.contains(.appLock))
+        XCTAssertEqual(available.uiState.progressSteps.last, .appLock)
+        XCTAssertEqual(available.uiState.progressSteps.filter { $0 != .appLock }, unavailable.uiState.progressSteps,
+                       "Same steps with the lock available or not, except the app lock step")
+
+        lockPreferences.isEnabled = true
+        XCTAssertFalse(makeSUT().uiState.offersAppLock, "The injected preferences say the lock is on")
+    }
+
+    func testTheAppLockStepIsLastWithoutAccounts() async {
+        offerAppLock()
+        let sut = makeSUT()
+        await advanceToProjects(sut)
+
+        await sut.primary() // Go to Home (no account)
+
+        assertOnAppLock(sut, pending: .noAccounts)
+        XCTAssertEqual(lastScreen()?.parameters, ["screen_name": .string("onboarding_app_lock"), "kind": .string("face_id")])
+        XCTAssertTrue(actions(.onboardingCompleted).isEmpty)
+        XCTAssertEqual(sut.uiState.primaryTitle, OnboardingFlowCopy.turnOnAppLock(.faceID))
+        XCTAssertEqual(sut.uiState.secondaryTitle, OnboardingFlowCopy.notNow)
+
+        await sut.secondary() // Not now
+
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertEqual(taps(.onboardingAppLockLater).first?.parameters["kind"], .string("face_id"))
+        XCTAssertEqual(actions(.onboardingCompleted).first?.parameters["app_lock"], .bool(false))
+        XCTAssertEqual(actions(.onboardingCompleted).first?.parameters["result"], .string("no_accounts"))
+        XCTAssertFalse(lockPreferences.isEnabled)
+    }
+
+    func testTheAppLockStepIsLastWithoutTheProjectsFlag() async {
+        offerAppLock()
+        let sut = makeSUT(flags: [.projects: false])
+        await advanceToConnect(sut) // the welcome pages were skipped
+
+        await sut.skip(); await sut.skip(); await sut.skip()
+
+        assertOnAppLock(sut, pending: .noAccounts)
+        XCTAssertFalse(sut.uiState.progressSteps.contains(.projectsIntro))
+        await sut.skip()
+        XCTAssertEqual(taps(.onboardingSkip).last?.parameters["scope"], .string("step"))
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+    }
+
+    func testTheAppLockStepIsLastAfterProjects() async throws {
+        // Maybe later.
+        offerAppLock()
+        var sut = makeSUT(inventory: try await checkoutInventory())
+        await advanceToProjects(sut)
+        await sut.secondary()
+        assertOnAppLock(sut, pending: .finished)
+
+        // Skip inside project creation.
+        sut = makeSUT(inventory: try await checkoutInventory())
+        await advanceToProjects(sut)
+        await sut.primary()
+        await sut.skip()
+        assertOnAppLock(sut, pending: .skippedProjects)
+        await sut.skip()
+        XCTAssertEqual(sut.uiState.completion, .skippedProjects)
+
+        // A project created, then Go to Home.
+        sut = makeSUT(inventory: try await checkoutInventory())
+        await advanceToProjects(sut)
+        await sut.primary()
+        sut.pickSuggestion(try XCTUnwrap(sut.uiState.suggestions.first))
+        await sut.primary(); await sut.primary(); await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .projectCreated)
+        await sut.primary()
+        assertOnAppLock(sut, pending: .finished)
+    }
+
+    func testTheAppLockStepIsLeftOutWhenOnOrUnavailable() async {
+        // No passcode on the device.
+        var sut = makeSUT()
+        await advanceToProjects(sut)
+        XCTAssertFalse(sut.uiState.progressSteps.contains(.appLock))
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertFalse(screenViews.contains { $0.parameters["screen_name"] == .string("onboarding_app_lock") })
+
+        // Already on.
+        offerAppLock()
+        lockPreferences.isEnabled = true
+        sut = makeSUT()
+        await advanceToProjects(sut)
+        XCTAssertFalse(sut.uiState.offersAppLock)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertEqual(actions(.onboardingCompleted).last?.parameters["app_lock"], .bool(true))
+    }
+
+    func testTurningOnTheAppLockShowsTheConfirmationThenTheHome() async {
+        offerAppLock(.touchID)
+        let sut = makeSUT()
+        await advanceToProjects(sut)
+        await sut.primary()
+        XCTAssertEqual(lastScreen()?.parameters["kind"], .string("touch_id"))
+
+        await sut.primary() // Turn On Touch ID
+
+        XCTAssertTrue(lockPreferences.isEnabled, "The same path as Settings › Security")
+        XCTAssertEqual(appLock.settingChangeCount, 1)
+        XCTAssertEqual(lockAuthenticator.reasons.count, 1)
+        XCTAssertTrue(sut.uiState.didEnableAppLock)
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertEqual(taps(.onboardingAppLockEnable).first?.parameters["kind"], .string("touch_id"))
+        let enabled = try? XCTUnwrap(actions(.onboardingAppLockEnabled).first)
+        XCTAssertEqual(enabled?.parameters["result"], .string("success"))
+        XCTAssertEqual(enabled?.parameters["kind"], .string("touch_id"))
+        XCTAssertEqual(enabled?.parameters["screen_name"], .string("onboarding_app_lock"))
+        XCTAssertEqual(actions(.onboardingCompleted).first?.parameters["app_lock"], .bool(true))
+    }
+
+    func testACancelledOrFailedPromptStaysOnTheStep() async {
+        offerAppLock()
+        lockAuthenticator.succeeds = false
+        let sut = makeSUT()
+        await advanceToProjects(sut)
+        await sut.primary()
+
+        await sut.primary() // cancelled
+        XCTAssertEqual(sut.uiState.step, .appLock)
+        XCTAssertNil(sut.uiState.completion)
+        XCTAssertEqual(sut.uiState.appLockMessage, OnboardingFlowCopy.appLockCancelled)
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled, "Try again")
+        XCTAssertFalse(lockPreferences.isEnabled)
+
+        lockAuthenticator.declinedOutcome = .failed
+        await sut.primary() // failed
+        XCTAssertEqual(sut.uiState.appLockMessage, OnboardingFlowCopy.appLockFailed)
+        XCTAssertEqual(actions(.onboardingAppLockEnabled).map { $0.parameters["result"] }, [.string("cancelled"), .string("failure")])
+
+        lockAuthenticator.succeeds = true
+        await sut.primary() // try again
+        XCTAssertNil(sut.uiState.appLockMessage)
+        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertEqual(actions(.onboardingAppLockEnabled).last?.parameters["result"], .string("success"))
+        XCTAssertEqual(taps(.onboardingAppLockEnable).count, 3)
+    }
+
+    func testTheAppLockWordingFollowsTheBiometry() {
+        for biometry in [AppLockBiometry.faceID, .touchID, .opticID, .passcode] {
+            XCTAssertFalse(OnboardingFlowCopy.appLockTitle(biometry).isEmpty)
+            XCTAssertFalse(OnboardingFlowCopy.appLockMessage(biometry).isEmpty)
+        }
+        XCTAssertEqual(OnboardingFlowCopy.turnOnAppLock(.faceID), "Turn On Face ID")
+        XCTAssertEqual(OnboardingFlowCopy.appLockTitle(.opticID), "Protect StackConnect with Optic ID")
+        XCTAssertEqual([AppLockBiometry.faceID, .touchID, .opticID, .passcode].map(\.analyticsValue),
+                       ["face_id", "touch_id", "optic_id", "passcode"])
+    }
+
+    // MARK: Name limit
+
+    func testTheProjectNameStopsAtTheLimitWhenTypedOrPasted() async {
+        let sut = makeSUT()
+        let forty = String(repeating: "a", count: StackProject.maxNameLength)
+        XCTAssertEqual(StackProject.maxNameLength, 40)
+
+        // Typing: each keystroke is the whole field's new value.
+        sut.setProjectName(String(forty.dropLast()))
+        sut.setProjectName(forty)
+        sut.setProjectName(forty + "b")
+        XCTAssertEqual(sut.uiState.draft.name, forty, "Typing stops at 40")
+
+        // A paste is cut, counting user-perceived characters after trimming.
+        sut.setProjectName("   " + String(repeating: "👩‍👩‍👧", count: 45) + "  ")
+        XCTAssertEqual(sut.uiState.draft.name, String(repeating: "👩‍👩‍👧", count: 40))
+        XCTAssertEqual(StackProject.nameLength(sut.uiState.draft.name), 40)
+
+        // A short name keeps its spaces while typing.
+        sut.setProjectName("Checkout ")
+        XCTAssertEqual(sut.uiState.draft.name, "Checkout ")
+    }
+
+    func testALongSuggestedNameIsCutWhenItPrefillsTheDraft() async {
+        let sut = makeSUT()
+        await sut.start()
+        let long = "Super Long Product Name For The Brazilian Market Edition"
+        XCTAssertGreaterThan(long.count, 40)
+
+        sut.pickSuggestion(ProjectSuggestion(id: "long", name: long, members: []))
+
+        XCTAssertEqual(sut.uiState.draft.name, String(long.prefix(40)).trimmingCharacters(in: .whitespaces))
+        XCTAssertLessThanOrEqual(sut.uiState.draft.name.count, 40)
     }
 
     func testSkipInsideProjectCreationIsScopedToTheProject() async throws {

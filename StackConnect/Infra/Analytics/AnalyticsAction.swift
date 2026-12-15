@@ -418,10 +418,14 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case onboardingAccountConnected = "onboarding_account_connected"
     /// The first sync after a connection finished (`kind`, `result`, `duration_bucket`).
     case onboardingAccountSynced = "onboarding_account_synced"
-    /// A project was saved (`count`, `section_count`, `from_suggestion`, `suggested_kept`).
+    /// A project was saved (`count`, `section_count`, `from_suggestion`, `suggested_kept`,
+    /// `has_description`, `name_edited_in_review`). Never the name or description text.
     case onboardingProjectCreated = "onboarding_project_created"
+    /// The onboarding's app lock was turned on, or not (`result`: success /
+    /// cancelled / failure, `kind`).
+    case onboardingAppLockEnabled = "onboarding_app_lock_enabled"
     /// The onboarding closed (`result`: finished / skipped_projects /
-    /// no_accounts, `profile`, `count` accounts, `project_count`).
+    /// no_accounts, `profile`, `count` accounts, `project_count`, `app_lock`).
     case onboardingCompleted = "onboarding_completed"
 }
 

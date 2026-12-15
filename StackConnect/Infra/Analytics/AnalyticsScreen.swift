@@ -376,4 +376,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case onboardingProjectItemsProvider = "onboarding_project_items_provider"
     case onboardingProjectReview = "onboarding_project_review"
     case onboardingProjectCreated = "onboarding_project_created"
+    /// The onboarding's last step: turn on the app lock (`kind`: face_id /
+    /// touch_id / optic_id / passcode).
+    case onboardingAppLock = "onboarding_app_lock"
 }

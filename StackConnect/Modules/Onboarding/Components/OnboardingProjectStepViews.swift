@@ -76,6 +76,8 @@ struct OnboardingProjectNameView: View {
             StackStepHeader(eyebrow: OnboardingFlowCopy.projectEyebrow(step: 2), eyebrowColor: projectEyebrowColor,
                             title: OnboardingFlowCopy.nameTitle)
             StackCardSection(title: OnboardingFlowCopy.nameField) {
+                StackProjectCopy.nameCounter(for: name)
+            } content: {
                 TextField(OnboardingFlowCopy.namePlaceholder, text: $name)
                     .font(.body)
                     .textInputAutocapitalization(.words)
@@ -107,6 +109,8 @@ struct OnboardingProjectNameView: View {
 struct OnboardingProjectItemsView: View {
 
     let suggested: [OnboardingProjectItemRow]
+    /// "Added by you": checked items not in Suggested, by store.
+    let manual: [OnboardingProjectItemSection]
     let providers: [OnboardingProjectProviderSummary]
     let selection: Set<StackProjectItem>
     let reason: (StackProjectItem) -> ProjectSuggestionReason?
@@ -134,12 +138,39 @@ struct OnboardingProjectItemsView: View {
                     }
                 }
             }
+            if !manual.isEmpty {
+                buildManualSection()
+            }
             if !providers.isEmpty {
-                StackCardSection(title: suggested.isEmpty ? nil : OnboardingFlowCopy.allItems) {
+                StackCardSection(title: suggested.isEmpty && manual.isEmpty ? nil : OnboardingFlowCopy.allItems) {
                     ForEach(Array(providers.enumerated()), id: \.element.id) { index, provider in
                         if index > 0 { StackCardDivider() }
                         buildProviderRow(provider)
                     }
+                }
+            }
+        }
+    }
+
+    /// One flat list, or one sub-header per store when several are mixed.
+    private func buildManualSection() -> some View {
+        let showsStores = manual.count > 1
+        return StackCardSection(title: OnboardingFlowCopy.addedByYou) {
+            ForEach(Array(manual.enumerated()), id: \.element.id) { sectionIndex, section in
+                if showsStores {
+                    if sectionIndex > 0 { StackCardDivider() }
+                    Label(section.title, systemImage: section.kind.iconName)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        .padding(.bottom, 2)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 || (!showsStores && sectionIndex > 0) { StackCardDivider() }
+                    OnboardingProjectItemCheckRow(row: row, subtitle: row.subtitle, isChecked: selection.contains(row.item),
+                                                  reason: nil, onToggle: onToggle)
                 }
             }
         }
@@ -219,8 +250,10 @@ struct OnboardingProjectProviderItemsView: View {
     }
 }
 
-/// An item of Link Items, Suggested or under its company:
-/// `{◉ / ○} {icon} {name / subtitle} ——— [reason]`.
+/// An item of Link Items (Suggested, Added by you) or under its company:
+/// `{◉ / ○} {icon} {name / subtitle / [reason]}`. The reason chip sits under
+/// the subtitle so the name and identifier use the full width and wrap to
+/// two lines: variants ("Acme", "Acme HML") stay distinguishable.
 private struct OnboardingProjectItemCheckRow: View {
 
     let row: OnboardingProjectItemRow
@@ -233,9 +266,9 @@ private struct OnboardingProjectItemCheckRow: View {
         Button {
             onToggle(row.item)
         } label: {
-            StackCheckRow(title: row.title, subtitle: subtitle, isChecked: isChecked) {
+            StackCheckRow(title: row.title, subtitle: subtitle, isChecked: isChecked, lineLimit: 2) {
                 StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
-            } trailing: {
+            } below: {
                 if let reason {
                     StackCapsuleBadge(title: reason.title, color: reason.isWeak ? .orange : .blue)
                 }
@@ -247,8 +280,13 @@ private struct OnboardingProjectItemCheckRow: View {
 
 // MARK: - Review
 
+/// The project before it is created: its name (editable in place, same
+/// rule as the Name step), an optional description, then one read-only row
+/// per item, by store.
 struct OnboardingProjectReviewView: View {
 
+    @Binding var name: String
+    @Binding var description: String
     let draft: OnboardingProjectDraft
     let sections: [OnboardingProjectItemSection]
     let errorMessage: String?
@@ -257,29 +295,10 @@ struct OnboardingProjectReviewView: View {
         VStack(alignment: .leading, spacing: 16) {
             StackStepHeader(eyebrow: OnboardingFlowCopy.projectEyebrow(step: 4), eyebrowColor: projectEyebrowColor,
                             title: OnboardingFlowCopy.reviewTitle)
-            StackCardSection {
-                HStack(spacing: 12) {
-                    StackIconTile(systemName: StackProjectCopy.systemImage, color: draft.color.color, size: 40)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(draft.trimmedName)
-                            .font(.headline)
-                        Text(StackProjectCopy.itemCount(draft.items.count))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .accessibilityElement(children: .combine)
-            }
+            buildHeader()
+            buildDescription()
             ForEach(sections) { section in
-                StackCardSection(title: section.title) {
-                    Text(section.rows.map(\.title).formatted(.list(type: .and, width: .narrow)))
-                        .font(.subheadline)
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                buildSection(section)
             }
             Text(OnboardingFlowCopy.reviewFootnote)
                 .font(.footnote)
@@ -291,6 +310,63 @@ struct OnboardingProjectReviewView: View {
                     .foregroundStyle(.red)
             }
         }
+    }
+
+    /// The color tile, the name (edited in place) and the item count.
+    private func buildHeader() -> some View {
+        StackCardSection(footer: draft.trimmedName.isEmpty ? OnboardingFlowCopy.nameRequired : nil) {
+            HStack(spacing: 12) {
+                StackIconTile(systemName: StackProjectCopy.systemImage, color: draft.color.color, size: 40)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    TextField(OnboardingFlowCopy.namePlaceholder, text: $name)
+                        .font(.headline)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .accessibilityLabel(OnboardingFlowCopy.nameField)
+                        .accessibilityIdentifier("onboarding.project.review.name")
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(StackProjectCopy.itemCount(draft.items.count))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 8)
+                        StackProjectCopy.nameCounter(for: name)
+                    }
+                }
+                Image(systemName: "pencil")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+        }
+    }
+
+    private func buildDescription() -> some View {
+        StackCardSection(title: StackProjectCopy.descriptionTitle) {
+            TextField(StackProjectCopy.descriptionPlaceholder, text: $description, axis: .vertical)
+                .font(.body)
+                .lineLimit(3...5)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .accessibilityIdentifier("onboarding.project.review.description")
+        }
+    }
+
+    /// One read-only row per item: icon, name, "Account · identifier".
+    private func buildSection(_ section: OnboardingProjectItemSection) -> some View {
+        StackCardSection(title: section.title) {
+            ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
+                if index > 0 { StackCardDivider() }
+                buildItemRow(row)
+            }
+        }
+    }
+
+    private func buildItemRow(_ row: OnboardingProjectItemRow) -> some View {
+        StackCheckRow(title: row.title, subtitle: row.subtitle, isChecked: true, lineLimit: 2) {
+            StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
+        }
+        .readOnly()
     }
 }
 

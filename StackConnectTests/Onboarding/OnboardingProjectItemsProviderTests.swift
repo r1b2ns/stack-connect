@@ -15,6 +15,12 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
     private let apple = AccountProviderGroup.Kind.provider(.apple)
     private let googlePlay = AccountProviderGroup.Kind.provider(.googlePlay)
     private let code = AccountProviderGroup.Kind.category(.code)
+    /// No app lock step here (its own tests are in OnboardingFlowViewModelTests).
+    private static var noPasscode: MockDeviceOwnerAuthenticator {
+        let authenticator = MockDeviceOwnerAuthenticator()
+        authenticator.canAuthenticate = false
+        return authenticator
+    }
 
     override func setUp() async throws {
         try await super.setUp()
@@ -89,7 +95,10 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
             projectStore: projectStore,
             inventoryLoader: StubStackProjectInventoryLoader(inventory),
             firebaseProjects: nil,
-            firebaseApps: firebaseApps
+            firebaseApps: firebaseApps,
+            appLock: AppLockSwitch(preferences: AppLockPreferences(storage: MockKeyStorable()), lock: MockAppLock(),
+                                   authenticator: Self.noPasscode),
+            appLockConfirmationDelay: .zero
         )
     }
 
@@ -335,6 +344,89 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .projectReview)
         sut.back()
         XCTAssertEqual(sut.uiState.step, .projectItems)
+    }
+
+    func testTheInjectedAppLockKeepsTheStepOut() async throws {
+        let sut = makeSUT(inventory: try await inventory())
+
+        XCTAssertFalse(sut.uiState.offersAppLock, "Never the machine's own passcode setting")
+        XCTAssertFalse(sut.uiState.progressSteps.contains(.appLock))
+    }
+
+    // MARK: Added by you
+
+    func testAddedByYouIsHiddenUntilAnItemIsAdded() async throws {
+        let sut = try await linkItems()
+
+        XCTAssertTrue(sut.uiState.manualSections.isEmpty, "Only the suggestion's items are checked")
+    }
+
+    func testItemsCheckedOnAProviderScreenAreListedInCheckOrder() async throws {
+        let sut = try await linkItems()
+        let weather = StackProjectItem.appStoreApp(accountId: "asc1", appId: "i5")
+        let alpha = StackProjectItem.appStoreApp(accountId: "asc2", appId: "a0")
+        sut.openItemsProvider(apple)
+
+        sut.toggleItem(weather)
+        sut.toggleItem(alpha)
+        XCTAssertEqual(taps(.onboardingProjectItem).last?.parameters[AnalyticsParameterKey.section], .string("provider"))
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .projectItems)
+        let sections = sut.uiState.manualSections
+        XCTAssertEqual(sections.map(\.kind), [apple], "One store: a flat list")
+        XCTAssertEqual(sections.first?.rows.map(\.item), [weather, alpha], "The order they were checked, not by name")
+        XCTAssertEqual(sections.first?.rows.first?.subtitle, "ICPlay · br.icplay.weather", "Account · identifier, as Suggested")
+        XCTAssertFalse(sut.uiState.suggestedRows.map(\.item).contains(weather), "Suggested is unchanged")
+    }
+
+    func testUncheckingAnAddedItemRemovesItFromTheDraftAndTheSection() async throws {
+        let sut = try await linkItems()
+        let wallet = StackProjectItem.appStoreApp(accountId: "asc1", appId: "i1")
+        sut.openItemsProvider(apple)
+        sut.toggleItem(wallet)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.manualSections.flatMap(\.rows).map(\.item), [wallet])
+
+        sut.toggleItem(wallet)
+
+        let toggle = try XCTUnwrap(taps(.onboardingProjectItem).last)
+        XCTAssertEqual(toggle.parameters[AnalyticsParameterKey.section], .string("manual"))
+        XCTAssertEqual(toggle.parameters[AnalyticsParameterKey.selected], .bool(false))
+        XCTAssertEqual(toggle.parameters[AnalyticsParameterKey.screenName], .string("onboarding_project_items"))
+        XCTAssertFalse(sut.uiState.draft.items.contains(wallet))
+        XCTAssertTrue(sut.uiState.manualSections.isEmpty, "Hidden again once empty")
+        XCTAssertEqual(sut.uiState.providerSummaries.first { $0.kind == apple }?.selectedCount, 1)
+    }
+
+    func testUncheckingASuggestedItemKeepsItInSuggested() async throws {
+        let sut = try await linkItems()
+        let play = StackProjectItem.googlePlayApp(accountId: "play", packageName: "com.example.checkout")
+
+        sut.toggleItem(play)
+        sut.toggleItem(play)
+
+        XCTAssertEqual(taps(.onboardingProjectItem).map { $0.parameters[AnalyticsParameterKey.section] },
+                       [.string("suggested"), .string("suggested")])
+        XCTAssertTrue(sut.uiState.manualSections.isEmpty, "A re-checked suggested item stays in Suggested")
+    }
+
+    func testFromScratchEveryCheckedItemIsAddedByYouByStore() async throws {
+        let sut = try await linkItems(fromSuggestion: false)
+        let repo = try XCTUnwrap(sut.uiState.companies(for: code).flatMap(\.rows).first { $0.title == "dotfiles" }?.item)
+        let radio = StackProjectItem.appStoreApp(accountId: "asc1", appId: "i2")
+
+        sut.openItemsProvider(code)
+        sut.toggleItem(repo)
+        await sut.primary()
+        sut.openItemsProvider(apple)
+        sut.toggleItem(radio)
+        await sut.primary()
+
+        let sections = sut.uiState.manualSections
+        XCTAssertEqual(sections.map(\.kind), [apple, code], "Several stores: grouped, in the accounts lists' order")
+        XCTAssertEqual(sections.map { $0.rows.map(\.item) }, [[radio], [repo]])
+        XCTAssertEqual(sut.uiState.draft.items, [repo, radio])
     }
 
     func testSkipOnAProviderScreenEndsTheProjects() async throws {

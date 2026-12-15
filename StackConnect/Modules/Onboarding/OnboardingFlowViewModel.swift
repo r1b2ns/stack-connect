@@ -13,6 +13,9 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
     func secondary() async
     func skip() async
     func back()
+    /// A horizontal swipe settled on welcome page `page` (1-based). Only
+    /// the welcome pages page this way; any other step ignores it.
+    func swipeToWelcomePage(_ page: Int)
 
     func selectProfile(_ profile: OnboardingProfile)
     /// A provider of the current connect loop: the wizard entry to present.
@@ -23,6 +26,9 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
     func retrySync(accountId: String)
 
     func pickSuggestion(_ suggestion: ProjectSuggestion)
+    /// The project name field (Name and Review): capped to
+    /// `StackProject.maxNameLength` (typing stops there, a paste is cut).
+    func setProjectName(_ name: String)
     func toggleItem(_ item: StackProjectItem)
     /// A store (or Code) row of Link Items: its items, by company.
     func openItemsProvider(_ kind: AccountProviderGroup.Kind)
@@ -68,14 +74,30 @@ struct OnboardingFlowUiState {
     var isCreatingProject = false
     var errorMessage: String?
 
+    /// The app lock step is offered: the device has a passcode and the lock
+    /// is still off (read once, at launch of the onboarding).
+    var offersAppLock = false
+    /// What the device unlocks with: the app lock step's icon and wording.
+    var appLockBiometry: AppLockBiometry = .faceID
+    /// The prompt that turns the app lock on is showing.
+    var isEnablingAppLock = false
+    /// The app lock was turned on here: the confirmation shows, then the Home.
+    var didEnableAppLock = false
+    /// The last prompt was cancelled or failed: "Try again, or Not now".
+    var appLockMessage: String?
+    /// How the onboarding ends once the app lock step is left.
+    var pendingCompletion: OnboardingCompletion?
+
     /// Set once the onboarding ended: the view closes it.
     var completion: OnboardingCompletion?
 
     // MARK: Derived
 
-    /// The steps of the progress bar: the profile, the connect loops, Projects.
+    /// The steps of the progress bar: the profile, the connect loops,
+    /// Projects, then the app lock when it is offered.
     var progressSteps: [OnboardingStep] {
         [.profile] + connectSteps.map(OnboardingStep.connect) + (isProjectsEnabled ? [.projectsIntro] : [])
+            + (offersAppLock ? [.appLock] : [])
     }
 
     /// 1-based position in `progressSteps`; `nil` on the welcome pages.
@@ -87,7 +109,7 @@ struct OnboardingFlowUiState {
 
     /// Work is running that a step change would orphan: Back, Skip and the
     /// buttons wait for it.
-    var isBusy: Bool { isLoadingProjects || isCreatingProject || isAwaitingWizard }
+    var isBusy: Bool { isLoadingProjects || isCreatingProject || isAwaitingWizard || isEnablingAppLock || didEnableAppLock }
 
     /// A first sync is still running: projects would miss its items.
     var isSyncingAccounts: Bool { !syncingAccountIds.isEmpty }
@@ -116,7 +138,7 @@ struct OnboardingFlowUiState {
             return .projectItems
         case .projectReview:
             return .projectItems
-        case .projectCreated:
+        case .projectCreated, .appLock:
             return nil
         }
     }
@@ -165,6 +187,8 @@ struct OnboardingFlowUiState {
             return OnboardingFlowCopy.createProject
         case .projectCreated:
             return OnboardingFlowCopy.goToHome
+        case .appLock:
+            return OnboardingFlowCopy.turnOnAppLock(appLockBiometry)
         }
     }
 
@@ -175,8 +199,9 @@ struct OnboardingFlowUiState {
         case .projectName:       return !draft.trimmedName.isEmpty
         case .projectItems:      return !draft.items.isEmpty
         case .projectsIntro:     return !isLoadingProjects && (accounts.isEmpty || !isSyncingAccounts)
-        case .projectReview:     return !isCreatingProject
+        case .projectReview:     return !isCreatingProject && !draft.trimmedName.isEmpty
         case .projectCreated:    return !isLoadingProjects
+        case .appLock:           return !isEnablingAppLock && !didEnableAppLock
         case .welcome, .connect, .projectSuggestions, .projectItemsProvider:
             return true
         }
@@ -185,6 +210,7 @@ struct OnboardingFlowUiState {
     /// The primary button shows a spinner.
     var isPrimaryBusy: Bool {
         (step == .projectsIntro && isLoadingProjects) || (step == .projectReview && isCreatingProject)
+            || (step == .appLock && isEnablingAppLock)
     }
 
     /// The secondary button waits like the primary one.
@@ -194,6 +220,7 @@ struct OnboardingFlowUiState {
         switch step {
         case .projectsIntro:  return accounts.isEmpty ? OnboardingFlowCopy.connectAnAccount : OnboardingFlowCopy.maybeLater
         case .projectCreated: return OnboardingFlowCopy.createAnotherProject
+        case .appLock:        return OnboardingFlowCopy.notNow
         default:              return nil
         }
     }
@@ -233,6 +260,35 @@ struct OnboardingFlowUiState {
         guard let suggestion = draft.suggestion else { return [] }
         let rows = Dictionary(itemSections.flatMap(\.rows).map { ($0.item, $0) }, uniquingKeysWith: { first, _ in first })
         return suggestion.items.compactMap { rows[$0] }
+    }
+
+    /// "Added by you": the checked items not in Suggested (all of them from
+    /// scratch), in the order they were checked, one section per store (or
+    /// Code) in the accounts lists' order. Empty when nothing was added.
+    var manualSections: [OnboardingProjectItemSection] {
+        let suggested = Set(suggestedRows.map(\.item))
+        var kindOrder: [AccountProviderGroup.Kind] = []
+        var rowsByKind: [AccountProviderGroup.Kind: [OnboardingProjectItemRow]] = [:]
+        var rowByItem: [StackProjectItem: (kind: AccountProviderGroup.Kind, row: OnboardingProjectItemRow)] = [:]
+        for section in itemSections {
+            kindOrder.append(section.kind)
+            for row in section.rows where rowByItem[row.item] == nil {
+                rowByItem[row.item] = (section.kind, row)
+            }
+        }
+        for item in draft.items where !suggested.contains(item) {
+            guard let entry = rowByItem[item] else { continue }
+            rowsByKind[entry.kind, default: []].append(entry.row)
+        }
+        return kindOrder.compactMap { kind in
+            rowsByKind[kind].map { OnboardingProjectItemSection(kind: kind, rows: $0) }
+        }
+    }
+
+    /// The `section` of an item toggle: where the row was.
+    func itemToggleSection(for item: StackProjectItem) -> String {
+        if case .projectItemsProvider = step { return "provider" }
+        return suggestedRows.contains { $0.item == item } ? "suggested" : "manual"
     }
 
     /// How many items a store holds (search ignored).
@@ -301,6 +357,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     private let firebaseProjects: StackProjectFirebaseLoading?
     private let firebaseApps: ProjectSuggestionFirebaseAppsLoading?
     private let now: () -> Date
+    private let appLock: AppLockSwitch
+    /// How long "App lock is on" shows before the Home.
+    private let appLockConfirmationDelay: Duration
 
     private var hasStarted = false
     /// The connect loop whose provider opened the wizard, and the accounts
@@ -329,6 +388,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         inventoryLoader: StackProjectInventoryLoading? = nil,
         firebaseProjects: StackProjectFirebaseLoading? = nil,
         firebaseApps: ProjectSuggestionFirebaseAppsLoading? = nil,
+        appLock: AppLockSwitch? = nil,
+        appLockConfirmationDelay: Duration = .milliseconds(1200),
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -343,6 +404,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         self.firebaseProjects = firebaseProjects
         self.firebaseApps = firebaseApps
         self.now = now
+        let appLock = appLock ?? AppLockSwitch.live()
+        self.appLock = appLock
+        self.appLockConfirmationDelay = appLockConfirmationDelay
 
         var providers: [AccountCategory: [ProviderType]] = [:]
         for category in OnboardingStep.connectOrder {
@@ -352,6 +416,10 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         uiState.connectSteps = OnboardingStep.connectOrder.filter { !(providers[$0] ?? []).isEmpty }
         uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
         uiState.isGooglePlayEnabled = featureFlags.canAddAccounts(of: .googlePlay)
+        // Left out when the lock is already on, or the device has no
+        // passcode (nothing could unlock it).
+        uiState.offersAppLock = !appLock.isEnabled && appLock.isAvailable
+        uiState.appLockBiometry = appLock.biometry
     }
 
     // MARK: Start
@@ -419,6 +487,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.step: .string("items"),
                 AnalyticsParameterKey.count: .int(uiState.draft.items.count)
             ])
+            uiState.draft.reviewNameBaseline = uiState.draft.trimmedName
             go(.projectReview)
 
         case .projectItemsProvider(let kind):
@@ -436,6 +505,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         case .projectCreated:
             tap(.onboardingGoHome, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
             finish(.finished)
+
+        case .appLock:
+            await enableAppLock()
         }
     }
 
@@ -453,6 +525,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         case .projectCreated:
             tap(.onboardingProjectAnother, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
             await startProjectCreation()
+        case .appLock:
+            tap(.onboardingAppLockLater, [AnalyticsParameterKey.kind: .string(uiState.appLockBiometry.analyticsValue)])
+            finish(uiState.pendingCompletion ?? .finished)
         default:
             break
         }
@@ -474,6 +549,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             leaveConnect(category)
         case .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview:
             finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished)
+        case .appLock:
+            finish(uiState.pendingCompletion ?? .finished)
         case .projectCreated:
             break
         }
@@ -481,8 +558,23 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
 
     func back() {
         guard uiState.canGoBack, let previous = uiState.previousStep else { return }
+        if uiState.step == .projectReview, uiState.draft.isNameEditedInReview {
+            uiState.draft.wasNameEditedInReview = true
+        }
         tap(.onboardingBack)
         go(previous)
+    }
+
+    func swipeToWelcomePage(_ page: Int) {
+        guard case .welcome(let current) = uiState.step,
+              (1...OnboardingStep.welcomePageCount).contains(page),
+              page != current,
+              !uiState.isBusy, uiState.completion == nil else { return }
+        // No `onboarding_next` / `onboarding_back`: no button was tapped.
+        // The page's `screen_view` says it was reached by a swipe.
+        uiState.errorMessage = nil
+        uiState.step = .welcome(page)
+        trackScreen(uiState.step, source: OnboardingStep.swipeSource)
     }
 
     // MARK: Profile
@@ -628,11 +720,15 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     func pickSuggestion(_ suggestion: ProjectSuggestion) {
         tap(.onboardingProjectSuggestion, [AnalyticsParameterKey.count: .int(suggestion.members.count)])
         var draft = freshDraft()
-        draft.name = suggestion.name
+        draft.name = StackProject.cappedName(suggestion.name)
         draft.items = suggestion.preselectedItems
         draft.suggestion = suggestion
         uiState.draft = draft
         go(.projectName)
+    }
+
+    func setProjectName(_ name: String) {
+        uiState.draft.name = StackProject.cappedName(name)
     }
 
     func toggleItem(_ item: StackProjectItem) {
@@ -640,7 +736,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         tap(.onboardingProjectItem, [
             AnalyticsParameterKey.kind: .string(item.provider?.onboardingAnalyticsValue ?? "unknown"),
             AnalyticsParameterKey.selected: .bool(!isChecked),
-            AnalyticsParameterKey.suggested: .bool(uiState.reason(for: item) != nil)
+            AnalyticsParameterKey.suggested: .bool(uiState.reason(for: item) != nil),
+            AnalyticsParameterKey.section: .string(uiState.itemToggleSection(for: item))
         ])
         if isChecked {
             uiState.draft.items.removeAll { $0 == item }
@@ -782,7 +879,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         uiState.errorMessage = nil
         defer { uiState.isCreatingProject = false }
         do {
-            let project = try await projectStore.create(name: draft.trimmedName, color: draft.color, items: draft.items)
+            let project = try await projectStore.create(name: draft.trimmedName, description: draft.description,
+                                                        color: draft.color, items: draft.items)
             // Back and Skip are disabled meanwhile; this only guards the impossible.
             guard uiState.step == .projectReview, uiState.completion == nil else { return }
             let sectionCount = Set(draft.items.compactMap { $0.provider.map(AccountProviderGroup.Kind.init(provider:)) }).count
@@ -791,7 +889,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.count: .int(draft.items.count),
                 AnalyticsParameterKey.sectionCount: .int(sectionCount),
                 AnalyticsParameterKey.fromSuggestion: .bool(draft.suggestion != nil),
-                AnalyticsParameterKey.suggestedKept: .int(suggestedKept)
+                AnalyticsParameterKey.suggestedKept: .int(suggestedKept),
+                AnalyticsParameterKey.hasDescription: .bool(project.description != nil),
+                AnalyticsParameterKey.nameEditedInReview: .bool(draft.isNameEditedInReview)
             ]))
             uiState.createdProjects.append(OnboardingCreatedProject(id: project.id, name: project.name, color: draft.color,
                                                                     itemCount: project.items.count))
@@ -809,15 +909,53 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         OnboardingProjectDraft(color: .cycling(uiState.createdProjects.count))
     }
 
+    // MARK: App lock
+
+    /// "Turn On Face ID": the same path as Settings › Security. On success a
+    /// short confirmation, then the Home; otherwise the step stays with a
+    /// message (try again, or Not now).
+    private func enableAppLock() async {
+        guard uiState.step == .appLock, !uiState.isEnablingAppLock, !uiState.didEnableAppLock else { return }
+        let kind: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string(uiState.appLockBiometry.analyticsValue)]
+        tap(.onboardingAppLockEnable, kind)
+        uiState.appLockMessage = nil
+        uiState.isEnablingAppLock = true
+        let outcome = await appLock.setEnabled(true)
+        uiState.isEnablingAppLock = false
+        guard uiState.completion == nil else { return }
+        let result: AnalyticsResult
+        switch outcome {
+        case .success:   result = .success
+        case .cancelled: result = .cancelled
+        case .failed:    result = .failure
+        }
+        analytics.track(.action(.onboardingAppLockEnabled, on: .onboardingAppLock, result: result, parameters: kind))
+        guard outcome == .success else {
+            uiState.appLockMessage = outcome == .cancelled
+                ? OnboardingFlowCopy.appLockCancelled : OnboardingFlowCopy.appLockFailed
+            return
+        }
+        uiState.didEnableAppLock = true
+        try? await Task.sleep(for: appLockConfirmationDelay)
+        finish(uiState.pendingCompletion ?? .finished)
+    }
+
     // MARK: Finish
 
+    /// Ends the onboarding, through the app lock step first when it is offered.
     private func finish(_ result: OnboardingCompletion) {
         guard uiState.completion == nil else { return }
+        if uiState.offersAppLock, uiState.step != .appLock {
+            uiState.pendingCompletion = result
+            go(.appLock)
+            return
+        }
         analytics.track(.action(.onboardingCompleted, on: nil, parameters: [
             AnalyticsParameterKey.result: .string(result.rawValue),
             AnalyticsParameterKey.profile: .string(uiState.profile?.rawValue ?? "none"),
             AnalyticsParameterKey.count: .int(uiState.accounts.count),
-            AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)
+            AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count),
+            AnalyticsParameterKey.appLock: .bool(appLock.isEnabled)
         ]))
         analytics.track(.screenView(.home, parameters: [AnalyticsParameterKey.source: .string("onboarding")]))
         Log.print.notice("[Onboarding] Completed: \(result.rawValue, privacy: .public)")
@@ -832,10 +970,12 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         trackScreen(step)
     }
 
-    private func trackScreen(_ step: OnboardingStep, returning: Bool = false) {
+    private func trackScreen(_ step: OnboardingStep, returning: Bool = false, source: String? = nil) {
         guard uiState.completion == nil else { return }
         var parameters = step.screenParameters
+        if step == .appLock { parameters[AnalyticsParameterKey.kind] = .string(uiState.appLockBiometry.analyticsValue) }
         if returning { parameters[AnalyticsParameterKey.returning] = .bool(true) }
+        if let source { parameters[AnalyticsParameterKey.source] = .string(source) }
         analytics.track(.screenView(step.analyticsScreen, parameters: parameters))
     }
 

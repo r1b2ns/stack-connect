@@ -307,6 +307,73 @@ enum OnboardingFlowCopy {
         String(localized: "onboarding.project.items.suggested", defaultValue: "Suggested", comment: "Onboarding Link Items step: header of the items of the suggestion the project started from.")
     }
 
+    /// Review: the name field was emptied (Create waits for a name).
+    static var nameRequired: String {
+        String(localized: "Enter a name for the project.", comment: "Projects: the project editor was saved without a name.")
+    }
+
+    // MARK: App lock
+
+    /// Topic of the app lock step's eyebrow ("Step 6 of 6 · Security").
+    static var securityTopic: String {
+        String(localized: "Security", comment: "Settings: header of a Security section.")
+    }
+
+    static func appLockTitle(_ biometry: AppLockBiometry) -> String {
+        switch biometry {
+        case .faceID:
+            return String(localized: "onboarding.appLock.title.faceID", defaultValue: "Protect StackConnect with Face ID", comment: "Onboarding app lock step: title on a device with Face ID.")
+        case .touchID:
+            return String(localized: "onboarding.appLock.title.touchID", defaultValue: "Protect StackConnect with Touch ID", comment: "Onboarding app lock step: title on a device with Touch ID.")
+        case .opticID:
+            return String(localized: "onboarding.appLock.title.opticID", defaultValue: "Protect StackConnect with Optic ID", comment: "Onboarding app lock step: title on a device with Optic ID.")
+        case .passcode:
+            return String(localized: "onboarding.appLock.title.passcode", defaultValue: "Protect StackConnect with your passcode", comment: "Onboarding app lock step: title on a device without biometrics (the device passcode).")
+        }
+    }
+
+    static func appLockMessage(_ biometry: AppLockBiometry) -> String {
+        switch biometry {
+        case .faceID:
+            return String(localized: "onboarding.appLock.message.faceID", defaultValue: "StackConnect locks when you leave it and Face ID unlocks it, so your keys and data stay private.", comment: "Onboarding app lock step: what the lock does, on a device with Face ID.")
+        case .touchID:
+            return String(localized: "onboarding.appLock.message.touchID", defaultValue: "StackConnect locks when you leave it and Touch ID unlocks it, so your keys and data stay private.", comment: "Onboarding app lock step: what the lock does, on a device with Touch ID.")
+        case .opticID:
+            return String(localized: "onboarding.appLock.message.opticID", defaultValue: "StackConnect locks when you leave it and Optic ID unlocks it, so your keys and data stay private.", comment: "Onboarding app lock step: what the lock does, on a device with Optic ID.")
+        case .passcode:
+            return String(localized: "onboarding.appLock.message.passcode", defaultValue: "StackConnect locks when you leave it and your device passcode unlocks it, so your keys and data stay private.", comment: "Onboarding app lock step: what the lock does, on a device without biometrics.")
+        }
+    }
+
+    static func turnOnAppLock(_ biometry: AppLockBiometry) -> String {
+        switch biometry {
+        case .faceID:
+            return String(localized: "onboarding.appLock.turnOn.faceID", defaultValue: "Turn On Face ID", comment: "Onboarding app lock step: primary button on a device with Face ID.")
+        case .touchID:
+            return String(localized: "onboarding.appLock.turnOn.touchID", defaultValue: "Turn On Touch ID", comment: "Onboarding app lock step: primary button on a device with Touch ID.")
+        case .opticID:
+            return String(localized: "onboarding.appLock.turnOn.opticID", defaultValue: "Turn On Optic ID", comment: "Onboarding app lock step: primary button on a device with Optic ID.")
+        case .passcode:
+            return String(localized: "onboarding.appLock.turnOn.passcode", defaultValue: "Turn On Passcode Lock", comment: "Onboarding app lock step: primary button on a device without biometrics (lock with the device passcode).")
+        }
+    }
+
+    static var appLockEnabled: String {
+        String(localized: "onboarding.appLock.enabled", defaultValue: "App lock is on", comment: "Onboarding app lock step: short confirmation after the lock was turned on, before the Home.")
+    }
+
+    static var appLockCancelled: String {
+        String(localized: "onboarding.appLock.cancelled", defaultValue: "The lock wasn’t turned on. Try again, or tap Not now.", comment: "Onboarding app lock step: the confirmation prompt was cancelled.")
+    }
+
+    static var appLockFailed: String {
+        String(localized: "onboarding.appLock.failed", defaultValue: "Couldn’t confirm it’s you. Try again, or tap Not now.", comment: "Onboarding app lock step: the confirmation prompt failed.")
+    }
+
+    static var addedByYou: String {
+        String(localized: "onboarding.project.items.addedByYou", defaultValue: "Added by you", comment: "Onboarding Link Items step: header of the items the user checked that are not in Suggested.")
+    }
+
     static var allItems: String {
         String(localized: "onboarding.project.items.all", defaultValue: "All items", comment: "Onboarding Link Items step: header of the store rows (App Store Connect, Google Play, Firebase, Code) that open their items.")
     }

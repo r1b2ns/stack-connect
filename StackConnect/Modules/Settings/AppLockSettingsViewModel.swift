@@ -36,8 +36,7 @@ final class AppLockSettingsViewModel: AppLockSettingsViewModelProtocol {
     @Published var uiState = AppLockSettingsUiState()
 
     private let preferences: AppLockPreferences
-    private let lock: AppLocking
-    private let authenticator: DeviceOwnerAuthenticating
+    private let appLock: AppLockSwitch
     private let analytics: AnalyticsTracking
 
     init(
@@ -47,30 +46,24 @@ final class AppLockSettingsViewModel: AppLockSettingsViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared
     ) {
         self.preferences = preferences
-        self.lock = lock ?? AppLockController.shared
-        self.authenticator = authenticator ?? AppLockController.shared.authenticator
+        self.appLock = AppLockSwitch(preferences: preferences, lock: lock ?? AppLockController.shared,
+                                     authenticator: authenticator ?? AppLockController.shared.authenticator)
         self.analytics = analytics
 
         uiState.isEnabled = preferences.isEnabled
         uiState.interval = preferences.interval
-        uiState.biometry = self.authenticator.biometry
+        uiState.biometry = appLock.biometry
     }
 
     func setEnabled(_ enabled: Bool) async {
         guard enabled != preferences.isEnabled else { return }
-        let reason = enabled
-            ? String(localized: "Turn on the app lock.", comment: "Settings › Security: Face ID / passcode prompt when turning the app lock on.")
-            : String(localized: "Turn off the app lock.", comment: "Settings › Security: Face ID / passcode prompt when turning the app lock off.")
-        guard await authenticator.authenticate(reason: reason) else {
+        guard await appLock.setEnabled(enabled) == .success else {
             uiState.isEnabled = preferences.isEnabled
             track(.toggleAppLock, result: .cancelled, parameters: [AnalyticsParameterKey.enabled: .bool(enabled)])
             return
         }
-        preferences.isEnabled = enabled
         uiState.isEnabled = enabled
-        lock.settingDidChange()
         track(.toggleAppLock, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(enabled)])
-        Log.print.info("[AppLock] Require Face ID: \(enabled)")
     }
 
     func setInterval(_ interval: AppLockInterval) {

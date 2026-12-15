@@ -671,11 +671,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// "Connect an account" on the Projects step without accounts.
     case onboardingConnectFirst = "onboarding_connect_first"
     case onboardingGoHome = "onboarding_go_home"
+    /// The app lock step's "Turn On Face ID" (`kind`).
+    case onboardingAppLockEnable = "onboarding_app_lock_enable"
+    /// The app lock step's "Not now" (`kind`).
+    case onboardingAppLockLater = "onboarding_app_lock_later"
     /// A product suggestion (`count` items).
     case onboardingProjectSuggestion = "onboarding_project_suggestion"
     /// "Build one myself".
     case onboardingProjectScratch = "onboarding_project_scratch"
-    /// An item checked or unchecked (`kind`, `selected`, `suggested`).
+    /// An item checked or unchecked (`kind`, `selected`, `suggested`,
+    /// `section`: suggested / manual / provider, where the row was).
     case onboardingProjectItem = "onboarding_project_item"
     /// A store (or Code) row of Link Items, opening its items (`kind`, `count` items).
     case onboardingProjectProvider = "onboarding_project_provider"
