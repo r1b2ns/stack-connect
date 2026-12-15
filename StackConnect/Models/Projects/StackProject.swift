@@ -23,6 +23,9 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     /// The color picked when the project was created (onboarding), `nil` for
     /// projects made before colors existed (they keep the default tint).
     var color: StackProjectColor?
+    /// What the project is for, as the user wrote it: trimmed, `nil` when
+    /// empty. Projects saved before descriptions existed decode with none.
+    var description: String?
 
     init(
         id: UUID = UUID(),
@@ -31,7 +34,8 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         createdAt: Date = Date(),
         sortIndex: Int = 0,
         favoriteItems: [StackProjectItem] = [],
-        color: StackProjectColor? = nil
+        color: StackProjectColor? = nil,
+        description: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -40,14 +44,15 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         self.sortIndex = sortIndex
         self.favoriteItems = favoriteItems
         self.color = color
+        self.description = description
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, items, createdAt, sortIndex, favoriteItems, color
+        case id, name, items, createdAt, sortIndex, favoriteItems, color, description
     }
 
-    /// Custom only so `favoriteItems` is optional in stored JSON (written by
-    /// a version before favorites); encoding stays synthesized.
+    /// Custom only so `favoriteItems`, `color` and `description` are optional
+    /// in stored JSON (written by an older version); encoding stays synthesized.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
@@ -58,6 +63,32 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         favoriteItems = try container.decodeIfPresent([StackProjectItem].self, forKey: .favoriteItems) ?? []
         // A palette key this version doesn't know (or none) is no color.
         color = (try? container.decodeIfPresent(String.self, forKey: .color)).flatMap { $0 }.flatMap(StackProjectColor.init(rawValue:))
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+    }
+
+    /// The longest project name, in user-perceived characters after
+    /// trimming. Names stored before the cap keep loading; it applies once
+    /// a name is edited.
+    static let maxNameLength = 40
+
+    /// `name` as a name field keeps it: unchanged when it fits (spaces
+    /// included, so typing isn't disturbed), else trimmed and cut to
+    /// `maxNameLength` characters (typing past it, a paste, a long suggestion).
+    static func cappedName(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > maxNameLength else { return name }
+        return String(trimmed.prefix(maxNameLength)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The counter under a name field: the trimmed length.
+    static func nameLength(_ name: String) -> Int {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).count
+    }
+
+    /// A description as stored: trimmed, `nil` when nothing is left.
+    static func normalizedDescription(_ description: String?) -> String? {
+        guard let trimmed = description?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
     }
 
     var storageId: String { Self.storageId(for: id) }

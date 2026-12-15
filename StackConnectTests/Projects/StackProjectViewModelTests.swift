@@ -53,6 +53,26 @@ final class StackProjectViewModelTests: XCTestCase {
         XCTAssertFalse(sut.uiState.showsEmptyState)
     }
 
+    func testTheDescriptionIsShownUnderTheName() async throws {
+        let described = try await store.create(name: "Contoso", description: "Charging apps", color: nil,
+                                                items: [StackProjectFixtures.iosItem])
+        let plain = try await store.create(name: "Plain", items: [])
+        let sut = makeSUT(described)
+        let plainSUT = makeSUT(plain)
+
+        await sut.load()
+        await plainSUT.load()
+
+        XCTAssertEqual(sut.uiState.projectDescription, "Charging apps")
+        XCTAssertNil(plainSUT.uiState.projectDescription)
+
+        // An edit elsewhere (the editor) reaches the open project.
+        _ = try await store.update(id: described.id, name: "Contoso", description: "Charging and payments",
+                                   items: [StackProjectFixtures.iosItem])
+        await sut.load()
+        XCTAssertEqual(sut.uiState.projectDescription, "Charging and payments")
+    }
+
     /// GitHub, GitLab and Azure DevOps share one "Code" section, by host.
     func testCodeHostsShareOneCodeSection() async throws {
         let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.azureItem, StackProjectFixtures.githubItem])
@@ -415,7 +435,7 @@ final class StackProjectViewModelTests: XCTestCase {
         await sut.load()
         sut.requestDelete()
 
-        try await store.update(id: project.id, name: "Renamed", items: [])
+        try await store.update(id: project.id, name: "Renamed", description: nil, items: [])
         await sut.reloadAfterChange()
 
         XCTAssertEqual(sut.uiState.title, "Summit", "the screen under the confirmation doesn't change")

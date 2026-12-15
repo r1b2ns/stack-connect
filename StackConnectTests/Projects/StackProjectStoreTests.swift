@@ -73,7 +73,7 @@ final class StackProjectStoreTests: XCTestCase {
         project.items.append(unknown)
         try await storage.save(project, id: project.storageId)
 
-        let updated = try await sut.update(id: project.id, name: " B ", items: [android, azure, android])
+        let updated = try await sut.update(id: project.id, name: " B ", description: nil, items: [android, azure, android])
 
         XCTAssertEqual(updated.name, "B")
         XCTAssertEqual(updated.items, [android, azure, unknown])
@@ -83,7 +83,7 @@ final class StackProjectStoreTests: XCTestCase {
 
     func testUpdateOfADeletedProjectThrowsNotFound() async {
         do {
-            try await sut.update(id: UUID(), name: "A", items: [])
+            try await sut.update(id: UUID(), name: "A", description: nil, items: [])
             XCTFail("Expected notFound")
         } catch {
             XCTAssertEqual(error as? StackProjectStoreError, .notFound)
@@ -137,7 +137,7 @@ final class StackProjectStoreTests: XCTestCase {
         let project = try await sut.create(name: "A", items: [ios])
         await projectsEventually("create posted nothing") { posts.count == 1 }
 
-        try await sut.update(id: project.id, name: "B", items: [])
+        try await sut.update(id: project.id, name: "B", description: nil, items: [])
         await projectsEventually("update posted nothing") { posts.count == 2 }
 
         try await sut.delete(id: project.id)
@@ -229,7 +229,7 @@ final class StackProjectStoreTests: XCTestCase {
         try await sut.setFavorite(ios, isFavorite: true, inProject: project.id)
         try await sut.setFavorite(azure, isFavorite: true, inProject: project.id)
 
-        try await sut.update(id: project.id, name: "Contoso", items: [android, azure])
+        try await sut.update(id: project.id, name: "Contoso", description: nil, items: [android, azure])
         var stored = try await sut.project(id: project.id)
         XCTAssertEqual(stored?.favoriteItems, [azure])
 

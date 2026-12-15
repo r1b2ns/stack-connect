@@ -11,6 +11,10 @@ protocol StackProjectEditorViewModelProtocol: ObservableObject {
     func load() async
     /// The picker's Done: its selection becomes the draft's (saved with Save).
     func setSelection(_ items: [StackProjectItem])
+    /// The name field: capped to `StackProject.maxNameLength` (typing stops
+    /// there, a paste is cut). A longer name saved before the cap is shown
+    /// whole until it is edited.
+    func setName(_ name: String)
     /// Swipe on a linked item: unlinks it.
     func remove(_ item: StackProjectItem)
     /// Creates or updates the project. Returns it when saved.
@@ -40,6 +44,8 @@ enum StackProjectEditorMode: Identifiable, Hashable {
 struct StackProjectEditorUiState {
     let mode: StackProjectEditorMode
     var name: String
+    /// Optional; trimmed on save, `nil` when empty.
+    var description: String = ""
     /// The linked items, in the order they were linked.
     var selection: [StackProjectItem]
     /// The selected items that resolve, grouped like the project screen.
@@ -92,7 +98,8 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
         case .create:
             uiState = StackProjectEditorUiState(mode: mode, name: "", selection: [])
         case .edit(let project):
-            uiState = StackProjectEditorUiState(mode: mode, name: project.name, selection: project.knownItems)
+            uiState = StackProjectEditorUiState(mode: mode, name: project.name, description: project.description ?? "",
+                                                selection: project.knownItems)
         }
         self.store = store ?? StackProjectStore.store(for: storage)
         self.inventoryLoader = inventory ?? StackProjectInventoryLoader(storage: storage)
@@ -103,6 +110,10 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
     func load() async {
         inventory = await inventoryLoader.load()
         regroup()
+    }
+
+    func setName(_ name: String) {
+        uiState.name = StackProject.cappedName(name)
     }
 
     func setSelection(_ items: [StackProjectItem]) {
@@ -126,9 +137,11 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
             let saved: StackProject
             switch uiState.mode {
             case .create:
-                saved = try await store.create(name: uiState.name, items: uiState.selection)
+                saved = try await store.create(name: uiState.name, description: uiState.description, color: nil,
+                                               items: uiState.selection)
             case .edit(let project):
-                saved = try await store.update(id: project.id, name: uiState.name, items: uiState.selection)
+                saved = try await store.update(id: project.id, name: uiState.name, description: uiState.description,
+                                               items: uiState.selection)
             }
             analytics.track(.action(action, on: .projectEditor, result: .success, parameters: count))
             return saved

@@ -21,13 +21,15 @@ protocol StackProjectStoring: Sendable {
     /// Every project, by `sortIndex` then creation date.
     func projects() async throws -> [StackProject]
     func project(id: UUID) async throws -> StackProject?
-    /// Creates a project at the end of the list. `items` are deduped.
+    /// Creates a project at the end of the list. `items` are deduped; the
+    /// description is trimmed, `nil` when empty.
     @discardableResult
-    func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject
-    /// Renames the project and replaces its known items with `items`
-    /// (deduped). Items this version can't read (`.unknown`) are kept.
+    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject
+    /// Renames the project, sets its description (trimmed, `nil` when empty)
+    /// and replaces its known items with `items` (deduped). Items this
+    /// version can't read (`.unknown`) are kept.
     @discardableResult
-    func update(id: UUID, name: String, items: [StackProjectItem]) async throws -> StackProject
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject
     /// Replaces the project's known items with `items` (deduped), keeping its
     /// name and its `.unknown` items ("Link Items" from the project screen).
     @discardableResult
@@ -54,10 +56,16 @@ protocol StackProjectStoring: Sendable {
 }
 
 extension StackProjectStoring {
-    /// A project without a color (the project editor).
+    /// A project without a description.
+    @discardableResult
+    func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
+        try await create(name: name, description: nil, color: color, items: items)
+    }
+
+    /// A project without a color nor a description.
     @discardableResult
     func create(name: String, items: [StackProjectItem]) async throws -> StackProject {
-        try await create(name: name, color: nil, items: items)
+        try await create(name: name, description: nil, color: nil, items: items)
     }
 }
 
@@ -122,8 +130,9 @@ actor StackProjectStore: StackProjectStoring {
     }
 
     @discardableResult
-    func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
+    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
         let trimmed = try Self.validated(name)
+        let description = StackProject.normalizedDescription(description)
         let createdAt = now()
         return try await serialized { store in
             let existing = try await store.unserializedProjects()
@@ -132,7 +141,8 @@ actor StackProjectStore: StackProjectStoring {
                 items: Self.deduped(items),
                 createdAt: createdAt,
                 sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1,
-                color: color
+                color: color,
+                description: description
             )
             try await store.storage.save(project, id: project.storageId)
             Log.print.info("[Projects] Created a project with \(project.items.count) items")
@@ -142,12 +152,18 @@ actor StackProjectStore: StackProjectStoring {
     }
 
     @discardableResult
-    func update(id: UUID, name: String, items: [StackProjectItem]) async throws -> StackProject {
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject {
+        let unchangedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !unchangedName.isEmpty else { throw StackProjectStoreError.emptyName }
         let trimmed = try Self.validated(name)
+        let description = StackProject.normalizedDescription(description)
         return try await serialized { store in
             guard var project = try await store.unserializedProject(id: id) else { throw StackProjectStoreError.notFound }
             let unknown = project.items.filter(\.isUnknown)
-            project.name = trimmed
+            // A name longer than the cap, saved before it existed, is kept
+            // until it is edited.
+            project.name = unchangedName == project.name ? project.name : trimmed
+            project.description = description
             project.items = Self.deduped(items.filter { !$0.isUnknown }) + unknown
             project.pruneFavorites()
             try await store.storage.save(project, id: project.storageId)
@@ -271,8 +287,10 @@ actor StackProjectStore: StackProjectStoring {
         }
     }
 
+    /// The trimmed name, cut to `StackProject.maxNameLength` (the fields
+    /// already stop there: this guards every other caller).
     static func validated(_ name: String) throws -> String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = StackProject.cappedName(name).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw StackProjectStoreError.emptyName }
         return trimmed
     }

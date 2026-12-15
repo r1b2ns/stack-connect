@@ -80,6 +80,60 @@ final class StackProjectEditorViewModelTests: XCTestCase {
                        .action(.updateProject, on: .projectEditor, result: .success, parameters: ["count": .string("1")]))
     }
 
+    func testTheNameStopsAtTheLimitAndAnOldLongNameShowsWhole() async throws {
+        let sut = makeSUT(.create)
+        sut.setName(String(repeating: "a", count: 40))
+        sut.setName(String(repeating: "a", count: 41))
+        XCTAssertEqual(sut.uiState.name.count, 40, "Typing stops at 40")
+        sut.setName(String(repeating: "p", count: 70))
+        XCTAssertEqual(sut.uiState.name, String(repeating: "p", count: 40), "A paste is cut")
+
+        let long = String(repeating: "L", count: 50)
+        let old = StackProject(name: long)
+        let storage = MockPersistentStorable()
+        try await storage.save(old, id: old.storageId)
+        let oldStore = StackProjectStore(storage: storage, notificationCenter: NotificationCenter())
+        let editor = StackProjectEditorViewModel(mode: .edit(old), store: oldStore, storage: storage,
+                                                 inventory: StubStackProjectInventoryLoader(),
+                                                 firebaseLoader: StubStackProjectFirebaseLoader(), analytics: analytics)
+        XCTAssertEqual(editor.uiState.name, long, "Shown whole until edited")
+        let result = await editor.save()
+        XCTAssertEqual(try XCTUnwrap(result).name, long, "Saving without editing the name keeps it")
+    }
+
+    func testCreateSavesATrimmedDescription() async throws {
+        let sut = makeSUT(.create)
+        await sut.load()
+        sut.uiState.name = "Contoso"
+        sut.uiState.description = "  Charging apps \n"
+
+        let result = await sut.save()
+        let saved = try XCTUnwrap(result)
+
+        XCTAssertEqual(saved.description, "Charging apps")
+        let stored = try await store.projects()
+        XCTAssertEqual(stored.first?.description, "Charging apps")
+    }
+
+    func testEditShowsAndChangesTheDescription() async throws {
+        let project = try await store.create(name: "Contoso", description: "Charging apps", color: .green,
+                                             items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(.edit(project))
+        XCTAssertEqual(sut.uiState.description, "Charging apps")
+
+        sut.uiState.description = "Charging and payments"
+        let result = await sut.save()
+        let saved = try XCTUnwrap(result)
+        XCTAssertEqual(saved.description, "Charging and payments")
+        XCTAssertEqual(saved.color, .green, "Editing keeps the color")
+
+        let clearing = makeSUT(.edit(saved))
+        clearing.uiState.description = "  "
+        let clearedResult = await clearing.save()
+        let cleared = try XCTUnwrap(clearedResult)
+        XCTAssertNil(cleared.description, "A blank description is removed")
+    }
+
     /// Back from the picker with changes, then Discard: the draft keeps
     /// what it had; nothing is saved either.
     func testDiscardingThePickerLeavesTheDraftUnchanged() async throws {

@@ -48,6 +48,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
     let onFinish: (StackProject?) -> Void
     @EnvironmentObject private var coordinator: StackProjectEditorCoordinator
     @FocusState private var isNameFocused: Bool
+    @FocusState private var isDescriptionFocused: Bool
     /// A new project's name is focused once, on the sheet's first
     /// appearance: never again when coming back from "Link Items".
     @State private var hasAutoFocusedName = false
@@ -57,6 +58,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
     var body: some View {
         Form {
             buildNameSection()
+            buildDescriptionSection()
             buildLinkSection()
             ForEach(state.groups) { group in
                 buildGroupSection(group)
@@ -84,7 +86,10 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
         }
         // Covered by the picker (or closing): the keyboard goes with it and
         // nothing brings it back on return.
-        .onDisappear { isNameFocused = false }
+        .onDisappear {
+            isNameFocused = false
+            isDescriptionFocused = false
+        }
         .interactiveDismissDisabled(state.isSaving)
     }
 
@@ -94,14 +99,30 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
         Section {
             TextField(
                 String(localized: "Project Name", comment: "Projects: placeholder of the project name field."),
-                text: $viewModel.uiState.name
+                text: Binding(get: { viewModel.uiState.name }, set: { viewModel.setName($0) })
             )
             .focused($isNameFocused)
             .textInputAutocapitalization(.words)
             .submitLabel(.done)
             .accessibilityIdentifier("projectEditor.name")
         } header: {
-            Text("Name", comment: "Projects: header of the project name field.")
+            HStack {
+                Text("Name", comment: "Projects: header of the project name field.")
+                Spacer(minLength: 8)
+                StackProjectCopy.nameCounter(for: state.name)
+                    .textCase(nil)
+            }
+        }
+    }
+
+    private func buildDescriptionSection() -> some View {
+        Section {
+            TextField(StackProjectCopy.descriptionPlaceholder, text: $viewModel.uiState.description, axis: .vertical)
+                .lineLimit(3...5)
+                .focused($isDescriptionFocused)
+                .accessibilityIdentifier("projectEditor.description")
+        } header: {
+            Text(StackProjectCopy.descriptionTitle)
         }
     }
 
@@ -110,6 +131,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
             StackTrackedButton(.linkItems, on: .projectEditor) {
                 // Dismiss the keyboard before pushing the picker.
                 isNameFocused = false
+                isDescriptionFocused = false
                 coordinator.showLinkItems()
             } label: {
                 StackListRow(

@@ -45,6 +45,9 @@ struct StackProjectUiState {
 
     var title: String { project?.name ?? "" }
 
+    /// Shown under the name; `nil` when the project has none.
+    var projectDescription: String? { StackProject.normalizedDescription(project?.description) }
+
     /// The project is gone (deleted here or elsewhere).
     var isMissing: Bool { hasLoaded && project == nil }
 

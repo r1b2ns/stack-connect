@@ -331,3 +331,24 @@ extension StackFlowActionBar where Accessory == EmptyView {
                   accessory: { EmptyView() })
     }
 }
+
+// MARK: - Character counter
+
+/// "32/40" under a capped text field; orange from `warningFrom`.
+struct StackCharacterCounter: View {
+
+    let count: Int
+    let limit: Int
+    var warningFrom: Int? = nil
+    /// VoiceOver, e.g. "32 of 40 characters".
+    let accessibilityText: String
+
+    private var isWarning: Bool { count >= (warningFrom ?? limit) }
+
+    var body: some View {
+        Text(verbatim: "\(count.formatted())/\(limit.formatted())")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(isWarning ? Color.orange : Color.secondary)
+            .accessibilityLabel(accessibilityText)
+    }
+}

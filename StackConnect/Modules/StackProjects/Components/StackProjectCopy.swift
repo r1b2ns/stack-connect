@@ -7,6 +7,31 @@ enum StackProjectCopy {
         String(localized: "Projects", comment: "Projects (Home card, list title, split view sidebar item): user-made groups of apps, Firebase projects and repositories.")
     }
 
+    /// Header of a project's optional description field (editor, onboarding Review).
+    static var descriptionTitle: String {
+        String(localized: "projects.description.title", defaultValue: "Description", comment: "Projects: header of a project's optional description field.")
+    }
+
+    static var descriptionPlaceholder: String {
+        String(localized: "projects.description.placeholder", defaultValue: "What this project is for (optional)", comment: "Projects: placeholder of a project's optional description field.")
+    }
+
+    /// VoiceOver label of the name field's counter: "32 of 40 characters".
+    static func nameCounterLabel(_ count: Int, of limit: Int) -> String {
+        String(localized: "projects.name.counter", defaultValue: "\(count) of \(limit) characters",
+               comment: "Projects: VoiceOver label of the counter under a project name field. Placeholders: characters typed, the limit (40).")
+    }
+
+    /// The counter turns orange from this many characters.
+    static let nameCounterWarning = 35
+
+    /// The counter under a project name field ("32/40").
+    static func nameCounter(for name: String) -> StackCharacterCounter {
+        let count = StackProject.nameLength(name)
+        return StackCharacterCounter(count: count, limit: StackProject.maxNameLength, warningFrom: nameCounterWarning,
+                                     accessibilityText: nameCounterLabel(count, of: StackProject.maxNameLength))
+    }
+
     /// The Projects card's and the sidebar's icon.
     static let systemImage = "square.stack.3d.up.fill"
     static let color: Color = .orange

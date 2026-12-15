@@ -73,7 +73,14 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
                 systemImage: "questionmark.folder"
             )
         } else if state.showsEmptyState {
-            buildEmptyState()
+            VStack(spacing: 0) {
+                if let description = state.projectDescription {
+                    buildDescription(description)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 4)
+                }
+                buildEmptyState()
+            }
         } else {
             buildList()
         }
@@ -95,6 +102,13 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
+            if let description = state.projectDescription {
+                Section {
+                    buildDescription(description)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                        .listRowBackground(Color.clear)
+                }
+            }
             if !state.favorites.isEmpty {
                 Section {
                     ForEach(state.favorites) { item in
@@ -121,6 +135,15 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    /// The project's description, under the large title.
+    private func buildDescription(_ description: String) -> some View {
+        Text(description)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("project.description")
     }
 
     private func buildRow(_ item: StackProjectResolvedItem) -> some View {
