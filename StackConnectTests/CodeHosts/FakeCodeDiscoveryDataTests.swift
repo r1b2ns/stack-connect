@@ -109,7 +109,7 @@ final class FakeCodeDiscoveryDataTests: XCTestCase {
         for host in [CodeHostKind.github, .gitlab, .azureDevOps] {
             let repository = try primary(host)
             let sut = provider(host)
-            for filter in CodeIssueFilter.allCases {
+            for filter in CodeIssueFilter.filters(for: host) {
                 let page = try await sut.issues(in: repository, filter: filter, viewer: nil, cursor: nil)
                 XCTAssertFalse(page.items.isEmpty, "\(host) \(filter)")
             }
