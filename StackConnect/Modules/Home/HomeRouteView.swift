@@ -114,6 +114,14 @@ struct HomeRouteView: View {
             CodeBranchesViewFactory.build(repository: repository, account: account, selection: selection)
         case .codeTags(let repository, let account, let selection):
             CodeTagsViewFactory.build(repository: repository, account: account, selection: selection)
+        case .codeReleases(let repository, let account):
+            CodeReleasesViewFactory.build(repository: repository, account: account)
+        case .codeReleaseDetail(let release, let repository, let account):
+            CodeReleaseDetailViewFactory.build(release: release, repository: repository, account: account)
+        case .codeContributors(let repository, let account):
+            CodeContributorsViewFactory.build(repository: repository, account: account)
+        case .codeReadme(let readme, let repository):
+            CodeReadmeViewFactory.build(readme: readme, repository: repository)
         case .codeCommits(let repository, let account, let ref):
             CodeCommitsViewFactory.build(repository: repository, account: account, ref: ref)
         case .codePullRequests(let repository, let account):

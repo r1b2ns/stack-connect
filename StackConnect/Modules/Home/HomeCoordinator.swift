@@ -101,6 +101,15 @@ enum HomeRoute: Hashable {
     /// Code navigation: a repository's tags; picking one sets `selection`,
     /// the home's ref, and pops back.
     case codeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Repository home extras (plan `code-repositories-and-feed.md`): a
+    /// repository's releases, newest first, paged (GitHub, GitLab).
+    case codeReleases(repository: CodeRepository, account: AccountModel)
+    /// Repository home extras: one release (notes, files, tag).
+    case codeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel)
+    /// Repository home extras: a repository's contributors (GitHub, GitLab).
+    case codeContributors(repository: CodeRepository, account: AccountModel)
+    /// Repository home extras: a repository's README in full.
+    case codeReadme(readme: CodeReadme, repository: CodeRepository)
     /// Code navigation: the commits of one branch or tag, grouped by day,
     /// paged.
     case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)

@@ -24,6 +24,26 @@ extension HomeCoordinator {
         push(HomeRoute.codeTags(repository: repository, account: account, selection: selection))
     }
 
+    /// Releases, newest first (GitHub, GitLab).
+    func navigateToCodeReleases(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeReleases(repository: repository, account: account))
+    }
+
+    /// One release: notes, files, tag.
+    func navigateToCodeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeReleaseDetail(release: release, repository: repository, account: account))
+    }
+
+    /// Contributors, by commits (GitHub, GitLab).
+    func navigateToCodeContributors(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeContributors(repository: repository, account: account))
+    }
+
+    /// The README already read by the repository home, in full.
+    func navigateToCodeReadme(_ readme: CodeReadme, repository: CodeRepository) {
+        push(HomeRoute.codeReadme(readme: readme, repository: repository))
+    }
+
     /// The commits of `branch`, grouped by day.
     func navigateToCodeCommits(repository: CodeRepository, account: AccountModel, branch: String) {
         navigateToCodeCommits(repository: repository, account: account, ref: .branch(branch))
