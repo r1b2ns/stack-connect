@@ -111,7 +111,11 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
         switch state.step {
         case .live:
             PushOnboardingLivePageView(example: state.intro)
-        case .alerts, .privacy, .paywall, .permission, .configure, .applying, .done:
+        case .alerts:
+            PushOnboardingAlertsPageView(alerts: state.alerts)
+        case .privacy:
+            PushOnboardingPrivacyPageView(facts: PushOnboardingCatalog.privacyFacts)
+        case .paywall, .permission, .configure, .applying, .done:
             StackStepHeader(eyebrow: state.step.introPage.map(PushOnboardingCopy.introEyebrow(page:)),
                             eyebrowColor: .pushOnboardingPurple, title: state.step.rawValue)
         }

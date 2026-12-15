@@ -426,3 +426,154 @@ extension Color {
         Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
     }
 }
+
+// MARK: - Alerts page
+
+/// An alert of page 2 (prototype `alertsFor()`).
+enum PushAlertExampleKind: String, CaseIterable, Equatable, Sendable {
+    case buildFailed
+    case approved
+    case testFlightBuild
+    case testFlightFeedback
+    case lowReview
+    case fiveStarReview
+    case subscription
+    case refund
+    case billing
+}
+
+struct PushAlertExample: Equatable, Identifiable {
+    let kind: PushAlertExampleKind
+    let monogram: String
+    let color: Color
+    let title: String
+    let body: String
+    /// How long ago it arrived; `nil`: now.
+    let minutesAgo: Int?
+    var id: PushAlertExampleKind { kind }
+
+    /// "now", "2m", "1h".
+    var when: String {
+        guard let minutesAgo else { return PushOnboardingCopy.now }
+        let duration = Duration.seconds(minutesAgo * 60)
+        let units: Set<Duration.UnitsFormatStyle.Unit> = minutesAgo >= 60 ? [.hours] : [.minutes]
+        return duration.formatted(.units(allowed: units, width: .narrow))
+    }
+}
+
+extension PushOnboardingCatalog {
+
+    /// Page 2's alerts, ordered for the profile: what matters most to it first.
+    static func alertOrder(for profile: OnboardingProfile) -> [PushAlertExampleKind] {
+        switch profile {
+        case .developer: return [.buildFailed, .approved, .testFlightBuild, .testFlightFeedback, .lowReview]
+        case .support:   return [.lowReview, .fiveStarReview, .testFlightFeedback, .approved]
+        case .marketing: return [.subscription, .fiveStarReview, .refund, .lowReview, .approved]
+        case .manager:   return [.approved, .testFlightBuild, .lowReview, .subscription, .buildFailed]
+        case .admin:     return [.approved, .refund, .billing, .subscription, .testFlightBuild]
+        case .other:     return [.approved, .lowReview, .testFlightBuild, .subscription, .buildFailed]
+        }
+    }
+
+    static func alerts(for profile: OnboardingProfile) -> [PushAlertExample] {
+        alertOrder(for: profile).map(alert)
+    }
+
+    static func alert(_ kind: PushAlertExampleKind) -> PushAlertExample {
+        switch kind {
+        case .buildFailed:
+            return PushAlertExample(kind: kind, monogram: "GH", color: .pushHex(0x24292F),
+                                    title: String(localized: "push.onb.alert.buildFailed", defaultValue: "Build & Test failed",
+                                                  comment: "Onboarding push page 2, example alert: the CI workflow 'Build & Test' failed (keep the name)."),
+                                    body: String(localized: "push.onb.alert.buildFailedBody", defaultValue: "loyalty-android · main · Unit tests, 3 failures",
+                                                 comment: "Onboarding push page 2, example alert: repository, branch, failing step and failure count."),
+                                    minutesAgo: nil)
+        case .approved:
+            return PushAlertExample(kind: kind, monogram: "AS", color: .pushHex(0x0062CC), title: Copy.approvedTitle,
+                                    body: String(localized: "push.onb.alert.approvedBody", defaultValue: "Ready for Distribution. Release it from the notification.",
+                                                 comment: "Onboarding push page 2, example alert: the approved version can be released from the notification."),
+                                    minutesAgo: 2)
+        case .testFlightBuild:
+            return PushAlertExample(kind: kind, monogram: "TF", color: .pushHex(0x0A7AAF),
+                                    title: String(localized: "push.onb.alert.testFlight", defaultValue: "Build 512 is ready in TestFlight",
+                                                  comment: "Onboarding push page 2, example alert: a build finished processing."),
+                                    body: String(localized: "push.onb.alert.testFlightBody", defaultValue: "Checkout 2.4 (512) finished processing.",
+                                                 comment: "Onboarding push page 2, example alert. Checkout is an invented app name."),
+                                    minutesAgo: 14)
+        case .testFlightFeedback:
+            return PushAlertExample(kind: kind, monogram: "TF", color: .pushHex(0x0A7AAF),
+                                    title: String(localized: "push.onb.alert.feedback", defaultValue: "New TestFlight feedback",
+                                                  comment: "Onboarding push page 2, example alert: a tester sent feedback."),
+                                    body: Copy.feedbackQuote, minutesAgo: 40)
+        case .lowReview:
+            return PushAlertExample(kind: kind, monogram: "★", color: .pushHex(0xC2410C), title: Copy.lowReviewTitle,
+                                    body: "“O app trava ao finalizar a compra…”", minutesAgo: 60)
+        case .fiveStarReview:
+            return PushAlertExample(kind: kind, monogram: "★", color: .pushHex(0xC2410C),
+                                    title: String(localized: "push.onb.alert.fiveStars", defaultValue: "New ★★★★★ review in the US",
+                                                  comment: "Onboarding push page 2, example alert: a 5-star review from the United States."),
+                                    body: "“Finally an app that shows all my stores.”", minutesAgo: 120)
+        case .subscription:
+            return PushAlertExample(kind: kind, monogram: "$", color: .pushHex(0x1F7A3D), title: Copy.newYearlySubscription,
+                                    body: String(localized: "push.onb.alert.subscriptionBody", defaultValue: "Checkout Pro · Yearly · Germany",
+                                                 comment: "Onboarding push page 2, example alert: product, period and country of a sale."),
+                                    minutesAgo: 180)
+        case .refund:
+            return PushAlertExample(kind: kind, monogram: "$", color: .pushHex(0x1F7A3D),
+                                    title: String(localized: "push.onb.alert.refund", defaultValue: "Refund · Checkout Pro",
+                                                  comment: "Onboarding push page 2, example alert: a refund of an invented product."),
+                                    body: String(localized: "push.onb.alert.refundBody", defaultValue: "Yearly · United Kingdom",
+                                                 comment: "Onboarding push page 2, example alert: period and country of the refunded purchase."),
+                                    minutesAgo: 240)
+        case .billing:
+            return PushAlertExample(kind: kind, monogram: "$", color: .pushHex(0xC2410C),
+                                    title: String(localized: "push.onb.alert.billing", defaultValue: "Billing problem",
+                                                  comment: "Onboarding push page 2, example alert: subscribers could not be charged."),
+                                    body: String(localized: "push.onb.alert.billingBody", defaultValue: "3 subscribers couldn’t be charged · Checkout Pro",
+                                                 comment: "Onboarding push page 2, example alert. Checkout Pro is an invented product."),
+                                    minutesAgo: 300)
+        }
+    }
+}
+
+// MARK: - Privacy page
+
+/// A fact of page 3: a green check (what push does) or a grey dash.
+struct PushPrivacyFact: Equatable, Identifiable {
+    let id: String
+    let title: String
+    let body: String
+    let isCheck: Bool
+}
+
+extension PushOnboardingCatalog {
+
+    static var privacyFacts: [PushPrivacyFact] {
+        [
+            PushPrivacyFact(id: "keys",
+                            title: String(localized: "push.onb.privacy.keys", defaultValue: "Your keys stay on your iPhone",
+                                          comment: "Onboarding push page 3: fact title."),
+                            body: String(localized: "push.onb.privacy.keysBody", defaultValue: "Webhooks are created by your iPhone with your own keys. The push service never receives a token, password or key.",
+                                         comment: "Onboarding push page 3: fact body. 'The push service' is StackConnect's own service: never name a provider or address."),
+                            isCheck: true),
+            PushPrivacyFact(id: "events",
+                            title: String(localized: "push.onb.privacy.events", defaultValue: "Only the events you turn on",
+                                          comment: "Onboarding push page 3: fact title."),
+                            body: String(localized: "push.onb.privacy.eventsBody", defaultValue: "Each service signs what it sends. Anything unsigned or not turned on is dropped.",
+                                         comment: "Onboarding push page 3: fact body."),
+                            isCheck: true),
+            PushPrivacyFact(id: "account",
+                            title: String(localized: "push.onb.privacy.account", defaultValue: "No account, no e-mail",
+                                          comment: "Onboarding push page 3: fact title."),
+                            body: String(localized: "push.onb.privacy.accountBody", defaultValue: "The subscription is tied to your Apple ID through the App Store, nothing else.",
+                                         comment: "Onboarding push page 3: fact body."),
+                            isCheck: true),
+            PushPrivacyFact(id: "remove",
+                            title: String(localized: "push.onb.privacy.remove", defaultValue: "Remove it any time",
+                                          comment: "Onboarding push page 3: fact title."),
+                            body: String(localized: "push.onb.privacy.removeBody", defaultValue: "Turning push off removes the webhooks from your repositories and apps.",
+                                         comment: "Onboarding push page 3: fact body."),
+                            isCheck: false)
+        ]
+    }
+}

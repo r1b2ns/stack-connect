@@ -142,3 +142,35 @@ final class PushOnboardingCatalogTests: XCTestCase {
         XCTAssertEqual(approved.elapsed, "")
     }
 }
+
+/// Page 2's order per profile (prototype `alertsFor()`) and page 3's facts.
+final class PushOnboardingAlertsCatalogTests: XCTestCase {
+
+    func testTheAlertsAreOrderedForEachProfile() {
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .developer), [.buildFailed, .approved, .testFlightBuild, .testFlightFeedback, .lowReview])
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .support), [.lowReview, .fiveStarReview, .testFlightFeedback, .approved])
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .marketing), [.subscription, .fiveStarReview, .refund, .lowReview, .approved])
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .manager), [.approved, .testFlightBuild, .lowReview, .subscription, .buildFailed])
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .admin), [.approved, .refund, .billing, .subscription, .testFlightBuild])
+        XCTAssertEqual(PushOnboardingCatalog.alertOrder(for: .other), [.approved, .lowReview, .testFlightBuild, .subscription, .buildFailed])
+    }
+
+    func testAlertsCarryTheirKindInOrder() {
+        for profile in OnboardingProfile.allCases {
+            XCTAssertEqual(PushOnboardingCatalog.alerts(for: profile).map(\.kind), PushOnboardingCatalog.alertOrder(for: profile))
+        }
+    }
+
+    func testTheNewestAlertSaysNow() {
+        XCTAssertEqual(PushOnboardingCatalog.alert(.buildFailed).when, PushOnboardingCopy.now)
+        XCTAssertNotEqual(PushOnboardingCatalog.alert(.approved).when, PushOnboardingCopy.now)
+        XCTAssertNil(PushOnboardingCatalog.alert(.buildFailed).minutesAgo)
+        XCTAssertEqual(PushOnboardingCatalog.alert(.billing).minutesAgo, 300)
+    }
+
+    func testThePrivacyPageHasThreeChecksThenRemoval() {
+        let facts = PushOnboardingCatalog.privacyFacts
+        XCTAssertEqual(facts.map(\.id), ["keys", "events", "account", "remove"])
+        XCTAssertEqual(facts.map(\.isCheck), [true, true, true, false])
+    }
+}

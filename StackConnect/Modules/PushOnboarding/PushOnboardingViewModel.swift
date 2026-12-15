@@ -35,6 +35,9 @@ struct PushOnboardingUiState: Equatable {
     /// the accounts connected).
     var intro: PushIntroExample { PushOnboardingCatalog.intro(for: context) }
 
+    /// Page 2's alerts, in the profile's order.
+    var alerts: [PushAlertExample] { PushOnboardingCatalog.alerts(for: context.profile) }
+
     var primaryTitle: String {
         switch step {
         case .privacy: return PushOnboardingCopy.seePlans
