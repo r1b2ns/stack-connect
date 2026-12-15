@@ -45,6 +45,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             buildRunSection()
             buildMenuSection()
             buildCommitsSection()
+            buildReadmeSection()
             buildOpenSection()
         }
         .listStyle(.insetGrouped)
@@ -82,6 +83,13 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .listRowBackground(Color.clear)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .listRowSeparator(.hidden)
+
+            if let extras = state.extras {
+                CodeRepositoryStatsRow(extras: extras)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
         }
     }
 
@@ -263,6 +271,26 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("codeRepositoryHome.runs")
+        case .releases:
+            StackTrackedButton(.codeReleases, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeReleases(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "shippingbox", iconColor: .orange, title: CodeDiscoveryCopy.releases,
+                             value: state.latestReleaseTag, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.releases")
+        case .contributors:
+            StackTrackedButton(.codeContributors, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeContributors(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "person.2", iconColor: .pink, title: CodeDiscoveryCopy.contributors,
+                             value: state.contributorCount.map { $0.formatted() }, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.contributors")
         case .tags:
             StackTrackedButton(.codeTags, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeTags(repository: repository, account: state.account,
@@ -316,6 +344,39 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
         }
     }
+
+    // MARK: - README
+
+    /// The README's first blocks (rendered Markdown) and "Read Full README";
+    /// a spinner while it loads, nothing when the repository has none.
+    @ViewBuilder
+    private func buildReadmeSection() -> some View {
+        if state.showsReadme {
+            Section {
+                if let readme = state.readme {
+                    StackMarkdownText(markdown: readme.text, font: .subheadline, maxBlocks: Self.readmePreviewBlocks)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("codeRepositoryHome.readme")
+                    StackTrackedButton(.readFullReadme, on: .codeRepositoryHome) {
+                        coordinator.navigateToCodeReadme(readme, repository: repository)
+                    } label: {
+                        Text(CodeDiscoveryCopy.readFullReadme)
+                    }
+                    .accessibilityIdentifier("codeRepositoryHome.readFullReadme")
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                }
+            } header: {
+                Text(verbatim: state.readme?.path ?? "README")
+                    .textCase(nil)
+            }
+        }
+    }
+
+    /// Blocks of the README shown on the home: the title and a paragraph or
+    /// two.
+    private static var readmePreviewBlocks: Int { 3 }
 
     // MARK: - Open
 

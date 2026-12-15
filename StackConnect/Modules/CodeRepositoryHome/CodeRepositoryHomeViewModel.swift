@@ -32,8 +32,24 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case pullRequests
     /// The CI runs ("Runs (Actions)" / "Pipelines").
     case runs
+    /// The releases (GitHub, GitLab; plan `code-repositories-and-feed.md`).
+    case releases
     /// The tags (pick one, or its commits).
     case tags
+    /// The contributors (GitHub, GitLab).
+    case contributors
+
+    /// The host capability the row needs, `nil` when every host has it.
+    var capability: CodeHostDiscoveryCapability? {
+        switch self {
+        case .releases:     return .releases
+        case .contributors: return .contributors
+        case .commits, .branches, .pullRequests, .runs, .tags: return nil
+        }
+    }
+
+    /// Added by plan `code-repositories-and-feed.md`: the NEW badge.
+    var isNew: Bool { capability != nil }
 }
 
 // MARK: - UiState
@@ -67,6 +83,22 @@ struct CodeRepositoryHomeUiState {
     /// while unknown or when the lookup failed.
     var runningCount: Int?
 
+    // Extras (plan `code-repositories-and-feed.md`, phase 2), best effort:
+    // a failure only hides what it would have shown.
+
+    /// Stars, forks, license, website; `nil` until read (or unsupported).
+    var extras: CodeRepositoryExtras?
+    /// The latest release (the Releases row's value); `nil` while unknown
+    /// or when there's none.
+    var latestRelease: CodeRelease?
+    /// The contributors read (the Contributors row's value); `nil` while
+    /// unknown.
+    var contributorCount: Int?
+    /// The default branch's README; `nil` while loading, when there's none
+    /// or when it couldn't be read (`hasLoadedReadme` tells).
+    var readme: CodeReadme?
+    var hasLoadedReadme = false
+
     var isLoading = false
     var hasLoaded = false
 
@@ -79,10 +111,21 @@ struct CodeRepositoryHomeUiState {
     /// The selected branch's or tag's name.
     var refName: String? { ref?.name }
 
-    /// The menu rows.
+    /// The menu rows the host offers (Azure DevOps: no Releases, no
+    /// Contributors).
     var menuItems: [CodeRepositoryMenuItem] {
-        CodeRepositoryMenuItem.allCases
+        CodeRepositoryMenuItem.allCases.filter { item in
+            item.capability.map(repository.host.supports) ?? true
+        }
     }
+
+    /// The README section: while it loads, then only when there is one.
+    var showsReadme: Bool {
+        repository.host.supports(.readme) && (!hasLoadedReadme || readme != nil)
+    }
+
+    /// "v2.6.0", the Releases row's value.
+    var latestReleaseTag: String? { latestRelease?.tagName }
 
     /// The latest run failed: "Restart Failed" next to "View Run" (with
     /// `codeHostCIWrites`).
@@ -243,6 +286,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         async let count = Self.pullRequestCount(provider: provider, repository: repository)
         let browser = makeBrowser()
         async let running = Self.runningCount(browser: browser, repository: repository)
+        async let extras: Void = loadExtras()
         await loadBranchContent()
         if let count = await count {
             uiState.pullRequestCount = count
@@ -250,6 +294,32 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         if let running = await running {
             uiState.runningCount = running
         }
+        await extras
+    }
+
+    /// The header stats, the latest release, the contributor count and the
+    /// README, side by side, each only where the host has it.
+    private func loadExtras() async {
+        let repository = uiState.repository
+        let host = repository.host
+        let insights = host.supports(.repositoryExtras) ? capability((any CodeRepositoryInsightsReading).self) : nil
+        let releases = host.supports(.releases) ? capability((any CodeReleaseReading).self) : nil
+        let contributors = host.supports(.contributors) ? capability((any CodeContributorReading).self) : nil
+        let readmes = host.supports(.readme) ? capability((any CodeReadmeReading).self) : nil
+
+        async let extras = Self.extras(insights, repository: repository)
+        async let latest = Self.latestRelease(releases, repository: repository)
+        async let people = Self.contributorCount(contributors, repository: repository)
+        async let readme = Self.readme(readmes, repository: repository)
+
+        if let extras = await extras { uiState.extras = extras }
+        if let latest = await latest { uiState.latestRelease = latest }
+        if let people = await people { uiState.contributorCount = people }
+        // A failed read keeps what an earlier load showed.
+        if case .success(let found) = await readme {
+            uiState.readme = found
+        }
+        uiState.hasLoadedReadme = true
     }
 
     /// The selected ref's latest run and recent commits (with their CI),
@@ -328,6 +398,11 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         return browser
     }
 
+    /// The account's provider as `type`, `nil` when it doesn't offer it.
+    private func capability<Capability>(_ type: Capability.Type) -> Capability? {
+        providers.makeCapability(type, for: uiState.account, keychain: keychain)
+    }
+
     // MARK: - Host calls (off the main actor)
 
     private nonisolated static func latestRun(provider: any CodeHostProviding, repository: CodeRepository,
@@ -365,6 +440,54 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         } catch {
             Log.print.notice("[CodeRepositoryHome] Running count failed: \(CodeHostError.from(error).category, privacy: .public)")
             return nil
+        }
+    }
+
+    private nonisolated static func extras(_ reader: (any CodeRepositoryInsightsReading)?,
+                                           repository: CodeRepository) async -> CodeRepositoryExtras? {
+        guard let reader else { return nil }
+        do {
+            return try await reader.repositoryExtras(of: repository)
+        } catch {
+            Log.print.notice("[CodeRepositoryHome] Extras failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// The release marked latest on the first page, else the newest.
+    private nonisolated static func latestRelease(_ reader: (any CodeReleaseReading)?,
+                                                  repository: CodeRepository) async -> CodeRelease? {
+        guard let reader else { return nil }
+        do {
+            let page = try await reader.releases(in: repository, cursor: nil)
+            return page.items.first(where: \.isLatest) ?? page.items.first
+        } catch {
+            Log.print.notice("[CodeRepositoryHome] Releases failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
+    }
+
+    private nonisolated static func contributorCount(_ reader: (any CodeContributorReading)?,
+                                                     repository: CodeRepository) async -> Int? {
+        guard let reader else { return nil }
+        do {
+            return try await reader.contributors(in: repository).count
+        } catch {
+            Log.print.notice("[CodeRepositoryHome] Contributors failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// `.success(nil)`: no README (or no reader).
+    private nonisolated static func readme(_ reader: (any CodeReadmeReading)?,
+                                           repository: CodeRepository) async -> Result<CodeReadme?, CodeHostError> {
+        guard let reader else { return .success(nil) }
+        do {
+            return .success(try await reader.readme(of: repository, ref: nil))
+        } catch {
+            let codeHostError = CodeHostError.from(error)
+            Log.print.notice("[CodeRepositoryHome] README failed: \(codeHostError.category, privacy: .public)")
+            return .failure(codeHostError)
         }
     }
 
