@@ -27,6 +27,9 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
+    /// The No Group section's title in the test run's language.
+    private var noGroup: String { StackProjectGroupCopy.noGroup }
+
     private func makeSUT() -> ProjectsListViewModel {
         ProjectsListViewModel(store: store, storage: storage,
                               inventory: StubStackProjectInventoryLoader(StackProjectFixtures.inventory()),
@@ -61,7 +64,7 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         await sut.load()
 
         let sections = sut.uiState.sections
-        XCTAssertEqual(sections.map(\.title), ["Clients", "Side", "No Group"])
+        XCTAssertEqual(sections.map(\.title), ["Clients", "Side", noGroup])
         XCTAssertEqual(sections.map(\.groupId), [clients.id, side.id, nil])
         XCTAssertEqual(sections.map { $0.rows.map(\.name) }, [["Contoso"], ["Hobby"], ["Loose"]])
     }
@@ -78,13 +81,14 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
     }
 
     func testAnEmptyGroupIsShownWhenNotSearching() async throws {
-        try await store.createGroup(name: "Empty")
+        let empty = try await store.createGroup(name: "Empty")
         try await store.create(name: "Contoso", items: [])
         let sut = makeSUT()
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Empty", "No Group"])
+        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Empty", noGroup])
+        XCTAssertEqual(sut.uiState.sections.map(\.groupId), [empty.id, nil])
         XCTAssertTrue(sut.uiState.sections[0].rows.isEmpty)
     }
 
@@ -127,13 +131,13 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertNil(sut.uiState.rows.first?.groupId)
-        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", "No Group"])
+        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", noGroup])
         XCTAssertEqual(sut.uiState.sections.last?.rows.map(\.name), ["Contoso"])
     }
 
     func testMoveTargetsOmitTheCurrentPlace() async throws {
         let clients = try await store.createGroup(name: "Clients")
-        try await store.createGroup(name: "Side")
+        let side = try await store.createGroup(name: "Side")
         let contoso = try await store.create(name: "Contoso", items: [])
         try await store.create(name: "Loose", items: [])
         try await store.moveProject(id: contoso.id, toGroup: clients.id)
@@ -143,7 +147,8 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         let grouped = try XCTUnwrap(sut.uiState.rows.first { $0.name == "Contoso" })
         let loose = try XCTUnwrap(sut.uiState.rows.first { $0.name == "Loose" })
 
-        XCTAssertEqual(sut.uiState.moveTargets(for: grouped).map(\.title), ["No Group", "Side"])
+        XCTAssertEqual(sut.uiState.moveTargets(for: grouped).map(\.title), [noGroup, "Side"])
+        XCTAssertEqual(sut.uiState.moveTargets(for: grouped).map(\.groupId), [nil, side.id])
         XCTAssertEqual(sut.uiState.moveTargets(for: loose).map(\.title), ["Clients", "Side"])
     }
 
@@ -157,7 +162,7 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         await sut.createGroup(named: "Clients", moving: nil)
 
         XCTAssertEqual(sut.uiState.projectGroups.map(\.name), ["Clients"])
-        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", "No Group"])
+        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", noGroup])
     }
 
     func testCreateGroupWhileMovingMovesTheProjectIntoIt() async throws {
@@ -229,7 +234,7 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
 
         await sut.moveProject(try XCTUnwrap(sut.uiState.rows.first), toGroup: nil)
 
-        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", "No Group"])
+        XCTAssertEqual(sut.uiState.sections.map(\.title), ["Clients", noGroup])
         XCTAssertNil(sut.uiState.rows.first?.groupId)
     }
 
@@ -269,8 +274,11 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         let confirmation = ProjectsListUiState.deleteGroupConfirmation(for: clients)
         XCTAssertEqual(sut.uiState.pendingGroupDelete, clients)
         XCTAssertTrue(confirmation.isDestructive)
-        XCTAssertEqual(confirmation.title, "Delete “Clients”?")
-        XCTAssertEqual(confirmation.confirmTitle, "Delete Group")
+        XCTAssertEqual(confirmation.title, StackProjectGroupCopy.deleteTitle("Clients"))
+        XCTAssertTrue(confirmation.title.contains("Clients"), "the title names the group")
+        XCTAssertEqual(confirmation.message, StackProjectGroupCopy.deleteMessage)
+        XCTAssertEqual(confirmation.confirmTitle, StackProjectGroupCopy.deleteGroup)
+        XCTAssertEqual(confirmation.confirmIdentifier, "projects.group.confirmDelete")
         let stillThere = try await store.groups()
         XCTAssertEqual(stillThere.count, 1, "nothing deleted before the confirmation")
 

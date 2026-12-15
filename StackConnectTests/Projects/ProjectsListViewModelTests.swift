@@ -188,7 +188,9 @@ final class ProjectsListViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertEqual(sut.uiState.pendingDelete, row)
-        XCTAssertEqual(sut.uiState.deleteConfirmation?.confirmTitle, "Delete Project")
+        XCTAssertEqual(sut.uiState.deleteConfirmation, ProjectsListUiState.deleteConfirmation(for: row))
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.isDestructive, true)
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.confirmIdentifier, "projects.confirmDelete")
     }
 
     func testAChangeWhileConfirmingIsDeferredUntilCancel() async throws {
