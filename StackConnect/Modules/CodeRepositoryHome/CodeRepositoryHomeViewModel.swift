@@ -28,15 +28,20 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
 
 // MARK: - Menu
 
-/// The repository home's menu rows (Main board), in order.
+/// The repository home's menu rows (Main board), in the board's order:
+/// Pull requests, Issues, Actions / Pipelines, Releases, Commits, Branches,
+/// Tags, Contributors.
 enum CodeRepositoryMenuItem: Hashable, CaseIterable {
-    case commits
-    case branches
     case pullRequests
+    /// Issues / Work items (flag `codeIssues`, plan
+    /// `code-repositories-and-feed.md` phase 5).
+    case issues
     /// The CI runs ("Runs (Actions)" / "Pipelines").
     case runs
     /// The releases (GitHub, GitLab; plan `code-repositories-and-feed.md`).
     case releases
+    case commits
+    case branches
     /// The tags (pick one, or its commits).
     case tags
     /// The contributors (GitHub, GitLab).
@@ -45,6 +50,7 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     /// The host capability the row needs, `nil` when every host has it.
     var capability: CodeHostDiscoveryCapability? {
         switch self {
+        case .issues:       return .issues
         case .releases:     return .releases
         case .contributors: return .contributors
         case .commits, .branches, .pullRequests, .runs, .tags: return nil
@@ -97,6 +103,11 @@ struct CodeRepositoryHomeUiState {
     /// The contributors read (the Contributors row's value); `nil` while
     /// unknown.
     var contributorCount: Int?
+    /// `codeIssues` is ON: the Issues / Work items row shows.
+    var showsIssues = false
+    /// Open issues / work items (the Issues row's value: one page, "30+"
+    /// when there are more); `nil` while unknown or when unreadable.
+    var openIssueCount: CodePullRequestCount?
     /// The default branch's README; `nil` while loading, when there's none
     /// or when it couldn't be read (`hasLoadedReadme` tells).
     var readme: CodeReadme?
@@ -115,10 +126,11 @@ struct CodeRepositoryHomeUiState {
     var refName: String? { ref?.name }
 
     /// The menu rows the host offers (Azure DevOps: no Releases, no
-    /// Contributors).
+    /// Contributors), Issues only with `codeIssues`.
     var menuItems: [CodeRepositoryMenuItem] {
         CodeRepositoryMenuItem.allCases.filter { item in
-            item.capability.map(repository.host.supports) ?? true
+            if item == .issues, !showsIssues { return false }
+            return item.capability.map(repository.host.supports) ?? true
         }
     }
 
@@ -170,10 +182,13 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
+    private let featureFlags: FeatureFlags
     private var provider: (any CodeHostProviding)?
     private var browser: (any CodeHostBrowsing)?
     /// The reload after a branch or tag was picked (tests await it).
     private(set) var branchTask: Task<Void, Never>?
+    /// The open issue count read again after a change (tests await it).
+    private(set) var issueCountTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -188,10 +203,13 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         discoveryAccessCache: CodeHostWriteAccessCache? = nil,
         projectStore: (any StackProjectStoring)? = nil,
         forkWaiter: CodeForkWaiter = CodeForkWaiter(),
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
-        let state = CodeRepositoryHomeUiState(repository: repository, account: account)
+        var state = CodeRepositoryHomeUiState(repository: repository, account: account)
+        state.showsIssues = featureFlags.allowsCodeIssues
         self.uiState = state
+        self.featureFlags = featureFlags
         self.refSelection = CodeRefSelection(ref: state.ref)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
@@ -217,6 +235,22 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         repositoryActions.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
+        // Remote Config changed `codeIssues`: the Issues row follows.
+        (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.applyFeatureFlags() }
+            .store(in: &cancellables)
+        // An issue created, closed or reopened: the Issues row counts again.
+        notificationCenter.publisher(for: .codeIssuesDidChange)
+            .compactMap { $0.object as? String }
+            .filter { $0 == repository.id }
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.uiState.showsIssues else { return }
+                    self.issueCountTask = Task { await self.loadOpenIssueCount() }
+                }
+            }
+            .store(in: &cancellables)
         // A pull request merged from its detail: one less open.
         notificationCenter.publisher(for: .codePullRequestMerged)
             .compactMap(CodePullRequestMergedEvent.init)
@@ -225,6 +259,16 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
                 MainActor.assumeIsolated { self?.didMerge(event) }
             }
             .store(in: &cancellables)
+    }
+
+    /// `codeIssues` turned on or off: the row (and its count) follows.
+    func applyFeatureFlags() {
+        let shows = featureFlags.allowsCodeIssues
+        guard shows != uiState.showsIssues else { return }
+        uiState.showsIssues = shows
+        if shows, uiState.hasLoaded {
+            issueCountTask = Task { await loadOpenIssueCount() }
+        }
     }
 
     /// `event`'s pull request, if it's this repository's, no longer counts
@@ -330,6 +374,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         async let latest = Self.latestRelease(releases, repository: repository)
         async let people = Self.contributorCount(contributors, repository: repository)
         async let readme = Self.readme(readmes, repository: repository)
+        async let issues: Void = loadOpenIssueCount()
 
         if let extras = await extras {
             uiState.extras = extras
@@ -342,6 +387,17 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
             uiState.readme = found
         }
         uiState.hasLoadedReadme = true
+        await issues
+    }
+
+    /// The Issues row's value: the open chip's first page (best effort,
+    /// silent), only with `codeIssues`.
+    func loadOpenIssueCount() async {
+        guard uiState.showsIssues, uiState.repository.host.supports(.issues),
+              let reader = capability((any CodeIssueReading).self) else { return }
+        if let count = await Self.openIssueCount(reader, repository: uiState.repository) {
+            uiState.openIssueCount = count
+        }
     }
 
     /// The selected ref's latest run and recent commits (with their CI),
@@ -485,6 +541,17 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
             return page.items.first(where: \.isLatest) ?? page.items.first
         } catch {
             Log.print.notice("[CodeRepositoryHome] Releases failed: \(CodeHostError.from(error).category, privacy: .public)")
+            return nil
+        }
+    }
+
+    private nonisolated static func openIssueCount(_ reader: any CodeIssueReading,
+                                                   repository: CodeRepository) async -> CodePullRequestCount? {
+        do {
+            let page = try await reader.issues(in: repository, filter: .open, viewer: nil, cursor: nil)
+            return CodePullRequestCount(count: page.items.count, isLowerBound: page.nextCursor != nil)
+        } catch {
+            Log.print.notice("[CodeRepositoryHome] Issue count failed: \(CodeHostError.from(error).category, privacy: .public)")
             return nil
         }
     }

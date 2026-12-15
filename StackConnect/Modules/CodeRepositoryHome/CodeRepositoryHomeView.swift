@@ -271,6 +271,16 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("codeRepositoryHome.pullRequests")
+        case .issues:
+            StackTrackedButton(.codeIssues, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeIssues(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "smallcircle.filled.circle", iconColor: .green, title: CodeIssuesCopy.title(repository.host),
+                             value: state.openIssueCount.map { CodeBrowsingCopy.openCount($0.text) }, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.issues")
         case .runs:
             StackTrackedButton(.codeRuns, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeRuns(repository: repository, account: state.account)
