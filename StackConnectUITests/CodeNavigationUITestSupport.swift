@@ -25,7 +25,11 @@ enum CodeNavigationUITest {
     /// Launches on fresh fake data with one code host account: GitHub, or
     /// GitLab when `gitlab`, or Azure DevOps when `azureDevOps`. `language`
     /// other than English only for the tests that need a longer copy.
-    static func launch(codeBrowsing: Bool, ciWrites: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
+    /// `discovery`, `issues` and `feed` turn on `codeDiscovery`,
+    /// `codeIssues` and `codeFeed` (plan `code-repositories-and-feed.md`;
+    /// effective only with `codeBrowsing`).
+    static func launch(codeBrowsing: Bool, ciWrites: Bool = false, discovery: Bool = false, issues: Bool = false,
+                       feed: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
                        language: String = "en", locale: String = "en_US") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -34,6 +38,9 @@ enum CodeNavigationUITest {
             "-StackFakeCodeHosts", gitlab ? "gitlab" : azureDevOps ? "azureDevOps" : "github",
             "-featureFlag.codeBrowsing", codeBrowsing ? "YES" : "NO",
             "-featureFlag.codeHostCIWrites", ciWrites ? "YES" : "NO",
+            "-featureFlag.codeDiscovery", discovery ? "YES" : "NO",
+            "-featureFlag.codeIssues", issues ? "YES" : "NO",
+            "-featureFlag.codeFeed", feed ? "YES" : "NO",
             "-featureFlag.today", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.appleIdSignIn", "NO",

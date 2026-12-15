@@ -28,4 +28,23 @@ extension FeatureFlags {
     var allowsCodePullRequestReviews: Bool {
         allowsCodeBrowsing
     }
+
+    /// Watching / Starred scopes, global search, Star / Watch / Fork (plan
+    /// `code-repositories-and-feed.md`): `codeDiscovery` and `codeBrowsing`
+    /// both ON. What a host can do is `CodeHostKind.supports(_:)`.
+    var allowsCodeDiscovery: Bool {
+        isEnabled(.codeBrowsing) && isEnabled(.codeDiscovery)
+    }
+
+    /// Issues / work items list, detail and new issue: `codeIssues` and
+    /// `codeBrowsing` both ON.
+    var allowsCodeIssues: Bool {
+        isEnabled(.codeBrowsing) && isEnabled(.codeIssues)
+    }
+
+    /// The Feed (activity and inbox) and its entry: `codeFeed` and
+    /// `codeBrowsing` both ON.
+    var allowsCodeFeed: Bool {
+        isEnabled(.codeBrowsing) && isEnabled(.codeFeed)
+    }
 }

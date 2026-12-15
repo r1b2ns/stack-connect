@@ -229,6 +229,47 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeHostCIWrites = "featureFlag.codeHostCIWrites"
 
+    /// Gates repository discovery (plan `code-repositories-and-feed.md`):
+    /// the Watching / Starred scopes and the global search of the account
+    /// repository list, and Star / Watch / Fork on the repository home
+    /// (`CodeRepositoryStarring`, `CodeRepositoryWatching`,
+    /// `CodeRepositorySearching`). Only effective with `codeBrowsing` ON as
+    /// well: read it through `FeatureFlags.allowsCodeDiscovery`, never on its
+    /// own. When OFF, the repository list and home are exactly as before.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `code_discovery_enabled` (see `remoteConfigKey`), live. A stored value
+    /// (e.g. the launch argument `-featureFlag.codeDiscovery YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case codeDiscovery = "featureFlag.codeDiscovery"
+
+    /// Gates issues / work items (plan `code-repositories-and-feed.md`): the
+    /// Issues (Azure DevOps: Work items) list, detail and new issue reached
+    /// from the repository home (`CodeIssueReading`, `CodeIssueWriting`).
+    /// Only effective with `codeBrowsing` ON as well: read it through
+    /// `FeatureFlags.allowsCodeIssues`, never on its own. When OFF, there is
+    /// no Issues entry anywhere.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `code_issues_enabled` (see `remoteConfigKey`), live. A stored value
+    /// (e.g. the launch argument `-featureFlag.codeIssues YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case codeIssues = "featureFlag.codeIssues"
+
+    /// Gates the code Feed (plan `code-repositories-and-feed.md`): Activity
+    /// and the inbox (GitHub Notifications, GitLab To-Do, Azure DevOps
+    /// Pending) and its entry, the bell of the account repository list
+    /// (`CodeActivityFeedReading`, `CodeInboxReading`). Only effective with
+    /// `codeBrowsing` ON as well: read it through
+    /// `FeatureFlags.allowsCodeFeed`, never on its own. When OFF, there is no
+    /// Feed anywhere.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `code_feed_enabled` (see `remoteConfigKey`), live. A stored value
+    /// (e.g. the launch argument `-featureFlag.codeFeed YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case codeFeed = "featureFlag.codeFeed"
+
     /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island)
     /// over push: Settings › Push › GitHub (`GitHubPushSettingsView`, per-repository
     /// toggles that create the webhooks, `CIPushSubscriptionService`) and the
@@ -253,7 +294,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
-             .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
+             .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed, .ciLiveActivity:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -288,6 +329,12 @@ enum FeatureFlag: String, CaseIterable {
             return "code_browsing_enabled"
         case .codeHostCIWrites:
             return "code_host_ci_writes_enabled"
+        case .codeDiscovery:
+            return "code_discovery_enabled"
+        case .codeIssues:
+            return "code_issues_enabled"
+        case .codeFeed:
+            return "code_feed_enabled"
         case .ciLiveActivity:
             return "ci_live_activity_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
