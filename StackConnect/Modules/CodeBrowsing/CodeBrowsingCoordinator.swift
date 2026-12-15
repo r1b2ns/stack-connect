@@ -39,6 +39,21 @@ extension HomeCoordinator {
         push(HomeRoute.codeContributors(repository: repository, account: account))
     }
 
+    /// Issues / work items (flag `codeIssues`).
+    func navigateToCodeIssues(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssues(repository: repository, account: account))
+    }
+
+    /// One issue / work item, from its row (or the one just created).
+    func navigateToCodeIssueDetail(issue: CodeIssue, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssueDetail(number: issue.number, issue: issue, repository: repository, account: account))
+    }
+
+    /// One issue / work item by number (a sub-issue).
+    func navigateToCodeIssueDetail(number: Int, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssueDetail(number: number, issue: nil, repository: repository, account: account))
+    }
+
     /// The README already read by the repository home, in full.
     func navigateToCodeReadme(_ readme: CodeReadme, repository: CodeRepository) {
         push(HomeRoute.codeReadme(readme: readme, repository: repository))

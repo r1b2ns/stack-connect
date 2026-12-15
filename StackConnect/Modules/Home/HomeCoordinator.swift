@@ -110,6 +110,12 @@ enum HomeRoute: Hashable {
     case codeContributors(repository: CodeRepository, account: AccountModel)
     /// Repository home extras: a repository's README in full.
     case codeReadme(readme: CodeReadme, repository: CodeRepository)
+    /// Issues (flag `codeIssues`, plan `code-repositories-and-feed.md`
+    /// phase 5): a repository's issues / work items, by chip, paged.
+    case codeIssues(repository: CodeRepository, account: AccountModel)
+    /// Issues: one issue / work item by `number`; `issue` is the row it was
+    /// opened from (shown until the detail answers), `nil` for a sub-issue.
+    case codeIssueDetail(number: Int, issue: CodeIssue?, repository: CodeRepository, account: AccountModel)
     /// Code navigation: the commits of one branch or tag, grouped by day,
     /// paged.
     case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
