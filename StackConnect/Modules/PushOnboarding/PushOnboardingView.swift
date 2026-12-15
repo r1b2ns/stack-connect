@@ -109,7 +109,9 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
     @ViewBuilder
     private func buildStep() -> some View {
         switch state.step {
-        case .live, .alerts, .privacy, .paywall, .permission, .configure, .applying, .done:
+        case .live:
+            PushOnboardingLivePageView(example: state.intro)
+        case .alerts, .privacy, .paywall, .permission, .configure, .applying, .done:
             StackStepHeader(eyebrow: state.step.introPage.map(PushOnboardingCopy.introEyebrow(page:)),
                             eyebrowColor: .pushOnboardingPurple, title: state.step.rawValue)
         }

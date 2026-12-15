@@ -31,6 +31,10 @@ struct PushOnboardingUiState: Equatable {
 
     var canGoBack: Bool { step.previous != nil && result == nil }
 
+    /// The first page's example, picked by the profile (and, for Other, by
+    /// the accounts connected).
+    var intro: PushIntroExample { PushOnboardingCatalog.intro(for: context) }
+
     var primaryTitle: String {
         switch step {
         case .privacy: return PushOnboardingCopy.seePlans

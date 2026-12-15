@@ -16,18 +16,24 @@ enum PushOnboardingCopy {
     }
 
     static var seePlans: String {
-        String(localized: "push.onboarding.seePlans", defaultValue: "See plans",
+        String(localized: "push.onb.seePlans", defaultValue: "See plans",
                comment: "Onboarding push pages: button of the third page that opens the StackConnect Push subscription offer.")
     }
 
     static func progressLabel(page: Int, of total: Int) -> String {
-        String(localized: "push.onboarding.progress", defaultValue: "StackConnect Push, step \(page) of \(total)",
+        String(localized: "push.onb.progress", defaultValue: "StackConnect Push, step \(page) of \(total)",
                comment: "Onboarding push pages: VoiceOver label of the progress dots. Arguments: current step, number of steps.")
+    }
+
+    /// The time of a notification that just arrived.
+    static var now: String {
+        String(localized: "push.onb.now", defaultValue: "now",
+               comment: "Onboarding push examples: time of a notification that just arrived (as iOS shows it, lowercase).")
     }
 
     /// "STACKCONNECT PUSH · 1 OF 3".
     static func introEyebrow(page: Int) -> String {
-        String(localized: "push.onboarding.eyebrow", defaultValue: "StackConnect Push · \(page) of 3",
+        String(localized: "push.onb.eyebrow", defaultValue: "StackConnect Push · \(page) of 3",
                comment: "Onboarding push pages: eyebrow above the title of the three pages that explain push (shown uppercased). Argument: page number. Keep 'StackConnect Push' as is.")
     }
 }
