@@ -130,8 +130,8 @@ struct HomeRouteView: View {
             CodeCommitsViewFactory.build(repository: repository, account: account, ref: ref)
         case .codePullRequests(let repository, let account):
             CodePullRequestListViewFactory.build(repository: repository, account: account)
-        case .codePullRequestDetail(let pull, let repository, let account):
-            CodePullRequestDetailViewFactory.build(pull: pull, repository: repository, account: account)
+        case .codePullRequestDetail(let pull, let repository, let account, let focus):
+            CodePullRequestDetailViewFactory.build(pull: pull, repository: repository, account: account, focus: focus)
         case .codePullRequestFiles(let loaded):
             CodePullRequestFilesViewFactory.build(review: loaded.review)
         case .codePullRequestFileDiff(let loaded, let path):
@@ -140,12 +140,16 @@ struct HomeRouteView: View {
             CodeCommitDetailViewFactory.build(commit: commit, repository: repository, account: account, branch: branch)
         case .codeFileDiff(let commit, let path, let repository, let account):
             CodeFileDiffViewFactory.build(commit: commit.detail, path: path, repository: repository, account: account)
-        case .codeRuns(let repository, let account, let scope):
-            CodeRunsViewFactory.build(repository: repository, account: account, scope: scope)
+        case .codeRuns(let repository, let account, let scope, let filter):
+            CodeRunsViewFactory.build(repository: repository, account: account, scope: scope, filter: filter)
         case .archivedCodeRepositories(let account):
             ArchivedCodeRepositoriesViewFactory.build(account: account)
-        case .pipelineRunDetail(let run, let repository, let account):
-            PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account)
+        case .pipelineRunDetail(let run, let repository, let account, let jobId):
+            PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account, jobId: jobId)
+        case .codeFeed(let account):
+            CodeFeedViewFactory.build(account: account)
+        case .codePush(let reference, let repository, let account):
+            CodePushViewFactory.build(reference: reference, repository: repository, account: account)
         case .deliveryTracker(let delivery, let account):
             DeliveryTrackerViewFactory.build(delivery: delivery, account: account)
         case .todayActivity(let newSince):

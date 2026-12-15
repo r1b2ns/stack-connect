@@ -124,7 +124,10 @@ enum HomeRoute: Hashable {
     /// Pull request reviews (on with `codeBrowsing`): one pull / merge
     /// request (header, checks, reviewers, description, conversation);
     /// `pull` is the row (or Today card) it was opened from.
-    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel)
+    /// `focus`: from the Feed, scrolled to a comment or with the review
+    /// sheet open.
+    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel,
+                               focus: CodePullRequestDetailFocus = .none)
     /// Pull request reviews: the changed files of a pull request read by
     /// its detail (viewed marks, comment counts).
     case codePullRequestFiles(review: CodeLoadedPullRequest)
@@ -139,11 +142,18 @@ enum HomeRoute: Hashable {
     case codeFileDiff(commit: CodeLoadedCommit, path: String, repository: CodeRepository, account: AccountModel)
     /// Code navigation: a repository's CI runs, filtered, paged; `scope`
     /// narrows them to a branch and / or a commit.
-    case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope)
+    /// `filter`: the chip it opens on (the Feed's "CI failed": Failed).
+    case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope, filter: CodeRunsFilter = .all)
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories(AccountModel)
     /// One CI run: jobs, failing step excerpt (Today, flag `today`).
-    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
+    /// `jobId`: the job opened first (the Feed's failing job).
+    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil)
+    /// The Feed (flag `codeFeed`, plan `code-repositories-and-feed.md`
+    /// phase 6): an account's Activity and Notifications / To-Do / Pending.
+    case codeFeed(AccountModel)
+    /// Feed: the commits of one push and the head commit's CI.
+    case codePush(reference: CodePushReference, repository: CodeRepository, account: AccountModel)
     /// One delivery: push → CI → store, read only (Today, flag `today`).
     case deliveryTracker(delivery: Delivery, account: AccountModel)
     /// Every Activity card of Today, grouped by day, with a host filter

@@ -38,6 +38,9 @@ final class CodeHostWriteAccessCache {
     /// 5): apart from the others, as a token may write issues and nothing
     /// else (GitHub fine-grained "Issues", Azure DevOps "Work Items").
     static let issues = CodeHostWriteAccessCache()
+    /// Mark read / done in the Feed's inbox (plan phase 6): account-wide
+    /// (the inbox isn't per repository: `markReadOnly(accountId:)` only).
+    static let inbox = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []

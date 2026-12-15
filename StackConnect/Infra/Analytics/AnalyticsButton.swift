@@ -378,6 +378,18 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case issueMarkdownTaskList = "issue_markdown_task_list"
     /// New Issue: "Open Issue" on the created state.
     case openCreatedIssue = "open_created_issue"
+    /// Feed (flag `codeFeed`): the bell of the account repository list.
+    case codeFeedBell = "code_feed_bell"
+    /// Feed: the Activity / Notifications segment, with `tab`.
+    case codeFeedTab = "code_feed_tab"
+    /// Feed: a chip, with `filter` (its raw value).
+    case codeFeedFilter = "code_feed_filter"
+    /// Feed: an Activity row, with `kind` (the event kind).
+    case codeFeedEvent = "code_feed_event"
+    /// Feed: an inbox row, with `kind` (the reason).
+    case codeInboxItem = "code_inbox_item"
+    /// Push: "Compare" (the range on the host).
+    case pushCompare = "push_compare"
     /// Repository home extras: the header's website link.
     case repositoryWebsite = "repository_website"
     /// Pull request reviews: the pull request detail's "Files Changed" row.

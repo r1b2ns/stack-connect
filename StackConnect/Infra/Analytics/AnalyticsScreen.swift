@@ -296,6 +296,11 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeIssueDetail = "code_issue_detail"
     /// Issues: the New Issue / New Work Item sheet.
     case codeNewIssue = "code_new_issue"
+    /// Feed (flag `codeFeed`, plan `code-repositories-and-feed.md` phase
+    /// 6): an account's Activity and Notifications / To-Do / Pending.
+    case codeFeed = "code_feed"
+    /// Feed: the commits of one push and the head commit's CI.
+    case codePush = "code_push"
     /// The local notification saying a deployment review from a push action
     /// or the Live Activity was refused for a missing permission: its "Ask an
     /// Admin" action (no screen view: it's a notification).

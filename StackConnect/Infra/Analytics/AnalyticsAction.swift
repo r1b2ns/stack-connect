@@ -435,6 +435,16 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Comment on an issue / work item (same parameters). Never the text.
     case commentIssue = "comment_issue"
 
+    // MARK: Inbox writes (flag `codeFeed`)
+    /// Mark an inbox item read / a To-Do done (a tap or the swipe), with
+    /// `kind` (the host). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads). Never a title.
+    case markInboxRead = "mark_inbox_read"
+    /// "Read All" / "Mark All Done" (same parameters).
+    case markAllInboxRead = "mark_all_inbox_read"
+    /// Mute a GitHub thread from the swipe (same parameters).
+    case muteInboxThread = "mute_inbox_thread"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),

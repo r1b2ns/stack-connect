@@ -8273,6 +8273,1332 @@
         }
       }
     },
+    "code.feed.activity.empty" : {
+      "comment" : "Feed: the Activity has no event under the selected chip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent activity."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma atividade recente."
+          }
+        }
+      }
+    },
+    "code.feed.activity.footer.github" : {
+      "comment" : "Feed, GitHub: footer of the Activity.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity of people you follow and repositories you watch, from the last 90 days. It may lag a few minutes behind GitHub."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atividade de quem você segue e dos repositórios que você observa, dos últimos 90 dias. Pode atrasar alguns minutos em relação ao GitHub."
+          }
+        }
+      }
+    },
+    "code.feed.activity.footer.gitlab" : {
+      "comment" : "Feed, GitLab: footer of the Activity.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab has no feed of people you follow: activity comes from the events of your favorite and starred projects."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No GitLab não existe um feed de quem você segue: a atividade vem dos eventos dos seus projetos favoritos e com estrela."
+          }
+        }
+      }
+    },
+    "code.feed.activity.noProjects.gitlab" : {
+      "comment" : "Feed, GitLab: the Activity has no project to read events from.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark projects as favorites or star them on GitLab to see their activity here."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marque projetos como favoritos ou dê estrela neles no GitLab para ver a atividade aqui."
+          }
+        }
+      }
+    },
+    "code.feed.bell" : {
+      "comment" : "Code host account, repository list: VoiceOver label of the toolbar bell opening the Feed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed and notifications"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed e notificações"
+          }
+        }
+      }
+    },
+    "code.feed.bell.unread" : {
+      "comment" : "Code host account, repository list: VoiceOver value of the bell, the number of unread inbox items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld unread"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld não lidas"
+          }
+        }
+      }
+    },
+    "code.feed.event.branchCreated" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} created branch {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} criou a branch {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.fork" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the forked repository's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} forked {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} fez fork de {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.issueClosed" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the issue (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} closed issue {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} fechou a issue {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.issueComment" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the issue (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} commented on issue {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} comentou na issue {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.issueOpened" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the issue (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} opened issue {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} abriu a issue {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.mergeRequestApproved" : {
+      "comment" : "Feed, GitLab: an event. {actor} is a person, {subject} the merge request (!12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} approved merge request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} aprovou o merge request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.mergeRequestClosed" : {
+      "comment" : "Feed, GitLab: an event. {actor} is a person, {subject} the merge request (!12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} closed merge request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} fechou o merge request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.mergeRequestComment" : {
+      "comment" : "Feed, GitLab: an event. {actor} is a person, {subject} the merge request (!12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} commented on merge request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} comentou no merge request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.mergeRequestMerged" : {
+      "comment" : "Feed, GitLab: an event. {actor} is a person, {subject} the merge request (!12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} merged merge request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} mesclou o merge request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.mergeRequestOpened" : {
+      "comment" : "Feed, GitLab: an event. {actor} is a person, {subject} the merge request (!12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} opened merge request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} abriu o merge request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pullRequestClosed" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the pull request (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} closed pull request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} fechou o pull request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pullRequestComment" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the pull request (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} commented on pull request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} comentou no pull request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pullRequestMerged" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the pull request (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} merged pull request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} mesclou o pull request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pullRequestOpened" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the pull request (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} opened pull request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} abriu o pull request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pullRequestReview" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the pull request (#12).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} reviewed pull request {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} revisou o pull request {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.push" : {
+      "comment" : "Feed and Push: a push, commit count unknown. {actor} is a person, {subject} the branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} pushed to {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} enviou para {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pushMany" : {
+      "comment" : "Feed and Push: a push of several commits. {actor} is a person, {subject} the branch, {count} the number of commits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} pushed {count} commits to {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} enviou {count} commits para {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.pushOne" : {
+      "comment" : "Feed and Push: a push of one commit. {actor} is a person, {subject} the branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} pushed 1 commit to {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} enviou 1 commit para {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.releasePublished" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the release's tag (2.3.1).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} published release {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} publicou a release {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.star" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the repository's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} starred {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} deu estrela em {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.event.tagCreated" : {
+      "comment" : "Feed: an event. {actor} is a person, {subject} the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} created tag {subject}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{actor} criou a tag {subject}"
+          }
+        }
+      }
+    },
+    "code.feed.filter.all" : {
+      "comment" : "Feed: chip showing every item.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo"
+          }
+        }
+      }
+    },
+    "code.feed.filter.mergeRequests" : {
+      "comment" : "Feed, GitLab: Activity chip of merge request events (and pushes).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge requests"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge requests"
+          }
+        }
+      }
+    },
+    "code.feed.filter.pullRequests" : {
+      "comment" : "Feed: Activity chip of pull request events (and pushes).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        }
+      }
+    },
+    "code.feed.filter.releases" : {
+      "comment" : "Feed: Activity chip of releases and tags.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releases"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releases"
+          }
+        }
+      }
+    },
+    "code.feed.filter.starsAndForks" : {
+      "comment" : "Feed: Activity chip of stars and forks of the user's repositories.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stars and forks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrelas e forks"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.empty" : {
+      "comment" : "Feed: the inbox has nothing under the selected chip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All caught up."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo lido."
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.builds" : {
+      "comment" : "Feed, Azure DevOps Pending: chip of the user's failed builds.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Builds"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Builds"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.myPullRequests" : {
+      "comment" : "Feed, Azure DevOps Pending: chip of the user's own active pull requests.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My PRs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meus PRs"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.participating" : {
+      "comment" : "Feed, GitHub notifications: chip of the threads the user takes part in (review requests, mentions, their own).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Participating"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Participando"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.pendingTodos" : {
+      "comment" : "Feed, GitLab To-Do: chip of the To-Do items not done yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendentes"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.review" : {
+      "comment" : "Feed, Azure DevOps Pending: chip of the pull requests waiting for the user's vote.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.unread" : {
+      "comment" : "Feed, GitHub notifications: chip of the unread notifications.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unread"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não lidas"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.filter.workItems" : {
+      "comment" : "Feed, Azure DevOps Pending: chip of the work items assigned to the user.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work items"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work items"
+          }
+        }
+      }
+    },
+    "code.feed.inbox.footer.azure" : {
+      "comment" : "Feed, Azure DevOps Pending: footer of the list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps has no notification inbox: this list gathers pull requests waiting for your vote, your pull requests, work items assigned to you and your failed builds. An item leaves when you act on it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Azure DevOps não tem caixa de notificações: esta lista junta pull requests esperando seu voto, seus pull requests, work items atribuídos a você e suas builds que falharam. Um item sai daqui quando você age nele."
+          }
+        }
+      }
+    },
+    "code.feed.inbox.footer.github" : {
+      "comment" : "Feed, GitHub notifications: footer of the list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapping opens the pull request, issue, release or run and marks the thread read on GitHub. Swipe to mark it read or mute the thread."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocar abre o pull request, a issue, a release ou o run e marca a conversa como lida no GitHub. Deslize para marcar como lida ou silenciar a conversa."
+          }
+        }
+      }
+    },
+    "code.feed.inbox.footer.gitlab" : {
+      "comment" : "Feed, GitLab To-Do: footer of the list. api is GitLab's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your GitLab To-Do List. Tapping opens the item and marks it done; marking done needs a token with the api scope."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua To-Do List do GitLab. Tocar abre o item e o marca como feito; marcar como feito pede um token com o escopo api."
+          }
+        }
+      }
+    },
+    "code.feed.inbox.header.threads" : {
+      "comment" : "Feed, GitHub notifications: header of the notifications (participating or all).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threads"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversas"
+          }
+        }
+      }
+    },
+    "code.feed.markAllDone" : {
+      "comment" : "Feed, GitLab To-Do: toolbar button marking every pending To-Do item done.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark All Done"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo feito"
+          }
+        }
+      }
+    },
+    "code.feed.markDone" : {
+      "comment" : "Feed, GitLab To-Do: swipe action marking a To-Do item done.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feito"
+          }
+        }
+      }
+    },
+    "code.feed.markRead" : {
+      "comment" : "Feed, GitHub notifications: swipe action marking a notification read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark as Read"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar como lida"
+          }
+        }
+      }
+    },
+    "code.feed.mute" : {
+      "comment" : "Feed, GitHub notifications: swipe action muting the thread (no more notifications for it).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar"
+          }
+        }
+      }
+    },
+    "code.feed.notificationsUnavailable.message" : {
+      "comment" : "Feed, GitHub: why notifications are unavailable. notifications is GitHub's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub only delivers notifications to classic tokens with the notifications scope."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitHub só entrega notificações a tokens classic com o escopo notifications."
+          }
+        }
+      }
+    },
+    "code.feed.notificationsUnavailable.title" : {
+      "comment" : "Feed, GitHub: title of the card shown when the token can't read notifications (fine-grained token).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications unavailable with this token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificações indisponíveis com este token"
+          }
+        }
+      }
+    },
+    "code.feed.openFailed" : {
+      "comment" : "Feed: toast when a tapped item's repository or target can't be read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this item."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir este item."
+          }
+        }
+      }
+    },
+    "code.feed.readAll" : {
+      "comment" : "Feed, GitHub notifications: toolbar button marking every notification read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read All"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler tudo"
+          }
+        }
+      }
+    },
+    "code.feed.readOnly.github" : {
+      "comment" : "Feed, GitHub: why marking notifications read needs a new token. notifications is GitHub's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To mark notifications read, the token needs to be a classic token with the notifications scope."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para marcar notificações como lidas, o token precisa ser um token classic com o escopo notifications."
+          }
+        }
+      }
+    },
+    "code.feed.readOnly.gitlab" : {
+      "comment" : "Feed, GitLab: why marking To-Do items done needs a new token. api is GitLab's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To mark To-Do items done, the token needs the api scope. Reading keeps working without it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para marcar itens do To-Do como feitos, o token precisa do escopo api. A leitura continua funcionando sem ele."
+          }
+        }
+      }
+    },
+    "code.feed.reason.approvalRequired" : {
+      "comment" : "Feed, GitLab: reason capsule of a merge request waiting for the user's approval.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approval requested"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovação pedida"
+          }
+        }
+      }
+    },
+    "code.feed.reason.assigned" : {
+      "comment" : "Feed: reason capsule of an issue / work item / merge request assigned to the user.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assigned to you"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atribuído a você"
+          }
+        }
+      }
+    },
+    "code.feed.reason.author" : {
+      "comment" : "Feed: reason capsule of a thread the user opened.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're the author"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você é autor"
+          }
+        }
+      }
+    },
+    "code.feed.reason.buildFailed" : {
+      "comment" : "Feed, Azure DevOps: reason capsule of the user's failed build.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build failed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build falhou"
+          }
+        }
+      }
+    },
+    "code.feed.reason.ciFailed" : {
+      "comment" : "Feed, GitHub: reason capsule of a failed workflow run.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI failed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI falhou"
+          }
+        }
+      }
+    },
+    "code.feed.reason.comment" : {
+      "comment" : "Feed: reason capsule of a thread with a new comment.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentário"
+          }
+        }
+      }
+    },
+    "code.feed.reason.mention" : {
+      "comment" : "Feed: reason capsule of a thread where the user was mentioned.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mention"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menção"
+          }
+        }
+      }
+    },
+    "code.feed.reason.other" : {
+      "comment" : "Feed: reason capsule of a notification of any other kind.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualização"
+          }
+        }
+      }
+    },
+    "code.feed.reason.pipelineFailed" : {
+      "comment" : "Feed, GitLab: reason capsule of a failed pipeline.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline failed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline falhou"
+          }
+        }
+      }
+    },
+    "code.feed.reason.reviewRequested" : {
+      "comment" : "Feed: reason capsule of a pull request whose review was requested from the user.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review requested"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisão pedida"
+          }
+        }
+      }
+    },
+    "code.feed.reason.stateChange" : {
+      "comment" : "Feed: reason capsule of a thread whose state changed (closed, merged, unmergeable).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "State changed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado mudou"
+          }
+        }
+      }
+    },
+    "code.feed.reason.voteRequested" : {
+      "comment" : "Feed, Azure DevOps Pending: reason capsule of a pull request waiting for the user's vote.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your vote pending"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu voto pendente"
+          }
+        }
+      }
+    },
+    "code.feed.reason.watching" : {
+      "comment" : "Feed: reason capsule of a thread of a watched repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watching"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observando"
+          }
+        }
+      }
+    },
+    "code.feed.reason.yourPullRequest" : {
+      "comment" : "Feed, Azure DevOps Pending: reason capsule of the user's own active pull request.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PR"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu PR"
+          }
+        }
+      }
+    },
+    "code.feed.someone" : {
+      "comment" : "Feed: the actor of an event when the host doesn't name them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alguém"
+          }
+        }
+      }
+    },
+    "code.feed.tab.activity" : {
+      "comment" : "Feed: segment of the events of people and repositories the user follows.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atividade"
+          }
+        }
+      }
+    },
+    "code.feed.tab.notifications" : {
+      "comment" : "Feed, GitHub: segment of the user's GitHub notifications.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificações"
+          }
+        }
+      }
+    },
+    "code.feed.tab.pending" : {
+      "comment" : "Feed, Azure DevOps: what waits for the user (pull requests to vote on, their pull requests, work items, failed builds).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendências"
+          }
+        }
+      }
+    },
+    "code.feed.tab.todo" : {
+      "comment" : "Feed, GitLab: segment of the user's GitLab To-Do List (GitLab's own name).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-Do"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To-Do"
+          }
+        }
+      }
+    },
+    "code.feed.title" : {
+      "comment" : "Code host account: title of the Feed screen (activity and notifications).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed"
+          }
+        }
+      }
+    },
+    "code.feed.toast.allRead" : {
+      "comment" : "Feed: toast after Read All / Mark All Done.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All caught up"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo lido"
+          }
+        }
+      }
+    },
+    "code.feed.toast.markedRead" : {
+      "comment" : "Feed: toast after marking a notification read or a To-Do done.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marked as read"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcada como lida"
+          }
+        }
+      }
+    },
+    "code.feed.toast.muted" : {
+      "comment" : "Feed, GitHub: toast after muting a notification thread.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thread muted"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversa silenciada"
+          }
+        }
+      }
+    },
+    "code.feed.writeFailed" : {
+      "comment" : "Feed: toast when marking read, reading all or muting failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't update the inbox. Try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar a caixa. Tente de novo."
+          }
+        }
+      }
+    },
     "code.fork.createsPath" : {
       "comment" : "Fork sheet: footer under the name with where the fork will be. The placeholder is the fork's path, e.g. my-org/trailhead-ios.",
       "localizations" : {
@@ -10044,6 +11370,176 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adicionar ao projeto"
+          }
+        }
+      }
+    },
+    "code.push.commits" : {
+      "comment" : "Push screen: header of the pushed commits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits"
+          }
+        }
+      }
+    },
+    "code.push.commitsFooter" : {
+      "comment" : "Push screen: footer of the commits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapping a commit opens its message, checks and changed files."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocar num commit abre a mensagem, os checks e os arquivos alterados."
+          }
+        }
+      }
+    },
+    "code.push.compare" : {
+      "comment" : "Push screen: row opening the compare of the push on the host. The placeholder is a commit range (8db10b9…8992e31).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparar %@"
+          }
+        }
+      }
+    },
+    "code.push.filesChanged.many" : {
+      "comment" : "Push screen: footer under Compare, several files. The placeholder is the number.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ files changed."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ arquivos alterados."
+          }
+        }
+      }
+    },
+    "code.push.filesChanged.one" : {
+      "comment" : "Push screen: footer under Compare, one file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file changed."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 arquivo alterado."
+          }
+        }
+      }
+    },
+    "code.push.headCommitCI" : {
+      "comment" : "Push screen: caption of the CI card of the push's newest commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest commit's CI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CI do último commit"
+          }
+        }
+      }
+    },
+    "code.push.noCI" : {
+      "comment" : "Push screen: the newest commit has no CI run or status.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No CI ran for this commit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum CI rodou para este commit."
+          }
+        }
+      }
+    },
+    "code.push.title" : {
+      "comment" : "Push screen: navigation title (the commits of one push).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push"
+          }
+        }
+      }
+    },
+    "code.push.viewRun" : {
+      "comment" : "Push screen: button opening the CI run of the newest commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Run"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver run"
+          }
+        }
+      }
+    },
+    "code.push.viewRuns" : {
+      "comment" : "Push screen: button opening the CI runs of the newest commit (several).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Runs"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver runs"
           }
         }
       }
