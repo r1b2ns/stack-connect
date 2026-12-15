@@ -48,12 +48,13 @@ struct StackStepProgressBar: View {
     let current: Int
     let total: Int
     let accessibilityText: String
+    var tint: Color = .accentColor
 
     var body: some View {
         HStack(spacing: 5) {
             ForEach(0..<max(total, 0), id: \.self) { index in
                 Capsule()
-                    .fill(index < current ? Color.accentColor : Color(.systemGray4))
+                    .fill(index < current ? tint : Color(.systemGray4))
                     .frame(width: 26, height: 5)
             }
         }
@@ -276,6 +277,8 @@ struct StackFlowActionBar<Accessory: View>: View {
     var isPrimaryEnabled = true
     var isPrimaryBusy = false
     var primaryIdentifier: String?
+    /// The primary button's fill (the accent color by default).
+    var primaryTint: Color = .accentColor
     let primary: () -> Void
     var secondaryTitle: String?
     var isSecondaryEnabled = true
@@ -296,7 +299,7 @@ struct StackFlowActionBar<Accessory: View>: View {
                     }
                 }
             }
-            .buttonStyle(StackBigButtonStyle())
+            .buttonStyle(StackBigButtonStyle(tint: primaryTint))
             .disabled(!isPrimaryEnabled || isPrimaryBusy)
             .accessibilityIdentifier(primaryIdentifier ?? "")
             if let secondaryTitle {
@@ -319,6 +322,7 @@ extension StackFlowActionBar where Accessory == EmptyView {
         isPrimaryEnabled: Bool = true,
         isPrimaryBusy: Bool = false,
         primaryIdentifier: String? = nil,
+        primaryTint: Color = .accentColor,
         primary: @escaping () -> Void,
         secondaryTitle: String? = nil,
         isSecondaryEnabled: Bool = true,
@@ -326,7 +330,7 @@ extension StackFlowActionBar where Accessory == EmptyView {
         secondary: @escaping () -> Void = {}
     ) {
         self.init(primaryTitle: primaryTitle, isPrimaryEnabled: isPrimaryEnabled, isPrimaryBusy: isPrimaryBusy,
-                  primaryIdentifier: primaryIdentifier, primary: primary, secondaryTitle: secondaryTitle,
+                  primaryIdentifier: primaryIdentifier, primaryTint: primaryTint, primary: primary, secondaryTitle: secondaryTitle,
                   isSecondaryEnabled: isSecondaryEnabled, secondaryIdentifier: secondaryIdentifier, secondary: secondary,
                   accessory: { EmptyView() })
     }

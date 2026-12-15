@@ -118,7 +118,9 @@ packages:
 
 # Files shown in the project navigator without belonging to any target.
 # TipJar.storekit is the local StoreKit configuration used by the StackConnect
-# and Fake Data schemes; it must never be bundled into the app.
+# and Fake Data schemes (the tips, and the "StackConnect Push" subscription
+# group with its 14-day trial and offer code); it must never be bundled into
+# the app.
 fileGroups:
   - Configs/TipJar.storekit
 
@@ -533,7 +535,8 @@ schemes:
     run:
       config: Debug
       executable: StackConnect
-      # Local StoreKit testing for the tip jar (no App Store Connect needed).
+      # Local StoreKit testing for the tip jar and the StackConnect Push
+      # subscription (no App Store Connect needed).
       storeKitConfiguration: Configs/TipJar.storekit
       commandLineArguments:
         # DEBUG: shows the Home tip card right away (TipJarPromptService).

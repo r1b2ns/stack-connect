@@ -168,6 +168,19 @@ enum AnalyticsParameterKey {
     /// `onboarding_home_preset`: the profile's widgets replaced the Home
     /// (`false`: the Home already had a layout or accounts, kept as it was).
     static let applied = "applied"
+    /// `onboarding_completed`: how the push pages ended (subscribed /
+    /// declined / skipped).
+    static let push = "push"
+    /// The push paywall offers the free trial.
+    static let trial = "trial"
+    /// The push paywall found a subscription already active.
+    static let subscribed = "subscribed"
+    /// My runs / All runs of the push setup (`mine` / `all`).
+    static let mode = "mode"
+    /// Push setup: repositories, apps and revenue alert kinds turned on.
+    static let repos = "repos"
+    static let apps = "apps"
+    static let revenueKinds = "revenue_kinds"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.
