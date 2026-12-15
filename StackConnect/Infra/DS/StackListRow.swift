@@ -20,6 +20,18 @@ struct StackListRow: View {
         case exclamation
     }
 
+    /// The trailing indicator of an enabled row.
+    enum Accessory {
+        /// `›`: pushes a screen in the app.
+        case chevron
+        /// `↗`: opens a page outside the app.
+        case external
+        /// Presents something over the app (e.g. the StackAudit inspector).
+        case presents
+        /// No indicator (e.g. a destructive action row).
+        case none
+    }
+
     let icon: String
     let iconColor: Color
     let title: String
@@ -34,22 +46,29 @@ struct StackListRow: View {
     var opensExternally = false
     /// Shows `StackNewBadge` right after the title.
     var isNew = false
+    /// A custom capsule after the title (e.g. Settings' Audit "NEW").
+    var titleBadge: String? = nil
+    /// The title's color while enabled (e.g. `.red` for a destructive row).
+    var titleColor: Color = .primary
+    /// Overrides the trailing indicator; `nil` derives it from
+    /// `opensExternally` (chevron or `↗`).
+    var accessory: Accessory? = nil
+
+    private var resolvedAccessory: Accessory {
+        accessory ?? (opensExternally ? .external : .chevron)
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            StackIconTile(systemName: icon, color: iconColor)
-                .opacity(isEnabled ? 1 : 0.4)
-
-            if let subtitle {
-                VStack(alignment: .leading, spacing: 2) {
-                    buildTitle()
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else {
-                buildTitle()
-            }
+            StackRowLabel(
+                icon: icon,
+                iconColor: iconColor,
+                title: title,
+                subtitle: subtitle,
+                titleColor: titleColor,
+                isNew: isNew,
+                titleBadge: titleBadge
+            )
 
             Spacer()
 
@@ -67,27 +86,30 @@ struct StackListRow: View {
             }
 
             if isEnabled {
-                Image(systemName: opensExternally ? "arrow.up.right.square" : "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(opensExternally)
+                buildAccessory()
             }
         }
     }
 
-    /// The title, followed by `StackNewBadge` when `isNew`.
     @ViewBuilder
-    private func buildTitle() -> some View {
-        let text = Text(title)
-            .font(.body)
-            .foregroundStyle(isEnabled ? .primary : .secondary)
-        if isNew {
-            HStack(spacing: 8) {
-                text
-                StackNewBadge()
-            }
-        } else {
-            text
+    private func buildAccessory() -> some View {
+        switch resolvedAccessory {
+        case .chevron:
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        case .external:
+            Image(systemName: "arrow.up.right.square")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        case .presents:
+            Image(systemName: "arrow.up.forward.app")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        case .none:
+            EmptyView()
         }
     }
 }

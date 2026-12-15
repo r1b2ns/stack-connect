@@ -20,6 +20,10 @@ struct AppLockSettingsUiState {
 
     /// "Require Face ID" / "Require Touch ID" / … / "Require Passcode".
     var toggleTitle: String { biometry.requireTitle }
+
+    /// The toggle's tile glyph, picked like the title: `faceid`, `touchid`,
+    /// `opticid`, or `lock.fill` for the passcode only.
+    var toggleSymbol: String { biometry.symbolName }
 }
 
 // MARK: - Implementation

@@ -102,14 +102,14 @@ final class AppLockUITests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
 
         let toggle = app.switches["settings.appLock"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "Settings › Security › Require Face ID")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "Settings › Security & Privacy › Require Face ID")
         XCTAssertEqual(toggle.value as? String, "1", "On")
         XCTAssertTrue(app.staticTexts["Require Face ID"].exists)
         XCTAssertTrue(app.buttons["settings.appLockInterval"].exists || app.otherElements["settings.appLockInterval"].exists
                       || app.staticTexts["Lock After"].exists, "Lock After")
     }
 
-    /// Screenshots for review (pt-BR): the lock screen and Settings › Security.
+    /// Screenshots for review (pt-BR): the lock screen and Settings › Security & Privacy.
     func testScreenshotsInBrazilianPortuguese() {
         let app = launch(language: "pt-BR", locale: "pt_BR")
 
