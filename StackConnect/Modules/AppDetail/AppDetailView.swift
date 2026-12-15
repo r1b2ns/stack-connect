@@ -559,6 +559,14 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
                 StackListRow(icon: "star.fill", iconColor: .yellow, title: String(localized: "Ratings and Reviews"))
             }
             buildAnalyticsRow()
+            if viewModel.uiState.showsRevenue {
+                StackTrackedButton(.revenue, on: .appDetail) {
+                    homeCoordinator.navigateToRevenue(.appStore(viewModel.uiState.app, account: account))
+                } label: {
+                    StackListRow(icon: "dollarsign", iconColor: .green, title: String(localized: "Revenue"))
+                }
+                .accessibilityIdentifier("appDetail.revenue")
+            }
         } header: {
             Text("App Store")
         } footer: {

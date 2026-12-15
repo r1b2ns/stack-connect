@@ -521,6 +521,22 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case resolutionCenter = "resolution_center"
     case createPlatform = "create_platform"
 
+    // MARK: Revenue
+    /// App Detail / Google Play App Detail: the Revenue row (flag
+    /// `ciLiveActivity`).
+    case revenue = "revenue"
+    /// Revenue screen: Today / 7 Days.
+    case revenueRange = "revenue_range"
+    /// Revenue screen: a kind's tile (filters the list).
+    case revenueTile = "revenue_tile"
+    /// Revenue screen: "Show All" (clears the tile filter).
+    case revenueShowAll = "revenue_show_all"
+    /// Revenue screen: a row (opens its detail).
+    case revenueEvent = "revenue_event"
+    /// Revenue screen, alerts off: "Turn On Revenue Alerts" (the account's
+    /// push settings).
+    case turnOnRevenueAlerts = "turn_on_revenue_alerts"
+
     // MARK: App Information / Privacy / Accessibility
     case localizations = "localizations"
     case localization = "localization"
@@ -752,6 +768,26 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case onboardingProjectSelectAll = "onboarding_project_select_all"
     case onboardingProjectCreate = "onboarding_project_create"
     case onboardingProjectAnother = "onboarding_project_another"
+
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`)
+    /// A plan of the paywall (`kind`: monthly / yearly).
+    case onboardingPushPlan = "onboarding_push_plan"
+    /// Start the free trial / Subscribe (`kind`, `trial`).
+    case onboardingPushSubscribe = "onboarding_push_subscribe"
+    case onboardingPushRestore = "onboarding_push_restore"
+    /// The paywall's "Not now": push is left out, the onboarding goes on.
+    case onboardingPushNotNow = "onboarding_push_not_now"
+    /// "Redeem Code": the App Store's offer code sheet.
+    case onboardingPushRedeem = "onboarding_push_redeem"
+    case onboardingPushAllow = "onboarding_push_allow"
+    /// "Turn On Alerts" (`count` items).
+    case onboardingPushTurnOn = "onboarding_push_turn_on"
+    /// "Later" on "Choose what sends alerts": everything stays off.
+    case onboardingPushLater = "onboarding_push_later"
+    /// A toggle of "Choose what sends alerts" (`kind`: repo / app / revenue, `selected`).
+    case onboardingPushToggle = "onboarding_push_toggle"
+    /// My runs / All runs (`mode`: mine / all).
+    case onboardingPushRunsMode = "onboarding_push_runs_mode"
 }
 
 extension AnalyticsButton {

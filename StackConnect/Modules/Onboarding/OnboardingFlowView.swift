@@ -42,6 +42,32 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
     private var state: OnboardingFlowUiState { viewModel.uiState }
 
     var body: some View {
+        Group {
+            if state.step == .push {
+                // Their own header (Back, four dots, no Skip) and buttons.
+                PushOnboardingViewFactory.build(context: state.pushContext) { result in
+                    viewModel.pushDidFinish(result)
+                }
+                .transition(.opacity)
+            } else {
+                buildSteps()
+            }
+        }
+        .environment(\.analyticsScreen, state.step.analyticsScreen)
+        .task { await viewModel.start() }
+        .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: {
+            Task { await viewModel.wizardDidClose() }
+        }, content: { entry in
+            AccountWizardViewFactory.build(entry: entry) {
+                coordinator.dismissWizard()
+            }
+        })
+        .onChange(of: state.completion) { _, completion in
+            if completion != nil { coordinator.finish() }
+        }
+    }
+
+    private func buildSteps() -> some View {
         VStack(spacing: 0) {
             buildTopBar()
             if case .welcome(let page) = state.step {
@@ -57,18 +83,6 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                 .frame(maxWidth: 600)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .environment(\.analyticsScreen, state.step.analyticsScreen)
-        .task { await viewModel.start() }
-        .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: {
-            Task { await viewModel.wizardDidClose() }
-        }, content: { entry in
-            AccountWizardViewFactory.build(entry: entry) {
-                coordinator.dismissWizard()
-            }
-        })
-        .onChange(of: state.completion) { _, completion in
-            if completion != nil { coordinator.finish() }
-        }
     }
 
     // MARK: - Top bar
@@ -214,6 +228,9 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                                         draft: state.draft, sections: state.reviewSections, errorMessage: state.errorMessage)
         case .projectCreated:
             OnboardingProjectCreatedView(projects: state.createdProjects)
+        case .push:
+            // Shown by `body` in place of the steps; kept for an exhaustive switch.
+            EmptyView()
         case .appLock:
             OnboardingAppLockStepView(
                 biometry: state.appLockBiometry,

@@ -8,6 +8,9 @@ struct StackConnectApp: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var showOnboarding: Bool
+    /// DEBUG fake data mode only: the push pages on their own
+    /// (`-StackFakePushOnboarding YES`, `FakePushOnboardingScenario`).
+    @State private var showPushOnboarding = false
     @State private var showReleaseNotes: Bool
     @State private var releaseNotes: ReleaseNotes?
 
@@ -156,7 +159,10 @@ struct StackConnectApp: App {
         // Demo / screenshot sessions start straight on the dashboard: no
         // onboarding, release notes or tips over the fake data.
         if FakeDataMode.current.isEnabled {
-            _showOnboarding = State(initialValue: false)
+            // `-StackFakeShowOnboarding YES` shows it anyway (the push
+            // pages inside it, `FakePushOnboardingScenario`).
+            _showOnboarding = State(initialValue: FakePushOnboardingScenario.current?.showsOnboarding ?? false)
+            _showPushOnboarding = State(initialValue: FakePushOnboardingScenario.current?.showsPushOnboarding ?? false)
             _showReleaseNotes = State(initialValue: false)
             Tips.hideAllTipsForTesting()
         }
@@ -244,6 +250,9 @@ struct StackConnectApp: App {
                     showOnboarding = false
                 }
             }
+            .fullScreenCover(isPresented: $showPushOnboarding) {
+                buildFakePushOnboarding()
+            }
             .sheet(isPresented: $showReleaseNotes) {
                 if let releaseNotes {
                     ReleaseNotesView(releaseNotes: releaseNotes) {
@@ -272,5 +281,18 @@ struct StackConnectApp: App {
             // The app lock's window, above every sheet and cover of the scene
             // (lock screen, and the privacy cover of the app switcher).
             .appLockCover()
+    }
+
+    /// The push pages on their own, scripted by the launch arguments (DEBUG
+    /// fake data mode only); empty otherwise.
+    @ViewBuilder
+    private func buildFakePushOnboarding() -> some View {
+        #if DEBUG
+        if let scenario = FakePushOnboardingScenario.current {
+            PushOnboardingViewFactory.build(context: scenario.context, startStep: scenario.startStep) { _ in
+                showPushOnboarding = false
+            }
+        }
+        #endif
     }
 }

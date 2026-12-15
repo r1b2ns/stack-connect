@@ -156,6 +156,9 @@ enum HomeRoute: Hashable {
     case codePush(reference: CodePushReference, repository: CodeRepository, account: AccountModel)
     /// One delivery: push → CI → store, read only (Today, flag `today`).
     case deliveryTracker(delivery: Delivery, account: AccountModel)
+    /// One app's revenue (flag `ciLiveActivity`): the App Detail's and the
+    /// Google Play App Detail's Revenue rows, the revenue alerts' link.
+    case revenue(RevenueTarget)
     /// Every Activity card of Today, grouped by day, with a host filter
     /// (flag `today`).
     case todayActivity(newSince: Date?)

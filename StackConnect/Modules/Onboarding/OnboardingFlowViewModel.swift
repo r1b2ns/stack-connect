@@ -36,6 +36,8 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
     /// every row shown, or unchecks them all when they are all checked.
     func toggleCompany(_ company: OnboardingProjectItemCompany)
     func selectColor(_ color: StackProjectColor)
+    /// The StackConnect Push pages ended: on to the app lock, or the Home.
+    func pushDidFinish(_ result: PushOnboardingResult)
 }
 
 // MARK: - UiState
@@ -85,8 +87,15 @@ struct OnboardingFlowUiState {
     var didEnableAppLock = false
     /// The last prompt was cancelled or failed: "Try again, or Not now".
     var appLockMessage: String?
-    /// How the onboarding ends once the app lock step is left.
+    /// How the onboarding ends once the push pages and the app lock step
+    /// are left.
     var pendingCompletion: OnboardingCompletion?
+
+    /// The push pages may show: flag `pushOnboarding` ON and iOS 17.2 or
+    /// later (read once, at launch of the onboarding).
+    var offersPush = false
+    /// How the push pages ended; `nil` until they did (or when not shown).
+    var pushResult: PushOnboardingResult?
 
     /// Set once the onboarding ended: the view closes it.
     var completion: OnboardingCompletion?
@@ -97,7 +106,19 @@ struct OnboardingFlowUiState {
     /// Projects, then the app lock when it is offered.
     var progressSteps: [OnboardingStep] {
         [.profile] + connectSteps.map(OnboardingStep.connect) + (isProjectsEnabled ? [.projectsIntro] : [])
-            + (offersAppLock ? [.appLock] : [])
+            + (showsPush ? [.push] : []) + (offersAppLock ? [.appLock] : [])
+    }
+
+    /// The push pages are offered and not done yet... or done: they stay in
+    /// the progress once shown. Push needs something to alert about, so
+    /// they are left out without an account.
+    var showsPush: Bool { offersPush && (!accounts.isEmpty || pushResult != nil) }
+
+    /// What the push pages are told: the profile, what the accounts cover
+    /// and the last project created here.
+    var pushContext: PushOnboardingContext {
+        let project = createdProjects.last.map { PushOnboardingProject(name: $0.name, items: $0.items) }
+        return PushOnboardingContext(profile: profile, connected: .from(accounts.map(\.providerType)), project: project)
     }
 
     /// 1-based position in `progressSteps`; `nil` on the welcome pages.
@@ -114,7 +135,7 @@ struct OnboardingFlowUiState {
     /// A first sync is still running: projects would miss its items.
     var isSyncingAccounts: Bool { !syncingAccountIds.isEmpty }
 
-    var canSkip: Bool { step != .projectCreated && !isBusy && completion == nil }
+    var canSkip: Bool { step != .projectCreated && step != .push && !isBusy && completion == nil }
     var canGoBack: Bool { previousStep != nil && !isBusy && completion == nil }
 
     var previousStep: OnboardingStep? {
@@ -138,7 +159,7 @@ struct OnboardingFlowUiState {
             return .projectItems
         case .projectReview:
             return .projectItems
-        case .projectCreated, .appLock:
+        case .projectCreated, .push, .appLock:
             return nil
         }
     }
@@ -187,6 +208,9 @@ struct OnboardingFlowUiState {
             return OnboardingFlowCopy.createProject
         case .projectCreated:
             return OnboardingFlowCopy.goToHome
+        case .push:
+            // The push pages show their own buttons.
+            return OnboardingFlowCopy.continueTitle
         case .appLock:
             return OnboardingFlowCopy.turnOnAppLock(appLockBiometry)
         }
@@ -202,6 +226,7 @@ struct OnboardingFlowUiState {
         case .projectReview:     return !isCreatingProject && !draft.trimmedName.isEmpty
         case .projectCreated:    return !isLoadingProjects
         case .appLock:           return !isEnablingAppLock && !didEnableAppLock
+        case .push:              return false
         case .welcome, .connect, .projectSuggestions, .projectItemsProvider:
             return true
         }
@@ -389,6 +414,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         firebaseProjects: StackProjectFirebaseLoading? = nil,
         firebaseApps: ProjectSuggestionFirebaseAppsLoading? = nil,
         appLock: AppLockSwitch? = nil,
+        isPushOnboardingSupported: Bool = PushOnboardingAvailability.isSupportedOS,
         appLockConfirmationDelay: Duration = .milliseconds(1200),
         now: @escaping () -> Date = Date.init
     ) {
@@ -420,6 +446,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         // passcode (nothing could unlock it).
         uiState.offersAppLock = !appLock.isEnabled && appLock.isAvailable
         uiState.appLockBiometry = appLock.biometry
+        uiState.offersPush = featureFlags.isEnabled(.pushOnboarding) && isPushOnboardingSupported
     }
 
     // MARK: Start
@@ -506,6 +533,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             tap(.onboardingGoHome, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
             finish(.finished)
 
+        case .push:
+            break
         case .appLock:
             await enableAppLock()
         }
@@ -551,7 +580,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished)
         case .appLock:
             finish(uiState.pendingCompletion ?? .finished)
-        case .projectCreated:
+        case .projectCreated, .push:
             break
         }
     }
@@ -894,7 +923,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.nameEditedInReview: .bool(draft.isNameEditedInReview)
             ]))
             uiState.createdProjects.append(OnboardingCreatedProject(id: project.id, name: project.name, color: draft.color,
-                                                                    itemCount: project.items.count))
+                                                                    itemCount: project.items.count, items: project.items))
             go(.projectCreated)
         } catch {
             Log.print.error("[Onboarding] Failed to create a project: \(error.localizedDescription, privacy: .public)")
@@ -940,11 +969,26 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         finish(uiState.pendingCompletion ?? .finished)
     }
 
+    // MARK: Push
+
+    func pushDidFinish(_ result: PushOnboardingResult) {
+        guard uiState.step == .push, uiState.pushResult == nil, uiState.completion == nil else { return }
+        uiState.pushResult = result
+        Log.print.info("[Onboarding] Push pages ended: \(result.rawValue, privacy: .public)")
+        finish(uiState.pendingCompletion ?? .finished)
+    }
+
     // MARK: Finish
 
-    /// Ends the onboarding, through the app lock step first when it is offered.
+    /// Ends the onboarding, through the push pages, then the app lock step,
+    /// when they are offered.
     private func finish(_ result: OnboardingCompletion) {
         guard uiState.completion == nil else { return }
+        if uiState.showsPush, uiState.pushResult == nil, uiState.step != .push, uiState.step != .appLock {
+            uiState.pendingCompletion = result
+            go(.push)
+            return
+        }
         if uiState.offersAppLock, uiState.step != .appLock {
             uiState.pendingCompletion = result
             go(.appLock)
@@ -955,7 +999,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             AnalyticsParameterKey.profile: .string(uiState.profile?.rawValue ?? "none"),
             AnalyticsParameterKey.count: .int(uiState.accounts.count),
             AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count),
-            AnalyticsParameterKey.appLock: .bool(appLock.isEnabled)
+            AnalyticsParameterKey.appLock: .bool(appLock.isEnabled),
+            AnalyticsParameterKey.push: .string((uiState.pushResult ?? .skipped).rawValue)
         ]))
         analytics.track(.screenView(.home, parameters: [AnalyticsParameterKey.source: .string("onboarding")]))
         Log.print.notice("[Onboarding] Completed: \(result.rawValue, privacy: .public)")
@@ -971,7 +1016,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     }
 
     private func trackScreen(_ step: OnboardingStep, returning: Bool = false, source: String? = nil) {
-        guard uiState.completion == nil else { return }
+        // The push pages report their own screens (`onboarding_push`, page 1–3, …).
+        guard uiState.completion == nil, step != .push else { return }
         var parameters = step.screenParameters
         if step == .appLock { parameters[AnalyticsParameterKey.kind] = .string(uiState.appLockBiometry.analyticsValue) }
         if returning { parameters[AnalyticsParameterKey.returning] = .bool(true) }

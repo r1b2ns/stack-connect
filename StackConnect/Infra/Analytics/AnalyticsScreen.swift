@@ -309,6 +309,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.
     case deliveryTracker = "delivery_tracker"
+    /// One app's revenue: the revenue alerts this device received (flag
+    /// `ciLiveActivity`).
+    case revenue = "revenue"
     /// Every Activity card of Today, grouped by day ("See all").
     case todayActivity = "today_activity"
     /// A pull / merge request's comments opened from Today (read only).
@@ -408,4 +411,17 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The onboarding's last step: turn on the app lock (`kind`: face_id /
     /// touch_id / optic_id / passcode).
     case onboardingAppLock = "onboarding_app_lock"
+
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`, flag `pushOnboarding`)
+    /// The three pages that explain push (`page` 1–3, `profile`).
+    case onboardingPush = "onboarding_push"
+    /// The subscription offer, or "Already subscribed" (`trial`, `subscribed`).
+    case onboardingPushPaywall = "onboarding_push_paywall"
+    /// "Allow notifications" (`source`: purchase / offer_code / subscribed).
+    case onboardingPushPermission = "onboarding_push_permission"
+    /// "Choose what sends alerts" (`count` items offered).
+    case onboardingPushConfigure = "onboarding_push_configure"
+    /// The webhooks being created, then "Your alerts are on".
+    case onboardingPushApplying = "onboarding_push_applying"
+    case onboardingPushDone = "onboarding_push_done"
 }

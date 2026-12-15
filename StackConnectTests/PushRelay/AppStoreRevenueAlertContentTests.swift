@@ -137,7 +137,7 @@ final class AppStoreRevenueAlertContentTests: XCTestCase {
 
         XCTAssertEqual(text.title, "Trailhead")
         XCTAssertEqual(text.body, "New subscription: pro.monthly · $9.99")
-        XCTAssertEqual(text.deepLink, DeepLink.app(accountId: "acc-1", appId: "6761390987").url)
+        XCTAssertEqual(text.deepLink, DeepLink.revenue(accountId: "acc-1", appId: "6761390987").url, "Opens the app's Revenue screen")
     }
 
     func testSandboxIsMarked() throws {

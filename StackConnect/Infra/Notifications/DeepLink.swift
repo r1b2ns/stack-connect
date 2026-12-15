@@ -37,6 +37,9 @@ import Foundation
 /// - `repository`   → `stackconnect://repository/{accountId}/{repositoryId}`
 ///   (a repository's home; the code host alert pushes, flag
 ///   `ciLiveActivity`. The Home while the flag is OFF or the account is gone)
+/// - `revenue`      → `stackconnect://revenue/{accountId}/{appId}` (an
+///   app's Revenue screen; the revenue alert pushes, flag `ciLiveActivity`.
+///   The app's detail while the flag is OFF, the Home when the app is gone)
 ///
 /// Every segment is percent-encoded, alphanumerics only (the relay builds
 /// the push links the same way).
@@ -56,6 +59,7 @@ enum DeepLink: Equatable {
     case pipelineRun(accountId: String, repositoryId: String, runId: String)
     case pullRequest(accountId: String, repositoryId: String, number: Int)
     case repository(accountId: String, repositoryId: String)
+    case revenue(accountId: String, appId: String)
 
     static let scheme = "stackconnect"
 
@@ -101,6 +105,9 @@ enum DeepLink: Equatable {
         case let .repository(accountId, repositoryId):
             components.host = "repository"
             components.path = "/" + [accountId, repositoryId].map(Self.encode).joined(separator: "/")
+        case let .revenue(accountId, appId):
+            components.host = "revenue"
+            components.path = "/" + [accountId, appId].map(Self.encode).joined(separator: "/")
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -142,6 +149,8 @@ enum DeepLink: Equatable {
             self = .pullRequest(accountId: segments[0], repositoryId: segments[1], number: number)
         case "repository" where segments.count >= 2:
             self = .repository(accountId: segments[0], repositoryId: segments[1])
+        case "revenue" where segments.count >= 2:
+            self = .revenue(accountId: segments[0], appId: segments[1])
         default:
             return nil
         }

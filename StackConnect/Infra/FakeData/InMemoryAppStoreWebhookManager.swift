@@ -197,7 +197,13 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
 @MainActor
 final class FakeAppStoreWebhookManagerFactory: AppStoreWebhookManagerMaking {
 
-    private let manager = InMemoryAppStoreWebhookManager()
+    private let manager: InMemoryAppStoreWebhookManager
+
+    /// `manager`: the one App Store Connect of the session (the revenue
+    /// seed sets its server notification URLs, `FakeRevenueCatalog`).
+    init(manager: InMemoryAppStoreWebhookManager = InMemoryAppStoreWebhookManager()) {
+        self.manager = manager
+    }
 
     func makeManager(for account: AccountModel, keychain: KeyStorable) -> (any AppStoreWebhookManaging)? {
         account.providerType == .apple ? manager : nil

@@ -330,6 +330,21 @@ final class AppLockLaunchOptionsTests: XCTestCase {
         XCTAssertTrue(options.authenticator is FakeDeviceOwnerAuthenticator)
     }
 
+    func testAvailableKeepsTheLockOffWithTheFakeAuthenticator() {
+        let options = AppLockLaunchOptions(arguments: ["-StackFakeAppLock", "available"], isFakeDataMode: true)
+        let preferences = AppLockPreferences(storage: MockKeyStorable())
+
+        options.applyToPreferences(preferences)
+
+        XCTAssertFalse(options.usesFakeLock)
+        XCTAssertFalse(preferences.isEnabled, "Off: the onboarding can offer it")
+        XCTAssertTrue(options.authenticator is FakeDeviceOwnerAuthenticator)
+        XCTAssertTrue(options.authenticator.canAuthenticate)
+        XCTAssertFalse(options.promptsAutomatically)
+        XCTAssertTrue(AppLockLaunchOptions(arguments: ["-StackFakeAppLock", "available"], isFakeDataMode: false).authenticator
+                      is LocalDeviceOwnerAuthenticator)
+    }
+
     func testWithoutTheSwitchNothingChanges() {
         let options = AppLockLaunchOptions(usesFakeLock: false)
         let preferences = AppLockPreferences(storage: MockKeyStorable())
