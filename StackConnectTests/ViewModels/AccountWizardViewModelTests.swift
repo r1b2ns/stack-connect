@@ -444,7 +444,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         let sut = makeSUT(.kind(.provider(.apple)))
         sut.chooseMethod(.appleIdSignIn)
         XCTAssertEqual(appleModes, [.addAccounts])
-        XCTAssertFalse(sut.appleSignIn?.uiState.savesPassword ?? true, "Save password is off by default")
+        XCTAssertTrue(sut.appleSignIn?.uiState.savesPassword ?? false, "Save password is on by default")
 
         sut.appleSignIn?.uiState.email = "dev@example.com"
         sut.appleSignIn?.uiState.password = "secret"
