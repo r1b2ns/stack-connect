@@ -420,11 +420,14 @@ final class CodeFeedViewModel: CodeFeedViewModelProtocol {
 
     func open(_ item: CodeInboxItem, navigator: CodeFeedNavigating) async {
         analytics.track(.buttonTap(.codeInboxItem, on: .codeFeed, parameters: [AnalyticsParameterKey.kind: .string(item.reason.rawValue)]))
+        // Read alongside the navigation (the row shows it read at once).
+        var marking: Task<Void, Never>?
         if item.isUnread, item.canMarkRead, host.inboxHasReadState {
-            Task { await markReadOnTap(item) }
+            marking = Task { await markReadOnTap(item) }
         }
         await open(id: item.id, target: item.target, repositoryPath: item.repositoryPath, title: item.title, webURL: item.webURL,
                    navigator: navigator)
+        await marking?.value
     }
 
     private func open(id: String, target: CodeFeedTarget, repositoryPath: String, title: String?, webURL: URL?,
