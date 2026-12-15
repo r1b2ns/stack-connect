@@ -18,13 +18,18 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
     /// production, in-memory fakes in DEBUG fake data mode).
     private let coreProviders: any CoreProviderMaking
 
+    /// Serialises the lazy build of `rustProvider`: `@unchecked Sendable` means
+    /// two tasks may ask for the provider at once (`AppDetailViewModel.sync()`
+    /// fires several fetches concurrently).
+    private let lock = NSLock()
+
     /// Lazily-built Rust core provider, reused across `validateCredentials()` and
-    /// `fetchApps()` within a single connection. Only created when the flag is ON.
+    /// `fetchApps()` within a single connection. Only read or written under `lock`.
     private var rustProvider: StackCoreRust.Provider?
 
     /// Backs the Rust core's `CredentialStore` callback. Read-only bridge to
-    /// `AppleCredentials`. Constructed once per connection.
-    private lazy var rustCredentialStore = AppleCredentialStore(credentials: credentials)
+    /// `AppleCredentials`. Built once in `init` (immutable, so safe to share).
+    private let rustCredentialStore: AppleCredentialStore
 
     /// The Keychain item of the Apple ID session, for accounts added with
     /// "Sign in with Apple ID" (`credentials.webSession`). Shared by every
@@ -44,6 +49,7 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
         sessionStatus: AppleSessionStatusTracking = AppleSessionStatusStore.shared
     ) {
         self.credentials = credentials
+        self.rustCredentialStore = AppleCredentialStore(credentials: credentials)
         self.featureFlags = featureFlags
         self.connectivity = connectivity
         self.coreProviders = coreProviders
@@ -1359,7 +1365,7 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
     }
 
     func disconnect() {
-        rustProvider = nil
+        lock.withLock { rustProvider = nil }
         Log.print.info("[Apple] Disconnected")
     }
 
@@ -2384,36 +2390,38 @@ final class AppleAccountConnection: AccountConnectionProtocol, @unchecked Sendab
     ///   Apple ID as `accountId`, so the core loads and saves the session item
     ///   every team account of that Apple ID shares, and the account's team.
     private func rustCoreProvider() throws -> StackCoreRust.Provider {
-        if let rustProvider {
-            return rustProvider
-        }
-        let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
-        // Network audit (flag `networkAudit`): `nil` while OFF.
-        let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
-        do {
-            let provider: StackCoreRust.Provider
-            switch credentials.source {
-            case .apiKey:
-                provider = try coreProviders.connect(
-                    kind: .appStoreConnect,
-                    accountId: credentials.apiKeyCoreAccountId,
-                    store: rustCredentialStore,
-                    debugLogger: debugLogger,
-                    auditSink: auditSink
-                )
-            case .webSession(let session):
-                provider = try coreProviders.connectWithAppleSession(
-                    accountId: session.appleId,
-                    teamId: session.teamId,
-                    sessionStore: sessionStore,
-                    debugLogger: debugLogger,
-                    auditSink: auditSink
-                )
+        try lock.withLock {
+            if let rustProvider {
+                return rustProvider
             }
-            rustProvider = provider
-            return provider
-        } catch let error as StackError {
-            throw translate(error)
+            let debugLogger: DebugLogger? = featureFlags.isEnabled(.useRustCoreDebugLogging) ? RustCoreDebugLogger() : nil
+            // Network audit (flag `networkAudit`): `nil` while OFF.
+            let auditSink = NetworkAuditCoreSinkFactory.make(featureFlags: featureFlags)
+            do {
+                let provider: StackCoreRust.Provider
+                switch credentials.source {
+                case .apiKey:
+                    provider = try coreProviders.connect(
+                        kind: .appStoreConnect,
+                        accountId: credentials.apiKeyCoreAccountId,
+                        store: rustCredentialStore,
+                        debugLogger: debugLogger,
+                        auditSink: auditSink
+                    )
+                case .webSession(let session):
+                    provider = try coreProviders.connectWithAppleSession(
+                        accountId: session.appleId,
+                        teamId: session.teamId,
+                        sessionStore: sessionStore,
+                        debugLogger: debugLogger,
+                        auditSink: auditSink
+                    )
+                }
+                rustProvider = provider
+                return provider
+            } catch let error as StackError {
+                throw translate(error)
+            }
         }
     }
 

@@ -227,6 +227,15 @@ final class AuthenticatorTabUITests: XCTestCase {
 
         let cell = app.cells.containing(.any, identifier: "authenticator.row.Driftwood Deploy").firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "The Driftwood Deploy cell")
+        // The last row sits under the floating tab bar (iOS 26): a swipe there
+        // lands on the tab bar and switches tabs. Scroll it clear first.
+        let tabBar = app.tabBars.firstMatch
+        let window = app.windows.firstMatch
+        for _ in 0..<5 where cell.frame.maxY > tabBar.frame.minY {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        XCTAssertLessThanOrEqual(cell.frame.maxY, tabBar.frame.minY, "The row is clear of the tab bar")
         let cellFrame = cell.frame
         cell.swipeLeft()
         let delete = app.buttons["Delete"].firstMatch
