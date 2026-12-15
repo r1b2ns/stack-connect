@@ -19,6 +19,8 @@ struct StackFilterChips<Item: Hashable>: View {
     let selection: Item
     let title: (Item) -> String
     let onSelect: (Item) -> Void
+    /// Each chip's accessibility identifier (UI tests); none when `nil`.
+    var identifier: ((Item) -> String)? = nil
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -39,6 +41,7 @@ struct StackFilterChips<Item: Hashable>: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier(identifier?(item) ?? "")
                 }
             }
             .padding(.horizontal, Self.contentInset)

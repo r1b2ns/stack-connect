@@ -87570,6 +87570,448 @@
         }
       }
     },
+    "code.repositories.empty.starred" : {
+      "comment" : "Code host account, repository list: the Starred list is empty.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't starred any repository yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você ainda não deu estrela em nenhum repositório."
+          }
+        }
+      }
+    },
+    "code.repositories.empty.watching" : {
+      "comment" : "Code host account, repository list: the Watching list is empty.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't watch any repository yet."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você ainda não observa nenhum repositório."
+          }
+        }
+      }
+    },
+    "code.repositories.favoritesFooter.azure" : {
+      "comment" : "Code host account, repository list, Azure DevOps: footer of the Favorites section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites live only in StackConnect, at the top of the list."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos ficam só no StackConnect, no topo da lista."
+          }
+        }
+      }
+    },
+    "code.repositories.favoritesFooter.github" : {
+      "comment" : "Code host account, repository list, GitHub: footer of the Favorites section. “Starred” is the chip of starred repositories.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites live only in StackConnect, at the top of the list. GitHub's star is under “Starred”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos ficam só no StackConnect, no topo da lista. A estrela do GitHub fica em “Com estrela”."
+          }
+        }
+      }
+    },
+    "code.repositories.favoritesFooter.gitlab" : {
+      "comment" : "Code host account, repository list, GitLab: footer of the Favorites section. “Starred” is the chip of starred projects.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites live only in StackConnect, at the top of the list. GitLab's star is under “Starred”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoritos ficam só no StackConnect, no topo da lista. A estrela do GitLab fica em “Com estrela”."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.mine.azure" : {
+      "comment" : "Code host account, repository list, Azure DevOps: footer of the repository list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories of the organization's projects. Search covers only this organization: Azure DevOps has no stars, watching or public search."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios dos projetos da organização. A busca vale só para esta organização: o Azure DevOps não tem estrela, observar nem busca pública."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.mine.github" : {
+      "comment" : "Code host account, repository list, GitHub: footer of the Mine list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories this token can access."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios a que este token tem acesso."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.mine.gitlab" : {
+      "comment" : "Code host account, repository list, GitLab: footer of the Mine list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects you're a member of."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos de que você é membro."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.starred.github" : {
+      "comment" : "Code host account, repository list, GitHub: footer of the Starred list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories you starred on GitHub."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios com a sua estrela no GitHub."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.starred.gitlab" : {
+      "comment" : "Code host account, repository list, GitLab: footer of the Starred list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects you starred on GitLab."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos com a sua estrela no GitLab."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.watching.github" : {
+      "comment" : "Code host account, repository list, GitHub: footer of the Watching list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories you watch on GitHub, including other owners'. GitHub sends you their notifications."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios que você observa no GitHub, inclusive de outros donos. Você recebe as notificações deles no GitHub."
+          }
+        }
+      }
+    },
+    "code.repositories.footer.watching.gitlab" : {
+      "comment" : "Code host account, repository list, GitLab: footer of the Watching list, which is partial.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects with the Watch notification level. GitLab has no list of them: the app checks the projects it already knows (member, starred)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos com nível de notificação Observar. O GitLab não tem uma lista disso: o app consulta os projetos que já conhece (membro, com estrela)."
+          }
+        }
+      }
+    },
+    "code.repositories.global.empty" : {
+      "comment" : "Code host account, repository list: the search on the whole host found nothing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No repositories found."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum repositório encontrado."
+          }
+        }
+      }
+    },
+    "code.repositories.global.footer.github" : {
+      "comment" : "Code host account, repository list, GitHub: footer of the search results on the whole host.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public GitHub repositories and the private ones this token can see. Tap one to open it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios públicos do GitHub e os privados que o token enxerga. Toque para abrir."
+          }
+        }
+      }
+    },
+    "code.repositories.global.footer.gitlab" : {
+      "comment" : "Code host account, repository list, GitLab: footer of the search results on the whole host.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public projects and the private ones this token can see. On a self-managed GitLab, the whole instance."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos públicos e os privados que o token enxerga. Num GitLab self-managed, a instância inteira."
+          }
+        }
+      }
+    },
+    "code.repositories.global.title" : {
+      "comment" : "Code host account, repository list: section header of the search results on the whole host. The placeholder is the host, e.g. GitHub, GitLab.com or a self-managed GitLab's address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No %@"
+          }
+        }
+      }
+    },
+    "code.repositories.inThisAccount" : {
+      "comment" : "Code host account, repository list: section header of the account's repositories that match the search. The placeholder is the selected list, e.g. Repositories, Watching or Starred.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In this account · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nesta conta · %@"
+          }
+        }
+      }
+    },
+    "code.repositories.noMatch" : {
+      "comment" : "Code host account, repository list: the search matches none of the account's repositories (global results may follow).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No repository of this account matches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum repositório desta conta com esse nome."
+          }
+        }
+      }
+    },
+    "code.repositories.scope.mine" : {
+      "comment" : "Code host account, repository list: chip of the repositories the token can access.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mine"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meus"
+          }
+        }
+      }
+    },
+    "code.repositories.scope.starred" : {
+      "comment" : "Code host account, repository list: chip and section of the repositories the user starred on GitHub / GitLab.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starred"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com estrela"
+          }
+        }
+      }
+    },
+    "code.repositories.scope.watching" : {
+      "comment" : "Code host account, repository list: chip and section of the repositories the user watches on GitHub / GitLab (any owner).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watching"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observando"
+          }
+        }
+      }
+    },
+    "code.repositories.sort.bestMatch" : {
+      "comment" : "Code host account, repository search: sort option, the host's relevance order.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best Match"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor resultado"
+          }
+        }
+      }
+    },
+    "code.repositories.sort.label" : {
+      "comment" : "Code host account, repository search, VoiceOver: the menu that orders the results on the whole host.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenar"
+          }
+        }
+      }
+    },
+    "code.repositories.sort.mostStars" : {
+      "comment" : "Code host account, repository search: sort option, most starred first.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most Stars"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais estrelas"
+          }
+        }
+      }
+    },
+    "code.repositories.sort.recentlyUpdated" : {
+      "comment" : "Code host account, repository search: sort option, most recently updated first.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently Updated"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizados recentemente"
+          }
+        }
+      }
+    },
+    "code.repositories.watchingBadge" : {
+      "comment" : "Code host account, repository list, VoiceOver: the eye icon of a repository the user watches on the host.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watching"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Observando"
+          }
+        }
+      }
+    },
     "code.review.addToReview" : {
       "comment" : "Pull request comment composer: keeps the comment pending on this device, sent with the review.",
       "localizations" : {
