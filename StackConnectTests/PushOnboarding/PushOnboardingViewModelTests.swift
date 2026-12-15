@@ -27,14 +27,24 @@ final class PushOnboardingViewModelTests: XCTestCase {
         connected: PushConnectedAccounts = .both,
         purchasing: FakePushSubscriptionPurchasing = FakePushSubscriptionPurchasing(),
         permission: FakePushNotificationPermission = FakePushNotificationPermission(),
+        setup: FakePushAlertsSetup? = nil,
         startStep: PushOnboardingStep = .live
     ) -> PushOnboardingViewModel {
         PushOnboardingViewModel(
             context: PushOnboardingContext(profile: profile, connected: connected),
             startStep: startStep,
             dependencies: PushOnboardingDependencies(purchasing: purchasing, entitlementReporter: reporter,
-                                                     permission: permission, analytics: analytics)
+                                                     permission: permission,
+                                                     setup: setup ?? FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: connected)),
+                                                     analytics: analytics)
         )
+    }
+
+    /// … → Permission → allowed → Configure.
+    private func advanceToConfigure(_ sut: PushOnboardingViewModel) async {
+        await advanceToPermission(sut)
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, .configure)
     }
 
     /// … → Paywall → bought → Permission.
@@ -395,5 +405,149 @@ final class PushOnboardingViewModelTests: XCTestCase {
         sut.back()
         XCTAssertEqual(sut.uiState.step, .permission)
         XCTAssertEqual(sut.uiState.step.filledDots, 4)
+    }
+
+    // MARK: Configure
+
+    func testTheSetupOffersTheItemsWithTheProfilesDefaults() async throws {
+        let sut = makeSUT(profile: .admin)
+        await advanceToConfigure(sut)
+        let items = try XCTUnwrap(sut.uiState.setupItems)
+
+        XCTAssertEqual(items, FakePushAlertsSetup.catalog(connected: .both))
+        XCTAssertEqual(sut.uiState.selection, PushSetupSelection.defaults(for: .admin, items: items))
+        XCTAssertEqual(sut.uiState.itemCount, 1, "Checkout: its alerts and its revenue alerts")
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.turnOnAlerts(count: 1))
+        XCTAssertEqual(sut.uiState.secondaryTitle, PushOnboardingCopy.later)
+        XCTAssertFalse(sut.uiState.notificationsOff)
+        XCTAssertFalse(sut.uiState.canGoBack)
+        XCTAssertEqual(screenViews.last?.parameters["screen_name"], .string("onboarding_push_configure"))
+    }
+
+    func testTogglesAndRunsModeChangeTheSelection() async throws {
+        let sut = makeSUT(profile: .developer)
+        await advanceToConfigure(sut)
+        let items = try XCTUnwrap(sut.uiState.setupItems)
+
+        sut.toggleRepository(items.repositories[1].id)
+        sut.toggleApp(items.apps[0].id)
+        sut.toggleRevenue(.renewals)
+        sut.setRunsScope(.all)
+        sut.setRunsScope(.all)
+
+        XCTAssertEqual(sut.uiState.selection.repositoryIds, [items.repositories[0].id, items.repositories[1].id])
+        XCTAssertTrue(sut.uiState.selection.appIds.isEmpty)
+        XCTAssertEqual(sut.uiState.selection.revenueKinds, [.renewals])
+        XCTAssertEqual(sut.uiState.selection.runsScope, .all)
+        XCTAssertEqual(sut.uiState.itemCount, 3)
+        XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["kind"] }, [.string("repo"), .string("app"), .string("revenue")])
+        XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["selected"] }, [.bool(true), .bool(false), .bool(true)])
+        XCTAssertEqual(taps(.onboardingPushRunsMode).map { $0.parameters["mode"] }, [.string("all")])
+    }
+
+    func testTogglesOnlyWorkOnTheSetupStep() async {
+        let sut = makeSUT()
+        await sut.start()
+        sut.toggleRevenue(.refunds)
+        sut.setRunsScope(.all)
+        XCTAssertEqual(sut.uiState.selection, PushSetupSelection())
+    }
+
+    func testLaterLeavesEverythingOff() async {
+        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
+        let sut = makeSUT(setup: setup)
+        await advanceToConfigure(sut)
+
+        await sut.secondary()
+
+        XCTAssertEqual(sut.uiState.result, .subscribed)
+        XCTAssertTrue(setup.performed.isEmpty)
+        XCTAssertEqual(taps(.onboardingPushLater).count, 1)
+    }
+
+    func testTheSetupAfterARefusalSaysAlertsWait() async {
+        let sut = makeSUT(permission: FakePushNotificationPermission(allows: false))
+        await advanceToPermission(sut)
+        await sut.primary(); await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertTrue(sut.uiState.notificationsOff)
+        XCTAssertNotNil(sut.uiState.setupItems)
+    }
+
+    // MARK: Applying and done
+
+    func testTurningOnRunsEachTaskThenSaysTheAlertsAreOn() async throws {
+        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
+        let sut = makeSUT(profile: .developer, setup: setup)
+        await advanceToConfigure(sut)
+        let items = try XCTUnwrap(sut.uiState.setupItems)
+
+        await sut.primary() // Turn On Alerts
+
+        XCTAssertEqual(setup.performed, [.registerDevice, .repository(items.repositories[0], scope: .mine), .appStoreAlerts(items.apps[0])])
+        XCTAssertEqual(sut.uiState.step, .done)
+        XCTAssertEqual(sut.uiState.taskRows.map(\.state), [.done, .done, .done])
+        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 1, apps: 1))
+        XCTAssertEqual(taps(.onboardingPushTurnOn).first?.parameters["count"], .int(2))
+        let configured = try XCTUnwrap(actions(.onboardingPushConfigured).first)
+        XCTAssertEqual(configured.parameters["result"], .string("success"))
+        XCTAssertEqual(configured.parameters["repos"], .int(1))
+        XCTAssertEqual(configured.parameters["apps"], .int(1))
+        XCTAssertEqual(configured.parameters["revenue_kinds"], .int(0))
+        XCTAssertEqual(configured.parameters["failed_count"], .int(0))
+        XCTAssertEqual(screenViews.suffix(2).map { $0.parameters["screen_name"] },
+                       [.string("onboarding_push_applying"), .string("onboarding_push_done")])
+
+        await sut.primary() // Continue
+
+        XCTAssertEqual(sut.uiState.result, .subscribed)
+    }
+
+    func testAFailedTaskStaysWithItsReasonAndTheRestRuns() async throws {
+        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both), failingKinds: ["repo"])
+        let sut = makeSUT(profile: .developer, setup: setup)
+        await advanceToConfigure(sut)
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .applying, "Failures stay visible")
+        XCTAssertEqual(sut.uiState.taskRows.map(\.state), [.done, .failed, .done])
+        XCTAssertEqual(sut.uiState.taskRows[1].message, PushSetupFailure.generic.message)
+        XCTAssertEqual(sut.uiState.failedCount, 1)
+        XCTAssertFalse(sut.uiState.isApplying)
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle)
+        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["result"], .string("failure"))
+        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["failed_count"], .int(1))
+
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .done)
+        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1), "Only what was set up")
+    }
+
+    func testRevenueAlertsAloneCountTheirApp() async {
+        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .stores))
+        let sut = makeSUT(profile: .marketing, connected: .stores, setup: setup)
+        await advanceToConfigure(sut)
+
+        await sut.primary()
+
+        XCTAssertEqual(setup.performed.map(\.kind), ["device", "revenue"])
+        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1))
+        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["revenue_kinds"], .int(3))
+    }
+
+    func testStartingOnTheSetupReadsTheItems() async {
+        let sut = makeSUT(startStep: .configure)
+        await sut.start()
+        XCTAssertNotNil(sut.uiState.setupItems)
+        XCTAssertEqual(sut.uiState.arrival, .purchased)
+
+        let done = makeSUT(startStep: .done)
+        await done.start()
+        XCTAssertEqual(done.uiState.step, .done)
+        XCTAssertFalse(done.uiState.taskRows.isEmpty)
     }
 }

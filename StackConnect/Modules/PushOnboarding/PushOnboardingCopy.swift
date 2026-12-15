@@ -324,4 +324,145 @@ enum PushOnboardingCopy {
         String(localized: "push.onb.permission.denied", defaultValue: "Notifications are off, so push can’t reach you. Turn them on in iOS Settings › StackConnect › Notifications. Your subscription stays active.",
                comment: "Onboarding push permission step: banner after notifications were not allowed. 'Settings › StackConnect › Notifications' is the iOS path.")
     }
+
+    // MARK: Configure
+
+    static var configureEyebrow: String {
+        String(localized: "push.onb.configure.eyebrow", defaultValue: "Set up alerts",
+               comment: "Onboarding push setup: eyebrow (shown uppercased).")
+    }
+
+    static var configureTitle: String {
+        String(localized: "push.onb.configure.title", defaultValue: "Choose what sends alerts",
+               comment: "Onboarding push setup: title.")
+    }
+
+    static func configureMessage(projectName: String?) -> String {
+        guard let projectName else {
+            return String(localized: "push.onb.configure.recent", defaultValue: "Picked from your most recent apps and repositories. Change it any time in Settings › Push.",
+                          comment: "Onboarding push setup: body when no project was created in the onboarding.")
+        }
+        return String(localized: "push.onb.configure.project", defaultValue: "Picked from your project \(projectName). Change it any time in Settings › Push.",
+                      comment: "Onboarding push setup: body. Argument: the project created in the onboarding.")
+    }
+
+    static var notificationsOff: String {
+        String(localized: "push.onb.configure.notificationsOff", defaultValue: "Notifications are off. Live Activities still work; alerts show once you turn notifications on in iOS Settings.",
+               comment: "Onboarding push setup: banner when notifications were not allowed.")
+    }
+
+    static var nothingToSetUp: String {
+        String(localized: "push.onb.configure.empty", defaultValue: "No repository or app to set up yet. Turn alerts on in Settings › Push once your accounts have synced.",
+               comment: "Onboarding push setup: nothing to offer (no repository nor app).")
+    }
+
+    /// "GitHub · acme-mobile · Live CI runs".
+    static func repositoriesHeader(hosts: [String], account: String?) -> String {
+        let source = ([hosts.formatted(.list(type: .and))] + (account.map { [$0] } ?? [])).joined(separator: " · ")
+        return String(localized: "push.onb.configure.repositoriesHeader", defaultValue: "\(source) · Live CI runs",
+                      comment: "Onboarding push setup: section header (shown uppercased). Argument: code host and account, e.g. 'GitHub · acme'.")
+    }
+
+    static var repositoryDetail: String {
+        String(localized: "push.onb.configure.repositoryDetail", defaultValue: "Live Activity and failed runs",
+               comment: "Onboarding push setup: what a repository toggle turns on.")
+    }
+
+    static var myRuns: String {
+        String(localized: "push.onb.configure.myRuns", defaultValue: "My runs",
+               comment: "Onboarding push setup: segment; only CI runs the user started.")
+    }
+
+    static var allRuns: String {
+        String(localized: "push.onb.configure.allRuns", defaultValue: "All runs",
+               comment: "Onboarding push setup: segment; every CI run of the repository.")
+    }
+
+    static func appsHeader(account: String?) -> String {
+        guard let account else { return "App Store Connect" }
+        return String(localized: "push.onb.configure.appsHeader", defaultValue: "App Store Connect · \(account)",
+                      comment: "Onboarding push setup: section header (shown uppercased). Argument: the App Store Connect account.")
+    }
+
+    static var appDetail: String {
+        String(localized: "push.onb.configure.appDetail", defaultValue: "App Review live, builds, TestFlight feedback",
+               comment: "Onboarding push setup: what an App Store Connect app toggle turns on.")
+    }
+
+    static func revenueHeader(app: String) -> String {
+        String(localized: "push.onb.configure.revenueHeader", defaultValue: "Revenue alerts · \(app)",
+               comment: "Onboarding push setup: section header (shown uppercased). Argument: app name.")
+    }
+
+    static func googlePlayHeader(app: String) -> String {
+        String(localized: "push.onb.configure.googlePlayHeader", defaultValue: "Google Play · \(app)",
+               comment: "Onboarding push setup: section header (shown uppercased). Argument: app name.")
+    }
+
+    static var googlePlayNote: String {
+        String(localized: "push.onb.configure.googlePlayNote", defaultValue: "Revenue alerts need one step in Play Console. Set them up later in Settings › Push › Google Play.",
+               comment: "Onboarding push setup: note about Google Play revenue alerts.")
+    }
+
+    static func turnOnAlerts(count: Int) -> String {
+        String(localized: "push.onb.configure.turnOn", defaultValue: "Turn On Alerts · \(count) items",
+               comment: "Onboarding push setup: primary button. Argument: number of items (plural).")
+    }
+
+    static var later: String {
+        String(localized: "push.onb.configure.later", defaultValue: "Later",
+               comment: "Onboarding push setup: secondary button; leaves every alert off for now.")
+    }
+
+    static var revenueURLInUse: String {
+        String(localized: "push.onb.task.revenueInUse", defaultValue: "This app already sends its App Store server notifications to another address. Nothing was changed.",
+               comment: "Onboarding push setup: revenue alerts can't be turned on because the app's server notification URL is already set.")
+    }
+
+    // MARK: Applying
+
+    static var applyingTitle: String {
+        String(localized: "push.onb.applying.title", defaultValue: "Setting up your alerts",
+               comment: "Onboarding push setup progress: title.")
+    }
+
+    static var applyingMessage: String {
+        String(localized: "push.onb.applying.message", defaultValue: "Your iPhone creates each webhook with your own keys.",
+               comment: "Onboarding push setup progress: body.")
+    }
+
+    static var settingUp: String {
+        String(localized: "push.onb.applying.button", defaultValue: "Setting up…",
+               comment: "Onboarding push setup progress: the disabled primary button while it runs.")
+    }
+
+    static func failedCount(_ count: Int) -> String {
+        String(localized: "push.onb.applying.failed", defaultValue: "\(count) items couldn’t be set up. Try them again in Settings › Push.",
+               comment: "Onboarding push setup progress: some tasks failed. Argument: number of failed items (plural).")
+    }
+
+    static func taskState(_ state: StackStepState) -> String {
+        switch state {
+        case .done:
+            return String(localized: "push.onb.task.done", defaultValue: "Done", comment: "Onboarding push setup: VoiceOver state of a finished task.")
+        case .active:
+            return String(localized: "push.onb.task.active", defaultValue: "In progress", comment: "Onboarding push setup: VoiceOver state of the running task.")
+        case .pending:
+            return String(localized: "push.onb.task.pending", defaultValue: "Waiting", comment: "Onboarding push setup: VoiceOver state of a task not started yet.")
+        case .failed, .warning:
+            return String(localized: "push.onb.task.failedState", defaultValue: "Failed", comment: "Onboarding push setup: VoiceOver state of a failed task.")
+        }
+    }
+
+    // MARK: Done
+
+    static var doneTitle: String {
+        String(localized: "push.onb.done.title", defaultValue: "Your alerts are on",
+               comment: "Onboarding push: last page title.")
+    }
+
+    static func doneMessage(summary: String) -> String {
+        summary + " " + String(localized: "push.onb.done.more", defaultValue: "Add more or turn them off in Settings › Push.",
+                               comment: "Onboarding push: last page, after the summary of what sends alerts.")
+    }
 }

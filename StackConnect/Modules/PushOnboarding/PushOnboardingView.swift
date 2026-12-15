@@ -129,9 +129,21 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
             }
         case .permission:
             PushOnboardingPermissionView(eyebrow: state.arrival?.eyebrow, isDenied: state.isPermissionDenied)
-        case .configure, .applying, .done:
-            StackStepHeader(eyebrow: state.step.introPage.map(PushOnboardingCopy.introEyebrow(page:)),
-                            eyebrowColor: .pushOnboardingPurple, title: state.step.rawValue)
+        case .configure:
+            PushOnboardingConfigureView(
+                items: state.setupItems,
+                selection: state.selection,
+                notificationsOff: state.notificationsOff,
+                isEnabled: !state.isBusy,
+                onToggleRepository: { viewModel.toggleRepository($0) },
+                onToggleApp: { viewModel.toggleApp($0) },
+                onToggleRevenue: { viewModel.toggleRevenue($0) },
+                onRunsScope: { viewModel.setRunsScope($0) }
+            )
+        case .applying:
+            PushOnboardingApplyingView(rows: state.taskRows, failedCount: state.isApplying ? 0 : state.failedCount)
+        case .done:
+            PushOnboardingDoneView(summary: state.summary)
         }
     }
 

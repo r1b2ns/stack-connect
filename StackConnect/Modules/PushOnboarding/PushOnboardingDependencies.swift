@@ -10,6 +10,7 @@ struct PushOnboardingDependencies {
     var purchasing: any PushSubscriptionPurchasing
     var entitlementReporter: any PushEntitlementReporting
     var permission: any PushNotificationPermissionRequesting
+    var setup: any PushAlertsSetting
     var analytics: AnalyticsTracking
 
     static func live() -> PushOnboardingDependencies {
@@ -17,6 +18,7 @@ struct PushOnboardingDependencies {
             purchasing: StoreKitPushSubscriptionPurchasing(),
             entitlementReporter: PushEntitlementReportingStub(),
             permission: LivePushNotificationPermission(),
+            setup: LivePushAlertsSetup(),
             analytics: AnalyticsService.shared
         )
     }
