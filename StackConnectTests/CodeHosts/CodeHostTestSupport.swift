@@ -180,8 +180,23 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
     /// The answer of every `release(tag:in:)` call.
     var releaseByTagResult: Result<CodeRelease?, CodeHostError> = .success(nil)
     var contributorsResult: Result<[CodeContributor], CodeHostError> = .success([])
+    var starredResult: Result<[CodeDiscoveredRepository], CodeHostError> = .success([])
+    var watchedResult: Result<[CodeDiscoveredRepository], CodeHostError> = .success([])
+    /// Keyed by `"<query>|<sort>|<cursor>"` (empty cursor for the first
+    /// page); missing ⇒ an empty last page.
+    var searchPages: [String: Result<CodePage<CodeDiscoveredRepository>, CodeHostError>] = [:]
+    /// Each search waits this long first (cancellation tests).
+    var searchDelayNanoseconds: UInt64 = 0
+    private var _watchedKnown: [[CodeRepository]] = []
+    /// The `known` repositories of every `watchedRepositories(among:)` call.
+    var watchedKnown: [[CodeRepository]] { lock.withLock { _watchedKnown } }
+
+    func recordWatchedKnown(_ known: [CodeRepository]) {
+        lock.withLock { _watchedKnown.append(known) }
+    }
     private var _discoveryCalls: [String] = []
-    /// "extras", "readme", "releases@<cursor>", "release:<tag>", "contributors", in order.
+    /// "extras", "readme", "releases@<cursor>", "release:<tag>", "contributors",
+    /// "starred", "watched", "search:<query>|<sort>|<cursor>", in order.
     var discoveryCalls: [String] { lock.withLock { _discoveryCalls } }
 
     func recordDiscoveryCall(_ call: String) {

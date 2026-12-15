@@ -35,6 +35,32 @@ extension MockCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
     }
 }
 
+/// The account list's discovery reads (plan phase 3): Starred, Watching and
+/// the search on the whole host. Handed out whatever the host, like the
+/// extras: the list must check `CodeHostKind.supports(_:)` itself.
+extension MockCodeHostProvider: CodeRepositoryStarring, CodeRepositoryWatching, CodeRepositorySearching {
+
+    func starredRepositories() async throws -> [CodeDiscoveredRepository] {
+        recordDiscoveryCall("starred")
+        return try starredResult.get()
+    }
+
+    func watchedRepositories(among known: [CodeRepository]) async throws -> [CodeDiscoveredRepository] {
+        recordDiscoveryCall("watched")
+        recordWatchedKnown(known)
+        return try watchedResult.get()
+    }
+
+    func searchRepositories(_ query: String, sort: CodeRepositorySearchSort, cursor: String?) async throws -> CodePage<CodeDiscoveredRepository> {
+        let key = "\(query)|\(sort.rawValue)|\(cursor ?? "")"
+        recordDiscoveryCall("search:\(key)")
+        if searchDelayNanoseconds > 0 {
+            try? await Task.sleep(nanoseconds: searchDelayNanoseconds)
+        }
+        return try (searchPages[key] ?? .success(.empty)).get()
+    }
+}
+
 // MARK: - Fixtures
 
 enum CodeExtrasFixtures {
@@ -54,6 +80,12 @@ enum CodeExtrasFixtures {
     static func contributor(_ login: String, _ commits: Int) -> CodeContributor {
         CodeContributor(login: login, displayName: nil, contributions: commits, avatarURL: nil,
                         webURL: URL(string: "https://github.com/\(login)"))
+    }
+
+    static func discovered(_ path: String, id: String, stars: Int? = nil, language: String? = nil,
+                           host: CodeHostKind = .github, watching: Bool? = nil) -> CodeDiscoveredRepository {
+        CodeDiscoveredRepository(repository: CodeHostFixtures.repository(host, path: path, id: id, visibility: .public),
+                                 extras: CodeRepositoryExtras(stars: stars, language: language, isWatching: watching))
     }
 
     static let readme = CodeReadme(path: "README.md", text: "# Hello\n\nA repository.",
