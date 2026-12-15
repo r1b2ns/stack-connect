@@ -98,7 +98,7 @@ final class CodePullRequestNavigationTests: XCTestCase {
         XCTAssertEqual(screens.map(\.rawValue), ["code_pull_request_detail", "code_pull_requests"])
         XCTAssertEqual(buttons.map(\.rawValue), ["pull_request", "pull_request_filter", "pull_request_tab", "pull_request_checks",
                                                  "open_pull_request"])
-        XCTAssertEqual(CodePullRequestFilter.allCases.map(\.rawValue), ["all", "to_review", "mine"])
+        XCTAssertEqual(CodePullRequestFilter.allCases.map(\.rawValue), ["all", "to_review", "mine", "closed"])
         XCTAssertEqual(CodePullRequestDetailTab.allCases.map(\.rawValue), ["overview", "conversation"])
         XCTAssertEqual(AnalyticsParameterKey.tab, "tab")
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) {
