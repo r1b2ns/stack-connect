@@ -134,7 +134,11 @@ final class CodePrototypeParityUITests: XCTestCase {
         XCTAssertTrue(app.element("codeReleaseDetail.notes").exists, "Notes")
         shot("Release-gh")
         XCTAssertTrue(app.scrollTo(app.element("codeReleaseDetail.asset")), "Files")
-        XCTAssertTrue(app.scrollTo(app.element("codeReleaseDetail.tag")), "The tag")
+        // The tag row sits at the end of a short list: present once
+        // scrolled (hittable can lag behind the last swipe's deceleration).
+        let tag = app.element("codeReleaseDetail.tag")
+        app.scrollTo(tag)
+        XCTAssertTrue(tag.waitForExistence(timeout: 5), "The tag")
         app.swipeUp()
         shot("Release-gh-2")
     }
