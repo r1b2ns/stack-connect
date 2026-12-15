@@ -52,24 +52,46 @@ extension FakeCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
     // MARK: - Issues
 
     /// Filtered on device as the fake user (`FakeCodeDiscoveryCatalog.viewer`),
-    /// newest update first.
+    /// newest update first, with this session's writes
+    /// (`FakeCodeIssueWriteStore`).
     func issues(in repository: CodeRepository, filter: CodeIssueFilter, viewer: CodeHostUser?, cursor: String?) async throws -> CodePage<CodeIssue> {
-        let all = FakeCodeDiscoveryCatalog.issues(for: try entry(repository).repository, clock: clock)
         let me = FakeCodeDiscoveryCatalog.viewer(for: host)
-        let matching = all.filter { filter.matches($0, viewer: me) }
+        let matching = try allIssues(in: repository).filter { filter.matches($0, viewer: me) }
             .sorted { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }
         return Self.discoveryPage(matching, cursor: cursor)
     }
 
+    /// The issue, or a sub-issue the catalog only names (built from its
+    /// reference, so tapping it opens something).
     func issueDetail(number: Int, in repository: CodeRepository) async throws -> CodeIssue {
-        let all = FakeCodeDiscoveryCatalog.issues(for: try entry(repository).repository, clock: clock)
-        guard let issue = all.first(where: { $0.number == number }) else { throw CodeHostError.notFound }
-        return issue
+        let all = try allIssues(in: repository)
+        if let issue = all.first(where: { $0.number == number }) { return issue }
+        for parent in all {
+            guard let reference = parent.subIssues.first(where: { $0.number == number }) else { continue }
+            return CodeIssue(number: reference.number, title: reference.title, state: reference.state,
+                             closeReason: reference.state == .closed ? .completed : nil, author: parent.author,
+                             createdAt: parent.createdAt, updatedAt: parent.updatedAt, commentCount: 0,
+                             body: FakeCodeDiscoveryCatalog.subIssueBody(parent: parent),
+                             webURL: FakeCodeDiscoveryCatalog.issueWebURL(number, repository: repository),
+                             workItem: parent.workItem.map { CodeWorkItemFields(type: "Task", processState: reference.state == .closed ? "Closed" : "New",
+                                                                                  areaPath: $0.areaPath, iterationPath: $0.iterationPath) })
+        }
+        throw CodeHostError.notFound
     }
 
+    /// The catalog's comments (as many as the catalog issue says), then
+    /// this session's.
     func issueComments(number: Int, in repository: CodeRepository) async throws -> [CodeIssueComment] {
-        let issue = try await issueDetail(number: number, in: repository)
-        return FakeCodeDiscoveryCatalog.comments(on: issue, host: host, clock: clock)
+        let base = try entry(repository).repository
+        let catalog = FakeCodeDiscoveryCatalog.issues(for: base, clock: clock).first { $0.number == number }
+        let seeded = catalog.map { FakeCodeDiscoveryCatalog.comments(on: $0, host: host, clock: clock) } ?? []
+        return seeded + FakeCodeIssueWriteStore.shared.addedComments(number: number, in: repository)
+    }
+
+    /// The catalog's issues with this session's writes.
+    private func allIssues(in repository: CodeRepository) throws -> [CodeIssue] {
+        let base = try entry(repository).repository
+        return FakeCodeIssueWriteStore.shared.applied(to: FakeCodeDiscoveryCatalog.issues(for: base, clock: clock), in: repository)
     }
 
     // MARK: - Feed

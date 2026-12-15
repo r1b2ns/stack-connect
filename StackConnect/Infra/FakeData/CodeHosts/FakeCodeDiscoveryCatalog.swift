@@ -330,7 +330,6 @@ enum FakeCodeDiscoveryCatalog {
         let host = repository.host
         let me = viewer(for: host)
         let meName = host == .azureDevOps ? azureViewerName : me.login
-        let web = CodeHostWebURL.sanitized(repository.webURL)
         let isPrimary = repository.fullPath.hasSuffix("trailhead-ios") || repository.fullPath.hasSuffix("trailhead-android")
             || repository.fullPath.hasSuffix("/Trailhead")
         let enhancement = CodeLabel(name: "enhancement", colorHex: "30b0c7")
@@ -387,12 +386,7 @@ enum FakeCodeDiscoveryCatalog {
             }
         }
         return seeds.map { seed in
-            let page: URL?
-            switch host {
-            case .github:      page = web?.appendingPathComponent("issues/\(seed.number)")
-            case .gitlab:      page = web?.appendingPathComponent("-/issues/\(seed.number)")
-            case .azureDevOps: page = AzureDevOpsCodeHostProvider.workItemWebURL(seed.number, repository: repository)
-            }
+            let page = issueWebURL(seed.number, repository: repository)
             return CodeIssue(number: seed.number, title: seed.title, state: seed.open ? .open : .closed, closeReason: seed.closeReason,
                              author: seed.author, labels: seed.labels, assignees: seed.assignees,
                              createdAt: clock.date(daysAgo: seed.daysAgo), updatedAt: clock.date(daysAgo: seed.daysAgo / 2),
@@ -402,6 +396,30 @@ enum FakeCodeDiscoveryCatalog {
                                 : CodeTaskProgress(completed: seed.subIssues.filter { $0.state == .closed }.count, total: seed.subIssues.count),
                              webURL: page, workItem: seed.workItem)
         }
+    }
+
+    /// The labels a new issue can take (`CodeIssueWriting.issueLabels`):
+    /// none on Azure DevOps (free-text tags).
+    static func labelOptions(for host: CodeHostKind) -> [CodeLabel] {
+        guard host != .azureDevOps else { return [] }
+        return [CodeLabel(name: "bug", colorHex: "ff3b30"), CodeLabel(name: "enhancement", colorHex: "30b0c7"),
+                CodeLabel(name: "good first issue", colorHex: "5856d6"), CodeLabel(name: "help wanted", colorHex: "34c759"),
+                CodeLabel(name: "translation", colorHex: "007aff")]
+    }
+
+    /// The host's page of issue `number`.
+    static func issueWebURL(_ number: Int, repository: CodeRepository) -> URL? {
+        let web = CodeHostWebURL.sanitized(repository.webURL)
+        switch repository.host {
+        case .github:      return web?.appendingPathComponent("issues/\(number)")
+        case .gitlab:      return web?.appendingPathComponent("-/issues/\(number)")
+        case .azureDevOps: return AzureDevOpsCodeHostProvider.workItemWebURL(number, repository: repository)
+        }
+    }
+
+    /// The body of a sub-issue the catalog only names.
+    static func subIssueBody(parent: CodeIssue) -> String {
+        "Part of #\(parent.number).\n\n- [ ] Investigate\n- [ ] Write it down"
     }
 
     static func comments(on issue: CodeIssue, host: CodeHostKind, clock: FakeClock) -> [CodeIssueComment] {
