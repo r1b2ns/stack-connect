@@ -302,6 +302,11 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeIssueDetail = "code_issue_detail"
     /// Issues: the New Issue / New Work Item sheet.
     case codeNewIssue = "code_new_issue"
+    /// Tags: the New Tag sheet (every host).
+    case codeNewTag = "code_new_tag"
+    /// Releases: the New Release wizard (GitHub, GitLab; the empty state on
+    /// Azure DevOps), with `step` on each step.
+    case codeNewRelease = "code_new_release"
     /// Feed (flag `codeFeed`, plan `code-repositories-and-feed.md` phase
     /// 6): an account's Activity and Notifications / To-Do / Pending.
     case codeFeed = "code_feed"

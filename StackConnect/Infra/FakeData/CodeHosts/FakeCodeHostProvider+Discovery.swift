@@ -38,11 +38,17 @@ extension FakeCodeHostProvider: CodeRepositoryInsightsReading, CodeReadmeReading
     }
 
     func releases(in repository: CodeRepository, cursor: String?) async throws -> CodePage<CodeRelease> {
-        Self.discoveryPage(FakeCodeDiscoveryCatalog.releases(for: try entry(repository), clock: clock), cursor: cursor)
+        Self.discoveryPage(try allReleases(in: repository), cursor: cursor)
     }
 
     func release(tag: String, in repository: CodeRepository) async throws -> CodeRelease? {
-        FakeCodeDiscoveryCatalog.releases(for: try entry(repository), clock: clock).first { $0.tagName == tag }
+        try allReleases(in: repository).first { $0.tagName == tag }
+    }
+
+    /// The catalog's releases with this session's (`FakeCodeReleaseWriteStore`).
+    private func allReleases(in repository: CodeRepository) throws -> [CodeRelease] {
+        FakeCodeReleaseWriteStore.shared.appliedReleases(to: FakeCodeDiscoveryCatalog.releases(for: try entry(repository), clock: clock),
+                                                         in: repository)
     }
 
     func contributors(in repository: CodeRepository) async throws -> [CodeContributor] {

@@ -382130,6 +382130,2335 @@
           }
         }
       }
+    },
+    "code.newTag.updateToken" : {
+      "comment" : "New Tag / New Release: opens the account's token update, from the read-only banner.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar token"
+          }
+        }
+      }
+    },
+    "code.newTag.readOnly.title" : {
+      "comment" : "New Tag / New Release: title of the banner shown when the token can't create tags or releases.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Token Only Reads"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este token só lê"
+          }
+        }
+      }
+    },
+    "code.newTag.readOnly.github" : {
+      "comment" : "New Tag, GitHub: why the token can't create tags. Contents and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create tags, the token needs Contents: Read and write (fine-grained) or the repo scope (classic)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar tags o token precisa de Contents: Read and write (fine-grained) ou do escopo repo (classic)."
+          }
+        }
+      }
+    },
+    "code.newTag.readOnly.gitlab" : {
+      "comment" : "New Tag, GitLab: why the token can't create tags. api and Developer are GitLab's scope and role names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create tags, the token needs the api scope and the Developer role or above."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar tags o token precisa do escopo api e de papel Developer ou acima."
+          }
+        }
+      }
+    },
+    "code.newTag.readOnly.azure" : {
+      "comment" : "New Tag, Azure DevOps: why the token can't create tags. Code (Read & write) and Create tag are Azure DevOps' names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create tags, the token needs the Code (Read & write) scope and the Create tag permission on the repository."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar tags o token precisa do escopo Code (Read & write) e da permissão Create tag no repositório."
+          }
+        }
+      }
+    },
+    "code.newRelease.readOnly.github" : {
+      "comment" : "New Release, GitHub: why the token can't create releases. Contents and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create releases, the token needs Contents: Read and write (fine-grained) or the repo scope (classic)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar releases o token precisa de Contents: Read and write (fine-grained) ou do escopo repo (classic)."
+          }
+        }
+      }
+    },
+    "code.newRelease.readOnly.gitlab" : {
+      "comment" : "New Release, GitLab: why the token can't create releases. api and Developer are GitLab's scope and role names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create releases, the token needs the api scope and the Developer role or above in the project."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para criar releases o token precisa do escopo api e de papel Developer ou acima no projeto."
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.title.github" : {
+      "comment" : "New Tag / New Release, GitHub: title of the warning when a repository ruleset refused the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked by a Ruleset"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueada por um ruleset"
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.title.gitlab" : {
+      "comment" : "New Tag / New Release, GitLab: title of the warning when the tag name matches a protected tag pattern.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag protegida"
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.title.azure" : {
+      "comment" : "New Tag, Azure DevOps: title of the warning when the Create tag permission is denied.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Permission to Create Tags"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem permissão para criar tag"
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.github" : {
+      "comment" : "New Tag / New Release, GitHub: a ruleset refused the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A repository ruleset restricts creating tags with this pattern. Only people on its bypass list can create it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um ruleset do repositório restringe a criação de tags com este padrão. Só quem está na lista de bypass pode criar."
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.gitlab" : {
+      "comment" : "New Tag / New Release, GitLab: a protected tag pattern refused the tag. Maintainer is GitLab's role name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This name matches a protected tag pattern of the project: only Maintainers (or whoever the rule allows) can create it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este nome bate com um padrão de tag protegida do projeto: só Maintainer (ou quem está liberado na regra) pode criar."
+          }
+        }
+      }
+    },
+    "code.newTag.blocked.azure" : {
+      "comment" : "New Tag, Azure DevOps: the repository's Create tag permission is denied.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Create tag permission is denied for you in this repository. Ask a project administrator."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão Create tag está negada para você neste repositório. Peça a um administrador do projeto."
+          }
+        }
+      }
+    },
+    "code.newTag.alreadyExists" : {
+      "comment" : "New Tag / New Release: the host says the name is taken.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag or release with this name already exists. Pick another name."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma tag ou release com esse nome. Escolha outro nome."
+          }
+        }
+      }
+    },
+    "code.newTag.rejected" : {
+      "comment" : "New Tag / New Release: the host refused the write. The placeholder is GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused the request."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ recusou o pedido."
+          }
+        }
+      }
+    },
+    "code.newTag.name" : {
+      "comment" : "New Tag / New Release: header (or label) of the tag name field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        }
+      }
+    },
+    "code.newTag.name.accessibility" : {
+      "comment" : "New Tag / New Release: accessibility label of the tag name field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome da tag"
+          }
+        }
+      }
+    },
+    "code.newTag.bump.patch" : {
+      "comment" : "New Tag / New Release: chip that fills the next patch version. The placeholder is the version, like v2.6.1.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patch %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correção %@"
+          }
+        }
+      }
+    },
+    "code.newTag.bump.minor" : {
+      "comment" : "New Tag / New Release: chip that fills the next minor version. The placeholder is the version, like v2.7.0.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minor %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menor %@"
+          }
+        }
+      }
+    },
+    "code.newTag.bump.major" : {
+      "comment" : "New Tag / New Release: chip that fills the next major version. The placeholder is the version, like v3.0.0.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Major %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maior %@"
+          }
+        }
+      }
+    },
+    "code.newTag.suggestionFooter" : {
+      "comment" : "New Tag: footer of the name. The placeholder is the latest version tag, like v2.6.0.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested from the latest tag, %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugestão a partir da última tag, %@."
+          }
+        }
+      }
+    },
+    "code.newTag.name.empty" : {
+      "comment" : "New Tag / New Release: the tag name is empty.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the tag name."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe o nome da tag."
+          }
+        }
+      }
+    },
+    "code.newTag.name.invalid" : {
+      "comment" : "New Tag / New Release: the tag name breaks git's rules. Keep the characters as they are.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid name: no spaces, \"..\", ~ ^ : ? * [ \\ or a slash or dot at the end."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome inválido: sem espaços, \"..\", ~ ^ : ? * [ \\ nem barra ou ponto no fim."
+          }
+        }
+      }
+    },
+    "code.newTag.name.exists" : {
+      "comment" : "New Tag / New Release: the tag name is taken. The placeholder is the name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag %@ already exists."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma tag %@."
+          }
+        }
+      }
+    },
+    "code.newTag.title" : {
+      "comment" : "Tags: the + button that creates a tag, and the title of the sheet that creates it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova tag"
+          }
+        }
+      }
+    },
+    "code.newRelease.title" : {
+      "comment" : "Releases: the + button that creates a release, and the title of the wizard that creates it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova release"
+          }
+        }
+      }
+    },
+    "code.newTag.create" : {
+      "comment" : "New Tag: creates the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar"
+          }
+        }
+      }
+    },
+    "code.newTag.from" : {
+      "comment" : "New Tag / New Release: header (or label) of where the tag points: a branch or a commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir de"
+          }
+        }
+      }
+    },
+    "code.newTag.from.branch" : {
+      "comment" : "New Tag: segment that tags a branch's latest commit; also the branch picker's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch"
+          }
+        }
+      }
+    },
+    "code.newTag.from.commit" : {
+      "comment" : "New Tag: segment that tags one of the recent commits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit"
+          }
+        }
+      }
+    },
+    "code.newTag.from.branch.footer" : {
+      "comment" : "New Tag: footer when tagging a branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses the branch's latest commit at the moment the tag is created."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa o último commit da branch no momento de criar."
+          }
+        }
+      }
+    },
+    "code.newTag.from.commit.footer" : {
+      "comment" : "New Tag: footer of the recent commits list. The placeholder is the branch name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest commits of %@. Pick another branch above."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Últimos commits de %@. Outra branch pelo seletor acima."
+          }
+        }
+      }
+    },
+    "code.newTag.type" : {
+      "comment" : "New Tag: header of the lightweight / annotated choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "code.newTag.type.lightweight" : {
+      "comment" : "New Tag: a tag that is only a name on a commit (git's lightweight tag).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightweight"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leve"
+          }
+        }
+      }
+    },
+    "code.newTag.type.annotated" : {
+      "comment" : "New Tag: a tag with an author, a date and a message (git's annotated tag).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotated"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotada"
+          }
+        }
+      }
+    },
+    "code.newTag.message" : {
+      "comment" : "New Tag: placeholder of the annotated tag's message.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem da tag"
+          }
+        }
+      }
+    },
+    "code.newTag.type.footer.github" : {
+      "comment" : "New Tag, GitHub: what an annotated tag is, and that API tags are unsigned. Verified is GitHub's badge name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotated keeps the author, date and message. Created through the API it isn't signed, so it doesn't get the Verified badge."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotada guarda autor, data e mensagem. Pela API ela não sai assinada, então não ganha o selo Verified."
+          }
+        }
+      }
+    },
+    "code.newTag.type.footer.gitlab" : {
+      "comment" : "New Tag, GitLab: what an annotated tag is, and that API tags are unsigned.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotated keeps the author, date and message. Tags created through the API aren't signed."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotada guarda autor, data e mensagem. Tags criadas pela API não são assinadas."
+          }
+        }
+      }
+    },
+    "code.newTag.type.footer.azure" : {
+      "comment" : "New Tag, Azure DevOps: what an annotated tag is.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotated keeps the author, date and message; it's what Azure DevOps shows as the tag's description."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotada guarda autor, data e mensagem; é o que o Azure DevOps mostra como descrição da tag."
+          }
+        }
+      }
+    },
+    "code.newTag.footer.github" : {
+      "comment" : "New Tag, GitHub: tags can't be edited.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag can't be edited once created: to change it, delete it on GitHub and create it again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag criada não pode ser editada: para mudar, apague no GitHub e crie de novo."
+          }
+        }
+      }
+    },
+    "code.newTag.footer.gitlab" : {
+      "comment" : "New Tag, GitLab: tags can't be edited. Maintainer is GitLab's role name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag can't be edited once created. Deleting a protected tag also needs Maintainer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag criada não pode ser editada. Apagar uma tag protegida também exige Maintainer."
+          }
+        }
+      }
+    },
+    "code.newTag.footer.azure" : {
+      "comment" : "New Tag, Azure DevOps: tags can't be edited, and there are no releases.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag can't be edited once created. Azure DevOps has no releases: the tag is the end point here."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag criada não pode ser editada. O Azure DevOps não tem releases: a tag é o ponto final aqui."
+          }
+        }
+      }
+    },
+    "code.newTag.failed" : {
+      "comment" : "New Tag: title of the alert when the tag couldn't be created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Create the Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível criar a tag"
+          }
+        }
+      }
+    },
+    "code.newTag.created" : {
+      "comment" : "New Tag: title once the tag was created. The placeholder is its name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag %@ Created"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag %@ criada"
+          }
+        }
+      }
+    },
+    "code.newTag.created.annotated" : {
+      "comment" : "New Tag: what was created. The placeholder is the branch and short SHA, like main (e81c2d4), or a short SHA.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotated, on %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotada, em %@."
+          }
+        }
+      }
+    },
+    "code.newTag.created.lightweight" : {
+      "comment" : "New Tag: what was created. The placeholder is the branch and short SHA, like main (e81c2d4), or a short SHA.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lightweight, on %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leve, em %@."
+          }
+        }
+      }
+    },
+    "code.newTag.createRelease" : {
+      "comment" : "New Tag: once created, opens the New Release wizard with the new tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Release with This Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar release com esta tag"
+          }
+        }
+      }
+    },
+    "code.newTag.noCommits" : {
+      "comment" : "New Tag: the branch's recent commits couldn't be read or there are none.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits to tag on this branch."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum commit para marcar nesta branch."
+          }
+        }
+      }
+    },
+    "code.newRelease.step.tag" : {
+      "comment" : "New Release: name of step 1 (choose or create the tag).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        }
+      }
+    },
+    "code.newRelease.step.notes" : {
+      "comment" : "New Release: name of step 2 (title and notes).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        }
+      }
+    },
+    "code.newRelease.step.options" : {
+      "comment" : "New Release: name of step 3 (host options).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opções"
+          }
+        }
+      }
+    },
+    "code.newRelease.step.review" : {
+      "comment" : "New Release: name of step 4 (summary before publishing).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisão"
+          }
+        }
+      }
+    },
+    "code.newRelease.stepLabel" : {
+      "comment" : "New Release: subtitle under the title. First placeholder: the step number; second: its name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$@ of 4 · %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passo %1$@ de 4 · %2$@"
+          }
+        }
+      }
+    },
+    "code.newRelease.stepProgress" : {
+      "comment" : "New Release: accessibility text of the step progress bar. The placeholder is the step number.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %@ of 4"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passo %@ de 4"
+          }
+        }
+      }
+    },
+    "code.newRelease.back" : {
+      "comment" : "New Release: goes back one step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar"
+          }
+        }
+      }
+    },
+    "code.newRelease.continue" : {
+      "comment" : "New Release: goes to the next step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        }
+      }
+    },
+    "code.newRelease.toReview" : {
+      "comment" : "New Release: from the options to the review step.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisar"
+          }
+        }
+      }
+    },
+    "code.newRelease.tag" : {
+      "comment" : "New Release: header of the tag step; also the review's row of the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag"
+          }
+        }
+      }
+    },
+    "code.newRelease.tag.new" : {
+      "comment" : "New Release: segment that creates a new tag with the release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova tag"
+          }
+        }
+      }
+    },
+    "code.newRelease.tag.existing" : {
+      "comment" : "New Release: segment that picks a tag that has no release yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag existente"
+          }
+        }
+      }
+    },
+    "code.newRelease.tagMessage" : {
+      "comment" : "New Release, GitLab: the new tag's message; with one GitLab creates an annotated tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag Message (Optional)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem da tag (opcional)"
+          }
+        }
+      }
+    },
+    "code.newRelease.tag.footer.gitlab" : {
+      "comment" : "New Release, GitLab: how the new tag is created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a message, GitLab creates an annotated tag with the release. Without one, a lightweight tag."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com mensagem, o GitLab cria uma tag anotada junto com a release. Sem mensagem, uma tag leve."
+          }
+        }
+      }
+    },
+    "code.newRelease.tag.footer.github.noVersion" : {
+      "comment" : "New Release, GitHub: how the new tag is created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub creates the lightweight tag with the release, on the branch's latest commit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitHub cria a tag leve junto com a release, no último commit da branch."
+          }
+        }
+      }
+    },
+    "code.newRelease.tag.footer.github" : {
+      "comment" : "New Release, GitHub: where the suggestion comes from and how the new tag is created. The placeholder is the latest version tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The suggested version comes from the latest tag (%@). GitHub creates the lightweight tag with the release, on the branch's latest commit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A versão sugerida vem da última tag (%@). O GitHub cria a tag leve junto com a release, no último commit da branch."
+          }
+        }
+      }
+    },
+    "code.newRelease.existing.footer" : {
+      "comment" : "New Release: footer of the existing tags list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only tags without a release are listed."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só aparecem tags que ainda não têm release."
+          }
+        }
+      }
+    },
+    "code.newRelease.existing.empty" : {
+      "comment" : "New Release: no tag is left without a release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every tag already has a release."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as tags já têm release."
+          }
+        }
+      }
+    },
+    "code.newRelease.title.field" : {
+      "comment" : "New Release: label of the release's title field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título"
+          }
+        }
+      }
+    },
+    "code.newRelease.notes" : {
+      "comment" : "New Release: header of the notes; also the review's row of the notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        }
+      }
+    },
+    "code.newRelease.compareWith" : {
+      "comment" : "New Release: picks the previous tag the notes are generated from.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare With"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparar com"
+          }
+        }
+      }
+    },
+    "code.newRelease.compareWith.none" : {
+      "comment" : "New Release: no tag to compare with (all history).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma"
+          }
+        }
+      }
+    },
+    "code.newRelease.generate.again" : {
+      "comment" : "New Release: generates the notes again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate Again"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerar de novo"
+          }
+        }
+      }
+    },
+    "code.newRelease.generate.gitlab" : {
+      "comment" : "New Release, GitLab: builds the notes from the commits since the compared tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build Notes from Commits"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montar notas dos commits"
+          }
+        }
+      }
+    },
+    "code.newRelease.generate.github" : {
+      "comment" : "New Release, GitHub: asks GitHub to generate the notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate Notes on GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerar notas pelo GitHub"
+          }
+        }
+      }
+    },
+    "code.newRelease.generate.footer.gitlab" : {
+      "comment" : "New Release, GitLab: how the notes are built.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab doesn't generate notes. The app lists the commits since the compared tag and builds a list you can edit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitLab não gera notas. O app lista os commits desde a tag de comparação e monta uma lista que você edita."
+          }
+        }
+      }
+    },
+    "code.newRelease.generate.footer.github" : {
+      "comment" : "New Release, GitHub: what the generated notes contain. Keep .github/release.yml as is.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uses GitHub's generated notes: merged pull requests and new contributors since the compared tag, following the repository's .github/release.yml."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa as notas geradas pelo GitHub: PRs mesclados e novos colaboradores desde a tag de comparação, respeitando o .github/release.yml do repositório."
+          }
+        }
+      }
+    },
+    "code.newRelease.write" : {
+      "comment" : "New Release: segment that edits the notes' Markdown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escrever"
+          }
+        }
+      }
+    },
+    "code.newRelease.preview" : {
+      "comment" : "New Release: segment that shows the notes rendered.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prévia"
+          }
+        }
+      }
+    },
+    "code.newRelease.notes.placeholder" : {
+      "comment" : "New Release: placeholder of the empty notes editor.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Describe what changed or generate the notes above"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descreva o que mudou ou gere as notas acima"
+          }
+        }
+      }
+    },
+    "code.newRelease.notes.accessibility" : {
+      "comment" : "New Release: accessibility label of the notes editor.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release Notes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas da release"
+          }
+        }
+      }
+    },
+    "code.newRelease.notes.empty" : {
+      "comment" : "New Release: the notes preview with no notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing written yet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada escrito ainda"
+          }
+        }
+      }
+    },
+    "code.newRelease.notes.failed" : {
+      "comment" : "New Release: title of the alert when the notes couldn't be generated.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Generate the Notes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível gerar as notas"
+          }
+        }
+      }
+    },
+    "code.newRelease.publishing" : {
+      "comment" : "New Release, GitHub: header of draft / pre-release / latest.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicação"
+          }
+        }
+      }
+    },
+    "code.newRelease.draft" : {
+      "comment" : "New Release, GitHub: toggle that saves the release as a draft.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save as Draft"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar como rascunho"
+          }
+        }
+      }
+    },
+    "code.newRelease.prerelease" : {
+      "comment" : "New Release, GitHub: toggle that marks the release as a pre-release; also its badge.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pre-release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pré-release"
+          }
+        }
+      }
+    },
+    "code.newRelease.latest" : {
+      "comment" : "New Release, GitHub: toggle that makes the release the repository's latest.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set as Latest"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcar como mais recente"
+          }
+        }
+      }
+    },
+    "code.newRelease.publishing.footer" : {
+      "comment" : "New Release, GitHub: footer of the publishing options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A draft is only visible to people with write access and doesn't create the tag yet. A pre-release or a draft never becomes the latest."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rascunho fica visível só para quem tem escrita e ainda não cria a tag. Pré-release e rascunho nunca viram \"Mais recente\"."
+          }
+        }
+      }
+    },
+    "code.newRelease.files" : {
+      "comment" : "New Release, GitHub: header of the binaries row.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos"
+          }
+        }
+      }
+    },
+    "code.newRelease.files.github" : {
+      "comment" : "New Release, GitHub: opens the repository's releases on GitHub to upload files.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach Binaries on GitHub"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anexar binários no GitHub"
+          }
+        }
+      }
+    },
+    "code.newRelease.files.footer" : {
+      "comment" : "New Release, GitHub: why files aren't uploaded in the app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploading files happens outside the app, on GitHub, in another step. The source code zip and tar.gz are added on their own."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload de arquivos fica fora do app, no GitHub, em outro passo. O código-fonte zip e tar.gz entra sozinho."
+          }
+        }
+      }
+    },
+    "code.newRelease.date.header" : {
+      "comment" : "New Release, GitLab: header of now / schedule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release Date"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data de lançamento"
+          }
+        }
+      }
+    },
+    "code.newRelease.date.now" : {
+      "comment" : "New Release, GitLab: releases now; also the review's date value.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora"
+          }
+        }
+      }
+    },
+    "code.newRelease.date.schedule" : {
+      "comment" : "New Release, GitLab: sets a future release date.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agendar"
+          }
+        }
+      }
+    },
+    "code.newRelease.date" : {
+      "comment" : "New Release, GitLab: the release date picker; also the review's row.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
+    "code.newRelease.date.footer" : {
+      "comment" : "New Release, GitLab: what a future release date does. Upcoming release is GitLab's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A future date makes it an \"Upcoming release\" on GitLab. The release exists already; it only shows as upcoming until the date."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data futura vira \"Upcoming release\" no GitLab. A release já existe; só aparece como futura até a data."
+          }
+        }
+      }
+    },
+    "code.newRelease.milestones" : {
+      "comment" : "New Release, GitLab: header of the milestones; also the review's row.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milestones"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milestones"
+          }
+        }
+      }
+    },
+    "code.newRelease.milestones.empty" : {
+      "comment" : "New Release, GitLab: the project has no active milestone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active milestones."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma milestone ativa."
+          }
+        }
+      }
+    },
+    "code.newRelease.links" : {
+      "comment" : "New Release, GitLab: header of the release's file links; also the review's row.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File Links"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links de arquivos"
+          }
+        }
+      }
+    },
+    "code.newRelease.links.add" : {
+      "comment" : "New Release, GitLab: adds a file link; also the link sheet's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Link"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar link"
+          }
+        }
+      }
+    },
+    "code.newRelease.links.footer" : {
+      "comment" : "New Release, GitLab: what a file link is. Package Registry is GitLab's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab only keeps links (URL and type); the file has to live elsewhere, such as the Package Registry."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitLab só guarda links (URL + tipo); o arquivo precisa estar em outro lugar, como o Package Registry."
+          }
+        }
+      }
+    },
+    "code.newRelease.gitlab.info" : {
+      "comment" : "New Release, GitLab: note under the options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab has no draft, pre-release or \"set as latest\". The latest is always the one with the newest date."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitLab não tem rascunho, pré-release nem \"marcar como mais recente\". A mais recente é sempre a de data mais nova."
+          }
+        }
+      }
+    },
+    "code.newRelease.link.name" : {
+      "comment" : "New Release, GitLab, Add Link: the link's name field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.url" : {
+      "comment" : "New Release, GitLab, Add Link: the link's address field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.type" : {
+      "comment" : "New Release, GitLab, Add Link: the link's type picker.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.addButton" : {
+      "comment" : "New Release, GitLab, Add Link: adds the link.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.invalid" : {
+      "comment" : "New Release, GitLab, Add Link: the address isn't an https URL.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an https address."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe um endereço https."
+          }
+        }
+      }
+    },
+    "code.newRelease.link.remove" : {
+      "comment" : "New Release, GitLab: removes a file link (swipe).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.type.other" : {
+      "comment" : "New Release, GitLab: link type other.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.type.package" : {
+      "comment" : "New Release, GitLab: link type package.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Package"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pacote"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.type.image" : {
+      "comment" : "New Release, GitLab: link type image.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagem"
+          }
+        }
+      }
+    },
+    "code.newRelease.link.type.runbook" : {
+      "comment" : "New Release, GitLab: link type runbook.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runbook"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runbook"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.source" : {
+      "comment" : "New Release: the review's row of where the tag points.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origem"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.tagCommit" : {
+      "comment" : "New Release: the review's source for an existing tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag's commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit da tag"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.newTag" : {
+      "comment" : "New Release: the review's tag when it's created with the release. The placeholder is the tag name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (new)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (nova)"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.notesEmpty" : {
+      "comment" : "New Release: the review's notes value when there are none.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vazias"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.notesLine" : {
+      "comment" : "New Release: the review's notes value: one line of notes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 line"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 linha"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.notesLines" : {
+      "comment" : "New Release: the review's notes value. The placeholder is the number of lines (2 or more).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lines"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ linhas"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.none" : {
+      "comment" : "New Release, GitLab: the review's milestones value when none is picked.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma"
+          }
+        }
+      }
+    },
+    "code.newRelease.badge.draft" : {
+      "comment" : "New Release, GitHub: badge of a draft release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rascunho"
+          }
+        }
+      }
+    },
+    "code.newRelease.badge.latest" : {
+      "comment" : "New Release, GitHub: badge of the release marked as latest.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais recente"
+          }
+        }
+      }
+    },
+    "code.newRelease.badge.upcoming" : {
+      "comment" : "New Release, GitLab: badge of a release with a future date. GitLab's own word.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming"
+          }
+        }
+      }
+    },
+    "code.newRelease.review.footer.gitlab" : {
+      "comment" : "New Release, GitLab: what publishing does.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing notifies whoever follows the project and starts tag pipelines, if any."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar notifica quem acompanha o projeto e dispara pipelines de tag, se houver."
+          }
+        }
+      }
+    },
+    "code.newRelease.review.footer.draft" : {
+      "comment" : "New Release, GitHub: what saving a draft does.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft: no one outside sees it and no notification goes out. Publish it later on GitHub."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rascunho: ninguém de fora vê e nenhuma notificação sai. Publique depois no GitHub."
+          }
+        }
+      }
+    },
+    "code.newRelease.review.footer.github" : {
+      "comment" : "New Release, GitHub: what publishing does. Keep on: release as is (a workflow trigger).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publishing notifies whoever watches the repository and starts on: release workflows."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar notifica quem observa o repositório e dispara workflows on: release."
+          }
+        }
+      }
+    },
+    "code.newRelease.publish" : {
+      "comment" : "New Release: publishes the release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publish Release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar release"
+          }
+        }
+      }
+    },
+    "code.newRelease.saveDraft" : {
+      "comment" : "New Release, GitHub: saves the release as a draft.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Draft"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar rascunho"
+          }
+        }
+      }
+    },
+    "code.newRelease.failed" : {
+      "comment" : "New Release: title of the alert when the release couldn't be created.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Publish the Release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível publicar a release"
+          }
+        }
+      }
+    },
+    "code.newRelease.done.draft" : {
+      "comment" : "New Release, GitHub: title once the draft was saved. The placeholder is the release title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft %@ Saved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rascunho %@ salvo"
+          }
+        }
+      }
+    },
+    "code.newRelease.done" : {
+      "comment" : "New Release: title once the release was published. The placeholder is the release title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release %@ Published"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release %@ publicada"
+          }
+        }
+      }
+    },
+    "code.newRelease.done.draft.message" : {
+      "comment" : "New Release, GitHub: message once a draft was saved.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tag is only created when you publish it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tag só é criada quando você publicar."
+          }
+        }
+      }
+    },
+    "code.newRelease.done.newTag" : {
+      "comment" : "New Release: message once published with a new tag. First placeholder: the tag; second: the branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag %1$@ created on %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag %1$@ criada em %2$@."
+          }
+        }
+      }
+    },
+    "code.newRelease.done.existingTag" : {
+      "comment" : "New Release: message once published on an existing tag. The placeholder is the tag.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Published on tag %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicada na tag %@."
+          }
+        }
+      }
+    },
+    "code.newRelease.done.scheduled" : {
+      "comment" : "New Release, GitLab: message once a release with a future date was created. The placeholder is the date.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows as Upcoming until %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparece como Upcoming até %@."
+          }
+        }
+      }
+    },
+    "code.newRelease.open" : {
+      "comment" : "New Release: once published, opens the release.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Release"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir release"
+          }
+        }
+      }
+    },
+    "code.newRelease.azure.title" : {
+      "comment" : "New Release, Azure DevOps: title of the empty state. Azure Repos is Microsoft's product name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure Repos Has No Releases"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure Repos não tem releases"
+          }
+        }
+      }
+    },
+    "code.newRelease.azure.message" : {
+      "comment" : "New Release, Azure DevOps: why there are no releases.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Azure DevOps, a \"Release\" is a deploy pipeline, not a page with notes. The closest thing is an annotated tag: the version name, a commit and a message."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Azure DevOps, \"Release\" é um pipeline de deploy, não uma página com notas. O mais próximo é uma tag anotada: nome da versão, commit e mensagem."
+          }
+        }
+      }
+    },
+    "code.newRelease.azure.button" : {
+      "comment" : "New Release, Azure DevOps: opens New Tag with Annotated chosen.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Annotated Tag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar tag anotada"
+          }
+        }
+      }
+    },
+    "code.newRelease.azure.footer" : {
+      "comment" : "New Release, Azure DevOps: where tags are created instead.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's why the repository home on Azure DevOps doesn't show Releases; the Tags screen has the + button."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por isso a home do repositório no Azure DevOps não mostra Releases; a tela de Tags tem o botão +."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

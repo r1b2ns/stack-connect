@@ -385,6 +385,25 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case issueMarkdownTaskList = "issue_markdown_task_list"
     /// New Issue: "Open Issue" on the created state.
     case openCreatedIssue = "open_created_issue"
+    /// Tags: the list's "+" (the New Tag sheet; on Azure DevOps its menu's
+    /// New Tag).
+    case codeNewTag = "code_new_tag"
+    /// Releases: the list's "+" (the New Release wizard; on Azure DevOps the
+    /// Tags menu's New Release, its empty state).
+    case codeNewRelease = "code_new_release"
+    /// New Tag / New Release: a version chip (Patch, Minor, Major), with
+    /// `kind` (the bump).
+    case tagVersionSuggestion = "tag_version_suggestion"
+    /// New Tag: "Create Release with This Tag" on the created state.
+    case createReleaseWithTag = "create_release_with_tag"
+    /// New Release, Azure DevOps: "Create Annotated Tag" on the empty state.
+    case createAnnotatedTag = "create_annotated_tag"
+    /// New Release, GitLab: "Add Link" (the file link sheet).
+    case addReleaseLink = "add_release_link"
+    /// New Release, GitHub: "Attach Binaries on GitHub".
+    case attachReleaseBinaries = "attach_release_binaries"
+    /// New Release: "Open Release" on the published state.
+    case openCreatedRelease = "open_created_release"
     /// Feed (flag `codeFeed`): the bell of the account repository list.
     case codeFeedBell = "code_feed_bell"
     /// Feed: the Activity / Notifications segment, with `tab`.

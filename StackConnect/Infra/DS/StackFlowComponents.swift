@@ -49,13 +49,17 @@ struct StackStepProgressBar: View {
     let total: Int
     let accessibilityText: String
     var tint: Color = .accentColor
+    /// Each segment's width; `nil` shares the whole width (the New Release
+    /// wizard's bar).
+    var segmentWidth: CGFloat? = 26
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: segmentWidth == nil ? 4 : 5) {
             ForEach(0..<max(total, 0), id: \.self) { index in
                 Capsule()
                     .fill(index < current ? tint : Color(.systemGray4))
-                    .frame(width: 26, height: 5)
+                    .frame(width: segmentWidth, height: segmentWidth == nil ? 4 : 5)
+                    .frame(maxWidth: segmentWidth == nil ? .infinity : nil)
             }
         }
         .accessibilityElement(children: .ignore)

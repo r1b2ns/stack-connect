@@ -103,6 +103,10 @@ enum CodeWritePurpose: Equatable {
     /// Mark notifications read / To-Do items done (plan phase 6): GitHub's
     /// classic `notifications` scope, GitLab's `api`.
     case inbox
+    /// Create a tag (Code › Tags "+"): the repository's contents.
+    case tags
+    /// Create a release (Code › Releases "+"): the repository's contents.
+    case releases
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -115,6 +119,8 @@ enum CodeWritePurpose: Equatable {
         case .discovery:    return CodeRepositoryActionsCopy.readOnlyMessage(host)
         case .issues:       return CodeIssuesCopy.readOnlyMessage(host)
         case .inbox:        return CodeFeedCopy.readOnlyMessage(host)
+        case .tags:         return CodeReleaseCreationCopy.readOnlyTags(host)
+        case .releases:     return CodeReleaseCreationCopy.readOnlyReleases(host)
         }
     }
 
@@ -130,7 +136,7 @@ enum CodeWritePurpose: Equatable {
         case .ci:                    return .runPipelines
         case .pullRequests, .review: return .reviewPullRequests
         case .merge:                 return .mergePullRequests
-        case .push, .discovery, .issues, .inbox: return nil
+        case .push, .discovery, .issues, .inbox, .tags, .releases: return nil
         }
     }
 
@@ -151,6 +157,7 @@ enum CodeWritePurpose: Equatable {
         case .discovery:             return CodeRepositoryActionsCopy.writePermission(host)
         case .issues:                return CodeIssuesCopy.writePermission(host)
         case .inbox:                 return CodeFeedCopy.writePermission(host)
+        case .tags, .releases:       return CodeReleaseCreationCopy.writePermission(host)
         }
     }
 }

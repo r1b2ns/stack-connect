@@ -31,6 +31,7 @@ struct CodeReleasesView<ViewModel: CodeReleasesViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: HomeCoordinator
+    @State private var creationSheet: CodeReleaseCreationSheet?
 
     private var state: CodeReleasesUiState { viewModel.uiState }
 
@@ -50,8 +51,28 @@ struct CodeReleasesView<ViewModel: CodeReleasesViewModelProtocol>: View {
         }
         .navigationTitle(CodeDiscoveryCopy.releases)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { buildToolbar() }
         .trackScreen(.codeReleases)
         .task { await viewModel.load() }
+        .codeReleaseCreationSheets($creationSheet, repository: state.repository, account: state.account) { release in
+            coordinator.navigateToCodeReleaseDetail(release: release, repository: state.repository, account: state.account)
+        }
+    }
+
+    /// "+": New Release (GitHub, GitLab).
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        if state.repository.host.supportsReleaseCreation {
+            ToolbarItem(placement: .topBarTrailing) {
+                StackTrackedButton(.codeNewRelease, on: .codeReleases) {
+                    creationSheet = .newRelease(prefilledTag: nil)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(CodeReleaseCreationCopy.newRelease)
+                .accessibilityIdentifier("codeReleases.new")
+            }
+        }
     }
 
     private func buildList() -> some View {

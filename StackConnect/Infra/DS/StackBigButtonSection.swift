@@ -10,6 +10,8 @@ import SwiftUI
 struct StackBigButtonSection<Content: View>: View {
 
     var kind: StackBigButtonStyle.Kind = .filled
+    /// The fill (the plain kind's text) when enabled.
+    var tint: Color = .accentColor
     /// Short explanation under the button, or `nil` for none.
     var footer: String? = nil
     @ViewBuilder let content: () -> Content
@@ -17,7 +19,7 @@ struct StackBigButtonSection<Content: View>: View {
     var body: some View {
         Section {
             content()
-                .buttonStyle(StackBigButtonStyle(kind: kind))
+                .buttonStyle(StackBigButtonStyle(kind: kind, tint: tint))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
         } footer: {

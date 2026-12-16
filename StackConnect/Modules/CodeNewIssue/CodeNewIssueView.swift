@@ -131,22 +131,10 @@ struct CodeNewIssueView<ViewModel: CodeNewIssueViewModelProtocol>: View {
     }
 
     private func buildReadOnlySection() -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(CodeIssuesCopy.readOnlyTitle)
-                    .font(.headline)
-                Text(CodeIssuesCopy.readOnlyBanner(host))
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(CodeIssuesCopy.updateToken) { viewModel.updateToken() }
-                    .fontWeight(.semibold)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("codeNewIssue.updateToken")
-            }
-            .padding(.vertical, 4)
-            .listRowBackground(Color.orange.opacity(0.14))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("codeNewIssue.readOnly")
+        StackReadOnlyTokenBanner(title: CodeIssuesCopy.readOnlyTitle, message: CodeIssuesCopy.readOnlyBanner(host),
+                                 buttonTitle: CodeIssuesCopy.updateToken, identifier: "codeNewIssue.readOnly",
+                                 buttonIdentifier: "codeNewIssue.updateToken") {
+            viewModel.updateToken()
         }
     }
 
@@ -172,38 +160,10 @@ struct CodeNewIssueView<ViewModel: CodeNewIssueViewModelProtocol>: View {
 
             buildBodyToolbar()
 
-            switch state.mode {
-            case .write:
-                TextEditor(text: Binding(get: { state.body }, set: { viewModel.setBody($0) }))
-                    .font(.callout.monospaced())
-                    .frame(minHeight: 180)
-                    .focused($focusedField, equals: .body)
-                    .overlay(alignment: .topLeading) {
-                        if state.body.isEmpty {
-                            Text(CodeIssuesCopy.description)
-                                .font(.callout.monospaced())
-                                .foregroundStyle(.tertiary)
-                                .padding(.top, 8)
-                                .padding(.leading, 5)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .accessibilityLabel(CodeIssuesCopy.description)
-                    .accessibilityIdentifier("codeNewIssue.body")
-            case .preview:
-                Group {
-                    if state.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(CodeIssuesCopy.nothingToPreview)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        StackMarkdownText(markdown: state.body, font: .body)
-                    }
-                }
-                .frame(maxWidth: .infinity, minHeight: 180, alignment: .topLeading)
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("codeNewIssue.preview")
-            }
+            StackMarkdownEditor(text: Binding(get: { state.body }, set: { viewModel.setBody($0) }),
+                                isPreview: state.mode == .preview, placeholder: CodeIssuesCopy.description,
+                                emptyPreview: CodeIssuesCopy.nothingToPreview, editorIdentifier: "codeNewIssue.body",
+                                previewIdentifier: "codeNewIssue.preview", focus: $focusedField, focusValue: .body)
         }
     }
 
@@ -270,27 +230,10 @@ struct CodeNewIssueView<ViewModel: CodeNewIssueViewModelProtocol>: View {
     }
 
     private func buildLabelChip(_ label: CodeLabel) -> some View {
-        let isSelected = state.selectedLabels.contains(label.name)
-        return Button {
+        StackSelectableChip(title: label.name, isSelected: state.selectedLabels.contains(label.name), tint: label.color,
+                            identifier: "codeNewIssue.label.\(label.name)") {
             viewModel.toggleLabel(label.name)
-        } label: {
-            HStack(spacing: 4) {
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                }
-                Text(label.name)
-                    .font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .foregroundStyle(isSelected ? label.color : .primary)
-            .background(isSelected ? label.color.opacity(0.15) : Color.clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(isSelected ? label.color : Color(.separator)))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("codeNewIssue.label.\(label.name)")
     }
 
     private func buildDetailsSection() -> some View {

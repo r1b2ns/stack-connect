@@ -435,6 +435,20 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Comment on an issue / work item (same parameters). Never the text.
     case commentIssue = "comment_issue"
 
+    // MARK: Tag and release creation (Code › Tags / Releases "+")
+    /// Create a tag from New Tag, with `kind` (the host) and `mode`
+    /// (`annotated` / `lightweight`). `success`, or `failure` with
+    /// `error_category` (`forbidden` when the token only reads, `blocked`
+    /// for a ruleset / protected tag / missing Create tag permission).
+    /// Never the tag name or message.
+    case createTag = "create_tag"
+    /// Create a release from New Release (same parameters, `mode` `draft` /
+    /// `prerelease` / `scheduled` / `published`). Never a title or notes.
+    case createRelease = "create_release"
+    /// Generate the notes of New Release (GitHub generate-notes, GitLab
+    /// commits since the compared tag), with `kind`.
+    case generateReleaseNotes = "generate_release_notes"
+
     // MARK: Inbox writes (flag `codeFeed`)
     /// Mark an inbox item read / a To-Do done (a tap or the swipe), with
     /// `kind` (the host). `success`, or `failure` with `error_category`
