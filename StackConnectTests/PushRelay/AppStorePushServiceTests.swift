@@ -314,6 +314,10 @@ private final class ScriptedWebhookRegistrar: AppStoreWebhookRegistering {
 
     func unregister(_ entry: AppStoreHookEntry, account: AccountModel?) async throws {}
 
+    func reRegister(_ entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry {
+        throw Unsupported()
+    }
+
     func updateEventTypes(of entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry? {
         nil
     }
@@ -330,5 +334,102 @@ private final class ScriptedWebhookRegistrar: AppStoreWebhookRegistering {
         if deliveryId == cancelAfterResend {
             withUnsafeCurrentTask { $0?.cancel() }
         }
+    }
+}
+
+// MARK: - Re-registration (relay forgot the device)
+
+/// Regression: after the relay forgot the device and the client registered
+/// it again, every app's webhook delivered to a dead relay hook. The rebuild
+/// moves the existing webhook to a new relay hook instead of adding one.
+extension AppStorePushServiceTests {
+
+    private func webhook(_ id: String, name: String, url: String = "https://relay.test/asc/old",
+                         isEnabled: Bool = true) -> AppStoreWebhook {
+        AppStoreWebhook(id: id, name: name, url: url, isEnabled: isEnabled, eventTypes: AppStoreWebhookEvents.all)
+    }
+
+    private func storedEntry(webhookId: String) -> AppStoreHookEntry {
+        .fixture(hookId: "asc-old", accountId: account.id, webhookId: webhookId)
+    }
+
+    func testRebuildMovesTheStoredWebhookToTheNewRelayHook() async throws {
+        let other = webhook("wh-2", name: "StackConnect 99999999", url: "https://relay.test/asc/team")
+        manager.webhooksByApp["app-1"] = [webhook("wh-1", name: "StackConnect oldowner"), other]
+        let old = storedEntry(webhookId: "wh-1")
+        store.items = [old]
+
+        await makeService().rebuildHooksAfterReRegistration()
+
+        let webhooks = try XCTUnwrap(manager.webhooksByApp["app-1"])
+        XCTAssertEqual(webhooks.count, 2, "No second webhook")
+        let moved = try XCTUnwrap(webhooks.first { $0.id == "wh-1" })
+        XCTAssertEqual(moved.url, "https://relay.test/asc/asc-1")
+        XCTAssertEqual(moved.name, AppStoreWebhookRegistrar.webhookName(ownerId: "owner-1"), "Renamed for the new owner")
+        XCTAssertEqual(webhooks.first { $0.id == "wh-2" }, other, "Another device's webhook is left alone")
+        let renewed = try XCTUnwrap(store.items.first)
+        XCTAssertEqual(store.items.count, 1)
+        XCTAssertEqual(renewed.hookId, "asc-1")
+        XCTAssertEqual(renewed.webhookId, "wh-1")
+        XCTAssertEqual(renewed.enabledAt, old.enabledAt)
+        XCTAssertEqual(renewed.versions, old.versions)
+        XCTAssertEqual(alerts.refreshCalls, 1)
+    }
+
+    func testRebuildFallsBackToAStackConnectWebhookByName() async throws {
+        manager.webhooksByApp["app-1"] = [webhook("wh-other", name: "Another tool", url: "https://example.com/hook"),
+                                          webhook("wh-7", name: "StackConnect oldowner")]
+        store.items = [storedEntry(webhookId: "wh-gone")]
+
+        await makeService().rebuildHooksAfterReRegistration()
+
+        let webhooks = try XCTUnwrap(manager.webhooksByApp["app-1"])
+        XCTAssertEqual(webhooks.count, 2, "No second webhook")
+        XCTAssertEqual(webhooks.first { $0.id == "wh-7" }?.url, "https://relay.test/asc/asc-1")
+        XCTAssertEqual(webhooks.first { $0.id == "wh-other" }?.url, "https://example.com/hook", "Other tools' webhooks are left alone")
+        XCTAssertEqual(store.items.first?.webhookId, "wh-7")
+        XCTAssertEqual(store.items.first?.hookId, "asc-1")
+    }
+
+    func testRebuildCreatesTheWebhookWhenNoneIsLeft() async throws {
+        manager.webhooksByApp["app-1"] = [webhook("wh-other", name: "Another tool", url: "https://example.com/hook")]
+        store.items = [storedEntry(webhookId: "wh-gone")]
+
+        await makeService().rebuildHooksAfterReRegistration()
+
+        let webhooks = try XCTUnwrap(manager.webhooksByApp["app-1"])
+        XCTAssertEqual(webhooks.count, 2)
+        let created = try XCTUnwrap(webhooks.first { $0.url == "https://relay.test/asc/asc-1" })
+        XCTAssertTrue(created.isEnabled)
+        XCTAssertEqual(store.items.first?.webhookId, created.id)
+        XCTAssertEqual(store.items.first?.hookId, "asc-1")
+    }
+
+    func testRebuildKeepsTheRowWhenTheWebhookCannotBeMoved() async throws {
+        manager.webhooksByApp["app-1"] = [webhook("wh-1", name: "StackConnect oldowner")]
+        manager.updateError = .forbidden
+        let old = storedEntry(webhookId: "wh-1")
+        store.items = [old]
+
+        await makeService().rebuildHooksAfterReRegistration()
+
+        XCTAssertEqual(store.items, [old])
+        XCTAssertEqual(relay.deletedAppStoreHookIds, ["asc-1"], "The new relay hook without a webhook goes")
+        XCTAssertEqual(manager.webhooksByApp["app-1"]?.first?.url, "https://relay.test/asc/old")
+    }
+
+    func testReRegistrationNotificationRebuildsTheHooks() async throws {
+        manager.webhooksByApp["app-1"] = [webhook("wh-1", name: "StackConnect oldowner")]
+        store.items = [storedEntry(webhookId: "wh-1")]
+        let service = makeService()
+        let center = NotificationCenter()
+        service.startObservingRelayReRegistration(center: center)
+
+        center.post(name: .pushRelayDeviceReRegistered, object: nil)
+
+        for _ in 0..<200 where store.items.first?.hookId != "asc-1" {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.items.first?.hookId, "asc-1")
     }
 }

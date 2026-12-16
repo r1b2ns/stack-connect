@@ -616,11 +616,15 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         var unregisterError: CIWebhookError?
         private(set) var unregistered: [String] = []
         private(set) var registeredEvents: [[String]] = []
+        /// The relay hook id `register` answers with.
+        var registeredHookId = "hook-1"
+        private(set) var registeredRepositories: [String] = []
 
         func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope, events: [String]) async throws -> CIPushSubscription {
             registeredEvents.append(events)
+            registeredRepositories.append(repository.id)
             if let registerError { throw registerError }
-            return .fixture(accountId: account.id, path: repository.fullPath, scope: scope)
+            return .fixture(accountId: account.id, path: repository.fullPath, scope: scope, hookId: registeredHookId)
         }
 
         func unregister(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
@@ -665,6 +669,30 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
             removedHostWebhooks.append((url, repository))
             if let removeHostWebhookError { throw removeHostWebhookError }
         }
+
+        var releaseAzureProjectError: CIWebhookError?
+        /// Every project released ("project:<id>" in `calls` too).
+        private(set) var releasedProjects: [String] = []
+
+        func releaseAzureProject(projectId: String, repository: CodeRepository, account: AccountModel?) async throws {
+            calls.append("project:\(projectId)")
+            releasedProjects.append(projectId)
+            if let releaseAzureProjectError { throw releaseAzureProjectError }
+        }
+
+        /// Projects whose stale subscriptions were removed, with what was kept.
+        private(set) var cleanedProjects: [(projectId: String, keeping: Set<String>)] = []
+        var cleanUpErrors: [String: CIWebhookError] = [:]
+        var projectHookURLs: [String: String] = [:]
+
+        func removeStaleAzureSubscriptions(projectId: String, repository: CodeRepository, account: AccountModel,
+                                           keeping: Set<String>) async throws -> Int {
+            cleanedProjects.append((projectId, keeping))
+            if let error = cleanUpErrors[projectId] { throw error }
+            return 0
+        }
+
+        func azureProjectHookURL(projectId: String) async -> String? { projectHookURLs[projectId] }
     }
 
     private var preferences: InMemoryPushAlertPreferencesStore!
@@ -872,10 +900,120 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertTrue(store.items.isEmpty)
     }
 
-    private static func azureSubscription(accountId: String = "az.1", path: String, hookId: String) -> CIPushSubscription {
+    private static func azureSubscription(accountId: String = "az.1", path: String, hookId: String,
+                                          projectId: String? = nil) -> CIPushSubscription {
         CIPushSubscription(accountId: accountId, host: .azureDevOps, repositoryId: "azureDevOps:\(path)", repositoryName: path,
                            scope: .mine, hookId: hookId, hookURL: "https://relay.test/ci/azureDevOps/\(hookId)",
-                           enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "guid-\(hookId)")
+                           enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "guid-\(hookId)",
+                           externalProjectId: projectId)
+    }
+
+    // MARK: - Azure DevOps project pipeline set
+
+    func testDisablingTheLastRepositoryOfAProjectReleasesItsPipelineSet() async throws {
+        let registrar = StubRegistrar()
+        let last = Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "PROJ-1")
+        let store = InMemoryCIPushSubscriptionStore([last, Self.azureSubscription(path: "org/Q/b", hookId: "h-b", projectId: "proj-2")])
+        let sut = makeService(registrar: registrar, store: store)
+
+        try await sut.disable(last, account: CodeHostFixtures.account(.azureDevOps, id: "az.1"))
+
+        XCTAssertEqual(registrar.releasedProjects, ["proj-1"])
+        XCTAssertEqual(store.items.map(\.hookId), ["h-b"])
+    }
+
+    func testDisablingARepositoryKeepsThePipelineSetWhileAnotherOfTheProjectIsOn() async throws {
+        let registrar = StubRegistrar()
+        let first = Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1")
+        // Another account of the same organization shares the project.
+        let store = InMemoryCIPushSubscriptionStore([first, Self.azureSubscription(accountId: "az.2", path: "org/P/b", hookId: "h-b",
+                                                                                   projectId: "PROJ-1")])
+        let sut = makeService(registrar: registrar, store: store)
+
+        try await sut.disable(first, account: CodeHostFixtures.account(.azureDevOps, id: "az.1"))
+
+        XCTAssertTrue(registrar.releasedProjects.isEmpty)
+        XCTAssertEqual(registrar.unregistered, ["azureDevOps:org/P/a"])
+    }
+
+    func testDisablingWithSubscriptionsLeftOnAzureFinishesThenThrows() async throws {
+        let registrar = StubRegistrar()
+        registrar.unregisterError = .subscriptionsLeftOnHost(.azureDevOps)
+        let last = Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1")
+        let store = InMemoryCIPushSubscriptionStore([last])
+        let observer = MockTokenObserver()
+        let sut = makeService(registrar: registrar, store: store, observer: observer)
+
+        do {
+            try await sut.disable(last, account: CodeHostFixtures.account(.azureDevOps, id: "az.1"))
+            XCTFail("Expected subscriptionsLeftOnHost")
+        } catch {
+            XCTAssertEqual(error as? CIWebhookError, .subscriptionsLeftOnHost(.azureDevOps))
+        }
+        XCTAssertTrue(store.items.isEmpty, "The repository is off")
+        XCTAssertEqual(registrar.releasedProjects, ["proj-1"], "The project set is still released")
+        XCTAssertEqual(observer.refreshCalls, 1)
+    }
+
+    func testARefusedProjectReleaseIsSurfacedOnDisable() async throws {
+        let registrar = StubRegistrar()
+        registrar.releaseAzureProjectError = .subscriptionsLeftOnHost(.azureDevOps)
+        let last = Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1")
+        let store = InMemoryCIPushSubscriptionStore([last])
+        let sut = makeService(registrar: registrar, store: store)
+
+        do {
+            try await sut.disable(last, account: CodeHostFixtures.account(.azureDevOps, id: "az.1"))
+            XCTFail("Expected subscriptionsLeftOnHost")
+        } catch {
+            XCTAssertEqual(error as? CIWebhookError, .subscriptionsLeftOnHost(.azureDevOps))
+        }
+        XCTAssertTrue(store.items.isEmpty)
+    }
+
+    func testOtherDisableFailuresStillThrowAndKeepTheRepository() async {
+        let registrar = StubRegistrar()
+        registrar.unregisterError = .codeHost(.offline, .azureDevOps)
+        let subscription = Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1")
+        let store = InMemoryCIPushSubscriptionStore([subscription])
+        let sut = makeService(registrar: registrar, store: store)
+
+        try? await sut.disable(subscription, account: CodeHostFixtures.account(.azureDevOps, id: "az.1"))
+
+        XCTAssertEqual(store.items.count, 1, "Retry stays possible")
+        XCTAssertTrue(registrar.releasedProjects.isEmpty)
+    }
+
+    func testRemoveAllReleasesTheProjectsNoOtherAccountUsesOnce() async {
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([
+            Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1"),
+            Self.azureSubscription(path: "org/P/b", hookId: "h-b", projectId: "proj-1"),
+            Self.azureSubscription(path: "org/Q/c", hookId: "h-c", projectId: "proj-2"),
+            Self.azureSubscription(accountId: "az.2", path: "org/Q/d", hookId: "h-d", projectId: "proj-2")
+        ])
+        let sut = makeService(registrar: registrar, store: store)
+
+        let report = await sut.removeAll(of: CodeHostFixtures.account(.azureDevOps, id: "az.1"), repositories: [])
+
+        XCTAssertEqual(registrar.releasedProjects, ["proj-1"], "proj-2 is still used by the other account")
+        XCTAssertEqual(report.total, 4, "Three repositories and one project")
+        XCTAssertTrue(report.leftovers.isEmpty)
+    }
+
+    func testRemoveAllReportsAProjectSetAzureRefusedToDelete() async {
+        let registrar = StubRegistrar()
+        registrar.releaseAzureProjectError = .subscriptionsLeftOnHost(.azureDevOps)
+        let store = InMemoryCIPushSubscriptionStore([Self.azureSubscription(path: "org/P/a", hookId: "h-a", projectId: "proj-1")])
+        let sut = makeService(registrar: registrar, store: store)
+
+        let report = await sut.removeAll(of: CodeHostFixtures.account(.azureDevOps, id: "az.1"), repositories: [])
+
+        XCTAssertEqual(report.total, 2)
+        XCTAssertEqual(report.leftovers.map(\.name), ["org/P"])
+        XCTAssertEqual(report.leftovers.map(\.isDisconnected), [true], "The relay project hook went anyway")
+        XCTAssertEqual(report.leftovers.map(\.itemId), ["azure-project:proj-1"])
+        XCTAssertTrue(store.items.isEmpty)
     }
 
     private static func relayHook(id: String, host: String, repositoryId: String) -> PushRelayHookSummary {
@@ -931,6 +1069,93 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
             "workflow_run", "workflow_job", "deployment_status", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
         ])
         XCTAssertEqual(preferences.saveCalls, 0, "The launch sync only reads the stored map")
+    }
+
+    // MARK: - Re-registration (relay forgot the device)
+
+    /// Regression: after the relay forgot the device and the client
+    /// registered it again, every turned-on repository gets a new relay hook
+    /// and host webhook; the webhook of the dead URL goes and the row keeps
+    /// its scope and date.
+    func testRecreateHooksAfterReRegistrationRegistersEveryRepositoryAgain() async throws {
+        let registrar = StubRegistrar()
+        registrar.registeredHookId = "hook-new"
+        let observer = MockTokenObserver()
+        let alerts = MockAlertTokenRefresher()
+        let old = CIPushSubscription.fixture(accountId: "code.1", path: "octo/a", scope: .all, hookId: "hook-old")
+        let store = InMemoryCIPushSubscriptionStore([old, .fixture(accountId: "gone", path: "octo/b", hookId: "hook-gone")])
+        let sut = makeService(registrar: registrar, store: store, observer: observer, alerts: alerts,
+                              storage: try await storageWithAccount())
+
+        await sut.recreateHooksAfterReRegistration()
+
+        XCTAssertEqual(registrar.registeredRepositories, ["github:octo/a"], "An account no longer stored is skipped")
+        XCTAssertEqual(registrar.removedHostWebhooks.map(\.url), [old.hookURL], "The webhook of the old URL goes")
+        let renewed = try XCTUnwrap(store.items.first { $0.repositoryId == "github:octo/a" })
+        XCTAssertEqual(renewed.hookId, "hook-new")
+        XCTAssertEqual(renewed.scope, .all)
+        XCTAssertEqual(renewed.enabledAt, old.enabledAt)
+        XCTAssertEqual(store.items.count, 2, "Nothing removed")
+        XCTAssertEqual(observer.refreshCalls, 1)
+        XCTAssertEqual(alerts.refreshCalls, 1)
+    }
+
+    func testRecreateHooksAfterReRegistrationKeepsTheRowOnFailure() async throws {
+        let registrar = StubRegistrar()
+        registrar.registerError = .codeHost(.offline, .github)
+        let old = CIPushSubscription.fixture(accountId: "code.1", path: "octo/a", hookId: "hook-old")
+        let store = InMemoryCIPushSubscriptionStore([old])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+
+        await sut.recreateHooksAfterReRegistration()
+
+        XCTAssertEqual(store.items, [old])
+        XCTAssertTrue(registrar.removedHostWebhooks.isEmpty)
+    }
+
+    /// Regression: after the rebuild, each Azure DevOps project's stale
+    /// relay subscriptions go; the URLs in use stay, and one project failing
+    /// doesn't stop the next.
+    func testRecreateRemovesStaleAzureSubscriptionsPerProjectBestEffort() async throws {
+        let registrar = StubRegistrar()
+        registrar.registerError = .codeHost(.offline, .azureDevOps)
+        registrar.cleanUpErrors["project-a"] = .codeHost(.offline, .azureDevOps)
+        registrar.projectHookURLs = ["project-a": "https://relay.test/ci/azure-project/ph-a"]
+        func azure(_ path: String, project: String, hookId: String) -> CIPushSubscription {
+            CIPushSubscription(accountId: "code.1", host: .azureDevOps, repositoryId: "azureDevOps:\(path)", repositoryName: path,
+                               scope: .mine, hookId: hookId, hookURL: "https://relay.test/ci/azure/\(hookId)",
+                               enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "repo-\(hookId)",
+                               externalProjectId: project)
+        }
+        let store = InMemoryCIPushSubscriptionStore([
+            azure("org/A/app", project: "PROJECT-A", hookId: "h-a"),
+            azure("org/B/app", project: "project-b", hookId: "h-b"),
+            .fixture(accountId: "code.1", path: "octo/a")
+        ])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+
+        await sut.recreateHooksAfterReRegistration()
+
+        XCTAssertEqual(registrar.cleanedProjects.map(\.projectId), ["project-a", "project-b"], "A failure doesn't stop the next project")
+        XCTAssertEqual(registrar.cleanedProjects.first?.keeping, [
+            "https://relay.test/ci/azure/h-a", "https://relay.test/ci/azure/h-b", "https://relay.test/ci/azure-project/ph-a"
+        ], "The hooks in use stay")
+    }
+
+    func testReRegistrationNotificationRecreatesTheHooks() async throws {
+        let registrar = StubRegistrar()
+        registrar.registeredHookId = "hook-new"
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a", hookId: "hook-old")])
+        let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
+        let center = NotificationCenter()
+        sut.startObservingRelayReRegistration(center: center)
+
+        center.post(name: .pushRelayDeviceReRegistered, object: nil)
+
+        for _ in 0..<200 where store.items.first?.hookId != "hook-new" {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.items.first?.hookId, "hook-new")
     }
 
     func testChangedCategoriesAreStoredAndPatchEveryRepository() async throws {

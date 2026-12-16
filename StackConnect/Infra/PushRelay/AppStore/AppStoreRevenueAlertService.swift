@@ -111,8 +111,10 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
     private let injectedManagers: (any AppStoreWebhookManagerMaking)?
     private let injectedStore: AppStoreRevenueHookStoring?
     private let injectedAlerts: PushAlertTokenRefreshing?
+    private let injectedStorage: PersistentStorable?
     private let keychain: KeyStorable
     private let now: () -> Date
+    private let reRegistration = PushRelayReRegistrationRebuild()
     /// The relay's base URL, to recognise a revenue hook URL of ours whose
     /// hook is gone. Compared in code only: never logged nor shown.
     private let relayBaseURL: URL?
@@ -124,8 +126,10 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         alerts: PushAlertTokenRefreshing? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         now: @escaping () -> Date = { Date() },
-        relayBaseURL: URL? = PushRelayConfiguration.baseURL
+        relayBaseURL: URL? = PushRelayConfiguration.baseURL,
+        storage: PersistentStorable? = nil
     ) {
+        self.injectedStorage = storage
         self.injectedRelay = relay
         self.injectedManagers = managers
         self.injectedStore = store
@@ -140,6 +144,7 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
     private var managers: any AppStoreWebhookManagerMaking { injectedManagers ?? BackendEnvironment.appStoreWebhooks }
     private lazy var store: AppStoreRevenueHookStoring = injectedStore ?? AppStoreRevenueHookStore()
     private var alerts: PushAlertTokenRefreshing { injectedAlerts ?? PushAlertTokenController.shared }
+    private var storage: PersistentStorable { injectedStorage ?? SwiftDataStorable.shared }
 
     func entries() async -> [AppStoreRevenueHookEntry] {
         await store.entries()
@@ -322,6 +327,91 @@ final class AppStoreRevenueAlertService: AppStoreRevenueAlertManaging {
         await store.remove(hookId: entry.hookId)
         await alerts.refresh()
         return .dropped
+    }
+
+    // MARK: - Re-registration
+
+    /// Called once at launch: every `.pushRelayDeviceReRegistered` runs
+    /// `rebuildHooksAfterReRegistration()`.
+    func startObservingRelayReRegistration(center: NotificationCenter = .default) {
+        reRegistration.observe(center: center) { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    /// The relay registered the device again (it no longer knew it): every
+    /// app's revenue hook went with the old owner. Each app whose account is
+    /// still stored gets a new relay revenue hook, and the App Store Server
+    /// Notifications URLs that still held ours (the stored URL, or any relay
+    /// revenue hook URL) are set to it through the API: nothing for the
+    /// user to paste. URLs the developer set meanwhile are never touched:
+    /// with none of ours left, the mapping goes (as `reconcile` does).
+    /// Best effort: an app that fails keeps its row (turning it off and on
+    /// again repairs it).
+    func rebuildHooksAfterReRegistration() async {
+        await reRegistration.run { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    private func rebuildEveryHook() async {
+        let entries = await store.entries()
+        guard !entries.isEmpty else { return }
+        var rebuilt = 0
+        for entry in entries {
+            guard let account = (try? await storage.fetch(AccountModel.self, id: entry.accountId)) ?? nil else { continue }
+            do {
+                if try await rebuild(entry, account: account) { rebuilt += 1 }
+            } catch {
+                Log.print.error("[RevenueAlerts] Revenue hook not rebuilt: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
+            }
+        }
+        Log.print.info("[RevenueAlerts] Revenue hooks rebuilt after re-registration: \(rebuilt, privacy: .public) of \(entries.count, privacy: .public)")
+        await alerts.refresh()
+    }
+
+    /// `true` when `entry` now has a new relay hook; `false` when the app's
+    /// URLs are no longer ours (the mapping went).
+    private func rebuild(_ entry: AppStoreRevenueHookEntry, account: AccountModel) async throws -> Bool {
+        let manager = try makeManager(for: account)
+        let urls = try await manager.serverNotificationURLs(appId: entry.appId)
+        let ownsProduction = isOurs(urls.productionUrl, entry: entry)
+        let ownsSandbox = isOurs(urls.sandboxUrl, entry: entry)
+        guard ownsProduction || ownsSandbox else {
+            Log.print.info("[RevenueAlerts] The app's URLs changed in App Store Connect: revenue alerts off")
+            await store.remove(hookId: entry.hookId)
+            return false
+        }
+        try await relay.ensureRegistered(pushToStartToken: nil)
+        let hook = try await relay.createRevenueHook()
+        var changes = AppStoreServerNotificationURLChanges()
+        if ownsProduction {
+            changes.productionUrl = .set(hook.url)
+            changes.productionVersion = .set(Self.notificationVersion)
+        }
+        if ownsSandbox {
+            changes.sandboxUrl = .set(hook.url)
+            changes.sandboxVersion = .set(Self.notificationVersion)
+        }
+        do {
+            do {
+                _ = try await manager.updateServerNotificationURLs(appId: entry.appId, changes: changes)
+            } catch let error as AppStoreWebhookError where error.isServerError {
+                // D13: the change may have gone through.
+                let applied = try? await manager.serverNotificationURLs(appId: entry.appId)
+                guard applied?.productionUrl == hook.url || applied?.sandboxUrl == hook.url else { throw error }
+            }
+        } catch {
+            // No orphan: the hook has no app behind it.
+            try? await relay.deleteRevenueHook(id: hook.hookId)
+            throw error
+        }
+        await store.remove(hookId: entry.hookId)
+        await store.save(AppStoreRevenueHookEntry(hookId: hook.hookId, accountId: entry.accountId, appId: entry.appId,
+                                                  appName: entry.appName, url: hook.url, enabledAt: entry.enabledAt))
+        return true
+    }
+
+    /// The stored hook URL, or another relay revenue hook URL.
+    private func isOurs(_ value: String?, entry: AppStoreRevenueHookEntry) -> Bool {
+        guard !AppStoreServerNotificationURLs.isBlank(value) else { return false }
+        return value == entry.url || Self.isRelayRevenueHookURL(value, relayBaseURL: relayBaseURL)
     }
 
     // MARK: - Account deletion

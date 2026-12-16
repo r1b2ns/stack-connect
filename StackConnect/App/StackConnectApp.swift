@@ -142,6 +142,16 @@ struct StackConnectApp: App {
             // relay when it changed, and the webhooks' events brought up to
             // date once per launch. Nothing turned on clears the token.
             PushAlertTokenController.shared.start()
+            // The relay forgot the device (401) and the client registered
+            // it again: the turned-on repositories' webhooks are created
+            // again for the new owner.
+            CIPushSubscriptionService.shared.startObservingRelayReRegistration()
+            // Same for the App Store Connect apps' webhooks and the revenue
+            // hooks (App Store Server Notifications URLs, Google Play Pub/Sub
+            // push subscriptions): all moved by API, nothing to paste.
+            AppStorePushService.shared.startObservingRelayReRegistration()
+            AppStoreRevenueAlertService.shared.startObservingRelayReRegistration()
+            GooglePlayRevenueAlertService.shared.startObservingRelayReRegistration()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The user's apps in Spotlight, rebuilt after every sync and
             // account change. Never the demo apps of the fake data mode.
@@ -248,6 +258,9 @@ struct StackConnectApp: App {
                     // release notes don't follow.
                     UserDefaults.standard.set(true, forKey: Self.hasSeenWelcomeKey)
                     releaseNotesPresenter.markAsSeen()
+                    // The push pages were offered inside it: the prompt
+                    // after an update is for earlier users only.
+                    PushUpdatePromptPreferences().markShown()
                     showOnboarding = false
                 }
             }
@@ -274,6 +287,10 @@ struct StackConnectApp: App {
                     isFakeDataMode: Self.isFakeDataMode
                 )
             }
+            // The StackConnect Push pages over the Home, once, for users who
+            // completed the onboarding before them (never over the
+            // onboarding, release notes, the app lock or another sheet).
+            .pushUpdatePrompt(isSuppressed: showOnboarding || showReleaseNotes || showPushOnboarding)
             .modelContainer(modelContainer)
             // The account deletion screen's window, above every sheet and
             // cover while an account (or every account) is being deleted,

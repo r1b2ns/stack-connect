@@ -249,6 +249,48 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         }
     }
 
+    // MARK: - Re-registration
+
+    private let reRegistration = PushRelayReRegistrationRebuild()
+
+    /// Called once at launch: every `.pushRelayDeviceReRegistered` runs
+    /// `rebuildHooksAfterReRegistration()`.
+    func startObservingRelayReRegistration(center: NotificationCenter = .default) {
+        reRegistration.observe(center: center) { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    /// The relay registered the device again (it no longer knew it): every
+    /// app's relay hook went with the old owner, and its webhook delivers to
+    /// a dead URL. Each app whose account is still stored gets a new relay
+    /// hook and its existing webhook moved to it
+    /// (`AppStoreWebhookRegistering.reRegister`), a webhook turned off in
+    /// App Store Connect included (it stays off). Best effort: an app that
+    /// fails keeps its row (turning it off and on again repairs it).
+    func rebuildHooksAfterReRegistration() async {
+        await reRegistration.run { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    private func rebuildEveryHook() async {
+        let entries = await store.entries()
+        guard !entries.isEmpty else { return }
+        let eventTypes = AppStoreWebhookEvents.eventTypes(for: await preferences.preferences())
+        var rebuilt = 0
+        for entry in entries {
+            guard let account = await account(id: entry.accountId) else { continue }
+            do {
+                let renewed = try await registrar.reRegister(entry, account: account, eventTypes: eventTypes)
+                // The old relay hook id is a dead key: replaced by the app's.
+                await store.remove(hookId: entry.hookId)
+                await store.save(renewed)
+                rebuilt += 1
+            } catch {
+                Log.print.error("[AppStorePush] Webhook not rebuilt: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
+            }
+        }
+        Log.print.info("[AppStorePush] Webhooks rebuilt after re-registration: \(rebuilt, privacy: .public) of \(entries.count, privacy: .public)")
+        await refreshTokenForwarding()
+    }
+
     // MARK: - Sync (D9, D12)
 
     func hookedAppKeys() async -> Set<String> {

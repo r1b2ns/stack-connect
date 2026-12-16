@@ -86,11 +86,42 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
         return subscription
     }
 
+    /// The repository's webhook and relay hook, then its row; on Azure
+    /// DevOps, the last turned-on repository of its project also takes the
+    /// project's pipeline subscriptions and relay project hook with it.
+    /// Subscriptions Azure refused to delete don't stop it: thrown
+    /// (`subscriptionsLeftOnHost`) once the repository is off.
     func disable(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
-        try await registrar.unregister(subscription, account: account)
+        var leftover: CIWebhookError?
+        do {
+            try await registrar.unregister(subscription, account: account)
+        } catch let error as CIWebhookError where error.leavesSubscriptionsOnHost {
+            leftover = error
+        }
         await store.remove(repositoryId: subscription.repositoryId, accountId: subscription.accountId)
+        if let projectId = Self.azureProjectId(of: subscription),
+           !(await store.subscriptions()).contains(where: { Self.azureProjectId(of: $0) == projectId }) {
+            do {
+                try await registrar.releaseAzureProject(projectId: projectId, repository: CodeHostCIWebhookRegistrar.repository(of: subscription),
+                                                        account: account)
+            } catch let error as CIWebhookError where error.leavesSubscriptionsOnHost {
+                leftover = leftover ?? error
+            } catch {
+                // The repository is off either way; the project's set stays
+                // until a repository of it is turned on and off again.
+                Log.print.notice("[PushRelay] Azure DevOps project subscriptions not removed: \(Self.category(of: error), privacy: .public)")
+            }
+        }
         await observer.refresh()
         await alerts.refresh()
+        if let leftover { throw leftover }
+    }
+
+    /// The Azure DevOps project GUID (lowercased) of `subscription`; `nil`
+    /// on another host or when unknown.
+    static func azureProjectId(of subscription: CIPushSubscription) -> String? {
+        guard subscription.host == .azureDevOps, let projectId = subscription.externalProjectId, !projectId.isEmpty else { return nil }
+        return projectId.lowercased()
     }
 
     /// In this order, each step whatever the one before answered:
@@ -155,6 +186,33 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
             }
         }
 
+        // Azure DevOps projects none of the other accounts' repositories
+        // still use: their pipeline subscriptions and relay project hook.
+        let otherProjects = Set(others.compactMap(Self.azureProjectId(of:)))
+        var released = Set<String>()
+        var projectCount = 0
+        for subscription in owned {
+            guard let projectId = Self.azureProjectId(of: subscription), !otherProjects.contains(projectId),
+                  released.insert(projectId).inserted else { continue }
+            projectCount += 1
+            let repository = CodeHostCIWebhookRegistrar.repository(of: subscription)
+            do {
+                try await registrar.releaseAzureProject(projectId: projectId, repository: repository, account: account)
+            } catch {
+                hostFailures += 1
+                let page = known[CodeRepository.comparableId(repository.id)] ?? repository
+                let leftOnHost = (error as? CIWebhookError)?.leavesSubscriptionsOnHost ?? false
+                leftovers.append(AccountDeletionLeftover(
+                    name: Self.azureProjectName(of: subscription),
+                    settingsURL: CodeHostKind.azureDevOps.webhookSettingsURL(for: page),
+                    // Refused deletes: the relay project hook went anyway.
+                    isDisconnected: leftOnHost,
+                    itemId: "azure-project:\(projectId)"
+                ))
+                Log.print.notice("[PushRelay] Azure DevOps project subscriptions of a deleted account left on the host: \(Self.category(of: error), privacy: .public)")
+            }
+        }
+
         // Gone with the account either way.
         for subscription in owned {
             await store.remove(repositoryId: subscription.repositoryId, accountId: subscription.accountId)
@@ -162,7 +220,14 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
         Log.print.info("[PushRelay] Deleted account's hooks: \(owned.count) listed, \(orphans.count) found on the relay, \(relayFailures) relay and \(hostFailures) host removals failed")
         await observer.refresh()
         await alerts.refresh()
-        return PushHookRemovalReport(total: hostWebhooks.count, leftovers: leftovers)
+        return PushHookRemovalReport(total: hostWebhooks.count + projectCount, leftovers: leftovers)
+    }
+
+    /// "organization/project" of an Azure DevOps repository path
+    /// ("organization/project/repository").
+    static func azureProjectName(of subscription: CIPushSubscription) -> String {
+        let components = subscription.repositoryName.split(separator: "/")
+        return components.count >= 3 ? components.prefix(2).joined(separator: "/") : subscription.repositoryName
     }
 
     /// The relay's CI hooks of `account` missing from the device list
@@ -194,6 +259,89 @@ final class CIPushSubscriptionService: CIPushSubscriptionManaging {
 
     private static func category(of error: Error) -> String {
         (error as? CIWebhookError)?.analyticsCategory.rawValue ?? "unknown"
+    }
+
+    // MARK: - Re-registration
+
+    private let reRegistration = PushRelayReRegistrationRebuild()
+
+    /// Called once at launch: every `.pushRelayDeviceReRegistered` runs
+    /// `recreateHooksAfterReRegistration()`.
+    func startObservingRelayReRegistration(center: NotificationCenter = .default) {
+        reRegistration.observe(center: center) { [weak self] in await self?.recreateEveryHook() }
+    }
+
+    /// The relay registered the device again (it no longer knew it): the
+    /// old owner's relay hooks are gone, and every turned-on repository's
+    /// webhook delivers to a URL that answers 404/410. Each repository whose
+    /// account is still stored is registered again with its scope and
+    /// events (a new relay hook, the host webhook created for the new URL
+    /// and secret, on Azure DevOps the project set too); the webhook of the
+    /// old URL is removed from the host, and the stored row now carries the
+    /// new hook. Best effort: a repository that fails keeps its old row
+    /// (turning it off and on again repairs it).
+    func recreateHooksAfterReRegistration() async {
+        await reRegistration.run { [weak self] in await self?.recreateEveryHook() }
+    }
+
+    private func recreateEveryHook() async {
+        let subscriptions = await store.subscriptions()
+        guard !subscriptions.isEmpty else { return }
+        let currentPreferences = await preferences.preferences()
+        var recreated = 0
+        for subscription in subscriptions {
+            guard let account = (try? await storage.fetch(AccountModel.self, id: subscription.accountId)) ?? nil else { continue }
+            let repository = CodeHostCIWebhookRegistrar.repository(of: subscription)
+            let events = PushWebhookEvents.events(for: currentPreferences, host: subscription.host)
+            do {
+                var renewed = try await registrar.register(repository: repository, account: account, scope: subscription.scope, events: events)
+                renewed.enabledAt = subscription.enabledAt
+                if renewed.hookURL != subscription.hookURL {
+                    do {
+                        try await registrar.removeHostWebhook(url: subscription.hookURL, in: repository, account: account)
+                    } catch {
+                        Log.print.notice("[PushRelay] Old webhook left on the host: \(Self.category(of: error), privacy: .public)")
+                    }
+                }
+                await store.save(renewed)
+                recreated += 1
+            } catch {
+                Log.print.error("[PushRelay] Webhook not created again: \(Self.category(of: error), privacy: .public)")
+            }
+        }
+        Log.print.info("[PushRelay] Webhooks created again after re-registration: \(recreated, privacy: .public) of \(subscriptions.count, privacy: .public)")
+        await removeStaleAzureSubscriptions()
+        await observer.refresh()
+        await alerts.refresh()
+    }
+
+    /// Azure DevOps: once every repository has its new hooks, each project's
+    /// subscriptions still delivering to a forgotten relay hook go (the old
+    /// project hook's pipeline subscriptions, and any per-repository one the
+    /// rebuild left). The URLs in use now stay. Best effort per project.
+    private func removeStaleAzureSubscriptions() async {
+        let subscriptions = await store.subscriptions().filter { $0.host == .azureDevOps }
+        var byProject: [String: [CIPushSubscription]] = [:]
+        for subscription in subscriptions {
+            guard let projectId = Self.azureProjectId(of: subscription) else { continue }
+            byProject[projectId, default: []].append(subscription)
+        }
+        guard !byProject.isEmpty else { return }
+        var keeping = Set(subscriptions.map(\.hookURL))
+        for projectId in byProject.keys {
+            if let url = await registrar.azureProjectHookURL(projectId: projectId) { keeping.insert(url) }
+        }
+        for (projectId, owned) in byProject.sorted(by: { $0.key < $1.key }) {
+            guard let first = owned.first,
+                  let account = (try? await storage.fetch(AccountModel.self, id: first.accountId)) ?? nil else { continue }
+            do {
+                try await registrar.removeStaleAzureSubscriptions(projectId: projectId, repository: CodeHostCIWebhookRegistrar.repository(of: first),
+                                                                  account: account, keeping: keeping)
+            } catch {
+                // Stale subscriptions only fail their deliveries; the next rebuild tries again.
+                Log.print.notice("[PushRelay] Azure DevOps stale subscriptions not removed: \(Self.category(of: error), privacy: .public)")
+            }
+        }
     }
 
     func syncWebhookEvents() async {

@@ -25,6 +25,17 @@ struct URLSessionPushRelayTransport: PushRelayTransport {
     }
 }
 
+// MARK: - Re-registration
+
+extension Notification.Name {
+    /// Posted (main thread) after `PushRelayClient` registered the device
+    /// again because the relay no longer knew it (401 on an authenticated
+    /// call). The relay hooks of the old owner are gone with it: the
+    /// subscriptions on the device must create theirs again
+    /// (`CIPushSubscriptionService.recreateHooksAfterReRegistration()`).
+    static let pushRelayDeviceReRegistered = Notification.Name("pushRelay.deviceReRegistered")
+}
+
 // MARK: - Client
 
 /// The relay's device API (plan `push-subscription.md`, Phase 2 T1). The
@@ -93,6 +104,14 @@ protocol PushRelayClienting: AnyObject {
     /// one call. The device registration and the owner stay (factory reset,
     /// Settings › "Delete All Accounts").
     func deleteAllHooks() async throws
+    /// `POST /v1/azure-project-hooks` `{externalProjectId}`: the Azure DevOps
+    /// project's pipeline hook, created or found (idempotent per owner and
+    /// project: same URL and secret on a repeat).
+    func createAzureProjectHook(externalProjectId: String) async throws -> PushRelayAzureProjectHook
+    /// `GET /v1/azure-project-hooks`.
+    func azureProjectHooks() async throws -> [PushRelayAzureProjectHookSummary]
+    /// `DELETE /v1/azure-project-hooks/{id}`.
+    func deleteAzureProjectHook(id: String) async throws
     /// `POST /v1/asc-hooks`: a new App Store Connect hook (URL and secret
     /// for the app's webhook).
     func createAppStoreHook() async throws -> PushRelayAppStoreHook
@@ -140,20 +159,26 @@ final class PushRelayClient: PushRelayClienting {
     private let transport: PushRelayTransport
     private let identityStore: PushRelayIdentityStoring
     private let environment: PushRelayEnvironment
+    private let notificationCenter: NotificationCenter
     /// `reconcileSentTokens()`: the read in flight or done this launch
     /// (`true`: done; `false`: failed, so the next call reads again).
     private var reconciliation: Task<Bool, Never>?
+    /// The re-registration after a 401, shared by every call that got one
+    /// meanwhile (one `POST /v1/devices` for all of them).
+    private var reRegistration: Task<PushRelayIdentity, Error>?
 
     init(
         baseURL: URL? = PushRelayConfiguration.baseURL,
         transport: PushRelayTransport = URLSessionPushRelayTransport(),
         identityStore: PushRelayIdentityStoring? = nil,
-        environment: PushRelayEnvironment = .current
+        environment: PushRelayEnvironment = .current,
+        notificationCenter: NotificationCenter = .default
     ) {
         self.baseURL = baseURL
         self.transport = transport
         self.identityStore = identityStore ?? PushRelayIdentityStore()
         self.environment = environment
+        self.notificationCenter = notificationCenter
     }
 
     var isConfigured: Bool { baseURL != nil }
@@ -172,7 +197,16 @@ final class PushRelayClient: PushRelayClienting {
 
     @discardableResult
     func ensureRegistered(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity {
+        // A re-registration after a 401 is in flight: its identity, not a
+        // second device.
+        if let reRegistration { return try await reRegistration.value }
         if let identity = identityStore.identity { return identity }
+        return try await register(pushToStartToken: pushToStartToken, alertToken: alertToken)
+    }
+
+    /// `POST /v1/devices` with the tokens known now, stored with the new
+    /// identity.
+    private func register(pushToStartToken: String?, alertToken: String?) async throws -> PushRelayIdentity {
         struct Body: Encodable {
             let environment: PushRelayEnvironment
             let pushToStartToken: String?
@@ -317,7 +351,8 @@ final class PushRelayClient: PushRelayClienting {
 
     func deleteDevice() async throws {
         do {
-            _ = try await send("DELETE", "/v1/devices/me")
+            // A 401 here means the device is already gone: no re-registration.
+            _ = try await send("DELETE", "/v1/devices/me", recoversUnauthorized: false)
         } catch PushRelayError.unauthorized {
             // Already gone on the relay.
         }
@@ -437,6 +472,28 @@ final class PushRelayClient: PushRelayClienting {
         Log.print.info("[PushRelay] Every hook deleted (CI: \(deleted?.hooks ?? 0), App Store Connect: \(deleted?.ascHooks ?? 0), revenue: \(deleted?.revenueHooks ?? 0))")
     }
 
+    // MARK: - Azure DevOps project hooks
+
+    func createAzureProjectHook(externalProjectId: String) async throws -> PushRelayAzureProjectHook {
+        struct Body: Encodable {
+            let externalProjectId: String
+        }
+        let (data, response) = try await exchange("POST", "/v1/azure-project-hooks", body: Body(externalProjectId: externalProjectId))
+        var hook = try decode(PushRelayAzureProjectHook.self, from: data)
+        hook.isNew = response.statusCode == 201
+        Log.print.info("[PushRelay] Azure DevOps project hook \(hook.isNew ? "created" : "found", privacy: .public)")
+        return hook
+    }
+
+    func azureProjectHooks() async throws -> [PushRelayAzureProjectHookSummary] {
+        try decode([PushRelayAzureProjectHookSummary].self, from: try await send("GET", "/v1/azure-project-hooks"))
+    }
+
+    func deleteAzureProjectHook(id: String) async throws {
+        _ = try await send("DELETE", "/v1/azure-project-hooks/\(id)")
+        Log.print.info("[PushRelay] Azure DevOps project hook deleted")
+    }
+
     // MARK: - Alert preferences
 
     /// `{ "categories": { "<category>": true|false } }`.
@@ -457,19 +514,94 @@ final class PushRelayClient: PushRelayClienting {
 
     // MARK: - HTTP
 
-    private func send(_ method: String, _ path: String, authenticated: Bool = true) async throws -> Data {
-        try await exchange(method, path, body: Optional<PushRelayEmptyBody>.none, authenticated: authenticated).0
+    private func send(_ method: String, _ path: String, authenticated: Bool = true,
+                      recoversUnauthorized: Bool = true) async throws -> Data {
+        try await exchange(method, path, body: Optional<PushRelayEmptyBody>.none, authenticated: authenticated,
+                           recoversUnauthorized: recoversUnauthorized).0
     }
 
     private func send(_ method: String, _ path: String, body: some Encodable, authenticated: Bool = true) async throws -> Data {
         try await exchange(method, path, body: body, authenticated: authenticated).0
     }
 
-    /// `method path` with `body` as JSON. Never logs the URL's ids, the body
-    /// or the secret: only the method, the path's first segments and the
-    /// status.
+    /// `method path`; authenticated with the stored device secret. A 401
+    /// (the relay no longer knows the device: admin cleanup, pruning) is
+    /// never a dead end: the device registers again (`recoverFromUnauthorized`)
+    /// and the call is retried once with the new secret. A second 401 is
+    /// thrown. `recoversUnauthorized: false` (`deleteDevice`) throws the
+    /// first one.
     private func exchange(_ method: String, _ path: String, body: (some Encodable)?,
-                          authenticated: Bool = true) async throws -> (Data, HTTPURLResponse) {
+                          authenticated: Bool = true, recoversUnauthorized: Bool = true) async throws -> (Data, HTTPURLResponse) {
+        guard baseURL != nil else { throw PushRelayError.notConfigured }
+        guard authenticated else {
+            return try await perform(method, path, body: body, secret: nil)
+        }
+        guard let identity = identityStore.identity else { throw PushRelayError.notRegistered }
+        do {
+            return try await perform(method, path, body: body, secret: identity.deviceSecret)
+        } catch PushRelayError.unauthorized where recoversUnauthorized {
+            let renewed = try await recoverFromUnauthorized(rejectedSecret: identity.deviceSecret)
+            Log.print.info("[PushRelay] \(method, privacy: .public) \(Self.logPath(path), privacy: .public) retried after re-registration")
+            return try await perform(method, path, body: body, secret: renewed.deviceSecret)
+        }
+    }
+
+    /// The identity to retry with after `rejectedSecret` got a 401: the one
+    /// a re-registration in flight (or already done by another call)
+    /// produces, else a new one. Throws `.unauthorized` when the device was
+    /// deleted meanwhile (push turned off: never registered again behind
+    /// the user's back), and the registration's error when it failed (the
+    /// old identity is then kept, so the next call tries again).
+    private func recoverFromUnauthorized(rejectedSecret: String) async throws -> PushRelayIdentity {
+        if let reRegistration {
+            return try await reRegistration.value
+        }
+        guard let current = identityStore.identity else { throw PushRelayError.unauthorized }
+        // Another call already registered again: its secret is the new one.
+        guard current.deviceSecret == rejectedSecret else { return current }
+        let task = Task { [weak self] () throws -> PushRelayIdentity in
+            guard let self else { throw PushRelayError.notRegistered }
+            return try await self.registerAgain(replacing: current)
+        }
+        reRegistration = task
+        defer {
+            if reRegistration == task { reRegistration = nil }
+        }
+        return try await task.value
+    }
+
+    /// Forgets `old` and the token caches, then `POST /v1/devices` with the
+    /// last tokens the relay accepted (the only ones this client knows; the
+    /// review push-to-start token is not part of a registration, so it is
+    /// forgotten and sent again by its observer). Posts
+    /// `.pushRelayDeviceReRegistered` so the hooks are created again.
+    private func registerAgain(replacing old: PushRelayIdentity) async throws -> PushRelayIdentity {
+        let pushToStartToken = identityStore.lastPushToStartToken
+        let alertToken = identityStore.lastAlertToken
+        let reviewPushToStartToken = identityStore.lastReviewPushToStartToken
+        Log.print.notice("[PushRelay] Device unknown to the relay (401): registering again")
+        identityStore.clear()
+        reconciliation = nil
+        do {
+            let identity = try await register(pushToStartToken: pushToStartToken, alertToken: alertToken)
+            notificationCenter.post(name: .pushRelayDeviceReRegistered, object: self)
+            return identity
+        } catch {
+            // Nothing lost: the next call gets the 401 and tries again.
+            identityStore.save(old)
+            identityStore.saveLastPushToStartToken(pushToStartToken)
+            identityStore.saveLastAlertToken(alertToken)
+            identityStore.saveLastReviewPushToStartToken(reviewPushToStartToken)
+            Log.print.error("[PushRelay] Re-registration failed: \(PushRelayError.from(error).category, privacy: .public)")
+            throw error
+        }
+    }
+
+    /// `method path` with `body` as JSON, with `secret` as the bearer when
+    /// given. Never logs the URL's ids, the body or the secret: only the
+    /// method, the path's first segments and the status.
+    private func perform(_ method: String, _ path: String, body: (some Encodable)?,
+                         secret: String?) async throws -> (Data, HTTPURLResponse) {
         guard let baseURL else { throw PushRelayError.notConfigured }
         guard let url = URL(string: path, relativeTo: baseURL)?.absoluteURL else { throw PushRelayError.invalidResponse }
         var request = URLRequest(url: url)
@@ -477,9 +609,8 @@ final class PushRelayClient: PushRelayClienting {
         request.timeoutInterval = 20
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if authenticated {
-            guard let identity = identityStore.identity else { throw PushRelayError.notRegistered }
-            request.setValue("Bearer \(identity.deviceSecret)", forHTTPHeaderField: "Authorization")
+        if let secret {
+            request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
         }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

@@ -191,8 +191,10 @@ final class GooglePlayRevenueAlertService: GooglePlayRevenueAlertManaging {
     private let injectedPubSub: (any GooglePubSubSessionMaking)?
     private let injectedStore: GooglePlayRevenueHookStoring?
     private let injectedAlerts: PushAlertTokenRefreshing?
+    private let injectedStorage: PersistentStorable?
     private let keychain: KeyStorable
     private let now: () -> Date
+    private let reRegistration = PushRelayReRegistrationRebuild()
     private let sleep: @Sendable (Duration) async throws -> Void
     let pollInterval: Duration
     let pollTimeout: Duration
@@ -206,8 +208,10 @@ final class GooglePlayRevenueAlertService: GooglePlayRevenueAlertManaging {
         now: @escaping () -> Date = { Date() },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         pollInterval: Duration = .seconds(3),
-        pollTimeout: Duration = .seconds(180)
+        pollTimeout: Duration = .seconds(180),
+        storage: PersistentStorable? = nil
     ) {
+        self.injectedStorage = storage
         self.injectedRelay = relay
         self.injectedPubSub = pubSub
         self.injectedStore = store
@@ -224,6 +228,7 @@ final class GooglePlayRevenueAlertService: GooglePlayRevenueAlertManaging {
     private var pubSub: any GooglePubSubSessionMaking { injectedPubSub ?? BackendEnvironment.googlePubSub }
     private lazy var store: GooglePlayRevenueHookStoring = injectedStore ?? GooglePlayRevenueHookStore()
     private var alerts: PushAlertTokenRefreshing { injectedAlerts ?? PushAlertTokenController.shared }
+    private var storage: PersistentStorable { injectedStorage ?? SwiftDataStorable.shared }
 
     func entries() async -> [GooglePlayRevenueHookEntry] {
         await store.entries()
@@ -391,6 +396,81 @@ final class GooglePlayRevenueAlertService: GooglePlayRevenueAlertManaging {
         guard hook.testReceived, let lastTestAt = hook.lastTestAt else { return false }
         guard let since else { return true }
         return lastTestAt > since
+    }
+
+    // MARK: - Re-registration
+
+    /// Called once at launch: every `.pushRelayDeviceReRegistered` runs
+    /// `rebuildHooksAfterReRegistration()`.
+    func startObservingRelayReRegistration(center: NotificationCenter = .default) {
+        reRegistration.observe(center: center) { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    /// The relay registered the device again (it no longer knew it): every
+    /// account's revenue hook went with the old owner. Each account still
+    /// stored gets its hook again (the upsert, with its apps and
+    /// categories) and a push subscription to the new URL in its Google
+    /// Cloud project; the old hook's subscription is deleted. Play Console
+    /// keeps publishing to the same topic: nothing for the user to do. The
+    /// test notification already received stays received. Best effort: an
+    /// account that fails keeps its row (turning it off and on again
+    /// repairs it).
+    func rebuildHooksAfterReRegistration() async {
+        await reRegistration.run { [weak self] in await self?.rebuildEveryHook() }
+    }
+
+    private func rebuildEveryHook() async {
+        let entries = await store.entries()
+        guard !entries.isEmpty else { return }
+        var rebuilt = 0
+        for entry in entries {
+            guard let account = (try? await storage.fetch(AccountModel.self, id: entry.accountId)) ?? nil else { continue }
+            do {
+                try await rebuild(entry, account: account)
+                rebuilt += 1
+            } catch {
+                Log.print.error("[PlayRevenueAlerts] Revenue hook not rebuilt: \(GooglePlayRevenueAlertError.from(error).category, privacy: .public)")
+            }
+        }
+        Log.print.info("[PlayRevenueAlerts] Revenue hooks rebuilt after re-registration: \(rebuilt, privacy: .public) of \(entries.count, privacy: .public)")
+        await alerts.refresh()
+    }
+
+    private func rebuild(_ entry: GooglePlayRevenueHookEntry, account: AccountModel) async throws {
+        let session = try pubSub.makeSession(for: account, keychain: keychain)
+        try await relay.ensureRegistered(pushToStartToken: nil)
+        let request = PushRelayGooglePlayHookRequest(
+            accountId: entry.accountId,
+            apps: entry.apps.map { PushRelayGooglePlayHookApp(packageName: $0.packageName) },
+            categories: entry.categories.isEmpty ? nil : entry.categories
+        )
+        let hook = try await relay.registerGooglePlayRevenueHook(request)
+        guard let endpoint = hook.url, !endpoint.isEmpty else {
+            await rollBack(hook)
+            throw GooglePlayRevenueAlertError.relay(.invalidResponse)
+        }
+        let subscriptionId = GooglePlayRevenueHookEntry.subscriptionId(hookId: hook.hookId)
+        do {
+            try await session.client.upsertPushSubscription(projectId: entry.projectId, subscriptionId: subscriptionId,
+                                                            topicId: GooglePlayRevenueHookEntry.topicId, pushEndpoint: endpoint)
+        } catch {
+            await rollBack(hook)
+            throw error
+        }
+        if subscriptionId != entry.subscriptionId {
+            do {
+                try await session.client.deleteSubscription(projectId: entry.projectId, subscriptionId: entry.subscriptionId)
+            } catch {
+                // It pushes to a dead hook: harmless, and the next turn-off tries again.
+                Log.print.notice("[PlayRevenueAlerts] Old subscription left in Google Cloud: \(GooglePubSubError.from(error).category, privacy: .public)")
+            }
+        }
+        await store.remove(hookId: entry.hookId)
+        await store.save(GooglePlayRevenueHookEntry(
+            hookId: hook.hookId, accountId: entry.accountId, projectId: entry.projectId, subscriptionId: subscriptionId,
+            apps: entry.apps, categories: hook.categories.isEmpty ? entry.categories : hook.categories,
+            enabledAt: entry.enabledAt, testReceived: entry.testReceived, lastTestAt: entry.lastTestAt
+        ))
     }
 
     // MARK: - Account deletion

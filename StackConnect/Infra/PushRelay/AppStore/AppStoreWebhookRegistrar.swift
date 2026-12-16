@@ -140,6 +140,13 @@ protocol AppStoreWebhookRegistering: AnyObject {
     /// The App Store Connect webhook (skipped without `account` or its key),
     /// then the relay hook: the reverse order. Already gone counts as removed.
     func unregister(_ entry: AppStoreHookEntry, account: AccountModel?) async throws
+    /// The relay registered the device again (`.pushRelayDeviceReRegistered`):
+    /// `entry`'s relay hook went with the old owner. A new relay hook, and
+    /// the app's existing webhook (its stored `webhookId`, else one named
+    /// with this device's owner id, else any "StackConnect" one) patched to
+    /// the new URL and secret, renamed for the new owner. A new webhook only
+    /// when none is left. The entry keeps its enabled date.
+    func reRegister(_ entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry
     /// Sets the webhook's event types; the entry with the new list, or `nil`
     /// when already up to date.
     func updateEventTypes(of entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry?
@@ -229,6 +236,64 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
             let mapped = AppStorePushError.from(error)
             Log.print.error("[AppStorePush] Webhook not created: \(mapped.analyticsCategory.rawValue, privacy: .public)")
             throw mapped
+        }
+    }
+
+    // MARK: - Re-registration
+
+    func reRegister(_ entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry {
+        guard account.origin == .created else { throw AppStorePushError.importedAccount }
+        let manager = try makeManager(for: account)
+        do {
+            let identity = try await relay.ensureRegistered(pushToStartToken: nil)
+            let name = Self.webhookName(ownerId: identity.ownerId)
+            let existing = try await manager.webhooks(appId: entry.appId)
+            let match = existing.first(where: { $0.id == entry.webhookId })
+                ?? existing.first(where: { $0.name == name })
+                ?? existing.first(where: { $0.name.hasPrefix(Self.namePrefix) })
+            let hook = try await relay.createAppStoreHook()
+            let webhook: AppStoreWebhook
+            do {
+                webhook = try await rewriteWebhook(match, appId: entry.appId, hook: hook, name: name, eventTypes: eventTypes,
+                                                   manager: manager)
+            } catch {
+                // The new relay hook has no webhook behind it: it goes.
+                try? await relay.deleteAppStoreHook(id: hook.hookId)
+                throw error
+            }
+            Log.print.info("[AppStorePush] Webhook moved to the new relay hook (reused: \(match == nil ? "no" : "yes", privacy: .public))")
+            return AppStoreHookEntry(
+                hookId: hook.hookId, accountId: entry.accountId, appId: entry.appId, appName: entry.appName, bundleId: entry.bundleId,
+                iconUrl: entry.iconUrl, webhookId: webhook.id, isEnabled: webhook.isEnabled, eventTypes: webhook.eventTypes,
+                versions: entry.versions, enabledAt: entry.enabledAt
+            )
+        } catch {
+            let mapped = AppStorePushError.from(error)
+            Log.print.error("[AppStorePush] Webhook not moved to the new relay hook: \(mapped.analyticsCategory.rawValue, privacy: .public)")
+            throw mapped
+        }
+    }
+
+    /// `match` patched to `hook` (URL, secret, events, name; its enabled
+    /// state is the user's and stays), else a new enabled webhook. D13:
+    /// after a 5xx the app's webhooks are read back.
+    private func rewriteWebhook(_ match: AppStoreWebhook?, appId: String, hook: PushRelayAppStoreHook, name: String,
+                                eventTypes: [String], manager: any AppStoreWebhookManaging) async throws -> AppStoreWebhook {
+        do {
+            if let match {
+                return try await manager.updateWebhook(id: match.id, changes: AppStoreWebhookChanges(
+                    name: name, url: hook.url, secret: hook.secret, eventTypes: eventTypes
+                ))
+            }
+            return try await manager.createWebhook(appId: appId, draft: AppStoreWebhookDraft(
+                name: name, url: hook.url, secret: hook.secret, eventTypes: eventTypes, isEnabled: true
+            ))
+        } catch let error as AppStoreWebhookError where error.isServerError {
+            Log.print.notice("[AppStorePush] Webhook write answered 5xx: reading back")
+            if let applied = try? await manager.webhooks(appId: appId).first(where: { $0.url == hook.url }) {
+                return applied
+            }
+            throw error
         }
     }
 
