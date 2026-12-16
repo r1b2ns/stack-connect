@@ -29,7 +29,7 @@ private struct GooglePlayPushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push › Google Play (flag `ciLiveActivity`): the revenue
+/// Settings › Push › Google Play: the revenue
 /// switches shared with the App Store and, per Google Play account added on
 /// this device, its "Release and rollout alerts" (local, background sync)
 /// and its "Revenue alerts" (a Pub/Sub push subscription in the

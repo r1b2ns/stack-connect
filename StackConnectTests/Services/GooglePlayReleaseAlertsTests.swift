@@ -65,10 +65,9 @@ final class GooglePlayReleaseAlertDiffTests: XCTestCase {
         XCTAssertTrue(GooglePlayReleaseAlertDiff.lifecycleChanges(from: previous, to: current, app: app, accountId: "acc").isEmpty)
     }
 
-    func testTheModeFollowsTheFlagThenTheToggle() {
-        XCTAssertEqual(GooglePlayReleaseAlertsMode.resolve(isGated: false, isToggleOn: false), .legacy)
-        XCTAssertEqual(GooglePlayReleaseAlertsMode.resolve(isGated: true, isToggleOn: true), .on)
-        XCTAssertEqual(GooglePlayReleaseAlertsMode.resolve(isGated: true, isToggleOn: false), .off)
+    func testTheModeFollowsTheToggle() {
+        XCTAssertEqual(GooglePlayReleaseAlertsMode.resolve(isToggleOn: true), .on)
+        XCTAssertEqual(GooglePlayReleaseAlertsMode.resolve(isToggleOn: false), .off)
     }
 }
 
@@ -270,23 +269,10 @@ final class GooglePlayAccountSyncReleaseAlertsTests: XCTestCase {
         advance()
         let second = await sync(.on, readsRollouts: false)
 
-        XCTAssertTrue(second.statusChanges.isEmpty, "With the flag ON, Play changes leave the status notification")
+        XCTAssertTrue(second.statusChanges.isEmpty, "Play changes leave the status notification")
         XCTAssertEqual(Set(second.releaseAlerts.map(\.text)), ["New release on Production: 4.2.0", "Production: 4.1.0 published"])
     }
 
-    func testLegacyKeepsTheLifecycleStatusChangesAndNothingElse() async {
-        let summaries = SharedValue([summary("production", "4.1.0 (410)", .inReview, ["410"])])
-        serveSummaries(summaries)
-        _ = await sync(.legacy)
-
-        summaries.value = [summary("production", "4.1.0 (410)", .published, ["410"]), summary("beta", "4.2.0", .draft, ["420"])]
-        advance()
-        let change = await sync(.legacy)
-
-        XCTAssertEqual(change.statusChanges.count, 1)
-        XCTAssertTrue(change.releaseAlerts.isEmpty)
-        XCTAssertTrue(connection.tracksRequests.isEmpty, "No edit-based read without the alerts ON")
-    }
 
     func testOffNotifiesNothingAndReadsNoTracks() async {
         let summaries = SharedValue([summary("production", "4.1.0 (410)", .inReview, ["410"])])
@@ -388,8 +374,8 @@ final class GooglePlayAccountSyncReleaseAlertsTests: XCTestCase {
 
 // MARK: - SyncService gating
 
-/// `SyncService` hands each Play account its mode: legacy with the flag OFF,
-/// else its "Release and rollout alerts".
+/// `SyncService` hands each Play account its mode: its "Release and rollout
+/// alerts" (no feature flag).
 @MainActor
 final class SyncServiceReleaseAlertsGatingTests: XCTestCase {
 
@@ -421,7 +407,7 @@ final class SyncServiceReleaseAlertsGatingTests: XCTestCase {
         }
     }
 
-    private func makeSUT(ciLiveActivity: Bool) -> StackConnect.SyncService {
+    private func makeSUT() -> StackConnect.SyncService {
         StackConnect.SyncService(
             storage: storage,
             keychain: keychain,
@@ -431,33 +417,27 @@ final class SyncServiceReleaseAlertsGatingTests: XCTestCase {
             deliveryTargets: NoDeliveryTargets(),
             appStorePush: nil,
             notificationScheduler: notifications,
-            featureFlags: .testing([.googlePlayAccounts: true, .ciLiveActivity: ciLiveActivity])
+            featureFlags: .testing([.googlePlayAccounts: true])
         )
     }
 
-    func testFlagOffKeepsTheLegacyStatusNotification() async {
-        // Held: the run's task keeps only a weak reference to the service.
-        let sut = makeSUT(ciLiveActivity: false)
-        await sut.syncAll(mode: .lightweight).value
 
-        XCTAssertEqual(notifications.statusChanges.map(\.appId), ["com.gate"])
-        XCTAssertTrue(notifications.releaseAlerts.isEmpty)
-    }
-
-    func testFlagOnWithTheAlertsOnNotifiesTheReleaseAlert() async {
+    /// Regression: no flag needed any more; with the alerts ON (default)
+    /// the release alert is notified, not the status notification.
+    func testWithTheAlertsOnNotifiesTheReleaseAlert() async {
         // Held: the run's task keeps only a weak reference to the service.
-        let sut = makeSUT(ciLiveActivity: true)
+        let sut = makeSUT()
         await sut.syncAll(mode: .lightweight).value
 
         XCTAssertTrue(notifications.statusChanges.isEmpty)
         XCTAssertEqual(notifications.releaseAlerts.map(\.text), ["Production: 2.0 published"])
     }
 
-    func testFlagOnWithTheAlertsOffNotifiesNothing() async throws {
+    func testWithTheAlertsOffNotifiesNothing() async throws {
         try await GooglePlayReleaseAlertsSettingsStore(storage: storage).setOn(false, accountId: account.id)
 
         // Held: the run's task keeps only a weak reference to the service.
-        let sut = makeSUT(ciLiveActivity: true)
+        let sut = makeSUT()
         await sut.syncAll(mode: .lightweight).value
 
         XCTAssertTrue(notifications.statusChanges.isEmpty)

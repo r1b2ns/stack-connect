@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI en vivo",
-      "description": "Sigue tus ejecuciones de CI de GitHub y GitLab en vivo en la pantalla bloqueada y en la Dynamic Island, y aprueba o rechaza un despliegue pendiente desde ahí mismo.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Sigue tus ejecuciones de CI de GitHub y GitLab en vivo en la pantalla bloqueada y en la Dynamic Island, y aprueba o rechaza un despliegue pendiente desde ahí mismo."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Alertas de código",
-      "description": "Recibe avisos de revisiones de pull requests, ejecuciones fallidas, versiones y despliegues de GitHub y GitLab, y aprueba o rechaza un despliegue pendiente desde la misma notificación.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Recibe avisos de revisiones de pull requests, ejecuciones fallidas, versiones y despliegues de GitHub y GitLab, y aprueba o rechaza un despliegue pendiente desde la misma notificación."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "Revisión de la app en vivo",
-      "description": "Sigue la revisión de tu app en la pantalla bloqueada y recibe una alerta en cuanto cambie su estado.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Sigue la revisión de tu app en la pantalla bloqueada y recibe una alerta en cuanto cambie su estado."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Alertas de ingresos",
-      "description": "Recibe avisos de compras, nuevas suscripciones, renovaciones, reembolsos, cancelaciones y problemas de facturación en cuanto ocurren.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Recibe avisos de compras, nuevas suscripciones, renovaciones, reembolsos, cancelaciones y problemas de facturación en cuanto ocurren."
     },
     {
       "icon": "ladybug.fill",

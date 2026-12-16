@@ -87,9 +87,7 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `today` gates the delivery and CI run links the same way, and
-    /// `ciLiveActivity` the pull request and repository links of the alert
-    /// pushes.
+    /// `today` gates the delivery links the same way.
     var featureFlags: FeatureFlags = .shared
     /// The clock deliveries are built with (`TodayDeepLinkResolver`).
     var now: () -> Date = Date.init
@@ -124,26 +122,16 @@ struct HomeDeepLinkHandler {
             }
             Task { await openToday(link) }
         case let .pipelineRun(accountId, repositoryId, runId):
-            // Also the CI Live Activity's tap (flag `ciLiveActivity`), which
-            // may follow a run the sync doesn't store: read by id then.
-            let followsLiveActivities = featureFlags.isEnabled(.ciLiveActivity)
-            guard featureFlags.isEnabled(.today) || followsLiveActivities else {
-                navigator.showHome()
-                return
-            }
+            // Also the CI Live Activity's tap, which may follow a run the
+            // sync doesn't store: read by id then.
             Task {
-                if followsLiveActivities,
-                   await openLiveActivityRun(link, accountId: accountId, repositoryId: repositoryId, runId: runId) {
+                if await openLiveActivityRun(link, accountId: accountId, repositoryId: repositoryId, runId: runId) {
                     return
                 }
                 await openToday(link)
             }
         case .pullRequest, .repository:
-            // The code host alert pushes (flag `ciLiveActivity`).
-            guard featureFlags.isEnabled(.ciLiveActivity) else {
-                navigator.showHome()
-                return
-            }
+            // The code host alert pushes.
             Task { await openCodeHost(link) }
         case .revenue:
             Task { await openRevenue(link) }
@@ -151,23 +139,21 @@ struct HomeDeepLinkHandler {
     }
 
     /// The revenue alert pushes: the app's Revenue screen over its detail
-    /// (as reached by hand: the app list › the app › Revenue). The app's
-    /// detail alone while `ciLiveActivity` is OFF (the screen's flag), the
-    /// Home when the account or the app is gone.
+    /// (as reached by hand: the app list › the app › Revenue), the Home
+    /// when the account or the app is gone.
     func openRevenue(_ link: DeepLink) async {
         guard let storage, let destination = await DeepLinkResolver(storage: storage).resolve(link) else {
             Log.print.info("[DeepLink] Revenue link to an unknown account or app: opening the Home")
             navigator.showHome()
             return
         }
-        let showsRevenue = featureFlags.isEnabled(.ciLiveActivity)
         switch destination {
         case let .appStoreApp(app, account):
-            let revenue: [HomeRoute] = showsRevenue ? [.revenue(.appStore(app, account: account))] : []
-            navigator.showAccount(account, section: .apps, routes: [.appDetail(app: app, account: account)] + revenue)
+            navigator.showAccount(account, section: .apps,
+                                  routes: [.appDetail(app: app, account: account), .revenue(.appStore(app, account: account))])
         case let .googlePlayApp(app, account):
-            let revenue: [HomeRoute] = showsRevenue ? [.revenue(.googlePlay(app, account: account))] : []
-            navigator.showAccount(account, section: .apps, routes: [.googlePlayAppDetail(app: app, account: account)] + revenue)
+            navigator.showAccount(account, section: .apps,
+                                  routes: [.googlePlayAppDetail(app: app, account: account), .revenue(.googlePlay(app, account: account))])
         case .review:
             navigator.showHome()
         }
@@ -175,7 +161,6 @@ struct HomeDeepLinkHandler {
 
     /// Opens a pull request's detail (its repository while pull request
     /// reviews are OFF) or a repository's home, else the Home (account gone).
-    /// Callers check the `ciLiveActivity` flag.
     func openCodeHost(_ link: DeepLink) async {
         guard let storage,
               let route = await CodeHostDeepLinkResolver(storage: storage, featureFlags: featureFlags).route(for: link)

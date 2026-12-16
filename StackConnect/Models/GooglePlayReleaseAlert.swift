@@ -6,10 +6,6 @@ import Foundation
 /// Google Play has no webhook for releases, so these are local notifications
 /// of the background (lightweight) sync, like new reviews.
 enum GooglePlayReleaseAlertsMode: Sendable, Equatable {
-    /// Flag `ciLiveActivity` OFF (no Settings › Push › Google Play): only the
-    /// lifecycle changes of known releases, as `SyncChange.StatusChange`s in
-    /// the grouped status notification, as before release alerts existed.
-    case legacy
     /// "Release and rollout alerts" ON: new releases, lifecycle changes and
     /// staged rollout changes, as `GooglePlayReleaseAlert`s in their own
     /// grouped notification.
@@ -18,11 +14,9 @@ enum GooglePlayReleaseAlertsMode: Sendable, Equatable {
     /// rollout reads are skipped.
     case off
 
-    /// The account's mode: `legacy` while `ciLiveActivity` is OFF, else its
-    /// toggle (ON by default).
-    static func resolve(isGated: Bool, isToggleOn: Bool) -> GooglePlayReleaseAlertsMode {
-        guard isGated else { return .legacy }
-        return isToggleOn ? .on : .off
+    /// The account's mode: its toggle (ON by default).
+    static func resolve(isToggleOn: Bool) -> GooglePlayReleaseAlertsMode {
+        isToggleOn ? .on : .off
     }
 }
 

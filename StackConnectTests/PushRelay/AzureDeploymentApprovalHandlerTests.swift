@@ -41,7 +41,7 @@ final class AzureDeploymentApprovalHandlerTests: XCTestCase {
 
     private func makeHandler() -> DeploymentApprovalHandler {
         DeploymentApprovalHandler(storage: storage, keychain: keychain, providers: LiveCodeHostProviderFactory(transport: transport),
-                                  notifier: notifier, analytics: analytics, featureFlags: .testing([.ciLiveActivity: true]))
+                                  notifier: notifier, analytics: analytics)
     }
 
     private func request(_ state: CodeDeploymentReviewState = .approved) -> DeploymentReviewRequest {

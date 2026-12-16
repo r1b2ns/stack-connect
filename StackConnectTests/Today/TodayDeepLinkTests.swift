@@ -114,13 +114,14 @@ final class TodayDeepLinkTests: XCTestCase {
         XCTAssertEqual(navigator.calls, [.route(.pipelineRunDetail(run: run, repository: world.repository, account: world.azure))])
     }
 
-    func testDeliveryAndRunLinksOpenTheHomeWithTheFlagOff() {
+    /// The run link is not gated by `today`: it is also the CI Live
+    /// Activity's tap, which is always on.
+    func testDeliveryLinksOpenTheHomeWithTheFlagOff() {
         let off = handler(flags: FeatureFlags.testing([.today: false]))
 
         off.handle(deliveryLink().url)
-        off.handle(DeepLink.pipelineRun(accountId: world.azure.id, repositoryId: world.repository.id, runId: "r1").url)
 
-        XCTAssertEqual(navigator.calls, [.home, .home])
+        XCTAssertEqual(navigator.calls, [.home])
     }
 
     // MARK: Notification

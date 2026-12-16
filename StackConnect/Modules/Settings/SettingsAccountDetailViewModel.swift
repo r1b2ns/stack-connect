@@ -32,8 +32,8 @@ struct SettingsAccountDetailUiState {
     /// `codeHostCIWrites`): a token with CI write access replaces the
     /// read-only one. Off while "Update Token" already shows as the fix.
     var canUpdateToken = false
-    /// "Push Notifications": the push settings of the account's provider
-    /// (flag `ciLiveActivity`), `nil` (hidden) when off or for Firebase.
+    /// "Push Notifications": the push settings of the account's provider,
+    /// `nil` (hidden) for Firebase.
     var pushSettings: AccountPushSettingsDestination?
     var showDeleteConfirmation = false
     var shareItem: ShareableFileURL?
@@ -123,9 +123,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
             }
             .store(in: &cancellables)
 
-        // Remote Config changed `codeBrowsing` / `codeHostCIWrites` /
-        // `ciLiveActivity`: "Update Token" and "Push Notifications" follow
-        // in place.
+        // Remote Config changed `codeBrowsing` / `codeHostCIWrites`:
+        // "Update Token" follows in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in self?.refreshStatus() }
             .store(in: &cancellables)
@@ -143,7 +142,7 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         uiState.status = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
         uiState.reconnectMethod = Self.reconnectMethod(for: uiState.account, status: uiState.status, keychain: keychain)
         uiState.canUpdateToken = Self.canUpdateToken(uiState.account, reconnectMethod: uiState.reconnectMethod, featureFlags: featureFlags)
-        uiState.pushSettings = AccountPushSettingsDestination.available(for: uiState.account, featureFlags: featureFlags)
+        uiState.pushSettings = AccountPushSettingsDestination(provider: uiState.account.providerType)
     }
 
     /// A code host account (token) whose reconnect isn't already offered,

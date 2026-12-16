@@ -50,9 +50,7 @@ struct GooglePlayReviewRotation: Codable, Hashable, Sendable {
 ///   quota cooldown, apps refreshed in the last minutes skipped, only the
 ///   tracks known to hold a release, stopped at the first quota hit, at most
 ///   `maxConcurrentSummaryFetches` at once; an app's `googleplay-releases.*`
-///   entry is replaced only when every track asked answered. Lifecycle changes
-///   become `SyncChange.StatusChange`s (H8) while flag `ciLiveActivity` is
-///   OFF (`GooglePlayReleaseAlertsMode.legacy`). With the flag ON they follow
+///   entry is replaced only when every track asked answered. Changes follow
 ///   the account's "Release and rollout alerts": ON, new releases and
 ///   lifecycle changes become `GooglePlayReleaseAlert`s; OFF, nothing.
 /// - Rollouts (`GooglePlayReleaseAlertsMode.on`, lightweight runs only, a
@@ -95,7 +93,7 @@ struct GooglePlayAccountSync: Sendable {
         connection: any GooglePlaySyncConnecting,
         storage: PersistentStorable,
         mode: SyncMode,
-        releaseAlerts: GooglePlayReleaseAlertsMode = .legacy,
+        releaseAlerts: GooglePlayReleaseAlertsMode = .on,
         rolloutReader: (any GooglePlayTracksFetching)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
@@ -145,7 +143,6 @@ struct GooglePlayAccountSync: Sendable {
         let activeApps = apps.filter { !$0.isArchived }
         if account.canView(.version) {
             let releases = await syncReleaseSummaries(for: activeApps)
-            change.statusChanges = releases.statusChanges
             change.releaseAlerts = releases.alerts
             switch releaseAlerts {
             case .on where mode == .lightweight && !releases.isCoolingDown:
@@ -176,8 +173,6 @@ struct GooglePlayAccountSync: Sendable {
 
     /// What the release summaries of one run found.
     struct ReleaseSummariesResult: Sendable {
-        /// Lifecycle changes, `legacy` mode only.
-        var statusChanges: [SyncChange.StatusChange] = []
         /// New releases and lifecycle changes, `on` mode only.
         var alerts: [GooglePlayReleaseAlert] = []
         /// Each app's summaries after the run: refreshed, else cached.
@@ -221,9 +216,6 @@ struct GooglePlayAccountSync: Sendable {
             await recordVersionCodes(of: entry)
             let previous = outcome.previousEntries[app.packageName]?.summaries
             switch releaseAlerts {
-            case .legacy:
-                guard let previous else { continue }
-                result.statusChanges += Self.statusChanges(from: previous, to: entry.summaries, app: app, accountId: account.id)
             case .on:
                 result.alerts += GooglePlayReleaseAlertDiff.newReleases(from: previous, to: entry.summaries, app: app, accountId: account.id)
                 result.alerts += GooglePlayReleaseAlertDiff.lifecycleChanges(from: previous, to: entry.summaries, app: app, accountId: account.id)
@@ -249,26 +241,6 @@ struct GooglePlayAccountSync: Sendable {
             checkedAt: entry.fetchedAt ?? now()
         )
         await store.save(updated)
-    }
-
-    /// Releases (by track + version codes) present in both lists whose
-    /// lifecycle state differs.
-    static func statusChanges(
-        from previous: [GooglePlayReleaseSummaryModel],
-        to current: [GooglePlayReleaseSummaryModel],
-        app: GooglePlayAppItem,
-        accountId: String
-    ) -> [SyncChange.StatusChange] {
-        let before = Dictionary(previous.map { ($0.releaseKey, $0.lifecycleState) }, uniquingKeysWith: { first, _ in first })
-        return current.compactMap { summary in
-            guard let old = before[summary.releaseKey], old != summary.lifecycleState else { return nil }
-            return SyncChange.StatusChange(
-                accountId: accountId,
-                appId: app.packageName,
-                appName: app.displayName,
-                status: SyncChange.StatusLabel(googlePlay: summary)
-            )
-        }
     }
 
     // MARK: - Rollouts

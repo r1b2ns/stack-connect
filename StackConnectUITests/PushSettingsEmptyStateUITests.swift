@@ -1,7 +1,6 @@
 import XCTest
 
-/// Settings › Push › a store or code host without any account (flag
-/// `ciLiveActivity`): the screen is one empty state (the store's tile, "No …
+/// Settings › Push › a store or code host without any account: the screen is one empty state (the store's tile, "No …
 /// Account", why to connect one) with "Connect … Account", which opens the
 /// account wizard straight on that provider (no Type step). App Store
 /// Connect's email and password stays behind `appleIdSignIn`, as everywhere
@@ -92,7 +91,6 @@ final class PushSettingsEmptyStateUITests: XCTestCase {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakeDataEmpty", "YES",
-            "-featureFlag.ciLiveActivity", "YES",
             "-featureFlag.googlePlayAccounts", "YES",
             "-featureFlag.appleIdSignIn", appleIdSignIn ? "YES" : "NO",
             "-featureFlag.googleSignIn", "NO",

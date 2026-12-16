@@ -4,9 +4,9 @@ import UserNotifications
 
 /// `PushAlertTokenController`: never prompts for notification permission
 /// (asked only in the push onboarding); the APNs alert
-/// token forwarded to the relay only while the flag is ON, a repository is
-/// on and the device is registered; sent only when it changed; cleared
-/// (`alertToken: null`) when the flag turns OFF or the last repository goes;
+/// token forwarded to the relay only while a repository is on and the
+/// device is registered (no feature flag); sent only when it changed;
+/// cleared (`alertToken: null`) when the last repository goes;
 /// the webhook events synced once per launch.
 @MainActor
 final class PushAlertTokenControllerTests: XCTestCase {
@@ -30,11 +30,10 @@ final class PushAlertTokenControllerTests: XCTestCase {
         syncCalls = 0
     }
 
-    private func makeController(flag: Bool = true) -> PushAlertTokenController {
+    private func makeController() -> PushAlertTokenController {
         PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks, authorizationCenter: center,
                                  remoteRegistrar: registrar,
-                                 syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
-                                 featureFlags: .testing([.ciLiveActivity: flag]))
+                                 syncWebhookEvents: { [weak self] in self?.syncCalls += 1 })
     }
 
     private let token = Data([0xAB, 0x01, 0xFF])
@@ -214,17 +213,6 @@ final class PushAlertTokenControllerTests: XCTestCase {
 
     // MARK: - Clearing
 
-    func testFlagOffClearsTheToken() async {
-        relay.lastAlertToken = "ab01ff"
-        let sut = makeController(flag: false)
-
-        await sut.refresh()
-        await sut.didRegister(deviceToken: token)
-
-        XCTAssertEqual(relay.alertTokensSent, [nil])
-        XCTAssertFalse(sut.isActive)
-        XCTAssertEqual(registrar.registerCalls, 0)
-    }
 
     func testLastRepositoryTurnedOffClearsTheToken() async {
         relay.lastAlertToken = "ab01ff"
@@ -237,11 +225,25 @@ final class PushAlertTokenControllerTests: XCTestCase {
     }
 
     func testNothingToClearWhenTheRelayHasNoToken() async {
-        let sut = makeController(flag: false)
+        store.items = []
+        let sut = makeController()
 
         await sut.refresh()
 
         XCTAssertTrue(relay.alertTokensSent.isEmpty)
+    }
+
+    /// Regression: the alert pushes are no longer behind a feature flag. A
+    /// repository on and a registered device is enough.
+    func testARepositoryOnActivatesTheAlertTokenWithNoFlag() async {
+        let sut = makeController()
+
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertTrue(sut.isActive)
+        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
 
     // MARK: - Webhook events
@@ -255,8 +257,9 @@ final class PushAlertTokenControllerTests: XCTestCase {
         XCTAssertEqual(syncCalls, 1)
     }
 
-    func testWebhookEventsAreNotSyncedWithTheFlagOff() async {
-        let sut = makeController(flag: false)
+    func testWebhookEventsAreNotSyncedWithNothingTurnedOn() async {
+        store.items = []
+        let sut = makeController()
 
         await sut.refresh()
 

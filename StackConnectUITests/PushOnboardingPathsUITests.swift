@@ -159,7 +159,7 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
     }
 
     func testNotNowGoesOnToTheAppLockStep() {
-        launchOnboarding(pushFlag: true)
+        launchOnboarding()
         skipToPush()
         walkToPaywall()
 
@@ -169,7 +169,7 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
     }
 
     func testLaterGoesOnToTheAppLockStep() {
-        launchOnboarding(pushFlag: true)
+        launchOnboarding()
         skipToPush()
         walkToPaywall()
         tapPrimary()
@@ -183,14 +183,17 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
         assertAppLockStep()
     }
 
-    func testNoPushPagesWhileTheFlagIsOff() {
-        launchOnboarding(pushFlag: false)
+    /// Regression: the push pages are no longer behind a feature flag. With
+    /// no flag launch argument, skipping through the onboarding reaches
+    /// them before the app lock.
+    func testThePushPagesShowWithoutAFeatureFlag() {
+        launchOnboarding()
 
-        skipOnboardingSteps(until: appLockTitle)
+        skipToPush()
 
-        assertAppLockStep()
-        XCTAssertFalse(step("live").exists, "The push pages are left out")
-        XCTAssertFalse(primary.exists)
+        XCTAssertTrue(step("live").exists, "The push pages are offered")
+        XCTAssertTrue(primary.exists)
+        XCTAssertFalse(appLockTitle.exists, "The app lock comes after them")
     }
 
     // MARK: Onboarding helpers

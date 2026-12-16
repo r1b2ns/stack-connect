@@ -2,8 +2,9 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Where the StackConnect Push pages sit in the onboarding (flag
-/// `pushOnboarding`): after Projects, before the app lock, once.
+/// Where the StackConnect Push pages sit in the onboarding (no feature flag:
+/// iOS 17.2+ and an account connected): after Projects, before the app lock,
+/// once.
 @MainActor
 final class OnboardingPushStepTests: XCTestCase {
 
@@ -29,12 +30,15 @@ final class OnboardingPushStepTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeSUT(pushFlag: Bool = true, supportedOS: Bool = true) -> OnboardingFlowViewModel {
+    private func makeSUT(
+        flags: FeatureFlags = .testing([.googlePlayAccounts: true, .projects: true]),
+        supportedOS: Bool = true
+    ) -> OnboardingFlowViewModel {
         OnboardingFlowViewModel(
             storage: storage,
             preferences: MockKeyStorable(),
             homePreset: RecordingHomePreset(),
-            featureFlags: .testing([.googlePlayAccounts: true, .projects: true, .pushOnboarding: pushFlag]),
+            featureFlags: flags,
             analytics: analytics,
             userProperties: analytics,
             accountSync: StubOnboardingAccountSync(),
@@ -71,38 +75,44 @@ final class OnboardingPushStepTests: XCTestCase {
         }
     }
 
-    // MARK: Flag
+    // MARK: No flag
 
-    func testTheFlagIsRemoteAndOffByDefault() {
-        XCTAssertEqual(FeatureFlag.pushOnboarding.rawValue, "featureFlag.pushOnboarding")
-        XCTAssertEqual(FeatureFlag.pushOnboarding.remoteConfigKey, "push_onboarding_enabled")
-        XCTAssertFalse(FeatureFlag.pushOnboarding.defaultValue)
-        XCTAssertFalse(FeatureFlags.testing([:]).isEnabled(.pushOnboarding))
+    /// Regression: the push pages are no longer behind a feature flag. With
+    /// no flag set at all, a supported OS and an account, they are offered.
+    func testThePushPagesAreOfferedWithNoFlagSet() async throws {
+        try await saveAccounts([.apple])
+        let sut = makeSUT(flags: .testing([:]))
+        await sut.start()
+        await sut.skip()
+        sut.selectProfile(.developer)
+        await sut.primary()
+        while case .connect = sut.uiState.step { await sut.skip() }
+
+        XCTAssertTrue(sut.uiState.offersPush)
+        XCTAssertTrue(sut.uiState.showsPush)
+        XCTAssertEqual(sut.uiState.progressSteps.last, .push)
+        XCTAssertEqual(sut.uiState.step, .push)
     }
 
-    func testTheRemoteValueRevealsTheFlagAndNoParameterKeepsItOff() {
-        let suite = "OnboardingPushStepTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        defer { defaults.removePersistentDomain(forName: suite) }
+    /// Regression: with Projects on and no push flag, the push step comes
+    /// right after Projects.
+    func testThePushStepFollowsProjectsWithoutAPushFlag() async throws {
+        try await saveAccounts([.github])
+        let sut = makeSUT()
+        await advanceToProjects(sut)
 
-        let revealed = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["push_onboarding_enabled": true]))
-        XCTAssertTrue(revealed.isEnabled(.pushOnboarding))
-
-        let noParameter = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
-        XCTAssertFalse(noParameter.isEnabled(.pushOnboarding))
+        let steps = sut.uiState.progressSteps
+        let projects = try XCTUnwrap(steps.firstIndex(of: .projectsIntro))
+        XCTAssertEqual(steps[projects + 1], .push)
     }
 
-    func testAStoredValueWinsOverTheRemoteOne() {
-        let suite = "OnboardingPushStepTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        defer { defaults.removePersistentDomain(forName: suite) }
-        defaults.set(false, forKey: FeatureFlag.pushOnboarding.rawValue)
+    func testAnUnsupportedOSLeavesThePushStepOut() async throws {
+        try await saveAccounts([.apple])
+        let sut = makeSUT(flags: .testing([:]), supportedOS: false)
+        await sut.start()
 
-        let flags = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["push_onboarding_enabled": true]))
-
-        XCTAssertFalse(flags.isEnabled(.pushOnboarding))
+        XCTAssertFalse(sut.uiState.offersPush)
+        XCTAssertFalse(sut.uiState.progressSteps.contains(.push))
     }
 
     // MARK: Placement
@@ -160,22 +170,16 @@ final class OnboardingPushStepTests: XCTestCase {
         XCTAssertEqual(completedEvent?.parameters["push"], .string("subscribed"))
     }
 
-    func testThePushPagesAreLeftOutWithoutTheFlagTheOSOrAnAccount() async throws {
-        // Flag OFF.
+    func testThePushPagesAreLeftOutWithoutTheOSOrAnAccount() async throws {
+        // iOS before 17.2.
         try await saveAccounts([.apple])
-        var sut = makeSUT(pushFlag: false)
+        var sut = makeSUT(supportedOS: false)
         await advanceToProjects(sut)
+        XCTAssertFalse(sut.uiState.offersPush)
         XCTAssertFalse(sut.uiState.progressSteps.contains(.push))
         await sut.secondary()
         XCTAssertEqual(sut.uiState.completion, .finished)
         XCTAssertEqual(completedEvent?.parameters["push"], .string("skipped"))
-
-        // iOS before 17.2.
-        sut = makeSUT(supportedOS: false)
-        await advanceToProjects(sut)
-        XCTAssertFalse(sut.uiState.offersPush)
-        await sut.secondary()
-        XCTAssertEqual(sut.uiState.completion, .finished)
 
         // No account: nothing to alert about.
         storage = MockPersistentStorable()

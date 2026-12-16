@@ -32,7 +32,7 @@ private struct GitHubPushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push › GitHub, GitLab or Azure DevOps (flag `ciLiveActivity`): everything
+/// Settings › Push › GitHub, GitLab or Azure DevOps: everything
 /// about the host's pushes. The relay status, the code host alert
 /// categories and the repositories whose CI runs follow live on the Lock
 /// Screen and in the Dynamic Island, each with its scope (my runs / all

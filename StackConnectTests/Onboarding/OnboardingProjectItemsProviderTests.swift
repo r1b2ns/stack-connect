@@ -98,6 +98,10 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
             firebaseApps: firebaseApps,
             appLock: AppLockSwitch(preferences: AppLockPreferences(storage: MockKeyStorable()), lock: MockAppLock(),
                                    authenticator: Self.noPasscode),
+            // The push pages (always offered on iOS 17.2+, no flag) are
+            // covered by `OnboardingPushStepTests`; here the flow is the one
+            // without them, as on an older iOS.
+            isPushOnboardingSupported: false,
             appLockConfirmationDelay: .zero
         )
     }

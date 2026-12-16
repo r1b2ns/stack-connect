@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI in tempo reale",
-      "description": "Segui le esecuzioni CI di GitHub e GitLab in tempo reale sulla schermata di blocco e nella Dynamic Island, e approva o rifiuta un deployment in attesa direttamente da lì.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Segui le esecuzioni CI di GitHub e GitLab in tempo reale sulla schermata di blocco e nella Dynamic Island, e approva o rifiuta un deployment in attesa direttamente da lì."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Avvisi sul codice",
-      "description": "Ricevi notifiche su revisioni delle pull request, esecuzioni non riuscite, release e deployment di GitHub e GitLab, e approva o rifiuta un deployment in attesa direttamente dalla notifica.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Ricevi notifiche su revisioni delle pull request, esecuzioni non riuscite, release e deployment di GitHub e GitLab, e approva o rifiuta un deployment in attesa direttamente dalla notifica."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "Revisione dell’app in tempo reale",
-      "description": "Segui la revisione della tua app sulla schermata di blocco e ricevi un avviso non appena cambia stato.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Segui la revisione della tua app sulla schermata di blocco e ricevi un avviso non appena cambia stato."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Avvisi sui ricavi",
-      "description": "Ricevi notifiche su acquisti, nuovi abbonamenti, rinnovi, rimborsi, disdette e problemi di fatturazione non appena avvengono.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Ricevi notifiche su acquisti, nuovi abbonamenti, rinnovi, rimborsi, disdette e problemi di fatturazione non appena avvengono."
     },
     {
       "icon": "ladybug.fill",

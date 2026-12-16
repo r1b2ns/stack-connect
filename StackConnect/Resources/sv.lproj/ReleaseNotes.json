@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI live",
-      "description": "Följ dina CI-körningar på GitHub och GitLab live på låsskärmen och i Dynamic Island, och godkänn eller avvisa en väntande driftsättning direkt där.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Följ dina CI-körningar på GitHub och GitLab live på låsskärmen och i Dynamic Island, och godkänn eller avvisa en väntande driftsättning direkt där."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Kodaviseringar",
-      "description": "Få aviseringar om granskningar av pull requests, misslyckade körningar, releaser och driftsättningar från GitHub och GitLab, och godkänn eller avvisa en väntande driftsättning direkt i aviseringen.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Få aviseringar om granskningar av pull requests, misslyckade körningar, releaser och driftsättningar från GitHub och GitLab, och godkänn eller avvisa en väntande driftsättning direkt i aviseringen."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "Appgranskning live",
-      "description": "Följ granskningen av din app på låsskärmen och få en avisering så fort dess status ändras.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Följ granskningen av din app på låsskärmen och få en avisering så fort dess status ändras."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Intäktsaviseringar",
-      "description": "Få aviseringar om köp, nya prenumerationer, förnyelser, återbetalningar, uppsägningar och betalningsproblem så fort de sker.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Få aviseringar om köp, nya prenumerationer, förnyelser, återbetalningar, uppsägningar och betalningsproblem så fort de sker."
     },
     {
       "icon": "ladybug.fill",

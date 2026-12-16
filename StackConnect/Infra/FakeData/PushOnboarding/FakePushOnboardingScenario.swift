@@ -9,8 +9,8 @@ import Foundation
 /// - `-StackFakePushOnboarding YES`: show the push pages at launch, on
 ///   their own (closing them shows the app).
 /// - `-StackFakeShowOnboarding YES`: show the whole onboarding at launch
-///   (the push pages need `-featureFlag.pushOnboarding YES` too, and at
-///   least one account: the fake store has them).
+///   (the push pages need iOS 17.2+ and at least one account: the fake
+///   store has them).
 /// - `-StackFakePushProfile developer|support|marketing|manager|admin|other`
 ///   (default `developer`).
 /// - `-StackFakePushConnected stores|code|both`: what the accounts cover,

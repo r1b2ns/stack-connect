@@ -31,15 +31,14 @@ import Foundation
 ///   (a CI run's detail, flag `today`. Today when the run is no longer
 ///   stored, the Home while the flag is OFF)
 /// - `pullRequest`  → `stackconnect://pull-request/{accountId}/{repositoryId}/{number}`
-///   (a pull request's detail; the code host alert pushes, flag
-///   `ciLiveActivity`. The repository while pull request reviews are OFF,
-///   the Home while the flag is OFF or the account is gone)
+///   (a pull request's detail; the code host alert pushes. The repository
+///   while pull request reviews are OFF, the Home when the account is gone)
 /// - `repository`   → `stackconnect://repository/{accountId}/{repositoryId}`
-///   (a repository's home; the code host alert pushes, flag
-///   `ciLiveActivity`. The Home while the flag is OFF or the account is gone)
+///   (a repository's home; the code host alert pushes. The Home when the
+///   account is gone)
 /// - `revenue`      → `stackconnect://revenue/{accountId}/{appId}` (an
-///   app's Revenue screen; the revenue alert pushes, flag `ciLiveActivity`.
-///   The app's detail while the flag is OFF, the Home when the app is gone)
+///   app's Revenue screen; the revenue alert pushes. The Home when the app
+///   is gone)
 ///
 /// Every segment is percent-encoded, alphanumerics only (the relay builds
 /// the push links the same way).

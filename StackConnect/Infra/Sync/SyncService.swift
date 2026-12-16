@@ -125,14 +125,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let appleSessionStatus: AppleSessionStatusTracking
     /// Today's delivery step, after every leg (flag `today`).
     private let deliveryTargets: any DeliveryTargetsSyncing
-    /// App Store Connect alerts (flag `ciLiveActivity`): D9 (no local status
+    /// App Store Connect alerts: D9 (no local status
     /// notification for an app with a hook) and D12 (failed deliveries
     /// resent). `nil` in a unit-test host unless injected.
     private let appStorePush: (any AppStorePushSyncing)?
     /// The background run's status and review notifications.
     private let notificationScheduler: any SyncNotificationScheduling
-    /// Each Google Play account's "Release and rollout alerts" (flag
-    /// `ciLiveActivity`).
+    /// Each Google Play account's "Release and rollout alerts".
     private let releaseAlertsSettings: any GooglePlayReleaseAlertsSettingsStoring
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
@@ -398,10 +397,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // show (`CodeHostAccountSync`).
         let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
         // Google Play release and rollout alerts follow Settings › Push ›
-        // Google Play, which exists only while `ciLiveActivity` is ON; with
-        // the flag OFF the lifecycle changes are notified as before (legacy).
-        let releaseAlertsGated = featureFlags.isEnabled(.ciLiveActivity)
-        let releaseAlertsOff = releaseAlertsGated && accounts.contains { $0.providerType == .googlePlay }
+        // Google Play ("Release and rollout alerts", ON by default).
+        let releaseAlertsOff = accounts.contains { $0.providerType == .googlePlay }
             ? await releaseAlertsSettings.offAccountIds() : []
         let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
             let key = "credentials.\(account.id)"
@@ -410,8 +407,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                 return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain))
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
-                let releaseAlerts = GooglePlayReleaseAlertsMode.resolve(isGated: releaseAlertsGated,
-                                                                        isToggleOn: !releaseAlertsOff.contains(account.id))
+                let releaseAlerts = GooglePlayReleaseAlertsMode.resolve(isToggleOn: !releaseAlertsOff.contains(account.id))
                 return .googlePlay(account, creds.map(googlePlayConnectionFactory), releaseAlerts)
             case .firebase:
                 let growth = growthAdapterFactory(account)
@@ -538,11 +534,11 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the
         // foreground the user already sees these updates on screen.
-        // App Store Connect alerts (flag `ciLiveActivity`): an app with a
+        // App Store Connect alerts: an app with a
         // webhook already got its status change pushed in real time (D9), and
         // the deliveries the relay missed are resent (D12).
         var statusChanges = changes.statusChanges
-        if featureFlags.isEnabled(.ciLiveActivity), let appStorePush {
+        if let appStorePush {
             statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
             await timed("app store push", logs: logsTimings) { await appStorePush.syncDidFinish() }
         }
@@ -578,7 +574,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private func finishBoundedRun(_ changes: SyncChange, mode: SyncMode, deadline: ContinuousClock.Instant,
                                   timedOut: Bool, logsTimings: Bool) async {
         var statusChanges = changes.statusChanges
-        let appStorePush = featureFlags.isEnabled(.ciLiveActivity) ? self.appStorePush : nil
         if let appStorePush {
             statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
         }

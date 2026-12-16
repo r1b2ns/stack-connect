@@ -1,16 +1,15 @@
-import Combine
 import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Settings › Accounts › an account › "Push Notifications" (flag
-/// `ciLiveActivity`): which accounts show the row, the screen it opens and
-/// its scope to that account.
+/// Settings › Accounts › an account › "Push Notifications" (no feature
+/// flag): which accounts show the row, the screen it opens and its scope to
+/// that account.
 @MainActor
 final class AccountPushSettingsTests: XCTestCase {
 
-    private let pushOn = FeatureFlags.testing([.ciLiveActivity: true])
-    private let pushOff = FeatureFlags.testing([.ciLiveActivity: false])
+    /// No flag set: push is always on.
+    private let pushOn = FeatureFlags.testing([:])
 
     private func account(_ provider: ProviderType, id: String = "acc-1") -> AccountModel {
         AccountModel(id: id, name: "Account", providerType: provider)
@@ -27,13 +26,6 @@ final class AccountPushSettingsTests: XCTestCase {
         XCTAssertNil(AccountPushSettingsDestination(provider: .firebase), "Firebase has no push settings")
     }
 
-    func testTheRowFollowsTheFlag() {
-        for provider in ProviderType.allCases where provider != .firebase {
-            XCTAssertNotNil(AccountPushSettingsDestination.available(for: account(provider), featureFlags: pushOn), provider.rawValue)
-            XCTAssertNil(AccountPushSettingsDestination.available(for: account(provider), featureFlags: pushOff), provider.rawValue)
-        }
-        XCTAssertNil(AccountPushSettingsDestination.available(for: account(.firebase), featureFlags: pushOn))
-    }
 
     func testEachKindHasItsOwnSubtitle() {
         let subtitles = [AccountPushSettingsDestination.codeHost(.github), .appStoreConnect, .googlePlay].map(\.subtitle)
@@ -57,7 +49,8 @@ final class AccountPushSettingsTests: XCTestCase {
         )
     }
 
-    func testTheAccountDetailShowsPushNotificationsPerProviderWhenTheFlagIsOn() {
+    /// Regression: the row shows with no flag set.
+    func testTheAccountDetailShowsPushNotificationsPerProviderWithNoFlagSet() {
         XCTAssertEqual(makeDetail(account(.github), featureFlags: pushOn).uiState.pushSettings, .codeHost(.github))
         XCTAssertEqual(makeDetail(account(.gitlab), featureFlags: pushOn).uiState.pushSettings, .codeHost(.gitlab))
         XCTAssertEqual(makeDetail(account(.azureDevOps), featureFlags: pushOn).uiState.pushSettings, .codeHost(.azureDevOps))
@@ -66,32 +59,7 @@ final class AccountPushSettingsTests: XCTestCase {
         XCTAssertNil(makeDetail(account(.firebase), featureFlags: pushOn).uiState.pushSettings)
     }
 
-    func testTheAccountDetailHidesPushNotificationsWhenTheFlagIsOff() {
-        for provider in ProviderType.allCases {
-            XCTAssertNil(makeDetail(account(provider), featureFlags: pushOff).uiState.pushSettings, provider.rawValue)
-        }
-    }
 
-    func testTheRowAppearsWhenTheFlagTurnsOnLive() {
-        let flags = FeatureFlags.testing([.ciLiveActivity: false])
-        let changes = PassthroughSubject<Void, Never>()
-        let sut = SettingsAccountDetailViewModel(
-            account: account(.github),
-            storage: MockPersistentStorable(),
-            keychain: MockKeyStorable(),
-            analytics: MockAnalyticsTracker(),
-            featureFlags: flags,
-            statusProvider: MockAccountStatusProvider(),
-            notificationCenter: NotificationCenter(),
-            flagChanges: changes.eraseToAnyPublisher()
-        )
-        XCTAssertNil(sut.uiState.pushSettings)
-
-        flags.setEnabled(true, for: .ciLiveActivity)
-        changes.send()
-
-        XCTAssertEqual(sut.uiState.pushSettings, .codeHost(.github))
-    }
 
     // MARK: - Route
 

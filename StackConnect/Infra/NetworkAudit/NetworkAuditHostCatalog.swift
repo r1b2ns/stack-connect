@@ -52,7 +52,7 @@ enum NetworkAuditHostCatalog {
             break
         }
 
-        // The StackConnect relay (Settings › Push, flag `ciLiveActivity`).
+        // The StackConnect relay (Settings › Push).
         if let relayHost = PushRelayConfiguration.baseURL?.host?.lowercased(), host == relayHost {
             return Entry(category: .code, purpose: String(localized: "StackConnect push service: shows your CI runs live on the Lock Screen.", comment: "Network audit: purpose of the StackConnect relay (live CI runs over push)."))
         }

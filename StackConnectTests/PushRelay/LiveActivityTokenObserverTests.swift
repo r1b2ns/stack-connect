@@ -1,11 +1,9 @@
-import Combine
 import XCTest
 @testable import StackConnect
 
 /// `LiveActivityTokenObserver`: forwards the ActivityKit push tokens to the
-/// relay only while the flag is ON, a repository is turned on and the
-/// device is registered; sends each token once; ends every CI activity and
-/// clears the push-to-start token when the flag turns OFF.
+/// relay only while a repository is turned on and the device is registered
+/// (no feature flag); sends each token once.
 @MainActor
 final class LiveActivityTokenObserverTests: XCTestCase {
 
@@ -20,9 +18,8 @@ final class LiveActivityTokenObserverTests: XCTestCase {
         store = InMemoryCIPushSubscriptionStore([.fixture()])
     }
 
-    private func makeObserver(flag: Bool = true) -> LiveActivityTokenObserver {
-        LiveActivityTokenObserver(source: source, relay: relay, subscriptions: store,
-                                  featureFlags: .testing([.ciLiveActivity: flag]))
+    private func makeObserver() -> LiveActivityTokenObserver {
+        LiveActivityTokenObserver(source: source, relay: relay, subscriptions: store)
     }
 
     private func waitUntil(timeout: TimeInterval = 2, _ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
@@ -35,7 +32,7 @@ final class LiveActivityTokenObserverTests: XCTestCase {
 
     // MARK: - When it forwards
 
-    func testForwardsWhileFlagOnWithASubscriptionAndARegisteredDevice() async {
+    func testForwardsWithASubscriptionAndARegisteredDevice() async {
         let observer = makeObserver()
 
         await observer.refresh()
@@ -215,45 +212,24 @@ final class LiveActivityTokenObserverTests: XCTestCase {
         XCTAssertTrue(relay.pushToStartTokensSent.isEmpty)
     }
 
-    // MARK: - Flag OFF
+    // MARK: - Start
 
-    func testFlagOffEndsEveryActivityAndClearsThePushToStartToken() async {
-        source.activityCount = 2
-        relay.lastPushToStartToken = "deadbeef"
-        let observer = makeObserver(flag: false)
+    /// Regression: forwarding is no longer behind a feature flag. `start()`
+    /// alone (no flag set) begins forwarding.
+    func testStartForwardsWithNoFlagSet() async {
+        let observer = makeObserver()
 
-        await observer.refresh()
+        observer.start()
 
-        XCTAssertEqual(source.endAllCalls, 1)
-        XCTAssertEqual(relay.clearCalls, 1)
-        XCTAssertNil(relay.lastPushToStartToken)
-        XCTAssertFalse(observer.isForwarding)
-    }
-
-    func testFlagOffWithoutATokenOnTheRelayDoesNotCallIt() async {
-        let observer = makeObserver(flag: false)
-
-        await observer.refresh()
-
-        XCTAssertEqual(relay.clearCalls, 0)
-    }
-
-    func testFlagTurnedOffLiveStopsForwarding() async {
-        let flags = FeatureFlags.testing([.ciLiveActivity: true])
-        let changes = PassthroughSubject<Void, Never>()
-        let observer = LiveActivityTokenObserver(source: source, relay: relay, subscriptions: store, featureFlags: flags)
-        observer.start(flagChanges: changes.eraseToAnyPublisher())
         await waitUntil { observer.isForwarding }
-
-        flags.setEnabled(false, for: .ciLiveActivity)
-        changes.send()
-
-        await waitUntil { !observer.isForwarding && source.endAllCalls == 1 }
+        XCTAssertEqual(source.endAllCalls, 0, "Nothing ends activities any more")
     }
+
+
+
 
     func testDisabledHostDoesNothing() async {
-        let observer = LiveActivityTokenObserver(source: source, relay: relay, subscriptions: store,
-                                                 featureFlags: .testing([.ciLiveActivity: false]), isHostEnabled: false)
+        let observer = LiveActivityTokenObserver(source: source, relay: relay, subscriptions: store, isHostEnabled: false)
 
         await observer.refresh()
 

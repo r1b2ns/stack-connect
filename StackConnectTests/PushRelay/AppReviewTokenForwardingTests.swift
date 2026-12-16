@@ -3,10 +3,9 @@ import XCTest
 
 /// The app review Live Activity's tokens (`LiveActivityTokenObserver` with
 /// `AppReviewTokenChannel`, Phase 4): its own push-to-start token
-/// (`reviewPushToStartToken`), sent only while the flag is ON, an App Store
-/// Connect app is on and the device is registered; activity tokens as
-/// `{kind: "review", activityKey, token}`; flag OFF ends the review
-/// activities and clears the review token, not the CI one.
+/// (`reviewPushToStartToken`), sent only while an App Store Connect app is
+/// on and the device is registered; activity tokens as
+/// `{kind: "review", activityKey, token}`.
 @MainActor
 final class AppReviewTokenForwardingTests: XCTestCase {
 
@@ -21,9 +20,8 @@ final class AppReviewTokenForwardingTests: XCTestCase {
         hooks = InMemoryAppStoreHookStore([.fixture()])
     }
 
-    private func makeObserver(flag: Bool = true) -> LiveActivityTokenObserver {
-        LiveActivityTokenObserver(source: source, relay: relay, channel: AppReviewTokenChannel(hooks: hooks),
-                                  featureFlags: .testing([.ciLiveActivity: flag]))
+    private func makeObserver() -> LiveActivityTokenObserver {
+        LiveActivityTokenObserver(source: source, relay: relay, channel: AppReviewTokenChannel(hooks: hooks))
     }
 
     func testForwardsWhileAnAppIsOn() async {
@@ -115,20 +113,6 @@ final class AppReviewTokenForwardingTests: XCTestCase {
         XCTAssertTrue(relay.activityTokensSent.isEmpty)
     }
 
-    func testFlagOffEndsTheReviewActivitiesAndClearsOnlyTheReviewToken() async {
-        source.activityCount = 1
-        relay.lastReviewPushToStartToken = "cafe"
-        relay.lastPushToStartToken = "beef"
-        let observer = makeObserver(flag: false)
-
-        await observer.refresh()
-
-        XCTAssertEqual(source.endAllCalls, 1)
-        XCTAssertEqual(relay.reviewClearCalls, 1)
-        XCTAssertNil(relay.lastReviewPushToStartToken)
-        XCTAssertEqual(relay.clearCalls, 0)
-        XCTAssertEqual(relay.lastPushToStartToken, "beef")
-    }
 
     func testTheLastAppTurnedOffStopsForwarding() async {
         let observer = makeObserver()

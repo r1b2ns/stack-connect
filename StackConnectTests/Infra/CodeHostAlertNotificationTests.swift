@@ -230,8 +230,8 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         try await storage.save(account, id: account.id)
     }
 
-    private func flags(alerts: Bool = true, browsing: Bool = true) -> FeatureFlags {
-        .testing([.ciLiveActivity: alerts, .codeBrowsing: browsing])
+    private func flags(browsing: Bool = true) -> FeatureFlags {
+        .testing([.codeBrowsing: browsing])
     }
 
     private func resolver(_ flags: FeatureFlags) -> CodeHostDeepLinkResolver {
@@ -353,12 +353,13 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         XCTAssertEqual(navigator.calls, [.home])
     }
 
-    func testFlagOffOpensTheHome() {
-        let handler = HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: flags(alerts: false))
+    /// Regression: the alert links are no longer behind a feature flag.
+    /// With no flag set, a repository link opens the repository.
+    func testLinksOpenWithNoFlagSet() async {
+        let handler = HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: .testing([:]))
 
-        handler.handle(DeepLink.pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 1).url)
-        handler.handle(DeepLink.repository(accountId: "code.1", repositoryId: "github:octo/hello").url)
+        await handler.openCodeHost(.repository(accountId: "code.1", repositoryId: "github:octo/hello"))
 
-        XCTAssertEqual(navigator.calls, [.home, .home])
+        guard case .route(.codeRepositoryDetail)? = navigator.calls.first else { return XCTFail("\(navigator.calls)") }
     }
 }

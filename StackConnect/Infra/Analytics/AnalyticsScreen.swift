@@ -104,23 +104,22 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// what is collected before asking to confirm. Its Audit button reports
     /// `AnalyticsButton.networkAudit` on this screen.
     case analyticsOptOut = "analytics_opt_out"
-    /// Settings › Push: the CI Live Activity's repositories (flag
-    /// `ciLiveActivity`).
+    /// Settings › Push: the CI Live Activity's repositories.
     case pushSettings = "push_settings"
     /// Settings › Push › GitHub: the relay status, alert categories and
-    /// GitHub repositories (flag `ciLiveActivity`).
+    /// GitHub repositories.
     case pushSettingsGitHub = "push_settings_github"
     /// Settings › Push › GitLab: the relay status, alert categories and
-    /// GitLab repositories (flag `ciLiveActivity`).
+    /// GitLab repositories.
     case pushSettingsGitLab = "push_settings_gitlab"
     /// Settings › Push › Azure DevOps: the relay status, alert categories
-    /// and Azure DevOps repositories (flag `ciLiveActivity`).
+    /// and Azure DevOps repositories.
     case pushSettingsAzureDevOps = "push_settings_azure_devops"
     /// Settings › Push › App Store Connect: the App Store Connect alert
-    /// categories and apps (flag `ciLiveActivity`).
+    /// categories and apps.
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
     /// Settings › Push › Google Play: the Google Play revenue alerts per
-    /// account (flag `ciLiveActivity`).
+    /// account.
     case pushSettingsGooglePlay = "push_settings_google_play"
 
     // MARK: Apps
@@ -309,8 +308,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.
     case deliveryTracker = "delivery_tracker"
-    /// One app's revenue: the revenue alerts this device received (flag
-    /// `ciLiveActivity`).
+    /// One app's revenue: the revenue alerts this device received.
     case revenue = "revenue"
     /// Every Activity card of Today, grouped by day ("See all").
     case todayActivity = "today_activity"
@@ -412,7 +410,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// touch_id / optic_id / passcode).
     case onboardingAppLock = "onboarding_app_lock"
 
-    // MARK: Onboarding push pages (`Modules/PushOnboarding`, flag `pushOnboarding`)
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`)
     /// The three pages that explain push (`page` 1–3, `profile`).
     case onboardingPush = "onboarding_push"
     /// The subscription offer, or "Already subscribed" (`trial`, `subscribed`).

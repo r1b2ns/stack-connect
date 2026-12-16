@@ -1,6 +1,6 @@
 import XCTest
 
-/// The per-app Revenue screen (flag `ciLiveActivity`, prototype
+/// The per-app Revenue screen (prototype
 /// `Revenue.dc.html`) on fake data (`FakeRevenueCatalog`): App Store and
 /// Google Play populated, the tile filter, the detail sheet, the alerts-off
 /// gate (Ledger Pocket has no revenue hook), the Apple ID gate (flag
@@ -296,7 +296,6 @@ private extension XCUIApplication {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", reset ? "YES" : "NO",
             "-StackFakeAppleIdSession", appleIdSession ? "YES" : "NO",
-            "-featureFlag.ciLiveActivity", "YES",
             "-featureFlag.googlePlayAccounts", "YES",
             "-featureFlag.appleIdSignIn", appleIdSignIn ? "YES" : "NO",
             "-featureFlag.googleSignIn", "NO",

@@ -5,9 +5,9 @@ import Foundation
 struct SyncChange: Sendable {
 
     /// A status as notifications show it, provider-neutral (plan H8): the
-    /// App Store state, or the Play track and lifecycle state of a release.
+    /// App Store state.
     struct StatusLabel: Hashable, Sendable {
-        /// "Ready for Sale", "Production · Approved, not published (2.8.1)".
+        /// "Ready for Sale".
         let text: String
         let color: DashboardStatusColor
 
@@ -18,11 +18,6 @@ struct SyncChange: Sendable {
 
         init(appStore state: AppStoreState) {
             self.init(text: state.displayName, color: DashboardStatusColor(state.color))
-        }
-
-        init(googlePlay summary: GooglePlayReleaseSummaryModel) {
-            let line = GooglePlayTrackStatusLine(track: summary.track, lifecycleState: summary.lifecycleState, versionName: nil)
-            self.init(text: "\(line.text) (\(summary.shortName))", color: DashboardStatusColor(summary.lifecycleState))
         }
     }
 
@@ -52,7 +47,7 @@ struct SyncChange: Sendable {
     var statusChanges: [StatusChange] = []
     var newReviews: [NewReview] = []
     /// Google Play release and rollout changes of the accounts with "Release
-    /// and rollout alerts" ON (flag `ciLiveActivity`), notified in their own
+    /// and rollout alerts" ON, notified in their own
     /// grouped notification.
     var releaseAlerts: [GooglePlayReleaseAlert] = []
     /// Successful legs, in completion order.

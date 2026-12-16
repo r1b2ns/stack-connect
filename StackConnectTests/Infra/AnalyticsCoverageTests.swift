@@ -448,7 +448,7 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertFalse(buttons.contains(.select), "No generic fallback")
     }
 
-    // MARK: - Push (flag `ciLiveActivity`)
+    // MARK: - Push
 
     /// Settings › Push and Settings › Push › GitHub: stable snake_case
     /// screens and row taps that fit Firebase's limits.

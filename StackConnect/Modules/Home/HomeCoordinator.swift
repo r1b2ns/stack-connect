@@ -16,25 +16,21 @@ enum HomeRoute: Hashable {
     case networkAudit(initialFilter: NetworkAuditFilter = .all)
     case networkAuditEvent(NetworkAuditEventSummary)
     case networkAuditRetention
-    /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
+    /// Settings › Push: live CI runs per repository.
     case pushSettings
-    /// Settings › Push › GitHub: the GitHub push settings (flag
-    /// `ciLiveActivity`).
+    /// Settings › Push › GitHub: the GitHub push settings.
     case pushSettingsGitHub
-    /// Settings › Push › GitLab: the GitLab push settings (flag
-    /// `ciLiveActivity`).
+    /// Settings › Push › GitLab: the GitLab push settings.
     case pushSettingsGitLab
-    /// Settings › Push › Azure DevOps: the Azure DevOps push settings (flag
-    /// `ciLiveActivity`).
+    /// Settings › Push › Azure DevOps: the Azure DevOps push settings.
     case pushSettingsAzureDevOps
     /// Settings › Push › App Store Connect: the App Store Connect alerts and
-    /// apps (flag `ciLiveActivity`).
+    /// apps.
     case pushSettingsAppStoreConnect
-    /// Settings › Push › Google Play: the Google Play revenue alerts (flag
-    /// `ciLiveActivity`).
+    /// Settings › Push › Google Play: the Google Play revenue alerts.
     case pushSettingsGooglePlay
     /// Settings › Accounts › an account › Push Notifications: its provider's
-    /// push settings, scrolled to the account (flag `ciLiveActivity`).
+    /// push settings, scrolled to the account.
     case accountPushSettings(AccountPushSettingsDestination, accountId: String)
     /// An Authenticator code's detail.
     case authenticatorAccount(id: UUID)
@@ -156,7 +152,7 @@ enum HomeRoute: Hashable {
     case codePush(reference: CodePushReference, repository: CodeRepository, account: AccountModel)
     /// One delivery: push → CI → store, read only (Today, flag `today`).
     case deliveryTracker(delivery: Delivery, account: AccountModel)
-    /// One app's revenue (flag `ciLiveActivity`): the App Detail's and the
+    /// One app's revenue: the App Detail's and the
     /// Google Play App Detail's Revenue rows, the revenue alerts' link.
     case revenue(RevenueTarget)
     /// Every Activity card of Today, grouped by day, with a host filter

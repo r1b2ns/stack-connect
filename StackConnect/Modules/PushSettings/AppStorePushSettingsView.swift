@@ -29,7 +29,7 @@ private struct AppStorePushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push › App Store Connect (flag `ciLiveActivity`): the App
+/// Settings › Push › App Store Connect: the App
 /// Store Connect alert categories and, per App Store Connect account added on
 /// this device, its apps: each one's webhook on or off, "Send test" and the
 /// last delivery. Imported accounts say why they can't (D7). Pushed on the

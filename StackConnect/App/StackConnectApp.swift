@@ -123,20 +123,20 @@ struct StackConnectApp: App {
             // Signs in again on its own, with the saved password, to an Apple
             // ID whose session expired (foreground only, once per expiry).
             AppleSessionAutoReauthenticator.shared.start()
-            // CI Live Activities (flag `ciLiveActivity`), over push only:
-            // forwards the ActivityKit push tokens to the relay on every
-            // launch (background launches for push-to-start included) while
-            // a repository is turned on in Settings › Push, and ends every
-            // CI activity when the flag turns OFF. Never starts one itself.
+            // CI Live Activities, over push only: forwards the ActivityKit
+            // push tokens to the relay on every launch (background launches
+            // for push-to-start included) while a repository is turned on in
+            // Settings › Push. Never starts one itself.
             LiveActivityTokenObserver.shared.start()
-            // App review Live Activities (same flag, Phase 4): the review
-            // push-to-start token while an App Store Connect app is on in
-            // Settings › Push › App Store Connect; OFF ends them.
+            // App review Live Activities (Phase 4): the review push-to-start
+            // token while an App Store Connect app is on in Settings › Push ›
+            // App Store Connect.
             LiveActivityTokenObserver.appReview.start()
-            // Code host and App Store Connect alert pushes (same flag): while
-            // a repository or an App Store Connect app is turned on and notifications are allowed, the APNs device token
-            // sent to the relay when it changed, and the webhooks' events
-            // brought up to date once per launch. OFF clears the token.
+            // Code host and App Store Connect alert pushes: while a
+            // repository or an App Store Connect app is turned on and
+            // notifications are allowed, the APNs device token sent to the
+            // relay when it changed, and the webhooks' events brought up to
+            // date once per launch. Nothing turned on clears the token.
             PushAlertTokenController.shared.start()
             FirstAppsLoadedTracker.shared.seedForExistingInstall(storage: SwiftDataStorable.shared)
             // The user's apps in Spotlight, rebuilt after every sync and

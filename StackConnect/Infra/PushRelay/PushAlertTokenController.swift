@@ -1,4 +1,3 @@
-import Combine
 import UIKit
 import UserNotifications
 
@@ -24,8 +23,8 @@ final class UIApplicationRemoteNotificationRegistrar: RemoteNotificationRegister
 /// on change.
 @MainActor
 protocol PushAlertTokenRefreshing: AnyObject {
-    /// Registers for, or stops, the alert pushes to match the flag and the
-    /// repositories turned on now.
+    /// Registers for, or stops, the alert pushes to match the repositories
+    /// turned on now.
     func refresh() async
 }
 
@@ -36,10 +35,9 @@ protocol PushAlertTokenRefreshing: AnyObject {
 /// the APNs device token to the relay (`PUT /v1/devices/me {alertToken}`)
 /// only when it changed (the last one sent is in the Keychain).
 ///
-/// - Flag `ciLiveActivity` OFF, or no repository nor App Store Connect app
-///   turned on (webhook or "Revenue alerts"): the relay forgets the token
+/// - No repository nor App Store Connect app turned on (webhook or "Revenue alerts"): the relay forgets the token
 ///   (`alertToken: null`).
-/// - Once per launch while ON: the webhooks' events are brought up to date
+/// - Once per launch while active: the webhooks' events are brought up to date
 ///   (`CIPushSubscriptionManaging.syncWebhookEvents`).
 /// - Never shows the permission prompt: it is asked only in the push
 ///   onboarding's permission step (`PushOnboardingViewModel`). Never
@@ -61,14 +59,13 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
     private let authorizationCenter: NotificationAuthorizationCenter
     private let remoteRegistrar: RemoteNotificationRegistering
     private let syncWebhookEvents: () async -> Void
-    private let featureFlags: FeatureFlags
     private let isHostEnabled: Bool
-    private var cancellables: Set<AnyCancellable> = []
+    private var hasStarted = false
     private var didSyncWebhookEvents = false
 
     /// Hex of the device token APNs gave this launch.
     private(set) var deviceToken: String?
-    /// Alert pushes are wanted now (flag ON, a repository on, registered).
+    /// Alert pushes are wanted now (a repository on, registered).
     private(set) var isActive = false
 
     init(
@@ -80,7 +77,6 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
         authorizationCenter: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         remoteRegistrar: RemoteNotificationRegistering? = nil,
         syncWebhookEvents: (() async -> Void)? = nil,
-        featureFlags: FeatureFlags = .shared,
         isHostEnabled: Bool = true
     ) {
         self.injectedRelay = relay
@@ -94,7 +90,6 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
             await CIPushSubscriptionService.shared.syncWebhookEvents()
             await AppStorePushService.shared.syncEventTypes()
         }
-        self.featureFlags = featureFlags
         self.isHostEnabled = isHostEnabled
     }
 
@@ -107,24 +102,15 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
 
     // MARK: - App wiring
 
-    /// Called once at launch: follows the flag live.
-    func start(flagChanges: AnyPublisher<Void, Never>? = nil) {
-        guard isHostEnabled, cancellables.isEmpty else { return }
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in
-                guard let self else { return }
-                Task { await self.refresh() }
-            }
-            .store(in: &cancellables)
+    /// Called once at launch.
+    func start() {
+        guard isHostEnabled, !hasStarted else { return }
+        hasStarted = true
         Task { await refresh() }
     }
 
     func refresh() async {
         guard isHostEnabled else { return }
-        guard featureFlags.isEnabled(.ciLiveActivity) else {
-            await turnOff()
-            return
-        }
         // A repository (code host alerts) or an App Store Connect app
         // (Phase 4) turned on.
         let hasRepositories = !(await subscriptions.subscriptions().isEmpty)

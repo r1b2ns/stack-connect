@@ -91,8 +91,9 @@ struct OnboardingFlowUiState {
     /// are left.
     var pendingCompletion: OnboardingCompletion?
 
-    /// The push pages may show: flag `pushOnboarding` ON and iOS 17.2 or
-    /// later (read once, at launch of the onboarding).
+    /// The push pages may show: iOS 17.2 or later (read once, at launch of
+    /// the onboarding). Not behind a feature flag: always offered where
+    /// supported, once at least one account is connected.
     var offersPush = false
     /// How the push pages ended; `nil` until they did (or when not shown).
     var pushResult: PushOnboardingResult?
@@ -446,7 +447,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         // passcode (nothing could unlock it).
         uiState.offersAppLock = !appLock.isEnabled && appLock.isAvailable
         uiState.appLockBiometry = appLock.biometry
-        uiState.offersPush = featureFlags.isEnabled(.pushOnboarding) && isPushOnboardingSupported
+        uiState.offersPush = isPushOnboardingSupported
     }
 
     // MARK: Start

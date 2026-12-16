@@ -41,7 +41,7 @@ import Foundation
 ///    (`StackProjectStore.removeItems(ofAccount:)`): only the links go, the
 ///    projects stay, even when left empty;
 /// 9. for a code host, the webhooks of its repositories turned on in
-///    Settings › Push (whatever the flag `ciLiveActivity` says now), on the
+///    Settings › Push, on the
 ///    relay first, then on the host (with its token, still stored), best
 ///    effort, plus the relay hooks of its repositories the device list
 ///    lost track of (`CIPushSubscriptionManaging.removeAll(of:repositories:)`,

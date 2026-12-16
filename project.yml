@@ -219,7 +219,7 @@ targets:
         NSFaceIDUsageDescription: "StackConnect uses Face ID to unlock the app when the app lock is on, and before showing or exporting a token recorded in the network audit."
         # Authenticator (flag `authenticator`): scanning two-factor setup QR codes.
         NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes."
-        # CI run Live Activities (flag `ciLiveActivity`): started, updated and
+        # CI run Live Activities: started, updated and
         # ended only by APNs push from the StackConnect relay (push-to-start,
         # iOS 17.2+); the app forwards the push tokens
         # (`LiveActivityTokenObserver`) and never starts one itself.
@@ -279,7 +279,7 @@ targets:
         link: false
       - target: StackConnectWidgetExtension
         embed: true
-      # Rewrites the App Store Connect alert pushes (flag `ciLiveActivity`).
+      # Rewrites the App Store Connect alert pushes.
       - target: StackConnectNotificationService
         embed: true
 

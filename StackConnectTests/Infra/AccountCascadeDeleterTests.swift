@@ -454,7 +454,7 @@ final class AccountCascadeDeleterTests: XCTestCase {
         XCTAssertNil(rotation)
     }
 
-    // MARK: - CI push webhooks (flag `ciLiveActivity`)
+    // MARK: - CI push webhooks
 
     func testDeletingACodeHostAccountRemovesItsWebhooksBeforeTheToken() async throws {
         let github = AccountModel(name: "Octo", providerType: .github)
@@ -475,7 +475,7 @@ final class AccountCascadeDeleterTests: XCTestCase {
         XCTAssertTrue(service.removedAccounts.isEmpty)
     }
 
-    // MARK: - App Store Connect webhooks (flag `ciLiveActivity`, Phase 4)
+    // MARK: - App Store Connect webhooks (Phase 4)
 
     func testDeletingAnAppStoreConnectAccountRemovesItsAppsWebhooks() async throws {
         try await seedAccount(account)

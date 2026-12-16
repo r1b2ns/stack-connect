@@ -1,7 +1,7 @@
 import Foundation
 
-/// Resolves the code host alert pushes' links (`pullRequest`, `repository`,
-/// flag `ciLiveActivity`) into a Home route: the pull request detail (pull
+/// Resolves the code host alert pushes' links (`pullRequest`, `repository`)
+/// into a Home route: the pull request detail (pull
 /// request reviews ON) or the repository home. `nil` when the account is
 /// gone or isn't the repository's host; the handler then opens the Home.
 ///

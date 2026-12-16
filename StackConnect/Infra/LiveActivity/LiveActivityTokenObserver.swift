@@ -1,5 +1,4 @@
 import ActivityKit
-import Combine
 import Foundation
 
 // MARK: - Token source
@@ -23,7 +22,8 @@ protocol LiveActivityTokenSource: AnyObject {
     /// The update tokens of the CI activities on screen at launch and of
     /// every one started later (by push-to-start), current ones included.
     func activityTokens() -> AsyncStream<LiveActivityToken>
-    /// Ends every CI activity at once (`.immediate`); how many ended.
+    /// Ends every activity of this kind at once (`.immediate`); how many
+    /// ended (the app data reset, `AppDataResetter`).
     func endAllImmediately() async -> Int
 }
 
@@ -149,7 +149,6 @@ protocol LiveActivityTokenChannel: AnyObject {
     func isWanted() async -> Bool
     func lastPushToStartToken(on relay: any PushRelayClienting) -> String?
     func sendPushToStartToken(_ hex: String, to relay: any PushRelayClienting) async throws
-    func clearPushToStartToken(on relay: any PushRelayClienting) async throws
     /// `key`: `LiveActivityToken.runKey` (the activity's key).
     func sendActivityToken(key: String, hex: String, to relay: any PushRelayClienting) async throws
 }
@@ -180,10 +179,6 @@ final class CIRunTokenChannel: LiveActivityTokenChannel {
 
     func sendPushToStartToken(_ hex: String, to relay: any PushRelayClienting) async throws {
         try await relay.updatePushToStartToken(hex)
-    }
-
-    func clearPushToStartToken(on relay: any PushRelayClienting) async throws {
-        try await relay.clearPushToStartToken()
     }
 
     func sendActivityToken(key: String, hex: String, to relay: any PushRelayClienting) async throws {
@@ -219,10 +214,6 @@ final class AppReviewTokenChannel: LiveActivityTokenChannel {
         try await relay.updateReviewPushToStartToken(hex)
     }
 
-    func clearPushToStartToken(on relay: any PushRelayClienting) async throws {
-        try await relay.clearReviewPushToStartToken()
-    }
-
     func sendActivityToken(key: String, hex: String, to relay: any PushRelayClienting) async throws {
         try await relay.registerReviewActivityToken(activityKey: key, token: hex)
     }
@@ -234,8 +225,8 @@ final class AppReviewTokenChannel: LiveActivityTokenChannel {
 /// Store Connect apps) turned on change.
 @MainActor
 protocol LiveActivityTokenObserving: AnyObject {
-    /// Starts or stops the forwarding to match the flag and the
-    /// repositories turned on now.
+    /// Starts or stops the forwarding to match the repositories turned on
+    /// now.
     func refresh() async
 }
 
@@ -246,11 +237,8 @@ protocol LiveActivityTokenObserving: AnyObject {
 /// every launch (`StackConnectApp`), background launches for push-to-start
 /// included: it sends right away and does nothing heavy.
 ///
-/// - Forwards only while flag `ciLiveActivity` is ON, a repository is
-///   turned on in Settings › Push and the device registered on the relay.
-/// - **Flag OFF**: every CI activity ends at once (`.immediate`), the
-///   forwarding stops and the relay forgets the push-to-start token, so it
-///   can't start a new activity until the flag is back ON.
+/// - Forwards only while a repository is turned on in Settings › Push and
+///   the device registered on the relay.
 /// - Never starts or updates an activity: the relay alone does.
 /// - Does nothing in a unit-test host.
 /// - Before forwarding starts, the relay's device status is read (once per
@@ -278,9 +266,8 @@ final class LiveActivityTokenObserver: LiveActivityTokenObserving {
     private let source: LiveActivityTokenSource
     private let injectedRelay: (any PushRelayClienting)?
     private let channel: LiveActivityTokenChannel
-    private let featureFlags: FeatureFlags
     private let isHostEnabled: Bool
-    private var cancellables: Set<AnyCancellable> = []
+    private var hasStarted = false
     private var tasks: [Task<Void, Never>] = []
     /// "<runKey>|<token hex>" already accepted by the relay this launch.
     private var sentActivityTokens: Set<String> = []
@@ -293,24 +280,21 @@ final class LiveActivityTokenObserver: LiveActivityTokenObserving {
         source: LiveActivityTokenSource,
         relay: (any PushRelayClienting)? = nil,
         subscriptions: CIPushSubscriptionStoring? = nil,
-        featureFlags: FeatureFlags = .shared,
         isHostEnabled: Bool = true
     ) {
         self.init(source: source, relay: relay, channel: CIRunTokenChannel(subscriptions: subscriptions),
-                  featureFlags: featureFlags, isHostEnabled: isHostEnabled)
+                  isHostEnabled: isHostEnabled)
     }
 
     init(
         source: LiveActivityTokenSource,
         relay: (any PushRelayClienting)? = nil,
         channel: LiveActivityTokenChannel,
-        featureFlags: FeatureFlags = .shared,
         isHostEnabled: Bool = true
     ) {
         self.source = source
         self.injectedRelay = relay
         self.channel = channel
-        self.featureFlags = featureFlags
         self.isHostEnabled = isHostEnabled
     }
 
@@ -319,24 +303,15 @@ final class LiveActivityTokenObserver: LiveActivityTokenObserving {
 
     // MARK: - App wiring
 
-    /// Called once at launch: follows the flag live.
-    func start(flagChanges: AnyPublisher<Void, Never>? = nil) {
-        guard isHostEnabled, cancellables.isEmpty else { return }
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in
-                guard let self else { return }
-                Task { await self.refresh() }
-            }
-            .store(in: &cancellables)
+    /// Called once at launch.
+    func start() {
+        guard isHostEnabled, !hasStarted else { return }
+        hasStarted = true
         Task { await refresh() }
     }
 
     func refresh() async {
         guard isHostEnabled else { return }
-        guard featureFlags.isEnabled(.ciLiveActivity) else {
-            await turnedOff()
-            return
-        }
         let isWanted = await channel.isWanted()
         guard isWanted, relay.isRegistered else {
             stopForwarding()
@@ -402,22 +377,5 @@ final class LiveActivityTokenObserver: LiveActivityTokenObserving {
         tasks.forEach { $0.cancel() }
         tasks = []
         Log.print.info("[LiveActivity] Push token forwarding stopped")
-    }
-
-    /// Flag OFF: activities end, forwarding stops, the relay forgets the
-    /// push-to-start token.
-    private func turnedOff() async {
-        stopForwarding()
-        sentActivityTokens = []
-        let ended = await source.endAllImmediately()
-        if ended > 0 {
-            Log.print.info("[LiveActivity] Flag OFF: \(ended) \(self.channel.name, privacy: .public) activities ended")
-        }
-        guard relay.isRegistered, channel.lastPushToStartToken(on: relay) != nil else { return }
-        do {
-            try await channel.clearPushToStartToken(on: relay)
-        } catch {
-            Log.print.error("[LiveActivity] Push-to-start token not cleared: \(PushRelayError.from(error).category, privacy: .public)")
-        }
     }
 }

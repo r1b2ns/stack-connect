@@ -97,17 +97,17 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
-    /// Settings › Push row (flag `ciLiveActivity`).
+    /// Settings › Push row.
     case pushSettings = "push_settings"
-    /// Settings › Push › GitHub row (flag `ciLiveActivity`).
+    /// Settings › Push › GitHub row.
     case pushSettingsGitHub = "push_settings_github"
-    /// Settings › Push › GitLab row (flag `ciLiveActivity`).
+    /// Settings › Push › GitLab row.
     case pushSettingsGitLab = "push_settings_gitlab"
-    /// Settings › Push › Azure DevOps row (flag `ciLiveActivity`).
+    /// Settings › Push › Azure DevOps row.
     case pushSettingsAzureDevOps = "push_settings_azure_devops"
-    /// Settings › Push › App Store Connect row (flag `ciLiveActivity`).
+    /// Settings › Push › App Store Connect row.
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
-    /// Settings › Push › Google Play row (flag `ciLiveActivity`).
+    /// Settings › Push › Google Play row.
     case pushSettingsGooglePlay = "push_settings_google_play"
     /// Settings › Push › a store or code host without an account: the empty
     /// state's "Connect … Account" (`kind`: the provider), tracked on that
@@ -485,7 +485,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Settings › Accounts › an account: opens Credentials (the Keychain item).
     case accountCredentials = "account_credentials"
     /// Settings › Accounts › an account: opens its provider's push settings,
-    /// scrolled to the account (flag `ciLiveActivity`).
+    /// scrolled to the account.
     case accountPushSettings = "account_push_settings"
     /// Credentials: shows a masked secret (`kind`: the field, never the value).
     case revealSecret = "reveal_secret"
@@ -522,8 +522,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case createPlatform = "create_platform"
 
     // MARK: Revenue
-    /// App Detail / Google Play App Detail: the Revenue row (flag
-    /// `ciLiveActivity`).
+    /// App Detail / Google Play App Detail: the Revenue row.
     case revenue = "revenue"
     /// Revenue screen: Today / 7 Days.
     case revenueRange = "revenue_range"

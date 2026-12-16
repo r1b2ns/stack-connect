@@ -239,7 +239,7 @@ protocol DeploymentApprovalHandling: AnyObject {
 /// once no approval is missing, plays its job; Reject only rejects. Azure
 /// DevOps ("Phase 3 contract: Azure DevOps"): approves or rejects the
 /// pending approval through the Approvals API. A failure posts a local
-/// notification saying why. Flag `ciLiveActivity`.
+/// notification saying why.
 @MainActor
 final class DeploymentApprovalHandler: DeploymentApprovalHandling {
 
@@ -250,22 +250,19 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
     private let injectedProviders: (any CodeHostProviderMaking)?
     private let injectedNotifier: DeploymentReviewNotifying?
     private let analytics: AnalyticsTracking
-    private let featureFlags: FeatureFlags
 
     init(
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         notifier: DeploymentReviewNotifying? = nil,
-        analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared
+        analytics: AnalyticsTracking = AnalyticsService.shared
     ) {
         self.injectedStorage = storage
         self.keychain = keychain
         self.injectedProviders = providers
         self.injectedNotifier = notifier
         self.analytics = analytics
-        self.featureFlags = featureFlags
     }
 
     /// Read late: the DEBUG fake data mode swaps them at launch.
@@ -290,8 +287,7 @@ final class DeploymentApprovalHandler: DeploymentApprovalHandling {
     // MARK: - Private
 
     private func review(_ request: DeploymentReviewRequest) async -> DeploymentReviewOutcome {
-        guard featureFlags.isEnabled(.ciLiveActivity),
-              let account = (try? await storage.fetch(AccountModel.self, id: request.accountId)) ?? nil
+        guard let account = (try? await storage.fetch(AccountModel.self, id: request.accountId)) ?? nil
         else { return .unavailable }
         if let target = request.gitLab {
             guard account.providerType.codeHost == .gitlab, request.host == .gitlab,

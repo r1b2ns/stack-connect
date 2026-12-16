@@ -12,7 +12,7 @@ import Foundation
 
 /// A Live Activity that follows one CI/CD run (a GitHub Actions workflow
 /// run, a GitLab pipeline, an Azure DevOps build) on the lock screen and in
-/// the Dynamic Island (flag `ciLiveActivity`). Started (push-to-start, iOS
+/// the Dynamic Island. Started (push-to-start, iOS
 /// 17.2+), updated and ended only by APNs push from the StackConnect relay,
 /// fed by the webhooks of the repositories turned on in Settings › Push; the
 /// app never starts or updates one itself (`LiveActivityTokenObserver`

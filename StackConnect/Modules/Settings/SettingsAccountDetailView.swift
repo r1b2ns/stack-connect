@@ -30,8 +30,7 @@ private struct SettingsAccountDetailEntry: View {
 /// An account's settings (the gear of its content screen): status header,
 /// "Sign in again" when its sign-in is disconnected, its details,
 /// Certificates / Identifiers / Devices / Profiles (App Store Connect, with
-/// provisioning), Account Settings, Credentials, Push Notifications (flag
-/// `ciLiveActivity`), Export and Delete.
+/// provisioning), Account Settings, Credentials, Push Notifications, Export and Delete.
 struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel

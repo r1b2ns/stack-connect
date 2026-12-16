@@ -1,13 +1,12 @@
 #if DEBUG
 import Foundation
 
-/// The DEBUG fake data mode's revenue (the per-app Revenue screen, flag
-/// `ciLiveActivity`): revenue alerts on for Northwind's Trailhead on the App
+/// The DEBUG fake data mode's revenue (the per-app Revenue screen): revenue alerts on for Northwind's Trailhead on the App
 /// Store and for the Northwind Google Play account, and a month of revenue
 /// events for both, every kind, written into the fake data folder at every
 /// launch (so Today always has events).
 ///
-/// UI test states (`-StackFakeData YES -featureFlag.ciLiveActivity YES`):
+/// UI test states (`-StackFakeData YES`):
 /// - App Store, populated: Northwind Labs › Trailhead › Revenue.
 /// - Google Play, populated (`-featureFlag.googlePlayAccounts YES`):
 ///   Northwind Labs (Google Play) › Trailhead › Revenue.

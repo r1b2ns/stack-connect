@@ -28,9 +28,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
 
         UNUserNotificationCenter.current().delegate = self
-        // The relay's alert pushes (flag `ciLiveActivity`): their categories
-        // (the deploy approval's Approve / Reject). Harmless while OFF: no
-        // push carries them then.
+        // The relay's alert pushes: their categories (the deploy approval's
+        // Approve / Reject).
         UNUserNotificationCenter.current().setNotificationCategories(PushNotificationCategory.all)
         // No permission prompt here: it is asked only in the push onboarding's
         // permission step, after the user subscribes (`PushOnboardingViewModel`).
@@ -66,7 +65,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         scheduleBackgroundRefresh()
     }
 
-    // MARK: - Remote notifications (alert pushes, flag `ciLiveActivity`)
+    // MARK: - Remote notifications (alert pushes)
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in await PushAlertTokenController.shared.didRegister(deviceToken: deviceToken) }

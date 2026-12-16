@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI en direct",
-      "description": "Suivez vos exécutions CI GitHub et GitLab en direct sur l’écran verrouillé et dans la Dynamic Island, et approuvez ou rejetez un déploiement en attente directement depuis celui-ci.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Suivez vos exécutions CI GitHub et GitLab en direct sur l’écran verrouillé et dans la Dynamic Island, et approuvez ou rejetez un déploiement en attente directement depuis celui-ci."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Alertes de code",
-      "description": "Soyez averti des revues de pull requests, des exécutions en échec, des versions et des déploiements GitHub et GitLab, et approuvez ou rejetez un déploiement en attente depuis la notification.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Soyez averti des revues de pull requests, des exécutions en échec, des versions et des déploiements GitHub et GitLab, et approuvez ou rejetez un déploiement en attente depuis la notification."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "Examen de l’app en direct",
-      "description": "Suivez l’examen de votre app sur l’écran verrouillé et recevez une alerte dès que son statut change.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Suivez l’examen de votre app sur l’écran verrouillé et recevez une alerte dès que son statut change."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Alertes de revenus",
-      "description": "Soyez averti des achats, nouveaux abonnements, renouvellements, remboursements, résiliations et problèmes de facturation dès qu’ils se produisent.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Soyez averti des achats, nouveaux abonnements, renouvellements, remboursements, résiliations et problèmes de facturation dès qu’ils se produisent."
     },
     {
       "icon": "ladybug.fill",

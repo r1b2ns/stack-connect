@@ -21,7 +21,7 @@ private struct PushSettingsEntry: View {
 
 // MARK: - View
 
-/// Settings › Push (flag `ciLiveActivity`): App Store Connect (Settings ›
+/// Settings › Push: App Store Connect (Settings ›
 /// Push › App Store Connect, `HomeRoute.pushSettingsAppStoreConnect`), then
 /// one shortcut per code host to its push settings: Settings › Push ›
 /// GitHub / GitLab / Azure DevOps (`HomeRoute.pushSettingsGitHub` /

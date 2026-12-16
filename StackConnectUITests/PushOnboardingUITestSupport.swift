@@ -37,13 +37,13 @@ class PushOnboardingUITestCase: XCTestCase {
     }
 
     /// The whole first-launch onboarding (`-StackFakeShowOnboarding YES`),
-    /// the push pages behind `-featureFlag.pushOnboarding`, and an app lock
-    /// the device "can" use (`-StackFakeAppLock available`) so its step is
-    /// offered on a simulator without a passcode.
+    /// with the push pages (always offered on iOS 17.2+ once an account is
+    /// connected: the fake store has them), and an app lock the device "can"
+    /// use (`-StackFakeAppLock available`) so its step is offered on a
+    /// simulator without a passcode.
     @discardableResult
-    func launchOnboarding(pushFlag: Bool, extra: [String] = []) -> XCUIApplication {
+    func launchOnboarding(extra: [String] = []) -> XCUIApplication {
         launch(["-StackFakeShowOnboarding", "YES",
-                "-featureFlag.pushOnboarding", pushFlag ? "YES" : "NO",
                 "-StackFakeAppLock", "available"] + extra)
     }
 

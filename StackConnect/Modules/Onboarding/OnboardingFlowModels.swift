@@ -5,8 +5,9 @@ import StackProtocols
 
 /// One screen of the first-launch onboarding, in order: three welcome pages,
 /// the profile, the connect loops (Code, Mobile, Analytics), then — with flag
-/// `projects` — what Projects are and the creation of projects, then — with
-/// flag `pushOnboarding` — the StackConnect Push pages, and last the app lock
+/// `projects` — what Projects are and the creation of projects, then — on
+/// iOS 17.2+ with an account connected — the StackConnect Push pages, and
+/// last the app lock
 /// (Face ID) when the device can use it and it is still off.
 enum OnboardingStep: Hashable {
     /// Welcome page 1, 2 or 3.
@@ -23,8 +24,8 @@ enum OnboardingStep: Hashable {
     case projectItemsProvider(AccountProviderGroup.Kind)
     case projectReview
     case projectCreated
-    /// The StackConnect Push pages (`Modules/PushOnboarding`, flag
-    /// `pushOnboarding`): their own header, steps and buttons. Every way
+    /// The StackConnect Push pages (`Modules/PushOnboarding`, no feature
+    /// flag): their own header, steps and buttons. Every way
     /// out of the onboarding passes through them once when they are offered.
     case push
     /// The last step: turn on the app lock. Every way out of the onboarding

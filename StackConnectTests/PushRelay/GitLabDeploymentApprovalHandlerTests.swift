@@ -46,7 +46,7 @@ final class GitLabDeploymentApprovalHandlerTests: XCTestCase {
         let providers: any CodeHostProviderMaking = approver.map { ApproverFactory(approver: $0, transport: transport) }
             ?? LiveCodeHostProviderFactory(transport: transport)
         return DeploymentApprovalHandler(storage: storage, keychain: keychain, providers: providers,
-                                         notifier: notifier, analytics: analytics, featureFlags: .testing([.ciLiveActivity: true]))
+                                         notifier: notifier, analytics: analytics)
     }
 
     private func request(_ state: CodeDeploymentReviewState = .approved, jobId: String? = "380") -> DeploymentReviewRequest {

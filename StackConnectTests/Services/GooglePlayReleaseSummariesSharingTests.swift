@@ -283,8 +283,8 @@ final class GooglePlayReleaseSummariesSharingTests: XCTestCase {
         await listTask.value
         let change = await syncTask.value
 
-        XCTAssertEqual(change.statusChanges.count, packages.count)
-        XCTAssertEqual(Set(change.statusChanges.map(\.appId)), Set(packages))
+        XCTAssertEqual(change.releaseAlerts.count, packages.count)
+        XCTAssertEqual(Set(change.releaseAlerts.map(\.packageName)), Set(packages))
     }
 
     // MARK: - Factory

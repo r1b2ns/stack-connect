@@ -54,14 +54,12 @@ struct RevenueService: RevenueEventReading, RevenueAlertStatusReading {
 
 // MARK: - Availability
 
-/// Whether an app's detail shows the Revenue row: revenue alerts are part
-/// of push (flag `ciLiveActivity`, the gate of Settings › Push). An App
+/// Whether an app's detail shows the Revenue row: always, except that an App
 /// Store Connect account added with an Apple ID only gets it while
 /// `appleIdSignIn` is ON (its screen is the "Needs an API key" gate, an
 /// Apple ID entry point).
 enum RevenueAvailability {
     static func isAvailable(for account: AccountModel, featureFlags: FeatureFlags) -> Bool {
-        guard featureFlags.isEnabled(.ciLiveActivity) else { return false }
         if account.isAppleIdSession { return featureFlags.isEnabled(.appleIdSignIn) }
         return true
     }

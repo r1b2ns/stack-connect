@@ -150,7 +150,7 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
 
     // MARK: - Revenue
 
-    /// The revenue alerts this device received (flag `ciLiveActivity`).
+    /// The revenue alerts this device received.
     @ViewBuilder
     private func buildRevenueSection() -> some View {
         if viewModel.uiState.showsRevenue {

@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "실시간 CI",
-      "description": "GitHub와 GitLab의 CI 실행을 잠금 화면과 Dynamic Island에서 실시간으로 확인하고, 대기 중인 배포를 그 자리에서 바로 승인하거나 거부하세요.",
-      "featureFlag": "ciLiveActivity"
+      "description": "GitHub와 GitLab의 CI 실행을 잠금 화면과 Dynamic Island에서 실시간으로 확인하고, 대기 중인 배포를 그 자리에서 바로 승인하거나 거부하세요."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "코드 알림",
-      "description": "GitHub와 GitLab의 풀 리퀘스트 리뷰, 실패한 실행, 릴리스와 배포 알림을 받고, 대기 중인 배포를 알림에서 바로 승인하거나 거부하세요.",
-      "featureFlag": "ciLiveActivity"
+      "description": "GitHub와 GitLab의 풀 리퀘스트 리뷰, 실패한 실행, 릴리스와 배포 알림을 받고, 대기 중인 배포를 알림에서 바로 승인하거나 거부하세요."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "실시간 앱 심사",
-      "description": "잠금 화면에서 앱 심사를 확인하고 상태가 바뀌는 즉시 알림을 받으세요.",
-      "featureFlag": "ciLiveActivity"
+      "description": "잠금 화면에서 앱 심사를 확인하고 상태가 바뀌는 즉시 알림을 받으세요."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "수익 알림",
-      "description": "구매, 신규 구독, 갱신, 환불, 취소, 결제 문제가 생기는 즉시 알림을 받으세요.",
-      "featureFlag": "ciLiveActivity"
+      "description": "구매, 신규 구독, 갱신, 환불, 취소, 결제 문제가 생기는 즉시 알림을 받으세요."
     },
     {
       "icon": "ladybug.fill",

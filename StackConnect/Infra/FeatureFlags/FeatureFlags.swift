@@ -270,40 +270,6 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case codeFeed = "featureFlag.codeFeed"
 
-    /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island)
-    /// over push: Settings › Push › GitHub (`GitHubPushSettingsView`, per-repository
-    /// toggles that create the webhooks, `CIPushSubscriptionService`) and the
-    /// push token forwarding (`LiveActivityTokenObserver`). The activities
-    /// are started (push-to-start), updated and ended only by the
-    /// StackConnect relay; the app never starts or updates one. When turned
-    /// OFF, every CI Live Activity ends at once (`.immediate`), the token
-    /// forwarding stops and Settings › Push is hidden (the webhooks stay).
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `ci_live_activity_enabled` (see `remoteConfigKey`), live. A stored
-    /// value (e.g. the launch argument `-featureFlag.ciLiveActivity YES`)
-    /// wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case ciLiveActivity = "featureFlag.ciLiveActivity"
-
-    /// Gates the StackConnect Push pages of the first-launch onboarding
-    /// (`Modules/PushOnboarding`): after Projects and before the app lock,
-    /// three pages that explain push (a lock-screen example picked by the
-    /// onboarding profile, the alerts, privacy), the subscription paywall
-    /// (or "Already subscribed"), the notification permission, "Choose what
-    /// sends alerts" and the setup of the chosen webhooks. Shown only on
-    /// iOS 17.2 or later and once at least one account is connected. When
-    /// OFF the onboarding goes from Projects straight to the app lock, as
-    /// before. The push services it turns on follow `ciLiveActivity`.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `push_onboarding_enabled` (see `remoteConfigKey`), live. A stored
-    /// value (e.g. the launch argument `-featureFlag.pushOnboarding YES`)
-    /// wins over it. The parameter must be OFF before a release while
-    /// billing (plan `push-subscription.md` U6) is stubbed.
-    /// Default: OFF in every build, including the DEBUG fake data mode.
-    case pushOnboarding = "featureFlag.pushOnboarding"
-
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
     /// except kill switches (`accountConnectionGuide`), which ship ON so the
@@ -312,7 +278,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
-             .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed, .ciLiveActivity, .pushOnboarding:
+             .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -353,10 +319,6 @@ enum FeatureFlag: String, CaseIterable {
             return "code_issues_enabled"
         case .codeFeed:
             return "code_feed_enabled"
-        case .ciLiveActivity:
-            return "ci_live_activity_enabled"
-        case .pushOnboarding:
-            return "push_onboarding_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }

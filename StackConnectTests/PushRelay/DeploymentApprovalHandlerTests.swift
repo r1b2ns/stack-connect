@@ -43,9 +43,9 @@ final class DeploymentApprovalHandlerTests: XCTestCase {
         CodeHostCredentials(host: .github, token: "ghp_test").save(accountId: account.id, keychain: keychain)
     }
 
-    private func makeHandler(flag: Bool = true) -> DeploymentApprovalHandler {
+    private func makeHandler() -> DeploymentApprovalHandler {
         DeploymentApprovalHandler(storage: storage, keychain: keychain, providers: LiveCodeHostProviderFactory(transport: transport),
-                                  notifier: notifier, analytics: analytics, featureFlags: .testing([.ciLiveActivity: flag]))
+                                  notifier: notifier, analytics: analytics)
     }
 
     private func request(environment: String? = "production", state: CodeDeploymentReviewState = .approved,
@@ -168,12 +168,6 @@ final class DeploymentApprovalHandlerTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty)
     }
 
-    func testFlagOffIsUnavailableWithoutAnyCall() async {
-        let outcome = await makeHandler(flag: false).handle(request())
-
-        XCTAssertEqual(outcome, .unavailable)
-        XCTAssertTrue(transport.requests.isEmpty)
-    }
 
     // MARK: - Notice
 

@@ -132,14 +132,12 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         }
     }
 
-    /// Settings › Features: the pre-review checklist, Push (flag
-    /// `ciLiveActivity`) and the Authenticator's settings.
+    /// Settings › Features: the pre-review checklist, Push and the
+    /// Authenticator's settings.
     private func buildFeaturesSection() -> some View {
         Section {
             buildPreReviewChecklistRow()
-            if viewModel.uiState.showsPush {
-                buildPushRow()
-            }
+            buildPushRow()
             buildAuthenticatorRow()
         } header: {
             Text(String(localized: "Features", comment: "Settings: header of the Features section (pre-review checklist, Push, Authenticator)."))
@@ -198,7 +196,7 @@ struct SettingsView<ViewModel: SettingsViewModelProtocol>: View {
         )
     }
 
-    /// Settings › Push (flag `ciLiveActivity`): live CI runs on the Lock
+    /// Settings › Push: live CI runs on the Lock
     /// Screen, per repository.
     private func buildPushRow() -> some View {
         StackTrackedButton(.pushSettings, on: .settings) {

@@ -11,7 +11,7 @@ import Foundation
 /// A Live Activity that follows one App Store version through App Review
 /// (plan `push-subscription.md`, "Phase 4 contract"): Waiting for Review →
 /// In Review → Approved / Rejected / Ready for Distribution, on the lock
-/// screen and in the Dynamic Island (flag `ciLiveActivity`). Started
+/// screen and in the Dynamic Island. Started
 /// (push-to-start, its own token), updated and ended only by the relay, fed
 /// by the App Store Connect webhooks of the apps turned on in Settings ›
 /// Push › App Store Connect. The attributes carry ids only (the relay never

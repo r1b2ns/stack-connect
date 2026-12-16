@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "Live CI Runs",
-      "description": "Follow your GitHub and GitLab CI runs live on the Lock Screen and in the Dynamic Island, and approve or reject a waiting deployment right from there.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Follow your GitHub and GitLab CI runs live on the Lock Screen and in the Dynamic Island, and approve or reject a waiting deployment right from there."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Code Alerts",
-      "description": "Get notified about pull request reviews, failed runs, releases and deployments from GitHub and GitLab, and approve or reject a waiting deployment right from the notification.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Get notified about pull request reviews, failed runs, releases and deployments from GitHub and GitLab, and approve or reject a waiting deployment right from the notification."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "App Review, Live",
-      "description": "Follow your app's review on the Lock Screen and get an alert as soon as its status changes.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Follow your app's review on the Lock Screen and get an alert as soon as its status changes."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Revenue Alerts",
-      "description": "Get notified about purchases, new subscriptions, renewals, refunds, cancellations and billing problems as they happen.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Get notified about purchases, new subscriptions, renewals, refunds, cancellations and billing problems as they happen."
     },
     {
       "icon": "ladybug.fill",

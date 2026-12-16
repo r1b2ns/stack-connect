@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI live",
-      "description": "Volg je CI-runs op GitHub en GitLab live op het toegangsscherm en in het Dynamic Island, en keur een wachtende deployment daar meteen goed of af.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Volg je CI-runs op GitHub en GitLab live op het toegangsscherm en in het Dynamic Island, en keur een wachtende deployment daar meteen goed of af."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Codemeldingen",
-      "description": "Ontvang meldingen over pull-requestreviews, mislukte runs, releases en deployments van GitHub en GitLab, en keur een wachtende deployment goed of af vanuit de melding.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Ontvang meldingen over pull-requestreviews, mislukte runs, releases en deployments van GitHub en GitLab, en keur een wachtende deployment goed of af vanuit de melding."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "App-beoordeling live",
-      "description": "Volg de beoordeling van je app op het toegangsscherm en ontvang een melding zodra de status verandert.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Volg de beoordeling van je app op het toegangsscherm en ontvang een melding zodra de status verandert."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Omzetmeldingen",
-      "description": "Ontvang meldingen over aankopen, nieuwe abonnementen, verlengingen, terugbetalingen, opzeggingen en betalingsproblemen zodra ze gebeuren.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Ontvang meldingen over aankopen, nieuwe abonnementen, verlengingen, terugbetalingen, opzeggingen en betalingsproblemen zodra ze gebeuren."
     },
     {
       "icon": "ladybug.fill",

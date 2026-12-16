@@ -2,7 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The CI run Live Activity (flag `ciLiveActivity` in the app; started,
+/// The CI run Live Activity (started,
 /// updated and ended by APNs push from the StackConnect relay): lock screen
 /// and banner, Dynamic Island compact, minimal and expanded. A tap opens the run's detail in the app.
 struct CIRunLiveActivity: Widget {

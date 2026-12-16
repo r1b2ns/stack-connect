@@ -6,29 +6,25 @@
       "icon": "dot.radiowaves.left.and.right",
       "color": "green",
       "title": "CI-Läufe live",
-      "description": "Verfolge deine CI-Läufe auf GitHub und GitLab live auf dem Sperrbildschirm und in der Dynamic Island und genehmige oder lehne ein wartendes Deployment direkt dort ab.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Verfolge deine CI-Läufe auf GitHub und GitLab live auf dem Sperrbildschirm und in der Dynamic Island und genehmige oder lehne ein wartendes Deployment direkt dort ab."
     },
     {
       "icon": "bell.badge.fill",
       "color": "orange",
       "title": "Code-Mitteilungen",
-      "description": "Erhalte Mitteilungen zu Pull-Request-Reviews, fehlgeschlagenen Läufen, Releases und Deployments von GitHub und GitLab und genehmige oder lehne ein wartendes Deployment direkt in der Mitteilung ab.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Erhalte Mitteilungen zu Pull-Request-Reviews, fehlgeschlagenen Läufen, Releases und Deployments von GitHub und GitLab und genehmige oder lehne ein wartendes Deployment direkt in der Mitteilung ab."
     },
     {
       "icon": "checkmark.seal.fill",
       "color": "blue",
       "title": "App-Prüfung live",
-      "description": "Verfolge die Prüfung deiner App auf dem Sperrbildschirm und erhalte eine Mitteilung, sobald sich ihr Status ändert.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Verfolge die Prüfung deiner App auf dem Sperrbildschirm und erhalte eine Mitteilung, sobald sich ihr Status ändert."
     },
     {
       "icon": "dollarsign.circle.fill",
       "color": "mint",
       "title": "Umsatzmitteilungen",
-      "description": "Erhalte Mitteilungen zu Käufen, neuen Abos, Abo-Verlängerungen, Rückerstattungen, Kündigungen und Zahlungsproblemen, sobald sie passieren.",
-      "featureFlag": "ciLiveActivity"
+      "description": "Erhalte Mitteilungen zu Käufen, neuen Abos, Abo-Verlängerungen, Rückerstattungen, Kündigungen und Zahlungsproblemen, sobald sie passieren."
     },
     {
       "icon": "ladybug.fill",

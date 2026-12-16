@@ -1,7 +1,7 @@
 import Foundation
 
 /// The push settings screen of an account's provider, opened from Settings ›
-/// Accounts › an account ("Push Notifications", flag `ciLiveActivity`):
+/// Accounts › an account ("Push Notifications"):
 /// Settings › Push › GitHub / GitLab / Azure DevOps, › App Store Connect or
 /// › Google Play. Firebase has no push settings.
 enum AccountPushSettingsDestination: Hashable {
@@ -19,13 +19,6 @@ enum AccountPushSettingsDestination: Hashable {
         case .googlePlay:  self = .googlePlay
         case .firebase:    return nil
         }
-    }
-
-    /// The account's destination when push is available (flag
-    /// `ciLiveActivity`, the same gate as Settings › Push), else `nil`.
-    static func available(for account: AccountModel, featureFlags: FeatureFlags) -> AccountPushSettingsDestination? {
-        guard featureFlags.isEnabled(.ciLiveActivity) else { return nil }
-        return AccountPushSettingsDestination(provider: account.providerType)
     }
 
     /// The account detail row's subtitle: what the screen sets up.

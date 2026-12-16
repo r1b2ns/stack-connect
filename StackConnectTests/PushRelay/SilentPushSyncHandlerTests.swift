@@ -9,13 +9,13 @@ final class SilentPushSyncHandlerTests: XCTestCase {
 
     private let syncPush: [AnyHashable: Any] = ["aps": ["content-available": 1], "sc": ["v": 1, "kind": "sync"]]
 
-    private func makeHandler(_ runner: StubBackgroundSyncRunner, flag: Bool = true, isHostEnabled: Bool = true,
+    private func makeHandler(_ runner: StubBackgroundSyncRunner, isHostEnabled: Bool = true,
                              timeout: Duration = .seconds(5),
                              execution: FakeBackgroundExecution = FakeBackgroundExecution(),
                              safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
                              minimumBudget: Duration = SilentPushSyncHandler.minimumBudget) -> SilentPushSyncHandler {
         SilentPushSyncHandler(runner: runner, backgroundExecution: execution,
-                              featureFlags: .testing([.ciLiveActivity: flag]), isHostEnabled: isHostEnabled,
+                              isHostEnabled: isHostEnabled,
                               timeout: timeout, safetyMargin: safetyMargin, minimumBudget: minimumBudget)
     }
 
@@ -48,10 +48,8 @@ final class SilentPushSyncHandlerTests: XCTestCase {
         let runner = StubBackgroundSyncRunner(result: .newData)
 
         let host = await makeHandler(runner, isHostEnabled: false).handleBackgroundWake()
-        let flagOff = await makeHandler(runner, flag: false).handleBackgroundWake()
 
         XCTAssertEqual(host, .noData)
-        XCTAssertEqual(flagOff, .noData)
         XCTAssertEqual(runner.runs, 0)
     }
 
@@ -69,14 +67,12 @@ final class SilentPushSyncHandlerTests: XCTestCase {
         XCTAssertTrue(SilentPushSyncHandler.isSyncPush(syncPush))
     }
 
-    func testNothingRunsInAUnitTestHostFakeDataModeOrWithTheFlagOff() async {
+    func testNothingRunsInAUnitTestHostOrFakeDataMode() async {
         let runner = StubBackgroundSyncRunner(result: .newData)
 
         let host = await makeHandler(runner, isHostEnabled: false).handle(userInfo: syncPush)
-        let flagOff = await makeHandler(runner, flag: false).handle(userInfo: syncPush)
 
         XCTAssertEqual(host, .noData)
-        XCTAssertEqual(flagOff, .noData)
         XCTAssertEqual(runner.runs, 0)
     }
 

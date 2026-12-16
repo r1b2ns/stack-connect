@@ -315,7 +315,6 @@ final class SyncServiceDeadlineTests: XCTestCase {
         _ = try await makeFastAccountWithAStatusChangeAndANewReview()
         let handler = SilentPushSyncHandler(runner: SyncServiceBackgroundRunner(service: sut),
                                             backgroundExecution: ForegroundExecution(),
-                                            featureFlags: .testing([.ciLiveActivity: true]),
                                             timeout: .milliseconds(1500), syncDeadlineMargin: .milliseconds(700))
 
         let result = await handler.handle(userInfo: ["aps": ["content-available": 1], "sc": ["v": 1, "kind": "sync"]])
@@ -396,8 +395,7 @@ final class SyncServiceDeadlineTests: XCTestCase {
         )
     }
 
-    /// A service with `ciLiveActivity` ON and `appStorePush` as its App Store
-    /// Connect alerts.
+    /// A service with `appStorePush` as its App Store Connect alerts.
     private func makeSUT(appStorePush: any AppStorePushSyncing) -> StackConnect.SyncService {
         StackConnect.SyncService(
             storage: storage,
@@ -409,7 +407,7 @@ final class SyncServiceDeadlineTests: XCTestCase {
             analytics: MockAnalyticsTracker(),
             appStorePush: appStorePush,
             notificationScheduler: notifications,
-            featureFlags: .testing([.googlePlayAccounts: true, .ciLiveActivity: true])
+            featureFlags: .testing([.googlePlayAccounts: true])
         )
     }
 

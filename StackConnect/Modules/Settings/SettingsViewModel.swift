@@ -56,8 +56,6 @@ struct SettingsUiState {
     var pendingNetworkAudit: Bool = false
     /// Settings › Privacy › Audit (flag `networkAudit`).
     var showsNetworkAudit: Bool = false
-    /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
-    var showsPush: Bool = false
     /// The app-wide iCloud Sync row: a "coming soon" preview, shown OFF and
     /// disabled. Hidden in every build until the iCloud sync feature lands
     /// (see `SettingsViewModel.isICloudSyncPreviewBuild`).
@@ -116,7 +114,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
         showsICloudSync: Bool = SettingsViewModel.isICloudSyncPreviewBuild,
-        flagChanges: AnyPublisher<Void, Never>? = nil,
         dataResetter: AppDataResetting? = nil,
         appSession: AppSessionResetting? = nil,
         authenticator: AuthenticatorStoring? = nil,
@@ -140,7 +137,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
         uiState.preReviewChecklistEnabled = appSettings.isEnabled(.preReviewChecklistEnabled)
         uiState.analyticsEnabled = analytics.isEnabled
         uiState.showsNetworkAudit = featureFlags.isEnabled(.networkAudit)
-        uiState.showsPush = featureFlags.isEnabled(.ciLiveActivity)
         uiState.showsICloudSync = showsICloudSync
 
         // Accounts added, imported or deleted, or a status changed.
@@ -148,14 +144,6 @@ final class SettingsViewModel: SettingsViewModelProtocol {
             .merge(with: notificationCenter.publisher(for: .accountsDidChange).map { _ in () }.receive(on: DispatchQueue.main))
             .sink { [weak self] in
                 Task { await self?.loadAccountsSummary() }
-            }
-            .store(in: &cancellables)
-
-        // Remote Config changed a flag: the Push row follows in place.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in
-                guard let self else { return }
-                self.uiState.showsPush = self.featureFlags.isEnabled(.ciLiveActivity)
             }
             .store(in: &cancellables)
     }

@@ -22,8 +22,8 @@ private final class RevenueRecordingNavigator: HomeRootNavigating {
 }
 
 /// `stackconnect://revenue/{accountId}/{appId}`: the revenue alerts open
-/// the app's Revenue screen over its detail; the detail alone while the
-/// screen's flag (`ciLiveActivity`) is OFF; the Home when the app is gone.
+/// the app's Revenue screen over its detail (no feature flag); the Home when
+/// the app is gone.
 /// And where the Revenue rows show.
 @MainActor
 final class RevenueDeepLinkTests: XCTestCase {
@@ -45,8 +45,8 @@ final class RevenueDeepLinkTests: XCTestCase {
         navigator = RevenueRecordingNavigator()
     }
 
-    private func handler(ciLiveActivity: Bool = true) -> HomeDeepLinkHandler {
-        HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: .testing([.ciLiveActivity: ciLiveActivity]))
+    private func handler() -> HomeDeepLinkHandler {
+        HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: .testing([:]))
     }
 
     // MARK: - URL
@@ -131,10 +131,14 @@ final class RevenueDeepLinkTests: XCTestCase {
         ])])
     }
 
-    func testWithTheFlagOffTheRevenueLinkOpensTheAppDetail() async {
-        await handler(ciLiveActivity: false).openRevenue(.revenue(accountId: apple.id, appId: "1"))
+    /// Regression: with no flag set, the link still opens Revenue.
+    func testWithNoFlagSetTheRevenueLinkOpensRevenue() async {
+        await handler().openRevenue(.revenue(accountId: apple.id, appId: "1"))
 
-        XCTAssertEqual(navigator.calls, [.account(apple.id, .apps, [.appDetail(app: app, account: apple)])])
+        XCTAssertEqual(navigator.calls, [.account(apple.id, .apps, [
+            .appDetail(app: app, account: apple),
+            .revenue(.appStore(app, account: apple))
+        ])])
     }
 
     func testARevenueLinkToAGoneAppOrAccountOpensTheHome() async {
@@ -159,28 +163,23 @@ final class RevenueDeepLinkTests: XCTestCase {
 
     // MARK: - Rows
 
-    func testTheRevenueRowFollowsThePushFlag() {
-        XCTAssertTrue(RevenueAvailability.isAvailable(for: apple, featureFlags: .testing([.ciLiveActivity: true])))
-        XCTAssertTrue(RevenueAvailability.isAvailable(for: play, featureFlags: .testing([.ciLiveActivity: true])))
-        XCTAssertFalse(RevenueAvailability.isAvailable(for: apple, featureFlags: .testing([.ciLiveActivity: false])))
-        XCTAssertFalse(RevenueAvailability.isAvailable(for: play, featureFlags: .testing([.ciLiveActivity: false])))
+    func testTheRevenueRowShowsWithNoFlagSet() {
+        XCTAssertTrue(RevenueAvailability.isAvailable(for: apple, featureFlags: .testing([:])))
+        XCTAssertTrue(RevenueAvailability.isAvailable(for: play, featureFlags: .testing([:])))
     }
 
     func testAnAppleIdAccountGetsTheRowOnlyWhileAppleIdSignInIsOn() {
         let appleId = AccountModel(id: "me", name: "Me", providerType: .apple, authMethod: .appleIdSignIn)
 
-        XCTAssertTrue(RevenueAvailability.isAvailable(for: appleId, featureFlags: .testing([.ciLiveActivity: true, .appleIdSignIn: true])))
-        XCTAssertFalse(RevenueAvailability.isAvailable(for: appleId, featureFlags: .testing([.ciLiveActivity: true, .appleIdSignIn: false])),
+        XCTAssertTrue(RevenueAvailability.isAvailable(for: appleId, featureFlags: .testing([.appleIdSignIn: true])))
+        XCTAssertFalse(RevenueAvailability.isAvailable(for: appleId, featureFlags: .testing([.appleIdSignIn: false])),
                        "No Apple ID entry point while the flag is OFF")
     }
 
     func testTheAppDetailsShowTheRowFromTheirViewModels() {
-        let on = FeatureFlags.testing([.ciLiveActivity: true])
-        let off = FeatureFlags.testing([.ciLiveActivity: false])
+        let none = FeatureFlags.testing([:])
 
-        XCTAssertTrue(AppDetailViewModel(app: app, account: apple, storage: storage, featureFlags: on).uiState.showsRevenue)
-        XCTAssertFalse(AppDetailViewModel(app: app, account: apple, storage: storage, featureFlags: off).uiState.showsRevenue)
-        XCTAssertTrue(GooglePlayAppDetailViewModel(app: item, account: play, storage: storage, featureFlags: on).uiState.showsRevenue)
-        XCTAssertFalse(GooglePlayAppDetailViewModel(app: item, account: play, storage: storage, featureFlags: off).uiState.showsRevenue)
+        XCTAssertTrue(AppDetailViewModel(app: app, account: apple, storage: storage, featureFlags: none).uiState.showsRevenue)
+        XCTAssertTrue(GooglePlayAppDetailViewModel(app: item, account: play, storage: storage, featureFlags: none).uiState.showsRevenue)
     }
 }

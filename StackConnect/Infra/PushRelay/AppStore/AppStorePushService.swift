@@ -64,8 +64,7 @@ struct AppStoreDeliveryRecoveryRecord: Codable, Equatable, Sendable {
 // MARK: - Service
 
 /// Turns App Store Connect apps on and off for alert pushes and the app
-/// review Live Activity (Settings › Push › App Store Connect, flag
-/// `ciLiveActivity`): the webhooks (`AppStoreWebhookRegistering`), the
+/// review Live Activity (Settings › Push › App Store Connect): the webhooks (`AppStoreWebhookRegistering`), the
 /// directory kept in the App Group (`AppStoreHookStoring`) and the token
 /// forwarding, which starts with the first app.
 @MainActor

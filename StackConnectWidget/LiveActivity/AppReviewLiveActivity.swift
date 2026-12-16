@@ -2,7 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The app review Live Activity (flag `ciLiveActivity` in the app; started,
+/// The app review Live Activity (started,
 /// updated and ended by APNs push from the StackConnect relay, fed by the
 /// App Store Connect webhooks): lock screen and banner, Dynamic Island
 /// compact, minimal and expanded, styled like the CI run activity. Its steps

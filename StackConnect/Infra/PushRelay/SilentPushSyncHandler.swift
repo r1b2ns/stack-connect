@@ -102,7 +102,7 @@ final class UIApplicationBackgroundExecution: BackgroundExecutionProviding {
 
 /// `application(_:didReceiveRemoteNotification:fetchCompletionHandler:)`
 /// for the relay's `sync` pushes. Never runs in the DEBUG fake data mode nor
-/// in a unit-test host (`isHostEnabled`), nor while `ciLiveActivity` is OFF.
+/// in a unit-test host (`isHostEnabled`).
 ///
 /// A run is bounded by the time iOS actually has left (a cold push launch can
 /// eat most of the ~30 s), held by a background task whose expiration ends
@@ -139,7 +139,6 @@ final class SilentPushSyncHandler {
 
     private let injectedRunner: BackgroundSyncRunning?
     private let injectedBackgroundExecution: BackgroundExecutionProviding?
-    private let featureFlags: FeatureFlags
     private let isHostEnabled: Bool
     private let timeout: Duration
     private let safetyMargin: Duration
@@ -149,7 +148,7 @@ final class SilentPushSyncHandler {
     private var inFlight: Run?
 
     init(runner: BackgroundSyncRunning? = nil, backgroundExecution: BackgroundExecutionProviding? = nil,
-         featureFlags: FeatureFlags = .shared, isHostEnabled: Bool = true,
+         isHostEnabled: Bool = true,
          timeout: Duration = SilentPushSyncHandler.defaultTimeout,
          safetyMargin: Duration = SilentPushSyncHandler.safetyMargin,
          minimumBudget: Duration = SilentPushSyncHandler.minimumBudget,
@@ -157,7 +156,6 @@ final class SilentPushSyncHandler {
         self.syncDeadlineMargin = syncDeadlineMargin
         self.injectedRunner = runner
         self.injectedBackgroundExecution = backgroundExecution
-        self.featureFlags = featureFlags
         self.isHostEnabled = isHostEnabled
         self.timeout = timeout
         self.safetyMargin = safetyMargin
@@ -234,11 +232,6 @@ final class SilentPushSyncHandler {
     private func run(source: String, completion: @escaping @MainActor (BackgroundSyncResult) -> Void) {
         guard isHostEnabled else {
             Log.print.debug("[SilentPush] Sync push ignored: unit-test host or fake data mode")
-            completion(.noData)
-            return
-        }
-        guard featureFlags.isEnabled(.ciLiveActivity) else {
-            Log.print.debug("[SilentPush] Sync push ignored: ciLiveActivity is off")
             completion(.noData)
             return
         }

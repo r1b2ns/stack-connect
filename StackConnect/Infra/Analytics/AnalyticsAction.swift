@@ -71,7 +71,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Security › Lock After, with `kind` (`AppLockInterval.analyticsValue`).
     case setAppLockInterval = "set_app_lock_interval"
 
-    // MARK: Push (flag `ciLiveActivity`)
+    // MARK: Push
     /// Settings › Push: a repository turned on for live CI runs (its
     /// webhook created on the host and the relay), or its scope changed.
     /// `success`, or `failure` with
