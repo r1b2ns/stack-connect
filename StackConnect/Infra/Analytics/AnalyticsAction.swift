@@ -95,6 +95,11 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Push › App Store Connect: "Send test" (a webhook ping);
     /// `success`, or `failure` with `error_category`.
     case sendAppStorePushTest = "send_asc_push_test"
+    /// Settings › Push › App Store Connect: "Recreate" on an app whose
+    /// webhook was deleted in App Store Connect (a new webhook and relay
+    /// hook); `success`, or `failure` with `error_category`. Never an app id
+    /// or name.
+    case recreateAppStorePush = "recreate_asc_push"
     /// Settings › Push › App Store Connect: an app's "Revenue alerts" turned
     /// on (a relay revenue hook set as its App Store Server Notifications
     /// URL); `success`, or `failure` with `error_category` (`duplicate`: the

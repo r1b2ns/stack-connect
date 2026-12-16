@@ -331,6 +331,86 @@ final class AppStoreWebhookRegistrarTests: XCTestCase {
 
         XCTAssertEqual(deliveries.map(\.state), [.succeeded])
     }
+
+    // MARK: - Webhook deleted in App Store Connect (regression)
+
+    /// Regression: a webhook deleted in App Store Connect read as "App Store
+    /// Connect no longer finds this app." on Send Test.
+    func testPingOfAWebhookDeletedInAppStoreConnectIsWebhookRemoved() async throws {
+        let registrar = makeRegistrar()
+        let entry = try await registrar.register(app: app, account: account, eventTypes: AppStoreWebhookEvents.base)
+        manager.webhooksByApp[app.id] = []
+
+        do {
+            try await registrar.ping(entry, account: account)
+            XCTFail("Expected webhookRemoved")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .webhookRemoved)
+        }
+    }
+
+    func testDeliveriesOfAWebhookDeletedInAppStoreConnectAreWebhookRemoved() async throws {
+        let registrar = makeRegistrar()
+        let entry = try await registrar.register(app: app, account: account, eventTypes: AppStoreWebhookEvents.base)
+        manager.webhooksByApp[app.id] = []
+
+        do {
+            _ = try await registrar.deliveries(of: entry, account: account, since: .distantPast)
+            XCTFail("Expected webhookRemoved")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .webhookRemoved)
+        }
+    }
+
+    func testResendOfADeliveryGoneWithItsWebhookIsWebhookRemoved() async {
+        do {
+            try await makeRegistrar().resend(deliveryId: "gone", account: account)
+            XCTFail("Expected webhookRemoved")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .webhookRemoved)
+        }
+    }
+
+    func testUpdateEventTypesOfAWebhookDeletedInAppStoreConnectIsWebhookRemoved() async {
+        do {
+            _ = try await makeRegistrar().updateEventTypes(of: .fixture(webhookId: "gone", eventTypes: AppStoreWebhookEvents.base),
+                                                           account: account, eventTypes: AppStoreWebhookEvents.all)
+            XCTFail("Expected webhookRemoved")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .webhookRemoved)
+        }
+    }
+
+    /// Listing or creating an app's webhooks is scoped to the app: a 404
+    /// there still means the app is gone.
+    func testAppScopedNotFoundStaysAppNotFound() async {
+        manager.listErrors = [.notFound]
+        do {
+            _ = try await makeRegistrar().register(app: app, account: account, eventTypes: AppStoreWebhookEvents.base)
+            XCTFail("Expected appNotFound")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .appNotFound)
+        }
+
+        manager.createError = .notFound
+        do {
+            _ = try await makeRegistrar().register(app: app, account: account, eventTypes: AppStoreWebhookEvents.base)
+            XCTFail("Expected appNotFound")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .appNotFound)
+        }
+    }
+
+    func testWebhookRemovedHasItsOwnMessageAndCategory() {
+        let removed = AppStorePushError.webhookRemoved
+        XCTAssertFalse(removed.isRetryable)
+        XCTAssertEqual(removed.analyticsCategory, .webhookRemoved)
+        XCTAssertEqual(removed.analyticsCategory.rawValue, "webhook_removed")
+        XCTAssertNotEqual(removed.message, AppStorePushError.appNotFound.message)
+        XCTAssertEqual(AppStorePushError.from(AppStoreWebhookError.notFound), .appNotFound)
+        XCTAssertEqual(AppStorePushError.fromWebhookCall(AppStoreWebhookError.notFound), .webhookRemoved)
+        XCTAssertEqual(AppStorePushError.fromWebhookCall(AppStoreWebhookError.forbidden), .missingRole)
+    }
 }
 
 /// `AppStoreWebhookEvents`: the event types per App Store Connect category.

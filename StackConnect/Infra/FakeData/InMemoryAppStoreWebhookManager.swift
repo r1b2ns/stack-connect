@@ -165,6 +165,21 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
         return urls
     }
 
+    // MARK: - Fake data mode
+
+    /// The webhooks behind `entries` (the stored hook directory): this
+    /// manager starts empty at every launch, so the apps turned on in an
+    /// earlier fake session keep theirs. Webhooks already known are left
+    /// as they are.
+    func restoreWebhooks(of entries: [AppStoreHookEntry]) {
+        for entry in entries where locate(entry.webhookId) == nil {
+            webhooksByApp[entry.appId, default: []].append(AppStoreWebhook(
+                id: entry.webhookId, name: AppStoreWebhookRegistrar.namePrefix, url: "https://relay.invalid/asc/\(entry.hookId)",
+                isEnabled: entry.isEnabled, eventTypes: entry.eventTypes
+            ))
+        }
+    }
+
     // MARK: - Private
 
     /// The error of a change applied before failing (D13), thrown after it.
@@ -186,9 +201,14 @@ final class InMemoryAppStoreWebhookManager: AppStoreWebhookManaging {
         return nil
     }
 
+    /// A new id, never one already used (restored webhooks keep theirs).
     private func makeId() -> String {
-        defer { nextId += 1 }
-        return "wh-\(nextId)"
+        while true {
+            let id = "wh-\(nextId)"
+            nextId += 1
+            let isUsed = locate(id) != nil || deliveriesByWebhook.values.contains { $0.contains { $0.id == id } }
+            if !isUsed { return id }
+        }
     }
 }
 

@@ -41,6 +41,9 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// "Sign in with Google" completed, but a scope the step needs was left
     /// unticked on the consent page (or the token lacks it).
     case scopeDenied = "scope_denied"
+    /// Settings › Push › App Store Connect: the app's webhook was deleted
+    /// directly in App Store Connect (a 404 on a call scoped to its id).
+    case webhookRemoved = "webhook_removed"
     /// Anything not classified above (e.g. a rate limit or an HTTP 404).
     case unknown = "unknown"
 

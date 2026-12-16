@@ -119,6 +119,7 @@ enum FakeDataBootstrap {
         // Nor the Google Play accounts' Google Cloud projects (Pub/Sub).
         BackendEnvironment.googlePubSub = FakeGooglePubSubSessionFactory()
         AppStoreHookDirectory.directoryOverride = directory.appendingPathComponent("PushAlerts", isDirectory: true)
+        restoreAppStoreWebhooks(into: webhooks, removingOne: mode.removesAscWebhook && seeds)
         if seeds {
             // Revenue alerts on for the demo apps, and their events (the
             // Revenue screen), in the private folder above.
@@ -144,6 +145,36 @@ enum FakeDataBootstrap {
 
         Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota), Apple ID session: \(mode.seedsAppleIdSession), extra accounts: \(mode.extraAccounts))")
         return container
+    }
+
+    /// The apps turned on in an earlier fake session get their webhooks back
+    /// (the in-memory App Store Connect starts empty). `removingOne`
+    /// (`-StackFakeAscWebhookRemoved YES`): the first enabled app's webhook
+    /// stays missing, as if deleted in App Store Connect; with no app on,
+    /// Northwind's Ledger Pocket is listed as on with no webhook behind it.
+    @MainActor
+    private static func restoreAppStoreWebhooks(into webhooks: InMemoryAppStoreWebhookManager, removingOne: Bool) {
+        let hooks = AppStoreHookDirectory.shared
+        var entries = hooks.allEntries()
+        if removingOne {
+            if let removed = entries.firstIndex(where: \.isEnabled) {
+                entries.remove(at: removed)
+            } else {
+                let ledger = FakeAppStoreConnectCatalog.ledger
+                let missing = AppStoreHookEntry(
+                    hookId: "fake-asc-removed", accountId: FakeDataSeeder.AccountID.northwindAppStore, appId: ledger.id,
+                    appName: ledger.name, bundleId: ledger.bundleId, iconUrl: nil, webhookId: "fake-removed-webhook",
+                    isEnabled: true, eventTypes: AppStoreWebhookEvents.all, versions: [:], enabledAt: Date()
+                )
+                do {
+                    try hooks.write(hooks.allEntries().filter { $0.appKey != missing.appKey } + [missing])
+                } catch {
+                    Log.print.error("[FakeData] Removed webhook seed failed: \(error.localizedDescription)")
+                }
+            }
+            Log.print.notice("[FakeData] One App Store Connect webhook left missing (-StackFakeAscWebhookRemoved)")
+        }
+        webhooks.restoreWebhooks(of: entries)
     }
 
     /// The flags the fake data mode turns ON for the launch

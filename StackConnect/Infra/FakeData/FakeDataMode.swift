@@ -41,6 +41,12 @@ import Foundation
 ///   distinct names and placeholder credentials, e.g. `12` to see a crowded
 ///   account list or Delete All Accounts' running screen overflow. Invalid
 ///   or negative values are ignored (none). Only with the mode itself.
+/// - `-StackFakeAscWebhookRemoved YES` drops one enabled app's webhook from
+///   the in-memory App Store Connect at launch (as if deleted there), so
+///   Settings › Push › App Store Connect shows its "Deleted in App Store
+///   Connect" row with "Recreate". With no app on yet, Northwind's Ledger
+///   Pocket is listed as on with a missing webhook. Only with the mode
+///   itself.
 ///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
@@ -59,6 +65,7 @@ struct FakeDataMode: Equatable, Sendable {
     static let codeHostsArgumentKey = "StackFakeCodeHosts"
     static let accountDeletionHoldArgumentKey = "StackFakeAccountDeletionHold"
     static let extraAccountsArgumentKey = "StackFakeExtraAccounts"
+    static let ascWebhookRemovedArgumentKey = "StackFakeAscWebhookRemoved"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -98,6 +105,10 @@ struct FakeDataMode: Equatable, Sendable {
     /// meaningful when enabled). `0` unless `-StackFakeExtraAccounts`.
     let extraAccounts: Int
 
+    /// One enabled App Store Connect app's webhook is missing at launch
+    /// (only meaningful when enabled).
+    let removesAscWebhook: Bool
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -114,7 +125,8 @@ struct FakeDataMode: Equatable, Sendable {
         seedsAppleIdSession: Bool = false,
         codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases),
         accountDeletionHold: TimeInterval? = nil,
-        extraAccounts: Int = 0
+        extraAccounts: Int = 0,
+        removesAscWebhook: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -126,6 +138,7 @@ struct FakeDataMode: Equatable, Sendable {
         self.codeHosts = isEnabled ? codeHosts : []
         self.accountDeletionHold = isEnabled ? accountDeletionHold : nil
         self.extraAccounts = isEnabled ? max(extraAccounts, 0) : 0
+        self.removesAscWebhook = isEnabled && removesAscWebhook
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -155,7 +168,8 @@ struct FakeDataMode: Equatable, Sendable {
                 .flatMap { $0 >= 0 ? $0 : nil },
             extraAccounts: Self.value(Self.extraAccountsArgumentKey, in: arguments)
                 .flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-                .flatMap { $0 >= 0 ? $0 : nil } ?? 0
+                .flatMap { $0 >= 0 ? $0 : nil } ?? 0,
+            removesAscWebhook: Self.flag(Self.ascWebhookRemovedArgumentKey, in: arguments) ?? false
         )
     }
 

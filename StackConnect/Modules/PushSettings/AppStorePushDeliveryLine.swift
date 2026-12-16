@@ -18,6 +18,8 @@ enum AppStorePushDeliveryLine {
         switch status {
         case .unavailable:
             return nil
+        case .removed:
+            return String(localized: "Deleted in App Store Connect", comment: "Settings › Push › App Store Connect: the app's webhook was deleted directly in App Store Connect, so alerts stopped (a 'Recreate' button sits next to it).")
         case .none:
             return String(localized: "No deliveries in the last week", comment: "Settings › Push › App Store Connect: the app's webhook delivered nothing in the last 7 days.")
         case .pending(let date):

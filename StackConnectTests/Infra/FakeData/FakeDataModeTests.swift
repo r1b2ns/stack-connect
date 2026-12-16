@@ -222,5 +222,36 @@ final class FakeDataBootstrapSeedTests: XCTestCase {
         XCTAssertEqual(none.codeHosts, [])
         XCTAssertEqual(off.codeHosts, [], "Only with the mode itself")
     }
+
+    func testAscWebhookRemovedSwitch() {
+        let on = FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeAscWebhookRemoved", "YES"], environment: [:])
+        let absent = FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:])
+        let off = FakeDataMode(arguments: ["-StackFakeAscWebhookRemoved", "YES"], environment: [:])
+
+        XCTAssertTrue(on.removesAscWebhook)
+        XCTAssertFalse(absent.removesAscWebhook)
+        XCTAssertFalse(off.removesAscWebhook, "Only with the mode itself")
+    }
+
+    /// The in-memory App Store Connect starts empty at each launch: the
+    /// stored apps' webhooks come back, and new ids never collide with them.
+    @MainActor
+    func testRestoredWebhooksAnswerAndNewIdsDoNotCollide() async throws {
+        let manager = InMemoryAppStoreWebhookManager()
+        let entry = AppStoreHookEntry(hookId: "h", accountId: "a", appId: "app", appName: "App", bundleId: "com.example.app",
+                                      iconUrl: nil, webhookId: "wh-1", isEnabled: true, eventTypes: AppStoreWebhookEvents.base,
+                                      versions: [:], enabledAt: Date())
+
+        manager.restoreWebhooks(of: [entry])
+        manager.restoreWebhooks(of: [entry])
+        let deliveries = try await manager.deliveries(webhookId: "wh-1", since: .distantPast)
+        let created = try await manager.createWebhook(appId: "app", draft: AppStoreWebhookDraft(
+            name: "StackConnect", url: "https://example.com/hook", secret: "s", eventTypes: [], isEnabled: true
+        ))
+
+        XCTAssertTrue(deliveries.isEmpty)
+        XCTAssertEqual(manager.webhooksByApp["app"]?.count, 2, "Restored once")
+        XCTAssertNotEqual(created.id, "wh-1")
+    }
 }
 #endif

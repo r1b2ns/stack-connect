@@ -458,7 +458,7 @@ final class AnalyticsCoverageTests: XCTestCase {
                                           .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
         let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
                                           .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .accountPushSettings]
-        let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest,
+        let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest, .recreateAppStorePush,
                                           .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
             XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)

@@ -23,6 +23,9 @@ protocol AppStorePushSettingsViewModelProtocol: ObservableObject {
     func retry(appId: String, accountId: String) async
     /// "Send test": a webhook ping (D14: enabled webhooks only).
     func sendTest(appId: String, accountId: String) async
+    /// "Recreate": the app's webhook was deleted in App Store Connect
+    /// (`.removed`); a new webhook and relay hook replace it.
+    func recreate(appId: String, accountId: String) async
     /// Turns an App Store Connect alert category on or off
     /// (`PUT /v1/alert-prefs`); the webhooks' event types follow.
     func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
@@ -45,6 +48,8 @@ enum AppStorePushRowAction: Equatable {
     case enable
     case disable
     case test
+    /// A new webhook for one deleted in App Store Connect.
+    case recreate
 }
 
 /// What the app's last delivery says (the last week).
@@ -59,6 +64,9 @@ enum AppStorePushDeliveryStatus: Equatable {
     case failed(Date?, httpStatusCode: Int?, errorMessage: String?)
     /// The deliveries couldn't be read.
     case unavailable
+    /// The webhook was deleted in App Store Connect: alerts stopped until
+    /// "Recreate".
+    case removed
 
     init(_ delivery: AppStoreWebhookDelivery?) {
         guard let delivery else {
@@ -126,9 +134,22 @@ struct AppStorePushAppRow: Identifiable, Equatable {
     var isRevenueBusy: Bool { revenueInFlight != nil }
     var isOn: Bool { entry != nil }
     var isBusy: Bool { inFlight != nil }
+    /// The toggle's position: where the action in flight leads ("Send
+    /// test" and "Recreate" keep the app on).
+    var showsOn: Bool {
+        switch inFlight {
+        case .enable, .recreate: return true
+        case .disable:           return false
+        case .test, nil:         return isOn
+        }
+    }
+    /// The webhook was deleted in App Store Connect: "Recreate" instead of
+    /// "Send test".
+    var isWebhookRemoved: Bool { isOn && lastDelivery == .removed }
     /// D14: a disabled webhook drops pings, so "Send test" is offered only
-    /// for an enabled one.
-    var canSendTest: Bool { entry?.isEnabled == true && !isBusy }
+    /// for an enabled one (and never for a deleted one).
+    var canSendTest: Bool { entry?.isEnabled == true && !isWebhookRemoved && !isBusy }
+    var canRecreate: Bool { isWebhookRemoved && !isBusy }
     /// The webhook exists but is turned off in App Store Connect.
     var isWebhookDisabled: Bool { entry.map { !$0.isEnabled } ?? false }
 }
@@ -403,8 +424,9 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         do {
             status = AppStorePushDeliveryStatus(try await service.lastDelivery(of: entry, account: account))
         } catch {
-            Log.print.notice("[AppStorePushSettings] Deliveries not read: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
-            status = .unavailable
+            let pushError = AppStorePushError.from(error)
+            Log.print.notice("[AppStorePushSettings] Deliveries not read: \(pushError.analyticsCategory.rawValue, privacy: .public)")
+            status = pushError == .webhookRemoved ? .removed : .unavailable
         }
         update(appId: entry.appId, accountId: entry.accountId) { $0.lastDelivery = status }
     }
@@ -480,6 +502,11 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         await perform(.test, appId: appId, accountId: accountId)
     }
 
+    func recreate(appId: String, accountId: String) async {
+        guard let row = row(appId: appId, accountId: accountId), row.canRecreate else { return }
+        await perform(.recreate, appId: appId, accountId: accountId)
+    }
+
     private func perform(_ action: AppStorePushRowAction, appId: String, accountId: String) async {
         guard let section = uiState.accounts.first(where: { $0.id == accountId }),
               let row = section.apps.first(where: { $0.id == appId }) else { return }
@@ -513,19 +540,33 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
                 guard let entry = row.entry else { break }
                 try await service.sendTest(entry, account: account)
                 update(appId: appId, accountId: accountId) { $0.didSendTest = true }
+            case .recreate:
+                guard let entry = row.entry else { break }
+                if let error = Self.eligibilityError(for: account) { throw error }
+                let renewed = try await service.recreate(entry, app: row.app, account: account)
+                update(appId: appId, accountId: accountId) {
+                    $0.entry = renewed
+                    $0.lastDelivery = AppStorePushDeliveryStatus.none
+                }
             }
             track(action, failure: nil)
         } catch {
             let pushError = AppStorePushError.from(error)
-            update(appId: appId, accountId: accountId) {
-                $0.errorMessage = pushError.message
-                $0.failedAction = action
-                $0.permissionRequest = StoreAccountPermissionRequest.appStore(pushError, purpose: .webhooks)
+            if action == .test, pushError == .webhookRemoved {
+                // The delivery line says it ("Deleted in App Store Connect")
+                // and offers "Recreate": no error text or Retry repeating it.
+                update(appId: appId, accountId: accountId) { $0.lastDelivery = .removed }
+            } else {
+                update(appId: appId, accountId: accountId) {
+                    $0.errorMessage = pushError.message
+                    $0.failedAction = action
+                    $0.permissionRequest = StoreAccountPermissionRequest.appStore(pushError, purpose: .webhooks)
+                }
             }
             track(action, failure: pushError)
         }
         update(appId: appId, accountId: accountId) { $0.inFlight = nil }
-        if action == .test, let entry = self.row(appId: appId, accountId: accountId)?.entry {
+        if action == .test, let row = self.row(appId: appId, accountId: accountId), let entry = row.entry, !row.isWebhookRemoved {
             await refreshDelivery(entry, account: account)
         }
         // The first app registered the device: its status and categories now.
@@ -541,9 +582,10 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
     private func track(_ action: AppStorePushRowAction, failure: AppStorePushError?) {
         let name: AnalyticsAction
         switch action {
-        case .enable:  name = .enableAppStorePush
-        case .disable: name = .disableAppStorePush
-        case .test:    name = .sendAppStorePushTest
+        case .enable:   name = .enableAppStorePush
+        case .disable:  name = .disableAppStorePush
+        case .test:     name = .sendAppStorePushTest
+        case .recreate: name = .recreateAppStorePush
         }
         if let failure {
             analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .failure,
@@ -627,7 +669,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
                 }
                 update(appId: appId, accountId: accountId) { $0.revenueEntry = nil }
                 analytics.track(.action(name, on: .pushSettingsAppStoreConnect, result: .success))
-            case .test:
+            case .test, .recreate:
                 break
             }
         } catch {

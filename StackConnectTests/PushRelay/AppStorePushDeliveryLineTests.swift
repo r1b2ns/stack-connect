@@ -111,6 +111,12 @@ final class AppStorePushDeliveryLineTests: XCTestCase {
         XCTAssertNil(AppStorePushDeliveryLine.title(for: .unavailable, now: now, locale: english))
     }
 
+    /// Regression: a webhook deleted in App Store Connect showed no line.
+    func testRemovedSaysItWasDeletedInAppStoreConnect() {
+        XCTAssertEqual(AppStorePushDeliveryLine.title(for: .removed, now: now, locale: english),
+                       "Deleted in App Store Connect")
+    }
+
     func testMissingDateShowsTheTitleOnly() {
         XCTAssertEqual(AppStorePushDeliveryLine.title(for: .succeeded(nil), now: now, locale: english),
                        "Last delivery succeeded")

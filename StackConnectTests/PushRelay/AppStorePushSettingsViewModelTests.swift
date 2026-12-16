@@ -283,6 +283,147 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.actions(of: .sendAppStorePushTest).first?.parameters["result"], .string("success"))
     }
 
+    // MARK: - Webhook deleted in App Store Connect (regression)
+
+    /// An app on whose webhook was deleted in App Store Connect, loaded.
+    private func loadWithDeletedWebhook() async throws -> AppStorePushSettingsViewModel {
+        try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
+        service.items = [.fixture(hookId: "h", accountId: account.id, appId: "app-1", webhookId: "wh-gone")]
+        service.deliveryError = .webhookRemoved
+        let sut = makeViewModel()
+        await sut.load()
+        return sut
+    }
+
+    private func firstRow(_ sut: AppStorePushSettingsViewModel) throws -> AppStorePushAppRow {
+        try XCTUnwrap(sut.uiState.accounts.first?.apps.first)
+    }
+
+    /// Regression: the row stayed on with an empty delivery line and no way
+    /// back but turning it off and on.
+    func testAWebhookDeletedInAppStoreConnectShowsRemovedWithRecreate() async throws {
+        let sut = try await loadWithDeletedWebhook()
+
+        let row = try firstRow(sut)
+        XCTAssertTrue(row.isOn)
+        XCTAssertEqual(row.lastDelivery, .removed)
+        XCTAssertTrue(row.isWebhookRemoved)
+        XCTAssertTrue(row.canRecreate)
+        XCTAssertFalse(row.canSendTest, "Recreate replaces Send Test")
+        XCTAssertNil(row.errorMessage)
+    }
+
+    func testOtherDeliveryErrorsStayUnavailable() async throws {
+        try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
+        service.items = [.fixture(accountId: account.id, appId: "app-1")]
+        service.deliveryError = .appNotFound
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(try firstRow(sut).lastDelivery, .unavailable)
+        XCTAssertFalse(try firstRow(sut).isWebhookRemoved)
+    }
+
+    /// Regression: Send Test said "App Store Connect no longer finds this
+    /// app." The line switches to removed instead, without repeating it as
+    /// an error.
+    func testSendTestOnADeletedWebhookSwitchesTheLineToRemoved() async throws {
+        try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
+        service.items = [.fixture(hookId: "h", accountId: account.id, appId: "app-1")]
+        let sut = makeViewModel()
+        await sut.load()
+        XCTAssertEqual(try firstRow(sut).lastDelivery, AppStorePushDeliveryStatus.none)
+        service.testError = .webhookRemoved
+        service.deliveryError = .webhookRemoved
+
+        await sut.sendTest(appId: "app-1", accountId: account.id)
+
+        let row = try firstRow(sut)
+        XCTAssertEqual(service.testedHookIds, ["h"])
+        XCTAssertEqual(row.lastDelivery, .removed)
+        XCTAssertNil(row.errorMessage)
+        XCTAssertNil(row.failedAction)
+        XCTAssertFalse(row.didSendTest)
+        XCTAssertFalse(row.isBusy)
+        XCTAssertTrue(row.canRecreate)
+        let event = try XCTUnwrap(analytics.actions(of: .sendAppStorePushTest).first)
+        XCTAssertEqual(event.parameters["result"], .string("failure"))
+        XCTAssertEqual(event.parameters["error_category"], .string("webhook_removed"))
+    }
+
+    func testRecreateReplacesTheEntryAndClearsTheLine() async throws {
+        let sut = try await loadWithDeletedWebhook()
+        service.deliveryError = nil
+
+        await sut.recreate(appId: "app-1", accountId: account.id)
+
+        let row = try firstRow(sut)
+        XCTAssertEqual(service.recreatedHookIds, ["h"])
+        XCTAssertEqual(row.entry?.hookId, "h-new")
+        XCTAssertTrue(row.isOn)
+        XCTAssertEqual(row.lastDelivery, AppStorePushDeliveryStatus.none)
+        XCTAssertFalse(row.isWebhookRemoved)
+        XCTAssertTrue(row.canSendTest)
+        XCTAssertFalse(row.isBusy)
+        XCTAssertNil(row.errorMessage)
+        let event = try XCTUnwrap(analytics.actions(of: .recreateAppStorePush).first)
+        XCTAssertEqual(event.parameters["result"], .string("success"))
+    }
+
+    func testAFailedRecreateShowsTheErrorAndRetryRecreatesAgain() async throws {
+        let sut = try await loadWithDeletedWebhook()
+        service.recreateError = .appStoreConnect(.network)
+
+        await sut.recreate(appId: "app-1", accountId: account.id)
+
+        var row = try firstRow(sut)
+        XCTAssertEqual(row.errorMessage, AppStorePushError.appStoreConnect(.network).message)
+        XCTAssertEqual(row.failedAction, .recreate)
+        XCTAssertEqual(row.entry?.hookId, "h", "The old entry stays until a new webhook exists")
+        XCTAssertEqual(row.lastDelivery, .removed)
+        XCTAssertFalse(row.isBusy)
+        let failure = try XCTUnwrap(analytics.actions(of: .recreateAppStorePush).first)
+        XCTAssertEqual(failure.parameters["result"], .string("failure"))
+        XCTAssertEqual(failure.parameters["error_category"], .string("network"))
+
+        service.recreateError = nil
+        await sut.retry(appId: "app-1", accountId: account.id)
+
+        row = try firstRow(sut)
+        XCTAssertEqual(service.recreatedHookIds, ["h", "h"])
+        XCTAssertEqual(row.entry?.hookId, "h-new")
+        XCTAssertEqual(row.lastDelivery, AppStorePushDeliveryStatus.none)
+        XCTAssertNil(row.errorMessage)
+        XCTAssertNil(row.failedAction)
+    }
+
+    func testRecreateOnlyForADeletedWebhook() async throws {
+        try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
+        service.items = [.fixture(hookId: "h", accountId: account.id, appId: "app-1")]
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.recreate(appId: "app-1", accountId: account.id)
+
+        XCTAssertTrue(service.recreatedHookIds.isEmpty)
+    }
+
+    /// The toggle stays on while an app is recreated or tested.
+    func testTheToggleFollowsTheActionInFlight() {
+        var row = AppStorePushAppRow(app: .ascFixture(), entry: .fixture())
+        XCTAssertTrue(row.showsOn)
+        row.inFlight = .recreate
+        XCTAssertTrue(row.showsOn)
+        row.inFlight = .test
+        XCTAssertTrue(row.showsOn)
+        row.inFlight = .disable
+        XCTAssertFalse(row.showsOn)
+        row = AppStorePushAppRow(app: .ascFixture())
+        row.inFlight = .enable
+        XCTAssertTrue(row.showsOn)
+    }
+
     // MARK: - Categories
 
     func testCategoriesFollowTheRelayAndPatchTheWebhooks() async throws {

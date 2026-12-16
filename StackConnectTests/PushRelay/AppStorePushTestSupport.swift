@@ -69,6 +69,7 @@ final class MockAppStorePushService: AppStorePushManaging {
     var enableError: AppStorePushError?
     var disableError: AppStorePushError?
     var testError: AppStorePushError?
+    var recreateError: AppStorePushError?
     var delivery: AppStoreWebhookDelivery?
     var deliveryError: AppStorePushError?
     /// Registers the relay device on enable, as the real registrar does.
@@ -76,6 +77,7 @@ final class MockAppStorePushService: AppStorePushManaging {
     private(set) var enabledAppIds: [String] = []
     private(set) var disabledHookIds: [String] = []
     private(set) var testedHookIds: [String] = []
+    private(set) var recreatedHookIds: [String] = []
     private(set) var removedAccounts: [String] = []
     private(set) var appliedPreferences: [PushAlertPreferences] = []
     private(set) var syncEventTypesCalls = 0
@@ -95,6 +97,16 @@ final class MockAppStorePushService: AppStorePushManaging {
         disabledHookIds.append(entry.hookId)
         if let disableError { throw disableError }
         items.removeAll { $0.hookId == entry.hookId }
+    }
+
+    func recreate(_ entry: AppStoreHookEntry, app: AppModel, account: AccountModel) async throws -> AppStoreHookEntry {
+        recreatedHookIds.append(entry.hookId)
+        if let recreateError { throw recreateError }
+        let renewed = AppStoreHookEntry.fixture(hookId: "\(entry.hookId)-new", accountId: account.id, appId: app.id,
+                                                appName: app.name, webhookId: "\(entry.webhookId)-new")
+        items.removeAll { $0.appKey == entry.appKey }
+        items.append(renewed)
+        return renewed
     }
 
     /// What `removeAll(of:)` reports (default: every owned entry removed).

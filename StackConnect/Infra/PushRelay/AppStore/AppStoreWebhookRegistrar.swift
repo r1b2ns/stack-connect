@@ -21,8 +21,13 @@ enum AppStorePushError: Error, Equatable, Sendable {
     case invalidCredentials
     /// 409 `ENTITY_ERROR.ATTRIBUTE.INVALID`.
     case rejected
-    /// 404: the app is gone from App Store Connect.
+    /// 404 on an app-scoped call (listing or creating the app's webhooks):
+    /// the app is gone from App Store Connect.
     case appNotFound
+    /// 404 on a call scoped to the stored webhook id (ping, deliveries,
+    /// resend, event types): the webhook was deleted in App Store Connect,
+    /// so alerts stopped. "Recreate" makes a new one.
+    case webhookRemoved
     /// D14: "Send test" on a disabled webhook (Apple drops it).
     case webhookDisabled
     /// App Store Connect failed (5xx, D13: read back first), rate limit or
@@ -36,7 +41,7 @@ enum AppStorePushError: Error, Equatable, Sendable {
         case .appStoreConnect(let error): return error.isRetryable
         case .relay(let error):           return error.isRetryable
         case .apiKeyRequired, .importedAccount, .missingCredentials, .tooManyWebhooks, .missingRole,
-             .invalidCredentials, .rejected, .appNotFound, .webhookDisabled:
+             .invalidCredentials, .rejected, .appNotFound, .webhookRemoved, .webhookDisabled:
             return false
         }
     }
@@ -49,6 +54,7 @@ enum AppStorePushError: Error, Equatable, Sendable {
         case .missingRole:                                     return .forbidden
         case .tooManyWebhooks, .rejected:                      return .validation
         case .appNotFound:                                     return .server
+        case .webhookRemoved:                                  return .webhookRemoved
         case .appStoreConnect(let error):
             switch error {
             case .network:                    return .network
@@ -90,7 +96,10 @@ enum AppStorePushError: Error, Equatable, Sendable {
                           comment: "Settings › Push › App Store Connect: App Store Connect refused the webhook's attributes (409).")
         case .appNotFound:
             return String(localized: "App Store Connect no longer finds this app.",
-                          comment: "Settings › Push › App Store Connect: the app or its webhook is gone (404).")
+                          comment: "Settings › Push › App Store Connect: the app is gone (404).")
+        case .webhookRemoved:
+            return String(localized: "This webhook was deleted in App Store Connect.",
+                          comment: "Settings › Push › App Store Connect: the app's webhook was deleted directly in App Store Connect (404), so alerts stopped.")
         case .webhookDisabled:
             return String(localized: "This app's webhook is turned off in App Store Connect, so it can't receive a test.",
                           comment: "Settings › Push › App Store Connect: 'Send test' on a disabled webhook.")
@@ -109,6 +118,13 @@ enum AppStorePushError: Error, Equatable, Sendable {
         case .relay(let error):
             return CIWebhookError.relay(error).message
         }
+    }
+
+    /// `error` from a call scoped to the stored webhook id: a 404 there
+    /// means the webhook itself is gone (`webhookRemoved`), not the app.
+    static func fromWebhookCall(_ error: Error) -> AppStorePushError {
+        if case AppStoreWebhookError.notFound = error { return .webhookRemoved }
+        return from(error)
     }
 
     static func from(_ error: Error) -> AppStorePushError {
@@ -151,8 +167,10 @@ protocol AppStoreWebhookRegistering: AnyObject {
     /// when already up to date.
     func updateEventTypes(of entry: AppStoreHookEntry, account: AccountModel, eventTypes: [String]) async throws -> AppStoreHookEntry?
     /// "Send test" (`POST /v1/webhookPings`), enabled webhooks only (D14).
+    /// `webhookRemoved` when the webhook was deleted in App Store Connect.
     func ping(_ entry: AppStoreHookEntry, account: AccountModel) async throws
-    /// The webhook's deliveries since `since`.
+    /// The webhook's deliveries since `since`; `webhookRemoved` when the
+    /// webhook was deleted in App Store Connect.
     func deliveries(of entry: AppStoreHookEntry, account: AccountModel, since: Date) async throws -> [AppStoreWebhookDelivery]
     /// Resends one delivery (D12).
     func resend(deliveryId: String, account: AccountModel) async throws
@@ -373,7 +391,7 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
             updated.eventTypes = current.eventTypes
             updated.isEnabled = current.isEnabled
         } catch {
-            throw AppStorePushError.from(error)
+            throw AppStorePushError.fromWebhookCall(error)
         }
         Log.print.info("[AppStorePush] Webhook event types updated (\(eventTypes.count, privacy: .public))")
         return updated
@@ -387,7 +405,7 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
         do {
             try await manager.ping(webhookId: entry.webhookId)
         } catch {
-            throw AppStorePushError.from(error)
+            throw AppStorePushError.fromWebhookCall(error)
         }
     }
 
@@ -396,7 +414,7 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
         do {
             return try await manager.deliveries(webhookId: entry.webhookId, since: since)
         } catch {
-            throw AppStorePushError.from(error)
+            throw AppStorePushError.fromWebhookCall(error)
         }
     }
 
@@ -405,7 +423,9 @@ final class AppStoreWebhookRegistrar: AppStoreWebhookRegistering {
         do {
             try await manager.resendDelivery(id: deliveryId)
         } catch {
-            throw AppStorePushError.from(error)
+            // Only deliveries of the last week are resent: a 404 means the
+            // webhook (and its deliveries) went.
+            throw AppStorePushError.fromWebhookCall(error)
         }
     }
 

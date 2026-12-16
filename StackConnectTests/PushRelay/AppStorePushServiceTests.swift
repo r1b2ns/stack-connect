@@ -88,6 +88,55 @@ final class AppStorePushServiceTests: XCTestCase {
         XCTAssertEqual(observer.refreshCalls, 2)
     }
 
+    // MARK: - Recreate (webhook deleted in App Store Connect)
+
+    func testRecreateReplacesAWebhookDeletedInAppStoreConnect() async throws {
+        let service = makeService()
+        let old = try await service.enable(app: app(), account: account)
+        manager.webhooksByApp["app-1"] = []
+
+        let renewed = try await service.recreate(old, app: app(), account: account)
+
+        XCTAssertEqual(store.items, [renewed], "The new entry replaces the old one")
+        XCTAssertNotEqual(renewed.hookId, old.hookId)
+        XCTAssertEqual(manager.webhooksByApp["app-1"]?.map(\.id), [renewed.webhookId])
+        XCTAssertEqual(relay.deletedAppStoreHookIds, [old.hookId], "The old relay hook goes")
+        let deliveries = try await service.lastDelivery(of: renewed, account: account)
+        XCTAssertNil(deliveries, "The new webhook answers again")
+    }
+
+    func testAFailedRecreateKeepsTheOldEntryForARetry() async throws {
+        let service = makeService()
+        let old = try await service.enable(app: app(), account: account)
+        manager.webhooksByApp["app-1"] = []
+        manager.createError = .forbidden
+
+        do {
+            _ = try await service.recreate(old, app: app(), account: account)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .missingRole)
+        }
+        XCTAssertEqual(store.items, [old])
+
+        let renewed = try await service.recreate(old, app: app(), account: account)
+
+        XCTAssertEqual(store.items, [renewed])
+    }
+
+    func testLastDeliveryOfAWebhookDeletedInAppStoreConnectIsWebhookRemoved() async throws {
+        let service = makeService()
+        let entry = try await service.enable(app: app(), account: account)
+        manager.webhooksByApp["app-1"] = []
+
+        do {
+            _ = try await service.lastDelivery(of: entry, account: account)
+            XCTFail("Expected webhookRemoved")
+        } catch {
+            XCTAssertEqual(error as? AppStorePushError, .webhookRemoved)
+        }
+    }
+
     func testRemoveAllOfAnAccountIsBestEffort() async throws {
         let service = makeService()
         _ = try await service.enable(app: app("a"), account: account)

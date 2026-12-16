@@ -72,6 +72,12 @@ protocol AppStorePushManaging: AnyObject {
     func entries() async -> [AppStoreHookEntry]
     func enable(app: AppModel, account: AccountModel) async throws -> AppStoreHookEntry
     func disable(_ entry: AppStoreHookEntry, account: AccountModel?) async throws
+    /// "Recreate": `entry`'s webhook was deleted in App Store Connect. Its
+    /// leftovers go, best effort (the webhook, already gone, and its relay
+    /// hook), then the app is turned on again (a new webhook and relay hook):
+    /// the new entry replaces `entry`. When that fails `entry` stays, so
+    /// Recreate can run again.
+    func recreate(_ entry: AppStoreHookEntry, app: AppModel, account: AccountModel) async throws -> AppStoreHookEntry
     /// Every app of `account`, best effort (the account is being deleted:
     /// its key is still in the Keychain). Reports the webhooks it tried to
     /// remove and those left on App Store Connect.
@@ -181,6 +187,23 @@ final class AppStorePushService: AppStorePushManaging, AppStorePushSyncing {
         try await registrar.unregister(entry, account: account)
         await store.remove(hookId: entry.hookId)
         await refreshTokenForwarding()
+    }
+
+    func recreate(_ entry: AppStoreHookEntry, app: AppModel, account: AccountModel) async throws -> AppStoreHookEntry {
+        do {
+            // Tolerates the webhook already gone; removes the relay hook.
+            try await registrar.unregister(entry, account: account)
+        } catch {
+            // Best effort: a relay hook left behind receives nothing any more.
+            Log.print.notice("[AppStorePush] Removed webhook's leftovers not cleaned: \(AppStorePushError.from(error).analyticsCategory.rawValue, privacy: .public)")
+        }
+        // Saving the new entry replaces the old one (same app).
+        let renewed = try await enable(app: app, account: account)
+        if renewed.hookId != entry.hookId {
+            await store.remove(hookId: entry.hookId)
+        }
+        Log.print.info("[AppStorePush] Webhook recreated")
+        return renewed
     }
 
     @discardableResult

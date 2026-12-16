@@ -201,6 +201,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             ownerName: ownerName,
             onToggle: { isOn in Task { await viewModel.setEnabled(isOn, appId: row.id, accountId: section.id) } },
             onSendTest: { Task { await viewModel.sendTest(appId: row.id, accountId: section.id) } },
+            onRecreate: { Task { await viewModel.recreate(appId: row.id, accountId: section.id) } },
             onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } },
             onRevenueToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, appId: row.id, accountId: section.id) } },
             onRevenueRetry: { Task { await viewModel.retryRevenueAlerts(appId: row.id, accountId: section.id) } }
@@ -211,7 +212,8 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
 // MARK: - App row
 
 /// One app: its icon, name and bundle id with the toggle; once on, "Send
-/// test" and the last delivery; after a failure, the reason with Retry.
+/// test" and the last delivery ("Recreate" when the webhook was deleted in
+/// App Store Connect); after a failure, the reason with Retry.
 /// Under it, "Revenue alerts" (its App Store Server Notifications).
 private struct AppStorePushAppRowView: View {
 
@@ -222,13 +224,14 @@ private struct AppStorePushAppRowView: View {
     let ownerName: String?
     let onToggle: (Bool) -> Void
     let onSendTest: () -> Void
+    let onRecreate: () -> Void
     let onRetry: () -> Void
     let onRevenueToggle: (Bool) -> Void
     let onRevenueRetry: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Toggle(isOn: Binding(get: { row.inFlight.map { $0 == .enable } ?? row.isOn }, set: { onToggle($0) })) {
+            Toggle(isOn: Binding(get: { row.showsOn }, set: { onToggle($0) })) {
                 HStack(spacing: 10) {
                     StackAppIcon(url: row.app.iconUrl.flatMap(URL.init(string:)), size: 32)
                     VStack(alignment: .leading, spacing: 2) {
@@ -327,7 +330,8 @@ private struct AppStorePushAppRowView: View {
         }
     }
 
-    /// The last delivery, and "Send test" (enabled webhooks only, D14).
+    /// The last delivery, and "Send test" (enabled webhooks only, D14), or
+    /// "Recreate" for a webhook deleted in App Store Connect.
     private func buildDeliveryLine() -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let text = deliveryText {
@@ -337,7 +341,15 @@ private struct AppStorePushAppRowView: View {
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
-            if row.entry?.isEnabled == true {
+            if row.isWebhookRemoved {
+                Button(String(localized: "Recreate", comment: "Settings › Push › App Store Connect: creates a new webhook for an app whose webhook was deleted in App Store Connect.")) {
+                    onRecreate()
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                .disabled(!row.canRecreate)
+                .accessibilityIdentifier("pushSettings.asc.recreate.\(row.app.bundleId)")
+            } else if row.entry?.isEnabled == true {
                 Button(String(localized: "Send Test", comment: "Settings › Push › App Store Connect: sends a test event to the app's webhook.")) {
                     onSendTest()
                 }
@@ -350,6 +362,9 @@ private struct AppStorePushAppRowView: View {
     }
 
     private var deliveryText: (title: String, symbol: String, color: Color)? {
+        if row.isWebhookRemoved, let title = AppStorePushDeliveryLine.title(for: .removed) {
+            return (title, "exclamationmark.triangle", .orange)
+        }
         if row.isWebhookDisabled {
             return (String(localized: "Webhook turned off in App Store Connect", comment: "Settings › Push › App Store Connect: the app's webhook is disabled (D14), so nothing is delivered."),
                     "pause.circle", .orange)
@@ -371,6 +386,8 @@ private struct AppStorePushAppRowView: View {
             return (title, "checkmark.circle", .green)
         case .failed:
             return (title, "exclamationmark.circle", .orange)
+        case .removed:
+            return (title, "exclamationmark.triangle", .orange)
         }
     }
 }
