@@ -3,7 +3,8 @@ import SwiftUI
 /// A sheet saying an action needs a permission the account lacks, with the
 /// permission's name highlighted, a primary button that fixes it and a
 /// secondary one that closes. Size it with `.presentationDetents` where it's
-/// presented.
+/// presented; the sheet sets its own opaque background
+/// (`StackPermissionNeededStyle.sheetBackground`).
 struct StackPermissionNeededSheet: View {
 
     let systemImage: String
@@ -40,12 +41,17 @@ struct StackPermissionNeededSheet: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let permission {
+                    // Neutral, not the provider's tint: GitHub's near-black
+                    // vanished on the dark sheet.
                     Text(verbatim: permission)
                         .font(.subheadline.weight(.semibold).monospaced())
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(tint.opacity(0.12), in: Capsule())
-                        .foregroundStyle(tint)
+                        .background(Color(uiColor: StackPermissionNeededStyle.pillFill),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(Color(uiColor: StackPermissionNeededStyle.pillText))
                         .accessibilityIdentifier("permissionNeeded.permission")
                 }
                 VStack(spacing: 8) {
@@ -74,6 +80,19 @@ struct StackPermissionNeededSheet: View {
             .padding(.bottom, 16)
         }
         .scrollBounceBehavior(.basedOnSize)
+        // Opaque: the iOS 26 glass sheet let the colourful list behind
+        // bleed through the text at the partial detent.
+        .presentationBackground(Color(uiColor: StackPermissionNeededStyle.sheetBackground))
         .trackScreen(screen)
     }
+}
+
+/// The sheet's colours, kept out of the provider's tint so they read in
+/// light and dark whatever the host (`StackPermissionNeededStyleTests`).
+enum StackPermissionNeededStyle {
+    /// Opaque, plain (the sheet has no grouped cards).
+    static let sheetBackground: UIColor = .systemBackground
+    /// The permission pill: a neutral fill under the primary label colour.
+    static let pillFill: UIColor = .tertiarySystemFill
+    static let pillText: UIColor = .label
 }
