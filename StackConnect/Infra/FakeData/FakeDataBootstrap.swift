@@ -53,7 +53,8 @@ enum FakeDataBootstrap {
         if seeds {
             // `-StackFakeDataEmpty YES`: no account at all (UI tests).
             try FakeDataSeeder.seedIfNeeded(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
-                                            appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
+                                            appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts,
+                                            extraAccounts: mode.extraAccounts)
         }
         if seeds, FeatureFlags.shared.isEnabled(.projects) {
             // Flag `projects`: one project linking an item of every store.
@@ -76,7 +77,11 @@ enum FakeDataBootstrap {
 
         let keys = FakeKeyStorable()
         if seeds {
-            FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts)
+            // `-StackFakeExtraAccounts <n>`: the extra accounts' own credentials.
+            let extras = FakeDataSeeder.extraAccounts(count: mode.extraAccounts, clock: clock,
+                                                      includesGooglePlay: includesGooglePlay, codeHosts: codeHosts)
+            FakeDataSeeder.writeCredentials(into: keys, appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts,
+                                            extraAccounts: extras)
         }
         KeychainStorable.shared = keys
         // Authenticator codes: in memory, seeded each launch (`-StackFakeDataEmpty YES`: none).
@@ -137,7 +142,7 @@ enum FakeDataBootstrap {
         }
         URLProtocol.registerClass(FakeNetworkURLProtocol.self)
 
-        Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota), Apple ID session: \(mode.seedsAppleIdSession))")
+        Log.print.notice("[FakeData] Fake data mode ON (store: \(directory.path, privacy: .public), reset: \(mode.shouldReset), home-screen widgets: \(mode.feedsHomeScreenWidgets), Play quota: \(mode.simulatesPlayQuota), Apple ID session: \(mode.seedsAppleIdSession), extra accounts: \(mode.extraAccounts))")
         return container
     }
 

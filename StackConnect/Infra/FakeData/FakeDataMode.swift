@@ -32,6 +32,15 @@ import Foundation
 ///   `gitlab` or `github,gitlab`; `none` for no code host account). Without
 ///   it every code host (GitHub, GitLab, Azure DevOps) gets one. Used by the
 ///   UI tests that need a single host. Only with the mode itself.
+/// - `-StackFakeAccountDeletionHold <seconds>` keeps the account deletion
+///   screen on its running state at least that long (default 1 second), so
+///   the UI tests can inspect it. Only with the mode itself.
+/// - `-StackFakeExtraAccounts <n>` seeds `n` more accounts on top of the
+///   default set, spread across every provider type (App Store Connect,
+///   Firebase, Google Play when seeded, and the seeded code hosts), with
+///   distinct names and placeholder credentials, e.g. `12` to see a crowded
+///   account list or Delete All Accounts' running screen overflow. Invalid
+///   or negative values are ignored (none). Only with the mode itself.
 ///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
@@ -48,6 +57,8 @@ struct FakeDataMode: Equatable, Sendable {
     static let emptyArgumentKey = "StackFakeDataEmpty"
     static let appleIdSessionArgumentKey = "StackFakeAppleIdSession"
     static let codeHostsArgumentKey = "StackFakeCodeHosts"
+    static let accountDeletionHoldArgumentKey = "StackFakeAccountDeletionHold"
+    static let extraAccountsArgumentKey = "StackFakeExtraAccounts"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -79,6 +90,14 @@ struct FakeDataMode: Equatable, Sendable {
     /// enabled). Every host unless `-StackFakeCodeHosts` narrows it.
     let codeHosts: Set<CodeHostKind>
 
+    /// How long the account deletion screen stays on its running state at
+    /// least, in seconds (only meaningful when enabled). `nil`: the default.
+    let accountDeletionHold: TimeInterval?
+
+    /// How many accounts are seeded on top of the default set (only
+    /// meaningful when enabled). `0` unless `-StackFakeExtraAccounts`.
+    let extraAccounts: Int
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -93,7 +112,9 @@ struct FakeDataMode: Equatable, Sendable {
         simulatesPlayQuota: Bool = false,
         startsEmpty: Bool = false,
         seedsAppleIdSession: Bool = false,
-        codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases)
+        codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases),
+        accountDeletionHold: TimeInterval? = nil,
+        extraAccounts: Int = 0
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -103,6 +124,8 @@ struct FakeDataMode: Equatable, Sendable {
         self.startsEmpty = isEnabled && startsEmpty
         self.seedsAppleIdSession = isEnabled && seedsAppleIdSession
         self.codeHosts = isEnabled ? codeHosts : []
+        self.accountDeletionHold = isEnabled ? accountDeletionHold : nil
+        self.extraAccounts = isEnabled ? max(extraAccounts, 0) : 0
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -126,7 +149,13 @@ struct FakeDataMode: Equatable, Sendable {
             simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
             startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false,
             seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false,
-            codeHosts: Self.codeHosts(Self.value(Self.codeHostsArgumentKey, in: arguments))
+            codeHosts: Self.codeHosts(Self.value(Self.codeHostsArgumentKey, in: arguments)),
+            accountDeletionHold: Self.value(Self.accountDeletionHoldArgumentKey, in: arguments)
+                .flatMap(TimeInterval.init)
+                .flatMap { $0 >= 0 ? $0 : nil },
+            extraAccounts: Self.value(Self.extraAccountsArgumentKey, in: arguments)
+                .flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+                .flatMap { $0 >= 0 ? $0 : nil } ?? 0
         )
     }
 

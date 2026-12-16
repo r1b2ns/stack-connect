@@ -240,9 +240,22 @@ final class AccountDeletionSession: AccountDeletionViewModelProtocol, AccountDel
 
     static let shared = AccountDeletionSession(
         system: LiveAccountDeletionSystem(),
-        // A unit-test host never waits for the cover.
-        minimumDisplay: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ? 0 : 1
+        minimumDisplay: defaultMinimumDisplay
     )
+
+    /// A unit-test host never waits for the cover; the fake data mode can
+    /// hold it longer for the UI tests (`-StackFakeAccountDeletionHold`).
+    private static var defaultMinimumDisplay: TimeInterval {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return 0
+        }
+        #if DEBUG
+        if let hold = FakeDataMode.current.accountDeletionHold {
+            return hold
+        }
+        #endif
+        return 1
+    }
 
     @Published private(set) var uiState = AccountDeletionUiState()
 

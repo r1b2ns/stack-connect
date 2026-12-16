@@ -45,16 +45,29 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
     // MARK: - Running
 
     private func buildRunning() -> some View {
+        // Header + progress pinned at the top and the footer at the bottom;
+        // the accounts and the steps scroll together in between, so a long
+        // account list never squeezes the steps out of the screen.
         VStack(alignment: .leading, spacing: 20) {
             buildHeader()
             buildProgress()
-            if uiState.scope == .all, !uiState.accounts.isEmpty {
-                buildAccounts()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if uiState.scope == .all, !uiState.accounts.isEmpty {
+                            buildAccounts()
+                        }
+                        buildSteps()
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: runningAccountId) { _, id in
+                    guard let id else { return }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                        proxy.scrollTo(id)
+                    }
+                }
             }
-            ScrollView {
-                buildSteps()
-            }
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             buildFooter()
         }
         .padding(.horizontal, 20)
@@ -124,6 +137,7 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
                 }
                 .frame(minHeight: 40)
                 .accessibilityElement(children: .combine)
+                .id(account.id)
                 if account.id != uiState.accounts.last?.id {
                     Divider()
                 }
@@ -150,6 +164,7 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
             }
         }
         .padding(.horizontal, 14)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityIdentifier("accountDeletion.steps")
     }
 
@@ -276,6 +291,12 @@ struct AccountDeletionView<ViewModel: AccountDeletionViewModelProtocol>: View {
     }
 
     // MARK: - Helpers
+
+    /// The account being deleted right now (Delete All Accounts), kept in
+    /// view while the list scrolls.
+    private var runningAccountId: AccountDeletionUiState.AccountRow.ID? {
+        uiState.accounts.first(where: isRunning)?.id
+    }
 
     private func isRunning(_ account: AccountDeletionUiState.AccountRow) -> Bool {
         if case .running = account.status { return true }
