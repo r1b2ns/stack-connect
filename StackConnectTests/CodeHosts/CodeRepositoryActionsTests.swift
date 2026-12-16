@@ -471,6 +471,71 @@ final class CodeRepositoryActionsTests: XCTestCase {
         XCTAssertFalse(sut.state.isShowingProjects)
     }
 
+    /// Regression: a reload that read the store before a tap (the sheet's
+    /// own load, or a change notification) landed after it, put the old
+    /// link back, and the next tap linked again instead of unlinking.
+    func testAReloadReadBeforeATapDoesNotUndoIt() async throws {
+        let base = StackProjectStore(storage: storage, notificationCenter: notifications)
+        let project = try await base.create(name: "Trailhead", items: [])
+        let store = HeldReadProjectStore(base: base)
+        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        await sut.load()
+        XCTAssertEqual(sut.state.projects.map(\.isLinked), [false])
+
+        store.holdNextRead()
+        async let staleReload: Void = sut.loadProjects()
+        await store.waitUntilReadIsHeld()
+        sut.toggleProject(project.id)
+        await sut.writeTask?.value
+        store.releaseRead()
+        await staleReload
+        XCTAssertTrue(sut.state.isInProject, "The reload read before the tap is dropped")
+        XCTAssertEqual(sut.state.projects.map(\.isLinked), [true])
+
+        sut.toggleProject(project.id)
+        await sut.writeTask?.value
+        XCTAssertFalse(sut.state.isInProject, "The second tap unlinks")
+        let stored = try await base.project(id: project.id)
+        XCTAssertEqual(stored?.items, [])
+    }
+
+    /// Two quick taps: the writes run in order and the store ends as the
+    /// last tap left it.
+    func testQuickTapsWriteInOrder() async throws {
+        let store = StackProjectStore(storage: storage, notificationCenter: notifications)
+        let project = try await store.create(name: "Trailhead", items: [])
+        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        await sut.load()
+
+        sut.toggleProject(project.id)
+        sut.toggleProject(project.id)
+        sut.toggleProject(project.id)
+        await sut.writeTask?.value
+
+        XCTAssertTrue(sut.state.isInProject)
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.items, [.repository(accountId: "acc-github", host: .github, path: "octocat/hello")])
+        XCTAssertEqual(actions(.linkRepositoryProject).compactMap { $0.parameters[AnalyticsParameterKey.enabled] },
+                       [.bool(true), .bool(false), .bool(true)])
+    }
+
+    func testAFailedLinkComesBackAsStoredWithTheError() async throws {
+        let base = StackProjectStore(storage: storage, notificationCenter: notifications)
+        let project = try await base.create(name: "Trailhead", items: [])
+        let store = HeldReadProjectStore(base: base)
+        store.failsWrites = true
+        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        await sut.load()
+
+        sut.toggleProject(project.id)
+        XCTAssertTrue(sut.state.isInProject, "At once")
+        await sut.writeTask?.value
+
+        XCTAssertFalse(sut.state.isInProject)
+        XCTAssertEqual(sut.state.projects.map(\.isLinked), [false])
+        XCTAssertEqual(sut.state.errorMessage, CodeRepositoryActionsCopy.projectUpdateFailed)
+    }
+
     // MARK: - Home
 
     func testTheHomeHandsItsExtrasToTheActions() async {
@@ -578,5 +643,95 @@ final class CodeRepositoryActionsTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? CodeHostError, .actionRejected)
         }
+    }
+}
+
+// MARK: - Project store stub
+
+/// A `StackProjectStore` whose next `projects()` read can be held once it
+/// read the store (a reload landing late), and whose link writes can fail.
+private final class HeldReadProjectStore: StackProjectStoring, @unchecked Sendable {
+
+    private struct Failure: Error {}
+
+    let base: StackProjectStore
+    private let lock = NSLock()
+    private var holdsNextRead = false
+    private var writesFail = false
+    private let held = AsyncStream.makeStream(of: Void.self)
+    private let release = AsyncStream.makeStream(of: Void.self)
+
+    init(base: StackProjectStore) {
+        self.base = base
+    }
+
+    var failsWrites: Bool {
+        get { lock.withLock { writesFail } }
+        set { lock.withLock { writesFail = newValue } }
+    }
+
+    func holdNextRead() {
+        lock.withLock { holdsNextRead = true }
+    }
+
+    func waitUntilReadIsHeld() async {
+        var iterator = held.stream.makeAsyncIterator()
+        _ = await iterator.next()
+    }
+
+    func releaseRead() {
+        release.continuation.yield()
+    }
+
+    func projects() async throws -> [StackProject] {
+        let projects = try await base.projects()
+        let holds = lock.withLock {
+            defer { holdsNextRead = false }
+            return holdsNextRead
+        }
+        if holds {
+            held.continuation.yield()
+            var iterator = release.stream.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+        return projects
+    }
+
+    func project(id: UUID) async throws -> StackProject? { try await base.project(id: id) }
+
+    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
+        try await base.create(name: name, description: description, color: color, items: items)
+    }
+
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject {
+        try await base.update(id: id, name: name, description: description, items: items)
+    }
+
+    func updateItems(id: UUID, items: [StackProjectItem]) async throws -> StackProject {
+        if failsWrites { throw Failure() }
+        return try await base.updateItems(id: id, items: items)
+    }
+
+    func removeItem(_ item: StackProjectItem, fromProject id: UUID) async throws -> StackProject {
+        try await base.removeItem(item, fromProject: id)
+    }
+
+    func setFavorite(_ item: StackProjectItem, isFavorite: Bool, inProject id: UUID) async throws -> StackProject {
+        try await base.setFavorite(item, isFavorite: isFavorite, inProject: id)
+    }
+
+    func delete(id: UUID) async throws { try await base.delete(id: id) }
+    func removeItems(ofAccount accountId: String) async throws -> Int { try await base.removeItems(ofAccount: accountId) }
+    func removeItems(keepingAccounts accountIds: Set<String>) async throws -> Int {
+        try await base.removeItems(keepingAccounts: accountIds)
+    }
+
+    func groups() async throws -> [StackProjectGroup] { try await base.groups() }
+    func createGroup(name: String) async throws -> StackProjectGroup { try await base.createGroup(name: name) }
+    func renameGroup(id: UUID, name: String) async throws -> StackProjectGroup { try await base.renameGroup(id: id, name: name) }
+    func deleteGroup(id: UUID) async throws { try await base.deleteGroup(id: id) }
+    func moveGroups(orderedIds: [UUID]) async throws { try await base.moveGroups(orderedIds: orderedIds) }
+    func moveProject(id: UUID, toGroup groupId: UUID?) async throws -> StackProject {
+        try await base.moveProject(id: id, toGroup: groupId)
     }
 }

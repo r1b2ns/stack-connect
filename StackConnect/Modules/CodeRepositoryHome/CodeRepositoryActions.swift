@@ -230,6 +230,15 @@ final class CodeRepositoryActionCenter: ObservableObject {
     private let forkWaiter: CodeForkWaiter
     /// The write in flight (tests await it).
     private(set) var writeTask: Task<Void, Never>?
+    /// The last project link write queued: the next one waits for it, so
+    /// two quick taps read-modify-write the project in order.
+    private var projectWriteTask: Task<Void, Never>?
+    /// Project link writes queued and not finished: their optimistic state
+    /// is newer than anything a reload can read.
+    private var pendingProjectWrites = 0
+    /// Bumped by every project tap: a reload that read the store before it
+    /// is stale.
+    private var projectTapGeneration = 0
     private var cancellables = Set<AnyCancellable>()
 
     init(
@@ -423,10 +432,20 @@ final class CodeRepositoryActionCenter: ObservableObject {
         return CodeRepository.isSameId("\(host.rawValue):\(path)", repository.id)
     }
 
+    /// Reads the projects. A result read before the latest tap, or while a
+    /// link write is still queued, is dropped: applying it would undo the
+    /// optimistic state (and the next tap would flip it the wrong way). The
+    /// write queue reloads once it drains.
     func loadProjects() async {
         guard let projectStore else { return }
+        let generation = projectTapGeneration
+        defer { state.hasLoadedProjects = true }
         do {
             let projects = try await projectStore.projects()
+            guard pendingProjectWrites == 0, generation == projectTapGeneration else {
+                Log.print.debug("[CodeRepositoryActions] Stale projects reload dropped")
+                return
+            }
             state.projects = projects.map { project in
                 CodeRepositoryProjectChoice(id: project.id, name: project.name, color: project.color,
                                             isLinked: project.items.contains(where: isThisRepository))
@@ -435,32 +454,52 @@ final class CodeRepositoryActionCenter: ObservableObject {
         } catch {
             Log.print.error("[CodeRepositoryActions] Projects unread: \(error.localizedDescription, privacy: .public)")
         }
-        state.hasLoadedProjects = true
     }
 
-    /// Links the repository to `project`, or unlinks it.
+    /// Links the repository to `project`, or unlinks it, at once; the
+    /// store write queues behind the previous one. Once the queue drains the
+    /// projects are read again (a failed write comes back as stored).
     func toggleProject(_ id: UUID) {
         guard let projectStore, let index = state.projects.firstIndex(where: { $0.id == id }) else { return }
         let linking = !state.projects[index].isLinked
         state.projects[index].isLinked = linking
         state.isInProject = state.projects.contains(where: \.isLinked)
+        projectTapGeneration += 1
+        pendingProjectWrites += 1
         let item = projectItem
-        writeTask = Task { [weak self] in
+        let previous = projectWriteTask
+        let task = Task { [weak self] in
+            await previous?.value
             guard let self else { return }
-            do {
-                guard let project = try await projectStore.project(id: id) else { throw StackProjectStoreError.notFound }
-                var items = project.knownItems.filter { !self.isThisRepository($0) }
-                if linking { items.append(item) }
-                try await projectStore.updateItems(id: id, items: items)
-                analytics.track(.action(.linkRepositoryProject, on: .codeRepositoryProjects, result: .success,
-                                        parameters: [AnalyticsParameterKey.enabled: .bool(linking)]))
-            } catch {
-                Log.print.error("[CodeRepositoryActions] Project link failed: \(error.localizedDescription, privacy: .public)")
-                analytics.track(.action(.linkRepositoryProject, on: .codeRepositoryProjects, result: .failure,
-                                        parameters: [AnalyticsParameterKey.enabled: .bool(linking)]))
+            let succeeded = await writeProjectLink(linking, item: item, projectId: id, store: projectStore)
+            pendingProjectWrites -= 1
+            if pendingProjectWrites == 0 {
                 await loadProjects()
+            }
+            if !succeeded {
                 state.errorMessage = CodeRepositoryActionsCopy.projectUpdateFailed
             }
+        }
+        projectWriteTask = task
+        writeTask = task
+    }
+
+    /// Reads the project, sets this repository's link, saves it.
+    private func writeProjectLink(_ linking: Bool, item: StackProjectItem, projectId id: UUID,
+                                  store projectStore: any StackProjectStoring) async -> Bool {
+        do {
+            guard let project = try await projectStore.project(id: id) else { throw StackProjectStoreError.notFound }
+            var items = project.knownItems.filter { !isThisRepository($0) }
+            if linking { items.append(item) }
+            try await projectStore.updateItems(id: id, items: items)
+            analytics.track(.action(.linkRepositoryProject, on: .codeRepositoryProjects, result: .success,
+                                    parameters: [AnalyticsParameterKey.enabled: .bool(linking)]))
+            return true
+        } catch {
+            Log.print.error("[CodeRepositoryActions] Project link failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.linkRepositoryProject, on: .codeRepositoryProjects, result: .failure,
+                                    parameters: [AnalyticsParameterKey.enabled: .bool(linking)]))
+            return false
         }
     }
 
