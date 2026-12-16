@@ -74,13 +74,27 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
+        } footer: {
+            buildActionsFooter()
+        }
+    }
 
-            if viewModel.repositoryActions.state.showsRow {
-                CodeRepositoryActionRow(center: viewModel.repositoryActions)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
+    /// The action row lives in the section's footer, not in a row: an
+    /// inset-grouped list clips its last cell to the section's large corner
+    /// radius, which cut the outer bottom corners of the edge-to-edge Star
+    /// and Watch buttons. A footer is not clipped; zero insets keep the row
+    /// aligned with the cards' edges below, and the footer's own text style
+    /// (case, footnote, secondary colour) is reset so the row looks as in a
+    /// row.
+    @ViewBuilder
+    private func buildActionsFooter() -> some View {
+        if viewModel.repositoryActions.state.showsRow {
+            CodeRepositoryActionRow(center: viewModel.repositoryActions)
+                .padding(.vertical, 4)
+                .listRowInsets(EdgeInsets())
+                .textCase(nil)
+                .font(.body)
+                .foregroundStyle(.primary)
         }
     }
 

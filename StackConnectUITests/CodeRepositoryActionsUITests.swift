@@ -96,6 +96,40 @@ final class CodeRepositoryActionsUITests: XCTestCase {
         attachScreenshot("github-fork-home")
     }
 
+    // MARK: - Layout (regression)
+
+    /// Regression: the action row was the last cell of the inset-grouped
+    /// header section, whose large corner clip cut the outer bottom corners
+    /// of Star and Watch (most visible when not watching, with no note
+    /// under the row). The row now lives in the section footer: no button
+    /// may sit inside a list cell, and the row still spans the cards' width.
+    func testActionRowIsNotClippedByTheHeaderCell() {
+        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true)
+        app.openCodeRepository(CodeNavigationUITest.githubRepository)
+
+        let star = app.buttons["codeRepositoryHome.star"].firstMatch
+        let watch = app.buttons["codeRepositoryHome.watch"].firstMatch
+        XCTAssertTrue(star.waitForExistence(timeout: 15), "The Star button")
+        XCTAssertTrue(watch.exists, "The Watch button")
+
+        // The clipping case: not watching, so the buttons end the section.
+        if waitForLabel(of: watch, containing: "Watching", timeout: 5) {
+            watch.tap()
+            XCTAssertTrue(app.element("codeRepositoryHome.watchNote").waitForNonExistence(timeout: 5))
+        }
+
+        for identifier in ["codeRepositoryHome.star", "codeRepositoryHome.fork", "codeRepositoryHome.watch"] {
+            XCTAssertEqual(app.cells.containing(.button, identifier: identifier).count, 0,
+                           "\(identifier) must not be inside a (clipped) list cell")
+        }
+
+        let card = app.cells.containing(.button, identifier: "codeRepositoryHome.branch").firstMatch
+        XCTAssertTrue(card.exists, "The branch card")
+        XCTAssertEqual(star.frame.minX, card.frame.minX, accuracy: 2, "Star aligns with the cards' leading edge")
+        XCTAssertEqual(watch.frame.maxX, card.frame.maxX, accuracy: 2, "Watch aligns with the cards' trailing edge")
+        attachScreenshot("github-actions-not-clipped")
+    }
+
     // MARK: - Azure DevOps
 
     func testAzureDevOpsOffersOnlyFork() {
