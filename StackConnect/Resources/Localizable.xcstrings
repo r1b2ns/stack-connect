@@ -196962,6 +196962,89 @@
         }
       }
     },
+    "It's ready to use. Tap OK to continue the setup." : {
+      "comment" : "Account wizard done screen opened from the onboarding: one account added; OK goes back to the onboarding.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er ist einsatzbereit. Tippe auf OK, um mit der Einrichtung fortzufahren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está lista para usar. Toca OK para continuar con la configuración."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está lista para usarse. Toca OK para continuar con la configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est prêt à l'emploi. Touchez OK pour continuer la configuration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È pronto all'uso. Tocca OK per continuare la configurazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すぐに使えます。OK をタップして設定を続けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 사용할 수 있습니다. 확인을 탭하여 설정을 계속하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het is klaar voor gebruik. Tik op OK om verder te gaan met instellen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela já está pronta para usar. Toque em OK para continuar a configuração."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já está pronta a utilizar. Toque em OK para continuar a configuração."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он готов к работе. Нажмите «ОК», чтобы продолжить настройку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det är klart att använda. Tryck på OK för att fortsätta konfigurationen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已可開始使用。點一下「好」以繼續設定。"
+          }
+        }
+      }
+    },
     "It's free and open source. If it saves you time, consider leaving a tip." : {
       "comment" : "Body of the Home card inviting the user to leave an optional tip.",
       "localizations" : {
@@ -306795,6 +306878,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它們已在你帳號列表的 %@ 群組中。"
+          }
+        }
+      }
+    },
+    "They're ready to use. Tap OK to continue the setup." : {
+      "comment" : "Account wizard done screen opened from the onboarding: several accounts added; OK goes back to the onboarding.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie sind einsatzbereit. Tippe auf OK, um mit der Einrichtung fortzufahren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya están listas para usar. Toca OK para continuar con la configuración."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya están listas para usarse. Toca OK para continuar con la configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont prêts à l'emploi. Touchez OK pour continuer la configuration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono pronti all'uso. Tocca OK per continuare la configurazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すぐに使えます。OK をタップして設定を続けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 사용할 수 있습니다. 확인을 탭하여 설정을 계속하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze zijn klaar voor gebruik. Tik op OK om verder te gaan met instellen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elas já estão prontas para usar. Toque em OK para continuar a configuração."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já estão prontas a utilizar. Toque em OK para continuar a configuração."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они готовы к работе. Нажмите «ОК», чтобы продолжить настройку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De är klara att använda. Tryck på OK för att fortsätta konfigurationen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已可開始使用。點一下「好」以繼續設定。"
           }
         }
       }

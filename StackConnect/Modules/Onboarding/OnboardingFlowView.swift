@@ -58,7 +58,7 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
         .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: {
             Task { await viewModel.wizardDidClose() }
         }, content: { entry in
-            AccountWizardViewFactory.build(entry: entry) {
+            AccountWizardViewFactory.build(entry: entry, origin: .onboarding) {
                 coordinator.dismissWizard()
             }
         })

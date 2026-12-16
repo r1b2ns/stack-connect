@@ -5,9 +5,15 @@ import SwiftUI
 @MainActor
 struct AccountWizardViewFactory {
     /// The account wizard, to present full screen. `onClose` dismisses it
-    /// (Cancel, or "View in List" once done).
-    static func build(entry: AccountWizardEntry, onClose: @escaping () -> Void) -> some View {
-        AccountWizardEntryView(entry: entry, onClose: onClose)
+    /// (Cancel, or "View in List" / "OK" once done). `origin` is
+    /// `.onboarding` when an onboarding connect step opens it: its done
+    /// screen then offers only "OK".
+    static func build(
+        entry: AccountWizardEntry,
+        origin: AccountWizardOrigin = .standard,
+        onClose: @escaping () -> Void
+    ) -> some View {
+        AccountWizardEntryView(entry: entry, origin: origin, onClose: onClose)
     }
 }
 
@@ -17,9 +23,9 @@ private struct AccountWizardEntryView: View {
     @StateObject private var coordinator: AccountWizardCoordinator
     @StateObject private var viewModel: AccountWizardViewModel
 
-    init(entry: AccountWizardEntry, onClose: @escaping () -> Void) {
+    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, onClose: @escaping () -> Void) {
         _coordinator = StateObject(wrappedValue: AccountWizardCoordinator(onClose: onClose))
-        _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry))
+        _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry, origin: origin))
     }
 
     var body: some View {
@@ -55,7 +61,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 if let result = state.result {
                     AccountWizardDoneView(
                         result: result,
-                        onViewInList: { coordinator.close() },
+                        origin: state.origin,
+                        closeAction: state.doneCloseAction,
+                        offersAddAnother: state.offersAddAnother,
+                        onClose: { coordinator.close() },
                         onAddAnother: { viewModel.addAnotherAccount() }
                     )
                 } else {

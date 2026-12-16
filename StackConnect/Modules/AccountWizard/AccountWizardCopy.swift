@@ -341,14 +341,32 @@ enum AccountWizardCopy {
             : String(localized: "Account Connected", comment: "Account wizard done screen: one account added.")
     }
 
-    static func doneMessage(for result: AccountWizardResult) -> String {
+    static func doneMessage(for result: AccountWizardResult, origin: AccountWizardOrigin = .standard) -> String {
         if result.isReconnect {
             return String(localized: "It syncs again now.", comment: "Account wizard done screen: after reconnecting.")
+        }
+        // The onboarding has no accounts list in sight: point back to it.
+        if origin == .onboarding {
+            return result.names.count > 1
+                ? String(localized: "They're ready to use. Tap OK to continue the setup.", comment: "Account wizard done screen opened from the onboarding: several accounts added; OK goes back to the onboarding.")
+                : String(localized: "It's ready to use. Tap OK to continue the setup.", comment: "Account wizard done screen opened from the onboarding: one account added; OK goes back to the onboarding.")
         }
         // Code hosts share one "Code" section of the accounts list.
         let store = result.provider.map { $0.category.groupTitle ?? $0.displayName } ?? ""
         return result.names.count > 1
             ? String(localized: "They're already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
             : String(localized: "It's already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
+    }
+
+    /// The done screen's closing button.
+    static func doneCloseTitle(for action: AccountWizardDoneCloseAction) -> String {
+        switch action {
+        case .viewInList:
+            return String(localized: "View in List", comment: "Account wizard done screen: closes the wizard on the accounts list.")
+        case .done:
+            return String(localized: "Done")
+        case .ok:
+            return String(localized: "OK")
+        }
     }
 }

@@ -71,6 +71,7 @@ final class AccountWizardViewModelTests: XCTestCase {
 
     private func makeSUT(
         _ entry: AccountWizardEntry = .chooseKind,
+        origin: AccountWizardOrigin = .standard,
         signIn: Bool = true,
         guide: Bool = true,
         networkAudit: Bool = true,
@@ -81,6 +82,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         if guideAlreadyShown { guideStore.markGuideShown() }
         return AccountWizardViewModel(
             entry: entry,
+            origin: origin,
             storage: storage,
             keychain: keychain,
             analytics: analytics,
@@ -969,6 +971,74 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertNil(sut.uiState.kind)
         XCTAssertNil(sut.uiState.importFile.fileURL)
         XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.addAnotherAccount, on: .accountWizardDone))
+    }
+
+    /// Imports one `.scexport` file to reach the done screen.
+    private func finishImport(_ sut: AccountWizardViewModel) async throws {
+        sut.selectImportFile(try makeImportFile())
+        sut.uiState.importFile.password = password
+        await sut.primaryAction()
+        await sut.primaryAction()
+    }
+
+    func testDoneOutsideTheOnboardingOffersViewInListAndAddAnother() async throws {
+        let sut = makeSUT(.kind(.importFile))
+        try await finishImport(sut)
+
+        let result = try XCTUnwrap(sut.uiState.result)
+        XCTAssertEqual(sut.uiState.origin, .standard)
+        XCTAssertEqual(sut.uiState.doneCloseAction, .viewInList)
+        XCTAssertTrue(sut.uiState.offersAddAnother)
+        XCTAssertEqual(AccountWizardCopy.doneCloseTitle(for: sut.uiState.doneCloseAction), "View in List")
+        XCTAssertEqual(AccountWizardCopy.doneMessage(for: result, origin: sut.uiState.origin),
+                       AccountWizardCopy.doneMessage(for: result),
+                       "the accounts list copy stays outside the onboarding")
+    }
+
+    /// Regression: "Add Another Account" restarted the wizard at the Type
+    /// step instead of going back to the onboarding.
+    func testDoneInTheOnboardingOffersOnlyOK() async throws {
+        let sut = makeSUT(.kind(.importFile), origin: .onboarding)
+        try await finishImport(sut)
+
+        let result = try XCTUnwrap(sut.uiState.result)
+        XCTAssertEqual(sut.uiState.doneCloseAction, .ok)
+        XCTAssertFalse(sut.uiState.offersAddAnother, "no way to restart the wizard from the onboarding")
+        XCTAssertEqual(AccountWizardCopy.doneCloseTitle(for: .ok), "OK")
+        let message = AccountWizardCopy.doneMessage(for: result, origin: .onboarding)
+        XCTAssertFalse(message.contains("accounts list"), "the onboarding shows no accounts list")
+        XCTAssertEqual(message, "It's ready to use. Tap OK to continue the setup.")
+    }
+
+    func testAddAnotherAccountDoesNothingInTheOnboarding() async throws {
+        let sut = makeSUT(.kind(.importFile), origin: .onboarding)
+        try await finishImport(sut)
+        let result = sut.uiState.result
+        let tracked = analytics.trackedEvents.count
+
+        sut.addAnotherAccount()
+
+        XCTAssertEqual(sut.uiState.result, result, "stays on the done screen, OK closes back to the onboarding")
+        XCTAssertEqual(sut.uiState.entry, .kind(.importFile))
+        XCTAssertEqual(analytics.trackedEvents.count, tracked)
+    }
+
+    func testDoneInTheOnboardingSaysOKEvenAfterAReconnect() {
+        var state = AccountWizardUiState(config: AccountWizardConfig(entry: .chooseKind, kinds: []))
+        state.result = AccountWizardResult(provider: .apple, names: ["Acme"], isReconnect: true)
+        XCTAssertEqual(state.doneCloseAction, .done)
+        XCTAssertFalse(state.offersAddAnother)
+
+        state.origin = .onboarding
+        XCTAssertEqual(state.doneCloseAction, .ok)
+        XCTAssertFalse(state.offersAddAnother)
+    }
+
+    func testDoneOnboardingMessageForSeveralAccounts() {
+        let result = AccountWizardResult(provider: .firebase, names: ["A", "B"], isReconnect: false)
+        XCTAssertEqual(AccountWizardCopy.doneMessage(for: result, origin: .onboarding),
+                       "They're ready to use. Tap OK to continue the setup.")
+        XCTAssertTrue(AccountWizardCopy.doneMessage(for: result).contains("accounts list"))
     }
 
     func testClosingSignsOutAnUnusedNewGoogleLogin() async {

@@ -75,6 +75,29 @@ enum AccountWizardEntry: Hashable, Identifiable {
     }
 }
 
+// MARK: - Origin
+
+/// Who opened the wizard, which only changes how its done screen ends.
+enum AccountWizardOrigin: Hashable {
+    /// The accounts list, Home, Settings and every other entry point: "View
+    /// in List" closes the wizard, "Add Another Account" starts it again.
+    case standard
+    /// A connect step of the onboarding: the done screen offers only "OK",
+    /// which closes the wizard back to the onboarding (no accounts list to
+    /// look at, and starting over at the Type step would leave the flow).
+    case onboarding
+}
+
+/// How the done screen's single closing button reads.
+enum AccountWizardDoneCloseAction: Equatable {
+    /// "View in List": an account was added.
+    case viewInList
+    /// "Done": an account was reconnected.
+    case done
+    /// "OK": back to the onboarding.
+    case ok
+}
+
 // MARK: - Method
 
 /// A way to connect in the wizard: the `AccountConnectionMethod`s of Add

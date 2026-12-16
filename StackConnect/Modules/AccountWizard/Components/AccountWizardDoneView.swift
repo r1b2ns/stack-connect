@@ -1,11 +1,15 @@
 import SwiftUI
 
 /// The last screen: what was added (or reconnected), "View in List" and,
-/// after adding, "Add Another Account".
+/// after adding, "Add Another Account". Opened from the onboarding, only
+/// "OK", back to the onboarding.
 struct AccountWizardDoneView: View {
 
     let result: AccountWizardResult
-    let onViewInList: () -> Void
+    let origin: AccountWizardOrigin
+    let closeAction: AccountWizardDoneCloseAction
+    let offersAddAnother: Bool
+    let onClose: () -> Void
     let onAddAnother: () -> Void
 
     private var tint: Color { result.provider?.color ?? .accentColor }
@@ -28,35 +32,13 @@ struct AccountWizardDoneView: View {
                     buildNames()
                 }
 
-                Text(AccountWizardCopy.doneMessage(for: result))
+                Text(AccountWizardCopy.doneMessage(for: result, origin: origin))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
 
-                VStack(spacing: 12) {
-                    StackTrackedButton(.viewInList, on: .accountWizardDone) {
-                        onViewInList()
-                    } label: {
-                        Text(result.isReconnect
-                             ? String(localized: "Done")
-                             : String(localized: "View in List", comment: "Account wizard done screen: closes the wizard on the accounts list."))
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(tint)
-
-                    if !result.isReconnect {
-                        Button {
-                            onAddAnother()
-                        } label: {
-                            Text("Add Another Account", comment: "Account wizard done screen: starts the wizard again at the account type.")
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
-                .padding(.top, 8)
+                buildButtons()
+                    .padding(.top, 8)
             }
             .padding(24)
             .frame(maxWidth: 520)
@@ -64,6 +46,30 @@ struct AccountWizardDoneView: View {
         }
         .background(Color(.systemGroupedBackground))
         .trackScreen(.accountWizardDone)
+    }
+
+    private func buildButtons() -> some View {
+        VStack(spacing: 12) {
+            StackTrackedButton(closeAction == .ok ? .ok : .viewInList, on: .accountWizardDone) {
+                onClose()
+            } label: {
+                Text(AccountWizardCopy.doneCloseTitle(for: closeAction))
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(tint)
+
+            if offersAddAnother {
+                Button {
+                    onAddAnother()
+                } label: {
+                    Text("Add Another Account", comment: "Account wizard done screen: starts the wizard again at the account type.")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
     }
 
     private func buildNames() -> some View {
