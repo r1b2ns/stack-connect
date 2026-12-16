@@ -271,6 +271,10 @@ enum OnboardingFlowCopy {
         String(localized: "These items look like the same product across your accounts: same bundle ID, the bundle ID registered in a Firebase project, or a similar name. Pick one to start from.", comment: "Onboarding project suggestions: explanation.")
     }
 
+    static var suggestionsSectionTitle: String {
+        String(localized: "Suggestions:", comment: "Onboarding project suggestions: section title above the suggested product cards.")
+    }
+
     static var noSuggestions: String {
         String(localized: "No matching items found across your accounts. Build the project yourself: you pick its items in the next steps.", comment: "Onboarding project suggestions: nothing matched.")
     }

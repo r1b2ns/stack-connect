@@ -8,6 +8,8 @@ private let projectEyebrowColor: Color = .orange
 struct OnboardingProjectSuggestionsView: View {
 
     let suggestions: [ProjectSuggestion]
+    /// "Suggestions:" above the first card.
+    let showsTitle: Bool
     let onPick: (ProjectSuggestion) -> Void
 
     var body: some View {
@@ -22,8 +24,18 @@ struct OnboardingProjectSuggestionsView: View {
                         .padding(14)
                 }
             } else {
-                ForEach(suggestions) { suggestion in
-                    buildCard(suggestion)
+                VStack(alignment: .leading, spacing: 8) {
+                    if showsTitle {
+                        // Inset like the cards' content, as StackCardSection's header.
+                        StackSectionTitle(title: OnboardingFlowCopy.suggestionsSectionTitle)
+                            .padding(.horizontal, 14)
+                            .accessibilityIdentifier("onboarding.project.suggestions.title")
+                    }
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(suggestions) { suggestion in
+                            buildCard(suggestion)
+                        }
+                    }
                 }
             }
         }

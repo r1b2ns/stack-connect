@@ -30,10 +30,7 @@ struct StackCardSection<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title.uppercased())
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.isHeader)
+                    StackSectionTitle(title: title)
                     Spacer(minLength: 8)
                     trailing()
                         .font(.footnote.weight(.semibold))
@@ -59,6 +56,20 @@ struct StackCardSection<Content: View, Trailing: View>: View {
 extension StackCardSection where Trailing == EmptyView {
     init(title: String? = nil, footer: String? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, footer: footer, trailing: { EmptyView() }, content: content)
+    }
+}
+
+/// A section's `HEADER` (uppercased footnote, secondary), as above a
+/// `StackCardSection`, for a list of cards laid out by hand.
+struct StackSectionTitle: View {
+
+    let title: String
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

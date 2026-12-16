@@ -179,7 +179,8 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
         case .projectsIntro:
             OnboardingProjectsIntroView(hasAccounts: !state.accounts.isEmpty, hasGooglePlay: state.isGooglePlayEnabled)
         case .projectSuggestions:
-            OnboardingProjectSuggestionsView(suggestions: state.suggestions) { suggestion in
+            OnboardingProjectSuggestionsView(suggestions: state.suggestions,
+                                             showsTitle: state.showsSuggestionsTitle) { suggestion in
                 viewModel.pickSuggestion(suggestion)
             }
         case .projectName:

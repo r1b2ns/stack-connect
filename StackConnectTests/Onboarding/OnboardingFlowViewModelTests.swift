@@ -554,6 +554,19 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.step, .projectsIntro)
     }
 
+    func testTheSuggestionsTitleShowsOnlyWithSuggestions() async throws {
+        XCTAssertFalse(OnboardingFlowUiState().showsSuggestionsTitle, "no suggestion, no title")
+
+        let sut = makeSUT(inventory: try await checkoutInventory())
+        await advanceToProjects(sut)
+        await sut.primary()
+
+        XCTAssertEqual(sut.uiState.step, .projectSuggestions)
+        XCTAssertFalse(sut.uiState.suggestions.isEmpty)
+        XCTAssertTrue(sut.uiState.showsSuggestionsTitle)
+        XCTAssertEqual(OnboardingFlowCopy.suggestionsSectionTitle, "Suggestions:")
+    }
+
     func testCreatingAProjectFromASuggestion() async throws {
         let sut = makeSUT(inventory: try await checkoutInventory())
         await advanceToProjects(sut)

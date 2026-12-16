@@ -71,6 +71,8 @@ struct OnboardingFlowUiState {
     /// Project creation is reading the accounts' items.
     var isLoadingProjects = false
     var suggestions: [ProjectSuggestion] = []
+    /// "Suggestions:" above the first suggestion card: only when there is one.
+    var showsSuggestionsTitle: Bool { !suggestions.isEmpty }
     var itemSections: [OnboardingProjectItemSection] = []
     var draft = OnboardingProjectDraft()
     /// The search of a store's items (`projectItemsProvider`): name and
