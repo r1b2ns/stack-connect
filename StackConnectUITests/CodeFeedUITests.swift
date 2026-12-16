@@ -35,8 +35,9 @@ final class CodeFeedUITests: XCTestCase {
         openAccount(waitingFor: CodeNavigationUITest.githubRepository)
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10), "The bell")
-        XCTAssertTrue(app.element("codeRepositoryList.feedBadge").waitForExistence(timeout: 10), "The unread badge")
-        XCTAssertEqual(app.element("codeRepositoryList.feedBadge").label, "4", "Four unread notifications")
+        // The badge is the system toolbar badge on iOS 26 (no identifier):
+        // the bell's VoiceOver value carries the count on every version.
+        XCTAssertTrue(waitForValue(of: bell, containing: "4 unread", timeout: 10), "Four unread notifications")
         saveShot("github-repositories-bell")
         bell.tap()
 
@@ -136,6 +137,7 @@ final class CodeFeedUITests: XCTestCase {
         app.goBack()
         XCTAssertTrue(app.buttons["codeRepositoryList.feedBell"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.element("codeRepositoryList.feedBadge").waitForExistence(timeout: 3), "No badge once all is read")
+        XCTAssertFalse((app.buttons["codeRepositoryList.feedBell"].value as? String ?? "").contains("unread"), "No unread count once all is read")
     }
 
     // MARK: - GitLab
@@ -179,6 +181,39 @@ final class CodeFeedUITests: XCTestCase {
         saveShot("azure-pending")
     }
 
+    /// Regression: on iOS 26 the badge was an overlay offset past the bell's
+    /// bounds, and the glass capsule the bell shares with the gear cut its
+    /// top off. The red badge must show whole (a full capsule's height and
+    /// width), next to the bell and below the status bar.
+    func testBellBadgeIsNotClipped() {
+        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, azureDevOps: true)
+        openAccount(waitingFor: "northwind/Mobile/Trailhead")
+        let bell = app.buttons["codeRepositoryList.feedBell"]
+        XCTAssertTrue(bell.waitForExistence(timeout: 10), "The bell")
+        XCTAssertTrue(waitForValue(of: bell, containing: "4 unread", timeout: 10), "VoiceOver reads the count")
+        saveShot("azure-repositories-bell")
+
+        let badge = redBadgeBounds(near: bell.frame)
+        XCTAssertNotNil(badge, "A red badge next to the bell")
+        guard let badge else { return }
+        XCTAssertGreaterThanOrEqual(badge.height, 14, "The whole badge shows, not its lower part (\(badge))")
+        XCTAssertGreaterThanOrEqual(badge.width, 14, "The whole badge shows (\(badge))")
+        let statusBar = app.statusBars.firstMatch
+        let topLimit = statusBar.exists ? statusBar.frame.maxY : 0
+        XCTAssertGreaterThanOrEqual(badge.minY, topLimit, "Below the status bar")
+
+        if #available(iOS 26, *) {
+            // The system badge rides above the glass: a cut one ends flat on
+            // the bell's container top.
+            XCTAssertLessThan(badge.minY, bell.frame.minY - 1, "Not cut at the glass capsule's top (\(badge) vs \(bell.frame))")
+        } else {
+            // Before iOS 26 the badge is the app's own view: inside the bell.
+            let element = app.element("codeRepositoryList.feedBadge")
+            XCTAssertTrue(element.exists, "The badge view")
+            XCTAssertTrue(bell.frame.contains(element.frame), "Inside the bell's bounds: \(element.frame) in \(bell.frame)")
+        }
+    }
+
     // MARK: - Helpers
 
     private func openAccount(waitingFor path: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -206,6 +241,45 @@ final class CodeFeedUITests: XCTestCase {
         XCTAssertTrue(segment.waitForExistence(timeout: 10), "The \(title) segment", file: file, line: line)
         segment.tap()
         XCTAssertTrue(app.element("codeFeed.inbox.header").waitForExistence(timeout: 15), "The inbox", file: file, line: line)
+    }
+
+    /// The bounds (points) of the red badge pixels around `frame` (the
+    /// bell), from the top of the screen down to the bell's bottom; `nil`
+    /// with none. A badge cut by its container shows only part of its height.
+    private func redBadgeBounds(near frame: CGRect) -> CGRect? {
+        guard let image = app.screenshot().image.cgImage else { return nil }
+        let scale = CGFloat(image.width) / app.frame.width
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let search = CGRect(x: frame.minX - 4, y: 0, width: frame.width + 28, height: frame.maxY)
+            .intersection(app.frame)
+        let minX = Int(search.minX * scale), maxX = Int(search.maxX * scale) - 1
+        let maxY = Int(search.maxY * scale) - 1
+        var bounds: (minX: Int, minY: Int, maxX: Int, maxY: Int)?
+        for y in 0...maxY {
+            for x in minX...maxX {
+                let i = (y * width + x) * 4
+                let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                guard r > 200, g < 90, b < 90 else { continue }
+                if let current = bounds {
+                    bounds = (min(current.minX, x), min(current.minY, y), max(current.maxX, x), max(current.maxY, y))
+                } else {
+                    bounds = (x, y, x, y)
+                }
+            }
+        }
+        guard let bounds else { return nil }
+        return CGRect(x: CGFloat(bounds.minX) / scale, y: CGFloat(bounds.minY) / scale,
+                      width: CGFloat(bounds.maxX - bounds.minX + 1) / scale, height: CGFloat(bounds.maxY - bounds.minY + 1) / scale)
+    }
+
+    private func waitForValue(of element: XCUIElement, containing text: String, timeout: TimeInterval) -> Bool {
+        let predicate = NSPredicate(format: "value CONTAINS %@", text)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout) == .completed
     }
 
     /// Attaches a screenshot; also writes it to `STACK_SHOTS_DIR` when set

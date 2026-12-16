@@ -410,7 +410,11 @@ final class CodePrototypeParityUITests: XCTestCase {
 
     private func assertBell(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.buttons["codeRepositoryList.feedBell"].waitForExistence(timeout: 10), "The bell", file: file, line: line)
-        XCTAssertTrue(app.element("codeRepositoryList.feedBadge").waitForExistence(timeout: 10), "The unread badge", file: file, line: line)
+        // The system toolbar badge on iOS 26 has no identifier: the bell's
+        // VoiceOver value carries the unread count on every version.
+        let unread = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "unread"),
+                                               object: app.buttons["codeRepositoryList.feedBell"])
+        XCTAssertEqual(XCTWaiter().wait(for: [unread], timeout: 10), .completed, "The unread badge", file: file, line: line)
     }
 
     private func openFeed(_ host: Host, file: StaticString = #filePath, line: UInt = #line) {

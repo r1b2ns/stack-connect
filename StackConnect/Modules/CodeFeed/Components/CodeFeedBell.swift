@@ -122,25 +122,60 @@ private struct CodeFeedBellButton: View {
         StackTrackedButton(.codeFeedBell, on: .codeRepositoryList) {
             coordinator.push(.codeFeed(viewModel.account))
         } label: {
-            Image(systemName: "bell")
-                .overlay(alignment: .topTrailing) {
-                    if let count = viewModel.unreadCount, count > 0 {
-                        Text(verbatim: CodeFeedCopy.badge(count))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Capsule().fill(.red))
-                            .offset(x: 9, y: -8)
-                            .accessibilityIdentifier("codeRepositoryList.feedBadge")
-                    }
-                }
+            buildLabel()
         }
+        .codeFeedSystemBadge(badgeText)
         .accessibilityLabel(CodeFeedCopy.bellLabel)
         .accessibilityValue(viewModel.unreadCount.map { $0 > 0 ? CodeFeedCopy.bellValue(unread: $0) : "" } ?? "")
         .accessibilityIdentifier("codeRepositoryList.feedBell")
         .onAppear {
             Task { await viewModel.refresh() }
+        }
+    }
+
+    /// `nil` hides the badge.
+    private var badgeText: String? {
+        guard let count = viewModel.unreadCount, count > 0 else { return nil }
+        return CodeFeedCopy.badge(count)
+    }
+
+    /// iOS 26 draws the count with the system toolbar badge, outside the
+    /// glass capsule the bell shares with the gear (an overlay offset past
+    /// the item's bounds is clipped by that capsule). Before iOS 26 the
+    /// badge is an overlay kept inside the label's own padded frame, so no
+    /// container can cut it.
+    @ViewBuilder
+    private func buildLabel() -> some View {
+        if #available(iOS 26, *) {
+            Image(systemName: "bell")
+        } else {
+            Image(systemName: "bell")
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .overlay(alignment: .topTrailing) {
+                    if let badgeText {
+                        Text(verbatim: badgeText)
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
+                            .background(Capsule().fill(.red))
+                            .accessibilityIdentifier("codeRepositoryList.feedBadge")
+                    }
+                }
+        }
+    }
+}
+
+private extension View {
+    /// The system badge of a toolbar item on iOS 26; nothing before (the
+    /// label draws its own).
+    @ViewBuilder
+    func codeFeedSystemBadge(_ text: String?) -> some View {
+        if #available(iOS 26, *) {
+            badge(text.map { Text(verbatim: $0) })
+        } else {
+            self
         }
     }
 }
