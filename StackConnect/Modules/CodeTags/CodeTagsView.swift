@@ -33,6 +33,8 @@ struct CodeTagsView<ViewModel: CodeTagsViewModelProtocol>: View {
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.analytics) private var analytics
+    @State private var creationSheet: CodeReleaseCreationSheet?
 
     private var state: CodeTagsUiState { viewModel.uiState }
 
@@ -54,8 +56,51 @@ struct CodeTagsView<ViewModel: CodeTagsViewModelProtocol>: View {
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(text: $viewModel.uiState.query, prompt: CodeBrowsingCopy.searchTags,
                          resultCount: state.visibleTags.count, on: .codeTags)
+        .toolbar { buildToolbar() }
         .trackScreen(.codeTags)
         .task { await viewModel.load() }
+        .codeReleaseCreationSheets($creationSheet, repository: state.repository, account: state.account) { release in
+            coordinator.navigateToCodeReleaseDetail(release: release, repository: state.repository, account: state.account)
+        }
+    }
+
+    /// "+": New Tag. On Azure DevOps, which has no Releases screen, a menu
+    /// also offers New Release (its "no releases" state leads to an
+    /// annotated tag).
+    @ToolbarContentBuilder
+    private func buildToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if state.repository.host.supportsReleaseCreation {
+                StackTrackedButton(.codeNewTag, on: .codeTags) {
+                    creationSheet = .newTag(.annotated)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(CodeReleaseCreationCopy.newTag)
+                .accessibilityIdentifier("codeTags.new")
+            } else {
+                Menu {
+                    Button {
+                        analytics.track(.buttonTap(.codeNewTag, on: .codeTags))
+                        creationSheet = .newTag(.annotated)
+                    } label: {
+                        Label(CodeReleaseCreationCopy.newTag, systemImage: "tag")
+                    }
+                    .accessibilityIdentifier("codeTags.newTag")
+                    Button {
+                        analytics.track(.buttonTap(.codeNewRelease, on: .codeTags))
+                        creationSheet = .newRelease(prefilledTag: nil)
+                    } label: {
+                        Label(CodeReleaseCreationCopy.newRelease, systemImage: "shippingbox")
+                    }
+                    .accessibilityIdentifier("codeTags.newRelease")
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(CodeReleaseCreationCopy.newTag)
+                .accessibilityIdentifier("codeTags.new")
+            }
+        }
     }
 
     private func buildList() -> some View {
