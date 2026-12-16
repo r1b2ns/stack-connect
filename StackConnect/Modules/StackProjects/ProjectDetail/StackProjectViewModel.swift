@@ -179,21 +179,34 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     func toggleFavorite(_ item: StackProjectResolvedItem) async {
         let isFavorite = !uiState.isFavorite(item)
         analytics.track(.buttonTap(isFavorite ? .favorite : .unfavorite, on: .projectDetail))
+        var succeeded = true
         if isFavorite || uiState.isPinned(item) {
-            await write { store, id in
+            succeeded = await write { store, id in
                 try await store.setFavorite(item.item, isFavorite: isFavorite, inProject: id)
             }
         }
-        guard !isFavorite, uiState.listFavorites.contains(item.item) else { return }
+        if succeeded, !isFavorite, uiState.listFavorites.contains(item.item) {
+            succeeded = await clearListFavorite(of: item)
+        }
+        // As the app and repository lists track their Favorite swipe.
+        analytics.track(.action(.toggleFavorite, on: .projectDetail, result: succeeded ? .success : .failure,
+                                parameters: [AnalyticsParameterKey.enabled: .bool(isFavorite)]))
+    }
+
+    /// Unfavorites `item` in its own list, then regroups (the list's flag is
+    /// read with the inventory). A failure shows a toast.
+    private func clearListFavorite(of item: StackProjectResolvedItem) async -> Bool {
+        var succeeded = true
         do {
             try await listFavorites.clearListFavorite(of: item.item, in: inventory)
         } catch {
             Log.print.error("[Projects] Failed to unfavorite an item in its list: \(error.localizedDescription, privacy: .public)")
             uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
+            succeeded = false
         }
-        // The list's flag is read with the inventory.
         inventory = await inventoryLoader.load()
         show(uiState.project)
+        return succeeded
     }
 
     func remove(_ item: StackProjectResolvedItem) async {
@@ -275,14 +288,18 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     }
 
     /// Runs one store write and shows the saved project at once (the change
-    /// notification reloads it again). A failure shows a toast.
-    private func write(_ operation: (StackProjectStoring, UUID) async throws -> StackProject) async {
+    /// notification reloads it again). A failure shows a toast. Returns
+    /// whether it was saved.
+    @discardableResult
+    private func write(_ operation: (StackProjectStoring, UUID) async throws -> StackProject) async -> Bool {
         do {
             let saved = try await operation(store, uiState.projectId)
             show(saved)
+            return true
         } catch {
             Log.print.error("[Projects] Failed to update a project: \(error.localizedDescription, privacy: .public)")
             uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
+            return false
         }
     }
 

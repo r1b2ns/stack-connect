@@ -167,11 +167,11 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
         .foregroundStyle(.primary)
         .disabled(item.route == nil)
         .accessibilityIdentifier("project.item")
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            buildFavoriteButton(item)
-        }
+        // Swipe left: Remove at the trailing edge (first = outermost, the
+        // full swipe), then Favorite / Unfavorite, as in the app lists.
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             buildRemoveButton(item)
+            buildFavoriteButton(item)
         }
         .contextMenu {
             buildFavoriteButton(item)
@@ -186,7 +186,7 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
             Task { await viewModel.toggleFavorite(item) }
         } label: {
             Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash" : "star")
+                  systemImage: isFavorite ? "star.slash.fill" : "star.fill")
         }
         .tint(.yellow)
         .accessibilityIdentifier(isFavorite ? "project.unfavorite" : "project.favorite")

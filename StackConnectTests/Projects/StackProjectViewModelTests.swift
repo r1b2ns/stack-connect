@@ -234,7 +234,10 @@ final class StackProjectViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple"])
         var stored = try await store.project(id: project.id)
         XCTAssertEqual(stored?.favoriteItems, [StackProjectFixtures.androidItem])
-        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.favorite, on: .projectDetail))
+        XCTAssertEqual(analytics.trackedEvents.suffix(2), [
+            .buttonTap(.favorite, on: .projectDetail),
+            .action(.toggleFavorite, on: .projectDetail, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(true)])
+        ])
 
         await sut.toggleFavorite(android)
 
@@ -242,7 +245,50 @@ final class StackProjectViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple", "googlePlay"])
         stored = try await store.project(id: project.id)
         XCTAssertEqual(stored?.favoriteItems, [])
-        XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.unfavorite, on: .projectDetail))
+        XCTAssertEqual(analytics.trackedEvents.suffix(2), [
+            .buttonTap(.unfavorite, on: .projectDetail),
+            .action(.toggleFavorite, on: .projectDetail, result: .success, parameters: [AnalyticsParameterKey.enabled: .bool(false)])
+        ])
+    }
+
+    /// The swipe's Favorite works for every kind: each item moves into
+    /// Favorites and back out to its own section.
+    func testFavoriteSwipeTogglesEveryKind() async throws {
+        let items = [StackProjectFixtures.iosItem, StackProjectFixtures.androidItem,
+                     StackProjectFixtures.firebaseItem, StackProjectFixtures.githubItem]
+        let project = try await store.create(name: "Contoso", items: items)
+        let sut = makeSUT(project)
+        await sut.load()
+
+        for item in sut.uiState.groups.flatMap(\.items) {
+            await sut.toggleFavorite(item)
+        }
+        XCTAssertEqual(Set(sut.uiState.favorites.map(\.item)), Set(items))
+        XCTAssertTrue(sut.uiState.groups.isEmpty)
+
+        for item in sut.uiState.favorites {
+            await sut.toggleFavorite(item)
+        }
+        XCTAssertTrue(sut.uiState.favorites.isEmpty)
+        XCTAssertEqual(sut.uiState.groups.map(\.id), ["apple", "googlePlay", "firebase", "code"])
+        let stored = try await store.project(id: project.id)
+        XCTAssertEqual(stored?.favoriteItems, [])
+    }
+
+    /// A pin that can't be saved (the project was deleted meanwhile) shows a
+    /// toast and is tracked as a failure.
+    func testAFailedFavoriteIsTrackedAsAFailure() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT(project)
+        await sut.load()
+        let ios = try XCTUnwrap(sut.uiState.groups.first?.items.first)
+        try await store.delete(id: project.id)
+
+        await sut.toggleFavorite(ios)
+
+        XCTAssertNotNil(sut.uiState.toastMessage)
+        XCTAssertEqual(analytics.trackedEvents.last,
+                       .action(.toggleFavorite, on: .projectDetail, result: .failure, parameters: [AnalyticsParameterKey.enabled: .bool(true)]))
     }
 
     /// A reopened screen shows the favorites saved before.
