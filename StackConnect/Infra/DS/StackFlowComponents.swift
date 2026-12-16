@@ -63,6 +63,80 @@ struct StackStepProgressBar: View {
     }
 }
 
+// MARK: - Top bar
+
+/// The top bar of a step-by-step flow: `leading` (Back) on the left,
+/// `trailing` (Skip) on the right and `center` (the progress bar) always on
+/// the bar's horizontal center, whichever side buttons are shown and however
+/// long their localized titles are. Each side gets at most the room left
+/// beside the centered content, so a long title truncates instead of
+/// pushing or covering it.
+struct StackFlowTopBar<Leading: View, Center: View, Trailing: View>: View {
+
+    @ViewBuilder var leading: () -> Leading
+    @ViewBuilder var center: () -> Center
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        StackFlowTopBarLayout {
+            leading()
+                .lineLimit(1)
+                .layoutValue(key: StackFlowTopBarSlot.self, value: .leading)
+            center()
+                .layoutValue(key: StackFlowTopBarSlot.self, value: .center)
+            trailing()
+                .lineLimit(1)
+                .layoutValue(key: StackFlowTopBarSlot.self, value: .trailing)
+        }
+        .font(.body)
+        .padding(.horizontal, 20)
+        .frame(minHeight: 44)
+        .padding(.top, 8)
+    }
+}
+
+private enum StackFlowTopBarSlot: LayoutValueKey {
+    case leading, center, trailing
+    static let defaultValue = StackFlowTopBarSlot.center
+}
+
+/// Centers the `.center` subview on the full width and fits the side ones
+/// in the room left on each side (minus `spacing`). Subviews are found by
+/// slot, not by index, so an absent side or center is simply skipped.
+private struct StackFlowTopBarLayout: Layout {
+
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let height = sizes.map(\.height).max() ?? 0
+        let naturalWidth = sizes.map(\.width).reduce(0, +) + spacing * 2
+        return CGSize(width: proposal.width ?? naturalWidth, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let centerWidth = subviews
+            .filter { $0[StackFlowTopBarSlot.self] == .center }
+            .map { min($0.sizeThatFits(.unspecified).width, bounds.width) }
+            .max() ?? 0
+        let sideWidth = max(0, (bounds.width - centerWidth) / 2 - (centerWidth > 0 ? spacing : 0))
+
+        for subview in subviews {
+            switch subview[StackFlowTopBarSlot.self] {
+            case .center:
+                subview.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(width: centerWidth, height: bounds.height))
+            case .leading:
+                subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: sideWidth, height: bounds.height))
+            case .trailing:
+                subview.place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
+                              proposal: ProposedViewSize(width: sideWidth, height: bounds.height))
+            }
+        }
+    }
+}
+
 /// The page indicator of a short walkthrough.
 struct StackPageDots: View {
 

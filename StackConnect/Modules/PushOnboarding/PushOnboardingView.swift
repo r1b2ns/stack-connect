@@ -71,39 +71,28 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
 
     /// Back (from page 2 to the paywall), the four progress dots, no Skip.
     private func buildHeader() -> some View {
-        HStack {
-            Group {
-                if state.canGoBack {
-                    Button {
-                        withAnimation(reduceMotion ? nil : .default) { viewModel.back() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.backward")
-                                .fontWeight(.semibold)
-                            Text(PushOnboardingCopy.back)
-                        }
+        StackFlowTopBar {
+            if state.canGoBack {
+                Button {
+                    withAnimation(reduceMotion ? nil : .default) { viewModel.back() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.backward")
+                            .fontWeight(.semibold)
+                        Text(PushOnboardingCopy.back)
                     }
-                    .accessibilityIdentifier("pushOnboarding.back")
                 }
+                .accessibilityIdentifier("pushOnboarding.back")
             }
-            .frame(minWidth: 80, alignment: .leading)
-
-            Spacer(minLength: 8)
-
+        } center: {
             StackStepProgressBar(current: state.step.filledDots, total: PushOnboardingStep.dotCount,
                                  accessibilityText: PushOnboardingCopy.progressLabel(page: state.step.progressPage,
                                                                                      of: PushOnboardingStep.dotCount),
                                  tint: .pushOnboardingPurple)
                 .accessibilityIdentifier("pushOnboarding.progress")
-
-            Spacer(minLength: 8)
-
-            Color.clear.frame(width: 80, height: 1)
+        } trailing: {
+            EmptyView()
         }
-        .font(.body)
-        .padding(.horizontal, 20)
-        .frame(minHeight: 44)
-        .padding(.top, 8)
     }
 
     // MARK: - Steps

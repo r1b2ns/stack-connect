@@ -87,48 +87,36 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
 
     // MARK: - Top bar
 
+    /// Back, the progress bar always centered on the screen, Skip.
     private func buildTopBar() -> some View {
-        HStack {
-            Group {
-                if state.canGoBack {
-                    Button {
-                        withAnimation(reduceMotion ? nil : .default) { viewModel.back() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.backward")
-                                .fontWeight(.semibold)
-                            Text(OnboardingFlowCopy.back)
-                        }
+        StackFlowTopBar {
+            if state.canGoBack {
+                Button {
+                    withAnimation(reduceMotion ? nil : .default) { viewModel.back() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.backward")
+                            .fontWeight(.semibold)
+                        Text(OnboardingFlowCopy.back)
                     }
-                    .accessibilityIdentifier("onboarding.back")
                 }
+                .accessibilityIdentifier("onboarding.back")
             }
-            .frame(minWidth: 80, alignment: .leading)
-
-            Spacer(minLength: 8)
-
+        } center: {
             if let position = state.progressPosition {
                 StackStepProgressBar(current: position, total: state.progressSteps.count,
                                      accessibilityText: OnboardingFlowCopy.progressLabel(step: position, of: state.progressSteps.count))
+                    .accessibilityIdentifier("onboarding.progress")
             }
-
-            Spacer(minLength: 8)
-
-            Group {
-                if state.canSkip {
-                    Button(OnboardingFlowCopy.skip) {
-                        Task { await viewModel.skip() }
-                    }
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("onboarding.skip")
+        } trailing: {
+            if state.canSkip {
+                Button(OnboardingFlowCopy.skip) {
+                    Task { await viewModel.skip() }
                 }
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("onboarding.skip")
             }
-            .frame(minWidth: 80, alignment: .trailing)
         }
-        .font(.body)
-        .padding(.horizontal, 20)
-        .frame(minHeight: 44)
-        .padding(.top, 8)
     }
 
     // MARK: - Steps
