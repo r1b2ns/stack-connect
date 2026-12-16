@@ -366989,85 +366989,85 @@
         }
       }
     },
-    "Developers, marketing, managers, support and admins each see what matters to them. Next, tell us your role and we'll suggest a Home for you." : {
+    "Developers, marketing, managers, support and admins each see what matters to them." : {
       "comment" : "Onboarding welcome page 3: who the app is for.",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desenvolvedores, marketing, gestores, suporte e admins veem o que importa para cada um. A seguir, conte qual é o seu papel e sugerimos uma Home para você."
+            "value" : "Desenvolvedores, marketing, gestores, suporte e admins veem o que importa para cada um."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Développeurs, marketing, managers, support et admins voient chacun ce qui compte pour eux. Indiquez ensuite votre rôle et nous vous suggérerons un accueil."
+            "value" : "Développeurs, marketing, managers, support et admins voient chacun ce qui compte pour eux."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entwickler, Marketing, Manager, Support und Admins sehen jeweils, was für sie wichtig ist. Nennen Sie uns als Nächstes Ihre Rolle, und wir schlagen Ihnen eine Startseite vor."
+            "value" : "Entwickler, Marketing, Manager, Support und Admins sehen jeweils, was für sie wichtig ist."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desarrolladores, marketing, responsables, soporte y administradores ven lo que les importa. A continuación, dinos tu rol y te sugeriremos un Inicio."
+            "value" : "Desarrolladores, marketing, responsables, soporte y administradores ven lo que les importa."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desarrolladores, marketing, gerentes, soporte y administradores ven lo que les importa. A continuación, dinos tu rol y te sugeriremos un Inicio."
+            "value" : "Desarrolladores, marketing, gerentes, soporte y administradores ven lo que les importa."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sviluppatori, marketing, manager, supporto e amministratori vedono ciò che conta per loro. Ora dicci il tuo ruolo e ti suggeriremo una Home."
+            "value" : "Sviluppatori, marketing, manager, supporto e amministratori vedono ciò che conta per loro."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デベロッパ、マーケティング、マネージャ、サポート、管理者が、それぞれ必要な情報を確認できます。次に役割を選択すると、最適なホームを提案します。"
+            "value" : "デベロッパ、マーケティング、マネージャ、サポート、管理者が、それぞれ必要な情報を確認できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개발자, 마케팅, 매니저, 지원, 관리자가 각자 필요한 정보를 볼 수 있습니다. 다음 단계에서 역할을 알려 주시면 맞춤 홈을 제안해 드립니다."
+            "value" : "개발자, 마케팅, 매니저, 지원, 관리자가 각자 필요한 정보를 볼 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Developers, marketing, managers, support en beheerders zien elk wat voor hen belangrijk is. Vertel ons hierna je rol en we stellen een Home voor je voor."
+            "value" : "Developers, marketing, managers, support en beheerders zien elk wat voor hen belangrijk is."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Programadores, marketing, gestores, suporte e administradores veem o que lhes interessa. A seguir, indica a tua função e sugerimos um Início para ti."
+            "value" : "Programadores, marketing, gestores, suporte e administradores veem o que lhes interessa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разработчики, маркетологи, менеджеры, поддержка и администраторы видят то, что важно именно им. Далее укажите свою роль, и мы предложим вам главный экран."
+            "value" : "Разработчики, маркетологи, менеджеры, поддержка и администраторы видят то, что важно именно им."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utvecklare, marknadsföring, chefer, support och administratörer ser var och en det som är viktigt för dem. Berätta sedan vilken roll du har så föreslår vi en Hem-skärm åt dig."
+            "value" : "Utvecklare, marknadsföring, chefer, support och administratörer ser var och en det som är viktigt för dem."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開發者、行銷、經理、客服與管理員都能看到各自關心的資訊。接下來，告訴我們您的角色，我們會為您建議首頁。"
+            "value" : "開發者、行銷、經理、客服與管理員都能看到各自關心的資訊。"
           }
         }
       }

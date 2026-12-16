@@ -136,7 +136,7 @@ enum OnboardingFlowCopy {
     }
 
     static var audienceMessage: String {
-        String(localized: "Developers, marketing, managers, support and admins each see what matters to them. Next, tell us your role and we'll suggest a Home for you.", comment: "Onboarding welcome page 3: who the app is for.")
+        String(localized: "Developers, marketing, managers, support and admins each see what matters to them.", comment: "Onboarding welcome page 3: who the app is for.")
     }
 
     // MARK: Profile
