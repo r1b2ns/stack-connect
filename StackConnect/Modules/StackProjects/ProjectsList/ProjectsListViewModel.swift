@@ -7,7 +7,11 @@ import StackProtocols
 @MainActor
 protocol ProjectsListViewModelProtocol: ObservableObject {
     var uiState: ProjectsListUiState { get set }
+    /// The projects, their groups and the Accounts card's summary. Run by
+    /// the view's `.task`, so again when coming back from the accounts list.
     func load() async
+    /// The Accounts card's summary (total, needing attention, per store).
+    func loadAccountsSummary() async
     /// Swipe to delete: asks for a confirmation first.
     func requestDelete(_ row: ProjectsListRow)
     /// The confirmation's "Delete Project". Takes the row the confirmation
@@ -81,6 +85,9 @@ struct ProjectsListSection: Identifiable, Hashable {
 }
 
 struct ProjectsListUiState {
+    /// The Accounts card at the top of the list (Summary style, as in
+    /// Settings): opens the unified accounts list.
+    var accountsSummary: AccountsSummary = .empty
     var rows: [ProjectsListRow] = []
     var hasLoaded = false
     var query = ""
@@ -100,6 +107,10 @@ struct ProjectsListUiState {
     }
 
     var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// The Accounts card above the projects (and above the "Create Project"
+    /// empty state). Hidden while searching: the search narrows projects.
+    var showsAccountsCard: Bool { hasLoaded && !isSearching }
 
     /// No project and no group yet: the "Create Project" empty state.
     var showsEmptyState: Bool { hasLoaded && rows.isEmpty && projectGroups.isEmpty }
@@ -168,6 +179,8 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     private let store: StackProjectStoring
     private let inventory: StackProjectInventoryLoading
     private let analytics: AnalyticsTracking
+    private let storage: PersistentStorable
+    private let statusProvider: AccountStatusProviding
     private var cancellables = Set<AnyCancellable>()
     /// A change notification arrived while a deletion was being confirmed:
     /// reload once the confirmation closes.
@@ -182,12 +195,25 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         storage: PersistentStorable? = nil,
         inventory: StackProjectInventoryLoading? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
+        keychain: KeyStorable = KeychainStorable.shared,
+        statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.storage = storage
         self.store = store ?? StackProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.inventory = inventory ?? StackProjectInventoryLoader(storage: storage)
         self.analytics = analytics
+        self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+
+        // An account's status changed (sign-in expired, sync finished): the
+        // Accounts card's "need attention" follows. Account additions and
+        // deletions reload everything below.
+        self.statusProvider.changes
+            .sink { [weak self] in
+                Task { await self?.loadAccountsSummary() }
+            }
+            .store(in: &cancellables)
 
         // A project created, edited or deleted elsewhere, or an account
         // (and its items) deleted.
@@ -203,6 +229,7 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
     }
 
     func load() async {
+        await loadAccountsSummary()
         let generation = rowsGeneration
         do {
             let projects = try await store.projects()
@@ -233,6 +260,19 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         }
         if !uiState.hasLoaded {
             uiState.hasLoaded = true
+        }
+    }
+
+    func loadAccountsSummary() async {
+        do {
+            let accounts: [AccountModel] = try await storage.fetchAll(AccountModel.self)
+            let summary = AccountsSummary(accounts: accounts, statuses: statusProvider.statuses(for: accounts))
+            // Every write to `uiState` re-renders the list.
+            if summary != uiState.accountsSummary {
+                uiState.accountsSummary = summary
+            }
+        } catch {
+            Log.print.error("[Projects] Failed to load the accounts summary: \(error.localizedDescription, privacy: .public)")
         }
     }
 

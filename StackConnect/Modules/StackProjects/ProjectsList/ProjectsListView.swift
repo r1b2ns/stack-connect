@@ -25,8 +25,9 @@ private struct ProjectsListEntry: View {
 
 // MARK: - View
 
-/// Every project, searchable under the large title; "+" creates one, swipe
-/// deletes (after a confirmation), a row opens the project.
+/// The Accounts card, then every project, searchable under the large title;
+/// "+" creates one, swipe deletes (after a confirmation), a row opens the
+/// project.
 struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -110,7 +111,21 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         }
     }
 
+    /// No project yet: the Accounts card stays at the top, the "Create
+    /// Project" empty state fills the rest of the screen under it.
     private func buildEmptyState() -> some View {
+        List {
+            buildAccountsSection()
+            Section {
+                buildCreateProjectEmptyState()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    private func buildCreateProjectEmptyState() -> some View {
         StackEmptyStateView(
             systemImage: StackProjectCopy.systemImage,
             title: String(localized: "No Projects Yet", comment: "Projects list: empty state title."),
@@ -126,6 +141,7 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     private func buildList() -> some View {
         List {
+            buildAccountsSection()
             ForEach(state.sections) { section in
                 buildSection(section)
             }
@@ -159,6 +175,27 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             )
         ) { group in
             Task { await viewModel.confirmDeleteGroup(group) }
+        }
+    }
+
+    // MARK: - Accounts
+
+    /// The Accounts card (Summary style, the one Settings shows): opens the
+    /// unified accounts list, every store grouped and searchable. First
+    /// section, above the projects; hidden while searching.
+    @ViewBuilder
+    private func buildAccountsSection() -> some View {
+        if state.showsAccountsCard {
+            Section {
+                StackTrackedButton(.accounts, on: .projects) {
+                    homeCoordinator.navigateToAccountsList()
+                } label: {
+                    StackAccountsSummaryView(summary: state.accountsSummary)
+                }
+                .foregroundStyle(.primary)
+                // UI tests: opens the accounts list.
+                .accessibilityIdentifier("projects.accounts")
+            }
         }
     }
 

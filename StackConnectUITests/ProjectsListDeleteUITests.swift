@@ -41,6 +41,45 @@ final class ProjectsListDeleteUITests: XCTestCase {
     }
 }
 
+/// With flag `projects` ON the Accounts card moves from the Home to the top
+/// of the projects list: the Home shows the Projects card only, and the
+/// projects list's first row opens the unified accounts list.
+final class ProjectsListAccountsCardUITests: XCTestCase {
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDownWithError() throws {
+        app?.terminate()
+        app = nil
+    }
+
+    func testTheAccountsCardMovesFromTheHomeToTheProjectsList() {
+        app = .launchedOnFakeDataWithProjects()
+        XCTAssertTrue(app.buttons["home.projects"].firstMatch.waitForExistence(timeout: 20), "The Projects card of Home")
+        XCTAssertFalse(app.buttons["home.accounts"].exists, "No Accounts card on the Home with flag projects ON")
+
+        app.openProjectsList()
+
+        let accounts = app.buttons["projects.accounts"].firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 15), "The Accounts card of the projects list")
+        let trailhead = app.buttons.matching(identifier: "projects.row")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Trailhead")).firstMatch
+        XCTAssertTrue(trailhead.waitForExistence(timeout: 15), "The Trailhead row")
+        XCTAssertLessThan(accounts.frame.minY, trailhead.frame.minY, "The Accounts card sits above the projects")
+
+        accounts.tap()
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 10), "The unified accounts list")
+
+        // The back button (the first of the bar).
+        app.navigationBars["Accounts"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(accounts.waitForExistence(timeout: 10), "Back on the projects list, the card is still there")
+    }
+}
+
 /// "Link Items" › "Add Account" (under the search field) opens the account
 /// wizard over the picker, and closing it keeps the picker's unsaved
 /// selection. Adding a real account needs real credentials, so the

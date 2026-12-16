@@ -109,6 +109,53 @@ final class HomeProjectsCardTests: XCTestCase {
         await projectsEventually("the count never followed the change") { sut.uiState.projectCount == 1 }
     }
 
+    // MARK: - Accounts card (moves to the projects list with the flag ON)
+
+    func testTheAccountsCardStaysOnTheHomeWhileTheFlagIsOff() async {
+        let sut = makeHome()
+
+        await sut.loadDashboard()
+
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+        XCTAssertFalse(sut.uiState.showsProjects)
+    }
+
+    func testTheProjectsCardReplacesTheAccountsCardWithTheFlagOn() async {
+        remote.values = ["projects_enabled": true]
+        let sut = makeHome()
+
+        await sut.loadDashboard()
+
+        XCTAssertFalse(sut.uiState.showsAccountsCard, "the Accounts card moves to the projects list")
+        XCTAssertTrue(sut.uiState.showsProjects)
+    }
+
+    func testTheAccountsCardFollowsTheFlagLive() async {
+        let sut = makeHome()
+        await sut.loadDashboard()
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+
+        publish(["projects_enabled": true])
+        XCTAssertFalse(sut.uiState.showsAccountsCard)
+
+        publish([:])
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+    }
+
+    func testNeitherCardShowsWithoutAccountsWhateverTheFlag() async throws {
+        try await storage.delete(AccountModel.self, id: StackProjectFixtures.appStore.id)
+        for values in [[:], ["projects_enabled": true]] {
+            remote.values = values
+            let sut = makeHome()
+
+            await sut.loadDashboard()
+
+            XCTAssertTrue(sut.uiState.showsAddAccountEmptyState, "the call to action stays, flag \(values)")
+            XCTAssertFalse(sut.uiState.showsAccountsCard, "flag \(values)")
+            XCTAssertFalse(sut.uiState.showsProjects, "flag \(values)")
+        }
+    }
+
     // MARK: - Split view
 
     func testTheSidebarItemFollowsTheFlagAndFallsBackToTheDashboard() async {

@@ -27,7 +27,94 @@ final class ProjectsListViewModelTests: XCTestCase {
 
     private func makeSUT(inventory: StackProjectInventory = StackProjectFixtures.inventory()) -> ProjectsListViewModel {
         ProjectsListViewModel(store: store, storage: storage, inventory: StubStackProjectInventoryLoader(inventory),
-                              analytics: analytics, notificationCenter: center)
+                              analytics: analytics, keychain: MockKeyStorable(), statusProvider: MockAccountStatusProvider(),
+                              notificationCenter: center)
+    }
+
+    // MARK: - Accounts card
+
+    private func makeSUT(statuses: MockAccountStatusProvider) -> ProjectsListViewModel {
+        ProjectsListViewModel(store: store, storage: storage, inventory: StubStackProjectInventoryLoader(StackProjectFixtures.inventory()),
+                              analytics: analytics, keychain: MockKeyStorable(), statusProvider: statuses,
+                              notificationCenter: center)
+    }
+
+    func testLoadReadsTheAccountsSummary() async throws {
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        try await storage.save(AccountModel(id: "a2", name: "Side", providerType: .apple), id: "a2")
+        try await storage.save(AccountModel(id: "f1", name: "Fire", providerType: .firebase), id: "f1")
+        let statuses = MockAccountStatusProvider()
+        statuses.statusesById = ["a2": .of(.signInExpired)]
+        let sut = makeSUT(statuses: statuses)
+
+        await sut.load()
+
+        let summary = sut.uiState.accountsSummary
+        XCTAssertEqual(summary.total, 3)
+        XCTAssertEqual(summary.needsAttention, 1)
+        XCTAssertEqual(summary.providers, [.init(provider: .apple, count: 2), .init(provider: .firebase, count: 1)])
+    }
+
+    func testTheAccountsCardShowsAboveTheEmptyStateToo() async {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        XCTAssertFalse(sut.uiState.showsAccountsCard, "not before the first load")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+        XCTAssertEqual(sut.uiState.accountsSummary, .empty)
+    }
+
+    func testTheAccountsCardIsHiddenWhileSearching() async {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        await sut.load()
+
+        sut.uiState.query = "Volt"
+        XCTAssertFalse(sut.uiState.showsAccountsCard)
+
+        sut.clearSearch()
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+    }
+
+    /// Coming back from the accounts list: the view's `.task` runs `load()`
+    /// again and the card shows what changed there.
+    func testLoadingAgainRefreshesTheAccountsSummary() async throws {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        await sut.load()
+        XCTAssertEqual(sut.uiState.accountsSummary.total, 0)
+
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accountsSummary.total, 1)
+    }
+
+    func testAStatusChangeRefreshesTheAccountsSummary() async throws {
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        let statuses = MockAccountStatusProvider()
+        let sut = makeSUT(statuses: statuses)
+        await sut.load()
+        XCTAssertEqual(sut.uiState.accountsSummary.needsAttention, 0)
+
+        statuses.statusesById = ["a1": .of(.signInExpired)]
+        statuses.sendChange()
+
+        await projectsEventually("the summary never followed the status change") {
+            sut.uiState.accountsSummary.needsAttention == 1
+        }
+    }
+
+    func testAnAccountAddedElsewhereRefreshesTheAccountsSummary() async throws {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        await sut.load()
+
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        AccountsChange.post(center: center)
+
+        await projectsEventually("the summary never followed the account change") {
+            sut.uiState.accountsSummary.total == 1
+        }
     }
 
     func testNoProjectShowsTheEmptyState() async {

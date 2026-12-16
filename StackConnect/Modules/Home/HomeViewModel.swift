@@ -51,12 +51,15 @@ protocol HomeViewModelProtocol: WidgetCustomizing {
 // MARK: - UiState
 
 struct HomeUiState {
-    /// The Accounts card (Summary style), which opens the unified accounts list.
+    /// The Accounts card (Summary style), which opens the unified accounts
+    /// list (Home shows it only with flag `projects` OFF), and the source of
+    /// the no-accounts empty state.
     var accountsSummary: AccountsSummary = .empty
     /// The accounts were read from storage at least once (keeps the
     /// no-accounts empty state from flashing before the first load).
     var hasLoadedAccounts = false
-    /// Flag `projects`: the Projects card under the Accounts card. Follows
+    /// Flag `projects`: the Projects card, which replaces the Accounts card
+    /// (moved to the projects list). Follows
     /// the flag live (Remote Config).
     var isProjectsEnabled = false
     /// How many projects are stored (the Projects card's count).
@@ -128,8 +131,15 @@ struct HomeUiState {
             && widgets.isEmpty
     }
 
-    /// The Projects card: flag `projects` ON and the Accounts card shown
-    /// (a project only groups items of stored accounts).
+    /// The Accounts card (Summary style) on the Home: only while flag
+    /// `projects` is OFF. With the flag ON it lives at the top of the
+    /// projects list (Home's Projects card) instead. Never in place of the
+    /// "Connect Your Accounts" empty state.
+    var showsAccountsCard: Bool { !isProjectsEnabled && !showsAddAccountEmptyState }
+
+    /// The Projects card: flag `projects` ON and at least one account
+    /// stored (a project only groups items of stored accounts). The Accounts
+    /// card is reached through it.
     var showsProjects: Bool { isProjectsEnabled && hasLoadedAccounts && !showsAddAccountEmptyState }
 
     /// The "No widgets yet / Add Widgets" card: shown when no widget is
