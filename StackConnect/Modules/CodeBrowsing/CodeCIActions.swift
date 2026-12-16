@@ -41,6 +41,10 @@ final class CodeHostWriteAccessCache {
     /// Mark read / done in the Feed's inbox (plan phase 6): account-wide
     /// (the inbox isn't per repository: `markReadOnly(accountId:)` only).
     static let inbox = CodeHostWriteAccessCache()
+    /// Create tags and releases (Code › Tags / Releases "+"): the
+    /// repository's contents (GitHub "Contents", GitLab `api` + Developer,
+    /// Azure DevOps "Code" + "Create tag"), apart from the others.
+    static let releases = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []
