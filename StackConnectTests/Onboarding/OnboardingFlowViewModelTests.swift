@@ -96,14 +96,16 @@ final class OnboardingFlowViewModelTests: XCTestCase {
     /// Code hosts and Google Play ON, Projects ON unless told otherwise.
     private func makeSUT(
         flags: [FeatureFlag: Bool] = [:],
-        inventory: StackProjectInventory = StackProjectInventory()
+        inventory: StackProjectInventory = StackProjectInventory(),
+        syncLockTimeout: Duration = .seconds(90)
     ) -> OnboardingFlowViewModel {
-        makeSUT(flags: flags, inventoryLoader: StubStackProjectInventoryLoader(inventory))
+        makeSUT(flags: flags, inventoryLoader: StubStackProjectInventoryLoader(inventory), syncLockTimeout: syncLockTimeout)
     }
 
     private func makeSUT(
         flags: [FeatureFlag: Bool] = [:],
-        inventoryLoader: StackProjectInventoryLoading
+        inventoryLoader: StackProjectInventoryLoading,
+        syncLockTimeout: Duration = .seconds(90)
     ) -> OnboardingFlowViewModel {
         var values: [FeatureFlag: Bool] = [
             .googlePlayAccounts: true, .projects: true
@@ -126,8 +128,16 @@ final class OnboardingFlowViewModelTests: XCTestCase {
             // covered by `OnboardingPushStepTests`; here the flow is the one
             // without them, as on an older iOS.
             isPushOnboardingSupported: false,
-            appLockConfirmationDelay: .zero
+            appLockConfirmationDelay: .zero,
+            syncLockTimeout: syncLockTimeout
         )
+    }
+
+    /// Yields until `condition` holds (a few hundred hops at most).
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<500 where !condition() {
+            try? await Task.sleep(for: .milliseconds(2))
+        }
     }
 
     // MARK: Event helpers
@@ -975,6 +985,119 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(posts, 1)
     }
 
+    // MARK: - Sync lock (regressions)
+
+    /// Connects Octo with its first sync held by `gate`.
+    private func connectHeld(_ sut: OnboardingFlowViewModel, gate: AsyncGate) async throws {
+        accountSync.gate = gate
+        await advanceToConnect(sut)
+        _ = sut.connect(.github)
+        try await storage.save(octo, id: octo.id)
+        await sut.wizardDidClose()
+    }
+
+    func testContinueAndSkipWaitWhileAnAccountSyncs() async throws {
+        let gate = AsyncGate()
+        let sut = makeSUT()
+        try await connectHeld(sut, gate: gate)
+        let step = sut.uiState.step
+
+        XCTAssertTrue(sut.uiState.isWaitingForSync)
+        XCTAssertFalse(sut.uiState.isPrimaryEnabled)
+        XCTAssertFalse(sut.uiState.canSkip)
+        XCTAssertTrue(sut.uiState.showsSkip, "Skip stays visible, disabled")
+        XCTAssertTrue(sut.uiState.showsSyncHint)
+        XCTAssertTrue(sut.uiState.canGoBack, "Back is never locked")
+
+        let skipTaps = taps(.onboardingSkip).count
+        await sut.skip()
+        await sut.primary()
+        XCTAssertEqual(sut.uiState.step, step, "Nothing moves on while syncing")
+        XCTAssertEqual(taps(.onboardingSkip).count, skipTaps, "the locked Skip reports nothing")
+
+        await gate.open()
+        for task in sut.syncTasks { await task.value }
+    }
+
+    func testContinueAndSkipWorkOnceTheSyncFinished() async throws {
+        let gate = AsyncGate()
+        let sut = makeSUT()
+        try await connectHeld(sut, gate: gate)
+
+        await gate.open()
+        for task in sut.syncTasks { await task.value }
+
+        XCTAssertFalse(sut.uiState.isWaitingForSync)
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+        XCTAssertTrue(sut.uiState.canSkip)
+        XCTAssertFalse(sut.uiState.showsSyncHint)
+    }
+
+    func testContinueAndSkipWorkOnceTheSyncFailed() async throws {
+        accountSync.succeeds = false
+        let gate = AsyncGate()
+        let sut = makeSUT()
+        try await connectHeld(sut, gate: gate)
+        XCTAssertFalse(sut.uiState.canSkip)
+
+        await gate.open()
+        for task in sut.syncTasks { await task.value }
+
+        XCTAssertEqual(sut.uiState.failedSyncAccountIds, [octo.id])
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled, "a failed sync doesn't lock the user in")
+        XCTAssertTrue(sut.uiState.canSkip)
+    }
+
+    func testTheSyncLockLiftsAfterItsTimeout() async throws {
+        let gate = AsyncGate()
+        let sut = makeSUT(syncLockTimeout: .milliseconds(10))
+        try await connectHeld(sut, gate: gate)
+        XCTAssertFalse(sut.uiState.canSkip)
+
+        await waitUntil { sut.uiState.isSyncLockReleased }
+
+        XCTAssertTrue(sut.uiState.isSyncingAccounts, "still syncing")
+        XCTAssertTrue(sut.uiState.canSkip, "a sync that never ends can't keep the user here")
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+
+        await gate.open()
+        for task in sut.syncTasks { await task.value }
+    }
+
+    func testRetryingAFailedSyncLocksAgain() async throws {
+        accountSync.succeeds = false
+        let sut = makeSUT()
+        try await connectHeld(sut, gate: AsyncGate())
+        await accountSync.gate?.open()
+        for task in sut.syncTasks { await task.value }
+        XCTAssertTrue(sut.uiState.canSkip)
+
+        let gate = AsyncGate()
+        accountSync.gate = gate
+        sut.retrySync(accountId: octo.id)
+        XCTAssertFalse(sut.uiState.canSkip)
+        XCTAssertFalse(sut.uiState.isPrimaryEnabled)
+
+        await gate.open()
+        for task in sut.syncTasks { await task.value }
+        XCTAssertTrue(sut.uiState.canSkip)
+    }
+
+    func testTheSyncLockIgnoresTheWelcomePages() {
+        var state = OnboardingFlowUiState()
+        state.syncingAccountIds = ["a"]
+        state.step = .welcome(2)
+        XCTAssertFalse(state.isWaitingForSync)
+        XCTAssertTrue(state.isPrimaryEnabled)
+        XCTAssertTrue(state.canSkip)
+
+        state.step = .profile
+        state.profile = .developer
+        XCTAssertTrue(state.isWaitingForSync)
+        XCTAssertFalse(state.isPrimaryEnabled)
+        XCTAssertFalse(state.isSecondaryEnabled)
+    }
+
     // MARK: - Review fixes (regressions)
 
     private let octo = AccountModel(id: "gh1", name: "Octo", providerType: .github, authMethod: .accessToken)
@@ -983,11 +1106,13 @@ final class OnboardingFlowViewModelTests: XCTestCase {
     func testCreateAProjectWaitsForTheFirstSyncs() async throws {
         let gate = AsyncGate()
         accountSync.gate = gate
-        let sut = makeSUT()
+        // The lock on Skip lifts at once: Projects is reached mid-sync.
+        let sut = makeSUT(syncLockTimeout: .zero)
         await advanceToConnect(sut)
         _ = sut.connect(.github)
         try await storage.save(octo, id: octo.id)
         await sut.wizardDidClose()
+        await waitUntil { sut.uiState.isSyncLockReleased }
         await sut.skip(); await sut.skip(); await sut.skip()
         XCTAssertEqual(sut.uiState.step, .projectsIntro)
 
@@ -1090,11 +1215,13 @@ final class OnboardingFlowViewModelTests: XCTestCase {
     func testNoEventsAfterTheOnboardingFinished() async throws {
         let gate = AsyncGate()
         accountSync.gate = gate
-        let sut = makeSUT(flags: [.projects: false])
+        // The lock on Skip lifts at once: the onboarding ends mid-sync.
+        let sut = makeSUT(flags: [.projects: false], syncLockTimeout: .zero)
         await advanceToConnect(sut)
         _ = sut.connect(.github)
         try await storage.save(octo, id: octo.id)
         await sut.wizardDidClose()
+        await waitUntil { sut.uiState.isSyncLockReleased }
         await sut.skip(); await sut.skip(); await sut.skip()
         XCTAssertEqual(sut.uiState.completion, .finished)
         let count = analytics.trackedEvents.count
@@ -1172,6 +1299,8 @@ final class OnboardingFlowViewModelTests: XCTestCase {
 
         try await storage.save(octo, id: octo.id)
         await sut.wizardDidClose()
+        // Then the first sync (see the sync lock tests).
+        for task in sut.syncTasks { await task.value }
         XCTAssertTrue(sut.uiState.isPrimaryEnabled)
         await sut.primary()
         XCTAssertEqual(taps(.onboardingContinue).last?.parameters["count"], .int(1), "Counted the new account")

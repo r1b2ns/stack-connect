@@ -217,6 +217,10 @@ enum OnboardingFlowCopy {
         String(localized: "onboarding.account.retry", defaultValue: "Retry", comment: "Onboarding connect loop: runs a failed first sync again.")
     }
 
+    static var waitingForSync: String {
+        String(localized: "Your accounts are still syncing…", comment: "Onboarding: hint above the disabled Continue and Skip while the accounts just connected finish their first sync.")
+    }
+
     static var syncingAccounts: String {
         String(localized: "Syncing your accounts…", comment: "Onboarding Projects step: disabled button while the accounts just connected finish their first sync.")
     }

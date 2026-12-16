@@ -109,11 +109,12 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
                     .accessibilityIdentifier("onboarding.progress")
             }
         } trailing: {
-            if state.canSkip {
+            if state.showsSkip {
                 Button(OnboardingFlowCopy.skip) {
                     Task { await viewModel.skip() }
                 }
                 .foregroundStyle(.secondary)
+                .disabled(!state.canSkip)
                 .accessibilityIdentifier("onboarding.skip")
             }
         }
@@ -244,6 +245,11 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
             secondaryIdentifier: "onboarding.secondary",
             secondary: { Task { await viewModel.secondary() } }
         ) {
+            if state.showsSyncHint {
+                StackSyncStatusLabel(status: .syncing, syncingTitle: OnboardingFlowCopy.waitingForSync,
+                                     syncedTitle: "", failedTitle: "")
+                    .accessibilityIdentifier("onboarding.syncHint")
+            }
             if case .welcome(let page) = state.step {
                 StackPageDots(current: page, total: OnboardingStep.welcomePageCount,
                               accessibilityText: OnboardingFlowCopy.pageLabel(page, of: OnboardingStep.welcomePageCount))

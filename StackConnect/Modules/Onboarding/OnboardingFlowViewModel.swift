@@ -60,6 +60,10 @@ struct OnboardingFlowUiState {
     var syncingAccountIds: Set<String> = []
     /// Accounts connected here whose first sync failed.
     var failedSyncAccountIds: Set<String> = []
+    /// The running first sync took longer than the lock allows: Continue
+    /// and Skip work again (the rows still say "Syncing"), so a sync that
+    /// never ends can't keep the user in the onboarding.
+    var isSyncLockReleased = false
     /// The account wizard is open, or the accounts are read again after it
     /// closed: the buttons wait, so Continue can't race the reload.
     var isAwaitingWizard = false
@@ -136,7 +140,23 @@ struct OnboardingFlowUiState {
     /// A first sync is still running: projects would miss its items.
     var isSyncingAccounts: Bool { !syncingAccountIds.isEmpty }
 
-    var canSkip: Bool { step != .projectCreated && step != .push && !isBusy && completion == nil }
+    /// A first sync is running and the step moves on: Continue, Skip and
+    /// the secondary button wait for it (visible, disabled, with a hint).
+    /// Not on the welcome pages (nothing is connected before them) nor the
+    /// push pages (their own buttons; every way there passes a locked step,
+    /// and syncs start only on a connect step). Back is never locked.
+    var isWaitingForSync: Bool {
+        isSyncingAccounts && !isSyncLockReleased && !step.isWelcome && step != .push && completion == nil
+    }
+
+    /// The "still syncing" hint above the buttons. Projects shows it in its
+    /// primary button's title already.
+    var showsSyncHint: Bool { isWaitingForSync && step != .projectsIntro }
+
+    /// Skip is in the top bar (it may still be disabled, see `canSkip`).
+    var showsSkip: Bool { step != .projectCreated && step != .push && !isBusy && completion == nil }
+    /// Skip works: shown, and no first sync to wait for.
+    var canSkip: Bool { showsSkip && !isWaitingForSync }
     var canGoBack: Bool { previousStep != nil && !isBusy && completion == nil }
 
     var previousStep: OnboardingStep? {
@@ -218,7 +238,7 @@ struct OnboardingFlowUiState {
     }
 
     var isPrimaryEnabled: Bool {
-        guard !isAwaitingWizard, completion == nil else { return false }
+        guard !isAwaitingWizard, completion == nil, !isWaitingForSync else { return false }
         switch step {
         case .profile:           return profile != nil
         case .projectName:       return !draft.trimmedName.isEmpty
@@ -240,7 +260,7 @@ struct OnboardingFlowUiState {
     }
 
     /// The secondary button waits like the primary one.
-    var isSecondaryEnabled: Bool { !isBusy && completion == nil }
+    var isSecondaryEnabled: Bool { !isBusy && completion == nil && !isWaitingForSync }
 
     var secondaryTitle: String? {
         switch step {
@@ -386,6 +406,10 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     private let appLock: AppLockSwitch
     /// How long "App lock is on" shows before the Home.
     private let appLockConfirmationDelay: Duration
+    /// How long a first sync may lock Continue and Skip.
+    private let syncLockTimeout: Duration
+    /// Releases the sync lock once `syncLockTimeout` passed.
+    private var syncLockTask: Task<Void, Never>?
 
     private var hasStarted = false
     /// The connect loop whose provider opened the wizard, and the accounts
@@ -417,6 +441,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         appLock: AppLockSwitch? = nil,
         isPushOnboardingSupported: Bool = PushOnboardingAvailability.isSupportedOS,
         appLockConfirmationDelay: Duration = .milliseconds(1200),
+        syncLockTimeout: Duration = .seconds(90),
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -434,6 +459,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         let appLock = appLock ?? AppLockSwitch.live()
         self.appLock = appLock
         self.appLockConfirmationDelay = appLockConfirmationDelay
+        self.syncLockTimeout = syncLockTimeout
 
         var providers: [AccountCategory: [ProviderType]] = [:]
         for category in OnboardingStep.connectOrder {
@@ -706,6 +732,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         let ids = accounts.map(\.id)
         uiState.syncingAccountIds.formUnion(ids)
         uiState.failedSyncAccountIds.subtract(ids)
+        startSyncLock()
         let started = now()
         let task = Task { [weak self] in
             guard let self else { return }
@@ -725,6 +752,20 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             }
         }
         syncTasks.append(task)
+    }
+
+    /// Continue and Skip wait for the first sync, at most `syncLockTimeout`
+    /// from its (latest) start.
+    private func startSyncLock() {
+        uiState.isSyncLockReleased = false
+        syncLockTask?.cancel()
+        let timeout = syncLockTimeout
+        syncLockTask = Task { [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, let self, self.uiState.isSyncingAccounts else { return }
+            Log.print.notice("[Onboarding] First sync still running after the lock timeout: Continue and Skip work again")
+            self.uiState.isSyncLockReleased = true
+        }
     }
 
     private func leaveConnect(_ category: AccountCategory) {
