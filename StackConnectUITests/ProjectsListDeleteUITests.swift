@@ -139,11 +139,12 @@ final class ProjectItemPickerAddAccountUITests: XCTestCase {
     }
 }
 
-private extension XCUIApplication {
+extension XCUIApplication {
 
     /// A freshly seeded fake store with flag `projects` ON, in English,
-    /// without the connection guide.
-    static func launchedOnFakeDataWithProjects() -> XCUIApplication {
+    /// without the connection guide. `extraArguments` go after the defaults
+    /// (e.g. `-StackFakeProjectsIntro YES`, `ProjectsIntroUITests`).
+    static func launchedOnFakeDataWithProjects(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
@@ -153,7 +154,7 @@ private extension XCUIApplication {
             "-featureFlag.accountConnectionGuide", "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
-        ]
+        ] + extraArguments
         app.launchForUITests()
         return app
     }

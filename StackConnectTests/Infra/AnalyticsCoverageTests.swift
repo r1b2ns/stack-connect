@@ -350,7 +350,8 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// destination are stable snake_case values that fit Firebase's limits
     /// and collide with nothing.
     func testProjectsAreTrackable() {
-        let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker, .projectMoveToGroup]
+        let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker, .projectMoveToGroup,
+                                          .projectsIntro]
         let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject,
                                           .favorite, .unfavorite, .remove, .done, .back, .discard, .keepEditing]
         let actions: [AnalyticsAction] = [.createProject, .updateProject, .deleteProject]
@@ -367,6 +368,7 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(AnalyticsButton.unfavorite.rawValue, "unfavorite")
         XCTAssertEqual(AnalyticsButton.keepEditing.rawValue, "keep_editing")
         XCTAssertEqual(AnalyticsScreen.projectMoveToGroup.rawValue, "project_move_to_group")
+        XCTAssertEqual(AnalyticsScreen.projectsIntro.rawValue, "projects_intro")
     }
 
     /// The Remote Config rule builder: its new button and action are stable

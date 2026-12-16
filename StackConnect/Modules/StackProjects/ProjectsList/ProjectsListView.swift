@@ -49,7 +49,19 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             )
             .trackSearch(query: state.query, resultCount: state.visibleRows.count, on: .projects)
             .toolbar { buildToolbar() }
-            .task { await viewModel.load() }
+            .task {
+                await viewModel.load()
+                viewModel.presentIntroIfNeeded()
+            }
+            .sheet(isPresented: introBinding, onDismiss: introDidDismiss) {
+                ProjectsIntroSheet(
+                    intro: state.intro,
+                    primaryButton: state.introPrimaryButton,
+                    onSelectPage: { page in withAnimation { viewModel.showIntroPage(page) } },
+                    onPrimary: { withAnimation { viewModel.introPrimaryAction() } },
+                    onSkip: { viewModel.skipIntro() }
+                )
+            }
             .sheet(item: $coordinator.editorMode) { mode in
                 StackProjectEditorViewFactory.build(mode: mode) { saved in
                     coordinator.dismissEditor()
@@ -84,6 +96,24 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
                 Task { await saveGroupName(name, for: prompt) }
             }
             .toast(message: $viewModel.uiState.toastMessage)
+    }
+
+    // MARK: - Intro
+
+    /// The intro sheet; a swipe down resets it through `closeIntro()`.
+    private var introBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.uiState.intro.isPresented },
+            set: { if !$0 { viewModel.closeIntro() } }
+        )
+    }
+
+    /// The intro is gone (Skip, its last button or a swipe down): seen; after
+    /// "Create First Project" the editor opens, as the empty state's "Create
+    /// Project" does.
+    private func introDidDismiss() {
+        guard viewModel.introDidDismiss() == .createProject else { return }
+        coordinator.presentCreate()
     }
 
     private func saveGroupName(_ name: String, for prompt: ProjectsListGroupNamePrompt) async {
