@@ -120,12 +120,16 @@ struct HomeRouteView: View {
             CodeReleaseDetailViewFactory.build(release: release, repository: repository, account: account)
         case .codeContributors(let repository, let account):
             CodeContributorsViewFactory.build(repository: repository, account: account)
+        case .codeFiles(let repository, let account, let ref, let path):
+            CodeFilesViewFactory.build(repository: repository, account: account, ref: ref, path: path)
+        case .codeFile(let repository, let account, let ref, let path):
+            CodeFileViewFactory.build(repository: repository, account: account, ref: ref, path: path)
         case .codeIssues(let repository, let account):
             CodeIssuesViewFactory.build(repository: repository, account: account)
         case .codeIssueDetail(let number, let issue, let repository, let account):
             CodeIssueDetailViewFactory.build(number: number, issue: issue, repository: repository, account: account)
-        case .codeReadme(let readme, let repository):
-            CodeReadmeViewFactory.build(readme: readme, repository: repository)
+        case .codeReadme(let readme, let repository, let account, let ref):
+            CodeReadmeViewFactory.build(readme: readme, repository: repository, account: account, ref: ref)
         case .codeCommits(let repository, let account, let ref):
             CodeCommitsViewFactory.build(repository: repository, account: account, ref: ref)
         case .codePullRequests(let repository, let account):

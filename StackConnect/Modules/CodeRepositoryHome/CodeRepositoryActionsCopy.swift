@@ -20,16 +20,10 @@ enum CodeRepositoryActionsCopy {
     static let fork = String(localized: "code.actions.fork", defaultValue: "Fork",
                              comment: "Repository home: action button that opens the sheet creating a fork of the repository.")
 
-    /// "Fork · 14".
-    static func forkCount(_ count: String) -> String {
-        String(localized: "code.actions.forkCount", defaultValue: "Fork · \(count)",
-               comment: "Repository home: the Fork action button with how many forks the repository has. The placeholder is a number, e.g. 14 or 1.2K.")
-    }
-
-    static let project = String(localized: "code.actions.project", defaultValue: "Project",
-                                comment: "Repository home: action button that adds the repository to a StackConnect project. Short: it sits in a row of four buttons.")
+    static let addToProject = String(localized: "code.actions.addToProject", defaultValue: "Add to Project",
+                                     comment: "Repository home: the wide action button (with a plus) that adds the repository to a StackConnect project.")
     static let inProject = String(localized: "code.actions.inProject", defaultValue: "In Project",
-                                  comment: "Repository home: the Project action button once the repository is in a StackConnect project. Short: it sits in a row of four buttons.")
+                                  comment: "Repository home: the wide project action button (with a checkmark) once the repository is in a StackConnect project.")
 
     /// What watching changes, under the action row while watching.
     static func watchNote(_ host: CodeHostKind) -> String {

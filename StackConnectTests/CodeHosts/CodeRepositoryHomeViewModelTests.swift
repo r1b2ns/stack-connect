@@ -244,7 +244,7 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
     func testMenuAlwaysListsTagsInApp() {
         // GitHub: Releases and Contributors too (`CodeRepositoryExtrasTests`).
         // The board's order; Issues only with `codeIssues` (`CodeIssuesViewModelTests`).
-        XCTAssertEqual(makeSUT().uiState.menuItems, [.pullRequests, .runs, .releases, .commits, .branches, .tags, .contributors])
+        XCTAssertEqual(makeSUT().uiState.menuItems, [.pullRequests, .runs, .releases, .branches, .tags, .contributors])
 
         var noPage = repository
         noPage.webURL = nil

@@ -1,19 +1,18 @@
 import SwiftUI
 
 /// The repository home header's stats (plan `code-repositories-and-feed.md`,
-/// Main board): `★ 128   ⑂ 14   MIT   🔗 example.com`. Each part only when
-/// the host says; the website opens in the browser.
+/// Main board): `★ 128 stars   ⑂ 14 forks   MIT   🔗 example.com`, the
+/// numbers bold in the primary colour, the rest subdued. Each part only
+/// when the host says; the website opens in the browser.
 struct CodeRepositoryStatsRow: View {
 
     let extras: CodeRepositoryExtras
 
     var body: some View {
-        // Wraps on narrow widths / large text instead of truncating.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { buildItems() }
-            VStack(alignment: .leading, spacing: 6) { buildItems() }
-        }
-        .font(.footnote)
+        // Wraps item by item on narrow widths / large text instead of
+        // truncating: "★ 31 stars  ⑂ 16 forks" stay together on the first line.
+        StackFlowLayout(spacing: 16, lineSpacing: 6) { buildItems() }
+        .font(.subheadline)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -21,15 +20,11 @@ struct CodeRepositoryStatsRow: View {
     @ViewBuilder
     private func buildItems() -> some View {
         if let stars = extras.stars {
-            let count = Self.compact(stars)
-            buildStat(count, systemImage: "star")
-                .accessibilityLabel(CodeDiscoveryCopy.stars(count))
+            buildCount(CodeRepositoryCountLabel.stars(stars), systemImage: "star")
                 .accessibilityIdentifier("codeRepositoryHome.stars")
         }
         if let forks = extras.forks {
-            let count = Self.compact(forks)
-            buildStat(count, systemImage: "arrow.triangle.branch")
-                .accessibilityLabel(CodeDiscoveryCopy.forks(count))
+            buildCount(CodeRepositoryCountLabel.forks(forks), systemImage: "arrow.triangle.branch")
                 .accessibilityIdentifier("codeRepositoryHome.forks")
         }
         if let license = extras.license, !license.isEmpty {
@@ -50,6 +45,20 @@ struct CodeRepositoryStatsRow: View {
         }
     }
 
+    /// `★ 31 stars`: the number bold in the primary colour, the word subdued.
+    private func buildCount(_ label: AttributedString, systemImage: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: systemImage)
+                .imageScale(.small)
+                .accessibilityHidden(true)
+            Text(CodeRepositoryCountLabel.emphasized(label))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(label.characters))
+    }
+
     /// `★ 128`: a glyph tight against its value.
     private func buildStat(_ text: String, systemImage: String) -> some View {
         HStack(spacing: 4) {
@@ -63,7 +72,7 @@ struct CodeRepositoryStatsRow: View {
 
     /// "128", "1.2K".
     static func compact(_ count: Int) -> String {
-        count.formatted(.number.notation(.compactName).locale(.app))
+        CodeRepositoryCountLabel.compact(count)
     }
 
     /// The safe website and its domain ("example.com", "www." dropped).

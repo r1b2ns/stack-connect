@@ -9,6 +9,25 @@ enum CodeDiscoveryCopy {
 
     // MARK: Header
 
+    /// "**31** stars": the header's star count, the number in bold (swapped
+    /// for the compact count by `CodeRepositoryCountLabel`). Plural-aware.
+    static func starCount(_ count: Int, locale: Locale = .app) -> AttributedString {
+        AttributedString(localized: "code.home.starCount", defaultValue: "**\(count)** stars", locale: locale,
+                         comment: "Repository home header: how many people starred the repository. Keep the number in **bold** (Markdown); the app draws it bold and the word in grey.")
+    }
+
+    /// "**16** forks": the header's fork count, the number in bold.
+    static func forkCount(_ count: Int, locale: Locale = .app) -> AttributedString {
+        AttributedString(localized: "code.home.forkCount", defaultValue: "**\(count)** forks", locale: locale,
+                         comment: "Repository home header: how many forks the repository has. Keep the number in **bold** (Markdown); the app draws it bold and the word in grey.")
+    }
+
+    /// "Fork of octocat/hello-world".
+    static func forkedFrom(_ parent: String) -> String {
+        String(localized: "code.home.forkedFrom", defaultValue: "Fork of \(parent)",
+               comment: "Repository home header: the repository is a fork; the placeholder is the original repository's path, e.g. octocat/hello-world.")
+    }
+
     /// VoiceOver: "128 stars".
     static func stars(_ count: String) -> String {
         String(localized: "code.home.stars", defaultValue: "\(count) stars",

@@ -63,10 +63,19 @@ enum FakeCodeDiscoveryCatalog {
 
     static func readme(for repository: CodeRepository) -> CodeReadme {
         let path = "README.md"
+        let license = FakeMedia.badgeURL(label: "license", value: "MIT", color: "007EC6")
+        let build = FakeMedia.badgeURL(label: "build", value: "passing", color: "44CC11")
+        let swift = FakeMedia.badgeURL(label: "swift", value: "5.10", color: "F05138")
         let text = """
         # \(repository.name)
 
-        \(repository.summary ?? "A Northwind Labs project.")
+        [![license](\(license))](https://opensource.org/licenses/MIT) [![build](\(build))](\(repository.webURL?.absoluteString ?? "https://example.com")) ![swift](\(swift)) ![coverage](https://img.shields.io/badge/coverage-92%25-brightgreen.svg)
+
+        \(repository.summary ?? "A Northwind Labs project.") See the [changelog](CHANGELOG.md) and the ~~old~~ new **offline maps**.
+
+        <p align="center">
+          <img src="docs/screenshot.png" width="220" alt="\(repository.name) on iPhone">
+        </p>
 
         ## Getting started
 
@@ -83,6 +92,22 @@ enum FakeCodeDiscoveryCatalog {
         let app = Trailhead()
         app.start()
         ```
+
+        ## Requirements
+
+        | Platform | Minimum | Notes |
+        |:---------|:-------:|------:|
+        | iOS | 17.0 | iPhone and iPad |
+        | macOS | 14.0 | Apple silicon |
+
+        > Maps are cached on device: <b>no account</b> needed.<br>Works offline.
+
+        <details>
+        <summary>Troubleshooting</summary>
+
+        Delete the app's cache in Settings.
+
+        </details>
         """
         let web = CodeHostWebURL.sanitized(repository.webURL)
         let page: URL?

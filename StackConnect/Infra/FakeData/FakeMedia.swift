@@ -27,6 +27,11 @@ enum FakeMedia {
         ])
     }
 
+    /// A shields.io-style badge: `label` on grey, `value` on `color`.
+    static func badgeURL(label: String, value: String, color: String) -> String {
+        url(kind: "badge", key: "\(label)-\(value)", items: ["label": label, "value": value, "color": color])
+    }
+
     // MARK: - Rendering
 
     /// PNG for a `FakeMedia` URL, or `nil` when the URL isn't one.
@@ -43,6 +48,9 @@ enum FakeMedia {
 
         if url.path.hasPrefix("/icon/") {
             return renderIcon(name: name, symbol: symbol, color: color)
+        }
+        if url.path.hasPrefix("/badge/") {
+            return renderBadge(label: items["label"] ?? "", value: items["value"] ?? "", color: color)
         }
         if url.path.hasPrefix("/screenshot/") {
             let width = Int(items["w"] ?? "") ?? 1290
@@ -61,6 +69,29 @@ enum FakeMedia {
         components.path = "/\(kind)/\(slug).png"
         components.queryItems = items.keys.sorted().map { URLQueryItem(name: $0, value: items[$0]) }
         return components.url?.absoluteString ?? "https://\(host)/\(kind)/\(slug).png"
+    }
+
+    /// 20 pt tall, drawn at 2x like a raster.shields.io PNG at 1x scale.
+    private static func renderBadge(label: String, value: String, color: UIColor) -> Data? {
+        let font = UIFont.systemFont(ofSize: 11, weight: .medium)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
+        let labelWidth = ceil((label as NSString).size(withAttributes: attributes).width) + 12
+        let valueWidth = ceil((value as NSString).size(withAttributes: attributes).width) + 12
+        let size = CGSize(width: labelWidth + valueWidth, height: 20)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let clip = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3)
+            clip.addClip()
+            UIColor(white: 0.33, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: labelWidth, height: size.height))
+            color.setFill()
+            context.fill(CGRect(x: labelWidth, y: 0, width: valueWidth, height: size.height))
+            let textY = (size.height - font.lineHeight) / 2
+            (label as NSString).draw(at: CGPoint(x: 6, y: textY), withAttributes: attributes)
+            (value as NSString).draw(at: CGPoint(x: labelWidth + 6, y: textY), withAttributes: attributes)
+        }
+        return image.pngData()
     }
 
     private static func renderIcon(name: String, symbol: String, color: UIColor) -> Data? {

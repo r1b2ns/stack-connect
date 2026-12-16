@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The repository home's actions (Main board): Star (with the count in the
-/// header), Watch, Fork · n and Project, each only where the host and the
-/// flags allow; under them, while watching, what watching changes.
+/// The repository home's actions (Main board): a square Star, a wide
+/// "Add to Project" taking the width left, a square Fork and a square
+/// Watch, each only where the host and the flags allow (counts live in the
+/// stats row above); under them, while watching, what watching changes.
 struct CodeRepositoryActionRow: View {
 
     @ObservedObject var center: CodeRepositoryActionCenter
@@ -13,9 +14,9 @@ struct CodeRepositoryActionRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 if state.canStar { buildStar() }
-                if state.canWatch { buildWatch() }
-                if state.canFork { buildFork() }
                 if state.showsProject { buildProject() }
+                if state.canFork { buildFork() }
+                if state.canWatch { buildWatch() }
             }
             if state.showsWatchNote {
                 Text(CodeRepositoryActionsCopy.watchNote(state.host))
@@ -29,59 +30,72 @@ struct CodeRepositoryActionRow: View {
         .accessibilityIdentifier("codeRepositoryHome.actions")
     }
 
+    /// Without the wide Project button the icon buttons share the width.
+    private var iconsExpand: Bool { !state.showsProject }
+
     private func buildStar() -> some View {
-        let isStarred = state.isStarred == true
+        let look = CodeRepositoryActionAppearance.star(state)
         return StackTrackedButton(.starRepository, on: .codeRepositoryHome) {
             center.toggleStar()
         } label: {
-            StackActionTileLabel(title: isStarred ? CodeRepositoryActionsCopy.starred : CodeRepositoryActionsCopy.star,
-                                 systemImage: isStarred ? "star.fill" : "star", tint: isStarred ? .orange : .accentColor)
+            buildLabel(look)
         }
         .buttonStyle(.plain)
         .disabled(state.isStarring)
-        .accessibilityAddTraits(isStarred ? .isSelected : [])
+        .accessibility(look)
         .accessibilityIdentifier("codeRepositoryHome.star")
     }
 
     private func buildWatch() -> some View {
-        let isWatching = state.isWatching == true
+        let look = CodeRepositoryActionAppearance.watch(state)
         return StackTrackedButton(.watchRepository, on: .codeRepositoryHome) {
             center.toggleWatch()
         } label: {
-            StackActionTileLabel(title: isWatching ? CodeRepositoryActionsCopy.watching : CodeRepositoryActionsCopy.watch,
-                                 systemImage: isWatching ? "eye.fill" : "eye", tint: isWatching ? .green : .accentColor)
+            buildLabel(look)
         }
         .buttonStyle(.plain)
         .disabled(state.isTogglingWatch)
-        .accessibilityAddTraits(isWatching ? .isSelected : [])
+        .accessibility(look)
         .accessibilityIdentifier("codeRepositoryHome.watch")
     }
 
     private func buildFork() -> some View {
-        StackTrackedButton(.forkRepository, on: .codeRepositoryHome) {
+        let look = CodeRepositoryActionAppearance.fork(state)
+        return StackTrackedButton(.forkRepository, on: .codeRepositoryHome) {
             center.requestFork()
         } label: {
-            StackActionTileLabel(
-                title: state.forks.map { CodeRepositoryActionsCopy.forkCount(CodeRepositoryStatsRow.compact($0)) }
-                    ?? CodeRepositoryActionsCopy.fork,
-                systemImage: "arrow.triangle.branch"
-            )
+            buildLabel(look)
         }
         .buttonStyle(.plain)
+        .accessibility(look)
         .accessibilityIdentifier("codeRepositoryHome.fork")
     }
 
     private func buildProject() -> some View {
-        StackTrackedButton(.repositoryProject, on: .codeRepositoryHome) {
+        let look = CodeRepositoryActionAppearance.project(state)
+        return StackTrackedButton(.repositoryProject, on: .codeRepositoryHome) {
             center.showProjects()
         } label: {
-            StackActionTileLabel(title: state.isInProject ? CodeRepositoryActionsCopy.inProject : CodeRepositoryActionsCopy.project,
-                                 systemImage: state.isInProject ? "square.stack.3d.up.fill" : "square.stack.3d.up",
-                                 tint: state.isInProject ? .green : .accentColor)
+            buildLabel(look)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(state.isInProject ? .isSelected : [])
+        .accessibility(look)
         .accessibilityIdentifier("codeRepositoryHome.project")
+    }
+
+    private func buildLabel(_ look: CodeRepositoryActionAppearance) -> some View {
+        StackHeaderActionLabel(title: look.title, systemImage: look.systemImage, tint: look.tint,
+                               titleTint: look.title == nil ? nil : .primary,
+                               isBusy: look.isBusy, expands: iconsExpand)
+    }
+}
+
+private extension View {
+    /// The button's spoken name (icon-only buttons have no text) and its
+    /// selected state (starred, watching, in a project).
+    func accessibility(_ look: CodeRepositoryActionAppearance) -> some View {
+        accessibilityLabel(look.accessibilityLabel)
+            .accessibilityAddTraits(look.isSelected ? .isSelected : [])
     }
 }
 

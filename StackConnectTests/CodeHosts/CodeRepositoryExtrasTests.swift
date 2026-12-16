@@ -84,11 +84,11 @@ final class CodeRepositoryExtrasTests: XCTestCase {
     func testMenuHasReleasesAndContributorsWithTheNewBadgeOnGitHubAndGitLab() {
         for host in [CodeHostKind.github, .gitlab] {
             let sut = makeHome(host, provider: MockCodeHostProvider(host: host))
-            XCTAssertEqual(sut.uiState.menuItems, [.pullRequests, .runs, .releases, .commits, .branches, .tags, .contributors], "\(host)")
+            XCTAssertEqual(sut.uiState.menuItems, [.pullRequests, .runs, .releases, .branches, .tags, .contributors], "\(host)")
         }
         XCTAssertTrue(CodeRepositoryMenuItem.releases.isNew)
         XCTAssertTrue(CodeRepositoryMenuItem.contributors.isNew)
-        XCTAssertFalse(CodeRepositoryMenuItem.commits.isNew)
+        XCTAssertFalse(CodeRepositoryMenuItem.branches.isNew)
         XCTAssertFalse(CodeRepositoryMenuItem.tags.isNew)
     }
 
@@ -107,7 +107,7 @@ final class CodeRepositoryExtrasTests: XCTestCase {
         let state = sut.uiState
         XCTAssertFalse(state.menuItems.contains(.releases))
         XCTAssertFalse(state.menuItems.contains(.contributors))
-        XCTAssertEqual(state.menuItems, [.pullRequests, .runs, .commits, .branches, .tags])
+        XCTAssertEqual(state.menuItems, [.pullRequests, .runs, .branches, .tags])
         XCTAssertNil(state.extras)
         XCTAssertNil(state.latestRelease)
         XCTAssertNil(state.contributorCount)

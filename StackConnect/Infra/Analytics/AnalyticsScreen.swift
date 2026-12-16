@@ -249,6 +249,10 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeReleaseDetail = "code_release_detail"
     /// Repository home extras: a repository's contributors (GitHub, GitLab).
     case codeContributors = "code_contributors"
+    /// Code browser: a repository directory at a branch or tag.
+    case codeFiles = "code_files"
+    /// Code browser: one file's content.
+    case codeFile = "code_file"
     /// Repository home extras: a repository's README in full.
     case codeReadme = "code_readme"
     /// Code navigation: the commits of a branch, grouped by day.

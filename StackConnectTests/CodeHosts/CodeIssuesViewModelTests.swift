@@ -543,10 +543,10 @@ final class CodeIssuesViewModelTests: XCTestCase {
                                         notificationCenter: notifications, flagChanges: Empty().eraseToAnyPublisher())
         }
         XCTAssertEqual(home(.github, issues: true).uiState.menuItems,
-                       [.pullRequests, .issues, .runs, .releases, .commits, .branches, .tags, .contributors])
+                       [.pullRequests, .issues, .runs, .releases, .branches, .tags, .contributors])
         XCTAssertEqual(home(.github, issues: false).uiState.menuItems,
-                       [.pullRequests, .runs, .releases, .commits, .branches, .tags, .contributors])
-        XCTAssertEqual(home(.azureDevOps, issues: true).uiState.menuItems, [.pullRequests, .issues, .runs, .commits, .branches, .tags])
+                       [.pullRequests, .runs, .releases, .branches, .tags, .contributors])
+        XCTAssertEqual(home(.azureDevOps, issues: true).uiState.menuItems, [.pullRequests, .issues, .runs, .branches, .tags])
         XCTAssertTrue(CodeRepositoryMenuItem.issues.isNew)
     }
 

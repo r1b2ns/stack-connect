@@ -29,8 +29,9 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
 // MARK: - Menu
 
 /// The repository home's menu rows (Main board), in the board's order:
-/// Pull requests, Issues, Actions / Pipelines, Releases, Commits, Branches,
-/// Tags, Contributors.
+/// Pull requests, Issues, Actions / Pipelines, Releases, Branches, Tags,
+/// Contributors. Commits (and Code) live in the branch card above, scoped
+/// to the selected ref.
 enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case pullRequests
     /// Issues / Work items (flag `codeIssues`, plan
@@ -40,7 +41,6 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case runs
     /// The releases (GitHub, GitLab; plan `code-repositories-and-feed.md`).
     case releases
-    case commits
     case branches
     /// The tags (pick one, or its commits).
     case tags
@@ -53,7 +53,7 @@ enum CodeRepositoryMenuItem: Hashable, CaseIterable {
         case .issues:       return .issues
         case .releases:     return .releases
         case .contributors: return .contributors
-        case .commits, .branches, .pullRequests, .runs, .tags: return nil
+        case .branches, .pullRequests, .runs, .tags: return nil
         }
     }
 

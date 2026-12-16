@@ -115,6 +115,12 @@ packages:
   StackAudit:
     url: https://github.com/r1b2ns/stack-audit
     from: 1.1.0
+  # Apple's Markdown parser (cmark-gfm: tables, task lists, strikethrough),
+  # read by StackMarkdownParser for READMEs, pull request and issue text.
+  # App target only.
+  SwiftMarkdown:
+    url: https://github.com/swiftlang/swift-markdown
+    exactVersion: 0.9.0
 
 # Files shown in the project navigator without belonging to any target.
 # TipJar.storekit is the local StoreKit configuration used by the StackConnect
@@ -273,6 +279,9 @@ targets:
       # Remote feature flags (`RemoteFeatureFlagsBootstrap`). App target only.
       - package: Firebase
         product: FirebaseRemoteConfig
+      # GitHub-flavoured Markdown parsing (StackMarkdownParser).
+      - package: SwiftMarkdown
+        product: Markdown
       # DEBUG only: not linked here, see OTHER_LDFLAGS (Debug) above.
       - package: StackAudit
         product: StackAudit

@@ -104,8 +104,14 @@ enum HomeRoute: Hashable {
     case codeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel)
     /// Repository home extras: a repository's contributors (GitHub, GitLab).
     case codeContributors(repository: CodeRepository, account: AccountModel)
+    /// Code browser: the directory at `path` ("" for the root) of `ref`.
+    case codeFiles(repository: CodeRepository, account: AccountModel, ref: CodeRef, path: String)
+    /// Code browser: the file at `path` of `ref`.
+    case codeFile(repository: CodeRepository, account: AccountModel, ref: CodeRef, path: String)
     /// Repository home extras: a repository's README in full.
-    case codeReadme(readme: CodeReadme, repository: CodeRepository)
+    /// `account` and `ref` load its relative images (`docs/shot.png`) at
+    /// the branch or tag shown; without them only absolute images load.
+    case codeReadme(readme: CodeReadme, repository: CodeRepository, account: AccountModel? = nil, ref: CodeRef? = nil)
     /// Issues (flag `codeIssues`, plan `code-repositories-and-feed.md`
     /// phase 5): a repository's issues / work items, by chip, paged.
     case codeIssues(repository: CodeRepository, account: AccountModel)

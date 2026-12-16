@@ -55,8 +55,8 @@ extension HomeCoordinator {
     }
 
     /// The README already read by the repository home, in full.
-    func navigateToCodeReadme(_ readme: CodeReadme, repository: CodeRepository) {
-        push(HomeRoute.codeReadme(readme: readme, repository: repository))
+    func navigateToCodeReadme(_ readme: CodeReadme, repository: CodeRepository, account: AccountModel? = nil, ref: CodeRef? = nil) {
+        push(HomeRoute.codeReadme(readme: readme, repository: repository, account: account, ref: ref))
     }
 
     /// The commits of `branch`, grouped by day.

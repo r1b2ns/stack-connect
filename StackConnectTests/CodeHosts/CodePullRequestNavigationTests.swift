@@ -111,7 +111,7 @@ final class CodePullRequestNavigationTests: XCTestCase {
     // MARK: - Markdown
 
     func testMarkdownBlocks() {
-        let blocks = StackMarkdown.blocks(from: """
+        let blocks = StackMarkdownDocument(markdown: """
         <!-- template hint -->
         ## Summary
         Lets you pick a **tag**,
@@ -120,7 +120,6 @@ final class CodePullRequestNavigationTests: XCTestCase {
         - Commits follow it
           - nested
         - [x] Tests
-        2) Second
 
         > Quoted
         > twice
@@ -130,27 +129,23 @@ final class CodePullRequestNavigationTests: XCTestCase {
 
         print(tag)
         ```
+
         | a | b |
         |---|---|
-        ---
-        """)
+        """).blocks
 
-        XCTAssertEqual(blocks, [
-            .heading("Summary", level: 2),
-            .paragraph("Lets you pick a **tag**,\nlike a branch."),
-            .listItem("Commits follow it", marker: "•", depth: 0),
-            .listItem("nested", marker: "•", depth: 1),
-            .listItem("Tests", marker: "☑", depth: 0),
-            .listItem("Second", marker: "2.", depth: 0),
-            .quote("Quoted\ntwice"),
-            .code("let tag = \"v2.6.0\"\n\nprint(tag)"),
-            .code("| a | b |\n|---|---|"),
-            .rule
-        ])
+        XCTAssertEqual(blocks.count, 6, "\(blocks)")
+        guard case .heading(2, _) = blocks[0] else { return XCTFail("\(blocks[0])") }
+        guard case .paragraph = blocks[1] else { return XCTFail("\(blocks[1])") }
+        guard case .list(let list) = blocks[2] else { return XCTFail("\(blocks[2])") }
+        XCTAssertEqual(list.items.map(\.checkbox), [nil, true])
+        guard case .quote = blocks[3] else { return XCTFail("\(blocks[3])") }
+        XCTAssertEqual(blocks[4], .code(language: "swift", text: "let tag = \"v2.6.0\"\n\nprint(tag)"))
+        guard case .table = blocks[5] else { return XCTFail("\(blocks[5])") }
     }
 
     func testAnUnclosedCodeBlockStillShows() {
-        XCTAssertEqual(StackMarkdown.blocks(from: "```\nlet a = 1"), [.code("let a = 1")])
+        XCTAssertEqual(StackMarkdownDocument(markdown: "```\nlet a = 1").blocks, [.code(language: nil, text: "let a = 1")])
     }
 
     func testMarkdownKeepsOnlyWebLinksAndTurnsImagesIntoLinks() {

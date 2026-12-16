@@ -41,7 +41,7 @@ struct CodeReleaseDetailUiState {
     /// The notes are long enough to collapse ("Read All").
     var canCollapseNotes: Bool {
         guard let notes else { return false }
-        return StackMarkdown.blocks(from: notes).count > Self.collapsedNoteBlocks
+        return StackMarkdownDocument(markdown: notes).blocks.count > Self.collapsedNoteBlocks
     }
 
     /// The blocks shown: all, unless long notes are collapsed.

@@ -344,6 +344,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case releaseAsset = "release_asset"
     /// Repository home extras: the Contributors row (opens Contributors).
     case codeContributors = "code_contributors"
+    /// Repository home: the branch card's Code row (the code browser).
+    case codeFiles = "code_files"
+    /// Code browser: a folder or file row.
+    case codeFileEntry = "code_file_entry"
+    /// Code browser: "Open on GitHub / GitLab / Azure DevOps" of a file
+    /// that can't be previewed, or of the folder.
+    case openFileOnHost = "open_file_on_host"
     /// Repository home extras: a contributor row (their host profile).
     case codeContributor = "code_contributor"
     /// Repository home extras: "Read Full README" (the README screen).
