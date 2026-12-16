@@ -71,6 +71,40 @@ final class OnboardingPushStepTests: XCTestCase {
         }
     }
 
+    // MARK: Flag
+
+    func testTheFlagIsRemoteAndOffByDefault() {
+        XCTAssertEqual(FeatureFlag.pushOnboarding.rawValue, "featureFlag.pushOnboarding")
+        XCTAssertEqual(FeatureFlag.pushOnboarding.remoteConfigKey, "push_onboarding_enabled")
+        XCTAssertFalse(FeatureFlag.pushOnboarding.defaultValue)
+        XCTAssertFalse(FeatureFlags.testing([:]).isEnabled(.pushOnboarding))
+    }
+
+    func testTheRemoteValueRevealsTheFlagAndNoParameterKeepsItOff() {
+        let suite = "OnboardingPushStepTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let revealed = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["push_onboarding_enabled": true]))
+        XCTAssertTrue(revealed.isEnabled(.pushOnboarding))
+
+        let noParameter = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
+        XCTAssertFalse(noParameter.isEnabled(.pushOnboarding))
+    }
+
+    func testAStoredValueWinsOverTheRemoteOne() {
+        let suite = "OnboardingPushStepTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(false, forKey: FeatureFlag.pushOnboarding.rawValue)
+
+        let flags = FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["push_onboarding_enabled": true]))
+
+        XCTAssertFalse(flags.isEnabled(.pushOnboarding))
+    }
+
     // MARK: Placement
 
     func testThePushPagesFollowProjectsWhenOffered() async throws {

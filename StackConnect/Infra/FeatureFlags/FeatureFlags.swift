@@ -296,9 +296,11 @@ enum FeatureFlag: String, CaseIterable {
     /// OFF the onboarding goes from Projects straight to the app lock, as
     /// before. The push services it turns on follow `ciLiveActivity`.
     ///
-    /// Local only (no Remote Config): billing is not live yet (plan
-    /// `push-subscription.md` U6), so the paywall must not be revealed
-    /// remotely. Toggle at launch with `-featureFlag.pushOnboarding YES`.
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `push_onboarding_enabled` (see `remoteConfigKey`), live. A stored
+    /// value (e.g. the launch argument `-featureFlag.pushOnboarding YES`)
+    /// wins over it. The parameter must be OFF before a release while
+    /// billing (plan `push-subscription.md` U6) is stubbed.
     /// Default: OFF in every build, including the DEBUG fake data mode.
     case pushOnboarding = "featureFlag.pushOnboarding"
 
@@ -353,7 +355,9 @@ enum FeatureFlag: String, CaseIterable {
             return "code_feed_enabled"
         case .ciLiveActivity:
             return "ci_live_activity_enabled"
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit, .pushOnboarding:
+        case .pushOnboarding:
+            return "push_onboarding_enabled"
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }
     }
