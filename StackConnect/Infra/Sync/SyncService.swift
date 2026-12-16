@@ -116,7 +116,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let widgetSnapshotWriter: WidgetSnapshotWriting
     private let firstAppsLoaded: FirstAppsLoadedTracker
     private let analytics: AnalyticsTracking
-    private let notificationPermission: NotificationPermissionRequesting
     /// Decides which stores sync (`isSynced(_:featureFlags:)`). Stored
     /// Google Play accounts sync whatever `googlePlayAccounts` says: that flag
     /// only gates adding new ones.
@@ -159,7 +158,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         widgetSnapshotWriter: WidgetSnapshotWriting? = nil,
         firstAppsLoaded: FirstAppsLoadedTracker? = nil,
         analytics: AnalyticsTracking? = nil,
-        notificationPermission: NotificationPermissionRequesting? = nil,
         appleSessionStatus: AppleSessionStatusTracking? = nil,
         deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
         appStorePush: (any AppStorePushSyncing)? = AppStorePushService.forSync,
@@ -185,7 +183,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.widgetSnapshotWriter = widgetSnapshotWriter ?? { await WidgetDashboardSnapshotWriter.write(storage: $0) }
         self.firstAppsLoaded = firstAppsLoaded ?? .shared
         self.analytics = analytics ?? AnalyticsService.shared
-        self.notificationPermission = notificationPermission ?? NotificationPermissionService.shared
         self.featureFlags = featureFlags
         self.appleSessionStatus = appleSessionStatus ?? AppleSessionStatusStore.shared
         self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(
@@ -808,10 +805,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let settings = await center.notificationSettings()
         let allowed: Bool
         switch settings.authorizationStatus {
-        case .notDetermined:
-            // Through the tracked prompt: its answer and `notifications_enabled`.
-            allowed = await notificationPermission.requestAuthorization(options: [.alert, .sound])
-        case .denied:
+        case .notDetermined, .denied:
+            // Never asks: the permission is asked only in the push
+            // onboarding's permission step.
             allowed = false
         case .authorized, .provisional, .ephemeral:
             allowed = true

@@ -22,8 +22,9 @@ struct SystemNotificationAuthorizationCenter: NotificationAuthorizationCenter {
     }
 }
 
-/// Asks for notification permission. Split out so `SyncService` depends on
-/// the one call it needs.
+/// Asks for notification permission. Split out so the push onboarding's
+/// permission step (`LivePushNotificationPermission`), the only caller,
+/// depends on the one call it needs.
 @MainActor
 protocol NotificationPermissionRequesting: AnyObject {
     /// Shows the system prompt when the user hasn't answered it yet; returns

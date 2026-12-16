@@ -134,7 +134,7 @@ struct StackConnectApp: App {
             // Settings › Push › App Store Connect; OFF ends them.
             LiveActivityTokenObserver.appReview.start()
             // Code host and App Store Connect alert pushes (same flag): while
-            // a repository or an App Store Connect app is turned on, notification permission, the APNs device token
+            // a repository or an App Store Connect app is turned on and notifications are allowed, the APNs device token
             // sent to the relay when it changed, and the webhooks' events
             // brought up to date once per launch. OFF clears the token.
             PushAlertTokenController.shared.start()
@@ -143,10 +143,6 @@ struct StackConnectApp: App {
             // account change. Never the demo apps of the fake data mode.
             if !isFakeDataMode {
                 AppSpotlightIndexer.shared.start(syncState: SyncService.shared.$state.eraseToAnyPublisher())
-                // Notification permission is asked only once the user has an
-                // account: now for existing users never asked, otherwise after
-                // the first account is connected. Never over the demo data.
-                NotificationPermissionPrompter.shared.start()
             }
         }
 

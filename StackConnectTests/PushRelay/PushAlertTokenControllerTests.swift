@@ -2,7 +2,8 @@ import XCTest
 import UserNotifications
 @testable import StackConnect
 
-/// `PushAlertTokenController`: notification permission and the APNs alert
+/// `PushAlertTokenController`: never prompts for notification permission
+/// (asked only in the push onboarding); the APNs alert
 /// token forwarded to the relay only while the flag is ON, a repository is
 /// on and the device is registered; sent only when it changed; cleared
 /// (`alertToken: null`) when the flag turns OFF or the last repository goes;
@@ -15,7 +16,6 @@ final class PushAlertTokenControllerTests: XCTestCase {
     private var appStoreHooks: InMemoryAppStoreHookStore!
     private var revenueHooks: InMemoryAppStoreRevenueHookStore!
     private var center: StubNotificationAuthorizationCenter!
-    private var permission: MockNotificationPermission!
     private var registrar: MockRemoteNotificationRegistrar!
     private var syncCalls = 0
 
@@ -26,14 +26,13 @@ final class PushAlertTokenControllerTests: XCTestCase {
         appStoreHooks = InMemoryAppStoreHookStore()
         revenueHooks = InMemoryAppStoreRevenueHookStore()
         center = StubNotificationAuthorizationCenter(status: .authorized)
-        permission = MockNotificationPermission(center: center)
         registrar = MockRemoteNotificationRegistrar()
         syncCalls = 0
     }
 
-    private func makeController(flag: Bool = true, canPrompt: Bool = true) -> PushAlertTokenController {
-        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks, authorizationCenter: center, permission: permission,
-                                 remoteRegistrar: registrar, canPrompt: { canPrompt },
+    private func makeController(flag: Bool = true) -> PushAlertTokenController {
+        PushAlertTokenController(relay: relay, subscriptions: store, appStoreHooks: appStoreHooks, revenueHooks: revenueHooks, authorizationCenter: center,
+                                 remoteRegistrar: registrar,
                                  syncWebhookEvents: { [weak self] in self?.syncCalls += 1 },
                                  featureFlags: .testing([.ciLiveActivity: flag]))
     }
@@ -49,27 +48,38 @@ final class PushAlertTokenControllerTests: XCTestCase {
 
         XCTAssertTrue(sut.isActive)
         XCTAssertEqual(registrar.registerCalls, 1)
-        XCTAssertEqual(permission.requestCalls, 0, "Already answered: no prompt")
+        XCTAssertEqual(center.requestCalls, 0, "Already answered: no prompt")
     }
 
-    func testAsksPermissionWithTheFirstRepositoryWhenNeverAsked() async {
+    /// Regression: turning a repository on (or launching with one on) while
+    /// the permission was never answered showed the system prompt. It is
+    /// asked only in the push onboarding's permission step now.
+    func testNeverPromptsWhenThePermissionWasNeverAnswered() async {
         center.status = .notDetermined
         let sut = makeController()
 
         await sut.refresh()
 
-        XCTAssertEqual(permission.requestCalls, 1)
-        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertEqual(center.requestCalls, 0, "No prompt outside the push onboarding")
+        XCTAssertEqual(center.status, .notDetermined)
+        XCTAssertEqual(registrar.registerCalls, 0)
+        XCTAssertTrue(relay.alertTokensSent.isEmpty)
     }
 
-    func testNeverPromptsFromABackgroundLaunch() async {
+    /// Once the push onboarding granted the permission, the next refresh
+    /// (the grant's own, or a setup task's) registers as before.
+    func testRegistersOnTheRefreshAfterThePermissionIsGranted() async {
         center.status = .notDetermined
-        let sut = makeController(canPrompt: false)
-
+        let sut = makeController()
         await sut.refresh()
 
-        XCTAssertEqual(permission.requestCalls, 0)
-        XCTAssertEqual(registrar.registerCalls, 0)
+        center.status = .authorized
+        await sut.refresh()
+        await sut.didRegister(deviceToken: token)
+
+        XCTAssertEqual(center.requestCalls, 0)
+        XCTAssertEqual(registrar.registerCalls, 1)
+        XCTAssertEqual(relay.alertTokensSent, ["ab01ff"])
     }
 
     func testDeniedNotificationsDoNotRegister() async {

@@ -371,6 +371,8 @@ final class MockAlertTokenRefresher: PushAlertTokenRefreshing {
 final class StubNotificationAuthorizationCenter: NotificationAuthorizationCenter, @unchecked Sendable {
     var status: UNAuthorizationStatus
     var grants = true
+    /// Every system prompt shown through this center.
+    private(set) var requestCalls = 0
 
     init(status: UNAuthorizationStatus) {
         self.status = status
@@ -379,24 +381,9 @@ final class StubNotificationAuthorizationCenter: NotificationAuthorizationCenter
     func authorizationStatus() async -> UNAuthorizationStatus { status }
 
     func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        requestCalls += 1
         status = grants ? .authorized : .denied
         return grants
-    }
-}
-
-/// `NotificationPermissionRequesting` that answers from a stub center.
-@MainActor
-final class MockNotificationPermission: NotificationPermissionRequesting {
-    let center: StubNotificationAuthorizationCenter
-    private(set) var requestCalls = 0
-
-    init(center: StubNotificationAuthorizationCenter) {
-        self.center = center
-    }
-
-    func requestAuthorization(options: UNAuthorizationOptions) async -> Bool {
-        requestCalls += 1
-        return (try? await center.requestAuthorization(options: options)) ?? false
     }
 }
 

@@ -32,8 +32,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // (the deploy approval's Approve / Reject). Harmless while OFF: no
         // push carries them then.
         UNUserNotificationCenter.current().setNotificationCategories(PushNotificationCategory.all)
-        // No permission prompt here: `NotificationPermissionPrompter` asks only
-        // once the user has at least one account (started by `StackConnectApp`).
+        // No permission prompt here: it is asked only in the push onboarding's
+        // permission step, after the user subscribes (`PushOnboardingViewModel`).
         // `notifications_enabled`: now and whenever the app becomes active
         // (the user may change the permission in Settings).
         NotificationPermissionService.shared.startObserving()

@@ -11,8 +11,9 @@ enum LocalNotificationService {
     /// Max delivery notifications posted by one record.
     static let maxDeliveries = 3
 
-    // Permission: asked by `NotificationPermissionPrompter` once the user has
-    // an account, through `NotificationPermissionService` (tracked).
+    // Permission: asked only in the push onboarding's permission step, after
+    // the user subscribes, through `NotificationPermissionService` (tracked).
+    // Never asked from here.
 
     // MARK: - Scheduling
 
