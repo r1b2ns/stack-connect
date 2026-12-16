@@ -12,24 +12,29 @@ final class PostSyncPromptsTests: XCTestCase {
     private var reviewPrompt: ReviewPromptService!
     private var tipJarPrompt: TipJarPromptService!
     private var analytics: MockAnalyticsTracker!
+    private var supporter: StubSupporterStatus!
 
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suiteName)
         reviewPrompt = nil
         tipJarPrompt = nil
+        supporter = nil
         try await super.tearDown()
     }
 
     /// A fresh "process" on launch number `launch`, with its launch registered.
-    private func makeSUT(onLaunch launch: Int, registerLaunch: Bool = true) -> PostSyncPrompts {
+    private func makeSUT(onLaunch launch: Int, registerLaunch: Bool = true,
+                         supporterState: SupporterState = .notSupporter) -> PostSyncPrompts {
         defaults.set(launch - 1, forKey: ReviewPromptService.launchCountKey)
         reviewPrompt = ReviewPromptService(defaults: defaults)
         if registerLaunch {
             reviewPrompt.registerLaunch()
         }
-        tipJarPrompt = TipJarPromptService(defaults: defaults)
+        supporter = StubSupporterStatus(supporterState)
+        tipJarPrompt = TipJarPromptService(defaults: defaults, supporterStatus: supporter)
         analytics = MockAnalyticsTracker()
-        return PostSyncPrompts(reviewPrompt: reviewPrompt, tipJarPrompt: tipJarPrompt, analytics: analytics)
+        return PostSyncPrompts(reviewPrompt: reviewPrompt, tipJarPrompt: tipJarPrompt, analytics: analytics,
+                               supporterStatus: supporter)
     }
 
     private func running() -> SyncState {
@@ -115,5 +120,39 @@ final class PostSyncPromptsTests: XCTestCase {
 
         XCTAssertFalse(sut.handleSyncStateChange(from: SyncState(), to: running(), isSceneActive: true))
         XCTAssertFalse(tipJarPrompt.isCardVisible)
+    }
+
+    // MARK: - Active subscription
+
+    func testSubscriberGetsNoCardOnAnEligibleLaunch() {
+        let sut = makeSUT(onLaunch: 10, supporterState: .supporter)
+
+        XCTAssertFalse(completeSync(sut))
+        XCTAssertFalse(tipJarPrompt.isCardVisible)
+    }
+
+    func testSubscriberStillGetsTheReviewRequest() {
+        let sut = makeSUT(onLaunch: 12, supporterState: .supporter)
+
+        XCTAssertTrue(completeSync(sut))
+        XCTAssertFalse(tipJarPrompt.isCardVisible)
+    }
+
+    func testUnknownSubscriptionShowsNoCard() {
+        let sut = makeSUT(onLaunch: 10, supporterState: .unknown)
+
+        XCTAssertFalse(completeSync(sut))
+        XCTAssertFalse(tipJarPrompt.isCardVisible)
+    }
+
+    func testSceneActivationRegistersTheLaunchAndReadsTheSubscriptions() async {
+        let sut = makeSUT(onLaunch: 10, registerLaunch: false)
+
+        await sut.sceneDidBecomeActive().value
+        await sut.sceneDidBecomeActive().value
+
+        XCTAssertTrue(reviewPrompt.hasRegisteredLaunch)
+        XCTAssertEqual(reviewPrompt.launchCount, 10, "Counted once per process")
+        XCTAssertEqual(supporter.refreshCount, 2, "Read on every activation")
     }
 }

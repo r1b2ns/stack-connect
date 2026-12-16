@@ -13,8 +13,9 @@ final class TipJarPromptServiceTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeService(isEnabled: Bool = true, isForced: Bool = false) -> TipJarPromptService {
-        TipJarPromptService(defaults: defaults, isEnabled: isEnabled, isForced: isForced)
+    private func makeService(isEnabled: Bool = true, isForced: Bool = false,
+                             supporter: StubSupporterStatus = StubSupporterStatus(.notSupporter)) -> TipJarPromptService {
+        TipJarPromptService(defaults: defaults, isEnabled: isEnabled, isForced: isForced, supporterStatus: supporter)
     }
 
     /// The pure rule with every input eligible unless overridden.
@@ -225,5 +226,118 @@ final class TipJarPromptServiceTests: XCTestCase {
 
         XCTAssertNil(defaults.object(forKey: TipJarPromptService.hasRetiredCardKey))
         XCTAssertNil(defaults.object(forKey: TipJarPromptService.hasTippedKey))
+    }
+
+    // MARK: - Active subscription
+
+    private func makeEligible(_ service: TipJarPromptService) {
+        service.evaluateAfterSync(syncSucceeded: true, launchCount: 10, reviewRequestedThisLaunch: false)
+    }
+
+    func testPureVisibilityRule() {
+        XCTAssertTrue(TipJarPromptService.isVisible(isEligible: true, isForced: false, supporterState: .notSupporter))
+        XCTAssertFalse(TipJarPromptService.isVisible(isEligible: true, isForced: false, supporterState: .supporter))
+        XCTAssertFalse(TipJarPromptService.isVisible(isEligible: true, isForced: false, supporterState: .unknown))
+        XCTAssertFalse(TipJarPromptService.isVisible(isEligible: false, isForced: false, supporterState: .notSupporter))
+        XCTAssertTrue(TipJarPromptService.isVisible(isEligible: true, isForced: true, supporterState: .supporter))
+        XCTAssertTrue(TipJarPromptService.isVisible(isEligible: true, isForced: true, supporterState: .unknown))
+    }
+
+    func testSubscriberNeverSeesTheCard() {
+        let service = makeService(supporter: StubSupporterStatus(.supporter))
+
+        makeEligible(service)
+
+        XCTAssertFalse(service.isCardVisible)
+    }
+
+    func testUnknownSubscriptionKeepsTheCardHidden() {
+        let service = makeService(supporter: StubSupporterStatus(.unknown))
+
+        makeEligible(service)
+
+        XCTAssertFalse(service.isCardVisible)
+    }
+
+    func testCardShowsOnceTheFirstReadFindsNoSubscription() {
+        let supporter = StubSupporterStatus(.unknown)
+        let service = makeService(supporter: supporter)
+        makeEligible(service)
+
+        supporter.state = .notSupporter
+
+        XCTAssertTrue(service.isCardVisible)
+    }
+
+    func testSubscribingHidesAVisibleCardWithoutRetiringIt() {
+        let supporter = StubSupporterStatus(.notSupporter)
+        let service = makeService(supporter: supporter)
+        makeEligible(service)
+        XCTAssertTrue(service.isCardVisible)
+
+        supporter.state = .supporter
+
+        XCTAssertFalse(service.isCardVisible)
+        XCTAssertFalse(service.hasRetiredCard, "A subscription persists nothing")
+        XCTAssertNil(defaults.object(forKey: TipJarPromptService.hasRetiredCardKey))
+    }
+
+    func testCardComesBackWhenTheSubscriptionEnds() {
+        let supporter = StubSupporterStatus(.supporter)
+        let service = makeService(supporter: supporter)
+        makeEligible(service)
+        XCTAssertFalse(service.isCardVisible)
+
+        supporter.state = .notSupporter
+
+        XCTAssertTrue(service.isCardVisible)
+    }
+
+    func testEndedSubscriptionDoesNotBringBackARetiredCard() {
+        let supporter = StubSupporterStatus(.notSupporter)
+        let service = makeService(supporter: supporter)
+        makeEligible(service)
+        service.retireCard()
+
+        supporter.state = .supporter
+        supporter.state = .notSupporter
+
+        XCTAssertFalse(service.isCardVisible)
+    }
+
+    func testIneligibleNonSubscriberStillSeesNothing() {
+        let service = makeService(supporter: StubSupporterStatus(.notSupporter))
+
+        service.evaluateAfterSync(syncSucceeded: true, launchCount: 9, reviewRequestedThisLaunch: false)
+
+        XCTAssertFalse(service.isCardVisible)
+    }
+
+    func testForceWinsOverASubscription() {
+        let supporter = StubSupporterStatus(.supporter)
+        let service = makeService(isEnabled: false, isForced: true, supporter: supporter)
+        XCTAssertTrue(service.isCardVisible)
+
+        supporter.state = .unknown
+        XCTAssertTrue(service.isCardVisible)
+    }
+
+    func testForceWinsWhileTheSubscriptionIsUnknown() {
+        XCTAssertTrue(makeService(isEnabled: false, isForced: true, supporter: StubSupporterStatus(.unknown)).isCardVisible)
+    }
+
+    func testPublisherEmitsOnlyRealChangesWhenTheSubscriptionChanges() {
+        let supporter = StubSupporterStatus(.unknown)
+        let service = makeService(supporter: supporter)
+        var received: [Bool] = []
+        let cancellable = service.isCardVisiblePublisher.sink { received.append($0) }
+
+        makeEligible(service)
+        supporter.state = .notSupporter
+        supporter.state = .notSupporter
+        supporter.state = .supporter
+
+        XCTAssertEqual(received, [false, true, false])
+        cancellable.cancel()
     }
 }

@@ -4,7 +4,8 @@ import SwiftUI
 /// Counts the launch the first time the scene becomes active and, after each
 /// foreground sync, runs `PostSyncPrompts`: the App Store review request
 /// (rules in `ReviewPromptService`), then the Home tip card
-/// (`TipJarPromptService`).
+/// (`TipJarPromptService`). Every activation also reads the subscriptions
+/// again: the tip card never shows to a subscriber.
 ///
 /// The launch is counted on the first `.active` scene phase (not at process
 /// start) so a cold launch by a background refresh task, which the user never
@@ -21,7 +22,7 @@ private struct ReviewPromptModifier: ViewModifier {
         content
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
-                    prompts.reviewPrompt.registerLaunch()
+                    prompts.sceneDidBecomeActive()
                 }
             }
             .onChange(of: syncService.state) { old, new in

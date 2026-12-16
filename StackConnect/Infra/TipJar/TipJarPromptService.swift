@@ -35,14 +35,23 @@ protocol TipJarTipRecording: AnyObject {
 /// 5. The user never completed a tip (persisted).
 /// 6. The process is not a unit-test host nor a DEBUG fake data session.
 ///
+/// On top of those rules, the card only shows to someone with no active
+/// subscription (`SupporterStatusProviding`: every subscription group, today
+/// StackConnect Push): a subscriber already supports the project. While the
+/// first read of this launch is pending (`.unknown`) the card stays hidden. The
+/// subscription only hides the card and persists nothing: if it ends (read
+/// again on every return to the foreground and after a purchase or restore),
+/// the card comes back under the rules above.
+///
 /// Once visible it stays for the rest of the launch until the user acts. Only
 /// dismissing, tapping or tipping persist the "never again" flags: a card the
 /// user ignores may show again on a later eligible launch.
 ///
 /// DEBUG only: the `-TipJarCardForce YES` launch argument shows the card from
-/// the start of the launch and ignores rules 1–6 (it works in fake data mode
-/// too), so it can be checked in the simulator. Acting on it still hides it
-/// for the rest of the launch.
+/// the start of the launch and ignores rules 1–6 and the subscription check
+/// (force wins, also over `-StackFakePushSubscribed YES` in fake data mode), so
+/// it can be checked in the simulator. Acting on it still hides it for the
+/// rest of the launch.
 @MainActor
 final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarTipRecording {
 
@@ -58,14 +67,22 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
 
     static let shared = TipJarPromptService(
         isEnabled: ReviewPromptService.isEnabledForCurrentProcess,
-        isForced: TipJarPromptService.isForcedForCurrentProcess
+        isForced: TipJarPromptService.isForcedForCurrentProcess,
+        supporterStatus: ActiveSubscriptionsMonitor.shared
     )
 
+    /// What the Home shows: eligible by the rules (or forced) and, unless
+    /// forced, no active subscription.
     @Published private(set) var isCardVisible: Bool
 
     private let defaults: UserDefaults
     private let isEnabled: Bool
     private let isForced: Bool
+    /// The rules (or the force flag) want the card this launch; a subscription
+    /// may still hide it.
+    private var isEligible: Bool
+    private(set) var supporterState: SupporterState
+    private var supporterCancellable: AnyCancellable?
     /// Set once the user acted on the card in this launch, so a forced card (or
     /// one whose flag couldn't be persisted) doesn't come back on the next sync.
     private var hasActedThisLaunch = false
@@ -75,15 +92,30 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
     ///   - isEnabled: `false` turns the card off entirely and stops any write
     ///     (unit-test host, DEBUG fake data sessions).
     ///   - isForced: DEBUG override showing the card from the start, ignoring
-    ///     every rule.
-    init(defaults: UserDefaults = .standard, isEnabled: Bool = true, isForced: Bool = false) {
+    ///     every rule and the subscription check.
+    ///   - supporterStatus: Whether this Apple ID has any active
+    ///     subscription; the card follows its changes.
+    init(
+        defaults: UserDefaults = .standard,
+        isEnabled: Bool = true,
+        isForced: Bool = false,
+        supporterStatus: any SupporterStatusProviding
+    ) {
         self.defaults = defaults
         self.isEnabled = isEnabled
         self.isForced = isForced
-        self.isCardVisible = isForced
+        self.isEligible = isForced
+        self.supporterState = supporterStatus.supporterState
+        self.isCardVisible = Self.isVisible(isEligible: isForced, isForced: isForced, supporterState: supporterStatus.supporterState)
         if isForced {
             Log.print.info("[TipJarPrompt] Card forced visible by -\(Self.forceArgumentKey)")
         }
+        supporterCancellable = supporterStatus.supporterStatePublisher
+            .removeDuplicates()
+            .sink { [weak self] state in
+                // The monitor publishes on the main actor.
+                self?.supporterStateDidChange(state)
+            }
     }
 
     // MARK: - Persisted flags
@@ -106,7 +138,8 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
 
     func retireCard() {
         hasActedThisLaunch = true
-        isCardVisible = false
+        isEligible = false
+        updateVisibility()
         persist(true, forKey: Self.hasRetiredCardKey)
         Log.print.info("[TipJarPrompt] Card retired")
     }
@@ -115,7 +148,8 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
 
     func recordCompletedTip() {
         hasActedThisLaunch = true
-        isCardVisible = false
+        isEligible = false
+        updateVisibility()
         persist(true, forKey: Self.hasTippedKey)
         Log.print.info("[TipJarPrompt] Tip completed; card turned off")
     }
@@ -123,10 +157,11 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
     // MARK: - Evaluation
 
     /// Called once a foreground sync ended (see `PostSyncPrompts`), after the
-    /// review prompt was decided. Shows the card when every rule holds; never
-    /// hides it (only the user's action does).
+    /// review prompt was decided. Makes the card eligible when every rule
+    /// holds (it shows unless there is a subscription); never hides it (only
+    /// the user's action or a subscription does).
     func evaluateAfterSync(syncSucceeded: Bool, launchCount: Int, reviewRequestedThisLaunch: Bool) {
-        guard !isCardVisible, !hasActedThisLaunch, isEnabled || isForced else { return }
+        guard !isEligible, !hasActedThisLaunch, isEnabled || isForced else { return }
 
         let shouldShow = Self.shouldShowCard(
             launchCount: launchCount,
@@ -140,8 +175,24 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
             Log.print.info("[TipJarPrompt] Not showing (sync succeeded: \(syncSucceeded), launch #\(launchCount), review this launch: \(reviewRequestedThisLaunch), retired: \(self.hasRetiredCard), tipped: \(self.hasTipped))")
             return
         }
-        isCardVisible = true
-        Log.print.info("[TipJarPrompt] Showing the card on launch #\(launchCount)")
+        isEligible = true
+        updateVisibility()
+        if isCardVisible {
+            Log.print.info("[TipJarPrompt] Showing the card on launch #\(launchCount)")
+        } else {
+            Log.print.info("[TipJarPrompt] Eligible on launch #\(launchCount), hidden (subscription: \(String(describing: self.supporterState), privacy: .public))")
+        }
+    }
+
+    private func supporterStateDidChange(_ state: SupporterState) {
+        supporterState = state
+        updateVisibility()
+    }
+
+    /// Publishes only real changes, so the Home tracks `tip_card_shown` once.
+    private func updateVisibility() {
+        let visible = Self.isVisible(isEligible: isEligible, isForced: isForced, supporterState: supporterState)
+        if visible != isCardVisible { isCardVisible = visible }
     }
 
     // MARK: - Pure rules
@@ -161,6 +212,14 @@ final class TipJarPromptService: ObservableObject, TipJarCardPresenting, TipJarT
             && !reviewRequestedThisLaunch
             && !hasRetiredCard
             && !hasTipped
+    }
+
+    /// Whether an eligible card shows: only without any active subscription
+    /// (`.notSupporter`); hidden for a subscriber and while the first read is
+    /// pending. Forced wins over the subscription.
+    nonisolated static func isVisible(isEligible: Bool, isForced: Bool, supporterState: SupporterState) -> Bool {
+        guard isEligible else { return false }
+        return isForced || supporterState == .notSupporter
     }
 
     // MARK: - Environment
