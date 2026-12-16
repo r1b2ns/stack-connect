@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import XCTest
 @testable import StackConnect
@@ -34,6 +35,28 @@ final class StackPermissionNeededStyleTests: XCTestCase {
             var alpha: CGFloat = 0
             StackPermissionNeededStyle.sheetBackground.resolvedColor(with: traits).getRed(nil, green: nil, blue: nil, alpha: &alpha)
             XCTAssertEqual(alpha, 1, accuracy: 0.001, "The glass sheet let the list behind bleed through")
+        }
+    }
+
+    /// Regression: GitHub's near-black icon tile lost its edge on the dark
+    /// sheet. In dark, a visible hairline (at least 1.5:1 against the sheet
+    /// and against GitHub's tile); in light, none.
+    func testTheIconTileHasAHairlineInDarkModeOnly() throws {
+        XCTAssertNil(StackPermissionNeededStyle.iconTileBorder(for: .light))
+        XCTAssertGreaterThan(StackPermissionNeededStyle.iconTileBorderWidth, 0)
+
+        let border = try XCTUnwrap(StackPermissionNeededStyle.iconTileBorder(for: .dark))
+        let github = UIColor(StackCodeHostBrand.github.color)
+        for level in [UIUserInterfaceLevel.base, .elevated] {
+            let traits = UITraitCollection { $0.userInterfaceStyle = .dark; $0.userInterfaceLevel = level }
+            let background = StackPermissionNeededStyle.sheetBackground.resolvedColor(with: traits)
+            let tile = github.resolvedColor(with: traits)
+            let resolved = border.resolvedColor(with: traits)
+            XCTAssertGreaterThan(Self.rgba(resolved).a, 0, "The border isn't clear")
+            // The stroke sits inside the tile's edge (`strokeBorder`), over the tile.
+            let hairline = Self.composite(resolved, over: Self.composite(tile, over: background))
+            XCTAssertGreaterThanOrEqual(Self.contrast(hairline, background), 1.5, "Border vs sheet, level \(level.rawValue)")
+            XCTAssertGreaterThanOrEqual(Self.contrast(hairline, tile), 1.5, "Border vs GitHub tile, level \(level.rawValue)")
         }
     }
 
