@@ -85,9 +85,7 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
                 _ = try await createSubscription(event, target: target, config: config, auth: auth)
             }
         }
-        for subscriptionId in stale {
-            try await deleteSubscription(id: subscriptionId)
-        }
+        try await deleteSubscriptions(stale)
         Log.print.info("[CodeHosts] Azure DevOps service hooks reconciled (\(missing.count) added, \(stale.count) removed)")
     }
 
@@ -99,10 +97,10 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
         let ids = Set(Self.subscriptionIds(in: id))
         let current = try await serviceHookSubscriptions().filter { $0.id.map(ids.contains) ?? false }
         let wanted = Set(events)
-        for subscription in current {
-            guard let subscriptionId = subscription.id, let eventType = subscription.eventType, !wanted.contains(eventType) else { continue }
-            try await deleteSubscription(id: subscriptionId)
-        }
+        try await deleteSubscriptions(current.compactMap { subscription in
+            guard let subscriptionId = subscription.id, let eventType = subscription.eventType, !wanted.contains(eventType) else { return nil }
+            return subscriptionId
+        })
         let present = Set(current.compactMap(\.eventType))
         if !wanted.subtracting(present).isEmpty {
             throw CodeHostError.actionRejected
@@ -110,11 +108,10 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
     }
 
     /// Every subscription of webhook `id`; one already gone counts as
-    /// deleted.
+    /// deleted. A refused one (401 / 403: no "Delete subscriptions") doesn't
+    /// stop the others: `AzureServiceHookError.deleteRefused` once they ran.
     func deleteWebhook(id: String, in repository: CodeRepository) async throws {
-        for subscriptionId in Self.subscriptionIds(in: id) {
-            try await deleteSubscription(id: subscriptionId)
-        }
+        try await deleteSubscriptions(Self.subscriptionIds(in: id))
     }
 
     // MARK: - Subscriptions
@@ -131,7 +128,7 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
         return try CodeHostHTTPClient.decode(AzureList<AzureServiceHookSubscription>.self, from: data).value
     }
 
-    private func createSubscription(_ event: AzureServiceHookEvent, target: AzureHookTarget, config: CodeHostWebhookConfig,
+    func createSubscription(_ event: AzureServiceHookEvent, target: AzureHookTarget, config: CodeHostWebhookConfig,
                                     auth: AzureBasicAuthInputs) async throws -> AzureServiceHookSubscription {
         let body = AzureServiceHookSubscriptionBody(event: event, target: target, url: config.url, secret: config.secret, auth: auth)
         let createURL = try url("/_apis/hooks/subscriptions", query: [("api-version", Self.apiVersion)])
@@ -147,6 +144,9 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
         }
     }
 
+    /// One already gone counts as deleted; 401 / 403 (the user lacks the
+    /// project's "Delete subscriptions", Edit alone answers 403) is
+    /// `AzureServiceHookError.deleteRefused`.
     private func deleteSubscription(id subscriptionId: String) async throws {
         let deleteURL = try url("/_apis/hooks/subscriptions/\(CodeHostHTTPClient.segment(subscriptionId))",
                                 query: [("api-version", Self.apiVersion)])
@@ -154,10 +154,30 @@ extension AzureDevOpsCodeHostProvider: CodeHostWebhookManaging {
             _ = try await client.write(.delete, deleteURL)
         } catch CodeHostError.notFound {
             return
+        } catch CodeHostError.invalidToken, CodeHostError.missingScope {
+            throw AzureServiceHookError.deleteRefused
         }
     }
 
-    private func deleteQuietly(_ subscriptionIds: [String]) async {
+    /// Each of `subscriptionIds`. Refused ones don't stop the others: once
+    /// every delete ran, `deleteRefused` when any was refused. Any other
+    /// failure stops at once.
+    func deleteSubscriptions(_ subscriptionIds: [String]) async throws {
+        var refused = 0
+        for subscriptionId in subscriptionIds {
+            do {
+                try await deleteSubscription(id: subscriptionId)
+            } catch AzureServiceHookError.deleteRefused {
+                refused += 1
+            }
+        }
+        if refused > 0 {
+            Log.print.notice("[CodeHosts] Azure DevOps refused to delete \(refused) service hook subscriptions: Delete subscriptions permission missing")
+            throw AzureServiceHookError.deleteRefused
+        }
+    }
+
+    func deleteQuietly(_ subscriptionIds: [String]) async {
         for subscriptionId in subscriptionIds {
             try? await deleteSubscription(id: subscriptionId)
         }
@@ -291,6 +311,10 @@ enum AzureServiceHookError: Error, Equatable, Sendable {
     /// create, "Delete subscriptions" (bit 4) to remove. Edit alone still
     /// answers 403.
     case missingServiceHookPermissions
+    /// 401 / 403 on `DELETE /_apis/hooks/subscriptions/{id}`: the user lacks
+    /// "Delete subscriptions" (bit 4). The subscriptions stay on Azure
+    /// DevOps until a project admin deletes them.
+    case deleteRefused
 }
 
 // MARK: - Wire types
@@ -420,16 +444,28 @@ struct AzureServiceHookSubscription: Decodable, Equatable {
     let eventType: String?
     let status: String?
     let consumerInputs: [String: String]?
+    /// `publisherInputs.projectId`: the project GUID the subscription
+    /// filters on.
+    let projectId: String?
+    /// `createdBy.id`: the identity GUID of the user who created it.
+    let createdById: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, eventType, status, consumerInputs
+        case id, eventType, status, consumerInputs, publisherInputs, createdBy
     }
 
-    init(id: String?, eventType: String?, status: String?, consumerInputs: [String: String]?) {
+    private struct Creator: Decodable {
+        let id: String?
+    }
+
+    init(id: String?, eventType: String?, status: String?, consumerInputs: [String: String]?,
+         projectId: String? = nil, createdById: String? = nil) {
         self.id = id
         self.eventType = eventType
         self.status = status
         self.consumerInputs = consumerInputs
+        self.projectId = projectId
+        self.createdById = createdById
     }
 
     init(from decoder: Decoder) throws {
@@ -440,6 +476,9 @@ struct AzureServiceHookSubscription: Decodable, Equatable {
         // Inputs are strings; anything else is dropped.
         let raw = (try? container.decodeIfPresent([String: AzureLooseString].self, forKey: .consumerInputs)) ?? nil
         consumerInputs = raw?.compactMapValues(\.value)
+        let publisher = (try? container.decodeIfPresent([String: AzureLooseString].self, forKey: .publisherInputs)) ?? nil
+        projectId = publisher?["projectId"]?.value
+        createdById = ((try? container.decodeIfPresent(Creator.self, forKey: .createdBy)) ?? nil)?.id
     }
 }
 

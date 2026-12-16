@@ -19,6 +19,16 @@ enum CIWebhookError: Error, Equatable, Sendable {
     /// push off need Delete; Edit alone still answers 403). A new token
     /// doesn't help: an admin does.
     case missingProjectPermission(CodeHostKind)
+    /// Checked before turning a repository on (Azure DevOps): the user can't
+    /// delete service hook subscriptions in the project ("Delete
+    /// subscriptions"), so its alerts couldn't be turned off cleanly. Nothing
+    /// was created.
+    case missingDeletePermission(CodeHostKind)
+    /// The host refused to delete some of the webhooks the app created
+    /// (Azure DevOps: 401 / 403 on a subscription, no "Delete
+    /// subscriptions"): they stay on the host until an admin deletes them.
+    /// Everything else (the relay hook, the device list) is done.
+    case subscriptionsLeftOnHost(CodeHostKind)
     /// 401: the token was refused.
     case invalidToken(CodeHostKind)
     /// The host refused the webhook itself (422).
@@ -32,9 +42,17 @@ enum CIWebhookError: Error, Equatable, Sendable {
         switch self {
         case .codeHost: return true
         case .relay(let error): return error.isRetryable
-        case .hostNotSupported, .missingCredentials, .missingPermission, .missingProjectPermission, .invalidToken, .rejected:
+        case .hostNotSupported, .missingCredentials, .missingPermission, .missingProjectPermission, .invalidToken, .rejected,
+             .missingDeletePermission, .subscriptionsLeftOnHost:
             return false
         }
+    }
+
+    /// The failure left webhooks on the host while the rest of the removal
+    /// went on (`subscriptionsLeftOnHost`).
+    var leavesSubscriptionsOnHost: Bool {
+        if case .subscriptionsLeftOnHost = self { return true }
+        return false
     }
 
     /// For analytics (`error_category`) and logs.
@@ -42,7 +60,8 @@ enum CIWebhookError: Error, Equatable, Sendable {
         switch self {
         case .hostNotSupported, .rejected:      return .unknown
         case .missingCredentials, .invalidToken: return .invalidCredentials
-        case .missingPermission, .missingProjectPermission: return .forbidden
+        case .missingPermission, .missingProjectPermission, .missingDeletePermission, .subscriptionsLeftOnHost:
+            return .forbidden
         case .codeHost(let error, _):           return error.analyticsFailure.category
         case .relay(let error):
             switch error {
@@ -81,6 +100,22 @@ enum CIWebhookError: Error, Equatable, Sendable {
             case .github, .gitlab:
                 return CIWebhookError.missingPermission(host).message
             }
+        case .missingDeletePermission(let host):
+            switch host {
+            case .azureDevOps:
+                return String(localized: "You can't delete service hook subscriptions in this project, so these alerts couldn't be turned off cleanly later. A project admin needs to grant you Delete subscriptions in Project Settings › Service hooks › Security first.",
+                              comment: "Settings › Push: before turning on an Azure DevOps repository, the app found the user can't delete service hook subscriptions in its project, so it refuses to create them. 'Delete subscriptions', 'Project Settings', 'Service hooks' and 'Security' are Azure DevOps names: keep them as is.")
+            case .github, .gitlab:
+                return CIWebhookError.missingPermission(host).message
+            }
+        case .subscriptionsLeftOnHost(let host):
+            switch host {
+            case .azureDevOps:
+                return String(localized: "Azure DevOps didn't let you delete some service hook subscriptions, so they remain in this project. A project admin can delete them in Project Settings › Service hooks, or grant you Delete subscriptions.",
+                              comment: "Settings › Push: turning an Azure DevOps repository off, the user lacked the permission to delete some service hook subscriptions: they stay on Azure DevOps. 'Project Settings', 'Service hooks' and 'Delete subscriptions' are Azure DevOps names: keep them as is.")
+            case .github, .gitlab:
+                return CIWebhookError.missingPermission(host).message
+            }
         case .invalidToken(let host):
             return CodeHostError.invalidToken.message(host: host)
         case .rejected(let host):
@@ -112,7 +147,7 @@ enum CIWebhookError: Error, Equatable, Sendable {
     /// the host refused it; `nil` for every other failure.
     var permissionKind: CodeHostPermissionKind? {
         switch self {
-        case .missingPermission, .missingProjectPermission:
+        case .missingPermission, .missingProjectPermission, .missingDeletePermission, .subscriptionsLeftOnHost:
             return .manageWebhooks
         case .hostNotSupported, .missingCredentials, .invalidToken, .rejected, .codeHost, .relay:
             return nil
@@ -130,8 +165,11 @@ enum CIWebhookError: Error, Equatable, Sendable {
         if let error = error as? PushRelayError {
             return error == .notSupported ? .hostNotSupported(host) : .relay(error)
         }
-        if error is AzureServiceHookError {
-            return .missingProjectPermission(host)
+        if let error = error as? AzureServiceHookError {
+            switch error {
+            case .missingServiceHookPermissions: return .missingProjectPermission(host)
+            case .deleteRefused:                 return .subscriptionsLeftOnHost(host)
+            }
         }
         switch CodeHostError.from(error) {
         case .invalidToken:
@@ -177,6 +215,30 @@ protocol CIWebhookRegistering: AnyObject {
     /// The host's webhook delivering to `url` in `repository`, with
     /// `account`'s token. No token, or no such webhook, counts as removed.
     func removeHostWebhook(url: String, in repository: CodeRepository, account: AccountModel) async throws
+
+    // MARK: Azure DevOps project pipeline subscriptions
+
+    /// The last turned-on repository of Azure DevOps project `projectId` is
+    /// off (or its account gone): the project's pipeline subscriptions
+    /// (delivering to the relay's project hook, with `account`'s token,
+    /// skipped without it) then the relay's project hook. None counts as
+    /// removed. Subscriptions Azure refused to delete:
+    /// `CIWebhookError.subscriptionsLeftOnHost` once the relay hook is gone.
+    func releaseAzureProject(projectId: String, repository: CodeRepository, account: AccountModel?) async throws
+    /// After a re-registration: the relay's subscriptions in Azure DevOps
+    /// project `projectId` that deliver to a hook the relay forgot. Those
+    /// delivering to a URL of `keeping` (the hooks in use now) stay. Stale:
+    /// a project hook URL stored before (`AzureProjectHookStore`), or, for
+    /// installs that never stored one, a relay CI URL (`/ci/azure-project/`
+    /// or `/ci/azure/` on the relay's host) created by this account's user.
+    /// Never another tool's subscription, nor a teammate's. The number
+    /// deleted.
+    @discardableResult
+    func removeStaleAzureSubscriptions(projectId: String, repository: CodeRepository, account: AccountModel,
+                                       keeping: Set<String>) async throws -> Int
+    /// The URL of the relay's project hook of `projectId` this device last
+    /// stored, `nil` without one.
+    func azureProjectHookURL(projectId: String) async -> String?
 }
 
 /// GitHub, GitLab and Azure DevOps (plan `push-subscription.md`, "Phase 3
@@ -196,14 +258,35 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
     private let keychain: KeyStorable
     private let storage: PersistentStorable
     private let now: () -> Date
+    /// The relay's base URL, to recognise its CI URLs on Azure DevOps.
+    /// Compared in code only: never logged nor shown.
+    private let relayBaseURL: URL?
+    private lazy var projectHooks = AzureProjectHookStore(storage: storage)
+    /// The relay answered 404 on `/v1/azure-project-hooks` (an older relay):
+    /// Azure DevOps pipeline events stay per repository, as before, and the
+    /// per-repository pipeline subscriptions are never migrated away.
+    private(set) var projectHooksUnsupported = false
+
+    /// How an Azure DevOps repository's subscriptions are laid out.
+    private enum AzureLayout: Equatable {
+        /// Pipeline events once per project (the relay's project hook), the
+        /// repository's own events on its hook. `checkDeletePermission`:
+        /// the user turns it on (`missingDeletePermission` refuses it).
+        case projectSet(checkDeletePermission: Bool)
+        /// Every event on the repository's hook (older relay, or a user who
+        /// can't delete subscriptions keeping the legacy layout).
+        case perRepository
+    }
 
     init(
         relay: (any PushRelayClienting)? = nil,
         providers: (any CodeHostProviderMaking)? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         storage: PersistentStorable? = nil,
-        now: @escaping () -> Date = { Date() }
+        now: @escaping () -> Date = { Date() },
+        relayBaseURL: URL? = PushRelayConfiguration.baseURL
     ) {
+        self.relayBaseURL = relayBaseURL
         self.relay = relay ?? BackendEnvironment.pushRelay
         self.providers = providers
         self.keychain = keychain
@@ -216,6 +299,18 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
     }
 
     func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope, events: [String]) async throws -> CIPushSubscription {
+        try await register(repository: repository, account: account, scope: scope, events: events,
+                           layout: .projectSet(checkDeletePermission: true))
+    }
+
+    /// Azure DevOps (`layout`): in a project set, the delete permission
+    /// first (when asked), then the relay's repository hook, the project's
+    /// pipeline set (relay project hook and its subscriptions), and only then
+    /// the repository's own subscriptions, reconciled to its own events: the
+    /// per-repository pipeline subscriptions of an older build go once the
+    /// project set exists, never before.
+    private func register(repository: CodeRepository, account: AccountModel, scope: CIPushScope, events: [String],
+                          layout: AzureLayout) async throws -> CIPushSubscription {
         let host = repository.host
         guard Self.supportedHosts.contains(host) else { throw CIWebhookError.hostNotSupported(host) }
         guard let manager = factory.makeWebhookManager(for: account, keychain: keychain) else {
@@ -223,14 +318,31 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
         }
         do {
             let request = try await hookRequest(repository: repository, account: account, scope: scope)
+            let projectId = host == .azureDevOps ? request.externalProjectId.flatMap { $0.isEmpty ? nil : $0 } : nil
+            if let projectId, layout == .projectSet(checkDeletePermission: true),
+               await azureDeletePermission(projectId: projectId, account: account) == false {
+                throw CIWebhookError.missingDeletePermission(host)
+            }
             try await relay.ensureRegistered(pushToStartToken: nil)
             let hook = try await relay.createHook(request)
+            var projectHook: PushRelayAzureProjectHook?
             do {
-                try await reconcile(hook, in: repository, events: events, manager: manager)
+                if let projectId, layout != .perRepository, !projectHooksUnsupported {
+                    projectHook = try await ensureAzureProjectSet(projectId: projectId, account: account)
+                }
+                // Without a project set (older relay, legacy layout), the
+                // pipeline events stay on the repository's hook.
+                let repositoryEvents = projectHook == nil ? events : PushWebhookEvents.AzureDevOps.repositoryEvents(events)
+                try await reconcile(hook, in: repository, events: repositoryEvents, manager: manager)
             } catch {
                 // A hook created just now has no webhook behind it: it goes.
                 if hook.isNew {
                     try? await relay.deleteHook(id: hook.hookId)
+                }
+                // So does a project set created just now for it.
+                if let projectHook, projectHook.isNew {
+                    try? await removeHostWebhook(url: projectHook.url, in: repository, account: account)
+                    try? await relay.deleteAzureProjectHook(id: projectHook.hookId)
                 }
                 throw error
             }
@@ -249,6 +361,7 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
 
     func unregister(_ subscription: CIPushSubscription, account: AccountModel?) async throws {
         let host = subscription.host
+        var leftover: CIWebhookError?
         if let account {
             do {
                 try await removeHostWebhook(url: subscription.hookURL, in: Self.repository(of: subscription), account: account)
@@ -259,11 +372,53 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
                 // relay forgets below (refused there). Account deletion
                 // doesn't wait for the host (`removeAll(of:repositories:)`).
                 if mapped.isRetryable { throw mapped }
+                // Azure DevOps: subscriptions the user can't delete stay
+                // in the project; said on the row once the rest is done.
+                if host == .azureDevOps {
+                    leftover = .subscriptionsLeftOnHost(host)
+                }
                 Log.print.notice("[PushRelay] Webhook left on the host: \(mapped.analyticsCategory.rawValue, privacy: .public)")
             }
         }
         try await deleteRelayHook(id: subscription.hookId, host: host)
         Log.print.info("[PushRelay] Webhook removed on \(host.rawValue, privacy: .public)")
+        if let leftover { throw leftover }
+    }
+
+    func releaseAzureProject(projectId: String, repository: CodeRepository, account: AccountModel?) async throws {
+        guard relay.isRegistered, !projectHooksUnsupported else { return }
+        let hooks: [PushRelayAzureProjectHookSummary]
+        do {
+            hooks = try await relay.azureProjectHooks()
+        } catch PushRelayError.notFound {
+            markProjectHooksUnsupported()
+            return
+        } catch {
+            throw CIWebhookError.from(error, host: .azureDevOps)
+        }
+        guard let hook = hooks.first(where: { $0.externalProjectId.caseInsensitiveCompare(projectId) == .orderedSame }) else { return }
+        var leftover: CIWebhookError?
+        if let account {
+            do {
+                try await removeHostWebhook(url: hook.url, in: repository, account: account)
+            } catch let mapped as CIWebhookError {
+                // Azure didn't answer: the relay hook stays, so turning a
+                // repository of the project on again reuses its subscriptions.
+                if mapped.isRetryable { throw mapped }
+                leftover = .subscriptionsLeftOnHost(.azureDevOps)
+                Log.print.notice("[PushRelay] Azure DevOps project subscriptions left on the host: \(mapped.analyticsCategory.rawValue, privacy: .public)")
+            }
+        }
+        do {
+            try await relay.deleteAzureProjectHook(id: hook.hookId)
+        } catch PushRelayError.notFound, PushRelayError.notRegistered, PushRelayError.unauthorized {
+            // Already gone.
+        } catch {
+            throw CIWebhookError.from(error, host: .azureDevOps)
+        }
+        await projectHooks.remove(projectId: projectId)
+        Log.print.info("[PushRelay] Azure DevOps project pipeline subscriptions removed")
+        if let leftover { throw leftover }
     }
 
     func relayHooks() async throws -> [PushRelayHookSummary] {
@@ -303,6 +458,9 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
         }
         let repository = Self.repository(of: subscription)
         do {
+            if host == .azureDevOps {
+                return try await updateAzureEvents(of: subscription, in: repository, account: account, events: events, manager: manager)
+            }
             let hooks = try await manager.webhooks(in: repository)
             guard let match = hooks.first(where: { $0.url == subscription.hookURL }), !PushWebhookEvents.isUpToDate(match.events, wanted: events) else {
                 return false
@@ -326,6 +484,153 @@ final class CodeHostCIWebhookRegistrar: CIWebhookRegistering {
             Log.print.notice("[PushRelay] Webhook events not updated: \(mapped.analyticsCategory.rawValue, privacy: .public)")
             throw mapped
         }
+    }
+
+    // MARK: - Azure DevOps
+
+    /// Azure DevOps' `updateEvents`. A repository still carrying pipeline
+    /// subscriptions on its own hook (an older build's layout) is migrated
+    /// to the project set through `register` (the project set first, then
+    /// the repository's pipeline subscriptions go), unless the relay has no
+    /// project hooks or the user can't delete subscriptions: then it keeps
+    /// the per-repository layout, reconciled as before.
+    private func updateAzureEvents(of subscription: CIPushSubscription, in repository: CodeRepository, account: AccountModel,
+                                   events: [String], manager: any CodeHostWebhookManaging) async throws -> Bool {
+        let hooks = try await manager.webhooks(in: repository)
+        let current = hooks.first(where: { $0.url == subscription.hookURL })
+        let currentEvents = current?.events ?? []
+        if PushWebhookEvents.AzureDevOps.containsPipeline(currentEvents) {
+            if !projectHooksUnsupported, let projectId = subscription.externalProjectId, !projectId.isEmpty,
+               await azureDeletePermission(projectId: projectId, account: account) != false {
+                _ = try await register(repository: repository, account: account, scope: subscription.scope, events: events,
+                                       layout: .projectSet(checkDeletePermission: false))
+                Log.print.info("[PushRelay] Azure DevOps repository moved to its project's pipeline subscriptions")
+                return true
+            }
+            guard !PushWebhookEvents.isUpToDate(currentEvents, wanted: events) else { return false }
+            _ = try await register(repository: repository, account: account, scope: subscription.scope, events: events, layout: .perRepository)
+            return true
+        }
+        if projectHooksUnsupported {
+            // Not migrated, and the relay can't take a project set: every
+            // event on the repository's hook, as before.
+            guard !PushWebhookEvents.isUpToDate(currentEvents, wanted: events) else { return false }
+            _ = try await register(repository: repository, account: account, scope: subscription.scope, events: events, layout: .perRepository)
+            return true
+        }
+        let repositoryEvents = PushWebhookEvents.AzureDevOps.repositoryEvents(events)
+        guard Set(currentEvents) != Set(repositoryEvents) else { return false }
+        if let current, Set(repositoryEvents).isSubset(of: Set(currentEvents)) {
+            try await manager.updateWebhookEvents(id: current.id, in: repository, events: repositoryEvents)
+        } else {
+            // A new event needs the secret: the relay gives the hook again.
+            _ = try await register(repository: repository, account: account, scope: subscription.scope, events: events,
+                                   layout: .projectSet(checkDeletePermission: false))
+        }
+        Log.print.info("[PushRelay] Webhook events updated on azureDevOps (\(repositoryEvents.count) repository events)")
+        return true
+    }
+
+    /// The relay's project hook of `projectId` (created or found again) and
+    /// exactly one subscription per pipeline event delivering to it. `nil`
+    /// when the relay has no project hooks (404: an older relay).
+    private func ensureAzureProjectSet(projectId: String, account: AccountModel) async throws -> PushRelayAzureProjectHook? {
+        guard let manager = factory.makeAzureProjectHookManager(for: account, keychain: keychain) else {
+            throw CIWebhookError.missingCredentials
+        }
+        let hook: PushRelayAzureProjectHook
+        do {
+            hook = try await relay.createAzureProjectHook(externalProjectId: projectId)
+        } catch PushRelayError.notFound {
+            markProjectHooksUnsupported()
+            return nil
+        }
+        do {
+            let config = CodeHostWebhookConfig(url: hook.url, secret: hook.secret, events: PushWebhookEvents.AzureDevOps.pipeline)
+            try await manager.ensureProjectWebhook(projectId: projectId, config: config)
+        } catch {
+            if hook.isNew {
+                try? await relay.deleteAzureProjectHook(id: hook.hookId)
+            }
+            throw error
+        }
+        // Kept so its subscriptions can be found again once the relay
+        // forgets it (a re-registration).
+        await projectHooks.save(projectId: projectId, hookId: hook.hookId, url: hook.url)
+        return hook
+    }
+
+    /// Whether the user may delete service hook subscriptions in the
+    /// project: `nil` when it couldn't be checked (allowed, logged).
+    private func azureDeletePermission(projectId: String, account: AccountModel) async -> Bool? {
+        guard let manager = factory.makeAzureProjectHookManager(for: account, keychain: keychain) else { return nil }
+        do {
+            return try await manager.canDeleteServiceHookSubscriptions(projectId: projectId)
+        } catch {
+            let category = CodeHostError.from(error).analyticsFailure.category.rawValue
+            Log.print.notice("[PushRelay] Azure DevOps delete permission not checked (\(category, privacy: .public)): allowed")
+            return nil
+        }
+    }
+
+    func azureProjectHookURL(projectId: String) async -> String? {
+        await projectHooks.record(projectId: projectId)?.url
+    }
+
+    func removeStaleAzureSubscriptions(projectId: String, repository: CodeRepository, account: AccountModel,
+                                       keeping: Set<String>) async throws -> Int {
+        guard let manager = factory.makeAzureProjectHookManager(for: account, keychain: keychain) else {
+            throw CIWebhookError.missingCredentials
+        }
+        let previousURLs = Set(await projectHooks.record(projectId: projectId)?.previousURLs ?? [])
+        // This account's user, for subscriptions no stored URL names (a
+        // teammate's relay subscriptions on the same project stay).
+        let userId = await azureUserId(repository: repository, account: account)
+        do {
+            let stale = try await manager.serviceHookSubscriptions(inProject: projectId).filter { subscription in
+                guard subscription.id != nil, let url = subscription.consumerInputs?["url"], !keeping.contains(url) else { return false }
+                if previousURLs.contains(url) { return true }
+                guard let userId, Self.isRelayAzureURL(url, relayBaseURL: relayBaseURL) else { return false }
+                return subscription.createdById?.caseInsensitiveCompare(userId) == .orderedSame
+            }
+            try await manager.deleteServiceHookSubscriptions(stale.compactMap(\.id))
+            await projectHooks.forgetPreviousURLs(projectId: projectId)
+            if !stale.isEmpty {
+                Log.print.info("[PushRelay] Azure DevOps subscriptions of forgotten relay hooks removed: \(stale.count, privacy: .public)")
+            }
+            return stale.count
+        } catch {
+            throw CIWebhookError.from(error, host: .azureDevOps)
+        }
+    }
+
+    /// The identity GUID of `account`'s user on Azure DevOps (lowercased),
+    /// `nil` when it can't be read.
+    private func azureUserId(repository: CodeRepository, account: AccountModel) async -> String? {
+        guard let describer = factory.makePushHookDescriber(for: account, keychain: keychain),
+              let details = try? await describer.pushHookDetails(for: repository) else { return nil }
+        return details.actorIds.first
+    }
+
+    /// `value` is one of the relay's Azure DevOps delivery URLs
+    /// (`<relay origin>/ci/azure-project/<id>` or `/ci/azure/<id>`).
+    static func isRelayAzureURL(_ value: String, relayBaseURL: URL?) -> Bool {
+        guard let relayBaseURL, let relayHost = relayBaseURL.host?.lowercased(), !relayHost.isEmpty,
+              let components = URLComponents(string: value.trimmingCharacters(in: .whitespacesAndNewlines)),
+              components.host?.lowercased() == relayHost,
+              components.scheme?.lowercased() == (relayBaseURL.scheme?.lowercased() ?? "https"),
+              components.port == relayBaseURL.port else { return false }
+        for prefix in ["/ci/azure-project/", "/ci/azure/"] where components.path.hasPrefix(prefix) {
+            let id = components.path.dropFirst(prefix.count)
+            return !id.isEmpty && !id.contains("/")
+        }
+        return false
+    }
+
+    private func markProjectHooksUnsupported() {
+        guard !projectHooksUnsupported else { return }
+        projectHooksUnsupported = true
+        Log.print.notice("[PushRelay] The relay has no Azure DevOps project hooks: pipeline events stay per repository")
     }
 
     // MARK: - Private

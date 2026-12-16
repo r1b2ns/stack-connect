@@ -15,6 +15,11 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
     private let repositoryPath = "/fabrikam/Fabrikam/_apis/git/repositories/repo-guid"
     private let connectionPath = "/fabrikam/_apis/connectionData"
     private let relayURL = "https://relay.test/ci/azure/hook-1"
+    /// The relay's project hook of PROJECT-GUID (`MockPushRelayClient`).
+    private let projectURL = MockPushRelayClient.azureProjectHookURL("ph-1")
+    private let namespacesPath = "/fabrikam/_apis/securitynamespaces"
+    private let pipelineEvents = PushWebhookEvents.AzureDevOps.base
+    private let repositoryEvents = PushWebhookEvents.AzureDevOps.repositoryEvents(PushWebhookEvents.AzureDevOps.all)
 
     private var transport: StubCodeHostTransport!
     private var relay: MockPushRelayClient!
@@ -26,6 +31,7 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
+        await AzureServiceHooksNamespaceCache.shared.removeAll()
         transport = StubCodeHostTransport()
         relay = MockPushRelayClient()
         relay.hookToReturn = PushRelayHook(hookId: "hook-1", url: relayURL, secret: "whsec")
@@ -152,9 +158,11 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
             XCTAssertEqual(publisher["projectId"], "PROJECT-GUID", event)
             XCTAssertEqual(publisher["repository"], want.byRepository ? "repo-guid" : nil, event)
             let consumer = try XCTUnwrap(body["consumerInputs"] as? [String: String], event)
-            XCTAssertEqual(consumer["url"], relayURL, event)
+            // Pipeline events go once per project, to the relay's project hook.
+            XCTAssertEqual(consumer["url"], want.byRepository ? relayURL : projectURL, event)
             XCTAssertEqual(consumer["basicAuthUsername"], "stackconnect", event)
-            XCTAssertEqual(consumer["basicAuthPassword"], "whsec", "The relay's secret is the Basic auth password")
+            XCTAssertEqual(consumer["basicAuthPassword"], want.byRepository ? "whsec" : "project-secret",
+                           "The hook's secret is the Basic auth password")
             XCTAssertNil(consumer["basicAuthCredentials"], event)
             XCTAssertNil(consumer["httpHeaders"], "The secret never goes in a header (viewable by anyone)")
             XCTAssertEqual(consumer["resourceDetailsToSend"], "all", event)
@@ -185,7 +193,7 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
                                                events: PushWebhookEvents.AzureDevOps.base)
 
         let consumer = try XCTUnwrap(try posts().first?["consumerInputs"] as? [String: String])
-        XCTAssertEqual(consumer["basicAuthCredentials"], "stackconnect:whsec")
+        XCTAssertEqual(consumer["basicAuthCredentials"], "stackconnect:project-secret")
         XCTAssertNil(consumer["basicAuthUsername"])
         XCTAssertNil(consumer["basicAuthPassword"])
     }
@@ -207,25 +215,28 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
                                                events: PushWebhookEvents.AzureDevOps.base)
 
         let consumer = try XCTUnwrap(try posts().first?["consumerInputs"] as? [String: String])
-        XCTAssertEqual(consumer["basicAuthPassword"], "whsec")
+        XCTAssertEqual(consumer["basicAuthPassword"], "project-secret")
     }
 
     func testRegisterReconcilesTheSubscriptionsAlreadyDeliveringToTheRelay() async throws {
         consumerAction(["basicAuthUsername", "basicAuthPassword"])
-        var items = PushWebhookEvents.AzureDevOps.base.map { (id: "old-\($0)", event: $0, url: relayURL) }
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        var items = pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) }
+        items.append((id: "keep-created", event: "git.pullrequest.created", url: relayURL))
         items.append((id: "stale-push", event: "git.push", url: relayURL))
-        items.append((id: "dup-run", event: "ms.vss-pipelines.run-state-changed-event", url: relayURL))
+        items.append((id: "dup-created", event: "git.pullrequest.created", url: relayURL))
         items.append((id: "other-hook", event: "git.push", url: "https://other.example/hook"))
         listed(items)
         transport.on(subscriptionsPath + "/stale-push", method: "DELETE", status: 204, body: "")
-        transport.on(subscriptionsPath + "/dup-run", method: "DELETE", status: 204, body: "")
+        transport.on(subscriptionsPath + "/dup-created", method: "DELETE", status: 204, body: "")
         acceptCreates()
-        let wanted = PushWebhookEvents.AzureDevOps.base + ["git.pullrequest.created"]
+        let wanted = pipelineEvents + ["git.pullrequest.created", "git.pullrequest.merged"]
 
         _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: wanted)
 
-        XCTAssertEqual(try posts().compactMap { $0["eventType"] as? String }, ["git.pullrequest.created"], "Only the missing one is created")
-        XCTAssertEqual(Set(deletedIds()), ["stale-push", "dup-run"], "Unwanted and duplicate subscriptions go; another hook's stays")
+        XCTAssertEqual(try posts().compactMap { $0["eventType"] as? String }, ["git.pullrequest.merged"],
+                       "Only the missing one is created; the project's pipeline set is reused")
+        XCTAssertEqual(Set(deletedIds()), ["stale-push", "dup-created"], "Unwanted and duplicate subscriptions go; another hook's stays")
     }
 
     func testAFailedCreateRemovesTheSubscriptionsCreatedBeforeItAndTheNewRelayHook() async throws {
@@ -250,6 +261,7 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
             "sub-ms.vss-pipelines.job-state-changed-event"
         ])
         XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook created just now goes")
+        XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"], "So does the project hook created just now")
     }
 
     /// Regression: a Full access token (the list answers 200) whose user
@@ -324,7 +336,8 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
     func testAddingEventsAsksTheRelayForTheHookAgainAndCreatesOnlyTheMissingSubscriptions() async throws {
         consumerAction(["basicAuthUsername", "basicAuthPassword"])
-        listed(PushWebhookEvents.AzureDevOps.base.map { (id: "old-\($0)", event: $0, url: relayURL) })
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        listed(pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
         acceptCreates()
         relay.hookIsNew = false
 
@@ -332,19 +345,19 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
         XCTAssertTrue(updated)
         XCTAssertEqual(relay.createdHooks.count, 1, "The secret comes from the relay again (the device never stores it)")
-        XCTAssertEqual(try posts().compactMap { $0["eventType"] as? String }, Array(allEvents.dropFirst(6)))
+        XCTAssertEqual(try posts().compactMap { $0["eventType"] as? String }, repositoryEvents)
         XCTAssertEqual(try posts().first.flatMap { $0["consumerInputs"] as? [String: String] }?["basicAuthPassword"], "whsec")
         XCTAssertTrue(deletedIds().isEmpty)
         XCTAssertTrue(relay.deletedHookIds.isEmpty, "A hook found again is never removed")
     }
 
     func testRemovingEventsOnlyDeletesTheirSubscriptions() async throws {
-        var items = PushWebhookEvents.AzureDevOps.base.map { (id: "old-\($0)", event: $0, url: relayURL) }
-        items.append((id: "old-push", event: "git.push", url: relayURL))
-        listed(items)
+        listed([(id: "old-created", event: "git.pullrequest.created", url: relayURL), (id: "old-push", event: "git.push", url: relayURL)]
+               + pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
         transport.on(subscriptionsPath + "/old-push", method: "DELETE", status: 204, body: "")
 
-        let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account, events: PushWebhookEvents.AzureDevOps.base)
+        let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account,
+                                                             events: pipelineEvents + ["git.pullrequest.created"])
 
         XCTAssertTrue(updated)
         XCTAssertEqual(deletedIds(), ["old-push"])
@@ -353,7 +366,8 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
     }
 
     func testUpdateEventsLeavesUpToDateSubscriptionsAlone() async throws {
-        listed(allEvents.map { (id: "old-\($0)", event: $0, url: relayURL) })
+        listed(repositoryEvents.map { (id: "old-\($0)", event: $0, url: relayURL) }
+               + pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
 
         let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account, events: allEvents)
 
@@ -418,5 +432,292 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
         } catch {
             XCTAssertNotEqual(CodeHostError.from(error), .missingScope)
         }
+    }
+
+    // MARK: - Project pipeline set
+
+    /// The Service Hooks namespace, with its actions listed out of bit order
+    /// (the bit is read by name).
+    private func serviceHooksNamespace() {
+        transport.on(namespacesPath, method: "GET", body: #"{"count":2,"value":[{"namespaceId":"52d39943-cb85-4d7f-8fa8-c6baac873819","name":"Project","actions":[{"bit":4,"name":"DeleteSubscriptions"}]},{"namespaceId":"cb594ebe-87dd-4fc9-ac2c-6a10a4c92046","name":"ServiceHooks","actions":[{"bit":4,"name":"DeleteSubscriptions"},{"bit":1,"name":"ViewSubscriptions"},{"bit":2,"name":"EditSubscriptions"}]}]}"#)
+    }
+
+    private func deletePermission(_ allowed: Bool) {
+        serviceHooksNamespace()
+        transport.on("/fabrikam/_apis/permissions/cb594ebe-87dd-4fc9-ac2c-6a10a4c92046/4", method: "GET",
+                     body: #"{"count":1,"value":[\#(allowed)]}"#)
+    }
+
+    private func eventTypes(_ bodies: [[String: Any]], url: String) -> [String] {
+        bodies.filter { ($0["consumerInputs"] as? [String: String])?["url"] == url }.compactMap { $0["eventType"] as? String }
+    }
+
+    func testTheFirstRepositoryOfAProjectCreatesOnePipelineSetForTheProject() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        listed([])
+        acceptCreates()
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+
+        XCTAssertEqual(relay.azureProjectHookRequests, ["PROJECT-GUID"])
+        let bodies = try posts()
+        XCTAssertEqual(eventTypes(bodies, url: projectURL), pipelineEvents, "One subscription per pipeline event, to the project hook")
+        XCTAssertEqual(eventTypes(bodies, url: relayURL), repositoryEvents, "The repository's hook only gets its own events")
+        for body in bodies where (body["consumerInputs"] as? [String: String])?["url"] == projectURL {
+            XCTAssertEqual(body["publisherInputs"] as? [String: String], ["projectId": "PROJECT-GUID"], "Filtered by project only")
+        }
+    }
+
+    func testMoreRepositoriesOfTheProjectReuseItsPipelineSet() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "project-guid")]
+        listed(pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
+        acceptCreates()
+        let registrar = makeRegistrar()
+
+        for _ in 0..<9 {
+            _ = try await registrar.register(repository: repository, account: account, scope: .mine, events: allEvents)
+        }
+
+        XCTAssertEqual(relay.azureProjectHookList.count, 1, "Still one project hook")
+        XCTAssertTrue(eventTypes(try posts(), url: projectURL).isEmpty, "No pipeline subscription is created again")
+        XCTAssertTrue(try posts().compactMap { $0["eventType"] as? String }.allSatisfy { !pipelineEvents.contains($0) },
+                      "No repository gets a pipeline subscription of its own: every build is delivered once")
+        XCTAssertTrue(deletedIds().isEmpty)
+    }
+
+    func testDuplicatePipelineSubscriptionsOfTheProjectGo() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        var items = pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) }
+        items.append((id: "project-dup", event: "build.complete", url: projectURL))
+        listed(items)
+        transport.on(subscriptionsPath + "/project-dup", method: "DELETE", status: 204, body: "")
+        acceptCreates()
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: pipelineEvents)
+
+        XCTAssertEqual(deletedIds(), ["project-dup"])
+    }
+
+    // MARK: - Migration
+
+    func testMigrationRemovesTheRepositorysPipelineSubscriptionsOnlyAfterTheProjectSetExists() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        var items = pipelineEvents.map { (id: "old-\($0)", event: $0, url: relayURL) }
+        items.append((id: "old-push", event: "git.push", url: relayURL))
+        listed(items)
+        for event in pipelineEvents {
+            transport.on(subscriptionsPath + "/old-\(event)", method: "DELETE", status: 204, body: "")
+        }
+        acceptCreates()
+        relay.hookIsNew = false
+        let wanted = pipelineEvents + ["git.push"]
+
+        let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account, events: wanted)
+
+        XCTAssertTrue(updated)
+        XCTAssertEqual(eventTypes(try posts(), url: projectURL), pipelineEvents)
+        XCTAssertEqual(Set(deletedIds()), Set(pipelineEvents.map { "old-\($0)" }), "The repository's own git.push stays")
+        let lastPost = try XCTUnwrap(transport.requests.lastIndex { $0.httpMethod == "POST" })
+        let firstDelete = try XCTUnwrap(transport.requests.firstIndex { $0.httpMethod == "DELETE" })
+        XCTAssertLessThan(lastPost, firstDelete, "The project set exists before a per-repository pipeline subscription goes")
+    }
+
+    func testMigrationKeepsThePipelineSubscriptionsWhenTheProjectSetFails() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        listed(pipelineEvents.map { (id: "old-\($0)", event: $0, url: relayURL) })
+        relay.hookIsNew = false
+        relay.createAzureProjectHookError = .server(statusCode: 500)
+
+        do {
+            _ = try await makeRegistrar().updateEvents(of: subscription(), account: account, events: pipelineEvents)
+            XCTFail("Expected the relay failure")
+        } catch {}
+
+        XCTAssertTrue(deletedIds().isEmpty, "Alerts never break: nothing goes before the project set exists")
+        XCTAssertTrue(relay.deletedHookIds.isEmpty)
+    }
+
+    func testMigrationIsSkippedWhenTheUserCantDeleteSubscriptions() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        deletePermission(false)
+        listed(pipelineEvents.map { (id: "old-\($0)", event: $0, url: relayURL) })
+
+        let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account, events: pipelineEvents)
+
+        XCTAssertFalse(updated, "The per-repository layout is kept, up to date")
+        XCTAssertTrue(relay.azureProjectHookRequests.isEmpty, "No project set the user could never remove")
+        XCTAssertTrue(deletedIds().isEmpty)
+    }
+
+    // MARK: - Older relay (no project hooks)
+
+    func testAnOlderRelayKeepsThePipelineEventsPerRepository() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        listed([])
+        acceptCreates()
+        relay.createAzureProjectHookError = .notFound
+        let registrar = makeRegistrar()
+
+        _ = try await registrar.register(repository: repository, account: account, scope: .mine, events: allEvents)
+
+        XCTAssertTrue(registrar.projectHooksUnsupported)
+        XCTAssertEqual(eventTypes(try posts(), url: relayURL), allEvents, "Today's layout: every event on the repository's hook")
+        XCTAssertTrue(relay.deletedHookIds.isEmpty, "The fallback is no failure")
+    }
+
+    func testAnOlderRelayNeverMigratesThePipelineSubscriptionsAway() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        var items = pipelineEvents.map { (id: "old-\($0)", event: $0, url: relayURL) }
+        items.append((id: "old-push", event: "git.push", url: relayURL))
+        listed(items)
+        acceptCreates()
+        relay.hookIsNew = false
+        relay.createAzureProjectHookError = .notFound
+        let registrar = makeRegistrar()
+
+        _ = try await registrar.updateEvents(of: subscription(), account: account, events: pipelineEvents + ["git.push", "git.pullrequest.created"])
+        let second = try await registrar.updateEvents(of: subscription(), account: account, events: pipelineEvents + ["git.push"])
+
+        XCTAssertTrue(deletedIds().isEmpty, "No per-repository pipeline subscription goes")
+        XCTAssertEqual(eventTypes(try posts(), url: relayURL).filter { pipelineEvents.contains($0) }, [])
+        XCTAssertEqual(relay.azureProjectHookRequests.count, 1, "Asked once: the 404 is remembered")
+        XCTAssertFalse(second, "The legacy layout is up to date")
+    }
+
+    // MARK: - Delete permission
+
+    func testTurningOnIsBlockedWhenTheUserCantDeleteSubscriptions() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        deletePermission(false)
+        listed([])
+        acceptCreates()
+
+        do {
+            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+            XCTFail("Expected missingDeletePermission")
+        } catch {
+            let webhookError = try XCTUnwrap(error as? CIWebhookError)
+            XCTAssertEqual(webhookError, .missingDeletePermission(.azureDevOps))
+            XCTAssertTrue(webhookError.message.contains("Delete subscriptions"), webhookError.message)
+            XCTAssertEqual(webhookError.permissionKind, .manageWebhooks)
+            XCTAssertFalse(webhookError.isRetryable)
+        }
+        XCTAssertTrue(relay.createdHooks.isEmpty, "Nothing is created")
+        XCTAssertTrue(relay.azureProjectHookRequests.isEmpty)
+        XCTAssertTrue(try posts().isEmpty)
+        let check = try XCTUnwrap(transport.requests(to: "/fabrikam/_apis/permissions/cb594ebe-87dd-4fc9-ac2c-6a10a4c92046/4").first)
+        XCTAssertTrue(check.url?.query?.removingPercentEncoding?.contains("tokens=PublisherSecurity/PROJECT-GUID") ?? false,
+                      check.url?.query ?? "")
+    }
+
+    func testTurningOnGoesOnWhenTheUserCanDeleteSubscriptions() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        deletePermission(true)
+        listed([])
+        acceptCreates()
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+
+        XCTAssertEqual(relay.createdHooks.count, 1)
+        XCTAssertEqual(try posts().count, 11)
+    }
+
+    func testTurningOnGoesOnWhenThePermissionCantBeChecked() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        transport.on(namespacesPath, method: "GET", status: 500, body: "{}")
+        listed([])
+        acceptCreates()
+
+        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+
+        XCTAssertEqual(relay.createdHooks.count, 1, "An unknown answer allows it (logged)")
+    }
+
+    func testTheServiceHooksNamespaceIsReadOncePerOrganization() async throws {
+        deletePermission(true)
+        let provider = AzureDevOpsCodeHostProvider(token: "azpat", organization: "fabrikam", transport: transport)
+
+        let first = try await provider.canDeleteServiceHookSubscriptions(projectId: "p1")
+        let second = try await provider.canDeleteServiceHookSubscriptions(projectId: "p2")
+
+        XCTAssertTrue(first)
+        XCTAssertTrue(second)
+        XCTAssertEqual(transport.requests(to: namespacesPath).count, 1)
+    }
+
+    func testTheNamespaceBitIsReadByName() {
+        let namespaces = [AzureSecurityNamespace(namespaceId: "ns", name: "servicehooks",
+                                                 actions: [.init(bit: 1, name: "ViewSubscriptions"), .init(bit: 8, name: "DeleteSubscriptions")])]
+        XCTAssertEqual(AzureServiceHooksNamespace.from(namespaces), AzureServiceHooksNamespace(namespaceId: "ns", deleteBit: 8))
+        XCTAssertNil(AzureServiceHooksNamespace.from([AzureSecurityNamespace(namespaceId: "ns", name: "Git", actions: [])]))
+    }
+
+    // MARK: - Refused deletes
+
+    func testUnregisterSurfacesSubscriptionsAzureRefusedToDelete() async throws {
+        listed([(id: "a", event: "git.push", url: relayURL), (id: "b", event: "git.pullrequest.created", url: relayURL)])
+        transport.on(subscriptionsPath + "/a", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
+        transport.on(subscriptionsPath + "/b", method: "DELETE", status: 204, body: "")
+
+        do {
+            try await makeRegistrar().unregister(subscription(), account: account)
+            XCTFail("Expected subscriptionsLeftOnHost")
+        } catch {
+            let webhookError = try XCTUnwrap(error as? CIWebhookError)
+            XCTAssertEqual(webhookError, .subscriptionsLeftOnHost(.azureDevOps))
+            XCTAssertTrue(webhookError.leavesSubscriptionsOnHost)
+            XCTAssertFalse(webhookError.message.isEmpty)
+        }
+        XCTAssertEqual(deletedIds(), ["a", "b"], "A refused delete doesn't stop the others")
+        XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook goes anyway")
+    }
+
+    func testReleasingTheProjectDeletesItsPipelineSubscriptionsAndTheRelayProjectHook() async throws {
+        relay.identity = .fixture
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        listed(pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) } + [(id: "repo", event: "git.push", url: relayURL)])
+        for event in pipelineEvents {
+            transport.on(subscriptionsPath + "/project-\(event)", method: "DELETE", status: 204, body: "")
+        }
+
+        try await makeRegistrar().releaseAzureProject(projectId: "project-guid", repository: repository, account: account)
+
+        XCTAssertEqual(Set(deletedIds()), Set(pipelineEvents.map { "project-\($0)" }), "Only the project hook's subscriptions")
+        XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"])
+    }
+
+    func testReleasingTheProjectSurfacesRefusedDeletes() async throws {
+        relay.identity = .fixture
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        listed([(id: "project-run", event: "build.complete", url: projectURL)])
+        transport.on(subscriptionsPath + "/project-run", method: "DELETE", status: 401, body: "")
+
+        do {
+            try await makeRegistrar().releaseAzureProject(projectId: "PROJECT-GUID", repository: repository, account: account)
+            XCTFail("Expected subscriptionsLeftOnHost")
+        } catch {
+            XCTAssertEqual(error as? CIWebhookError, .subscriptionsLeftOnHost(.azureDevOps))
+        }
+        XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"])
+    }
+
+    func testReleasingAProjectWithoutAProjectHookDoesNothing() async throws {
+        relay.identity = .fixture
+
+        try await makeRegistrar().releaseAzureProject(projectId: "PROJECT-GUID", repository: repository, account: account)
+
+        XCTAssertTrue(transport.requests.isEmpty)
+        XCTAssertTrue(relay.deletedAzureProjectHookIds.isEmpty)
+    }
+
+    func testReleasingOnAnOlderRelayDoesNothing() async throws {
+        relay.identity = .fixture
+        relay.azureProjectHooksError = .notFound
+
+        try await makeRegistrar().releaseAzureProject(projectId: "PROJECT-GUID", repository: repository, account: account)
+
+        XCTAssertTrue(transport.requests.isEmpty)
     }
 }

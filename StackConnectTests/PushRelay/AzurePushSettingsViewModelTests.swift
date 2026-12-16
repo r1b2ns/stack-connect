@@ -260,6 +260,25 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
         XCTAssertTrue(transport.tokens.isEmpty, "Reading and turning off work with any token")
     }
 
+    /// Turning off without "Delete subscriptions": the repository is off, the
+    /// row says what stayed on Azure DevOps and offers "Ask an Admin", not
+    /// Retry.
+    func testTurningOffWithSubscriptionsLeftOnAzureShowsItOnTheRowOff() async throws {
+        service.items = [CIPushSubscription(accountId: azure.id, host: .azureDevOps, repositoryId: repositoryId,
+                                            repositoryName: "fabrikam/Fabrikam/app", scope: .mine, hookId: "hook-1",
+                                            hookURL: "https://relay.test/ci/azure/hook-1", enabledAt: Date(),
+                                            externalId: "repo-guid", externalProjectId: "project-guid")]
+        service.disableError = .subscriptionsLeftOnHost(.azureDevOps)
+        let sut = await makeViewModel()
+
+        await sut.setEnabled(false, repositoryId: repositoryId, accountId: azure.id)
+
+        XCTAssertEqual(row(sut)?.isOn, false)
+        XCTAssertEqual(row(sut)?.errorMessage, CIWebhookError.subscriptionsLeftOnHost(.azureDevOps).message)
+        XCTAssertNil(row(sut)?.failedAction, "Retrying can't help: a project admin can")
+        XCTAssertNotNil(row(sut)?.permissionRequest)
+    }
+
     func testGitHubIsNeverChecked() async throws {
         let github = CodeHostFixtures.account(.github, id: "gh.1")
         try await storage.save(github, id: github.id)
