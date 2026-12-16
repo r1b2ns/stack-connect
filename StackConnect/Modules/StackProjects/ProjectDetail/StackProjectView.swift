@@ -110,14 +110,7 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
                 }
             }
             if !state.favorites.isEmpty {
-                Section {
-                    ForEach(state.favorites) { item in
-                        buildRow(item)
-                    }
-                } header: {
-                    Label(String(localized: "Favorites"), systemImage: "star.fill")
-                        .accessibilityIdentifier("project.favorites.header")
-                }
+                buildFavoritesSection()
             }
             ForEach(state.groups) { group in
                 Section(isExpanded: Binding(
@@ -135,6 +128,23 @@ struct StackProjectView<ViewModel: StackProjectViewModelProtocol>: View {
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    /// Favorites, on top, collapsible like the store sections.
+    private func buildFavoritesSection() -> some View {
+        let id = StackProjectUiState.favoritesSectionId
+        return Section(isExpanded: Binding(
+            get: { state.isFavoritesExpanded },
+            set: { viewModel.setGroup(id, expanded: $0) }
+        )) {
+            ForEach(state.favorites) { item in
+                buildRow(item)
+            }
+        } header: {
+            StackAccountGroupHeader(projectFavoritesCount: state.favorites.count, isExpanded: state.isFavoritesExpanded) {
+                withAnimation { viewModel.setGroup(id, expanded: !state.isFavoritesExpanded) }
+            }
+        }
     }
 
     /// The project's description, under the large title.

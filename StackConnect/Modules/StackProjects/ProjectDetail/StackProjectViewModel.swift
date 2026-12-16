@@ -12,8 +12,10 @@ protocol StackProjectViewModelProtocol: ObservableObject {
     func setGroup(_ id: String, expanded: Bool)
     /// Where a tap on `item` goes: its normal screen, as from its account.
     func route(for item: StackProjectResolvedItem) -> HomeRoute?
-    /// Leading swipe / context menu: pins the item to the Favorites section
-    /// of this project, or unpins it. Persisted right away.
+    /// Leading swipe / context menu. "Favorite" pins the item to this
+    /// project's Favorites; "Unfavorite" unpins it and, when its own list
+    /// favorites it (App Store / Google Play apps, repositories), clears that
+    /// too, so it leaves the section. Persisted right away.
     func toggleFavorite(_ item: StackProjectResolvedItem) async
     /// Trailing swipe "Remove": unlinks the item from this project (it stays
     /// in its account). Persisted right away.
@@ -33,8 +35,12 @@ struct StackProjectUiState {
     let projectId: UUID
     var project: StackProject?
     /// The favorite items that resolve, on top, in the sections' order
-    /// (store, then name). Not repeated in `groups`.
+    /// (store, then name): pinned in this project, or favorites of their own
+    /// list (`listFavorites`). Not repeated in `groups`.
     var favorites: [StackProjectResolvedItem] = []
+    /// The items favorited in their own list (App Store / Google Play app
+    /// list, repository list): in Favorites too.
+    var listFavorites: Set<StackProjectItem> = []
     /// The other items that resolve, one section per store (Code for the hosts).
     var groups: [StackProjectItemGroup] = []
     /// The collapsed sections (`StackProjectItemGroup.id`).
@@ -58,12 +64,22 @@ struct StackProjectUiState {
     var itemCount: Int { favorites.count + groups.reduce(0) { $0 + $1.items.count } }
 
     func isFavorite(_ item: StackProjectResolvedItem) -> Bool {
+        isPinned(item) || listFavorites.contains(item.item)
+    }
+
+    /// Pinned to this project's Favorites (`StackProject.favoriteItems`).
+    func isPinned(_ item: StackProjectResolvedItem) -> Bool {
         project?.isFavorite(item.item) ?? false
     }
 
     func isExpanded(_ group: StackProjectItemGroup) -> Bool {
         !collapsedGroupIds.contains(group.id)
     }
+
+    /// The collapse key of the Favorites section (never a store's id).
+    static let favoritesSectionId = "favorites"
+
+    var isFavoritesExpanded: Bool { !collapsedGroupIds.contains(Self.favoritesSectionId) }
 
     var deleteConfirmation: StackConfirmation? {
         guard isConfirmingDelete, let project else { return nil }
@@ -92,6 +108,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     private let store: StackProjectStoring
     private let inventoryLoader: StackProjectInventoryLoading
     private let firebaseLoader: StackProjectFirebaseLoading
+    private let listFavorites: StackProjectListFavoritesWriting
     private let analytics: AnalyticsTracking
     private let notificationCenter: NotificationCenter
     /// The last inventory read, to regroup after a local change.
@@ -107,11 +124,13 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
         storage: PersistentStorable? = nil,
         inventory: StackProjectInventoryLoading? = nil,
         firebaseLoader: StackProjectFirebaseLoading? = nil,
+        listFavorites: StackProjectListFavoritesWriting? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         notificationCenter: NotificationCenter = .default
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.uiState = StackProjectUiState(projectId: projectId)
+        self.listFavorites = listFavorites ?? StackProjectListFavoritesWriter(storage: storage)
         self.store = store ?? StackProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.inventoryLoader = inventory ?? StackProjectInventoryLoader(storage: storage)
         self.firebaseLoader = firebaseLoader ?? LiveStackProjectFirebaseLoader(storage: storage)
@@ -160,9 +179,21 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     func toggleFavorite(_ item: StackProjectResolvedItem) async {
         let isFavorite = !uiState.isFavorite(item)
         analytics.track(.buttonTap(isFavorite ? .favorite : .unfavorite, on: .projectDetail))
-        await write { store, id in
-            try await store.setFavorite(item.item, isFavorite: isFavorite, inProject: id)
+        if isFavorite || uiState.isPinned(item) {
+            await write { store, id in
+                try await store.setFavorite(item.item, isFavorite: isFavorite, inProject: id)
+            }
         }
+        guard !isFavorite, uiState.listFavorites.contains(item.item) else { return }
+        do {
+            try await listFavorites.clearListFavorite(of: item.item, in: inventory)
+        } catch {
+            Log.print.error("[Projects] Failed to unfavorite an item in its list: \(error.localizedDescription, privacy: .public)")
+            uiState.toastMessage = ToastMessage(error.userFacingMessage, icon: "exclamationmark.triangle.fill")
+        }
+        // The list's flag is read with the inventory.
+        inventory = await inventoryLoader.load()
+        show(uiState.project)
     }
 
     func remove(_ item: StackProjectResolvedItem) async {
@@ -231,6 +262,7 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
             try await store.delete(id: uiState.projectId)
             uiState.project = nil
             uiState.favorites = []
+            uiState.listFavorites = []
             uiState.groups = []
             analytics.track(.action(.deleteProject, on: .projectDetail, result: .success, parameters: count))
             return true
@@ -259,11 +291,13 @@ final class StackProjectViewModel: StackProjectViewModelProtocol {
     /// re-renders the screen (and its toolbar menu with the confirmation).
     private func show(_ project: StackProject?) {
         let resolved = (project?.items ?? []).compactMap(inventory.resolve)
-        let favoriteItems = resolved.filter { project?.isFavorite($0.item) ?? false }
+        let listFavorites = Set(resolved.map(\.item).filter(inventory.isFavoriteInItsList))
+        let favoriteItems = resolved.filter { (project?.isFavorite($0.item) ?? false) || listFavorites.contains($0.item) }
         let favoriteSet = Set(favoriteItems.map(\.item))
         let favorites = StackProjectGrouping.groups(of: favoriteItems).flatMap(\.items)
         let groups = StackProjectGrouping.groups(of: resolved.filter { !favoriteSet.contains($0.item) })
         if uiState.project != project { uiState.project = project }
+        if uiState.listFavorites != listFavorites { uiState.listFavorites = listFavorites }
         if uiState.favorites != favorites { uiState.favorites = favorites }
         if uiState.groups != groups { uiState.groups = groups }
     }

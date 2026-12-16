@@ -109,6 +109,23 @@ extension StackAccountGroupHeader {
             onToggle: onToggle
         )
     }
+
+    /// The header of a project's Favorites section: a star, "Favorites" and
+    /// the item count, like the store sections
+    /// (`projectGroup.header.favorites`).
+    init(projectFavoritesCount count: Int, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+        self.init(
+            title: String(localized: "Favorites"),
+            iconName: "star.fill",
+            color: .yellow,
+            identifier: StackProjectUiState.favoritesSectionId,
+            count: count,
+            countText: StackProjectCopy.itemCount(count),
+            identifierPrefix: "projectGroup.header",
+            isExpanded: isExpanded,
+            onToggle: onToggle
+        )
+    }
 }
 
 // MARK: - Color

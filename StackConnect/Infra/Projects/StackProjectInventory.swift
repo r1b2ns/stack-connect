@@ -30,8 +30,28 @@ struct StackProjectInventory {
     /// Repositories the user hid (`CodeRepositoryAnnotationStore`), per
     /// account: left out of the picker, still shown when already linked.
     var archivedRepositoryIds: [String: Set<String>] = [:]
+    /// Repositories the user favorited in their account's list
+    /// (`CodeRepositoryAnnotationStore`), per account (`CodeRepository.id`).
+    var favoriteRepositoryIds: [String: Set<String>] = [:]
 
     var accountIds: Set<String> { Set(accounts.map(\.id)) }
+
+    /// Whether `item` is a favorite in its own list (App Store and Google
+    /// Play apps, repositories), the app-wide favorite the lists pin on top.
+    /// Firebase projects have none: only a project can pin them.
+    func isFavoriteInItsList(_ item: StackProjectItem) -> Bool {
+        switch item {
+        case .appStoreApp(let accountId, let appId):
+            return appStoreApps[accountId]?.first { $0.id == appId }?.isFavorite ?? false
+        case .googlePlayApp(let accountId, let packageName):
+            return googlePlayApps[accountId]?.first { $0.packageName == packageName }?.isFavorite ?? false
+        case .repository(let accountId, let host, let path):
+            guard let repository = repositories[accountId]?.first(where: { $0.host == host && $0.fullPath == path }) else { return false }
+            return favoriteRepositoryIds[accountId]?.contains(repository.id) ?? false
+        case .firebaseProject, .unknown:
+            return false
+        }
+    }
 
     func account(id: String) -> AccountModel? {
         accounts.first { $0.id == id }
@@ -283,10 +303,23 @@ struct StackProjectInventoryLoader: StackProjectInventoryLoading {
                 inventory.repositories[account.id] = (cache?.repositories ?? [])
                     .filter(account.allowsRepository)
                     .sorted { byName($0.name, $1.name) }
-                inventory.archivedRepositoryIds[account.id] = await annotations.archivedIds(accountId: account.id)
+                let flags = await Self.repositoryAnnotations(annotations, accountId: account.id)
+                inventory.archivedRepositoryIds[account.id] = Set(flags.filter { $0.value.isArchived }.keys)
+                inventory.favoriteRepositoryIds[account.id] = Set(flags.filter { $0.value.isFavorite }.keys)
             }
         }
         return inventory
+    }
+
+    /// The account's repository annotations; none when they can't be read
+    /// (best effort: they only narrow the picker and pin favorites).
+    private static func repositoryAnnotations(_ store: CodeRepositoryAnnotationStore, accountId: String) async -> [String: RecordAnnotation] {
+        do {
+            return try await store.annotations(accountId: accountId)
+        } catch {
+            Log.print.error("[Projects] Repository annotations unread: \(error.localizedDescription, privacy: .public)")
+            return [:]
+        }
     }
 }
 
