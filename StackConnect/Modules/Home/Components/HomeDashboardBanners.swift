@@ -6,39 +6,62 @@ import SwiftUI
 
 // MARK: - Sync Banner
 
+/// The card at the top of the Home (and Today / the iPad Dashboard) while a
+/// sync runs: the conveyor belt animation, "Syncing N account(s)…" and a bar
+/// of the accounts done so far (`SyncState.runProgress`). Gone once the sync
+/// ends. Read by VoiceOver as the title with "x of y" as its value.
 struct HomeSyncBanner: View {
 
     let syncState: SyncState
 
     var body: some View {
         if syncState.isSyncing {
-            HStack(spacing: 10) {
-                ProgressView()
-                    .scaleEffect(0.75)
+            VStack(alignment: .leading, spacing: 10) {
+                StackSyncBeltAnimation()
 
-                Text(text)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(HomeSyncCopy.title(for: syncState))
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer()
+                StackProgressBar(value: syncState.runProgress)
             }
-            .padding(.vertical, 4)
+            .padding(14)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(HomeSyncCopy.title(for: syncState))
+            .accessibilityValue(HomeSyncCopy.progressValue(for: syncState) ?? "")
+            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityIdentifier("home.syncCard")
+            // In the Home List: the card is the row (no row background).
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
         }
     }
+}
 
-    private var text: String {
-        let count = syncState.accountsInProgress.count
+/// The copy of the Home sync card.
+enum HomeSyncCopy {
+
+    /// "Syncing N account(s)…" with every account of the run, or "Syncing…"
+    /// before the run has loaded them.
+    static func title(for state: SyncState) -> String {
+        let count = state.runAccountCount
         guard count > 0 else { return String(localized: "Syncing…") }
-        // Both stores at once: say how many of each.
-        let byProvider = syncState.inProgressCountByProvider
-        if let appStore = byProvider[.apple], let googlePlay = byProvider[.googlePlay] {
-            return String(
-                localized: "Syncing \(count) account(s)… (\(appStore) App Store Connect, \(googlePlay) Google Play)",
-                comment: "Home sync banner while App Store Connect and Google Play accounts sync together: total, then the count per store."
-            )
-        }
         return String(localized: "Syncing \(count) account(s)…")
+    }
+
+    /// "x of y" (accounts done of the run's), `nil` before the run has
+    /// loaded its accounts.
+    static func progressValue(for state: SyncState) -> String? {
+        guard state.runAccountCount > 0 else { return nil }
+        let done = min(state.runCompletedAccountCount, state.runAccountCount)
+        return String(localized: "\(done) of \(state.runAccountCount)")
     }
 }
 

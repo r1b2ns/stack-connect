@@ -29,6 +29,22 @@ struct SyncState: Equatable {
     var lastRunTimedOut = false
     /// Store accounts whose leg hadn't finished when the deadline hit.
     var lastRunUnfinishedAccountCount = 0
+    /// Accounts of every provider the running (or last) sync covers, for
+    /// the Home sync card's progress. `0` until the run has loaded its
+    /// accounts (and for a run without any).
+    var runAccountCount = 0
+    /// Accounts of the running (or last) sync whose leg finished, synced or
+    /// failed: a failed account is done for this run (its error shows on the
+    /// account), so the progress still reaches the end. A leg cut off by the
+    /// deadline never counts.
+    var runCompletedAccountCount = 0
+
+    /// Share of the running sync's accounts that finished, `0...1`; `0`
+    /// until the accounts are loaded.
+    var runProgress: Double {
+        guard runAccountCount > 0 else { return 0 }
+        return min(1, Double(runCompletedAccountCount) / Double(runAccountCount))
+    }
 
     /// The last run finished with every account synced and no error at all.
     var lastRunSucceeded: Bool {
@@ -370,6 +386,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         started.lastRunFailedAccountCount = 0
         started.lastRunTimedOut = false
         started.lastRunUnfinishedAccountCount = 0
+        started.runAccountCount = 0
+        started.runCompletedAccountCount = 0
         state = started
 
         let accounts: [AccountModel]
@@ -428,6 +446,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let storeAccountIds = Set(accounts.filter { $0.providerType.category == .stores }.map(\.id))
         state.lastRunAccountCount = storeAccountIds.count
         state.providerByAccountId = Dictionary(accounts.map { ($0.id, $0.providerType) }, uniquingKeysWith: { first, _ in first })
+        state.runAccountCount = prepared.count
 
         let playCount = accounts.filter { $0.providerType == .googlePlay }.count
         let growthCount = accounts.filter { $0.providerType == .firebase }.count
@@ -443,6 +462,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // Timing logs (public: provider and index only, never the account's
         // name or id) for the background runs, whose time is bounded.
         let logsTimings = mode == .lightweight
+        #if DEBUG
+        let fakeLegDelay = Self.fakeSyncLegDelay
+        let legCount = Double(prepared.count)
+        #endif
 
         let legs: [Leg] = prepared.enumerated().map { index, item in
             let account = item.account
@@ -451,6 +474,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             let stores = storesSyncs[accountId]
             return Leg(accountId: accountId, label: label) { [weak self] in
                 await self?.markInProgress(accountId, started: true, generation: generation)
+                #if DEBUG
+                // Fake data mode only: spreads the legs' ends over the delay
+                // so the Home sync card can be looked at mid-run.
+                if fakeLegDelay > 0 {
+                    try? await Task.sleep(for: .seconds(fakeLegDelay * Double(index + 1) / legCount))
+                }
+                #endif
                 let legStart = ContinuousClock.now
                 let change = await SyncService.runLeg(item, storage: storage, mode: mode,
                                                       syncsSigningAssets: syncsSigningAssets)
@@ -831,8 +861,18 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             state.accountsInProgress.insert(accountId)
         } else {
             state.accountsInProgress.remove(accountId)
+            state.runCompletedAccountCount += 1
         }
     }
+
+    #if DEBUG
+    /// `-StackFakeSyncLegDelay <seconds>` (fake data mode only): the run's
+    /// legs end one after another over that many seconds. `0` otherwise.
+    static var fakeSyncLegDelay: Double {
+        guard FakeDataMode.current.isEnabled else { return 0 }
+        return max(0, UserDefaults.standard.double(forKey: "StackFakeSyncLegDelay"))
+    }
+    #endif
 
     // MARK: - Private (off MainActor)
 
