@@ -90,6 +90,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         buildContent(for: coordinator.selection)
             // A new selection is a new screen: fresh view models.
             .id(coordinator.selection)
+            .pushSubscriptionGate(coordinator.contentCoordinator)
             .environmentObject(coordinator.contentCoordinator)
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 480)
     }
@@ -184,6 +185,7 @@ private struct RootDetailStack<Root: View>: View {
                 .environmentObject(coordinator)
                 .homeNavigationDestinations(coordinator: coordinator)
         }
+        .pushSubscriptionGate(coordinator)
         .environmentObject(coordinator)
     }
 }

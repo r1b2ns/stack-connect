@@ -121,11 +121,10 @@ struct OnboardingFlowUiState {
     /// they are left out without an account.
     var showsPush: Bool { offersPush && (!accounts.isEmpty || pushResult != nil) }
 
-    /// What the push pages are told: the profile, what the accounts cover
-    /// and the last project created here.
+    /// What the push pages are told: the profile and what the accounts
+    /// cover.
     var pushContext: PushOnboardingContext {
-        let project = createdProjects.last.map { PushOnboardingProject(name: $0.name, items: $0.items) }
-        return PushOnboardingContext(profile: profile, connected: .from(accounts.map(\.providerType)), project: project)
+        PushOnboardingContext(profile: profile, connected: .from(accounts.map(\.providerType)))
     }
 
     /// 1-based position in `progressSteps`; `nil` on the welcome pages.
@@ -967,7 +966,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.nameEditedInReview: .bool(draft.isNameEditedInReview)
             ]))
             uiState.createdProjects.append(OnboardingCreatedProject(id: project.id, name: project.name, color: draft.color,
-                                                                    itemCount: project.items.count, items: project.items))
+                                                                    itemCount: project.items.count))
             go(.projectCreated)
         } catch {
             Log.print.error("[Onboarding] Failed to create a project: \(error.localizedDescription, privacy: .public)")

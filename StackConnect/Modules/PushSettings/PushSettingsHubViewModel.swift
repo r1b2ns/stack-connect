@@ -1,11 +1,15 @@
 import Foundation
 import StackProtocols
+import UserNotifications
 
 // MARK: - Protocol
 
 @MainActor
 protocol PushSettingsHubViewModelProtocol: ObservableObject {
     var uiState: PushSettingsHubUiState { get set }
+    /// Where the rows' taps and the toggles are reported: Settings › Push,
+    /// or the subscription flow's "Choose what sends alerts".
+    var analyticsScreen: AnalyticsScreen { get }
     /// The GitHub, GitLab, Azure DevOps and App Store Connect rows' summaries, from the device
     /// only (stored accounts, turned-on repositories and apps); then, once
     /// the device is on the relay, the "Background checks" toggle
@@ -14,6 +18,27 @@ protocol PushSettingsHubViewModelProtocol: ObservableObject {
     /// Turns the relay's silent background pushes on or off
     /// (`background_sync`, `PUT /v1/alert-prefs`).
     func setBackgroundSync(_ isOn: Bool) async
+    /// Each time the screen appears (only reachable with a subscription,
+    /// `HomeCoordinator.openPushDestination`): asks for notification
+    /// permission when
+    /// the user never answered the system prompt (once per call, never in a
+    /// loop), otherwise reads whether notifications are off.
+    func checkNotificationPermission() async
+    /// Back in the foreground (from iOS Settings): reads whether
+    /// notifications are off again, without asking.
+    func refreshNotificationAuthorization() async
+    /// "Open Settings" in the notifications-off notice.
+    func openNotificationSettings(via navigator: SystemSettingsOpening)
+    /// Settings › Push only (never the subscription flow's configure step):
+    /// the "Subscription" section's plan and renewal status, from StoreKit.
+    /// Also runs back in the foreground (a change made in the App Store).
+    func loadSubscription() async
+    /// "Manage Subscription": Apple's manage subscriptions sheet.
+    func manageSubscription()
+    /// Apple's sheet closed: the plan or auto-renew may have changed.
+    func manageSubscriptionDismissed() async
+    /// "Restore Purchases", when no subscription shows.
+    func restorePurchases() async
 }
 
 // MARK: - UiState
@@ -37,6 +62,17 @@ enum PushSettingsAppStoreSummary: Equatable {
     case appsOn(Int)
 }
 
+/// Settings › Push's "Subscription" section.
+enum PushSettingsSubscriptionSummary: Equatable {
+    case loading
+    case active(PushSubscriptionStatus)
+    /// No active subscription on this Apple ID (expired, refunded, bought
+    /// with another one): Restore Purchases.
+    case none
+    /// The App Store couldn't be read.
+    case unavailable
+}
+
 struct PushSettingsHubUiState: Equatable {
     var gitHub: PushSettingsGitHubSummary = .loading
     var gitLab: PushSettingsGitHubSummary = .loading
@@ -58,6 +94,16 @@ struct PushSettingsHubUiState: Equatable {
     var backgroundSync: Bool?
     var isUpdatingBackgroundSync = false
     var backgroundSyncError: String?
+    /// Notifications are denied for StackConnect in iOS Settings: the
+    /// notice with "Open Settings" shows at the top.
+    var areNotificationsDenied = false
+    /// The "Subscription" section (Settings › Push only).
+    var subscription: PushSettingsSubscriptionSummary = .loading
+    /// Apple's manage subscriptions sheet (`.manageSubscriptionsSheet`).
+    var isManageSubscriptionPresented = false
+    var isRestoringPurchases = false
+    /// Why Restore Purchases found nothing or failed.
+    var subscriptionMessage: String?
 
     var showsBackgroundSync: Bool { backgroundSync != nil }
 
@@ -87,6 +133,7 @@ struct PushSettingsHubUiState: Equatable {
 final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
     @Published var uiState = PushSettingsHubUiState()
+    let analyticsScreen: AnalyticsScreen
 
     private let storage: PersistentStorable
     private let service: CIPushSubscriptionManaging
@@ -98,13 +145,35 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     private let relay: any PushRelayClienting
     private let preferences: PushAlertPreferencesStoring
     private let analytics: AnalyticsTracking
+    private let notificationAuthorization: NotificationAuthorizationCenter
+    private let permission: any PushNotificationPermissionRequesting
+    private let subscriptionStatus: any PushSubscriptionStatusReading
+    private let purchaseRestorer: any PushPurchaseRestoring
+    /// Read again after a restore or Apple's manage sheet, so the tip prompts
+    /// follow the subscription (`TipJarPromptService`).
+    private let supporterStatus: any SupporterStatusRefreshing
+    /// A permission check in flight: a second one (the foreground refresh
+    /// racing the appearance) doesn't ask again.
+    private var isCheckingPermission = false
 
     init(storage: PersistentStorable? = nil, service: CIPushSubscriptionManaging? = nil, appStorePush: AppStorePushManaging? = nil,
          revenueHooks: AppStoreRevenueHookStoring? = nil,
          playRevenueHooks: GooglePlayRevenueHookStoring? = nil,
          playReleaseAlerts: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
          relay: (any PushRelayClienting)? = nil, preferences: PushAlertPreferencesStoring? = nil,
-         analytics: AnalyticsTracking = AnalyticsService.shared) {
+         analytics: AnalyticsTracking = AnalyticsService.shared,
+         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
+         permission: (any PushNotificationPermissionRequesting)? = nil,
+         subscriptionStatus: (any PushSubscriptionStatusReading)? = nil,
+         purchaseRestorer: (any PushPurchaseRestoring)? = nil,
+         supporterStatus: (any SupporterStatusRefreshing)? = nil,
+         analyticsScreen: AnalyticsScreen = .pushSettings) {
+        self.analyticsScreen = analyticsScreen
+        self.subscriptionStatus = subscriptionStatus ?? StoreKitPushSubscriptionStatusReader()
+        self.purchaseRestorer = purchaseRestorer ?? StoreKitPushSubscriptionPurchasing()
+        self.supporterStatus = supporterStatus ?? ActiveSubscriptionsMonitor.shared
+        self.notificationAuthorization = notificationAuthorization
+        self.permission = permission ?? LivePushNotificationPermission()
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.relay = relay ?? BackendEnvironment.pushRelay
         self.storage = storage
@@ -122,6 +191,84 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         await loadSummaries()
         await loadBackgroundSync()
     }
+
+    // MARK: - Notification permission
+
+    func checkNotificationPermission() async {
+        guard !isCheckingPermission else { return }
+        isCheckingPermission = true
+        defer { isCheckingPermission = false }
+        let status = await notificationAuthorization.authorizationStatus()
+        guard status == .notDetermined else {
+            uiState.areNotificationsDenied = status == .denied
+            return
+        }
+        Log.print.info("[PushSettings] Notification permission not asked yet: asking")
+        // The app's one prompt (same options as the push pages); a grant
+        // refreshes the alert token registration.
+        let allowed = await permission.requestAuthorization()
+        uiState.areNotificationsDenied = !allowed
+    }
+
+    func refreshNotificationAuthorization() async {
+        uiState.areNotificationsDenied = await notificationAuthorization.authorizationStatus() == .denied
+    }
+
+    func openNotificationSettings(via navigator: SystemSettingsOpening) {
+        analytics.track(.buttonTap(.openSystemSettings, on: analyticsScreen))
+        Log.print.info("[PushSettings] Opening the app's notification settings in iOS Settings")
+        navigator.openNotificationSettings()
+    }
+
+    // MARK: - Subscription
+
+    func loadSubscription() async {
+        do {
+            if let status = try await subscriptionStatus.currentStatus() {
+                uiState.subscription = .active(status)
+                uiState.subscriptionMessage = nil
+            } else {
+                uiState.subscription = .none
+            }
+        } catch {
+            Log.print.error("[PushSettings] Subscription status not read: \(error.localizedDescription, privacy: .public)")
+            // Keep what showed before (a foreground refresh offline).
+            if case .active = uiState.subscription { return }
+            uiState.subscription = .unavailable
+        }
+    }
+
+    func manageSubscription() {
+        analytics.track(.buttonTap(.pushSubscriptionManage, on: analyticsScreen))
+        Log.print.info("[PushSettings] Opening the App Store's manage subscriptions sheet")
+        uiState.isManageSubscriptionPresented = true
+    }
+
+    func manageSubscriptionDismissed() async {
+        uiState.isManageSubscriptionPresented = false
+        await loadSubscription()
+        await supporterStatus.refreshSupporterState()
+    }
+
+    func restorePurchases() async {
+        guard !uiState.isRestoringPurchases else { return }
+        analytics.track(.buttonTap(.pushSubscriptionRestore, on: analyticsScreen))
+        uiState.isRestoringPurchases = true
+        uiState.subscriptionMessage = nil
+        let outcome = await purchaseRestorer.restore()
+        switch outcome {
+        case .restored:
+            await loadSubscription()
+            await supporterStatus.refreshSupporterState()
+        case .nothingToRestore:
+            uiState.subscriptionMessage = PushOnboardingCopy.nothingToRestore
+        case .failed:
+            uiState.subscriptionMessage = PushOnboardingCopy.restoreFailed
+        }
+        uiState.isRestoringPurchases = false
+    }
+
+    // MARK: - Rows
 
     private func loadSummaries() async {
         let accounts: [AccountModel]
@@ -189,14 +336,14 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             let saved = try await relay.updateAlertPreferences([.backgroundSync: isOn])
             await preferences.save(saved)
             uiState.backgroundSync = saved.isOn(.backgroundSync)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: analyticsScreen, result: .success, parameters: parameters))
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Background checks not saved: \(relayError.category, privacy: .public)")
             uiState.backgroundSync = !isOn
             uiState.backgroundSyncError = CIWebhookError.relay(relayError).message
             parameters[AnalyticsParameterKey.errorCategory] = .string(AppStorePushError.relay(relayError).analyticsCategory.rawValue)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: analyticsScreen, result: .failure, parameters: parameters))
         }
         uiState.isUpdatingBackgroundSync = false
     }

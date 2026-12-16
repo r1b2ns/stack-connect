@@ -53,7 +53,10 @@ enum AppStorePushDeliveryStatus: Equatable {
     case none
     case pending(Date?)
     case succeeded(Date?)
-    case failed(Date?)
+    /// The endpoint's HTTP status code when it answered, else App Store
+    /// Connect's error message (raw: it may contain the endpoint URL, so it is
+    /// only shown through `AppStorePushDeliveryLine`, which strips URLs).
+    case failed(Date?, httpStatusCode: Int?, errorMessage: String?)
     /// The deliveries couldn't be read.
     case unavailable
 
@@ -66,7 +69,11 @@ enum AppStorePushDeliveryStatus: Equatable {
         switch delivery.state {
         case .pending:   self = .pending(date)
         case .succeeded: self = .succeeded(date)
-        case .failed:    self = .failed(date)
+        case .failed:
+            let message = delivery.errorMessage?.trimmingCharacters(in: .whitespacesAndNewlines)
+            self = .failed(date,
+                           httpStatusCode: delivery.httpStatusCode,
+                           errorMessage: message?.isEmpty == false ? message : nil)
         }
     }
 }
@@ -201,6 +208,29 @@ struct AppStorePushSettingsUiState: Equatable {
 
     var visibleAppCount: Int {
         visibleAccounts.reduce(0) { $0 + $1.apps.count }
+    }
+
+    /// The list: the apps receiving alerts first ("Receiving alerts"), then
+    /// the others by account; both follow the search.
+    var groupedApps: PushReceivingGroups<AppStorePushAccountSection, AppStorePushAppRow> {
+        Self.grouped(visibleAccounts)
+    }
+
+    /// The apps receiving alerts, search aside: the list animates when one
+    /// changes group (a toggle went through), not while typing a query.
+    var receivingAppIds: [String] {
+        Self.grouped(accounts).receiving.map(\.id)
+    }
+
+    /// An app receives alerts once its webhook or its revenue alerts are on
+    /// (after the change went through: a pending or failed toggle keeps the
+    /// row where it was).
+    static func isReceiving(_ row: AppStorePushAppRow) -> Bool {
+        row.isOn || row.isRevenueOn
+    }
+
+    static func grouped(_ sections: [AppStorePushAccountSection]) -> PushReceivingGroups<AppStorePushAccountSection, AppStorePushAppRow> {
+        .split(sections, rows: \.apps, isReceiving: isReceiving)
     }
 
     var showsNoResults: Bool { isSearching && visibleAppCount == 0 }

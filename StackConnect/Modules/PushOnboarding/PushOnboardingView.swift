@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 struct PushOnboardingViewFactory {
     static func build(context: PushOnboardingContext,
-                      startStep: PushOnboardingStep = .live,
+                      startStep: PushOnboardingStep = .first,
                       dependencies: PushOnboardingDependencies? = nil,
                       onFinish: @escaping (PushOnboardingResult) -> Void) -> some View {
         PushOnboardingEntry(context: context, startStep: startStep, dependencies: dependencies ?? .current(), onFinish: onFinish)
@@ -46,16 +46,22 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
     var body: some View {
         VStack(spacing: 0) {
             buildHeader()
-            ScrollView {
-                buildStep()
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: 600)
-                    .frame(maxWidth: .infinity)
+            if state.step == .configure {
+                // Settings › Push itself, with its own stack: a list, not a
+                // page in the scroll view.
+                PushOnboardingConfigureView()
+            } else {
+                ScrollView {
+                    buildStep()
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 16)
+                        .frame(maxWidth: 600)
+                        .frame(maxWidth: .infinity)
+                }
+                .id(state.step)
+                .accessibilityIdentifier(state.step.accessibilityIdentifier)
             }
-            .id(state.step)
-            .accessibilityIdentifier(state.step.accessibilityIdentifier)
             buildActionBar()
                 .frame(maxWidth: 600)
         }
@@ -69,7 +75,8 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
 
     // MARK: - Header
 
-    /// Back (from page 2 to the paywall), the four progress dots, no Skip.
+    /// Back (from page 2 to the paywall), the four progress dots; Close
+    /// outside the onboarding (which has no Skip).
     private func buildHeader() -> some View {
         StackFlowTopBar {
             if state.canGoBack {
@@ -91,7 +98,13 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
                                  tint: .pushOnboardingPurple)
                 .accessibilityIdentifier("pushOnboarding.progress")
         } trailing: {
-            EmptyView()
+            if state.showsClose {
+                Button(String(localized: "Close", comment: "A button to dismiss a sheet.")) {
+                    viewModel.close()
+                }
+                .disabled(!state.canClose)
+                .accessibilityIdentifier("pushOnboarding.close")
+            }
         }
     }
 
@@ -119,20 +132,8 @@ struct PushOnboardingView<ViewModel: PushOnboardingViewModelProtocol>: View {
         case .permission:
             PushOnboardingPermissionView(eyebrow: state.arrival?.eyebrow, isDenied: state.isPermissionDenied)
         case .configure:
-            PushOnboardingConfigureView(
-                items: state.setupItems,
-                selection: state.selection,
-                notificationsOff: state.notificationsOff,
-                isEnabled: !state.isBusy,
-                onToggleRepository: { viewModel.toggleRepository($0) },
-                onToggleApp: { viewModel.toggleApp($0) },
-                onToggleRevenue: { viewModel.toggleRevenue($0) },
-                onRunsScope: { viewModel.setRunsScope($0) }
-            )
-        case .applying:
-            PushOnboardingApplyingView(rows: state.taskRows, failedCount: state.isApplying ? 0 : state.failedCount)
-        case .done:
-            PushOnboardingDoneView(summary: state.doneSummary)
+            // Shown outside the scroll view (`body`).
+            EmptyView()
         }
     }
 

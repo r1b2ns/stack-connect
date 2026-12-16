@@ -3,8 +3,7 @@ import Foundation
 
 /// The push pages in the DEBUG fake data mode (`-StackFakeData YES`): every
 /// step, profile and accounts variant reachable from launch arguments, with
-/// scripted purchases, permission and setup (no App Store, no prompt, no
-/// push service). Only with the fake data mode itself.
+/// scripted purchases and permission (no App Store, no prompt). Only with the fake data mode itself.
 ///
 /// - `-StackFakePushOnboarding YES`: show the push pages at launch, on
 ///   their own (closing them shows the app).
@@ -14,18 +13,23 @@ import Foundation
 /// - `-StackFakePushProfile developer|support|marketing|manager|admin|other`
 ///   (default `developer`).
 /// - `-StackFakePushConnected stores|code|both`: what the accounts cover,
-///   for Other's example and the setup's items (default `both`).
-/// - `-StackFakePushStep live|alerts|privacy|paywall|permission|configure|applying|done`:
+///   for Other's example (default `both`).
+/// - `-StackFakePushStep live|alerts|privacy|paywall|permission|configure`:
 ///   the first step shown (default `live`).
 /// - `-StackFakePushTrial NO`: the Apple ID already used its trial ("Subscribe").
-/// - `-StackFakePushSubscribed YES`: a code was redeemed before ("Already subscribed").
+/// - `-StackFakePushSubscribed YES`: a code was redeemed before ("Already
+///   subscribed"); also makes a subscriber for the tip prompts
+///   (`supporterReaders()`).
 /// - `-StackFakePushPurchase success|cancelled|pending|failed` (default `success`).
 /// - `-StackFakePushRedeem redeemed|cancelled|failed` (default `redeemed`).
 /// - `-StackFakePushRestore restored|none|failed` (default `none`).
 /// - `-StackFakePushPermission allow|deny` (default `allow`).
-/// - `-StackFakePushApplyFailures device,repo,app,revenue|all`: those tasks fail.
-/// - `-StackFakePushNoProject YES`: no onboarding project ("most recent" wording).
-/// - `-StackFakePushDelay <milliseconds>`: each purchase and setup task waits
+/// - `-StackFakePushSettingsPaywall YES`: the push settings gate finds no
+///   subscription, so opening a push settings screen shows the subscription
+///   flow first (default: subscribed there, so the screens open as usual).
+/// - `-StackFakePushUpdatePrompt YES`: the prompt over the Home after an
+///   update shows (default: never in the fake data mode).
+/// - `-StackFakePushDelay <milliseconds>`: each purchase waits
 ///   that long (default 700, the prototype's pace; `0` for UI tests).
 struct FakePushOnboardingScenario: Equatable, Sendable {
 
@@ -40,9 +44,9 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
     static let redeemArgumentKey = "StackFakePushRedeem"
     static let restoreArgumentKey = "StackFakePushRestore"
     static let permissionArgumentKey = "StackFakePushPermission"
-    static let failuresArgumentKey = "StackFakePushApplyFailures"
-    static let noProjectArgumentKey = "StackFakePushNoProject"
     static let delayArgumentKey = "StackFakePushDelay"
+    static let settingsPaywallArgumentKey = "StackFakePushSettingsPaywall"
+    static let updatePromptArgumentKey = "StackFakePushUpdatePrompt"
 
     var showsPushOnboarding = false
     var showsOnboarding = false
@@ -55,9 +59,9 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
     var redeem: FakePushSubscriptionPurchasing.RedeemResult = .redeemed
     var restore: FakePushSubscriptionPurchasing.RestoreResult = .none
     var allowsNotifications = true
-    var failingKinds: Set<String> = []
-    var hasProject = true
     var delay: Duration = .milliseconds(700)
+    var showsSettingsPaywall = false
+    var showsUpdatePrompt = false
 
     /// The scenario this process was launched with; `nil` outside the fake
     /// data mode.
@@ -97,10 +101,8 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
         redeem = value(Self.redeemArgumentKey).flatMap(FakePushSubscriptionPurchasing.RedeemResult.init(rawValue:)) ?? .redeemed
         restore = value(Self.restoreArgumentKey).flatMap(FakePushSubscriptionPurchasing.RestoreResult.init(rawValue:)) ?? .none
         allowsNotifications = value(Self.permissionArgumentKey)?.lowercased() != "deny"
-        failingKinds = Set((value(Self.failuresArgumentKey) ?? "").split(separator: ",").map {
-            $0.trimmingCharacters(in: .whitespaces).lowercased()
-        }.filter { !$0.isEmpty })
-        hasProject = !(flag(Self.noProjectArgumentKey) ?? false)
+        showsSettingsPaywall = flag(Self.settingsPaywallArgumentKey) ?? false
+        showsUpdatePrompt = flag(Self.updatePromptArgumentKey) ?? false
         if let milliseconds = value(Self.delayArgumentKey).flatMap(Int.init), milliseconds >= 0 {
             delay = .milliseconds(milliseconds)
         }
@@ -108,8 +110,35 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
 
     /// What the standalone push pages are told.
     var context: PushOnboardingContext {
-        PushOnboardingContext(profile: profile, connected: connected,
-                              project: hasProject ? PushOnboardingProject(name: "Checkout", items: []) : nil)
+        PushOnboardingContext(profile: profile, connected: connected)
+    }
+
+    /// What the push settings gate reads the subscription from: subscribed
+    /// unless `-StackFakePushSettingsPaywall YES`.
+    func settingsEntitlementReader() -> any PushEntitlementReading {
+        FakePushSubscriptionPurchasing(entitlement: showsSettingsPaywall ? nil : FakePushSubscriptionPurchasing.redeemedCodeEntitlement())
+    }
+
+    /// The subscription groups the tip prompts check
+    /// (`ActiveSubscriptionsMonitor`): a subscriber with
+    /// `-StackFakePushSubscribed YES`, none otherwise. The tip card is off in
+    /// the fake data mode anyway unless `-TipJarCardForce YES`, which wins
+    /// over a subscription.
+    func supporterReaders() -> [any ActiveSubscriptionReading] {
+        [PushActiveSubscriptionReader(entitlement: FakePushSubscriptionPurchasing(
+            entitlement: isSubscribed ? FakePushSubscriptionPurchasing.redeemedCodeEntitlement() : nil))]
+    }
+
+    /// Settings › Push's "Subscription" section: an active Yearly free
+    /// trial, so the section has content.
+    func settingsSubscriptionStatusReader() -> any PushSubscriptionStatusReading {
+        FakePushSubscriptionStatusReader.yearlyTrial()
+    }
+
+    /// Settings › Push's Restore Purchases (shown only without a
+    /// subscription): `-StackFakePushRestore`.
+    func settingsRestorer() -> any PushPurchaseRestoring {
+        FakePushSubscriptionPurchasing(restoreResult: restore, delay: delay)
     }
 
     /// The scripted dependencies.
@@ -122,10 +151,8 @@ struct FakePushOnboardingScenario: Equatable, Sendable {
                 delay: delay),
             entitlementReporter: PushEntitlementReportingStub(),
             permission: FakePushNotificationPermission(allows: allowsNotifications),
-            setup: FakePushAlertsSetup(failingKinds: failingKinds, delay: delay) { context in
-                FakePushAlertsSetup.catalog(connected: context.connected, projectName: context.project?.name)
-            },
-            analytics: AnalyticsService.shared
+            analytics: AnalyticsService.shared,
+            subscriptions: ActiveSubscriptionsMonitor.shared
         )
     }
 }

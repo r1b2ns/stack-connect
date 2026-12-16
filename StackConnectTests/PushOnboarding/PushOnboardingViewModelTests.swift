@@ -27,16 +27,16 @@ final class PushOnboardingViewModelTests: XCTestCase {
         connected: PushConnectedAccounts = .both,
         purchasing: FakePushSubscriptionPurchasing = FakePushSubscriptionPurchasing(),
         permission: FakePushNotificationPermission = FakePushNotificationPermission(),
-        setup: FakePushAlertsSetup? = nil,
-        startStep: PushOnboardingStep = .live
+        startStep: PushOnboardingStep = .live,
+        subscriptions: StubSupporterStatus? = nil
     ) -> PushOnboardingViewModel {
         PushOnboardingViewModel(
             context: PushOnboardingContext(profile: profile, connected: connected),
             startStep: startStep,
             dependencies: PushOnboardingDependencies(purchasing: purchasing, entitlementReporter: reporter,
                                                      permission: permission,
-                                                     setup: setup ?? FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: connected)),
-                                                     analytics: analytics)
+                                                     analytics: analytics,
+                                                     subscriptions: subscriptions)
         )
     }
 
@@ -376,7 +376,6 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
         XCTAssertEqual(permission.requestCount, 1)
         XCTAssertEqual(sut.uiState.step, .configure)
-        XCTAssertFalse(sut.uiState.notificationsOff)
         XCTAssertEqual(taps(.onboardingPushAllow).count, 1)
         XCTAssertEqual(actions(.onboardingPushPermission).first?.parameters["outcome"], .string("allowed"))
     }
@@ -396,8 +395,7 @@ final class PushOnboardingViewModelTests: XCTestCase {
         await sut.primary()
 
         XCTAssertEqual(permission.requestCount, 1, "iOS asks once: Continue doesn't ask again")
-        XCTAssertEqual(sut.uiState.step, .configure)
-        XCTAssertTrue(sut.uiState.notificationsOff, "Choose what sends alerts says alerts wait")
+        XCTAssertEqual(sut.uiState.step, .configure, "Settings › Push's rows then say notifications are off")
     }
 
     func testThePermissionStepHasNoBack() async {
@@ -411,189 +409,92 @@ final class PushOnboardingViewModelTests: XCTestCase {
 
     // MARK: Configure
 
-    func testTheSetupOffersTheItemsWithTheProfilesDefaults() async throws {
+    /// "Choose what sends alerts" is Settings › Push: one Done, no Later,
+    /// no Back, every dot grey.
+    func testTheConfigureStepOffersOnlyDone() async {
         let sut = makeSUT(profile: .admin)
         await advanceToConfigure(sut)
-        let items = try XCTUnwrap(sut.uiState.setupItems)
 
-        XCTAssertEqual(items, FakePushAlertsSetup.catalog(connected: .both))
-        XCTAssertEqual(sut.uiState.selection, PushSetupSelection.defaults(for: .admin, items: items))
-        XCTAssertEqual(sut.uiState.itemCount, 1, "Checkout: its alerts and its revenue alerts")
-        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.turnOnAlerts(count: 1))
-        XCTAssertEqual(sut.uiState.secondaryTitle, PushOnboardingCopy.later)
-        XCTAssertFalse(sut.uiState.notificationsOff)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.done)
+        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+        XCTAssertNil(sut.uiState.secondaryTitle)
         XCTAssertFalse(sut.uiState.canGoBack)
+        XCTAssertEqual(sut.uiState.step.filledDots, 0)
         XCTAssertEqual(screenViews.last?.parameters["screen_name"], .string("onboarding_push_configure"))
     }
 
-    func testTogglesAndRunsModeChangeTheSelection() async throws {
-        let sut = makeSUT(profile: .developer)
-        await advanceToConfigure(sut)
-        let items = try XCTUnwrap(sut.uiState.setupItems)
-
-        sut.toggleRepository(items.repositories[1].id)
-        sut.toggleApp(items.apps[0].id)
-        sut.toggleRevenue(.renewals)
-        sut.setRunsScope(.all)
-        sut.setRunsScope(.all)
-
-        XCTAssertEqual(sut.uiState.selection.repositoryIds, [items.repositories[0].id, items.repositories[1].id])
-        XCTAssertTrue(sut.uiState.selection.appIds.isEmpty)
-        XCTAssertEqual(sut.uiState.selection.revenueKinds, [.renewals])
-        XCTAssertEqual(sut.uiState.selection.runsScope, .all)
-        XCTAssertEqual(sut.uiState.itemCount, 2, "Revenue alerts ride on their app, which is off")
-        XCTAssertFalse(sut.uiState.plannedTasks.contains { $0.kind == "revenue" }, "Regression: no revenue task with Checkout off")
-        XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["kind"] }, [.string("repo"), .string("app"), .string("revenue")])
-        XCTAssertEqual(taps(.onboardingPushToggle).map { $0.parameters["selected"] }, [.bool(true), .bool(false), .bool(true)])
-        XCTAssertEqual(taps(.onboardingPushRunsMode).map { $0.parameters["mode"] }, [.string("all")])
-    }
-
-    func testTogglesOnlyWorkOnTheSetupStep() async {
+    /// Done ends the pages subscribed at once: each screen already turned
+    /// its alerts on, there is nothing left to apply.
+    func testDoneFinishesSubscribed() async {
         let sut = makeSUT()
-        await sut.start()
-        sut.toggleRevenue(.refunds)
-        sut.setRunsScope(.all)
-        XCTAssertEqual(sut.uiState.selection, PushSetupSelection())
-    }
-
-    func testLaterLeavesEverythingOff() async {
-        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
-        let sut = makeSUT(setup: setup)
         await advanceToConfigure(sut)
 
-        await sut.secondary()
+        await sut.primary()
 
         XCTAssertEqual(sut.uiState.result, .subscribed)
-        XCTAssertTrue(setup.performed.isEmpty)
-        XCTAssertEqual(taps(.onboardingPushLater).count, 1)
+        XCTAssertEqual(sut.uiState.step, .configure, "No setup page after it")
+        XCTAssertEqual(taps(.done).count, 1)
+        XCTAssertEqual(taps(.done).first?.parameters["screen_name"], .string("onboarding_push_configure"))
+        XCTAssertFalse(sut.uiState.isPrimaryEnabled, "Once")
+
+        await sut.primary()
+        XCTAssertEqual(taps(.done).count, 1)
     }
 
-    func testTheSetupAfterARefusalSaysAlertsWait() async {
+    func testDoneAfterARefusalStillFinishesSubscribed() async {
         let sut = makeSUT(permission: FakePushNotificationPermission(allows: false))
         await advanceToPermission(sut)
         await sut.primary(); await sut.primary()
-
         XCTAssertEqual(sut.uiState.step, .configure)
-        XCTAssertTrue(sut.uiState.notificationsOff)
-        XCTAssertNotNil(sut.uiState.setupItems)
-    }
 
-    // MARK: Applying and done
+        await sut.secondary()
+        XCTAssertNil(sut.uiState.result, "No secondary button: nothing happens")
 
-    func testTurningOnRunsEachTaskThenSaysTheAlertsAreOn() async throws {
-        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
-        let sut = makeSUT(profile: .developer, setup: setup)
-        await advanceToConfigure(sut)
-        let items = try XCTUnwrap(sut.uiState.setupItems)
-
-        await sut.primary() // Turn On Alerts
-
-        XCTAssertEqual(setup.performed, [.registerDevice, .repository(items.repositories[0], scope: .mine), .appStoreAlerts(items.apps[0])])
-        XCTAssertEqual(sut.uiState.step, .done)
-        XCTAssertEqual(sut.uiState.taskRows.map(\.state), [.done, .done, .done])
-        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 1, apps: 1))
-        XCTAssertEqual(taps(.onboardingPushTurnOn).first?.parameters["count"], .int(2))
-        let configured = try XCTUnwrap(actions(.onboardingPushConfigured).first)
-        XCTAssertEqual(configured.parameters["result"], .string("success"))
-        XCTAssertEqual(configured.parameters["repos"], .int(1))
-        XCTAssertEqual(configured.parameters["apps"], .int(1))
-        XCTAssertEqual(configured.parameters["revenue_kinds"], .int(0))
-        XCTAssertEqual(configured.parameters["failed_count"], .int(0))
-        XCTAssertEqual(screenViews.suffix(2).map { $0.parameters["screen_name"] },
-                       [.string("onboarding_push_applying"), .string("onboarding_push_done")])
-
-        await sut.primary() // Continue
-
+        await sut.primary()
         XCTAssertEqual(sut.uiState.result, .subscribed)
     }
 
-    func testAFailedTaskStaysWithItsReasonAndTheRestRuns() async throws {
-        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both), failingKinds: ["repo"])
-        let sut = makeSUT(profile: .developer, setup: setup)
-        await advanceToConfigure(sut)
-
-        await sut.primary()
-
-        XCTAssertEqual(sut.uiState.step, .applying, "Failures stay visible")
-        XCTAssertEqual(sut.uiState.taskRows.map(\.state), [.done, .failed, .done])
-        XCTAssertEqual(sut.uiState.taskRows[1].message, PushSetupFailure.generic.message)
-        XCTAssertEqual(sut.uiState.failedCount, 1)
-        XCTAssertFalse(sut.uiState.isApplying)
-        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
-        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.continueTitle)
-        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["result"], .string("failure"))
-        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["failed_count"], .int(1))
-
-        await sut.primary()
-
-        XCTAssertEqual(sut.uiState.step, .done)
-        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1), "Only what was set up")
-    }
-
-    func testMarketingTurnsOnRevenueWithItsApp() async {
-        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .stores))
-        let sut = makeSUT(profile: .marketing, connected: .stores, setup: setup)
-        await advanceToConfigure(sut)
-
-        await sut.primary()
-
-        XCTAssertEqual(setup.performed.map(\.kind), ["device", "app", "revenue"], "Marketing starts with the revenue app on")
-        XCTAssertEqual(sut.uiState.summary, PushSetupPlan.summary(repositories: 0, apps: 1))
-        XCTAssertEqual(actions(.onboardingPushConfigured).first?.parameters["revenue_kinds"], .int(3))
-    }
-
-    func testStartingOnTheSetupReadsTheItems() async {
+    /// The fake data mode's `-StackFakePushStep configure`: past the
+    /// paywall, so subscribed.
+    func testStartingOnConfigureCountsAsSubscribed() async {
         let sut = makeSUT(startStep: .configure)
         await sut.start()
-        XCTAssertNotNil(sut.uiState.setupItems)
-        XCTAssertEqual(sut.uiState.arrival, .purchased)
 
-        let done = makeSUT(startStep: .done)
-        await done.start()
-        XCTAssertEqual(done.uiState.step, .done)
-        XCTAssertFalse(done.uiState.taskRows.isEmpty)
+        XCTAssertEqual(sut.uiState.step, .configure)
+        XCTAssertEqual(sut.uiState.arrival, .purchased)
+        XCTAssertEqual(sut.uiState.closeResult, .subscribed)
+        XCTAssertEqual(sut.uiState.primaryTitle, PushOnboardingCopy.done)
     }
 
-    /// Regression: started on done (fake data `-StackFakePushStep done`) the
-    /// page said "Nothing sends alerts yet." with Continue disabled while
-    /// the default selection was being applied.
-    func testStartingOnDoneAppliesTheDefaultsAndCanContinue() async throws {
-        let setup = FakePushAlertsSetup(items: FakePushAlertsSetup.catalog(connected: .both))
-        let sut = makeSUT(profile: .developer, setup: setup, startStep: .done)
+    // MARK: Tip prompts
 
-        XCTAssertTrue(sut.uiState.isPrimaryEnabled, "Done can always continue")
-        XCTAssertNil(sut.uiState.doneSummary, "Loading, not \"Nothing sends alerts yet.\"")
+    func testBuyingRedeemingOrRestoringReadsTheSubscriptionsAgain() async {
+        let bought = StubSupporterStatus(.notSupporter)
+        let buyer = makeSUT(subscriptions: bought)
+        await advanceToPaywall(buyer)
+        await buyer.primary()
+        XCTAssertEqual(bought.refreshCount, 1, "The tip prompts stop for the new subscriber")
 
-        await sut.start()
+        let redeemed = StubSupporterStatus(.notSupporter)
+        let redeemer = makeSUT(subscriptions: redeemed)
+        await advanceToPaywall(redeemer)
+        await redeemer.redeemCode()
+        XCTAssertEqual(redeemed.refreshCount, 1)
 
-        XCTAssertEqual(sut.uiState.step, .done)
-        XCTAssertEqual(setup.performed.map(\.kind), ["device", "repo", "app"], "The developer's defaults were applied")
-        XCTAssertEqual(sut.uiState.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 1))
-        XCTAssertTrue(sut.uiState.isPrimaryEnabled)
+        let restored = StubSupporterStatus(.notSupporter)
+        let restorer = makeSUT(purchasing: FakePushSubscriptionPurchasing(restoreResult: .restored), subscriptions: restored)
+        await advanceToPaywall(restorer)
+        await restorer.restorePurchases()
+        XCTAssertEqual(restored.refreshCount, 1)
+    }
+
+    func testACancelledPurchaseDoesNotReadTheSubscriptions() async {
+        let supporter = StubSupporterStatus(.notSupporter)
+        let sut = makeSUT(purchasing: FakePushSubscriptionPurchasing(purchaseResult: .cancelled), subscriptions: supporter)
+        await advanceToPaywall(sut)
 
         await sut.primary()
 
-        XCTAssertEqual(sut.uiState.result, .subscribed)
-    }
-
-    func testDoneCountsTasksStillRunningAndContinueNeverWaits() throws {
-        var state = PushOnboardingUiState(context: PushOnboardingContext(profile: .developer, connected: .both))
-        let items = FakePushAlertsSetup.catalog(connected: .both)
-        state.step = .done
-        state.setupItems = items
-        state.selection = PushSetupSelection.defaults(for: .developer, items: items)
-        XCTAssertEqual(state.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 1), "Before any task ran: the plan")
-
-        let tasks = PushSetupPlan.tasks(items: items, selection: state.selection)
-        state.taskRows = [PushSetupTaskRow(task: tasks[0], state: .done),
-                          PushSetupTaskRow(task: tasks[1], state: .active),
-                          PushSetupTaskRow(task: tasks[2], state: .failed)]
-        state.isApplying = true
-
-        XCTAssertTrue(state.isPrimaryEnabled, "Continue on done never waits for the setup")
-        XCTAssertEqual(state.doneSummary, PushSetupPlan.summary(repositories: 1, apps: 0), "Failed tasks never count")
-
-        state.step = .applying
-        XCTAssertFalse(state.isPrimaryEnabled, "Applying still waits")
+        XCTAssertEqual(supporter.refreshCount, 0)
     }
 }

@@ -5,8 +5,8 @@ import StackProtocols
 
 /// One screen of the onboarding's StackConnect Push pages (prototype
 /// `push/Main.dc.html`), in order: three pages that explain push, the
-/// subscription (or "Already subscribed"), the notification permission, the
-/// choice of alerts, their setup and the confirmation.
+/// subscription (or "Already subscribed"), the notification permission and
+/// the choice of alerts (Settings › Push's rows and screens).
 enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     /// 1 of 3: the lock-screen example picked by the profile.
     case live
@@ -17,9 +17,13 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     /// The offer, or "Already subscribed" when an entitlement exists.
     case paywall
     case permission
+    /// Settings › Push inside the pages: its rows open the same screens,
+    /// which turn alerts on at once; Done ends the pages subscribed.
     case configure
-    case applying
-    case done
+
+    /// The flow's first page: every entry (the onboarding, Settings › Push's
+    /// gate, the prompt after an update) starts here, never on the paywall.
+    static let first: PushOnboardingStep = .live
 
     /// The pages with Back and the filled progress dots, in order.
     static let introOrder: [PushOnboardingStep] = [.live, .alerts, .privacy, .paywall]
@@ -37,18 +41,18 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
     }
 
     /// How many header dots are filled, as the prototype's `dots`: dot `k`
-    /// is filled when `k <= max(i, permission or done ? 3 : -1)`, `i` being
-    /// the step's index in `introOrder` (-1 past it). So the intro pages
-    /// fill one more each, permission and done fill all four, and configure
-    /// and applying show every dot grey.
+    /// is filled when `k <= max(i, permission ? 3 : -1)`, `i` being the
+    /// step's index in `introOrder` (-1 past it). So the intro pages fill
+    /// one more each, permission fills all four, and configure shows every
+    /// dot grey.
     var filledDots: Int {
         let index = Self.introOrder.firstIndex(of: self) ?? -1
-        let floor = (self == .permission || self == .done) ? Self.dotCount - 1 : -1
+        let floor = self == .permission ? Self.dotCount - 1 : -1
         return max(index, floor) + 1
     }
 
     /// The page the progress dots announce to VoiceOver: the filled dots, or
-    /// the last page on configure and applying (no dot filled there).
+    /// the last page on configure (no dot filled there).
     var progressPage: Int { filledDots == 0 ? Self.dotCount : filledDots }
 
     /// The step Back returns to: only the alerts, privacy and paywall pages
@@ -64,8 +68,6 @@ enum PushOnboardingStep: String, CaseIterable, Hashable, Sendable {
         case .paywall:                 return .onboardingPushPaywall
         case .permission:              return .onboardingPushPermission
         case .configure:               return .onboardingPushConfigure
-        case .applying:                return .onboardingPushApplying
-        case .done:                    return .onboardingPushDone
         }
     }
 
@@ -102,35 +104,48 @@ enum PushConnectedAccounts: String, CaseIterable, Hashable, Sendable {
 
 // MARK: - Context
 
+/// Where the push pages were opened from. Every origin but the onboarding
+/// shows Close at the top (the user can leave at any page) and reports
+/// itself as the paywall's `source`.
+enum PushOnboardingOrigin: String, Equatable, Sendable {
+    /// The first-launch onboarding (no Close: it goes on to the app lock).
+    case onboarding
+    /// A push settings screen opened without a subscription (Settings ›
+    /// Push, an account's Push Notifications, the Revenue gate): the gate
+    /// (`HomeCoordinator.openPushDestination`).
+    case pushSettings = "push_settings"
+    /// Over the Home, once, for people who completed the onboarding before
+    /// the push pages existed (`PushUpdatePromptViewModel`).
+    case update
+
+    /// Close at the top of every page.
+    var canClose: Bool { self != .onboarding }
+}
+
 /// What the onboarding hands over to the push pages.
 struct PushOnboardingContext: Equatable, Sendable {
     /// The onboarding profile; `.other` when it was skipped.
     var profile: OnboardingProfile
     var connected: PushConnectedAccounts
-    /// The project created in the onboarding (the last one), whose items
-    /// "Choose what sends alerts" offers first.
-    var project: PushOnboardingProject?
+    /// Reported as the paywall's `source` when not the onboarding.
+    var origin: PushOnboardingOrigin
 
-    init(profile: OnboardingProfile?, connected: PushConnectedAccounts, project: PushOnboardingProject? = nil) {
+    init(profile: OnboardingProfile?, connected: PushConnectedAccounts,
+         origin: PushOnboardingOrigin = .onboarding) {
         self.profile = profile ?? .other
         self.connected = connected
-        self.project = project
+        self.origin = origin
     }
-}
-
-/// A project created in the onboarding.
-struct PushOnboardingProject: Equatable, Sendable {
-    let name: String
-    let items: [StackProjectItem]
 }
 
 // MARK: - Result
 
 /// How the push pages ended (`onboarding_completed push=`).
 enum PushOnboardingResult: String, Equatable, Sendable {
-    /// Subscribed (or already was), with alerts set up or "Later".
+    /// Subscribed (or already was): Done on "Choose what sends alerts", or
+    /// Close after subscribing.
     case subscribed
-    /// "Not now" on the paywall.
+    /// "Not now" on the paywall, or Close before subscribing.
     case declined
     /// The pages were not offered (flag OFF, iOS before 17.2, no account).
     case skipped

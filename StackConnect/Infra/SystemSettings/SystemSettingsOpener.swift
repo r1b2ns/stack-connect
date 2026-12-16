@@ -7,6 +7,16 @@ import UIKit
 /// concrete coordinator.
 protocol SystemSettingsOpening {
     @MainActor func openSystemSettings()
+    /// StackConnect's notification settings in iOS Settings.
+    @MainActor func openNotificationSettings()
+}
+
+extension SystemSettingsOpening {
+    /// The app's page: its Notifications row is one tap away. Conformers
+    /// that can land on the notification settings directly override it.
+    @MainActor func openNotificationSettings() {
+        openSystemSettings()
+    }
 }
 
 /// The single place that builds `UIApplication.openSettingsURLString`.
@@ -19,6 +29,11 @@ struct SystemSettingsOpener: SystemSettingsOpening {
         URL(string: UIApplication.openSettingsURLString)
     }
 
+    /// The app's notification settings in iOS Settings.
+    static var notificationSettingsURL: URL? {
+        URL(string: UIApplication.openNotificationSettingsURLString)
+    }
+
     private let openURL: @MainActor (URL) -> Void
 
     init(openURL: @escaping @MainActor (URL) -> Void = { UIApplication.shared.open($0) }) {
@@ -29,6 +44,15 @@ struct SystemSettingsOpener: SystemSettingsOpening {
     func openSystemSettings() {
         guard let url = Self.settingsURL else {
             Log.print.error("[SystemSettings] Invalid settings URL")
+            return
+        }
+        openURL(url)
+    }
+
+    @MainActor
+    func openNotificationSettings() {
+        guard let url = Self.notificationSettingsURL else {
+            Log.print.error("[SystemSettings] Invalid notification settings URL")
             return
         }
         openURL(url)

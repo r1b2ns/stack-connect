@@ -4,10 +4,25 @@ import UIKit
 
 // MARK: - Protocol
 
+/// Reads whether this Apple ID has an active StackConnect Push
+/// subscription. Split out for the screens that only gate on it (Settings ›
+/// Push).
+protocol PushEntitlementReading: AnyObject, Sendable {
+    /// The active subscription, if any (a purchase, a trial, a redeemed code).
+    func currentEntitlement() async -> PushEntitlement?
+}
+
+/// Restore Purchases: the paywall's, and Settings › Push's when no
+/// subscription shows.
+protocol PushPurchaseRestoring: AnyObject, Sendable {
+    /// Syncs with the App Store, then reads the entitlement again.
+    func restore() async -> PushRestoreOutcome
+}
+
 /// Sells and reads the StackConnect Push subscription. Keeps StoreKit behind
 /// a seam so the paywall's ViewModel is unit tested (and the DEBUG fake data
 /// mode runs) with a fake.
-protocol PushSubscriptionPurchasing: AnyObject, Sendable {
+protocol PushSubscriptionPurchasing: PushEntitlementReading, PushPurchaseRestoring {
     /// The plans on sale, with this Apple ID's trial eligibility. Throws
     /// when the App Store can't be reached (the paywall shows the catalog's
     /// prices then).
@@ -180,7 +195,8 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
                 ? transaction.expirationDate.flatMap { PushEntitlement.months(from: transaction.purchaseDate, to: $0) } : nil)
     }
 
-    private static func source(of transaction: Transaction) -> PushEntitlement.Source {
+    /// Trial, offer code or paid: the transaction's offer.
+    static func source(of transaction: Transaction) -> PushEntitlement.Source {
         if #available(iOS 17.2, *) {
             switch transaction.offer?.type {
             case .some(.code):          return .offerCode

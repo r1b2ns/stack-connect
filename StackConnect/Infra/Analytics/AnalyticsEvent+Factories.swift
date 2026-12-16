@@ -181,10 +181,6 @@ enum AnalyticsParameterKey {
     static let subscribed = "subscribed"
     /// My runs / All runs of the push setup (`mine` / `all`).
     static let mode = "mode"
-    /// Push setup: repositories, apps and revenue alert kinds turned on.
-    static let repos = "repos"
-    static let apps = "apps"
-    static let revenueKinds = "revenue_kinds"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.

@@ -18,8 +18,6 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
         XCTAssertEqual(scenario.redeem, .redeemed)
         XCTAssertEqual(scenario.restore, .none)
         XCTAssertTrue(scenario.allowsNotifications)
-        XCTAssertTrue(scenario.failingKinds.isEmpty)
-        XCTAssertTrue(scenario.hasProject)
         XCTAssertEqual(scenario.delay, .milliseconds(700))
     }
 
@@ -37,8 +35,6 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
             "-StackFakePushRedeem", "failed",
             "-StackFakePushRestore", "restored",
             "-StackFakePushPermission", "deny",
-            "-StackFakePushApplyFailures", "repo, Revenue",
-            "-StackFakePushNoProject", "YES",
             "-StackFakePushDelay", "0"
         ])
         XCTAssertTrue(scenario.showsPushOnboarding)
@@ -52,9 +48,7 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
         XCTAssertEqual(scenario.redeem, .failed)
         XCTAssertEqual(scenario.restore, .restored)
         XCTAssertFalse(scenario.allowsNotifications)
-        XCTAssertEqual(scenario.failingKinds, ["repo", "revenue"])
-        XCTAssertFalse(scenario.hasProject)
-        XCTAssertNil(scenario.context.project)
+        XCTAssertEqual(scenario.context, PushOnboardingContext(profile: .other, connected: .code))
         XCTAssertEqual(scenario.delay, .zero)
     }
 
@@ -82,22 +76,7 @@ final class FakePushOnboardingScenarioTests: XCTestCase {
         XCTAssertEqual(entitlement?.source, .offerCode)
         XCTAssertEqual(entitlement?.freeMonths, 3)
         XCTAssertGreaterThan(entitlement?.freeUntil ?? .distantPast, Date(), "Free until a future date")
-        let items = await dependencies.setup.items(for: scenario.context)
-        XCTAssertEqual(items, FakePushAlertsSetup.catalog(connected: .stores))
         let allowed = await dependencies.permission.requestAuthorization()
         XCTAssertTrue(allowed)
-    }
-
-    func testTheFakeItemsFollowWhatIsConnected() {
-        XCTAssertTrue(FakePushAlertsSetup.catalog(connected: .stores).repositories.isEmpty)
-        XCTAssertEqual(FakePushAlertsSetup.catalog(connected: .stores).apps.count, 2)
-        XCTAssertEqual(FakePushAlertsSetup.catalog(connected: .code).repositories.count, 3)
-        XCTAssertTrue(FakePushAlertsSetup.catalog(connected: .code).apps.isEmpty)
-        XCTAssertTrue(FakePushAlertsSetup.catalog(connected: .code).googlePlayApps.isEmpty)
-        let both = FakePushAlertsSetup.catalog(connected: .both)
-        XCTAssertEqual(both.repositories.map(\.fullPath), ["acme/checkout-ios", "acme/loyalty-android", "acme/platform-api"])
-        XCTAssertEqual(both.apps.map(\.name), ["Checkout", "Loyalty"])
-        XCTAssertEqual(both.projectName, "Checkout")
-        XCTAssertNil(FakePushAlertsSetup.catalog(connected: .both, projectName: nil).projectName)
     }
 }

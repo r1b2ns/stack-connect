@@ -169,6 +169,25 @@ struct PushSettingsUiState: Equatable {
         visibleAccounts.reduce(0) { $0 + $1.repositories.count }
     }
 
+    /// The list: the repositories receiving alerts first ("Receiving
+    /// alerts"), then the others by account; both follow the search.
+    var groupedRepositories: PushReceivingGroups<PushSettingsAccountSection, PushSettingsRepositoryRow> {
+        Self.grouped(visibleAccounts)
+    }
+
+    /// The repositories receiving alerts, search aside: the list animates
+    /// when one changes group (a toggle went through), not while typing.
+    var receivingRepositoryIds: [String] {
+        Self.grouped(accounts).receiving.map(\.id)
+    }
+
+    /// A repository receives alerts once its hook is on, after the change
+    /// went through: a pending or failed toggle keeps the row where it was.
+    static func grouped(_ sections: [PushSettingsAccountSection])
+        -> PushReceivingGroups<PushSettingsAccountSection, PushSettingsRepositoryRow> {
+        .split(sections, rows: \.repositories, isReceiving: \.isOn)
+    }
+
     /// Searching and no repository matches.
     var showsNoResults: Bool { isSearching && visibleRepositoryCount == 0 }
 
@@ -503,9 +522,16 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             track(action, host: row.repository.host, failure: nil)
         } catch {
             let webhookError = CIWebhookError.from(error, host: row.repository.host)
+            // Turned off, but some subscriptions stayed on the host (no
+            // permission to delete them): the row is off, the message says
+            // what's left and who can remove it. Retrying can't help.
+            let isOffWithLeftovers = action == .disable && webhookError.leavesSubscriptionsOnHost
             update(repositoryId: repositoryId, accountId: accountId) {
+                if isOffWithLeftovers {
+                    $0.subscription = nil
+                }
                 $0.errorMessage = webhookError.message
-                $0.failedAction = action
+                $0.failedAction = isOffWithLeftovers ? nil : action
                 $0.permissionRequest = webhookError.permissionRequest(for: row.repository)
                 // The scope picked stays the one in effect.
                 $0.scope = $0.subscription?.scope ?? $0.scope

@@ -26,6 +26,7 @@ private struct SettingsTabRoot: View {
             SettingsEntry()
                 .homeNavigationDestinations()
         }
+        .pushSubscriptionGate(coordinator)
         .environmentObject(coordinator)
     }
 }

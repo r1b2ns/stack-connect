@@ -265,12 +265,12 @@ final class PushSettingsHubAppStoreTests: XCTestCase {
         XCTAssertFalse(sut.uiState.isRelayConfigured)
     }
 
-    func testAppStoreConnectRowPushesItsScreen() {
-        let sut = HomeCoordinator()
+    func testAppStoreConnectRowPushesItsScreen() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
         var routes: [HomeRoute] = []
         sut.routeHandler = { routes.append($0) }
 
-        sut.navigateToPushSettingsAppStoreConnect()
+        await sut.navigateToPushSettingsAppStoreConnect().value
 
         XCTAssertEqual(routes, [.pushSettingsAppStoreConnect])
     }
@@ -281,44 +281,44 @@ final class PushSettingsHubAppStoreTests: XCTestCase {
 @MainActor
 final class PushSettingsNavigationTests: XCTestCase {
 
-    func testGitHubRowPushesTheGitHubScreen() {
-        let sut = HomeCoordinator()
+    func testGitHubRowPushesTheGitHubScreen() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
 
-        sut.navigateToPushSettings()
-        sut.navigateToPushSettingsGitHub()
+        await sut.navigateToPushSettings().value
+        await sut.navigateToPushSettingsGitHub().value
 
         XCTAssertEqual(sut.path.count, 2)
     }
 
-    func testGitHubScreenRouteGoesThroughTheRouteHandler() {
-        let sut = HomeCoordinator()
+    func testGitHubScreenRouteGoesThroughTheRouteHandler() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
         var routes: [HomeRoute] = []
         sut.routeHandler = { routes.append($0) }
 
-        sut.navigateToPushSettingsGitHub()
+        await sut.navigateToPushSettingsGitHub().value
 
         XCTAssertEqual(routes, [.pushSettingsGitHub])
         XCTAssertTrue(sut.path.isEmpty)
     }
 
-    func testGitLabScreenRouteGoesThroughTheRouteHandler() {
-        let sut = HomeCoordinator()
+    func testGitLabScreenRouteGoesThroughTheRouteHandler() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
         var routes: [HomeRoute] = []
         sut.routeHandler = { routes.append($0) }
 
-        sut.navigateToPushSettingsGitLab()
+        await sut.navigateToPushSettingsGitLab().value
 
         XCTAssertEqual(routes, [.pushSettingsGitLab])
     }
 
     /// iPad: Settings › Push opens in the detail column, the GitHub screen
     /// is pushed on the detail column's own stack.
-    func testSplitViewPushesTheGitHubScreenOnTheDetailStack() {
-        let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
+    func testSplitViewPushesTheGitHubScreenOnTheDetailStack() async {
+        let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker(), pushGate: StubPushFeatureGate(isSubscribed: true))
         sut.select(.settings, origin: .sidebar)
-        sut.contentCoordinator.navigateToPushSettings()
+        await sut.contentCoordinator.navigateToPushSettings().value
 
-        sut.detailCoordinator.navigateToPushSettingsGitHub()
+        await sut.detailCoordinator.navigateToPushSettingsGitHub().value
 
         XCTAssertEqual(sut.detailRoute, .pushSettings)
         XCTAssertEqual(sut.detailCoordinator.path.count, 1)

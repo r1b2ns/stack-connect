@@ -109,6 +109,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
     /// Settings › Push › Google Play row.
     case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Settings › Push › Subscription: "Manage Subscription", Apple's
+    /// manage subscriptions sheet.
+    case pushSubscriptionManage = "push_subscription_manage"
+    /// Settings › Push › Subscription, no subscription found: "Restore
+    /// Purchases".
+    case pushSubscriptionRestore = "push_subscription_restore"
     /// Settings › Push › a store or code host without an account: the empty
     /// state's "Connect … Account" (`kind`: the provider), tracked on that
     /// screen; it opens the account wizard on the provider.
@@ -805,14 +811,6 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// "Redeem Code": the App Store's offer code sheet.
     case onboardingPushRedeem = "onboarding_push_redeem"
     case onboardingPushAllow = "onboarding_push_allow"
-    /// "Turn On Alerts" (`count` items).
-    case onboardingPushTurnOn = "onboarding_push_turn_on"
-    /// "Later" on "Choose what sends alerts": everything stays off.
-    case onboardingPushLater = "onboarding_push_later"
-    /// A toggle of "Choose what sends alerts" (`kind`: repo / app / revenue, `selected`).
-    case onboardingPushToggle = "onboarding_push_toggle"
-    /// My runs / All runs (`mode`: mine / all).
-    case onboardingPushRunsMode = "onboarding_push_runs_mode"
 }
 
 extension AnalyticsButton {

@@ -61,6 +61,8 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 buildAccountSections()
             }
         }
+        // A toggle that went through moves its row between the groups.
+        .animation(.default, value: viewModel.uiState.receivingRepositoryIds)
         .navigationTitle(viewModel.uiState.scopedAccountName ?? viewModel.uiState.host.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
@@ -135,13 +137,9 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 StackNoticeRow(text: String(localized: "Get a notification when something happens in the repositories turned on below.",
                                             comment: "Settings › Push › Notifications: what the alert toggles do."))
                 if viewModel.uiState.areNotificationsDenied {
-                    StackNoteBox(text: String(localized: "Notifications are off for StackConnect. Turn them on in Settings to get these alerts.",
-                                              comment: "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
+                    StackNotificationsDeniedNotice(buttonIdentifier: "pushSettings.notifications.openSystemSettings") {
                         coordinator.openSystemSettings()
                     }
-                    .accessibilityIdentifier("pushSettings.notifications.openSystemSettings")
                 }
                 if let message = viewModel.uiState.alertPreferencesError {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -179,7 +177,18 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 StackNoticeRow(text: buildNoAccountText())
             }
         }
-        ForEach(viewModel.uiState.visibleAccounts) { section in
+        let groups = viewModel.uiState.groupedRepositories
+        // The repositories receiving alerts first, each with its account
+        // (none on one account's screen: the title names it).
+        if groups.showsReceiving {
+            StackReceivingAlertsSection {
+                ForEach(groups.receiving) { item in
+                    buildRepositoryRow(item.row, accountId: item.section.id,
+                                       ownerName: viewModel.uiState.accountScope == nil ? item.section.account.name : nil)
+                }
+            }
+        }
+        ForEach(groups.others) { section in
             Section {
                 if let message = section.errorMessage, !viewModel.uiState.isSearching {
                     Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -190,20 +199,26 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                                                 comment: "Settings › Push › GitHub, GitLab or Azure DevOps: an account whose repository list is empty."))
                 }
                 ForEach(section.repositories) { row in
-                    PushSettingsRepositoryRowView(
-                        row: row,
-                        onToggle: { isOn in Task { await viewModel.setEnabled(isOn, repositoryId: row.id, accountId: section.id) } },
-                        onScope: { scope in Task { await viewModel.setScope(scope, repositoryId: row.id, accountId: section.id) } },
-                        onRetry: { Task { await viewModel.retry(repositoryId: row.id, accountId: section.id) } }
-                    )
+                    buildRepositoryRow(row, accountId: section.id, ownerName: nil)
                 }
             } header: {
-                // Scoped: the title already names the account.
-                if viewModel.uiState.accountScope == nil {
+                // Scoped: the title already names the account, unless
+                // "Receiving alerts" is above (then it sets the rest apart).
+                if viewModel.uiState.accountScope == nil || groups.showsReceiving {
                     Text(section.account.name)
                 }
             }
         }
+    }
+
+    private func buildRepositoryRow(_ row: PushSettingsRepositoryRow, accountId: String, ownerName: String?) -> some View {
+        PushSettingsRepositoryRowView(
+            row: row,
+            ownerName: ownerName,
+            onToggle: { isOn in Task { await viewModel.setEnabled(isOn, repositoryId: row.id, accountId: accountId) } },
+            onScope: { scope in Task { await viewModel.setScope(scope, repositoryId: row.id, accountId: accountId) } },
+            onRetry: { Task { await viewModel.retry(repositoryId: row.id, accountId: accountId) } }
+        )
     }
 }
 
@@ -230,6 +245,9 @@ private extension GitHubPushSettingsView {
 private struct PushSettingsRepositoryRowView: View {
 
     let row: PushSettingsRepositoryRow
+    /// "Receiving alerts" mixes the accounts: the repository's account,
+    /// under its path.
+    let ownerName: String?
     let onToggle: (Bool) -> Void
     let onScope: (CIPushScope) -> Void
     let onRetry: () -> Void
@@ -244,6 +262,9 @@ private struct PushSettingsRepositoryRowView: View {
                         Text(row.repository.fullPath)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                        if let ownerName {
+                            StackReceivingAlertsOwnerLabel(name: ownerName)
+                        }
                     }
                     if row.isBusy {
                         ProgressView()

@@ -320,6 +320,47 @@ final class MockPushRelayClient: PushRelayClienting {
         deletedHookIds.append(id)
         if let deleteHookError { throw deleteHookError }
     }
+
+    // MARK: Azure DevOps project hooks
+
+    /// The relay's project hooks (`GET /v1/azure-project-hooks`): one per
+    /// project, found again on a repeat, as the relay does.
+    var azureProjectHookList: [PushRelayAzureProjectHookSummary] = []
+    var createAzureProjectHookError: PushRelayError?
+    var azureProjectHooksError: PushRelayError?
+    var deleteAzureProjectHookError: PushRelayError?
+    private(set) var azureProjectHookRequests: [String] = []
+    private(set) var deletedAzureProjectHookIds: [String] = []
+
+    /// The URL of the project hook `id`.
+    static func azureProjectHookURL(_ id: String) -> String { "https://relay.test/ci/azure-project/\(id)" }
+
+    func createAzureProjectHook(externalProjectId: String) async throws -> PushRelayAzureProjectHook {
+        azureProjectHookRequests.append(externalProjectId)
+        callLog?.append("relay.projectHook")
+        if let createAzureProjectHookError { throw createAzureProjectHookError }
+        if let existing = azureProjectHookList.first(where: { $0.externalProjectId.lowercased() == externalProjectId.lowercased() }) {
+            return PushRelayAzureProjectHook(hookId: existing.hookId, url: existing.url, secret: "project-secret")
+        }
+        let id = "ph-\(azureProjectHookList.count + 1)"
+        let summary = PushRelayAzureProjectHookSummary(hookId: id, url: Self.azureProjectHookURL(id), externalProjectId: externalProjectId)
+        azureProjectHookList.append(summary)
+        var hook = PushRelayAzureProjectHook(hookId: id, url: summary.url, secret: "project-secret")
+        hook.isNew = true
+        return hook
+    }
+
+    func azureProjectHooks() async throws -> [PushRelayAzureProjectHookSummary] {
+        if let azureProjectHooksError { throw azureProjectHooksError }
+        return azureProjectHookList
+    }
+
+    func deleteAzureProjectHook(id: String) async throws {
+        deletedAzureProjectHookIds.append(id)
+        callLog?.append("relay.deleteProjectHook")
+        if let deleteAzureProjectHookError { throw deleteAzureProjectHookError }
+        azureProjectHookList.removeAll { $0.hookId == id }
+    }
 }
 
 // MARK: - Subscriptions

@@ -204,21 +204,16 @@ final class OnboardingPushStepTests: XCTestCase {
 
     // MARK: Context
 
-    func testThePushContextCarriesTheProfileTheAccountsAndTheLastProject() async throws {
+    func testThePushContextCarriesTheProfileAndTheAccounts() async throws {
         try await saveAccounts([.apple, .firebase])
         let sut = makeSUT()
         await advanceToProjects(sut, profile: .marketing)
-        let items: [StackProjectItem] = [.appStoreApp(accountId: "acc0", appId: "1")]
-        sut.uiState.createdProjects = [
-            OnboardingCreatedProject(id: UUID(), name: "Old", color: .blue, itemCount: 0),
-            OnboardingCreatedProject(id: UUID(), name: "Checkout", color: .green, itemCount: 1, items: items)
-        ]
 
         let context = sut.uiState.pushContext
 
         XCTAssertEqual(context.profile, .marketing)
         XCTAssertEqual(context.connected, .stores)
-        XCTAssertEqual(context.project, PushOnboardingProject(name: "Checkout", items: items))
+        XCTAssertEqual(context.origin, .onboarding)
     }
 
     func testASkippedProfileIsOther() {

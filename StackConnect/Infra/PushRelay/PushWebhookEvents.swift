@@ -184,6 +184,23 @@ enum PushWebhookEvents {
             }
             return all.filter { wanted.contains($0) }
         }
+
+        /// The pipeline events (`base`): they can only filter by project, so
+        /// they are subscribed once per project, delivering to the relay's
+        /// project hook (`AzureProjectServiceHookManaging`).
+        static var pipeline: [String] { base }
+
+        /// `events` without the pipeline ones: what a repository's own
+        /// subscriptions carry (filtered by repository).
+        static func repositoryEvents(_ events: [String]) -> [String] {
+            let pipeline = Set(pipeline)
+            return events.filter { !pipeline.contains($0) }
+        }
+
+        /// Whether `events` carries a pipeline event.
+        static func containsPipeline(_ events: [String]) -> Bool {
+            !Set(events).isDisjoint(with: pipeline)
+        }
     }
 
     /// `events` without the security ones (what a repository that refused

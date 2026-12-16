@@ -9,6 +9,7 @@ struct TodayViewFactory {
     /// `NavigationStack`, driven by the tab's `HomeCoordinator`.
     static func build<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM, coordinator: HomeCoordinator) -> some View {
         TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: true)
+            .pushSubscriptionGate(coordinator)
             .environmentObject(coordinator)
     }
 

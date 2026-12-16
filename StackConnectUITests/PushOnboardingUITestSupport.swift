@@ -1,8 +1,8 @@
 import XCTest
 
 /// Launches and drives the StackConnect Push pages in the fake data mode
-/// (`FakePushOnboardingScenario`): scripted purchases, permission and setup,
-/// no App Store, no system prompt, no push service. English, US locale and a
+/// (`FakePushOnboardingScenario`): scripted purchases and permission, no
+/// App Store, no system prompt. English, US locale and a
 /// short fake delay keep every run identical.
 class PushOnboardingUITestCase: XCTestCase {
 
@@ -64,8 +64,26 @@ class PushOnboardingUITestCase: XCTestCase {
 
     // MARK: Elements
 
+    /// A page's scroll view, or "Choose what sends alerts"'s list (Settings
+    /// › Push's rows).
     func step(_ name: String) -> XCUIElement {
-        app.scrollViews["pushOnboarding.step.\(name)"]
+        app.descendants(matching: .any).matching(identifier: "pushOnboarding.step.\(name)").firstMatch
+    }
+
+    /// Settings › Push's rows, shown by "Choose what sends alerts".
+    static let hubRows = ["pushSettings.appStoreConnect", "pushSettings.googlePlay",
+                          "pushSettings.github", "pushSettings.gitlab", "pushSettings.azureDevOps"]
+
+    /// "Choose what sends alerts": Settings › Push's rows and a single Done.
+    func assertConfigureStep(file: StaticString = #filePath, line: UInt = #line) {
+        waitForStep("configure", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Choose what sends alerts"].waitForExistence(timeout: stepTimeout),
+                      "Its title", file: file, line: line)
+        for identifier in Self.hubRows {
+            XCTAssertTrue(element(identifier).waitForExistence(timeout: stepTimeout), identifier, file: file, line: line)
+        }
+        assertPrimary("Done", file: file, line: line)
+        XCTAssertFalse(secondary.exists, "No Later", file: file, line: line)
     }
 
     var primary: XCUIElement { app.buttons["pushOnboarding.primary"] }

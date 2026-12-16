@@ -104,12 +104,13 @@ final class AppStorePushSettingsViewModelTests: XCTestCase {
     func testLoadReadsTheLastDeliveryOfAppsOn() async throws {
         try await saveApp(.ascFixture(id: "app-1", accountId: account.id))
         service.items = [.fixture(accountId: account.id, appId: "app-1")]
-        service.delivery = AppStoreWebhookDelivery(id: "d", state: .failed, createdDate: Date(timeIntervalSince1970: 1))
+        service.delivery = AppStoreWebhookDelivery(id: "d", state: .failed, createdDate: Date(timeIntervalSince1970: 1), httpStatusCode: 404)
         let sut = makeViewModel()
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.accounts.first?.apps.first?.lastDelivery, .failed(Date(timeIntervalSince1970: 1)))
+        XCTAssertEqual(sut.uiState.accounts.first?.apps.first?.lastDelivery,
+                       .failed(Date(timeIntervalSince1970: 1), httpStatusCode: 404, errorMessage: nil))
     }
 
     // MARK: - Account scope (Settings › Accounts › an account › Push Notifications)

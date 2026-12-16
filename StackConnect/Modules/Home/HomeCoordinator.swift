@@ -230,6 +230,21 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
 
+    /// The StackConnect Push subscription flow presented by the push
+    /// settings gate (full screen, from its first page), if any
+    /// (`pushSubscriptionGate(_:)`).
+    @Published var pushSubscriptionFlow: PushSubscriptionFlowRequest?
+
+    /// The push destination asked for while the flow shows: opened once the
+    /// flow ends subscribed, dropped otherwise.
+    private(set) var pendingPushDestination: HomeRoute?
+
+    /// A gate check in flight: a second tap waits for it.
+    private var isCheckingPushAccess = false
+
+    /// `nil` builds the live gate on first use (`PushSubscriptionGate.live()`).
+    private var pushGate: (any PushFeatureGating)?
+
     /// When set, `popToRoot()` calls this closure instead of emptying `path`.
     /// The split view uses it to go back to its dashboard after an account is
     /// deleted, since there is no single stack to unwind there.
@@ -241,11 +256,13 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     init(
         routeHandler: ((HomeRoute) -> Void)? = nil,
         popToRootHandler: (() -> Void)? = nil,
-        systemSettings: SystemSettingsOpening = SystemSettingsOpener()
+        systemSettings: SystemSettingsOpening = SystemSettingsOpener(),
+        pushGate: (any PushFeatureGating)? = nil
     ) {
         self.routeHandler = routeHandler
         self.popToRootHandler = popToRootHandler
         self.systemSettings = systemSettings
+        self.pushGate = pushGate
     }
 
     /// Single funnel for every `navigateTo…` call.
@@ -277,6 +294,60 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         addAccountEntry = nil
     }
 
+    // MARK: Push settings gate
+
+    /// The single way into a screen that configures push (Settings › Push and
+    /// its provider screens, an account's Push Notifications, the Revenue
+    /// gate's "Turn On Revenue Alerts"). With a StackConnect Push
+    /// subscription (or before iOS 17.2, where the push pages are never
+    /// offered) `route` opens; without one, only the subscription flow
+    /// shows, from its first page, and `route` opens once it ends
+    /// subscribed. Closed or declined: the user stays where they were.
+    /// Returns the check's task (awaited by the unit tests).
+    @MainActor
+    @discardableResult
+    func openPushDestination(_ route: HomeRoute) -> Task<Void, Never> {
+        Task { await checkPushAccess(opening: route) }
+    }
+
+    /// `openPushDestination(_:)`'s work.
+    @MainActor
+    func checkPushAccess(opening route: HomeRoute) async {
+        guard !isCheckingPushAccess, pushSubscriptionFlow == nil else { return }
+        isCheckingPushAccess = true
+        defer { isCheckingPushAccess = false }
+        let gate = resolvedPushGate()
+        guard gate.isGated, await !gate.hasSubscription() else {
+            push(route)
+            return
+        }
+        Log.print.info("[PushGate] No push subscription: the subscription flow instead of the push settings")
+        let context = await gate.flowContext(origin: .pushSettings)
+        pendingPushDestination = route
+        pushSubscriptionFlow = PushSubscriptionFlowRequest(context: context)
+    }
+
+    /// The flow ended (Close, Not now or finished): it goes away, and the
+    /// destination asked for opens only when subscribed.
+    @MainActor
+    func pushSubscriptionFlowDidFinish(_ result: PushOnboardingResult) {
+        let destination = pendingPushDestination
+        pendingPushDestination = nil
+        pushSubscriptionFlow = nil
+        Log.print.info("[PushGate] Subscription flow ended: \(result.rawValue, privacy: .public)")
+        if result == .subscribed, let destination {
+            push(destination)
+        }
+    }
+
+    @MainActor
+    private func resolvedPushGate() -> any PushFeatureGating {
+        if let pushGate { return pushGate }
+        let gate = PushSubscriptionGate.live()
+        pushGate = gate
+        return gate
+    }
+
     func navigateToAllAppsAndAccounts() {
         push(HomeRoute.allAppsAndAccounts)
     }
@@ -295,8 +366,10 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         push(HomeRoute.networkAudit(initialFilter: initialFilter))
     }
 
-    func navigateToPushSettings() {
-        push(HomeRoute.pushSettings)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettings() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettings)
     }
 
     /// StackConnect's page in the iOS Settings app (language, notifications,
@@ -306,31 +379,49 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         systemSettings.openSystemSettings()
     }
 
-    func navigateToPushSettingsGitHub() {
-        push(HomeRoute.pushSettingsGitHub)
+    /// StackConnect's notification settings in the iOS Settings app.
+    @MainActor
+    func openNotificationSettings() {
+        systemSettings.openNotificationSettings()
     }
 
-    func navigateToPushSettingsGitLab() {
-        push(HomeRoute.pushSettingsGitLab)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGitHub() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGitHub)
     }
 
-    func navigateToPushSettingsAzureDevOps() {
-        push(HomeRoute.pushSettingsAzureDevOps)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGitLab() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGitLab)
     }
 
-    func navigateToPushSettingsAppStoreConnect() {
-        push(HomeRoute.pushSettingsAppStoreConnect)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsAzureDevOps() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsAzureDevOps)
     }
 
-    func navigateToPushSettingsGooglePlay() {
-        push(HomeRoute.pushSettingsGooglePlay)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsAppStoreConnect() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsAppStoreConnect)
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGooglePlay() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGooglePlay)
     }
 
     /// The push settings of `account`'s provider, showing only that account.
     /// Nothing for a provider without push settings (Firebase).
-    func navigateToPushSettings(for account: AccountModel) {
-        guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return }
-        push(HomeRoute.accountPushSettings(destination, accountId: account.id))
+    @MainActor
+    @discardableResult
+    func navigateToPushSettings(for account: AccountModel) -> Task<Void, Never>? {
+        guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return nil }
+        return openPushDestination(HomeRoute.accountPushSettings(destination, accountId: account.id))
     }
 
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {

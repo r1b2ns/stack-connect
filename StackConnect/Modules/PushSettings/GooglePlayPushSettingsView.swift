@@ -54,6 +54,8 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
                 buildAccountSections()
             }
         }
+        // A toggle that went through moves its account between the groups.
+        .animation(.default, value: viewModel.uiState.receivingAccounts.map(\.id))
         .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "Google Play"))
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.pushSettingsGooglePlay)
@@ -111,10 +113,7 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
         if viewModel.uiState.showsNotifications {
             Section {
                 if viewModel.uiState.areNotificationsDenied {
-                    StackNoteBox(text: String(localized: "Notifications are off for StackConnect. Turn them on in Settings to get these alerts.",
-                                              comment: "Settings › Push › Notifications: notifications are denied for the app in iOS Settings."))
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
+                    StackNotificationsDeniedNotice(buttonIdentifier: "pushSettings.googlePlay.openSystemSettings") {
                         coordinator.openSystemSettings()
                     }
                 }
@@ -143,18 +142,22 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
                 StackNoticeRow(text: Self.noAccountMessage)
             }
         }
-        ForEach(viewModel.uiState.accounts) { section in
-            Section {
-                GooglePlayReleaseAlertsRow(section: section) { isOn in
-                    Task { await viewModel.setReleaseAlerts(isOn, accountId: section.id) }
+        let receiving = viewModel.uiState.receivingAccounts
+        // The accounts receiving revenue alerts first, each led by its name
+        // (none on one account's screen: the title names it).
+        if !receiving.isEmpty {
+            StackReceivingAlertsSection {
+                ForEach(receiving) { section in
+                    if viewModel.uiState.accountScope == nil {
+                        StackReceivingAlertsOwnerLabel(name: section.account.name)
+                    }
+                    buildAccountRows(section)
                 }
-                GooglePlayRevenueAccountRow(
-                    section: section,
-                    onToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, accountId: section.id) } },
-                    onRetry: { Task { await viewModel.retry(accountId: section.id) } },
-                    onSetUp: { viewModel.showSetup(accountId: section.id) },
-                    onCategory: { category, isOn in Task { await viewModel.setCategory(category, isOn: isOn, accountId: section.id) } }
-                )
+            }
+        }
+        ForEach(viewModel.uiState.otherAccounts) { section in
+            Section {
+                buildAccountRows(section)
             } header: {
                 // Scoped: the title already names the account.
                 if viewModel.uiState.accountScope == nil {
@@ -162,6 +165,20 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func buildAccountRows(_ section: GooglePlayPushAccountSection) -> some View {
+        GooglePlayReleaseAlertsRow(section: section) { isOn in
+            Task { await viewModel.setReleaseAlerts(isOn, accountId: section.id) }
+        }
+        GooglePlayRevenueAccountRow(
+            section: section,
+            onToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, accountId: section.id) } },
+            onRetry: { Task { await viewModel.retry(accountId: section.id) } },
+            onSetUp: { viewModel.showSetup(accountId: section.id) },
+            onCategory: { category, isOn in Task { await viewModel.setCategory(category, isOn: isOn, accountId: section.id) } }
+        )
     }
 }
 

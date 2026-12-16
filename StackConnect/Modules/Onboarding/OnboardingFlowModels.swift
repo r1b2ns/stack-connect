@@ -328,8 +328,6 @@ struct OnboardingCreatedProject: Identifiable, Hashable {
     let name: String
     let color: StackProjectColor
     let itemCount: Int
-    /// What the push pages offer first in "Choose what sends alerts".
-    var items: [StackProjectItem] = []
 }
 
 /// How the onboarding ended, as `onboarding_completed` reports it.

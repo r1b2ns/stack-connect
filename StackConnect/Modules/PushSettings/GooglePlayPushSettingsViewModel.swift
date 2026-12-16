@@ -146,6 +146,27 @@ struct GooglePlayPushSettingsUiState: Equatable {
     }
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
+    /// The accounts receiving revenue alerts (their push hook is on): the
+    /// "Receiving alerts" group, first. Empty: the group hides.
+    var receivingAccounts: [GooglePlayPushAccountSection] { Self.grouped(accounts).receiving }
+
+    /// The other accounts, each under its name as before.
+    var otherAccounts: [GooglePlayPushAccountSection] { Self.grouped(accounts).others }
+
+    /// An account receives (push) alerts once its revenue hook is on, after
+    /// the change went through: a pending or failed toggle keeps it where it
+    /// was. "Release and rollout alerts" are local notifications of the
+    /// background sync (on by default), so they don't count.
+    static func isReceiving(_ section: GooglePlayPushAccountSection) -> Bool {
+        section.isOn
+    }
+
+    /// Splits `accounts` in order: receiving alerts, then the others.
+    static func grouped(_ accounts: [GooglePlayPushAccountSection])
+        -> (receiving: [GooglePlayPushAccountSection], others: [GooglePlayPushAccountSection]) {
+        (accounts.filter(isReceiving), accounts.filter { !isReceiving($0) })
+    }
+
     /// The owner-level switches that gate Google Play revenue alerts too.
     static let alertCategories: [PushAlertCategory] = [.revenue, .revenueRenewals]
 

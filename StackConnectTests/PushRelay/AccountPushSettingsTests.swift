@@ -63,17 +63,17 @@ final class AccountPushSettingsTests: XCTestCase {
 
     // MARK: - Route
 
-    func testTheRowPushesItsProvidersScreenForTheAccount() {
-        let sut = HomeCoordinator()
+    func testTheRowPushesItsProvidersScreenForTheAccount() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
         var routes: [HomeRoute] = []
         sut.routeHandler = { routes.append($0) }
 
-        sut.navigateToPushSettings(for: account(.github, id: "gh"))
-        sut.navigateToPushSettings(for: account(.gitlab, id: "gl"))
-        sut.navigateToPushSettings(for: account(.azureDevOps, id: "ado"))
-        sut.navigateToPushSettings(for: account(.apple, id: "asc"))
-        sut.navigateToPushSettings(for: account(.googlePlay, id: "play"))
-        sut.navigateToPushSettings(for: account(.firebase, id: "fb"))
+        await sut.navigateToPushSettings(for: account(.github, id: "gh"))?.value
+        await sut.navigateToPushSettings(for: account(.gitlab, id: "gl"))?.value
+        await sut.navigateToPushSettings(for: account(.azureDevOps, id: "ado"))?.value
+        await sut.navigateToPushSettings(for: account(.apple, id: "asc"))?.value
+        await sut.navigateToPushSettings(for: account(.googlePlay, id: "play"))?.value
+        XCTAssertNil(sut.navigateToPushSettings(for: account(.firebase, id: "fb")))
 
         XCTAssertEqual(routes, [
             .accountPushSettings(.codeHost(.github), accountId: "gh"),

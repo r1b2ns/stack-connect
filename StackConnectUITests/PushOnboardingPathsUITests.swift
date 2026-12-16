@@ -1,8 +1,9 @@
 import XCTest
 
 /// The other ways through the StackConnect Push pages: no trial, already
-/// subscribed, a redeemed code, a refused permission, a failed setup task,
-/// Back, the ways out, and the onboarding without the pages (flag OFF).
+/// subscribed, a redeemed code, a refused permission, "Choose what sends
+/// alerts" (Settings › Push's rows and screens inside the pages), Back, the
+/// ways out, and the onboarding without the pages (flag OFF).
 final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
 
     // MARK: Paywall
@@ -66,7 +67,7 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
 
     // MARK: Permission
 
-    func testRefusedPermissionShowsTheBannerThenTheSetupWithNotificationsOff() {
+    func testRefusedPermissionShowsTheBannerThenTheSetup() {
         launchPush(extra: ["-StackFakePushPermission", "deny"])
         walkToPaywall()
         tapPrimary()
@@ -81,55 +82,45 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
 
         tapPrimary()
 
-        waitForStep("configure")
-        XCTAssertTrue(element("pushOnboarding.configure.notificationsOff").waitForExistence(timeout: stepTimeout))
-        assertText("Notifications are off. Live Activities still work")
-        assertPrimary("Turn On Alerts · 2 items")
+        assertConfigureStep()
     }
 
-    // MARK: Setup
+    // MARK: Choose what sends alerts
 
-    func testAFailedTaskStaysOnScreenThenContinues() {
-        launchPush(step: "configure", extra: ["-StackFakePushApplyFailures", "repo"])
+    /// A row pushes the same screen as Settings › Push inside the pages
+    /// (their header and Done stay); Back returns to the rows.
+    func testARowOpensItsSettingsScreenInsideThePagesAndBackReturns() {
+        launchPush(step: "configure")
         waitForStep("configure", timeout: launchTimeout)
-        assertPrimary("Turn On Alerts · 2 items")
+        assertConfigureStep()
 
-        tapPrimary()
+        element("pushSettings.appStoreConnect").tap()
 
-        waitForStep("applying")
-        XCTAssertTrue(element("pushOnboarding.applying.failed").waitForExistence(timeout: stepTimeout))
-        assertText("1 item couldn’t be set up. Try it again in Settings › Push.")
-        assertLabel(of: "pushOnboarding.task.device.0", contains: ["Registering this iPhone with StackConnect Push"])
-        assertLabel(of: "pushOnboarding.task.repo.1",
-                    contains: ["Creating the webhook on acme/checkout-ios", "Couldn’t be set up. Try again in Settings › Push."])
-        assertLabel(of: "pushOnboarding.task.app.2", contains: ["Turning on App Store Connect alerts for Checkout"])
-        assertPrimary("Continue")
+        XCTAssertTrue(app.navigationBars["App Store Connect"].waitForExistence(timeout: stepTimeout), "Settings › Push › App Store Connect")
+        XCTAssertTrue(element("pushOnboarding.progress").exists, "The pages' header stays")
+        assertPrimary("Done")
 
-        tapPrimary()
+        app.navigationBars["App Store Connect"].buttons.firstMatch.tap()
 
-        waitForStep("done")
-        assertText("Your alerts are on")
-        assertText("1 app sends alerts to this iPhone.")
+        XCTAssertTrue(app.navigationBars["Choose what sends alerts"].waitForExistence(timeout: stepTimeout), "Back on the rows")
+
+        element("pushSettings.github").tap()
+
+        XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: stepTimeout), "Settings › Push › GitHub")
+        app.navigationBars["GitHub"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Choose what sends alerts"].waitForExistence(timeout: stepTimeout))
     }
 
-    func testTogglingChangesTheCountAndTheTasks() {
-        launchPush(profile: "admin", step: "configure")
+    /// Done from a row's screen ends the pages subscribed too.
+    func testDoneFromARowsScreenClosesThePages() {
+        launchPush(step: "configure")
         waitForStep("configure", timeout: launchTimeout)
-        assertText("REVENUE ALERTS · Checkout")
-        assertPrimary("Turn On Alerts · 1 item")
-
-        let checkout = app.switches["pushOnboarding.configure.app.Checkout"]
-        if !checkout.isHittable { step("configure").swipeUp() }
-        // The switch itself sits at the trailing edge of the row.
-        checkout.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-
-        assertSwitch("pushOnboarding.configure.app.Checkout", isOn: false)
-        assertPrimary("Turn On Alerts · 0 items")
+        element("pushSettings.googlePlay").tap()
+        XCTAssertTrue(app.navigationBars["Google Play"].waitForExistence(timeout: stepTimeout))
 
         tapPrimary()
 
-        waitForStep("done")
-        assertText("Nothing sends alerts yet.")
+        assertPushClosed()
     }
 
     // MARK: Back
@@ -168,17 +159,18 @@ final class PushOnboardingPathsUITests: PushOnboardingUITestCase {
         assertAppLockStep()
     }
 
-    func testLaterGoesOnToTheAppLockStep() {
+    /// The first-run onboarding shows the same rows; Done goes on to the
+    /// app lock.
+    func testDoneGoesOnToTheAppLockStep() {
         launchOnboarding()
         skipToPush()
         walkToPaywall()
         tapPrimary()
         waitForStep("permission")
         tapPrimary()
-        waitForStep("configure")
-        assertSecondary("Later")
+        assertConfigureStep()
 
-        tapSecondary()
+        tapPrimary()
 
         assertAppLockStep()
     }

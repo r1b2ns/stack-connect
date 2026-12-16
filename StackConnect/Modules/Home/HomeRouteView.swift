@@ -28,24 +28,29 @@ struct HomeRouteView: View {
         case .pushSettings:
             PushSettingsViewFactory.build()
         case .pushSettingsGitHub:
-            GitHubPushSettingsViewFactory.build()
+            PushSettingsHubDestinationView(destination: .codeHost(.github))
         case .pushSettingsGitLab:
-            GitHubPushSettingsViewFactory.build(host: .gitlab)
+            PushSettingsHubDestinationView(destination: .codeHost(.gitlab))
         case .pushSettingsAzureDevOps:
-            GitHubPushSettingsViewFactory.build(host: .azureDevOps)
+            PushSettingsHubDestinationView(destination: .codeHost(.azureDevOps))
         case .pushSettingsAppStoreConnect:
-            AppStorePushSettingsViewFactory.build()
+            PushSettingsHubDestinationView(destination: .appStoreConnect)
         case .pushSettingsGooglePlay:
-            GooglePlayPushSettingsViewFactory.build()
+            PushSettingsHubDestinationView(destination: .googlePlay)
         case .accountPushSettings(let destination, let accountId):
-            switch destination {
-            case .codeHost(let host):
-                GitHubPushSettingsViewFactory.build(host: host, accountScope: accountId)
-            case .appStoreConnect:
-                AppStorePushSettingsViewFactory.build(accountScope: accountId)
-            case .googlePlay:
-                GooglePlayPushSettingsViewFactory.build(accountScope: accountId)
+            // On the grouped gray in every state, like the hub's own
+            // destinations (`PushSettingsHubDestinationView`).
+            Group {
+                switch destination {
+                case .codeHost(let host):
+                    GitHubPushSettingsViewFactory.build(host: host, accountScope: accountId)
+                case .appStoreConnect:
+                    AppStorePushSettingsViewFactory.build(accountScope: accountId)
+                case .googlePlay:
+                    GooglePlayPushSettingsViewFactory.build(accountScope: accountId)
+                }
             }
+            .stackGroupedBackground()
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:

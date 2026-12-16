@@ -38,6 +38,7 @@ struct HomeView<ViewModel: HomeViewModelProtocol>: View {
             }
             .homeAddAccountPresentation(coordinator: coordinator)
         }
+        .pushSubscriptionGate(coordinator)
     }
 }
 

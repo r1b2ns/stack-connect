@@ -991,6 +991,73 @@ final class GooglePlayPushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(pubSub.calls, [.deleteSubscription])
         XCTAssertEqual(relay.deletedRevenueHookIds, ["play-hook-1234"])
     }
+
+    // MARK: - Receiving alerts group
+
+    func testAccountsWithRevenueAlertsOnComeFirstAndLeaveTheOthers() async throws {
+        let second = try await addSecondAccount()
+        await store.save(.fixture(accountId: second.id))
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.receivingAccounts.map(\.id), [second.id])
+        XCTAssertEqual(sut.uiState.otherAccounts.map(\.id), [account.id], "Beacon Play is on: its own group hides")
+    }
+
+    func testNothingOnHidesTheReceivingGroup() async throws {
+        let second = try await addSecondAccount()
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.receivingAccounts.isEmpty)
+        XCTAssertEqual(sut.uiState.otherAccounts.map(\.id), [account.id, second.id], "By name, as before")
+    }
+
+    func testReleaseAlertsAloneDoNotCountAsReceiving() async throws {
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.accounts.first?.releaseAlertsOn ?? false, "On by default")
+        XCTAssertTrue(sut.uiState.receivingAccounts.isEmpty, "Local alerts of the sync, not push")
+    }
+
+    func testTurningOnMovesTheAccountAndOffMovesItBack() async throws {
+        relay.playStatuses = [.success(PushRelayGooglePlayHook(hookId: "play-hook-1234", url: nil, testReceived: true, lastTestAt: 42))]
+        let second = try await addSecondAccount()
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setRevenueAlerts(true, accountId: second.id)
+
+        XCTAssertEqual(sut.uiState.receivingAccounts.map(\.id), [second.id])
+        XCTAssertEqual(sut.uiState.otherAccounts.map(\.id), [account.id])
+
+        await sut.setRevenueAlerts(false, accountId: second.id)
+
+        XCTAssertTrue(sut.uiState.receivingAccounts.isEmpty)
+        XCTAssertEqual(sut.uiState.otherAccounts.map(\.id), [account.id, second.id], "Back in its place")
+    }
+
+    func testAFailedTurnOnStaysWithItsError() async throws {
+        pubSub.errors[.topic] = .permissionDenied(projectId: "acme-play")
+        let sut = makeViewModel()
+        await sut.load()
+
+        await sut.setRevenueAlerts(true, accountId: account.id)
+
+        XCTAssertTrue(sut.uiState.receivingAccounts.isEmpty)
+        XCTAssertNotNil(sut.uiState.otherAccounts.first?.errorMessage, "The message stays with the account")
+    }
+
+    func testAPendingTurnOnKeepsTheAccountWhereItWas() {
+        var section = GooglePlayPushAccountSection(account: account)
+        section.inFlight = .enable
+
+        XCTAssertTrue(GooglePlayPushSettingsUiState.grouped([section]).receiving.isEmpty)
+    }
 }
 
 // MARK: - Ask an Admin (Google Play)
@@ -1148,12 +1215,12 @@ final class PushSettingsHubGooglePlayTests: XCTestCase {
         XCTAssertEqual(sut.uiState.googlePlay, .noAccount)
     }
 
-    func testTheGooglePlayRowPushesItsScreen() {
-        let sut = HomeCoordinator()
+    func testTheGooglePlayRowPushesItsScreen() async {
+        let sut = HomeCoordinator(pushGate: StubPushFeatureGate(isSubscribed: true))
         var routes: [HomeRoute] = []
         sut.routeHandler = { routes.append($0) }
 
-        sut.navigateToPushSettingsGooglePlay()
+        await sut.navigateToPushSettingsGooglePlay().value
 
         XCTAssertEqual(routes, [.pushSettingsGooglePlay])
     }

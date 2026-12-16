@@ -55,6 +55,8 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                 buildAccountSections()
             }
         }
+        // A toggle that went through moves its row between the groups.
+        .animation(.default, value: viewModel.uiState.receivingAppIds)
         .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "App Store Connect"))
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
@@ -158,7 +160,18 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                 StackNoticeRow(text: Self.noAccountMessage)
             }
         }
-        ForEach(viewModel.uiState.visibleAccounts) { section in
+        let groups = viewModel.uiState.groupedApps
+        // The apps receiving alerts first, each with its account (none on
+        // one account's screen: the title names it).
+        if groups.showsReceiving {
+            StackReceivingAlertsSection {
+                ForEach(groups.receiving) { item in
+                    buildAppRow(item.row, section: item.section,
+                                ownerName: viewModel.uiState.accountScope == nil ? item.section.account.name : nil)
+                }
+            }
+        }
+        ForEach(groups.others) { section in
             Section {
                 if let reason = section.unavailableReason, !viewModel.uiState.isSearching {
                     StackNoteBox(text: reason)
@@ -169,23 +182,29 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                                                 comment: "Settings › Push › App Store Connect: an account with no stored app."))
                 }
                 ForEach(section.apps) { row in
-                    AppStorePushAppRowView(
-                        row: row,
-                        isEligible: section.isEligible,
-                        onToggle: { isOn in Task { await viewModel.setEnabled(isOn, appId: row.id, accountId: section.id) } },
-                        onSendTest: { Task { await viewModel.sendTest(appId: row.id, accountId: section.id) } },
-                        onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } },
-                        onRevenueToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, appId: row.id, accountId: section.id) } },
-                        onRevenueRetry: { Task { await viewModel.retryRevenueAlerts(appId: row.id, accountId: section.id) } }
-                    )
+                    buildAppRow(row, section: section, ownerName: nil)
                 }
             } header: {
-                // Scoped: the title already names the account.
-                if viewModel.uiState.accountScope == nil {
+                // Scoped: the title already names the account, unless
+                // "Receiving alerts" is above (then it sets the rest apart).
+                if viewModel.uiState.accountScope == nil || groups.showsReceiving {
                     Text(section.account.name)
                 }
             }
         }
+    }
+
+    private func buildAppRow(_ row: AppStorePushAppRow, section: AppStorePushAccountSection, ownerName: String?) -> some View {
+        AppStorePushAppRowView(
+            row: row,
+            isEligible: section.isEligible,
+            ownerName: ownerName,
+            onToggle: { isOn in Task { await viewModel.setEnabled(isOn, appId: row.id, accountId: section.id) } },
+            onSendTest: { Task { await viewModel.sendTest(appId: row.id, accountId: section.id) } },
+            onRetry: { Task { await viewModel.retry(appId: row.id, accountId: section.id) } },
+            onRevenueToggle: { isOn in Task { await viewModel.setRevenueAlerts(isOn, appId: row.id, accountId: section.id) } },
+            onRevenueRetry: { Task { await viewModel.retryRevenueAlerts(appId: row.id, accountId: section.id) } }
+        )
     }
 }
 
@@ -198,6 +217,9 @@ private struct AppStorePushAppRowView: View {
 
     let row: AppStorePushAppRow
     let isEligible: Bool
+    /// "Receiving alerts" mixes the accounts: the app's account, under its
+    /// bundle id.
+    let ownerName: String?
     let onToggle: (Bool) -> Void
     let onSendTest: () -> Void
     let onRetry: () -> Void
@@ -217,6 +239,9 @@ private struct AppStorePushAppRowView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                        if let ownerName {
+                            StackReceivingAlertsOwnerLabel(name: ownerName)
+                        }
                     }
                     if row.isBusy {
                         ProgressView()
@@ -333,27 +358,19 @@ private struct AppStorePushAppRowView: View {
             return (String(localized: "Test sent", comment: "Settings › Push › App Store Connect: App Store Connect accepted the test event."),
                     "paperplane", .secondary)
         }
-        switch row.lastDelivery {
-        case nil, .unavailable?:
+        guard let status = row.lastDelivery,
+              let title = AppStorePushDeliveryLine.title(for: status) else { return nil }
+        switch status {
+        case .unavailable:
             return nil
-        case .none?:
-            return (String(localized: "No deliveries in the last week", comment: "Settings › Push › App Store Connect: the app's webhook delivered nothing in the last 7 days."),
-                    "tray", .secondary)
-        case .pending(let date)?:
-            return (Self.line(String(localized: "Delivery pending", comment: "Settings › Push › App Store Connect: App Store Connect is still delivering the last event."), date),
-                    "clock", .secondary)
-        case .succeeded(let date)?:
-            return (Self.line(String(localized: "Last delivery succeeded", comment: "Settings › Push › App Store Connect: the last event reached the push service."), date),
-                    "checkmark.circle", .green)
-        case .failed(let date)?:
-            return (Self.line(String(localized: "Last delivery failed", comment: "Settings › Push › App Store Connect: the last event didn't reach the push service (it is resent on the next sync)."), date),
-                    "exclamationmark.circle", .orange)
+        case .none:
+            return (title, "tray", .secondary)
+        case .pending:
+            return (title, "clock", .secondary)
+        case .succeeded:
+            return (title, "checkmark.circle", .green)
+        case .failed:
+            return (title, "exclamationmark.circle", .orange)
         }
-    }
-
-    /// "Last delivery succeeded · 2 hr ago".
-    private static func line(_ title: String, _ date: Date?) -> String {
-        guard let date else { return title }
-        return "\(title) · \(date.formatted(.relative(presentation: .named)))"
     }
 }

@@ -13,17 +13,13 @@ protocol PushOnboardingViewModelProtocol: ObservableObject {
     func primary() async
     func secondary() async
     func back()
+    /// Close at the top (not the onboarding): leaves at any page.
+    func close()
 
     // Paywall
     func selectPlan(_ plan: PushSubscriptionPlan)
     func redeemCode() async
     func restorePurchases() async
-
-    // Configure
-    func toggleRepository(_ id: String)
-    func toggleApp(_ id: String)
-    func toggleRevenue(_ kind: PushRevenueAlertKind)
-    func setRunsScope(_ scope: CIPushScope)
 }
 
 // MARK: - UiState
@@ -95,21 +91,9 @@ struct PushOnboardingUiState: Equatable {
     /// The system prompt is showing.
     var isRequestingPermission = false
     /// Notifications were not allowed: the banner shows, the button says
-    /// Continue.
+    /// Continue ("Choose what sends alerts" then shows Settings › Push's
+    /// notifications-off notice).
     var isPermissionDenied = false
-    /// Carried to "Choose what sends alerts": its banner says alerts wait
-    /// for notifications (Live Activities still work).
-    var notificationsOff = false
-
-    // Configure
-    /// What can send alerts; `nil` while it is read.
-    var setupItems: PushSetupItems?
-    var selection = PushSetupSelection()
-
-    // Applying
-    var taskRows: [PushSetupTaskRow] = []
-    /// The tasks are running (the button waits, greyed).
-    var isApplying = false
 
     /// Set once the push pages ended: the onboarding moves on.
     var result: PushOnboardingResult?
@@ -123,7 +107,17 @@ struct PushOnboardingUiState: Equatable {
 
     var canGoBack: Bool { step.previous != nil && result == nil && !isBusy }
 
-    var isBusy: Bool { isPurchasing || isRequestingPermission || isApplying }
+    /// Close shows at the top of every page outside the onboarding.
+    var showsClose: Bool { context.origin.canClose }
+
+    /// Close leaves now (never while a purchase or the prompt runs).
+    var canClose: Bool { showsClose && result == nil && !isBusy }
+
+    /// What Close ends with: subscribed once the subscription was obtained
+    /// (or already active), declined before.
+    var closeResult: PushOnboardingResult { arrival != nil || isOwned ? .subscribed : .declined }
+
+    var isBusy: Bool { isPurchasing || isRequestingPermission }
 
     /// The first page's example, picked by the profile (and, for Other, by
     /// the accounts connected).
@@ -196,39 +190,6 @@ struct PushOnboardingUiState: Equatable {
         existingEntitlement.map { PushOnboardingCopy.ownedBody($0, product: product($0.plan)) }
     }
 
-    // MARK: Derived: configure and setup
-
-    var itemCount: Int {
-        setupItems.map { PushSetupPlan.itemCount(items: $0, selection: selection) } ?? 0
-    }
-
-    var plannedTasks: [PushSetupTask] {
-        setupItems.map { PushSetupPlan.tasks(items: $0, selection: selection) } ?? []
-    }
-
-    var failedCount: Int { taskRows.filter { $0.state == .failed }.count }
-
-    /// The done page's sentence; `nil` while the items still load (started
-    /// on the done page).
-    var doneSummary: String? { setupItems == nil ? nil : summary }
-
-    /// What was set up: the done page's sentence. Failed tasks never count;
-    /// tasks still running count as they will be (the done page can be
-    /// reached while they finish, e.g. the fake data mode's `done` start),
-    /// and before any ran, the plan of the selection does.
-    var summary: String {
-        let done = taskRows.isEmpty ? plannedTasks : taskRows.filter { $0.state != .failed }.map(\.task)
-        let repositories = done.filter { if case .repository = $0 { return true } else { return false } }.count
-        var appIds = Set<String>()
-        for task in done {
-            switch task {
-            case .appStoreAlerts(let app), .revenueAlerts(let app, _): appIds.insert(app.id)
-            case .registerDevice, .repository: break
-            }
-        }
-        return PushSetupPlan.summary(repositories: repositories, apps: appIds.count)
-    }
-
     // MARK: Derived: buttons
 
     var primaryTitle: String {
@@ -241,31 +202,20 @@ struct PushOnboardingUiState: Equatable {
         case .permission:
             return isPermissionDenied ? PushOnboardingCopy.continueTitle : PushOnboardingCopy.allowNotifications
         case .configure:
-            return PushOnboardingCopy.turnOnAlerts(count: itemCount)
-        case .applying:
-            return isApplying ? PushOnboardingCopy.settingUp : PushOnboardingCopy.continueTitle
-        case .done:
-            return PushOnboardingCopy.continueTitle
+            return PushOnboardingCopy.done
         }
     }
 
     /// The paywall's offer is purple; everything else the accent color.
     var isPrimaryPurple: Bool { step == .paywall && !isOwned }
 
-    var isPrimaryEnabled: Bool {
-        guard result == nil else { return false }
-        // Done is final: Continue only closes, so it never waits.
-        if step == .done { return true }
-        guard !isBusy else { return false }
-        return step != .configure || setupItems != nil
-    }
+    var isPrimaryEnabled: Bool { result == nil && !isBusy }
 
     var isPrimaryBusy: Bool { (step == .paywall && isPurchasing) || (step == .permission && isRequestingPermission) }
 
     var secondaryTitle: String? {
         switch step {
         case .paywall where !isOwned: return PushOnboardingCopy.notNow
-        case .configure:              return PushOnboardingCopy.later
         default:                      return nil
         }
     }
@@ -288,19 +238,19 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     private let purchasing: any PushSubscriptionPurchasing
     private let entitlementReporter: any PushEntitlementReporting
     private let permission: any PushNotificationPermissionRequesting
-    private let setup: any PushAlertsSetting
     private let analytics: AnalyticsTracking
+    private let subscriptions: (any SupporterStatusRefreshing)?
     private var hasStarted = false
 
     init(context: PushOnboardingContext,
-         startStep: PushOnboardingStep = .live,
+         startStep: PushOnboardingStep = .first,
          dependencies: PushOnboardingDependencies) {
         self.uiState = PushOnboardingUiState(context: context, step: startStep)
         self.purchasing = dependencies.purchasing
         self.entitlementReporter = dependencies.entitlementReporter
         self.permission = dependencies.permission
-        self.setup = dependencies.setup
         self.analytics = dependencies.analytics
+        self.subscriptions = dependencies.subscriptions
     }
 
     // MARK: Start
@@ -312,19 +262,12 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         Log.print.info("[PushOnboarding] Started (\(self.uiState.context.profile.rawValue, privacy: .public))")
         async let entitlement = purchasing.currentEntitlement()
         async let products = loadProducts()
-        // Started on the setup (the fake data mode's start step): its items
-        // load alongside, so the page shows the selection as soon as it can.
-        async let itemsLoaded: Void = [.configure, .applying, .done].contains(uiState.step) ? loadSetupItems() : ()
-        let (existing, loaded, _) = await (entitlement, products, itemsLoaded)
+        let (existing, loaded) = await (entitlement, products)
         uiState.existingEntitlement = existing
         if let loaded, !loaded.isEmpty { uiState.products = loaded }
         // Started past the paywall (the fake data mode's start step).
         if uiState.arrival == nil, ![.live, .alerts, .privacy, .paywall].contains(uiState.step) {
             uiState.arrival = existing != nil ? .alreadySubscribed : .purchased
-        }
-        if [.configure, .applying, .done].contains(uiState.step) {
-            await loadSetupItems()
-            if uiState.step != .configure { await apply() }
         }
     }
 
@@ -351,21 +294,15 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .paywall:
             if uiState.isOwned {
                 tap(.onboardingContinue, [AnalyticsParameterKey.subscribed: .bool(true)])
-                subscribed(.alreadySubscribed)
+                await subscribed(.alreadySubscribed)
             } else {
                 await purchase()
             }
         case .permission:
             await requestPermission()
         case .configure:
-            tap(.onboardingPushTurnOn, [AnalyticsParameterKey.count: .int(uiState.itemCount)])
-            go(.applying)
-            await apply()
-        case .applying:
-            tap(.onboardingContinue, [AnalyticsParameterKey.failedCount: .int(uiState.failedCount)])
-            go(.done)
-        case .done:
-            tap(.onboardingContinue)
+            // Each screen turned its alerts on already: nothing to apply.
+            tap(.done)
             end(.subscribed)
         }
     }
@@ -376,10 +313,6 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .paywall where !uiState.isOwned:
             tap(.onboardingPushNotNow)
             end(.declined)
-        case .configure:
-            // Subscribed, nothing set up: everything stays off.
-            tap(.onboardingPushLater)
-            end(.subscribed)
         default:
             break
         }
@@ -390,6 +323,12 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         tap(.onboardingBack)
         uiState.paywallMessage = nil
         go(previous)
+    }
+
+    func close() {
+        guard uiState.canClose else { return }
+        tap(.close)
+        end(uiState.closeResult)
     }
 
     // MARK: Paywall
@@ -415,7 +354,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .purchased(let entitlement):
             trackPurchase(.success, kind)
             await entitlementReporter.report(entitlement)
-            subscribed(.purchased)
+            await subscribed(.purchased)
         case .cancelled:
             trackPurchase(.cancelled, kind)
         case .pending:
@@ -441,7 +380,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .redeemed(let entitlement):
             trackPurchase(.success, kind)
             await entitlementReporter.report(entitlement)
-            subscribed(.redeemed(months: entitlement.freeMonths))
+            await subscribed(.redeemed(months: entitlement.freeMonths))
         case .cancelled:
             trackPurchase(.cancelled, kind)
         case .failed:
@@ -463,7 +402,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .restored(let entitlement):
             trackPurchase(.success, kind)
             await entitlementReporter.report(entitlement)
-            subscribed(.alreadySubscribed)
+            await subscribed(.alreadySubscribed)
         case .nothingToRestore:
             trackPurchase(.cancelled, kind)
             uiState.paywallMessage = PushOnboardingCopy.nothingToRestore
@@ -474,10 +413,12 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     }
 
     /// Subscribed one way or another: on to the notification permission.
-    private func subscribed(_ arrival: PushSubscriptionArrival) {
+    private func subscribed(_ arrival: PushSubscriptionArrival) async {
         uiState.arrival = arrival
         uiState.paywallMessage = nil
         go(.permission)
+        // A subscriber gets no more tip prompts (`TipJarPromptService`).
+        await subscriptions?.refreshSupporterState()
     }
 
     private func trackPurchase(_ result: AnalyticsResult, _ parameters: [String: AnalyticsValue]) {
@@ -491,9 +432,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     private func requestPermission() async {
         if uiState.isPermissionDenied {
             tap(.onboardingContinue, [AnalyticsParameterKey.enabled: .bool(false)])
-            uiState.notificationsOff = true
             go(.configure)
-            await loadSetupItems()
             return
         }
         tap(.onboardingPushAllow)
@@ -504,90 +443,9 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         analytics.track(.action(.onboardingPushPermission, on: .onboardingPushPermission,
                                 parameters: [AnalyticsParameterKey.outcome: .string(allowed ? "allowed" : "denied")]))
         if allowed {
-            uiState.notificationsOff = false
             go(.configure)
-            await loadSetupItems()
         } else {
             uiState.isPermissionDenied = true
-        }
-    }
-
-    // MARK: Configure
-
-    /// The project's items (or the most recent), with the profile's
-    /// defaults on. Once.
-    private func loadSetupItems() async {
-        guard uiState.setupItems == nil else { return }
-        let items = await setup.items(for: uiState.context)
-        guard uiState.result == nil else { return }
-        uiState.selection = PushSetupSelection.defaults(for: uiState.context.profile, items: items)
-        uiState.setupItems = items
-        Log.print.info("[PushOnboarding] Setup offers \(items.repositories.count) repositories, \(items.apps.count) apps")
-    }
-
-    func toggleRepository(_ id: String) {
-        guard canEditSelection else { return }
-        let selected = !uiState.selection.repositoryIds.contains(id)
-        tap(.onboardingPushToggle, [AnalyticsParameterKey.kind: .string("repo"), AnalyticsParameterKey.selected: .bool(selected)])
-        if selected { uiState.selection.repositoryIds.insert(id) } else { uiState.selection.repositoryIds.remove(id) }
-    }
-
-    func toggleApp(_ id: String) {
-        guard canEditSelection else { return }
-        let selected = !uiState.selection.appIds.contains(id)
-        tap(.onboardingPushToggle, [AnalyticsParameterKey.kind: .string("app"), AnalyticsParameterKey.selected: .bool(selected)])
-        if selected { uiState.selection.appIds.insert(id) } else { uiState.selection.appIds.remove(id) }
-    }
-
-    func toggleRevenue(_ kind: PushRevenueAlertKind) {
-        guard canEditSelection else { return }
-        let selected = !uiState.selection.revenueKinds.contains(kind)
-        tap(.onboardingPushToggle, [AnalyticsParameterKey.kind: .string("revenue"), AnalyticsParameterKey.selected: .bool(selected)])
-        if selected { uiState.selection.revenueKinds.insert(kind) } else { uiState.selection.revenueKinds.remove(kind) }
-    }
-
-    func setRunsScope(_ scope: CIPushScope) {
-        guard canEditSelection, uiState.selection.runsScope != scope else { return }
-        tap(.onboardingPushRunsMode, [AnalyticsParameterKey.mode: .string(scope.rawValue)])
-        uiState.selection.runsScope = scope
-    }
-
-    private var canEditSelection: Bool {
-        uiState.step == .configure && uiState.setupItems != nil && !uiState.isBusy && uiState.result == nil
-    }
-
-    // MARK: Applying
-
-    /// Runs the tasks one by one, each row showing its state; a failure
-    /// doesn't stop the rest. All done: "Your alerts are on"; otherwise the
-    /// failed rows stay with their reason and Continue goes on.
-    private func apply() async {
-        guard let items = uiState.setupItems, !uiState.isApplying else { return }
-        let tasks = PushSetupPlan.tasks(items: items, selection: uiState.selection)
-        uiState.taskRows = tasks.map { PushSetupTaskRow(task: $0, state: .pending) }
-        uiState.isApplying = true
-        for index in uiState.taskRows.indices {
-            guard uiState.result == nil else { return }
-            uiState.taskRows[index].state = .active
-            do {
-                try await setup.perform(uiState.taskRows[index].task)
-                uiState.taskRows[index].state = .done
-            } catch {
-                uiState.taskRows[index].state = .failed
-                uiState.taskRows[index].message = (error as? PushSetupFailure)?.message ?? PushSetupFailure.generic.message
-            }
-        }
-        uiState.isApplying = false
-        let failed = uiState.failedCount
-        analytics.track(.action(.onboardingPushConfigured, on: .onboardingPushApplying, result: failed == 0 ? .success : .failure, parameters: [
-            AnalyticsParameterKey.repos: .int(PushSetupPlan.repositoryCount(items: items, selection: uiState.selection)),
-            AnalyticsParameterKey.apps: .int(items.apps.filter { uiState.selection.appIds.contains($0.id) }.count),
-            AnalyticsParameterKey.revenueKinds: .int(tasks.contains { $0.kind == "revenue" } ? uiState.selection.revenueKinds.count : 0),
-            AnalyticsParameterKey.failedCount: .int(failed)
-        ]))
-        Log.print.notice("[PushOnboarding] Setup finished: \(tasks.count - failed) of \(tasks.count) tasks")
-        if failed == 0, uiState.step == .applying {
-            go(.done)
         }
     }
 
@@ -614,9 +472,12 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .paywall:
             parameters[AnalyticsParameterKey.trial] = .bool(uiState.isTrialOffered)
             parameters[AnalyticsParameterKey.subscribed] = .bool(uiState.isOwned)
+            if uiState.context.origin != .onboarding {
+                parameters[AnalyticsParameterKey.source] = .string(uiState.context.origin.rawValue)
+            }
         case .permission:
             if let arrival = uiState.arrival { parameters[AnalyticsParameterKey.source] = .string(arrival.analyticsValue) }
-        case .configure, .applying, .done:
+        case .configure:
             break
         }
         analytics.track(.screenView(step.analyticsScreen, parameters: parameters))

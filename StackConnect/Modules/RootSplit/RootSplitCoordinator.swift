@@ -154,13 +154,17 @@ final class RootSplitCoordinator: ObservableObject {
     /// Bumped by the Find command (⌘F); see `stackSearchShortcutFocus()`.
     @Published private(set) var searchRequest = 0
 
-    let contentCoordinator = HomeCoordinator()
-    let detailCoordinator = HomeCoordinator()
+    let contentCoordinator: HomeCoordinator
+    let detailCoordinator: HomeCoordinator
 
     private let analytics: AnalyticsTracking
 
-    init(analytics: AnalyticsTracking = AnalyticsService.shared) {
+    /// - Parameter pushGate: both columns' push settings gate (`nil`: the
+    ///   live one).
+    init(analytics: AnalyticsTracking = AnalyticsService.shared, pushGate: (any PushFeatureGating)? = nil) {
         self.analytics = analytics
+        contentCoordinator = HomeCoordinator(pushGate: pushGate)
+        detailCoordinator = HomeCoordinator(pushGate: pushGate)
         contentCoordinator.routeHandler = { [weak self] route in
             self?.showInDetail(route)
         }

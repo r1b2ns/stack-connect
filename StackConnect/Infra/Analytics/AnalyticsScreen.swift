@@ -429,9 +429,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case onboardingPushPaywall = "onboarding_push_paywall"
     /// "Allow notifications" (`source`: purchase / offer_code / subscribed).
     case onboardingPushPermission = "onboarding_push_permission"
-    /// "Choose what sends alerts" (`count` items offered).
+    /// "Choose what sends alerts": Settings › Push's rows (the same
+    /// screens), then Done.
     case onboardingPushConfigure = "onboarding_push_configure"
-    /// The webhooks being created, then "Your alerts are on".
-    case onboardingPushApplying = "onboarding_push_applying"
-    case onboardingPushDone = "onboarding_push_done"
 }

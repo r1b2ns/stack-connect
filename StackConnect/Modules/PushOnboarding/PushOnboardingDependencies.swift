@@ -10,16 +10,18 @@ struct PushOnboardingDependencies {
     var purchasing: any PushSubscriptionPurchasing
     var entitlementReporter: any PushEntitlementReporting
     var permission: any PushNotificationPermissionRequesting
-    var setup: any PushAlertsSetting
     var analytics: AnalyticsTracking
+    /// Read again after a purchase, a redeemed code or a restore, so the tip
+    /// prompts stop for the new subscriber right away. `nil` in unit tests.
+    var subscriptions: (any SupporterStatusRefreshing)? = nil
 
     static func live() -> PushOnboardingDependencies {
         PushOnboardingDependencies(
             purchasing: StoreKitPushSubscriptionPurchasing(),
             entitlementReporter: PushEntitlementReportingStub(),
             permission: LivePushNotificationPermission(),
-            setup: LivePushAlertsSetup(),
-            analytics: AnalyticsService.shared
+            analytics: AnalyticsService.shared,
+            subscriptions: ActiveSubscriptionsMonitor.shared
         )
     }
 

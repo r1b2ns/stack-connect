@@ -21,3 +21,35 @@ final class PushOnboardingCoordinator: ObservableObject {
         onFinish(result)
     }
 }
+
+/// "Choose what sends alerts": Settings › Push's rows inside the
+/// subscription flow. Its own stack in the full-screen cover, so a row
+/// pushes the same screen as Settings › Push (Back returns to the rows)
+/// without the push settings gate (the user is subscribed here) and without
+/// touching the Home stack under the cover.
+@MainActor
+final class PushOnboardingConfigureCoordinator: ObservableObject, PushSettingsHubNavigating {
+
+    @Published var path: [PushSettingsHubDestination] = []
+
+    private let systemSettings: SystemSettingsOpening
+
+    init(systemSettings: SystemSettingsOpening = SystemSettingsOpener()) {
+        self.systemSettings = systemSettings
+    }
+
+    /// Pushed at once on the flow's own stack: no gate.
+    @discardableResult
+    func openPushSettingsDestination(_ destination: PushSettingsHubDestination) -> Task<Void, Never>? {
+        path.append(destination)
+        return nil
+    }
+
+    func openSystemSettings() {
+        systemSettings.openSystemSettings()
+    }
+
+    func openNotificationSettings() {
+        systemSettings.openNotificationSettings()
+    }
+}

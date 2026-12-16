@@ -28,6 +28,7 @@ private struct AuthenticatorTabRoot: View {
             AuthenticatorListEntry()
                 .homeNavigationDestinations()
         }
+        .pushSubscriptionGate(coordinator)
         .environmentObject(coordinator)
     }
 }

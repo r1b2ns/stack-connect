@@ -219,6 +219,34 @@ struct PushRelayHookSummary: Decodable, Equatable, Sendable {
     var accountId: String? = nil
 }
 
+// MARK: - Azure DevOps project hooks
+
+/// `POST /v1/azure-project-hooks`: the hook an Azure DevOps project's
+/// pipeline service hook subscriptions deliver to, once per project (they
+/// can only filter by project). The relay fans each delivery out to the
+/// owner's repository hooks of that project. Idempotent per owner and
+/// project: a repeat gives the same id, URL and secret.
+struct PushRelayAzureProjectHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+    /// The Basic auth password the subscriptions carry.
+    let secret: String
+    /// `true` when the relay created it now (201), `false` for a repeat (200).
+    var isNew = false
+
+    enum CodingKeys: String, CodingKey {
+        case hookId, url, secret
+    }
+}
+
+/// One entry of `GET /v1/azure-project-hooks`.
+struct PushRelayAzureProjectHookSummary: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+    /// The project GUID.
+    let externalProjectId: String
+}
+
 // MARK: - App Store Connect hooks
 
 /// `POST /v1/asc-hooks` (plan `push-subscription.md`, "Phase 4 contract"):

@@ -139,8 +139,31 @@ final class FakePushRelayClient: PushRelayClienting {
         return tested
     }
 
+    private var azureProjectHooksById: [String: PushRelayAzureProjectHookSummary] = [:]
+
+    /// Like the relay: one per project (a repeat finds it again).
+    func createAzureProjectHook(externalProjectId: String) async throws -> PushRelayAzureProjectHook {
+        guard identity != nil else { throw PushRelayError.notRegistered }
+        let existing = azureProjectHooksById.values.first { $0.externalProjectId.lowercased() == externalProjectId.lowercased() }
+        let id = existing?.hookId ?? UUID().uuidString.lowercased()
+        let url = "https://relay.invalid/ci/azure-project/\(id)"
+        azureProjectHooksById[id] = PushRelayAzureProjectHookSummary(hookId: id, url: url, externalProjectId: externalProjectId)
+        var hook = PushRelayAzureProjectHook(hookId: id, url: url, secret: "fake")
+        hook.isNew = existing == nil
+        return hook
+    }
+
+    func azureProjectHooks() async throws -> [PushRelayAzureProjectHookSummary] {
+        Array(azureProjectHooksById.values)
+    }
+
+    func deleteAzureProjectHook(id: String) async throws {
+        guard azureProjectHooksById.removeValue(forKey: id) != nil else { throw PushRelayError.notFound }
+    }
+
     func deleteAllHooks() async throws {
         hooksById = [:]
+        azureProjectHooksById = [:]
         appStoreHooksById = [:]
         revenueHooksById = [:]
         playHooksById = [:]
@@ -155,6 +178,7 @@ final class FakePushRelayClient: PushRelayClienting {
         lastReviewPushToStartToken = nil
         identity = nil
         hooksById = [:]
+        azureProjectHooksById = [:]
         lastPushToStartToken = nil
         lastAlertToken = nil
         preferences = PushAlertPreferences()

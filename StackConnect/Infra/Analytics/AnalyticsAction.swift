@@ -490,9 +490,6 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case onboardingPushPurchase = "onboarding_push_purchase"
     /// The notification prompt was answered (`outcome`: allowed / denied).
     case onboardingPushPermission = "onboarding_push_permission"
-    /// The chosen alerts were set up (`result`, `repos`, `apps`,
-    /// `revenue_kinds`, `failed_count`).
-    case onboardingPushConfigured = "onboarding_push_configured"
 }
 
 /// Result of an `AnalyticsAction`. Never carries error text: send an error
