@@ -93,6 +93,57 @@ final class AzureDevOpsCodeDiscoveryTests: XCTestCase {
         XCTAssertEqual(fields.queryValue("ids"), "4821,4790")
     }
 
+    // MARK: - Work items without the scope (regression)
+
+    /// A token that validated (it reads the projects) but lacks "Work Items:
+    /// Read": Azure DevOps answers 401 like for a bad token. The work items
+    /// read asks the projects again and reports the missing scope, not an
+    /// expired or revoked token.
+    func testWorkItemsWithoutTheScopeAreAMissingScope() async {
+        transport.on("\(project)/_apis/wit/wiql", method: "POST", status: 401, body: "{}")
+        transport.on("/northwind/_apis/projects", body: #"{"count":1,"value":[{"id":"p1","name":"Mobile"}]}"#)
+
+        do {
+            _ = try await sut.issues(in: repository, filter: .open, viewer: nil, cursor: nil)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? CodeHostError, .missingScope)
+        }
+        XCTAssertEqual(transport.requests(to: "/northwind/_apis/projects").count, 1)
+    }
+
+    func testAWorkItemSignInPageWithoutTheScopeIsAMissingScope() async {
+        transport.on("\(project)/_apis/wit/workitems/4821", status: 203, headers: ["Content-Type": "text/html"], body: "<html></html>")
+        transport.on("\(project)/_apis/wit/workItems/4821/comments", status: 401, body: "{}")
+        transport.on("/northwind/_apis/projects", body: #"{"count":1,"value":[{"id":"p1","name":"Mobile"}]}"#)
+
+        do {
+            _ = try await sut.issueDetail(number: 4821, in: repository)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? CodeHostError, .missingScope)
+        }
+        do {
+            _ = try await sut.issueComments(number: 4821, in: repository)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? CodeHostError, .missingScope)
+        }
+    }
+
+    /// A token Azure DevOps no longer accepts anywhere stays `.invalidToken`.
+    func testWorkItemsWithARevokedTokenStayAnInvalidToken() async {
+        transport.on("\(project)/_apis/wit/wiql", method: "POST", status: 401, body: "{}")
+        transport.on("/northwind/_apis/projects", status: 401, body: "{}")
+
+        do {
+            _ = try await sut.issues(in: repository, filter: .open, viewer: nil, cursor: nil)
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? CodeHostError, .invalidToken)
+        }
+    }
+
     func testIssuesPageTheQueryIds() async throws {
         stubWorkItems(ids: Array(1...45))
 

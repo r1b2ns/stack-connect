@@ -63,8 +63,8 @@ enum CodeRepositoryActionsCopy {
                           comment: "Repository home, GitLab: why starring, watching or forking needs a new token. api is GitLab's scope name.")
         case .azureDevOps:
             return String(localized: "code.actions.readOnly.azure",
-                          defaultValue: "To fork, the token needs the Code scope with Read & write. Browsing keeps working without it.",
-                          comment: "Repository home, Azure DevOps: why forking needs a new token. Code and Read & write are Azure DevOps' scope names.")
+                          defaultValue: "To fork, the token needs the Code scope with Read, write & manage. Browsing keeps working without it.",
+                          comment: "Repository home, Azure DevOps: why forking needs a new token. Code and Read, write & manage are Azure DevOps' scope names.")
         }
     }
 
@@ -73,7 +73,7 @@ enum CodeRepositoryActionsCopy {
         switch host {
         case .github:      return "Starring, Watching, Administration: Read and write"
         case .gitlab:      return "api"
-        case .azureDevOps: return "Code: Read & write"
+        case .azureDevOps: return "Code: Read, write & manage"
         }
     }
 

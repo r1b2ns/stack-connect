@@ -123,7 +123,11 @@ enum CodeHostError: Error, Equatable, Sendable {
             return String(localized: "\(name) didn't accept this token. Check that it's copied in full and hasn't expired or been revoked.",
                           comment: "Code host error: 401. The placeholder is GitHub, GitLab or Azure DevOps.")
         case .missingScope:
-            return String(localized: "This token is missing a permission. Give it read access to repositories, pull requests and CI, then try again.",
+            if host == .azureDevOps {
+                return String(localized: "This token is missing a permission. Give it read access to repositories, pull requests, work items and CI, then try again.",
+                              comment: "Code host error, Azure DevOps: 401 / 403, the token lacks a scope.")
+            }
+            return String(localized: "This token is missing a permission. Give it read access to repositories, pull requests, issues and CI, then try again.",
                           comment: "Code host error: 403, the token lacks a scope.")
         case .organizationNotFound:
             return String(localized: "No Azure DevOps organization with this name is reachable with this token. Check the name in your dev.azure.com address.",

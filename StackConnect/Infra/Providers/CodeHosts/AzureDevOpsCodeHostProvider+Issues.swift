@@ -54,6 +54,10 @@ extension AzureDevOpsCodeHostProvider: CodeIssueReading {
     /// The cursor is the offset in the query's ids (the query runs again
     /// for each page: it only returns ids).
     func issues(in repository: CodeRepository, filter: CodeIssueFilter, viewer: CodeHostUser?, cursor: String?) async throws -> CodePage<CodeIssue> {
+        try await workItemRead { try await issuesPage(in: repository, filter: filter, cursor: cursor) }
+    }
+
+    private func issuesPage(in repository: CodeRepository, filter: CodeIssueFilter, cursor: String?) async throws -> CodePage<CodeIssue> {
         let ids = try await workItemIds(Self.workItemQuery(filter), project: projectPath(repository))
         let offset = min(ids.count, max(0, cursor.flatMap { Int($0) } ?? 0))
         let end = min(ids.count, offset + CodeDiscoveryLimits.pageSize)
@@ -65,6 +69,10 @@ extension AzureDevOpsCodeHostProvider: CodeIssueReading {
     }
 
     func issueDetail(number: Int, in repository: CodeRepository) async throws -> CodeIssue {
+        try await workItemRead { try await workItemDetail(number: number, in: repository) }
+    }
+
+    private func workItemDetail(number: Int, in repository: CodeRepository) async throws -> CodeIssue {
         let (data, response) = try await client.get(try url(projectPath(repository) + "/_apis/wit/workitems/\(number)", query: [
             ("$expand", "relations"), ("api-version", Self.apiVersion)
         ]))
@@ -85,6 +93,10 @@ extension AzureDevOpsCodeHostProvider: CodeIssueReading {
     }
 
     func issueComments(number: Int, in repository: CodeRepository) async throws -> [CodeIssueComment] {
+        try await workItemRead { try await workItemComments(number: number, in: repository) }
+    }
+
+    private func workItemComments(number: Int, in repository: CodeRepository) async throws -> [CodeIssueComment] {
         let (data, response) = try await client.get(try url(projectPath(repository) + "/_apis/wit/workItems/\(number)/comments", query: [
             ("order", "asc"), ("$top", "200"), ("api-version", "\(Self.apiVersion)-preview.4")
         ]))
@@ -98,6 +110,28 @@ extension AzureDevOpsCodeHostProvider: CodeIssueReading {
     }
 
     // MARK: - Calls
+
+    /// A work item read. Azure DevOps answers a token without "Work Items:
+    /// Read" like a bad one (401, or the sign-in page), so "not authorized"
+    /// asks the organization's projects again, the call that validated the
+    /// token: still readable, the token only lacks the scope
+    /// (`.missingScope`); not readable, it is expired or revoked
+    /// (`.invalidToken`).
+    func workItemRead<T>(_ read: () async throws -> T) async throws -> T {
+        do {
+            return try await read()
+        } catch CodeHostError.invalidToken {
+            throw await tokenStillReadsProjects() ? CodeHostError.missingScope : CodeHostError.invalidToken
+        }
+    }
+
+    /// `true` when the token still reads the organization's projects (the
+    /// validation call of `currentUser()`).
+    func tokenStillReadsProjects() async -> Bool {
+        guard let url = try? url("/_apis/projects", query: [("$top", "1"), ("api-version", Self.apiVersion)]),
+              let (data, response) = try? await client.get(url) else { return false }
+        return (try? Self.requireJSON(data, response: response)) != nil
+    }
 
     /// The ids a WIQL query returns (at most `workItemQueryTop`). `project`
     /// is `/{project}` or empty for the whole organization.

@@ -410,13 +410,13 @@ extension CodeHostKind {
     static let prefilledTokenName = "StackConnect"
     /// The description the token pages are pre-filled with (a URL
     /// parameter, so not localized).
-    static let prefilledTokenDescription = "Read-only access for the StackConnect app"
+    static let prefilledTokenDescription = "Access for the StackConnect app"
 
     /// Where the person creates the token (opened from the Credentials step).
     ///
     /// GitHub and GitLab open their form pre-filled, read-only: GitHub's
-    /// fine-grained token with Metadata, Contents, Pull requests and Actions
-    /// set to read (its default expiry kept), GitLab's with the `read_api`
+    /// fine-grained token with Metadata, Contents, Pull requests, Actions
+    /// and Issues set to read (its default expiry kept), GitLab's with the `read_api`
     /// scope. Azure DevOps has no pre-fill.
     func tokenPageURL(instanceURL: URL? = nil, organization: String? = nil) -> URL? {
         switch self {
@@ -428,7 +428,8 @@ extension CodeHostKind {
                 URLQueryItem(name: "metadata", value: "read"),
                 URLQueryItem(name: "contents", value: "read"),
                 URLQueryItem(name: "pull_requests", value: "read"),
-                URLQueryItem(name: "actions", value: "read")
+                URLQueryItem(name: "actions", value: "read"),
+                URLQueryItem(name: "issues", value: "read")
             ]
             return components?.url
         case .gitlab:

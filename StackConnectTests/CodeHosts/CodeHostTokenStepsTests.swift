@@ -20,14 +20,24 @@ final class CodeHostTokenStepsTests: XCTestCase {
         XCTAssertEqual(url?.path(), "/settings/personal-access-tokens/new")
         XCTAssertEqual(query(url), [
             "name": "StackConnect",
-            "description": "Read-only access for the StackConnect app",
+            "description": "Access for the StackConnect app",
             "metadata": "read",
             "contents": "read",
             "pull_requests": "read",
-            "actions": "read"
+            "actions": "read",
+            "issues": "read"
         ])
         XCTAssertFalse(url?.absoluteString.contains("expires_in") == true, "GitHub's default expiry is kept")
         XCTAssertFalse(url?.absoluteString.contains("write") == true, "Read-only")
+    }
+
+    /// The Issues tab and pull request conversations read `/issues`: the
+    /// pre-filled token asks Issues read.
+    func testGitHubPrefillAsksIssuesRead() {
+        let url = CodeHostKind.github.tokenPageURL()
+
+        XCTAssertEqual(query(url)["issues"], "read")
+        XCTAssertTrue(url?.absoluteString.contains("issues=read") == true)
     }
 
     func testGitLabPrefillsTheReadAPIScopeOnGitLabDotCom() {
@@ -37,7 +47,7 @@ final class CodeHostTokenStepsTests: XCTestCase {
                        "https://gitlab.com/-/user_settings/personal_access_tokens")
         XCTAssertEqual(query(url), [
             "name": "StackConnect",
-            "description": "Read-only access for the StackConnect app",
+            "description": "Access for the StackConnect app",
             "scopes": "read_api"
         ])
     }
@@ -46,7 +56,7 @@ final class CodeHostTokenStepsTests: XCTestCase {
         let url = CodeHostKind.gitlab.tokenPageURL(instanceURL: URL(string: "https://code.example.org/gitlab"))
 
         XCTAssertEqual(url?.absoluteString,
-                       "https://code.example.org/gitlab/-/user_settings/personal_access_tokens?name=StackConnect&description=Read-only%20access%20for%20the%20StackConnect%20app&scopes=read_api")
+                       "https://code.example.org/gitlab/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api")
     }
 
     func testAzureDevOpsIsUnchanged() {
@@ -83,7 +93,7 @@ final class CodeHostTokenStepsTests: XCTestCase {
         let steps = AccountWizardCodeHostHelp.tokenSteps(for: .azureDevOps, tokenPageURL: CodeHostKind.azureDevOps.tokenPageURL(organization: "northwind"))
 
         XCTAssertEqual(steps.map(\.text), ["Create the token", "Create and copy", "Paste it above"])
-        XCTAssertTrue(steps[0].detail?.contains("Code, Build, and Project and Team") == true, steps[0].detail ?? "")
+        XCTAssertTrue(steps[0].detail?.contains("Code, Build, Work Items, and Project and Team") == true, steps[0].detail ?? "")
         XCTAssertTrue(steps[0].detail?.contains("organization") == true, steps[0].detail ?? "")
         XCTAssertEqual(steps[0].action?.url?.absoluteString, "https://dev.azure.com/northwind/_usersSettings/tokens")
     }

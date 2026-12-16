@@ -2691,6 +2691,273 @@
         }
       }
     },
+    "code.discovery.wizard.azure" : {
+      "comment" : "Account wizard, Azure DevOps token help: the optional scope for forks. Code and Read, write & manage are Azure DevOps' scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, um Repositorys aus der App zu forken: Code mit Read, write & manage."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, to fork repositories from the app: Code with Read, write & manage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para hacer fork de repositorios desde la app: Code con Read, write & manage."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para hacer fork de repositorios desde la app: Code con Read, write & manage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, pour forker des dépôts depuis l’app : Code avec Read, write & manage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, per fare fork di repository dall’app: Code con Read, write & manage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：アプリからリポジトリをフォークするには、Code の Read, write & manage。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항: 앱에서 저장소를 포크하려면 Code의 Read, write & manage."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, om repository's vanuit de app te forken: Code met Read, write & manage."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para fazer fork de repositórios pelo app: Code com Read, write & manage."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para fazer fork de repositórios a partir da app: Code com Read, write & manage."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно, чтобы форкать репозитории из приложения: Code с Read, write & manage."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, för att forka repon från appen: Code med Read, write & manage."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用，若要從 App 分叉儲存庫：具備 Read, write & manage 的 Code。"
+          }
+        }
+      }
+    },
+    "code.discovery.wizard.github" : {
+      "comment" : "Account wizard, GitHub token help: the optional permissions for star, watch and fork. Starring, Watching, Administration, public_repo and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, um Repositorys aus der App mit einem Stern zu markieren, zu beobachten oder zu forken: die Kontoberechtigungen Starring und Watching mit Lese- und Schreibzugriff, zum Forken zusätzlich Administration mit Lese- und Schreibzugriff (klassische Tokens: der Scope public_repo oder repo)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, to star, watch or fork repositories from the app: the Starring and Watching account permissions with read and write access, plus Administration with read and write access to fork (classic tokens: the public_repo or repo scope)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para marcar con estrella, seguir o hacer fork de repositorios desde la app: los permisos de cuenta Starring y Watching con lectura y escritura y, para hacer fork, también Administration con lectura y escritura (tokens clásicos: el scope public_repo o repo)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para marcar con estrella, seguir o hacer fork de repositorios desde la app: los permisos de cuenta Starring y Watching con lectura y escritura y, para hacer fork, también Administration con lectura y escritura (tokens clásicos: el scope public_repo o repo)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, pour ajouter une étoile, suivre ou forker des dépôts depuis l’app : les autorisations de compte Starring et Watching en lecture et écriture, et Administration en lecture et écriture pour forker (jetons classiques : le scope public_repo ou repo)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, per aggiungere una stella, seguire o fare fork di repository dall’app: i permessi dell’account Starring e Watching in lettura e scrittura e, per il fork, anche Administration in lettura e scrittura (token classici: lo scope public_repo o repo)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：アプリからリポジトリにスターを付ける・ウォッチする・フォークするには、アカウント権限 Starring と Watching の読み取りと書き込み、フォークには Administration の読み取りと書き込みも必要です（クラシックトークンの場合は public_repo または repo スコープ）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항: 앱에서 저장소에 별표를 달거나 지켜보거나 포크하려면 계정 권한 Starring 및 Watching 읽기 및 쓰기 권한, 포크에는 Administration 읽기 및 쓰기 권한도 필요합니다(클래식 토큰은 public_repo 또는 repo 범위)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, om repository's vanuit de app een ster te geven, te volgen of te forken: de accountrechten Starring en Watching met lees- en schrijftoegang, plus Administration met lees- en schrijftoegang om te forken (klassieke tokens: de scope public_repo of repo)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para dar estrela, observar ou fazer fork de repositórios pelo app: as permissões de conta Starring e Watching com leitura e escrita e, para o fork, também Administration com leitura e escrita (tokens clássicos: o escopo public_repo ou repo)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para dar estrela, observar ou fazer fork de repositórios a partir da app: as permissões de conta Starring e Watching com leitura e escrita e, para o fork, também Administration com leitura e escrita (tokens clássicos: o âmbito public_repo ou repo)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно, чтобы отмечать звездой, отслеживать или форкать репозитории из приложения: разрешения аккаунта Starring и Watching с чтением и записью, а для форка еще Administration с чтением и записью (классическим токенам — scope public_repo или repo)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, för att stjärnmärka, bevaka eller forka repon från appen: kontobehörigheterna Starring och Watching med läs- och skrivåtkomst, plus Administration med läs- och skrivåtkomst för att forka (klassiska tokens: scopet public_repo eller repo)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用，若要從 App 為儲存庫加星號、關注或分叉：帳號權限 Starring 與 Watching 的讀取與寫入權限；分叉還需要 Administration 的讀取與寫入權限（傳統權杖：public_repo 或 repo 範圍）。"
+          }
+        }
+      }
+    },
+    "code.feed.wizard.github" : {
+      "comment" : "Account wizard, GitHub token help: notifications need a classic token. notifications is GitHub's scope name; Feed is the app's screen name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, um deine Benachrichtigungen im Feed zu sehen: ein klassischer Token mit dem Scope notifications. GitHub liefert sie nicht an Fine-grained-Tokens."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, to see your notifications in the Feed: a classic token with the notifications scope. GitHub doesn't deliver them to fine-grained tokens."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para ver tus notificaciones en el Feed: un token clásico con el scope notifications. GitHub no las entrega a los tokens fine-grained."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para ver tus notificaciones en el Feed: un token clásico con el scope notifications. GitHub no las entrega a los tokens fine-grained."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, pour voir vos notifications dans le Feed : un jeton classique avec le scope notifications. GitHub ne les transmet pas aux jetons fine-grained."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, per vedere le tue notifiche nel Feed: un token classico con lo scope notifications. GitHub non le invia ai token fine-grained."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：Feed で通知を表示するには、notifications スコープを持つクラシックトークンが必要です。GitHub は Fine-grained トークンには通知を配信しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항: Feed에서 알림을 보려면 notifications 범위가 있는 클래식 토큰이 필요합니다. GitHub는 fine-grained 토큰에는 알림을 제공하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, om je meldingen in de Feed te zien: een klassiek token met de scope notifications. GitHub levert ze niet aan fine-grained tokens."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para ver suas notificações no Feed: um token clássico com o escopo notifications. O GitHub não as entrega a tokens fine-grained."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para ver as suas notificações no Feed: um token clássico com o âmbito notifications. O GitHub não as entrega a tokens fine-grained."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно, чтобы видеть уведомления в Feed: классический токен со scope notifications. GitHub не доставляет их fine-grained-токенам."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, för att se dina aviseringar i Feed: en klassisk token med scopet notifications. GitHub levererar dem inte till fine-grained-tokens."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用，若要在 Feed 中查看通知：需要具備 notifications 範圍的傳統權杖。GitHub 不會將通知傳送給 fine-grained 權杖。"
+          }
+        }
+      }
+    },
     "code.issues.filter.active" : {
       "comment" : "Work Items (Azure DevOps): filter chip of the work items in progress (Active, Committed, Doing).",
       "localizations" : {
@@ -2738,6 +3005,184 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resolvidos"
+          }
+        }
+      }
+    },
+    "code.issues.wizard.azure" : {
+      "comment" : "Account wizard, Azure DevOps token help: the optional scope for work item writes. Work Items and Read & write are Azure DevOps' scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, um Work Items aus der App zu erstellen, zu bearbeiten und zu kommentieren: Work Items mit Read & write."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, to create, edit and comment on work items from the app: Work Items with Read & write."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para crear, editar y comentar work items desde la app: Work Items con Read & write."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para crear, editar y comentar work items desde la app: Work Items con Read & write."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, pour créer, modifier et commenter des work items depuis l’app : Work Items avec Read & write."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, per creare, modificare e commentare work item dall’app: Work Items con Read & write."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：アプリから作業項目を作成・編集・コメントするには、Work Items の Read & write。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항: 앱에서 작업 항목을 만들고 편집하고 댓글을 달려면 Work Items의 Read & write."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, om vanuit de app work items aan te maken, te bewerken en erop te reageren: Work Items met Read & write."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para criar, editar e comentar work items pelo app: Work Items com Read & write."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para criar, editar e comentar work items a partir da app: Work Items com Read & write."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно, чтобы создавать, редактировать и комментировать рабочие элементы из приложения: Work Items с Read & write."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, för att skapa, redigera och kommentera work items från appen: Work Items med Read & write."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用，若要從 App 建立、編輯及留言工作項目：具備 Read & write 的 Work Items。"
+          }
+        }
+      }
+    },
+    "code.issues.wizard.github" : {
+      "comment" : "Account wizard, GitHub token help: the optional permission for issue writes. Issues and repo are GitHub's permission and scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, um Issues aus der App zu erstellen, zu bearbeiten und zu kommentieren: Issues mit Lese- und Schreibzugriff (klassische Tokens: der Scope repo)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional, to create, edit and comment on issues from the app: Issues with read and write access (classic tokens: the repo scope)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para crear, editar y comentar issues desde la app: Issues con lectura y escritura (tokens clásicos: el scope repo)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para crear, editar y comentar issues desde la app: Issues con lectura y escritura (tokens clásicos: el scope repo)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif, pour créer, modifier et commenter des tickets depuis l’app : Issues en lecture et écriture (jetons classiques : le scope repo)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facoltativo, per creare, modificare e commentare issue dall’app: Issues in lettura e scrittura (token classici: lo scope repo)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：アプリからイシューを作成・編集・コメントするには、Issues の読み取りと書き込みが必要です（クラシックトークンの場合は repo スコープ）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 사항: 앱에서 이슈를 만들고 편집하고 댓글을 달려면 Issues 읽기 및 쓰기 권한이 필요합니다(클래식 토큰은 repo 범위)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optioneel, om vanuit de app issues aan te maken, te bewerken en erop te reageren: Issues met lees- en schrijftoegang (klassieke tokens: de scope repo)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para criar, editar e comentar issues pelo app: Issues com leitura e escrita (tokens clássicos: o escopo repo)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional, para criar, editar e comentar issues a partir da app: Issues com leitura e escrita (tokens clássicos: o âmbito repo)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательно, чтобы создавать, редактировать и комментировать задачи из приложения: Issues с чтением и записью (классическим токенам — scope repo)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valfritt, för att skapa, redigera och kommentera issues från appen: Issues med läs- och skrivåtkomst (klassiska tokens: scopet repo)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用，若要從 App 建立、編輯及留言議題：Issues 的讀取與寫入權限（傳統權杖：repo 範圍）。"
           }
         }
       }
@@ -4940,6 +5385,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Firebase 控制台：Settings › Service accounts › Generate new private key。"
+          }
+        }
+      }
+    },
+    "It reads projects, pipelines, merge requests, issues, releases and To-Dos. Nothing is ever changed." : {
+      "comment" : "Account wizard, GitLab token help: what the scope is used for. To-Dos is GitLab's feature name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es liest Projekte, Pipelines, Merge Requests, Issues, Releases und To-Dos. Es wird nie etwas geändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee proyectos, pipelines, merge requests, issues, releases y To-Dos. Nunca se cambia nada."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee proyectos, pipelines, merge requests, issues, releases y To-Dos. Nunca se cambia nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il lit les projets, pipelines, merge requests, tickets, releases et To-Dos. Rien n’est jamais modifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge progetti, pipeline, merge request, issue, release e To-Dos. Non viene mai modificato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト、パイプライン、マージリクエスト、イシュー、リリース、To-Dos を読み取ります。何も変更しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트, 파이프라인, 머지 리퀘스트, 이슈, 릴리스, To-Dos를 읽습니다. 아무것도 변경하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het leest projecten, pipelines, merge requests, issues, releases en To-Dos. Er wordt nooit iets gewijzigd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele lê projetos, pipelines, merge requests, issues, releases e To-Dos. Nada é alterado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê projetos, pipelines, merge requests, issues, releases e To-Dos. Nada é alterado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он читает проекты, пайплайны, merge request, задачи, релизы и To-Dos. Ничего не изменяется."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den läser projekt, pipelines, merge requests, issues, releaser och To-Dos. Inget ändras någonsin."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它會讀取專案、管線、合併要求、議題、發行版本與 To-Dos，絕不會變更任何內容。"
           }
         }
       }
@@ -27032,6 +27560,172 @@
         }
       }
     },
+    "Read scopes: Code, Build, Work Items, and Project and Team." : {
+      "comment" : "Account wizard, Azure DevOps token help: the scopes to grant. Code, Build, Work Items, Project and Team are Azure DevOps' scope names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese-Scopes: Code, Build, Work Items sowie Project and Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ámbitos de lectura: Code, Build, Work Items y Project and Team."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcances de lectura: Code, Build, Work Items y Project and Team."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portées en lecture : Code, Build, Work Items et Project and Team."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope di lettura: Code, Build, Work Items e Project and Team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取りスコープ：Code、Build、Work Items、Project and Team。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽기 범위: Code, Build, Work Items, Project and Team."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leesscopes: Code, Build, Work Items en Project and Team."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escopos de leitura: Code, Build, Work Items e Project and Team."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âmbitos de leitura: Code, Build, Work Items e Project and Team."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Области чтения: Code, Build, Work Items и Project and Team."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läsomfång: Code, Build, Work Items samt Project and Team."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取範圍：Code、Build、Work Items，以及 Project and Team。"
+          }
+        }
+      }
+    },
+    "Read-only permissions: Metadata, Contents, Pull requests, Actions and Issues." : {
+      "comment" : "Account wizard, GitHub token help: the repository permissions to grant. Metadata, Contents, Pull requests, Actions and Issues are GitHub's permission names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur-Lese-Berechtigungen: Metadata, Contents, Pull requests, Actions und Issues."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permisos de solo lectura: Metadata, Contents, Pull requests, Actions e Issues."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permisos de solo lectura: Metadata, Contents, Pull requests, Actions e Issues."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisations en lecture seule : Metadata, Contents, Pull requests, Actions et Issues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi di sola lettura: Metadata, Contents, Pull requests, Actions e Issues."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取り専用の権限：Metadata、Contents、Pull requests、Actions、Issues。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽기 전용 권한: Metadata, Contents, Pull requests, Actions, Issues."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen-lezen-rechten: Metadata, Contents, Pull requests, Actions en Issues."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissões somente leitura: Metadata, Contents, Pull requests, Actions e Issues."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissões só de leitura: Metadata, Contents, Pull requests, Actions e Issues."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешения только на чтение: Metadata, Contents, Pull requests, Actions и Issues."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrivskyddade behörigheter: Metadata, Contents, Pull requests, Actions och Issues."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "唯讀權限：Metadata、Contents、Pull requests、Actions 與 Issues。"
+          }
+        }
+      }
+    },
     "Reading what belongs to this account" : {
       "comment" : "Account deletion step detail of Preparing.",
       "localizations" : {
@@ -28944,18 +29638,90 @@
       }
     },
     "code.actions.readOnly.azure" : {
-      "comment" : "Repository home, Azure DevOps: why forking needs a new token. Code and Read & write are Azure DevOps' scope names.",
+      "comment" : "Repository home, Azure DevOps: why forking needs a new token. Code and Read, write & manage are Azure DevOps' scope names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Forken braucht der Token den Scope Code mit Read, write & manage. Das Durchsuchen funktioniert auch ohne ihn."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To fork, the token needs the Code scope with Read & write. Browsing keeps working without it."
+            "value" : "To fork, the token needs the Code scope with Read, write & manage. Browsing keeps working without it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hacer fork, el token necesita el scope Code con Read, write & manage. La navegación sigue funcionando sin él."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hacer fork, el token necesita el scope Code con Read, write & manage. La navegación sigue funcionando sin él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour forker, le jeton a besoin du scope Code avec Read, write & manage. La navigation continue de fonctionner sans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per fare fork, il token richiede lo scope Code con Read, write & manage. La navigazione continua a funzionare anche senza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォークするには、トークンに Code スコープの Read, write & manage が必要です。閲覧はなくても引き続き利用できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "포크하려면 토큰에 Code 범위의 Read, write & manage가 필요합니다. 탐색은 없어도 계속 작동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om te forken heeft het token de scope Code met Read, write & manage nodig. Bladeren blijft zonder werken."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para fazer fork, o token precisa do escopo Code com Read & write. A navegação continua funcionando sem ele."
+            "value" : "Para fazer fork, o token precisa do escopo Code com Read, write & manage. A navegação continua funcionando sem ele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para fazer fork, o token precisa do âmbito Code com Read, write & manage. A navegação continua a funcionar sem ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для форка токену нужна область Code с Read, write & manage. Просмотр работает и без нее."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För att forka behöver token scopet Code med Read, write & manage. Bläddring fungerar fortfarande utan det."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要分叉，權杖需要具備 Read, write & manage 的 Code 範圍。沒有它仍可繼續瀏覽。"
           }
         }
       }
@@ -36623,85 +37389,85 @@
         }
       }
     },
-    "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, and Project and Team." : {
-      "comment" : "Account wizard, Azure DevOps token steps. Code, Build, and Project and Team are Azure DevOps' scope names, keep them in English.",
+    "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, Work Items, and Project and Team." : {
+      "comment" : "Account wizard, Azure DevOps token steps. Code, Build, Work Items, and Project and Team are Azure DevOps' scope names, keep them in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf die Taste unten, wähle bei Bedarf deine Organisation, erstelle einen neuen Token und wähle die Read-Scopes für Code, Build und Project and Team."
+            "value" : "Tippe auf die Taste unten, wähle bei Bedarf deine Organisation, erstelle einen neuen Token und wähle die Read-Scopes für Code, Build, Work Items und Project and Team."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build y Project and Team."
+            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build, Work Items y Project and Team."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build y Project and Team."
+            "value" : "Toca el botón de abajo, elige tu organización si te lo pide, crea un token nuevo y selecciona los scopes Read de Code, Build, Work Items y Project and Team."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touchez le bouton ci-dessous, choisissez votre organisation si demandé, créez un nouveau jeton et sélectionnez les scopes Read pour Code, Build et Project and Team."
+            "value" : "Touchez le bouton ci-dessous, choisissez votre organisation si demandé, créez un nouveau jeton et sélectionnez les scopes Read pour Code, Build, Work Items et Project and Team."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il pulsante qui sotto, scegli la tua organizzazione se richiesto, crea un nuovo token e seleziona gli scope Read per Code, Build e Project and Team."
+            "value" : "Tocca il pulsante qui sotto, scegli la tua organizzazione se richiesto, crea un nuovo token e seleziona gli scope Read per Code, Build, Work Items e Project and Team."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下のボタンをタップし、必要に応じて組織を選んで新しいトークンを作成し、Code、Build、Project and Team の Read スコープを選択します。"
+            "value" : "下のボタンをタップし、必要に応じて組織を選んで新しいトークンを作成し、Code、Build、Work Items、Project and Team の Read スコープを選択します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아래 버튼을 탭하고, 요청 시 조직을 선택한 다음 새 토큰을 만들고 Code, Build, Project and Team의 Read 범위를 선택하세요."
+            "value" : "아래 버튼을 탭하고, 요청 시 조직을 선택한 다음 새 토큰을 만들고 Code, Build, Work Items, Project and Team의 Read 범위를 선택하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik op de knop hieronder, kies zo nodig je organisatie, maak een nieuw token en selecteer de Read-scopes voor Code, Build en Project and Team."
+            "value" : "Tik op de knop hieronder, kies zo nodig je organisatie, maak een nieuw token en selecteer de Read-scopes voor Code, Build, Work Items en Project and Team."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no botão abaixo, escolha sua organização se for pedido, crie um token novo e selecione os escopos Read de Code, Build e Project and Team."
+            "value" : "Toque no botão abaixo, escolha sua organização se for pedido, crie um token novo e selecione os escopos Read de Code, Build, Work Items e Project and Team."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque no botão abaixo, escolha a sua organização se lhe for pedido, crie um token novo e selecione os âmbitos Read de Code, Build e Project and Team."
+            "value" : "Toque no botão abaixo, escolha a sua organização se lhe for pedido, crie um token novo e selecione os âmbitos Read de Code, Build, Work Items e Project and Team."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите кнопку ниже, при необходимости выберите организацию, создайте новый токен и выберите области Read для Code, Build и Project and Team."
+            "value" : "Нажмите кнопку ниже, при необходимости выберите организацию, создайте новый токен и выберите области Read для Code, Build, Work Items и Project and Team."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tryck på knappen nedan, välj din organisation om du blir ombedd, skapa en ny token och välj Read-omfången för Code, Build och Project and Team."
+            "value" : "Tryck på knappen nedan, välj din organisation om du blir ombedd, skapa en ny token och välj Read-omfången för Code, Build, Work Items och Project and Team."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點一下下方按鈕，如有需要請選擇你的組織，建立新權杖並為 Code、Build 及 Project and Team 選擇 Read 範圍。"
+            "value" : "點一下下方按鈕，如有需要請選擇你的組織，建立新權杖並為 Code、Build、Work Items 及 Project and Team 選擇 Read 範圍。"
           }
         }
       }
@@ -37384,6 +38150,172 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此金鑰無法變更 App 的 App Store Server Notifications URL。請使用具有帳號持有人、管理者或 App 管理者角色的金鑰。"
+          }
+        }
+      }
+    },
+    "This token is missing a permission. Give it read access to repositories, pull requests, issues and CI, then try again." : {
+      "comment" : "Code host error: 403, the token lacks a scope.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesem Token fehlt eine Berechtigung. Gib ihm Lesezugriff auf Repositorys, Pull Requests, Issues und CI und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests, issues y CI, e inténtalo de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests, issues y CI, e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque une autorisation à ce jeton. Donnez-lui l’accès en lecture aux dépôts, pull requests, tickets et CI, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A questo token manca un permesso. Concedigli l’accesso in lettura a repository, pull request, issue e CI, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトークンには権限が不足しています。リポジトリ、プルリクエスト、イシュー、CI の読み取り権限を付与してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 토큰에 권한이 부족합니다. 저장소, 풀 리퀘스트, 이슈, CI에 대한 읽기 권한을 부여한 후 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit token mist een recht. Geef het leestoegang tot repository's, pull requests, issues en CI en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta uma permissão neste token. Dê acesso de leitura a repositórios, pull requests, issues e CI e tente novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta uma permissão a este token. Dê-lhe acesso de leitura a repositórios, pull requests, issues e CI e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этому токену не хватает разрешения. Дайте ему доступ на чтение к репозиториям, pull request, задачам и CI, затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här token saknar en behörighet. Ge den läsåtkomst till repon, pull requests, issues och CI och försök sedan igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此權杖缺少權限。請授予儲存庫、提取要求、議題與 CI 的讀取權限後再試一次。"
+          }
+        }
+      }
+    },
+    "This token is missing a permission. Give it read access to repositories, pull requests, work items and CI, then try again." : {
+      "comment" : "Code host error, Azure DevOps: 401 / 403, the token lacks a scope.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesem Token fehlt eine Berechtigung. Gib ihm Lesezugriff auf Repositorys, Pull Requests, Work Items und CI und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests, work items y CI, e inténtalo de nuevo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests, work items y CI, e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque une autorisation à ce jeton. Donnez-lui l’accès en lecture aux dépôts, pull requests, work items et CI, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A questo token manca un permesso. Concedigli l’accesso in lettura a repository, pull request, work item e CI, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトークンには権限が不足しています。リポジトリ、プルリクエスト、作業項目、CI の読み取り権限を付与してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 토큰에 권한이 부족합니다. 저장소, 풀 리퀘스트, 작업 항목, CI에 대한 읽기 권한을 부여한 후 다시 시도하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit token mist een recht. Geef het leestoegang tot repository's, pull requests, work items en CI en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta uma permissão neste token. Dê acesso de leitura a repositórios, pull requests, work items e CI e tente novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta uma permissão a este token. Dê-lhe acesso de leitura a repositórios, pull requests, work items e CI e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этому токену не хватает разрешения. Дайте ему доступ на чтение к репозиториям, pull request, рабочим элементам и CI, затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här token saknar en behörighet. Ge den läsåtkomst till repon, pull requests, work items och CI och försök sedan igen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此權杖缺少權限。請授予儲存庫、提取要求、工作項目與 CI 的讀取權限後再試一次。"
           }
         }
       }
@@ -120243,179 +121175,90 @@
       }
     },
     "code.review.wizard.github" : {
-      "comment" : "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents and repo are GitHub's permission and scope names.",
+      "comment" : "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents, Workflows, repo and workflow are GitHub's permission and scope names.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional, um Pull Requests aus der App zu prüfen oder zu mergen: Pull requests mit Lese- und Schreibzugriff, zum Mergen zusätzlich Contents mit Lese- und Schreibzugriff (klassische Tokens: der Scope repo)."
+            "value" : "Optional, um Pull Requests aus der App zu prüfen oder zu mergen: Pull requests mit Lese- und Schreibzugriff, zum Mergen zusätzlich Contents mit Lese- und Schreibzugriff (klassische Tokens: der Scope repo). Zum Mergen von Änderungen an Workflow-Dateien zusätzlich Workflows mit Lese- und Schreibzugriff (klassische Tokens: der Scope workflow)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope)."
+            "value" : "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope). Merging changes to workflow files also needs Workflows with read and write access (classic tokens: the workflow scope)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para revisar o hacer merge de pull requests desde la app: Pull requests con lectura y escritura y, para hacer merge, también Contents con lectura y escritura (tokens clásicos: el scope repo)."
+            "value" : "Opcional, para revisar o hacer merge de pull requests desde la app: Pull requests con lectura y escritura y, para hacer merge, también Contents con lectura y escritura (tokens clásicos: el scope repo). Para hacer merge de cambios en archivos de workflow, también Workflows con lectura y escritura (tokens clásicos: el scope workflow)."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para revisar o hacer merge de pull requests desde la app: Pull requests con lectura y escritura y, para hacer merge, también Contents con lectura y escritura (tokens clásicos: el scope repo)."
+            "value" : "Opcional, para revisar o hacer merge de pull requests desde la app: Pull requests con lectura y escritura y, para hacer merge, también Contents con lectura y escritura (tokens clásicos: el scope repo). Para hacer merge de cambios en archivos de workflow, también Workflows con lectura y escritura (tokens clásicos: el scope workflow)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facultatif, pour relire ou fusionner des pull requests depuis l’app : Pull requests en lecture et écriture, et Contents en lecture et écriture pour fusionner (jetons classiques : le scope repo)."
+            "value" : "Facultatif, pour relire ou fusionner des pull requests depuis l’app : Pull requests en lecture et écriture, et Contents en lecture et écriture pour fusionner (jetons classiques : le scope repo). Fusionner des modifications de fichiers de workflow demande aussi Workflows en lecture et écriture (jetons classiques : le scope workflow)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facoltativo, per revisionare o unire pull request dall’app: Pull requests in lettura e scrittura e, per unire, anche Contents in lettura e scrittura (token classici: lo scope repo)."
+            "value" : "Facoltativo, per revisionare o unire pull request dall’app: Pull requests in lettura e scrittura e, per unire, anche Contents in lettura e scrittura (token classici: lo scope repo). Per unire modifiche ai file dei workflow serve anche Workflows in lettura e scrittura (token classici: lo scope workflow)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意：アプリからプルリクエストをレビュー・マージするには、Pull requests の読み取りと書き込み、マージには Contents の読み取りと書き込みも必要です（クラシックトークンの場合は repo スコープ）。"
+            "value" : "任意：アプリからプルリクエストをレビュー・マージするには、Pull requests の読み取りと書き込み、マージには Contents の読み取りと書き込みも必要です（クラシックトークンの場合は repo スコープ）。ワークフローファイルの変更をマージするには、Workflows の読み取りと書き込みも必要です（クラシックトークンの場合は workflow スコープ）。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택 사항: 앱에서 풀 리퀘스트를 검토하거나 병합하려면 Pull requests 읽기 및 쓰기 권한, 병합에는 Contents 읽기 및 쓰기 권한도 필요합니다(클래식 토큰은 repo 범위)."
+            "value" : "선택 사항: 앱에서 풀 리퀘스트를 검토하거나 병합하려면 Pull requests 읽기 및 쓰기 권한, 병합에는 Contents 읽기 및 쓰기 권한도 필요합니다(클래식 토큰은 repo 범위). 워크플로 파일 변경 사항을 병합하려면 Workflows 읽기 및 쓰기 권한도 필요합니다(클래식 토큰은 workflow 범위)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optioneel, om pull requests vanuit de app te reviewen of te mergen: Pull requests met lees- en schrijftoegang, plus Contents met lees- en schrijftoegang om te mergen (klassieke tokens: de scope repo)."
+            "value" : "Optioneel, om pull requests vanuit de app te reviewen of te mergen: Pull requests met lees- en schrijftoegang, plus Contents met lees- en schrijftoegang om te mergen (klassieke tokens: de scope repo). Voor het mergen van wijzigingen aan workflowbestanden is ook Workflows met lees- en schrijftoegang nodig (klassieke tokens: de scope workflow)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para revisar ou fazer merge de pull requests pelo app: Pull requests com leitura e escrita e, para o merge, também Contents com leitura e escrita (tokens clássicos: o escopo repo)."
+            "value" : "Opcional, para revisar ou fazer merge de pull requests pelo app: Pull requests com leitura e escrita e, para o merge, também Contents com leitura e escrita (tokens clássicos: o escopo repo). Para o merge de mudanças em arquivos de workflow, também Workflows com leitura e escrita (tokens clássicos: o escopo workflow)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para rever ou fazer merge de pull requests a partir da app: Pull requests com leitura e escrita e, para o merge, também Contents com leitura e escrita (tokens clássicos: o âmbito repo)."
+            "value" : "Opcional, para rever ou fazer merge de pull requests a partir da app: Pull requests com leitura e escrita e, para o merge, também Contents com leitura e escrita (tokens clássicos: o âmbito repo). Para o merge de alterações a ficheiros de workflow, também Workflows com leitura e escrita (tokens clássicos: o âmbito workflow)."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Необязательно, чтобы проверять или сливать pull request из приложения: Pull requests с чтением и записью, а для слияния еще Contents с чтением и записью (классическим токенам — scope repo)."
+            "value" : "Необязательно, чтобы проверять или сливать pull request из приложения: Pull requests с чтением и записью, а для слияния еще Contents с чтением и записью (классическим токенам — scope repo). Для слияния изменений в файлах workflow нужен еще Workflows с чтением и записью (классическим токенам — scope workflow)."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valfritt, för att granska eller merga pull requests från appen: Pull requests med läs- och skrivåtkomst, plus Contents med läs- och skrivåtkomst för att merga (klassiska tokens: scopet repo)."
+            "value" : "Valfritt, för att granska eller merga pull requests från appen: Pull requests med läs- och skrivåtkomst, plus Contents med läs- och skrivåtkomst för att merga (klassiska tokens: scopet repo). För att merga ändringar i workflow-filer krävs även Workflows med läs- och skrivåtkomst (klassiska tokens: scopet workflow)."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選用，若要從 App 審查或合併提取要求：Pull requests 的讀取與寫入權限；合併還需要 Contents 的讀取與寫入權限（傳統權杖：repo 範圍）。"
-          }
-        }
-      }
-    },
-    "code.review.wizard.gitlab" : {
-      "comment" : "Account wizard, GitLab token help: the optional scope for merge request reviews and merges. api and read_api are GitLab's scope names; Developer is GitLab's role name.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional, um Merge Requests aus der App zu prüfen oder zu mergen: der Scope api statt read_api und die Rolle Developer im Projekt."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional, to review or merge merge requests from the app: the api scope instead of read_api, and the Developer role in the project."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional, para revisar o hacer merge de merge requests desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional, para revisar o hacer merge de merge requests desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facultatif, pour relire ou fusionner des merge requests depuis l’app : le scope api au lieu de read_api, et le rôle Developer dans le projet."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Facoltativo, per revisionare o unire merge request dall’app: lo scope api invece di read_api e il ruolo Developer nel progetto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "任意：アプリからマージリクエストをレビュー・マージするには、read_api の代わりに api スコープと、プロジェクトでの Developer ロールが必要です。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택 사항: 앱에서 머지 리퀘스트를 검토하거나 병합하려면 read_api 대신 api 범위와 프로젝트의 Developer 역할이 필요합니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optioneel, om merge requests vanuit de app te reviewen of te mergen: de scope api in plaats van read_api, en de rol Developer in het project."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional, para revisar ou fazer merge de merge requests pelo app: o escopo api em vez de read_api e o papel Developer no projeto."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcional, para rever ou fazer merge de merge requests a partir da app: o âmbito api em vez de read_api e a função Developer no projeto."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Необязательно, чтобы проверять или сливать merge request из приложения: scope api вместо read_api и роль Developer в проекте."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Valfritt, för att granska eller merga merge requests från appen: scopet api i stället för read_api och rollen Developer i projektet."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選用，若要從 App 審查或合併合併要求：使用 api 範圍取代 read_api，並在專案中具備 Developer 角色。"
+            "value" : "選用，若要從 App 審查或合併提取要求：Pull requests 的讀取與寫入權限；合併還需要 Contents 的讀取與寫入權限（傳統權杖：repo 範圍）。合併工作流程檔案的變更時，還需要 Workflows 的讀取與寫入權限（傳統權杖：workflow 範圍）。"
           }
         }
       }
@@ -128796,179 +129639,179 @@
       }
     },
     "code.write.wizard.gitlab" : {
-      "comment" : "Account wizard, GitLab token help: the optional scope for CI actions. api and read_api are GitLab's scope names; Developer is GitLab's role name.",
+      "comment" : "Account wizard, GitLab token help: the optional scope for every write (CI actions, reviews, merges, issues, star, watch, fork, To-Dos). api and read_api are GitLab's scope names; Developer and Maintainer are GitLab's role names.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional, um Pipelines aus der App neu zu starten, abzubrechen oder auszuführen: der Scope api statt read_api und die Rolle Developer im Projekt."
+            "value" : "Optional, um aus der App Änderungen vorzunehmen: der Scope api statt read_api und die Rolle Developer im Projekt (Maintainer, um in einen geschützten Branch zu mergen)."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional, to restart, cancel or run pipelines from the app: the api scope instead of read_api, and the Developer role in the project."
+            "value" : "Optional, to make changes from the app: the api scope instead of read_api, and the Developer role in the project (Maintainer to merge into a protected branch)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para reiniciar, cancelar o ejecutar pipelines desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto."
+            "value" : "Opcional, para hacer cambios desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto (Maintainer para hacer merge en una rama protegida)."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para reiniciar, cancelar o ejecutar pipelines desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto."
+            "value" : "Opcional, para hacer cambios desde la app: el scope api en lugar de read_api y el rol Developer en el proyecto (Maintainer para hacer merge en una rama protegida)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facultatif, pour relancer, annuler ou exécuter des pipelines depuis l’app : le scope api au lieu de read_api, et le rôle Developer dans le projet."
+            "value" : "Facultatif, pour effectuer des modifications depuis l’app : le scope api au lieu de read_api, et le rôle Developer dans le projet (Maintainer pour fusionner dans une branche protégée)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Facoltativo, per riavviare, annullare o eseguire le pipeline dall’app: lo scope api al posto di read_api e il ruolo Developer nel progetto."
+            "value" : "Facoltativo, per apportare modifiche dall’app: lo scope api invece di read_api e il ruolo Developer nel progetto (Maintainer per unire in un branch protetto)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "任意：アプリからパイプラインを再実行・キャンセル・実行するには、read_api の代わりに api スコープと、プロジェクトでの Developer ロール。"
+            "value" : "任意：アプリから変更を行うには、read_api の代わりに api スコープと、プロジェクトでの Developer ロールが必要です（保護されたブランチへのマージには Maintainer）。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선택 사항: 앱에서 파이프라인을 재시작, 취소 또는 실행하려면 read_api 대신 api 범위와 프로젝트의 Developer 역할."
+            "value" : "선택 사항: 앱에서 변경하려면 read_api 대신 api 범위와 프로젝트의 Developer 역할이 필요합니다(보호된 브랜치에 병합하려면 Maintainer)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optioneel, om pipelines vanuit de app opnieuw te starten, te annuleren of uit te voeren: de scope api in plaats van read_api, en de rol Developer in het project."
+            "value" : "Optioneel, om vanuit de app wijzigingen aan te brengen: de scope api in plaats van read_api, en de rol Developer in het project (Maintainer om in een beschermde branch te mergen)."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para reiniciar, cancelar ou executar pipelines pelo app: o escopo api no lugar de read_api e o papel Developer no projeto."
+            "value" : "Opcional, para fazer alterações pelo app: o escopo api em vez de read_api e o papel Developer no projeto (Maintainer para fazer merge em um branch protegido)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcional, para reiniciar, cancelar ou executar pipelines a partir da app: o âmbito api em vez de read_api e a função Developer no projeto."
+            "value" : "Opcional, para fazer alterações a partir da app: o âmbito api em vez de read_api e a função Developer no projeto (Maintainer para fazer merge num branch protegido)."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Необязательно, чтобы перезапускать, отменять или запускать пайплайны из приложения: scope api вместо read_api и роль Developer в проекте."
+            "value" : "Необязательно, чтобы вносить изменения из приложения: scope api вместо read_api и роль Developer в проекте (Maintainer — для слияния в защищенную ветку)."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valfritt, för att starta om, avbryta eller köra pipelines från appen: scopet api i stället för read_api och rollen Developer i projektet."
+            "value" : "Valfritt, för att göra ändringar från appen: scopet api i stället för read_api och rollen Developer i projektet (Maintainer för att merga till en skyddad branch)."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選用，若要從 App 重新執行、取消或執行管線：以 api 範圍取代 read_api，並在專案中具備 Developer 角色。"
+            "value" : "選用，若要從 App 進行變更：使用 api 範圍取代 read_api，並在專案中具備 Developer 角色（合併至受保護分支需要 Maintainer）。"
           }
         }
       }
     },
     "code.write.wizard.gitlabReads" : {
-      "comment" : "Account wizard, GitLab token help: what the read scope is used for (writes — CI actions, reviews, merges — need the optional write scope).",
+      "comment" : "Account wizard, GitLab token help: what the read scope is used for (writes need the optional api scope). To-Dos is GitLab's feature name.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es liest Projekte, Pipelines und Merge Requests."
+            "value" : "Es liest Projekte, Pipelines, Merge Requests, Issues, Releases und To-Dos."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It reads projects, pipelines and merge requests."
+            "value" : "It reads projects, pipelines, merge requests, issues, releases and To-Dos."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lee proyectos, pipelines y merge requests."
+            "value" : "Lee proyectos, pipelines, merge requests, issues, releases y To-Dos."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lee proyectos, pipelines y merge requests."
+            "value" : "Lee proyectos, pipelines, merge requests, issues, releases y To-Dos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il lit les projets, pipelines et merge requests."
+            "value" : "Il lit les projets, pipelines, merge requests, tickets, releases et To-Dos."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Legge progetti, pipeline e merge request."
+            "value" : "Legge progetti, pipeline, merge request, issue, release e To-Dos."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロジェクト、パイプライン、マージリクエストを読み取ります。"
+            "value" : "プロジェクト、パイプライン、マージリクエスト、イシュー、リリース、To-Dos を読み取ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프로젝트, 파이프라인, 머지 리퀘스트를 읽습니다."
+            "value" : "프로젝트, 파이프라인, 머지 리퀘스트, 이슈, 릴리스, To-Dos를 읽습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het leest projecten, pipelines en merge requests."
+            "value" : "Het leest projecten, pipelines, merge requests, issues, releases en To-Dos."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ele lê projetos, pipelines e merge requests."
+            "value" : "Ele lê projetos, pipelines, merge requests, issues, releases e To-Dos."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lê projetos, pipelines e merge requests."
+            "value" : "Lê projetos, pipelines, merge requests, issues, releases e To-Dos."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Он читает проекты, пайплайны и merge request."
+            "value" : "Он читает проекты, пайплайны, merge request, задачи, релизы и To-Dos."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den läser projekt, pipelines och merge requests."
+            "value" : "Den läser projekt, pipelines, merge requests, issues, releaser och To-Dos."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它會讀取專案、管線與合併要求。"
+            "value" : "它會讀取專案、管線、合併要求、議題、發行版本與 To-Dos。"
           }
         }
       }
@@ -195953,89 +196796,6 @@
         }
       }
     },
-    "It reads projects, pipelines and merge requests. Nothing is ever changed." : {
-      "comment" : "Account wizard, GitLab token help: what the scope is used for.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Es liest Projekte, Pipelines und Merge Requests. Es wird nie etwas geändert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee proyectos, pipelines y merge requests. Nunca se cambia nada."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee proyectos, pipelines y merge requests. Nunca se cambia nada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il lit les projets, pipelines et merge requests. Rien n’est jamais modifié."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Legge progetti, pipeline e merge request. Non viene mai modificato nulla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロジェクト、パイプライン、マージリクエストを読み取ります。何も変更しません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "프로젝트, 파이프라인, 머지 리퀘스트를 읽습니다. 아무것도 변경하지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het leest projecten, pipelines en merge requests. Er wordt nooit iets gewijzigd."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ele lê projetos, pipelines e merge requests. Nada é alterado."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lê projetos, pipelines e merge requests. Nada é alterado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Он читает проекты, пайплайны и merge request. Ничего не изменяется."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den läser projekt, pipelines och merge requests. Inget ändras någonsin."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它會讀取專案、管線與合併要求，絕不會變更任何內容。"
-          }
-        }
-      }
-    },
     "It syncs again now." : {
       "comment" : "Account wizard done screen: after reconnecting.",
       "localizations" : {
@@ -249049,89 +249809,6 @@
         }
       }
     },
-    "Read scopes: Code, Build, and Project and Team." : {
-      "comment" : "Account wizard, Azure DevOps token help: the scopes to grant. Code, Build, Project and Team are Azure DevOps' scope names.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lese-Scopes: Code, Build sowie Project and Team."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ámbitos de lectura: Code, Build y Project and Team."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alcances de lectura: Code, Build y Project and Team."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portées en lecture : Code, Build et Project and Team."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scope di lettura: Code, Build e Project and Team."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "読み取りスコープ：Code、Build、Project and Team。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "읽기 범위: Code, Build, Project and Team."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leesscopes: Code, Build en Project and Team."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escopos de leitura: Code, Build e Project and Team."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Âmbitos de leitura: Code, Build e Project and Team."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Области чтения: Code, Build и Project and Team."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Läsomfång: Code, Build samt Project and Team."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讀取範圍：Code、Build，以及 Project and Team。"
-          }
-        }
-      }
-    },
     "Read the public rating of an app in each storefront" : {
       "comment" : "Network audit purpose: iTunes lookup per storefront.",
       "localizations" : {
@@ -249294,89 +249971,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從截圖或圖片讀取 QR 碼"
-          }
-        }
-      }
-    },
-    "Read-only permissions: Metadata, Contents, Pull requests and Actions." : {
-      "comment" : "Account wizard, GitHub token help: the repository permissions to grant. Metadata, Contents, Pull requests and Actions are GitHub's permission names.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nur-Lese-Berechtigungen: Metadata, Contents, Pull requests und Actions."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permisos de solo lectura: Metadata, Contents, Pull requests y Actions."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permisos de solo lectura: Metadata, Contents, Pull requests y Actions."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisations en lecture seule : Metadata, Contents, Pull requests et Actions."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permessi di sola lettura: Metadata, Contents, Pull requests e Actions."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "読み取り専用の権限：Metadata、Contents、Pull requests、Actions。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "읽기 전용 권한: Metadata, Contents, Pull requests, Actions."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alleen-lezen-rechten: Metadata, Contents, Pull requests en Actions."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permissões somente leitura: Metadata, Contents, Pull requests e Actions."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permissões só de leitura: Metadata, Contents, Pull requests e Actions."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Разрешения только на чтение: Metadata, Contents, Pull requests и Actions."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skrivskyddade behörigheter: Metadata, Contents, Pull requests och Actions."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "唯讀權限：Metadata、Contents、Pull requests 與 Actions。"
           }
         }
       }
@@ -313937,89 +314531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此權杖目前尚無法存取任何儲存庫。你仍可加入帳號：之後可存取的儲存庫會顯示在其中。"
-          }
-        }
-      }
-    },
-    "This token is missing a permission. Give it read access to repositories, pull requests and CI, then try again." : {
-      "comment" : "Code host error: 403, the token lacks a scope.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diesem Token fehlt eine Berechtigung. Gib ihm Lesezugriff auf Repositorys, Pull Requests und CI und versuche es erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests y CI, e inténtalo de nuevo."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A este token le falta un permiso. Dale acceso de lectura a repositorios, pull requests y CI, e inténtalo de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il manque une autorisation à ce jeton. Donnez-lui l’accès en lecture aux dépôts, pull requests et CI, puis réessayez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A questo token manca un permesso. Concedigli l’accesso in lettura a repository, pull request e CI, poi riprova."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このトークンには権限が不足しています。リポジトリ、プルリクエスト、CI の読み取り権限を付与してから、もう一度お試しください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 토큰에 권한이 부족합니다. 저장소, 풀 리퀘스트, CI에 대한 읽기 권한을 부여한 후 다시 시도하세요."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dit token mist een recht. Geef het leestoegang tot repository's, pull requests en CI en probeer het opnieuw."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta uma permissão neste token. Dê acesso de leitura a repositórios, pull requests e CI e tente novamente."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Falta uma permissão a este token. Dê-lhe acesso de leitura a repositórios, pull requests e CI e tente novamente."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этому токену не хватает разрешения. Дайте ему доступ на чтение к репозиториям, pull request и CI, затем повторите попытку."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den här token saknar en behörighet. Ge den läsåtkomst till repon, pull requests och CI och försök sedan igen."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此權杖缺少權限。請授予儲存庫、提取要求與 CI 的讀取權限後再試一次。"
           }
         }
       }

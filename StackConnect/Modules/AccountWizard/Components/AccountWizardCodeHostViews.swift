@@ -6,17 +6,34 @@ import SwiftUI
 enum AccountWizardCodeHostHelp {
 
     /// The read-only permissions the token needs and the optional write
-    /// permissions: CI with `codeHostCIWrites`, pull request reviews and
-    /// merges with `codeBrowsing`.
+    /// permissions, each with the flag of the feature that writes: CI with
+    /// `codeHostCIWrites`, pull request reviews and merges with
+    /// `codeBrowsing`, issues / work items with `codeIssues`, Star / Watch /
+    /// Fork with `codeDiscovery`, GitHub's notifications with `codeFeed`.
+    /// GitLab has a single write line (the api scope covers every write),
+    /// shown once.
     static func permissions(for host: CodeHostKind, featureFlags: FeatureFlags = .shared) -> [StackTrustItem] {
+        let optional: [(isOn: Bool, systemImage: String, text: String?)] = [
+            (featureFlags.allowsCodeHostCIWrites, "arrow.clockwise.circle", optionalWritePermission(for: host)),
+            (featureFlags.allowsCodePullRequestReviews, "checkmark.bubble", optionalReviewPermission(for: host)),
+            (featureFlags.allowsCodeIssues, "exclamationmark.bubble", optionalIssuesPermission(for: host)),
+            (featureFlags.allowsCodeDiscovery, "star", optionalDiscoveryPermission(for: host)),
+            (featureFlags.allowsCodeFeed, "bell", optionalFeedPermission(for: host))
+        ]
         var items = readPermissions(for: host, featureFlags: featureFlags)
-        if featureFlags.allowsCodeHostCIWrites {
-            items.append(StackTrustItem(systemImage: "arrow.clockwise.circle", text: optionalWritePermission(for: host)))
-        }
-        if featureFlags.allowsCodePullRequestReviews {
-            items.append(StackTrustItem(systemImage: "checkmark.bubble", text: optionalReviewPermission(for: host)))
+        for line in optional where line.isOn {
+            guard let text = line.text, !items.contains(where: { $0.text == text }) else { continue }
+            items.append(StackTrustItem(systemImage: line.systemImage, text: text))
         }
         return items
+    }
+
+    /// GitLab's one optional write line: the api scope covers every write
+    /// (pipelines, reviews, merges, issues, Star / Watch / Fork, To-Dos).
+    private static var gitLabWritePermission: String {
+        String(localized: "code.write.wizard.gitlab",
+               defaultValue: "Optional, to make changes from the app: the api scope instead of read_api, and the Developer role in the project (Maintainer to merge into a protected branch).",
+               comment: "Account wizard, GitLab token help: the optional scope for every write (CI actions, reviews, merges, issues, star, watch, fork, To-Dos). api and read_api are GitLab's scope names; Developer and Maintainer are GitLab's role names.")
     }
 
     /// The optional permission to review and merge pull requests.
@@ -24,12 +41,10 @@ enum AccountWizardCodeHostHelp {
         switch host {
         case .github:
             return String(localized: "code.review.wizard.github",
-                          defaultValue: "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope).",
-                          comment: "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents and repo are GitHub's permission and scope names.")
+                          defaultValue: "Optional, to review or merge pull requests from the app: Pull requests with read and write access, plus Contents with read and write access to merge (classic tokens: the repo scope). Merging changes to workflow files also needs Workflows with read and write access (classic tokens: the workflow scope).",
+                          comment: "Account wizard, GitHub token help: the optional permissions for pull request reviews and merges. Pull requests, Contents, Workflows, repo and workflow are GitHub's permission and scope names.")
         case .gitlab:
-            return String(localized: "code.review.wizard.gitlab",
-                          defaultValue: "Optional, to review or merge merge requests from the app: the api scope instead of read_api, and the Developer role in the project.",
-                          comment: "Account wizard, GitLab token help: the optional scope for merge request reviews and merges. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+            return gitLabWritePermission
         case .azureDevOps:
             return String(localized: "code.review.wizard.azure",
                           defaultValue: "Optional, to review or complete pull requests from the app: Code with Read & write.",
@@ -45,13 +60,61 @@ enum AccountWizardCodeHostHelp {
                           defaultValue: "Optional, to restart, cancel or run workflows from the app: Actions with read and write access (classic tokens: the repo scope).",
                           comment: "Account wizard, GitHub token help: the optional permission for CI actions. Actions and repo are GitHub's permission and scope names.")
         case .gitlab:
-            return String(localized: "code.write.wizard.gitlab",
-                          defaultValue: "Optional, to restart, cancel or run pipelines from the app: the api scope instead of read_api, and the Developer role in the project.",
-                          comment: "Account wizard, GitLab token help: the optional scope for CI actions. api and read_api are GitLab's scope names; Developer is GitLab's role name.")
+            return gitLabWritePermission
         case .azureDevOps:
             return String(localized: "code.write.wizard.azure",
                           defaultValue: "Optional, to restart, cancel or run pipelines from the app: Build with Read & execute.",
                           comment: "Account wizard, Azure DevOps token help: the optional scope for CI actions. Build and Read & execute are Azure DevOps' scope names.")
+        }
+    }
+
+    /// The optional permission to create, edit and comment on issues (work
+    /// items on Azure DevOps).
+    static func optionalIssuesPermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.issues.wizard.github",
+                          defaultValue: "Optional, to create, edit and comment on issues from the app: Issues with read and write access (classic tokens: the repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permission for issue writes. Issues and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return gitLabWritePermission
+        case .azureDevOps:
+            return String(localized: "code.issues.wizard.azure",
+                          defaultValue: "Optional, to create, edit and comment on work items from the app: Work Items with Read & write.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for work item writes. Work Items and Read & write are Azure DevOps' scope names.")
+        }
+    }
+
+    /// The optional permission to star, watch and fork (Azure DevOps only
+    /// forks).
+    static func optionalDiscoveryPermission(for host: CodeHostKind) -> String {
+        switch host {
+        case .github:
+            return String(localized: "code.discovery.wizard.github",
+                          defaultValue: "Optional, to star, watch or fork repositories from the app: the Starring and Watching account permissions with read and write access, plus Administration with read and write access to fork (classic tokens: the public_repo or repo scope).",
+                          comment: "Account wizard, GitHub token help: the optional permissions for star, watch and fork. Starring, Watching, Administration, public_repo and repo are GitHub's permission and scope names.")
+        case .gitlab:
+            return gitLabWritePermission
+        case .azureDevOps:
+            return String(localized: "code.discovery.wizard.azure",
+                          defaultValue: "Optional, to fork repositories from the app: Code with Read, write & manage.",
+                          comment: "Account wizard, Azure DevOps token help: the optional scope for forks. Code and Read, write & manage are Azure DevOps' scope names.")
+        }
+    }
+
+    /// The optional permission the Feed needs: GitHub's notifications (only
+    /// classic tokens get them), GitLab's To-Dos marked done. Azure DevOps'
+    /// Feed only reads: `nil`.
+    static func optionalFeedPermission(for host: CodeHostKind) -> String? {
+        switch host {
+        case .github:
+            return String(localized: "code.feed.wizard.github",
+                          defaultValue: "Optional, to see your notifications in the Feed: a classic token with the notifications scope. GitHub doesn't deliver them to fine-grained tokens.",
+                          comment: "Account wizard, GitHub token help: notifications need a classic token. notifications is GitHub's scope name.")
+        case .gitlab:
+            return gitLabWritePermission
+        case .azureDevOps:
+            return nil
         }
     }
 
@@ -63,8 +126,8 @@ enum AccountWizardCodeHostHelp {
                                text: String(localized: "A fine-grained token with access to the repositories you want to see.",
                                             comment: "Account wizard, GitHub token help: which token to create.")),
                 StackTrustItem(systemImage: "checkmark.shield",
-                               text: String(localized: "Read-only permissions: Metadata, Contents, Pull requests and Actions.",
-                                            comment: "Account wizard, GitHub token help: the repository permissions to grant. Metadata, Contents, Pull requests and Actions are GitHub's permission names."))
+                               text: String(localized: "Read-only permissions: Metadata, Contents, Pull requests, Actions and Issues.",
+                                            comment: "Account wizard, GitHub token help: the repository permissions to grant. Metadata, Contents, Pull requests, Actions and Issues are GitHub's permission names."))
             ]
         case .gitlab:
             return [
@@ -74,10 +137,10 @@ enum AccountWizardCodeHostHelp {
                 StackTrustItem(systemImage: "checkmark.shield",
                                text: featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews
                                    ? String(localized: "code.write.wizard.gitlabReads",
-                                            defaultValue: "It reads projects, pipelines and merge requests.",
-                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes — CI actions, reviews, merges — need the optional write scope).")
-                                   : String(localized: "It reads projects, pipelines and merge requests. Nothing is ever changed.",
-                                            comment: "Account wizard, GitLab token help: what the scope is used for."))
+                                            defaultValue: "It reads projects, pipelines, merge requests, issues, releases and To-Dos.",
+                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes need the optional api scope). To-Dos is GitLab's feature name.")
+                                   : String(localized: "It reads projects, pipelines, merge requests, issues, releases and To-Dos. Nothing is ever changed.",
+                                            comment: "Account wizard, GitLab token help: what the scope is used for. To-Dos is GitLab's feature name."))
             ]
         case .azureDevOps:
             return [
@@ -85,8 +148,8 @@ enum AccountWizardCodeHostHelp {
                                text: String(localized: "A personal access token for this organization.",
                                             comment: "Account wizard, Azure DevOps token help: which token to create.")),
                 StackTrustItem(systemImage: "checkmark.shield",
-                               text: String(localized: "Read scopes: Code, Build, and Project and Team.",
-                                            comment: "Account wizard, Azure DevOps token help: the scopes to grant. Code, Build, Project and Team are Azure DevOps' scope names."))
+                               text: String(localized: "Read scopes: Code, Build, Work Items, and Project and Team.",
+                                            comment: "Account wizard, Azure DevOps token help: the scopes to grant. Code, Build, Work Items, Project and Team are Azure DevOps' scope names."))
             ]
         }
     }
@@ -162,8 +225,8 @@ enum AccountWizardCodeHostHelp {
             return [
                 TutorialStep(
                     text: createTitle,
-                    detail: String(localized: "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, and Project and Team.",
-                                   comment: "Account wizard, Azure DevOps token steps. Code, Build, and Project and Team are Azure DevOps' scope names, keep them in English."),
+                    detail: String(localized: "Tap the button below, choose your organization if asked, create a new token and select the Read scopes for Code, Build, Work Items, and Project and Team.",
+                                   comment: "Account wizard, Azure DevOps token steps. Code, Build, Work Items, and Project and Team are Azure DevOps' scope names, keep them in English."),
                     action: createLink
                 ),
                 TutorialStep(

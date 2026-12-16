@@ -7,7 +7,7 @@ import Foundation
 /// (`CodeHostKind.supports(.star)` / `.watch` are `false`, so the home never
 /// asks): `setStarred` / `setWatching` refuse with `.actionRejected`.
 ///
-/// A fork takes "Code: Read & write"; a token without it gets 401 / 403,
+/// A fork takes "Code: Read, write & manage"; a token without it gets 401 / 403,
 /// read as `.missingScope`.
 extension AzureDevOpsCodeHostProvider: CodeRepositoryDiscoveryWriting {
 
