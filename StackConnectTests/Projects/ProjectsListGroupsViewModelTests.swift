@@ -135,23 +135,6 @@ final class ProjectsListGroupsViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.sections.last?.rows.map(\.name), ["Contoso"])
     }
 
-    func testMoveTargetsOmitTheCurrentPlace() async throws {
-        let clients = try await store.createGroup(name: "Clients")
-        let side = try await store.createGroup(name: "Side")
-        let contoso = try await store.create(name: "Contoso", items: [])
-        try await store.create(name: "Loose", items: [])
-        try await store.moveProject(id: contoso.id, toGroup: clients.id)
-        let sut = makeSUT()
-        await sut.load()
-
-        let grouped = try XCTUnwrap(sut.uiState.rows.first { $0.name == "Contoso" })
-        let loose = try XCTUnwrap(sut.uiState.rows.first { $0.name == "Loose" })
-
-        XCTAssertEqual(sut.uiState.moveTargets(for: grouped).map(\.title), [noGroup, "Side"])
-        XCTAssertEqual(sut.uiState.moveTargets(for: grouped).map(\.groupId), [nil, side.id])
-        XCTAssertEqual(sut.uiState.moveTargets(for: loose).map(\.title), ["Clients", "Side"])
-    }
-
     // MARK: - Create / rename
 
     func testCreateGroupAddsASection() async throws {

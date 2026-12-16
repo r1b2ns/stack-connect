@@ -57,6 +57,11 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
                     }
                 }
             }
+            .sheet(item: $coordinator.movingRow) { row in
+                ProjectMoveToGroupViewFactory.build(makeViewModel: viewModel.makeMoveToGroupViewModel(for: row)) {
+                    coordinator.dismissMove()
+                }
+            }
             .sheet(isPresented: $coordinator.isReorderingGroups) {
                 ProjectsListGroupReorderSheet(groups: state.projectGroups) { orderedIds in
                     coordinator.dismissReorderGroups()
@@ -155,17 +160,6 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         ) { group in
             Task { await viewModel.confirmDeleteGroup(group) }
         }
-        .confirmationDialog(
-            StackProjectGroupCopy.moveToGroup,
-            isPresented: Binding(
-                get: { coordinator.movingRow != nil },
-                set: { if !$0 { coordinator.dismissMove() } }
-            ),
-            titleVisibility: .visible,
-            presenting: coordinator.movingRow
-        ) { row in
-            buildMoveChoices(for: row)
-        }
     }
 
     // MARK: - Sections
@@ -227,22 +221,6 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
         }
     }
 
-    /// The Move dialog's (and the context submenu's) choices: No Group and
-    /// the other groups, then "New Group…".
-    @ViewBuilder
-    private func buildMoveChoices(for row: ProjectsListRow) -> some View {
-        ForEach(state.moveTargets(for: row)) { target in
-            Button(target.title) {
-                coordinator.dismissMove()
-                Task { await viewModel.moveProject(row, toGroup: target.groupId) }
-            }
-        }
-        Button(StackProjectGroupCopy.newGroupEllipsis) {
-            coordinator.presentNewGroupAfterDismissal(moving: row)
-        }
-        .accessibilityIdentifier("projects.move.newGroup")
-    }
-
     private func buildRow(_ row: ProjectsListRow) -> some View {
         StackTrackedButton(.project, on: .projects) {
             homeCoordinator.navigateToProject(id: row.id)
@@ -272,8 +250,8 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             .accessibilityIdentifier("projects.move")
         }
         .contextMenu {
-            Menu {
-                buildMoveChoices(for: row)
+            Button {
+                coordinator.presentMove(row)
             } label: {
                 Label(StackProjectGroupCopy.moveToGroup, systemImage: "folder")
             }

@@ -36,6 +36,9 @@ protocol ProjectsListViewModelProtocol: ObservableObject {
     func moveProject(_ row: ProjectsListRow, toGroup groupId: UUID?) async
     /// The reorder sheet's "Done": the groups in their new order.
     func moveGroups(orderedIds: [UUID]) async
+    /// The "Move to Group" sheet's view model for `row`, on this list's store
+    /// and groups.
+    func makeMoveToGroupViewModel(for row: ProjectsListRow) -> ProjectMoveToGroupViewModel
 }
 
 // MARK: - UiState
@@ -75,14 +78,6 @@ struct ProjectsListSection: Identifiable, Hashable {
     let rows: [ProjectsListRow]
 
     static let ungroupedId = "projects.ungrouped"
-}
-
-/// A place a project can be moved to: a group or No Group.
-struct ProjectsListMoveTarget: Identifiable, Hashable {
-    let groupId: UUID?
-    let title: String
-
-    var id: String { groupId?.uuidString ?? ProjectsListSection.ungroupedId }
 }
 
 struct ProjectsListUiState {
@@ -133,19 +128,6 @@ struct ProjectsListUiState {
             ))
         }
         return sections
-    }
-
-    /// Where `row` can be moved: No Group (unless it is there), then every
-    /// group but its own.
-    func moveTargets(for row: ProjectsListRow) -> [ProjectsListMoveTarget] {
-        var targets: [ProjectsListMoveTarget] = []
-        if row.groupId != nil {
-            targets.append(ProjectsListMoveTarget(groupId: nil, title: StackProjectGroupCopy.noGroup))
-        }
-        targets += projectGroups
-            .filter { $0.id != row.groupId }
-            .map { ProjectsListMoveTarget(groupId: $0.id, title: $0.name) }
-        return targets
     }
 
     /// The confirmation asked before deleting `group`.
@@ -388,6 +370,10 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         } catch {
             showGroupError(error, action: "reorder the groups")
         }
+    }
+
+    func makeMoveToGroupViewModel(for row: ProjectsListRow) -> ProjectMoveToGroupViewModel {
+        ProjectMoveToGroupViewModel(row: row, groups: uiState.projectGroups, store: store)
     }
 
     private func showGroupError(_ error: Error, action: StaticString) {

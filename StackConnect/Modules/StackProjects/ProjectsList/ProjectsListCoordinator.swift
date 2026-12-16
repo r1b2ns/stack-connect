@@ -22,7 +22,7 @@ final class ProjectsListCoordinator: ObservableObject {
     @Published var groupNamePrompt: ProjectsListGroupNamePrompt?
     /// The reorder groups sheet.
     @Published var isReorderingGroups = false
-    /// The project whose "Move" dialog is on screen, if any.
+    /// The project whose "Move to Group" sheet is on screen, if any.
     @Published var movingRow: ProjectsListRow?
 
     /// "New Group"; `row`: "New Group…" while moving that project.
@@ -52,17 +52,6 @@ final class ProjectsListCoordinator: ObservableObject {
 
     func dismissMove() {
         movingRow = nil
-    }
-
-    /// "New Group…" from the Move dialog (or the row's context menu): asks
-    /// for the name once the dialog is gone, since SwiftUI drops an alert
-    /// presented while a dialog or menu is still closing.
-    func presentNewGroupAfterDismissal(moving row: ProjectsListRow) {
-        movingRow = nil
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(400))
-            self?.presentNewGroup(moving: row)
-        }
     }
 }
 

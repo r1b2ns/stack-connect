@@ -16,12 +16,6 @@ enum StackProjectGroupCopy {
                comment: "Projects list: menu item and alert title that create a group (a user-made section of the projects list).")
     }
 
-    /// The choice, when moving a project, that creates a group to move it to.
-    static var newGroupEllipsis: String {
-        String(localized: "projects.groups.newEllipsis", defaultValue: "New Group…",
-               comment: "Projects list: choice, when moving a project, that asks for a name, creates the group and moves the project into it.")
-    }
-
     static var newProject: String {
         // The editor sheet's title, already translated.
         String(localized: "New Project", comment: "Projects: title of the sheet that creates a project.")
@@ -93,5 +87,33 @@ enum StackProjectGroupCopy {
     static var groupOptions: String {
         String(localized: "projects.groups.options", defaultValue: "Group Options",
                comment: "Projects list: VoiceOver label of the … menu in a group's header (Rename, Delete Group).")
+    }
+
+    // MARK: Move to Group sheet
+
+    /// Placeholder of the Move to Group sheet's search field.
+    static var searchGroups: String {
+        String(localized: "projects.groups.search", defaultValue: "Search groups",
+               comment: "Projects list, Move to Group sheet: placeholder of the field that searches the groups by name.")
+    }
+
+    /// Title of the Move to Group sheet when there is no group yet.
+    static var noGroupsTitle: String {
+        String(localized: "projects.groups.emptyTitle", defaultValue: "No Groups Yet",
+               comment: "Projects list, Move to Group sheet: title of the empty state shown when the user has no group yet.")
+    }
+
+    /// What groups are, under `noGroupsTitle`.
+    static var noGroupsMessage: String {
+        String(localized: "projects.groups.emptyMessage",
+               defaultValue: "Groups organize your projects into sections on this list, like a client or a team. Create one and this project moves into it.",
+               comment: "Projects list, Move to Group sheet: message of the empty state explaining what groups are (sections of the projects list).")
+    }
+
+    /// The empty state's button: names a group, creates it and moves the
+    /// project into it.
+    static var createGroup: String {
+        String(localized: "projects.groups.create", defaultValue: "Create Group",
+               comment: "Projects list, Move to Group sheet: empty state button that creates the first group and moves the project into it.")
     }
 }
