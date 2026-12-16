@@ -65,7 +65,7 @@ final class AnalyticsOptOutUITests: XCTestCase {
         // ON again: no sheet.
         app.tapSwitch(toggle)
         XCTAssertEqual(toggle.value as? String, "1")
-        XCTAssertFalse(sheet.waitForExistence(timeout: 2), "Switching ON shows no sheet")
+        XCTAssertFalse(sheet.exists, "Switching ON shows no sheet")
     }
 
     /// Swiping the sheet down is a "Keep On": the switch stays ON.
@@ -148,7 +148,7 @@ private extension XCUIApplication {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

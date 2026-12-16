@@ -81,7 +81,7 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 60), "A Needs attention card")
         card.tap()
 
-        XCTAssertFalse(app.navigationBars["Today"].waitForExistence(timeout: 3), "A screen was pushed over Today")
+        XCTAssertTrue(app.navigationBars["Today"].waitForNonExistence(timeout: 10), "A screen was pushed over Today")
     }
 
     // MARK: - No account
@@ -113,7 +113,7 @@ final class TodayUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

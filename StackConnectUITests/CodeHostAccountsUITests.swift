@@ -185,7 +185,7 @@ final class CodeHostAccountsUITests: XCTestCase {
         if empty {
             app.launchArguments += ["-StackFakeDataEmpty", "YES"]
         }
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

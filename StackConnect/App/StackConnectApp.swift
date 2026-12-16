@@ -32,6 +32,10 @@ struct StackConnectApp: App {
         NetworkAuditBootstrap.install(isUnitTestHost: Self.isUnitTestHost, isFakeDataMode: isFakeDataMode)
 
         #if DEBUG
+        // UI tests (`-UITestsDisableAnimations YES`): no animation to wait
+        // for, before the first window shows.
+        UITestAnimations.installIfRequested()
+
         // The StackAudit debug inspector (shake to open), right after the
         // network audit (it wraps its configuration getters: StackAudit first,
         // then the network audit) and before Firebase, Remote Config or any
@@ -215,6 +219,7 @@ struct StackConnectApp: App {
                     // a format, DatePicker, Charts axes) follow the language the
                     // app shows, keeping the user's region. See `AppLocale`.
                     .environment(\.locale, .app)
+                    .uiTestAnimationsDisabledInDebug()
             }
         }
         // Menu bar (Mac) and hardware keyboard shortcuts (iPad), driven by
@@ -289,6 +294,18 @@ struct StackConnectApp: App {
                 showPushOnboarding = false
             }
         }
+        #endif
+    }
+}
+
+private extension View {
+    /// `uiTestAnimationsDisabled()` in DEBUG (UI tests); identity in Release.
+    @ViewBuilder
+    func uiTestAnimationsDisabledInDebug() -> some View {
+        #if DEBUG
+        uiTestAnimationsDisabled()
+        #else
+        self
         #endif
     }
 }

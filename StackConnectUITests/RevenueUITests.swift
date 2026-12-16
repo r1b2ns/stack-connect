@@ -227,6 +227,7 @@ final class RevenueUITests: XCTestCase {
         app = .launchedForRevenue()
         app.storeTheAppStoreApps()
         app.launchArguments = XCUIApplication.revenueArguments(reset: false)
+        app.addSharedUITestArguments()
 
         app.open(Self.revenueLink)
 
@@ -286,7 +287,7 @@ private extension XCUIApplication {
     static func launchedForRevenue(appleIdSession: Bool = false, appleIdSignIn: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = revenueArguments(reset: true, appleIdSession: appleIdSession, appleIdSignIn: appleIdSignIn)
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

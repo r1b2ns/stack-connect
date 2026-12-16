@@ -33,7 +33,7 @@ extension XCUIApplication {
         if googlePlay {
             app.launchArguments += ["-featureFlag.googlePlayAccounts", "YES"]
         }
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

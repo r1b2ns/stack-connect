@@ -106,7 +106,11 @@ final class CodeRepositoryListDiscoveryUITests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("orbit")
-        XCTAssertFalse(app.element("codeRepositoryList.globalSection").waitForExistence(timeout: 3), "No search on the host")
+        // The on-device filter applied (nothing of the account matches); the
+        // host's section would show with it (`showsGlobalSearch`).
+        XCTAssertTrue(app.buttons["codeRepository.\(CodeNavigationUITest.githubRepository)"].waitForNonExistence(timeout: 10),
+                      "The account's repositories filtered on device")
+        XCTAssertFalse(app.element("codeRepositoryList.globalSection").exists, "No search on the host")
         saveShot("flag-off-search")
     }
 

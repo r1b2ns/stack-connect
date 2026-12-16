@@ -27,10 +27,12 @@ enum CodeNavigationUITest {
     /// other than English only for the tests that need a longer copy.
     /// `discovery`, `issues` and `feed` turn on `codeDiscovery`,
     /// `codeIssues` and `codeFeed` (plan `code-repositories-and-feed.md`;
-    /// effective only with `codeBrowsing`).
+    /// effective only with `codeBrowsing`). `animations: true` opts out of
+    /// the UI tests' `-UITestsDisableAnimations YES`, for the tests that read
+    /// pixels the system draws through an animation.
     static func launch(codeBrowsing: Bool, ciWrites: Bool = false, discovery: Bool = false, issues: Bool = false,
                        feed: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
-                       language: String = "en", locale: String = "en_US") -> XCUIApplication {
+                       language: String = "en", locale: String = "en_US", animations: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
@@ -50,7 +52,10 @@ enum CodeNavigationUITest {
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
-        app.launch()
+        if animations {
+            app.launchArguments += ["-UITestsDisableAnimations", "NO"]
+        }
+        app.launchForUITests()
         return app
     }
 }

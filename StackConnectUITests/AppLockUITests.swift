@@ -28,7 +28,7 @@ final class AppLockUITests: XCTestCase {
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
-        app.launch()
+        app.launchForUITests()
         self.app = app
         return app
     }

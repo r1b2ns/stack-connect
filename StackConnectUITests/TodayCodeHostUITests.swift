@@ -52,7 +52,7 @@ final class TodayCodeHostUITests: XCTestCase {
         let lint = app.buttons["pipelineRunDetail.job.810002-job-lint"].firstMatch
         XCTAssertTrue(scrollTo(lint))
         lint.tap()
-        XCTAssertFalse(element("pipelineRunDetail.excerpt").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("pipelineRunDetail.excerpt").waitForNonExistence(timeout: 10), "The passed job has no excerpt")
     }
 
     // MARK: - Helpers
@@ -72,7 +72,7 @@ final class TodayCodeHostUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

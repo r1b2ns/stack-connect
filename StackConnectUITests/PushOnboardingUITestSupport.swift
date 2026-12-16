@@ -57,7 +57,7 @@ class PushOnboardingUITestCase: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ] + arguments
-        app.launch()
+        app.launchForUITests()
         self.app = app
         return app
     }

@@ -71,7 +71,7 @@ private extension XCUIApplication {
         if resetsFakeStore {
             app.launchArguments += ["-StackFakeDataReset", "YES"]
         }
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

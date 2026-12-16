@@ -25,7 +25,7 @@ final class CodeFeedUITests: XCTestCase {
     func testNoBellWithTheFlagOff() {
         app = CodeNavigationUITest.launch(codeBrowsing: true, feed: false)
         openAccount(waitingFor: CodeNavigationUITest.githubRepository)
-        XCTAssertFalse(app.element("codeRepositoryList.feedBell").waitForExistence(timeout: 3), "No bell without codeFeed")
+        XCTAssertFalse(app.element("codeRepositoryList.feedBell").exists, "No bell without codeFeed")
     }
 
     // MARK: - GitHub
@@ -136,7 +136,7 @@ final class CodeFeedUITests: XCTestCase {
         saveShot("github-read-all")
         app.goBack()
         XCTAssertTrue(app.buttons["codeRepositoryList.feedBell"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.element("codeRepositoryList.feedBadge").waitForExistence(timeout: 3), "No badge once all is read")
+        XCTAssertFalse(app.element("codeRepositoryList.feedBadge").exists, "No badge once all is read")
         XCTAssertFalse((app.buttons["codeRepositoryList.feedBell"].value as? String ?? "").contains("unread"), "No unread count once all is read")
     }
 
@@ -186,7 +186,9 @@ final class CodeFeedUITests: XCTestCase {
     /// top off. The red badge must show whole (a full capsule's height and
     /// width), next to the bell and below the status bar.
     func testBellBadgeIsNotClipped() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, azureDevOps: true)
+        // Animations ON: the iOS 26 bar button badge is drawn through a Core
+        // Animation transition, and this test reads its pixels.
+        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, azureDevOps: true, animations: true)
         openAccount(waitingFor: "northwind/Mobile/Trailhead")
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10), "The bell")

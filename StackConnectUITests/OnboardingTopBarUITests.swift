@@ -40,7 +40,7 @@ final class OnboardingTopBarUITests: PushOnboardingUITestCase {
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
-        app.launch()
+        app.launchForUITests()
         self.app = app
     }
 

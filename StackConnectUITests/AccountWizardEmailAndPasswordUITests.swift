@@ -169,8 +169,8 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
 
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
 
-        XCTAssertFalse(app.alerts["Don't have a key at hand?"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.textFields["accountWizard.apiKey.issuerID"].waitForNonExistence(timeout: 10), "The wizard closed")
+        XCTAssertFalse(app.alerts["Don't have a key at hand?"].exists, "No rescue prompt")
     }
 
     // MARK: - Steps

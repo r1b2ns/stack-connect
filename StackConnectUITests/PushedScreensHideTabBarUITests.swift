@@ -123,7 +123,7 @@ private extension XCUIApplication {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 }

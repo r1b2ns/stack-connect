@@ -44,8 +44,8 @@ final class AppleIdSessionFeaturesUITests: XCTestCase {
 
         // Cancel just closes: no "Don't have a key at hand?" rescue.
         app.navigationBars.buttons["Cancel"].firstMatch.tap()
-        XCTAssertFalse(app.alerts["Don't have a key at hand?"].waitForExistence(timeout: 2), "No rescue prompt")
         XCTAssertTrue(app.textFields["accountWizard.apiKey.issuerID"].waitForNonExistence(timeout: 10), "The wizard closed")
+        XCTAssertFalse(app.alerts["Don't have a key at hand?"].exists, "No rescue prompt")
         XCTAssertTrue(app.buttons["appDetail.addApiKey"].waitForExistence(timeout: 10), "Back on the App Detail")
     }
 
@@ -78,7 +78,7 @@ private extension XCUIApplication {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 
@@ -90,10 +90,21 @@ private extension XCUIApplication {
     }
 
     /// The button `identifier`, swiped into view.
+    ///
+    /// Visibility is read from the frame, not `isHittable`: right after the
+    /// push, a row of the lazy list can exist with no layout yet, and
+    /// `isHittable` then fails the test ("Activation point invalid") instead
+    /// of returning false.
     func revealButton(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let button = buttons[identifier].firstMatch
+        let screen = windows.firstMatch.frame
+        func isOnScreen() -> Bool {
+            guard button.exists else { return false }
+            let frame = button.frame
+            return !frame.isEmpty && screen.contains(frame)
+        }
         var swipes = 0
-        while !(button.exists && button.isHittable) && swipes < 6 {
+        while !isOnScreen() && swipes < 6 {
             swipeUp()
             swipes += 1
         }

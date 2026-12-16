@@ -584,4 +584,10 @@ schemes:
         StackConnectUITests: [build, test]
     test:
       config: Debug
-      targets: [StackConnectUITests]
+      targets:
+        # Classes run on parallel simulator clones: each clone has its own
+        # sandbox (fake store, `…fakedata` defaults, in-memory keys) and every
+        # launch resets or empties the fake store, so no class depends on
+        # another's state. See docs/UI_TESTS.md for the fast loop.
+        - name: StackConnectUITests
+          parallelizable: true
