@@ -53,13 +53,15 @@ struct StackRowLabel: View {
             .foregroundStyle(isEnabled ? titleColor : .secondary)
         if isNew {
             HStack(spacing: 8) {
-                text
+                text.layoutPriority(1)
                 StackNewBadge()
+                    .fixedSize()
             }
         } else if let titleBadge {
             HStack(spacing: 6) {
-                text
+                text.layoutPriority(1)
                 StackCapsuleBadge(title: titleBadge, color: titleBadgeColor)
+                    .fixedSize()
             }
         } else {
             text

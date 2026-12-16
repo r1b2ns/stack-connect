@@ -72,8 +72,12 @@ struct StackListRow: View {
                 titleBadge: titleBadge,
                 titleBadgeColor: titleBadgeColor
             )
+            // The title (and its badge) takes its width before the value:
+            // a long value truncates instead of breaking a one-word title
+            // mid-word ("Issu-es" next to "New" and "0 open").
+            .layoutPriority(1)
 
-            Spacer()
+            Spacer(minLength: 8)
 
             if let value {
                 Text(value)
