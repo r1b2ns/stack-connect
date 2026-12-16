@@ -10,8 +10,9 @@ extension FakeCodeHostProvider: CodeHostBrowsing {
         try entry(repository).browsing.branches
     }
 
+    /// The catalog's tags with this session's (`FakeCodeReleaseWriteStore`).
     func tagList(in repository: CodeRepository) async throws -> [CodeTag] {
-        try entry(repository).browsing.tags
+        FakeCodeReleaseWriteStore.shared.appliedTags(to: try entry(repository).browsing.tags, in: repository)
     }
 
     func commits(in repository: CodeRepository, branch: String, cursor: String?) async throws -> CodePage<CodeCommit> {
@@ -19,9 +20,14 @@ extension FakeCodeHostProvider: CodeHostBrowsing {
     }
 
     /// A tag's commits are the history from its commit on.
+    /// A tag created this session reads the history from its commit on.
     func commits(in repository: CodeRepository, ref: CodeRef, cursor: String?) async throws -> CodePage<CodeCommit> {
-        guard let commits = try entry(repository).browsing.commits(of: ref) else { throw CodeHostError.notFound }
-        return Self.page(commits, cursor: cursor)
+        let browsing = try entry(repository).browsing
+        if let commits = browsing.commits(of: ref) { return Self.page(commits, cursor: cursor) }
+        guard ref.isTag, let sha = FakeCodeReleaseWriteStore.shared.tags(in: repository).first(where: { $0.name == ref.name })?.commitSHA,
+              let history = browsing.commitsByBranch.values.first(where: { $0.contains { $0.sha == sha } }),
+              let start = history.firstIndex(where: { $0.sha == sha }) else { throw CodeHostError.notFound }
+        return Self.page(Array(history[start...]), cursor: cursor)
     }
 
     func commitDetail(sha: String, in repository: CodeRepository) async throws -> CodeCommitDetail {
