@@ -240,8 +240,8 @@ private extension GitHubPushSettingsView {
 
 // MARK: - Repository row
 
-/// One repository: its toggle, the scope picker and, after a failure, the
-/// reason with Retry.
+/// One repository: its toggle, the scope picker, the Azure DevOps "can't
+/// delete subscriptions" note and, after a failure, the reason with Retry.
 private struct PushSettingsRepositoryRowView: View {
 
     let row: PushSettingsRepositoryRow
@@ -282,6 +282,12 @@ private struct PushSettingsRepositoryRowView: View {
             }
             .pickerStyle(.segmented)
             .disabled(row.isBusy)
+
+            if row.showsDeletePermissionWarning {
+                StackNoticeRow(text: PushSettingsCopy.missingDeletePermissionWarning)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("pushSettings.deletePermissionNote.\(row.repository.fullPath)")
+            }
 
             if let message = row.errorMessage {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

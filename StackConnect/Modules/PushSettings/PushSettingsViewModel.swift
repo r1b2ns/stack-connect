@@ -76,6 +76,9 @@ struct PushSettingsRepositoryRow: Identifiable, Equatable {
 
     var id: String { repository.id }
     var isOn: Bool { subscription != nil }
+    /// Azure DevOps: on although the user can't delete service hook
+    /// subscriptions in the project (a note, never an error).
+    var showsDeletePermissionWarning: Bool { subscription?.lacksDeletePermission ?? false }
     var isBusy: Bool { inFlight != nil }
 }
 

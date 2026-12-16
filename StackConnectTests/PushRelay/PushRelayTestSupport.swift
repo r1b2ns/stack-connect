@@ -440,6 +440,9 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
     var items: [CIPushSubscription] = []
     var enableError: CIWebhookError?
     var disableError: CIWebhookError?
+    /// Azure DevOps: the subscriptions `enable` returns carry the "can't
+    /// delete subscriptions" state, as the registrar records it.
+    var enableMissingDeletePermission = false
     private(set) var enableCalls: [(repositoryId: String, scope: CIPushScope)] = []
     private(set) var disableCalls: [String] = []
     private(set) var removedAccounts: [String] = []
@@ -452,7 +455,8 @@ final class MockCIPushSubscriptionService: CIPushSubscriptionManaging {
         enableCalls.append((repository.id, scope))
         if let relay { _ = try await relay.ensureRegistered(pushToStartToken: nil) }
         if let enableError { throw enableError }
-        let subscription = CIPushSubscription.fixture(accountId: account.id, path: repository.fullPath, scope: scope)
+        var subscription = CIPushSubscription.fixture(accountId: account.id, path: repository.fullPath, scope: scope)
+        if enableMissingDeletePermission { subscription.missingDeletePermission = true }
         items.removeAll { $0.repositoryId == subscription.repositoryId }
         items.append(subscription)
         return subscription

@@ -588,25 +588,25 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
     // MARK: - Delete permission
 
-    func testTurningOnIsBlockedWhenTheUserCantDeleteSubscriptions() async throws {
+    /// Regression: without "Delete subscriptions" turning a repository on
+    /// was refused. It now registers exactly as with it, and the
+    /// subscription records the missing permission (a note on the row).
+    func testTurningOnWithoutTheDeletePermissionRegistersAndRecordsIt() async throws {
         consumerAction(["basicAuthUsername", "basicAuthPassword"])
         deletePermission(false)
         listed([])
         acceptCreates()
 
-        do {
-            _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
-            XCTFail("Expected missingDeletePermission")
-        } catch {
-            let webhookError = try XCTUnwrap(error as? CIWebhookError)
-            XCTAssertEqual(webhookError, .missingDeletePermission(.azureDevOps))
-            XCTAssertTrue(webhookError.message.contains("Delete subscriptions"), webhookError.message)
-            XCTAssertEqual(webhookError.permissionKind, .manageWebhooks)
-            XCTAssertFalse(webhookError.isRetryable)
-        }
-        XCTAssertTrue(relay.createdHooks.isEmpty, "Nothing is created")
-        XCTAssertTrue(relay.azureProjectHookRequests.isEmpty)
-        XCTAssertTrue(try posts().isEmpty)
+        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+
+        XCTAssertEqual(subscription.missingDeletePermission, true)
+        XCTAssertTrue(subscription.lacksDeletePermission)
+        XCTAssertEqual(relay.createdHooks.count, 1, "The relay hook is created")
+        XCTAssertEqual(relay.azureProjectHookRequests, ["PROJECT-GUID"], "The project set too, as with the permission")
+        let bodies = try posts()
+        XCTAssertEqual(eventTypes(bodies, url: projectURL), pipelineEvents)
+        XCTAssertEqual(eventTypes(bodies, url: relayURL), repositoryEvents)
+        XCTAssertTrue(relay.deletedHookIds.isEmpty, "Nothing rolled back")
         let check = try XCTUnwrap(transport.requests(to: "/fabrikam/_apis/permissions/cb594ebe-87dd-4fc9-ac2c-6a10a4c92046/4").first)
         XCTAssertTrue(check.url?.query?.removingPercentEncoding?.contains("tokens=PublisherSecurity/PROJECT-GUID") ?? false,
                       check.url?.query ?? "")
@@ -618,10 +618,12 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
         listed([])
         acceptCreates()
 
-        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertEqual(relay.createdHooks.count, 1)
         XCTAssertEqual(try posts().count, 11)
+        XCTAssertNil(subscription.missingDeletePermission, "No note with the permission")
+        XCTAssertFalse(subscription.lacksDeletePermission)
     }
 
     func testTurningOnGoesOnWhenThePermissionCantBeChecked() async throws {
@@ -630,9 +632,10 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
         listed([])
         acceptCreates()
 
-        _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
+        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
 
         XCTAssertEqual(relay.createdHooks.count, 1, "An unknown answer allows it (logged)")
+        XCTAssertNil(subscription.missingDeletePermission, "Unknown: no note")
     }
 
     func testTheServiceHooksNamespaceIsReadOncePerOrganization() async throws {
@@ -656,20 +659,15 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
 
     // MARK: - Refused deletes
 
-    func testUnregisterSurfacesSubscriptionsAzureRefusedToDelete() async throws {
+    /// Refused deletes no longer surface: the relay hook goes, and Azure
+    /// disables the subscriptions on their next delivery (410 Gone).
+    func testUnregisterTreatsSubscriptionsAzureRefusedToDeleteAsDone() async throws {
         listed([(id: "a", event: "git.push", url: relayURL), (id: "b", event: "git.pullrequest.created", url: relayURL)])
         transport.on(subscriptionsPath + "/a", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
         transport.on(subscriptionsPath + "/b", method: "DELETE", status: 204, body: "")
 
-        do {
-            try await makeRegistrar().unregister(subscription(), account: account)
-            XCTFail("Expected subscriptionsLeftOnHost")
-        } catch {
-            let webhookError = try XCTUnwrap(error as? CIWebhookError)
-            XCTAssertEqual(webhookError, .subscriptionsLeftOnHost(.azureDevOps))
-            XCTAssertTrue(webhookError.leavesSubscriptionsOnHost)
-            XCTAssertFalse(webhookError.message.isEmpty)
-        }
+        try await makeRegistrar().unregister(subscription(), account: account)
+
         XCTAssertEqual(deletedIds(), ["a", "b"], "A refused delete doesn't stop the others")
         XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook goes anyway")
     }
@@ -688,19 +686,45 @@ final class AzureCIWebhookRegistrarTests: XCTestCase {
         XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"])
     }
 
-    func testReleasingTheProjectSurfacesRefusedDeletes() async throws {
+    func testReleasingTheProjectTreatsRefusedDeletesAsDone() async throws {
         relay.identity = .fixture
         relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
         listed([(id: "project-run", event: "build.complete", url: projectURL)])
         transport.on(subscriptionsPath + "/project-run", method: "DELETE", status: 401, body: "")
 
-        do {
-            try await makeRegistrar().releaseAzureProject(projectId: "PROJECT-GUID", repository: repository, account: account)
-            XCTFail("Expected subscriptionsLeftOnHost")
-        } catch {
-            XCTAssertEqual(error as? CIWebhookError, .subscriptionsLeftOnHost(.azureDevOps))
-        }
-        XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"])
+        try await makeRegistrar().releaseAzureProject(projectId: "PROJECT-GUID", repository: repository, account: account)
+
+        XCTAssertEqual(deletedIds(), ["project-run"], "Tried")
+        XCTAssertEqual(relay.deletedAzureProjectHookIds, ["ph-1"], "The relay project hook goes: Azure disables the subscriptions")
+    }
+
+    func testRemovingEventsWithARefusedDeleteIsNoError() async throws {
+        listed([(id: "old-created", event: "git.pullrequest.created", url: relayURL), (id: "old-push", event: "git.push", url: relayURL)]
+               + pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
+        transport.on(subscriptionsPath + "/old-push", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
+
+        let updated = try await makeRegistrar().updateEvents(of: subscription(), account: account,
+                                                             events: pipelineEvents + ["git.pullrequest.created"])
+
+        XCTAssertTrue(updated)
+        XCTAssertEqual(deletedIds(), ["old-push"], "Tried; the relay drops the muted event")
+    }
+
+    func testReconcilingWithARefusedDeleteKeepsTheNewHook() async throws {
+        consumerAction(["basicAuthUsername", "basicAuthPassword"])
+        relay.azureProjectHookList = [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: projectURL, externalProjectId: "PROJECT-GUID")]
+        listed([(id: "stale-push", event: "git.push", url: relayURL)]
+               + pipelineEvents.map { (id: "project-\($0)", event: $0, url: projectURL) })
+        transport.on(subscriptionsPath + "/stale-push", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
+        acceptCreates()
+
+        let subscription = try await makeRegistrar().register(repository: repository, account: account, scope: .mine,
+                                                              events: pipelineEvents + ["git.pullrequest.created"])
+
+        XCTAssertEqual(subscription.hookId, "hook-1")
+        XCTAssertEqual(deletedIds(), ["stale-push"])
+        XCTAssertTrue(relay.deletedHookIds.isEmpty, "Not rolled back")
+        XCTAssertEqual(eventTypes(try posts(), url: relayURL), ["git.pullrequest.created"])
     }
 
     func testReleasingAProjectWithoutAProjectHookDoesNothing() async throws {

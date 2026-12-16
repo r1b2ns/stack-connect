@@ -118,6 +118,22 @@ final class AzureStaleSubscriptionsTests: XCTestCase {
         XCTAssertEqual(record?.previousURLs, [], "Forgotten once their subscriptions are gone")
     }
 
+    /// Without "Delete subscriptions" the stale cleanup is done all the
+    /// same: their relay hook is gone, Azure disables them (410 Gone).
+    func testRefusedStaleDeletesDontThrowAndAreForgotten() async throws {
+        await projectHooks.save(projectId: "PROJECT-GUID", hookId: "old-1", url: oldProjectURL)
+        await projectHooks.save(projectId: "PROJECT-GUID", hookId: "ph-1", url: currentProjectURL)
+        listed([("s-old", oldProjectURL, "PROJECT-GUID", userId)])
+        transport.on(subscriptionsPath + "/s-old", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
+
+        _ = try await makeRegistrar().removeStaleAzureSubscriptions(projectId: "project-guid", repository: repository,
+                                                                    account: account, keeping: [currentProjectURL, relayURL])
+
+        XCTAssertEqual(deletedIds(), ["s-old"], "Tried")
+        let record = await projectHooks.record(projectId: "project-guid")
+        XCTAssertEqual(record?.previousURLs, [], "Not tried again on every rebuild")
+    }
+
     // MARK: - Fallback (nothing stored)
 
     func testTheFallbackRemovesOnlyThisUsersStaleRelaySubscriptions() async throws {

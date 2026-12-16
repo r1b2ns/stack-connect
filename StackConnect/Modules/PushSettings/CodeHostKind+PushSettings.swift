@@ -60,6 +60,17 @@ enum PushSettingsCopy {
     }
 }
 
+// MARK: - Delete permission
+
+extension PushSettingsCopy {
+
+    /// An Azure DevOps repository turned on although the user can't delete
+    /// service hook subscriptions in its project: a note, not an error.
+    static let missingDeletePermissionWarning = String(
+        localized: "You can't delete service hook subscriptions in this project. Alerts still work; when you turn them off, Azure DevOps disables the old subscriptions, and a project administrator can delete them in Project Settings › Service hooks.",
+        comment: "Settings › Push › Azure DevOps: note under a repository turned on although the user lacks the project's 'Delete subscriptions' permission. Informational, not an error. 'Project Settings' and 'Service hooks' are Azure DevOps names: keep them as is.")
+}
+
 // MARK: - No account
 
 extension PushSettingsCopy {

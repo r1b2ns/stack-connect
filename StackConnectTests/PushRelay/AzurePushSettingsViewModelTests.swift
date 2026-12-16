@@ -279,6 +279,87 @@ final class AzurePushSettingsViewModelTests: XCTestCase {
         XCTAssertNotNil(row(sut)?.permissionRequest)
     }
 
+    // MARK: - Delete permission
+
+    /// Regression: without the project's "Delete subscriptions", turning a
+    /// repository on was refused (an orange error with Retry). It is now
+    /// turned on, with a note instead of an error.
+    func testTurningOnWithoutTheDeletePermissionTurnsItOnWithANote() async throws {
+        transport.grantedTokens = ["read-only"]
+        service.enableMissingDeletePermission = true
+        let sut = await makeViewModel()
+
+        await sut.setEnabled(true, repositoryId: repositoryId, accountId: azure.id)
+
+        let turnedOn = try XCTUnwrap(row(sut))
+        XCTAssertTrue(turnedOn.isOn, "The toggle ends on")
+        XCTAssertTrue(turnedOn.showsDeletePermissionWarning)
+        XCTAssertNil(turnedOn.errorMessage, "A note, not an error")
+        XCTAssertNil(turnedOn.failedAction, "No Retry")
+        XCTAssertNil(turnedOn.permissionRequest)
+        XCTAssertEqual(analytics.actions(of: .enableCIPush).first?.parameters["result"], .string("success"))
+        XCTAssertFalse(PushSettingsCopy.missingDeletePermissionWarning.isEmpty)
+    }
+
+    func testTheNoteShowsForARepositoryAlreadyOnWithoutTheDeletePermission() async {
+        var subscription = CIPushSubscription(accountId: azure.id, host: .azureDevOps, repositoryId: repositoryId,
+                                              repositoryName: "fabrikam/Fabrikam/app", scope: .mine, hookId: "hook-1",
+                                              hookURL: "https://relay.test/ci/azure/hook-1", enabledAt: Date(),
+                                              externalId: "repo-guid", externalProjectId: "project-guid")
+        subscription.missingDeletePermission = true
+        service.items = [subscription]
+
+        let sut = await makeViewModel()
+
+        XCTAssertEqual(row(sut)?.showsDeletePermissionWarning, true)
+        XCTAssertNil(row(sut)?.errorMessage)
+    }
+
+    func testTurningOffClearsTheNote() async throws {
+        transport.grantedTokens = ["read-only"]
+        service.enableMissingDeletePermission = true
+        let sut = await makeViewModel()
+        await sut.setEnabled(true, repositoryId: repositoryId, accountId: azure.id)
+
+        await sut.setEnabled(false, repositoryId: repositoryId, accountId: azure.id)
+
+        XCTAssertEqual(row(sut)?.isOn, false)
+        XCTAssertEqual(row(sut)?.showsDeletePermissionWarning, false)
+        XCTAssertNil(row(sut)?.errorMessage)
+    }
+
+    func testNoNoteWithTheDeletePermission() async throws {
+        transport.grantedTokens = ["read-only"]
+        let sut = await makeViewModel()
+
+        await sut.setEnabled(true, repositoryId: repositoryId, accountId: azure.id)
+
+        XCTAssertEqual(row(sut)?.isOn, true)
+        XCTAssertEqual(row(sut)?.showsDeletePermissionWarning, false)
+    }
+
+    /// Over the real registrar: refused deletes when turning off are no error.
+    func testTurningOffWithRefusedDeletesOverTheRegistrarLeavesNoError() async throws {
+        let azureTransport = StubCodeHostTransport()
+        let path = "/fabrikam/_apis/hooks/subscriptions"
+        let hookURL = "https://relay.test/ci/azure/hook-1"
+        azureTransport.on(path, method: "GET",
+                          body: #"{"count":1,"value":[{"id":"a","eventType":"git.push","status":"enabled","consumerInputs":{"url":"\#(hookURL)"}}]}"#)
+        azureTransport.on(path + "/a", method: "DELETE", status: 403, body: #"{"message":"denied"}"#)
+        saveToken("azpat")
+        let registrar = CodeHostCIWebhookRegistrar(relay: relay, providers: LiveCodeHostProviderFactory(transport: azureTransport),
+                                                   keychain: keychain, storage: storage)
+        let backed = RegistrarBackedSubscriptionService(registrar: registrar)
+        let subscription = CIPushSubscription(accountId: azure.id, host: .azureDevOps, repositoryId: repositoryId,
+                                              repositoryName: "fabrikam/Fabrikam/app", scope: .mine, hookId: "hook-1",
+                                              hookURL: hookURL, enabledAt: Date(), externalId: "repo-guid",
+                                              externalProjectId: "project-guid", missingDeletePermission: true)
+
+        try await backed.disable(subscription, account: azure)
+
+        XCTAssertEqual(relay.deletedHookIds, ["hook-1"], "The relay hook goes: Azure disables the subscription on its next delivery")
+    }
+
     func testGitHubIsNeverChecked() async throws {
         let github = CodeHostFixtures.account(.github, id: "gh.1")
         try await storage.save(github, id: github.id)

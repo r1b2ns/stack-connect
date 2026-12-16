@@ -23,6 +23,15 @@ struct CIPushSubscription: Codable, Equatable, Hashable, Sendable {
     /// Azure DevOps: the project GUID, what the Approvals API of a Live
     /// Activity's Approve / Reject goes to. `nil` for the other hosts.
     var externalProjectId: String? = nil
+    /// Azure DevOps: when it was turned on, the user couldn't delete service
+    /// hook subscriptions in the project ("Delete subscriptions"). It works
+    /// all the same; the row warns that the subscriptions Azure disables
+    /// once they're turned off stay listed until an admin deletes them.
+    /// `nil` when allowed, unknown, or on the other hosts.
+    var missingDeletePermission: Bool? = nil
+
+    /// The row's "can't delete subscriptions" warning shows.
+    var lacksDeletePermission: Bool { missingDeletePermission == true }
 }
 
 /// The repositories turned on in Settings › Push, kept on the device so a

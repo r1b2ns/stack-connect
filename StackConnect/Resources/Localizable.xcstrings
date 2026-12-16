@@ -379807,85 +379807,85 @@
         }
       }
     },
-    "You can't delete service hook subscriptions in this project, so these alerts couldn't be turned off cleanly later. A project admin needs to grant you Delete subscriptions in Project Settings › Service hooks › Security first." : {
-      "comment" : "Settings › Push: before turning on an Azure DevOps repository, the app found the user can't delete service hook subscriptions in its project, so it refuses to create them. 'Delete subscriptions', 'Project Settings', 'Service hooks' and 'Security' are Azure DevOps names: keep them as is.",
+    "You can't delete service hook subscriptions in this project. Alerts still work; when you turn them off, Azure DevOps disables the old subscriptions, and a project administrator can delete them in Project Settings › Service hooks." : {
+      "comment" : "Settings › Push › Azure DevOps: note under a repository turned on although the user lacks the project's 'Delete subscriptions' permission. Informational, not an error. 'Project Settings' and 'Service hooks' are Azure DevOps names: keep them as is.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kannst in diesem Projekt keine Service-Hook-Abonnements löschen, daher ließen sich diese Benachrichtigungen später nicht sauber ausschalten. Ein Projektadmin muss dir zuerst Delete subscriptions unter Project Settings › Service hooks › Security erteilen."
+            "value" : "Du kannst in diesem Projekt keine Service-Hook-Abonnements löschen. Benachrichtigungen funktionieren trotzdem; wenn du sie ausschaltest, deaktiviert Azure DevOps die alten Abonnements, und ein Projektadmin kann sie unter Project Settings › Service hooks löschen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No puedes eliminar suscripciones de service hooks en este proyecto, así que más adelante no se podrían desactivar estas alertas de forma limpia. Primero, un administrador del proyecto debe darte Delete subscriptions en Project Settings › Service hooks › Security."
+            "value" : "No puedes eliminar suscripciones de service hooks en este proyecto. Las alertas funcionan igual; cuando las desactives, Azure DevOps desactivará las suscripciones antiguas, y un administrador del proyecto puede eliminarlas en Project Settings › Service hooks."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No puedes eliminar suscripciones de service hooks en este proyecto, así que más adelante no se podrían desactivar estas alertas de forma limpia. Primero, un administrador del proyecto debe darte Delete subscriptions en Project Settings › Service hooks › Security."
+            "value" : "No puedes eliminar suscripciones de service hooks en este proyecto. Las alertas funcionan igual; cuando las desactives, Azure DevOps desactivará las suscripciones antiguas, y un administrador del proyecto puede eliminarlas en Project Settings › Service hooks."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous ne pouvez pas supprimer d’abonnements de service hooks dans ce projet : ces alertes ne pourraient donc pas être désactivées proprement plus tard. Un administrateur du projet doit d’abord vous accorder Delete subscriptions dans Project Settings › Service hooks › Security."
+            "value" : "Vous ne pouvez pas supprimer d’abonnements de service hooks dans ce projet. Les alertes fonctionnent quand même ; quand vous les désactivez, Azure DevOps désactive les anciens abonnements, et un administrateur du projet peut les supprimer dans Project Settings › Service hooks."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non puoi eliminare le sottoscrizioni dei service hook in questo progetto, quindi in seguito questi avvisi non si potrebbero disattivare in modo pulito. Un amministratore del progetto deve prima concederti Delete subscriptions in Project Settings › Service hooks › Security."
+            "value" : "Non puoi eliminare le sottoscrizioni dei service hook in questo progetto. Gli avvisi funzionano comunque; quando li disattivi, Azure DevOps disattiva le vecchie sottoscrizioni, e un amministratore del progetto può eliminarle in Project Settings › Service hooks."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このプロジェクトでは Service Hook のサブスクリプションを削除できないため、後でこれらの通知をきれいにオフにできません。先にプロジェクト管理者に Project Settings › Service hooks › Security で Delete subscriptions を付与してもらってください。"
+            "value" : "このプロジェクトでは Service Hook のサブスクリプションを削除できません。通知はそのまま使えます。オフにすると Azure DevOps が古いサブスクリプションを無効にし、プロジェクト管理者が Project Settings › Service hooks で削除できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 프로젝트에서 Service Hook 구독을 삭제할 수 없어서 나중에 이 알림을 깔끔하게 끌 수 없습니다. 먼저 프로젝트 관리자가 Project Settings › Service hooks › Security에서 Delete subscriptions 권한을 부여해야 합니다."
+            "value" : "이 프로젝트에서는 Service Hook 구독을 삭제할 수 없습니다. 알림은 그대로 작동합니다. 알림을 끄면 Azure DevOps가 이전 구독을 비활성화하며, 프로젝트 관리자가 Project Settings › Service hooks에서 삭제할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je kunt in dit project geen service hook-abonnementen verwijderen, dus deze meldingen kunnen later niet netjes worden uitgezet. Een projectbeheerder moet je eerst Delete subscriptions geven in Project Settings › Service hooks › Security."
+            "value" : "Je kunt in dit project geen service hook-abonnementen verwijderen. Meldingen werken gewoon; als je ze uitzet, schakelt Azure DevOps de oude abonnementen uit, en een projectbeheerder kan ze verwijderen in Project Settings › Service hooks."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você não pode excluir assinaturas de service hooks neste projeto, então esses alertas não poderiam ser desativados de forma limpa depois. Um administrador do projeto precisa primeiro conceder a você Delete subscriptions em Project Settings › Service hooks › Security."
+            "value" : "Você não pode excluir assinaturas de service hooks neste projeto. Os alertas funcionam mesmo assim; quando você desativá-los, o Azure DevOps desativa as assinaturas antigas, e um administrador do projeto pode excluí-las em Project Settings › Service hooks."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não pode eliminar subscrições de service hooks neste projeto, por isso estes alertas não poderiam ser desativados de forma limpa mais tarde. Um administrador do projeto tem primeiro de lhe conceder Delete subscriptions em Project Settings › Service hooks › Security."
+            "value" : "Não pode eliminar subscrições de service hooks neste projeto. Os alertas funcionam na mesma; quando os desativar, o Azure DevOps desativa as subscrições antigas, e um administrador do projeto pode eliminá-las em Project Settings › Service hooks."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы не можете удалять подписки Service Hooks в этом проекте, поэтому потом эти уведомления не удалось бы корректно отключить. Сначала администратор проекта должен выдать вам Delete subscriptions в Project Settings › Service hooks › Security."
+            "value" : "Вы не можете удалять подписки Service Hooks в этом проекте. Уведомления всё равно работают; когда вы их отключите, Azure DevOps отключит старые подписки, а администратор проекта сможет удалить их в Project Settings › Service hooks."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kan inte ta bort service hook-prenumerationer i det här projektet, så de här aviseringarna skulle inte gå att stänga av ordentligt senare. En projektadministratör måste först ge dig Delete subscriptions under Project Settings › Service hooks › Security."
+            "value" : "Du kan inte ta bort service hook-prenumerationer i det här projektet. Aviseringarna fungerar ändå; när du stänger av dem inaktiverar Azure DevOps de gamla prenumerationerna, och en projektadministratör kan ta bort dem under Project Settings › Service hooks."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你無法在此專案中刪除 Service Hook 訂閱，因此之後無法乾淨地關閉這些通知。請先由專案管理員在 Project Settings › Service hooks › Security 中授予你 Delete subscriptions。"
+            "value" : "你無法在此專案中刪除 Service Hook 訂閱。通知仍可正常運作；關閉通知時，Azure DevOps 會停用舊的訂閱，專案管理員可以在 Project Settings › Service hooks 中刪除它們。"
           }
         }
       }
