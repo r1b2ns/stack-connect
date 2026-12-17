@@ -19,6 +19,18 @@ struct NowWidgetRow: Identifiable, Hashable {
 enum NowWidgetRowContent: Hashable {
     /// A store version and where it stands (Release radar).
     case release(NowReleaseRadarItem)
+    /// A TestFlight tester's feedback (Beta feedback).
+    case betaFeedback(NowBetaFeedbackItem)
+}
+
+// MARK: - Beta feedback
+
+/// One TestFlight feedback (a crash or a screenshot) of one app.
+struct NowBetaFeedbackItem: Hashable {
+    let feedback: BetaFeedbackModel
+    let appName: String
+    let iconUrl: String?
+    let platform: DashboardPlatform?
 }
 
 // MARK: - Release radar
@@ -95,6 +107,8 @@ enum NowWidgetBody: Hashable {
 struct NowWidgetData: Hashable {
     /// Release radar's rows, in order.
     var releaseRadar: [NowWidgetRow] = []
+    /// Beta feedback's rows, newest first.
+    var betaFeedback: [NowWidgetRow] = []
     /// The account types the user has connected (the gallery's "Connect …"
     /// entries, Q5).
     var connectedProviders: Set<ProviderType> = []
@@ -105,6 +119,7 @@ struct NowWidgetData: Hashable {
     func body(for configuration: NowWidgetConfiguration) -> NowWidgetBody? {
         switch configuration.kind {
         case .releaseRadar: return .rows(releaseRadar)
+        case .betaFeedback: return .rows(betaFeedback)
         default:            return nil
         }
     }
@@ -113,6 +128,7 @@ struct NowWidgetData: Hashable {
     func rows(of kind: NowWidgetKind) -> [NowWidgetRow] {
         switch kind {
         case .releaseRadar: return releaseRadar
+        case .betaFeedback: return betaFeedback
         default:            return []
         }
     }
@@ -132,6 +148,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         var data = NowWidgetData()
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
         data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
+        data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
         return data
     }
 }

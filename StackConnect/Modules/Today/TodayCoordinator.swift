@@ -87,6 +87,10 @@ extension HomeCoordinator {
             withAccount(accountId, storage: storage) { account in
                 self.navigateToGooglePlayTracks(app, account: account)
             }
+        case .betaFeedback(let feedback, let appId, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToTestFlightFeedbackDetail(feedback: feedback, appId: appId, account: account)
+            }
         case .none:
             Log.print.notice("[Now] A widget element opened nothing")
         }

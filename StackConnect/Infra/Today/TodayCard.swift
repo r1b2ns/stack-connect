@@ -429,6 +429,8 @@ enum TodayDestination: Hashable {
     case googlePlayRelease(app: GooglePlayAppItem, track: String, release: GooglePlayReleaseModel, accountId: String)
     /// A Google Play app's tracks: a release the tracks cache doesn't hold.
     case googlePlayTracks(app: GooglePlayAppItem, accountId: String)
+    /// A TestFlight feedback's detail (Beta feedback).
+    case betaFeedback(BetaFeedbackModel, appId: String, accountId: String)
     /// Nothing to open. Never used by a Now widget element (plan
     /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
@@ -459,6 +461,7 @@ enum TodayDestination: Hashable {
         case .submissions:               return "submissions"
         case .googlePlayRelease:         return "google_play_release_detail"
         case .googlePlayTracks:          return "google_play_tracks"
+        case .betaFeedback:              return "test_flight_feedback_detail"
         case .none:                      return "none"
         }
     }

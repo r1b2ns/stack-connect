@@ -118,6 +118,7 @@ enum NowWidgetCopy {
         if let section = kind.section { return section.systemImage }
         switch kind {
         case .releaseRadar: return "airplane.departure"
+        case .betaFeedback: return "bubble.left.and.text.bubble.right.fill"
         default:            return "square.grid.2x2"
         }
     }
@@ -127,6 +128,7 @@ enum NowWidgetCopy {
         if let section = kind.section { return section.tint }
         switch kind {
         case .releaseRadar: return .blue
+        case .betaFeedback: return .purple
         default:            return .accentColor
         }
     }
@@ -144,6 +146,9 @@ enum NowWidgetCopy {
         case .releaseRadar:
             return String(localized: "now.widget.title.releaseRadar", defaultValue: "Release Radar",
                           comment: "Now: title of the widget that shows where each app version stands in the stores (in review, rejected, rolling out, live).")
+        case .betaFeedback:
+            return String(localized: "now.widget.title.betaFeedback", defaultValue: "Beta Feedback",
+                          comment: "Now: title of the widget that shows the latest feedback and crashes sent by TestFlight testers.")
         default:
             return TodayCopy.title
         }

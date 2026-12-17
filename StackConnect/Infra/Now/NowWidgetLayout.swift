@@ -21,9 +21,9 @@ enum NowWidgetKind: String, Codable, CaseIterable, Hashable, Sendable {
         switch self {
         case .live, .attention, .numbers, .activity, .reviews:
             return true
-        case .releaseRadar:
+        case .releaseRadar, .betaFeedback:
             return true
-        case .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+        case .ratings, .expirations, .pipelinesHealth, .pullRequests,
              .realtime, .stability, .remoteConfig, .projectSpotlight:
             return false
         }

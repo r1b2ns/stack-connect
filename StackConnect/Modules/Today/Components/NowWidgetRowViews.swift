@@ -50,7 +50,42 @@ struct NowWidgetRowView: View {
         switch row.content {
         case .release(let item):
             buildRelease(item)
+        case .betaFeedback(let item):
+            buildFeedback(item)
         }
+    }
+
+    // MARK: Beta feedback
+
+    private func buildFeedback(_ item: NowBetaFeedbackItem) -> some View {
+        let isCrash = item.feedback.kind == .crash
+        return HStack(alignment: .top, spacing: 12) {
+            StackIconTile(systemName: item.feedback.kind.icon, color: isCrash ? .red : .purple, size: 32)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(NowBetaFeedbackCopy.title(item))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(isLarge ? 3 : 1)
+                    if let platform = item.platform {
+                        StackPlatformGlyphView(platform: platform)
+                    }
+                    Spacer(minLength: 0)
+                    if let date = item.feedback.createdDate {
+                        Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated).locale(.app))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Text(NowBetaFeedbackCopy.subtitle(item))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(isLarge ? 4 : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Release radar
@@ -120,5 +155,26 @@ enum NowReleaseRadarCopy {
         [title(item.entry), item.entry.platform?.displayName, item.entry.statusText]
             .compactMap { $0 }
             .joined(separator: ", ")
+    }
+}
+
+enum NowBetaFeedbackCopy {
+
+    /// The tester's comment in quotes, else the kind ("Crash Feedback").
+    static func title(_ item: NowBetaFeedbackItem) -> String {
+        guard let comment = item.feedback.trimmedComment else { return item.feedback.kind.title }
+        return String(localized: "now.betaFeedback.comment", defaultValue: "“\(comment)”",
+                      comment: "Now, Beta Feedback row: a tester's comment, quoted. Use the language's quotation marks.")
+    }
+
+    /// "Orbit · Build 1811 · Jane Appleseed".
+    static func subtitle(_ item: NowBetaFeedbackItem) -> String {
+        var parts = [item.appName]
+        if let build = item.feedback.buildNumber, !build.isEmpty {
+            parts.append(String(localized: "now.betaFeedback.build", defaultValue: "Build \(build)",
+                                comment: "Now, Beta Feedback row: the TestFlight build the feedback was sent from. The argument is the build number."))
+        }
+        parts.append(item.feedback.testerDisplayName)
+        return parts.joined(separator: " · ")
     }
 }

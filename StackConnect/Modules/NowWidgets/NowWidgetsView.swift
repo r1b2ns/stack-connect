@@ -329,7 +329,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.releaseRadar",
                           defaultValue: "Where each version stands, per app and platform: in review, rejected, rolling out or live.",
                           comment: "Now: Widgets gallery description of the Release Radar widget.")
-        case .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+        case .betaFeedback:
+            return String(localized: "now.widgets.description.betaFeedback",
+                          defaultValue: "Feedback and crashes sent by your TestFlight testers.",
+                          comment: "Now: Widgets gallery description of the Beta Feedback widget.")
+        case .ratings, .expirations, .pipelinesHealth, .pullRequests,
              .realtime, .stability, .remoteConfig, .projectSpotlight:
             return ""
         }

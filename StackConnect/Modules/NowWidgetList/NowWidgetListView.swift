@@ -156,6 +156,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.releaseRadar",
                           defaultValue: "No version is waiting for review, in review, rejected, waiting to go out or rolling out.",
                           comment: "Now, Release Radar widget or full list with no version to show.")
+        case .betaFeedback:
+            return String(localized: "now.widgetList.empty.betaFeedback",
+                          defaultValue: "No feedback from TestFlight testers in the last 30 days.",
+                          comment: "Now, Beta Feedback widget or full list with no feedback to show.")
         default:
             return TodayActivityCopy.empty
         }

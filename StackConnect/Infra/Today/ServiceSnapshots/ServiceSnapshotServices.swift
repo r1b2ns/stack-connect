@@ -166,6 +166,13 @@ struct TestFlightSummary: Codable, Hashable, Sendable {
     /// Testers summed over the groups (a tester in two groups counts twice);
     /// `nil` when no group's count could be read.
     var testerCount: Int?
+    /// The latest tester feedback of both kinds (crashes, screenshots),
+    /// newest first, at most `feedbackLimit` of each (Now's Beta feedback
+    /// widget). `nil` in snapshots written before it existed, or when App
+    /// Store Connect offers no feedback to the account.
+    var latestFeedback: [BetaFeedbackModel]? = nil
+
+    static let feedbackLimit = 5
 }
 
 @MainActor
@@ -188,6 +195,12 @@ struct TestFlightSummaryService: TestFlightSummaryFetching {
         async let groupsResult = connection.fetchBetaGroups(appId: appId)
         let builds = try await buildsResult
         let groups = try await groupsResult
+        // Feedback is a bonus: a failure (or an account without the
+        // capability) leaves it out, never the summary.
+        let crashes = try? await connection.fetchBetaFeedback(kind: .crash, appId: appId, limit: TestFlightSummary.feedbackLimit)
+        let screenshots = try? await connection.fetchBetaFeedback(kind: .screenshot, appId: appId, limit: TestFlightSummary.feedbackLimit)
+        let feedback: [BetaFeedbackModel]? = (crashes == nil && screenshots == nil) ? nil
+            : ((crashes ?? []) + (screenshots ?? [])).sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
         var testers: Int?
         for group in groups {
             if let count = group.testerCount {
@@ -200,7 +213,8 @@ struct TestFlightSummaryService: TestFlightSummaryFetching {
             latestBuild: builds.max { ($0.uploadedDate ?? .distantPast) < ($1.uploadedDate ?? .distantPast) },
             groupCount: groups.count,
             externalGroupCount: groups.filter { !$0.isInternalGroup }.count,
-            testerCount: testers
+            testerCount: testers,
+            latestFeedback: feedback
         )
     }
 }
