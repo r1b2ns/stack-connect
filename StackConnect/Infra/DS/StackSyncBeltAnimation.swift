@@ -1,16 +1,48 @@
 import SwiftUI
+import UIKit
+
+/// One tile riding `StackSyncBeltAnimation`'s belt: an app icon the caller
+/// already has in memory, or an SF Symbol on a colored tile. Both are clipped
+/// to the same rounded square.
+enum StackSyncBeltItem: Equatable {
+    /// A decoded image (ideally already downsized to the tile): drawn as is,
+    /// scaled to fill.
+    case image(UIImage)
+    /// A white SF Symbol on `color`.
+    case symbol(String, color: Color)
+
+    /// The look when the caller passes nothing: generic app glyphs on the
+    /// belt's former palette.
+    static let generic: [StackSyncBeltItem] = [Color.blue, .green, .yellow, .gray]
+        .map { .symbol("app.fill", color: $0) }
+
+    static func == (lhs: StackSyncBeltItem, rhs: StackSyncBeltItem) -> Bool {
+        switch (lhs, rhs) {
+        case let (.image(left), .image(right)):
+            return left === right
+        case let (.symbol(leftName, leftColor), .symbol(rightName, rightColor)):
+            return leftName == rightName && leftColor == rightColor
+        default:
+            return false
+        }
+    }
+}
 
 /// Design System decoration for "things being gathered": a conveyor belt
-/// running to a box at the trailing edge, with small colored squares (stores
-/// and services) riding it one after another and dropping into the box, which
-/// gulps each time. Used by the Home sync card (`HomeSyncBanner`).
+/// running to a box at the trailing edge, with small tiles (`items`: app
+/// icons or symbols, cycled in order) riding it one after another and dropping
+/// into the box, which gulps each time. Used by the Home sync card
+/// (`HomeSyncBanner`), which picks the tiles.
 ///
 /// Purely decorative: hidden from accessibility. With Reduce Motion, or
 /// while the scene isn't active, the timeline is paused on a still frame
-/// (squares on the belt, the box), so it costs nothing when nobody sees it.
-/// The belt, dashes and squares are one `Canvas` per frame.
+/// (tiles on the belt, the box), so it costs nothing when nobody sees it.
+/// The belt, dashes and tiles are one `Canvas` per frame; the tiles are the
+/// Canvas' symbols, rendered once and reused by every frame.
 struct StackSyncBeltAnimation: View {
 
+    /// The tiles, cycled along the belt. Empty draws `StackSyncBeltItem.generic`.
+    var items: [StackSyncBeltItem] = StackSyncBeltItem.generic
     /// The box's color (the Projects orange by default).
     var tint: Color = .orange
     /// SF Symbol drawn on the box.
@@ -20,6 +52,8 @@ struct StackSyncBeltAnimation: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private var isPaused: Bool { reduceMotion || scenePhase != .active }
+
+    private var tiles: [StackSyncBeltItem] { items.isEmpty ? StackSyncBeltItem.generic : items }
 
     var body: some View {
         TimelineView(.animation(paused: isPaused)) { timeline in
@@ -37,10 +71,15 @@ struct StackSyncBeltAnimation: View {
     private func buildFrame(time: TimeInterval, size: CGSize) -> some View {
         let layout = BeltLayout(width: size.width)
         let motion = BeltMotion(time: time, travelDistance: layout.travelDistance)
+        let tiles = tiles
         return ZStack(alignment: .topLeading) {
             Canvas { context, _ in
                 drawBelt(in: &context, layout: layout, motion: motion)
-                drawItems(in: &context, layout: layout, motion: motion)
+                drawItems(in: &context, layout: layout, motion: motion, tileCount: tiles.count)
+            } symbols: {
+                ForEach(tiles.indices, id: \.self) { index in
+                    BeltTile(item: tiles[index]).tag(index)
+                }
             }
             buildBox()
                 .scaleEffect(motion.gulpScale, anchor: .bottom)
@@ -55,7 +94,7 @@ struct StackSyncBeltAnimation: View {
         let trackPath = Path(roundedRect: track, cornerRadius: BeltMetrics.beltHeight / 2)
         context.fill(trackPath, with: .color(Color(.systemGray4)))
 
-        // Dashes moving with the squares, clipped to the track.
+        // Dashes moving with the tiles, clipped to the track.
         var dashes = context
         dashes.clip(to: trackPath)
         let spacing = BeltMetrics.dashSpacing
@@ -67,22 +106,20 @@ struct StackSyncBeltAnimation: View {
         }
     }
 
-    private func drawItems(in context: inout GraphicsContext, layout: BeltLayout, motion: BeltMotion) {
+    private func drawItems(in context: inout GraphicsContext, layout: BeltLayout, motion: BeltMotion, tileCount: Int) {
+        guard tileCount > 0 else { return }
         for item in motion.items {
+            let tileIndex = ((item.sequence % tileCount) + tileCount) % tileCount
+            guard let tile = context.resolveSymbol(id: tileIndex) else { continue }
             let side = BeltMetrics.itemSide * item.scale
             let centerX = layout.itemStartX + layout.travelDistance * item.progress
-            let rect = CGRect(
-                x: centerX - side / 2,
-                y: BeltMetrics.beltY - 1 - side,
-                width: side,
-                height: side
-            )
+            // The tile rests on the belt: its center is half a (scaled) side up.
+            let centerY = BeltMetrics.beltY - 1 - side / 2
             var itemContext = context
             itemContext.opacity = item.opacity
-            itemContext.fill(
-                Path(roundedRect: rect, cornerRadius: BeltMetrics.itemCornerRadius * item.scale, style: .continuous),
-                with: .color(BeltMetrics.itemColors[item.colorIndex])
-            )
+            itemContext.translateBy(x: centerX, y: centerY)
+            itemContext.scaleBy(x: item.scale, y: item.scale)
+            itemContext.draw(tile, at: .zero, anchor: .center)
         }
     }
 
@@ -121,7 +158,35 @@ private enum BeltMetrics {
     static let lidHeight: CGFloat = 8
     /// The box stands on the strip's bottom, over the belt's end.
     static let boxMidY: CGFloat = stripHeight - boxHeight / 2 - 2
-    static let itemColors: [Color] = [.blue, .green, .yellow, .gray]
+}
+
+/// One belt tile at full size, rendered once as a Canvas symbol.
+private struct BeltTile: View {
+
+    let item: StackSyncBeltItem
+
+    var body: some View {
+        buildContent()
+            .frame(width: BeltMetrics.itemSide, height: BeltMetrics.itemSide)
+            .clipShape(RoundedRectangle(cornerRadius: BeltMetrics.itemCornerRadius, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func buildContent() -> some View {
+        switch item {
+        case .image(let image):
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+        case .symbol(let name, let color):
+            ZStack {
+                color
+                Image(systemName: name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+        }
+    }
 }
 
 /// Horizontal positions for a strip `width` wide.
@@ -138,7 +203,7 @@ private struct BeltLayout {
     var travelDistance: CGFloat { max(1, boxMidX - itemStartX) }
 }
 
-/// Where everything is at `time` (seconds): squares leave every `interval`
+/// Where everything is at `time` (seconds): tiles leave every `interval`
 /// and take `travelTime` to reach the box; they shrink and fade on their last
 /// stretch, and the box gulps as each one goes in.
 private struct BeltMotion {
@@ -147,12 +212,13 @@ private struct BeltMotion {
         let progress: CGFloat
         let scale: CGFloat
         let opacity: Double
-        let colorIndex: Int
+        /// How many tiles left before this one: picks the tile, cycling.
+        let sequence: Int
     }
 
     static let interval: TimeInterval = 0.9
     static let travelTime: TimeInterval = interval * 3.6
-    /// Reduce Motion's frame: squares spread on the belt, box at rest.
+    /// Reduce Motion's frame: tiles spread on the belt, box at rest.
     static let stillTime: TimeInterval = interval * 100 + interval * 0.55
 
     let time: TimeInterval
@@ -171,12 +237,12 @@ private struct BeltMotion {
                 progress: CGFloat(progress),
                 scale: CGFloat(1 - 0.65 * entering),
                 opacity: 1 - entering,
-                colorIndex: ((index % 4) + 4) % 4
+                sequence: index
             )
         }
     }
 
-    /// 1 at rest, up to 1.08 right after a square went in.
+    /// 1 at rest, up to 1.08 right after a tile went in.
     var gulpScale: CGFloat {
         let sinceEntry = (time - Self.travelTime).truncatingRemainder(dividingBy: Self.interval)
         let phase = (sinceEntry < 0 ? sinceEntry + Self.interval : sinceEntry) / Self.interval
@@ -184,7 +250,7 @@ private struct BeltMotion {
         return 1 + 0.08 * CGFloat(sin(phase / 0.3 * .pi))
     }
 
-    /// The dashes move at the squares' speed.
+    /// The dashes move at the tiles' speed.
     func dashOffset(spacing: CGFloat) -> CGFloat {
         let speed = travelDistance / CGFloat(Self.travelTime)
         let distance = CGFloat(time) * speed
@@ -195,6 +261,11 @@ private struct BeltMotion {
 #Preview {
     VStack(spacing: 24) {
         StackSyncBeltAnimation()
+        StackSyncBeltAnimation(items: [
+            .symbol("bolt.fill", color: .purple),
+            .symbol("cart.fill", color: .green),
+            .symbol("gamecontroller.fill", color: .blue)
+        ])
         StackSyncBeltAnimation()
             .environment(\.colorScheme, .dark)
             .background(Color.black)

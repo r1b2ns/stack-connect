@@ -34,11 +34,17 @@ struct HomeBanners<ViewModel: HomeViewModelProtocol>: View {
 struct HomeSyncBanner: View {
 
     let syncState: SyncState
+    /// The belt's tiles: the user's cached app icons, else project symbols.
+    var beltItemsProvider: any HomeSyncBeltItemsProviding = HomeSyncBeltItemsProvider()
+
+    /// Kept between syncs, so the next card starts with the last tiles.
+    @State private var beltItems = HomeSyncBeltItemSelector.placeholderItems
 
     var body: some View {
         if syncState.isSyncing {
             VStack(alignment: .leading, spacing: 10) {
-                StackSyncBeltAnimation()
+                StackSyncBeltAnimation(items: beltItems)
+                    .task { beltItems = await beltItemsProvider.beltItems() }
 
                 Text(HomeSyncCopy.title(for: syncState))
                     .font(.subheadline)
