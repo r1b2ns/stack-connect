@@ -202,20 +202,3 @@ private extension ProviderType {
         }
     }
 }
-
-extension AccountModel {
-    /// Accounts that sign in with a personal login (Apple ID, Google): the
-    /// ones a two-factor code is most likely for (Add › Suggested).
-    var isPersonalSignIn: Bool {
-        authMethod == .appleIdSignIn || authMethod == .googleSignIn
-    }
-
-    /// The issuer a suggested code starts with.
-    var suggestedAuthenticatorIssuer: String {
-        switch providerType {
-        case .apple:                return "Apple ID"
-        case .googlePlay, .firebase: return "Google"
-        case .github, .gitlab, .azureDevOps: return providerType.displayName
-        }
-    }
-}

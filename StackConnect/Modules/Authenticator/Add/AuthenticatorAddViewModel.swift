@@ -18,7 +18,6 @@ enum AuthenticatorAddPhotoOutcome: Equatable {
 @MainActor
 protocol AuthenticatorAddViewModelProtocol: ObservableObject {
     var uiState: AuthenticatorAddUiState { get set }
-    func load() async
     /// Choose photo: where to go next, or `nil` with `uiState.message`.
     func handlePickedImage(_ data: Data) async -> AuthenticatorAddPhotoOutcome?
     /// Import from Bitwarden: the codes of the picked export, or `nil` with
@@ -31,8 +30,6 @@ protocol AuthenticatorAddViewModelProtocol: ObservableObject {
 // MARK: - UiState
 
 struct AuthenticatorAddUiState {
-    /// Connected Apple ID / Google accounts without a linked code yet.
-    var suggestions: [AuthenticatorLinkSuggestion] = []
     var message: String?
     var isReadingPhoto = false
     var isReadingFile = false
@@ -45,38 +42,18 @@ final class AuthenticatorAddViewModel: AuthenticatorAddViewModelProtocol {
 
     @Published var uiState = AuthenticatorAddUiState()
 
-    private let store: AuthenticatorStoring
-    private let linkableAccounts: AuthenticatorLinkableAccountsProviding
     private let imageDecoder: AuthenticatorQRImageDecoding
     private let fileReader: AuthenticatorImportFileReading
     private let analytics: AnalyticsTracking
 
     init(
-        store: AuthenticatorStoring = AuthenticatorStore.shared,
-        linkableAccounts: AuthenticatorLinkableAccountsProviding? = nil,
         imageDecoder: AuthenticatorQRImageDecoding = SystemAuthenticatorQRImageDecoder(),
         fileReader: AuthenticatorImportFileReading = SecurityScopedImportFileReader(),
         analytics: AnalyticsTracking = AnalyticsService.shared
     ) {
-        self.store = store
-        self.linkableAccounts = linkableAccounts ?? StorageAuthenticatorLinkableAccounts()
         self.imageDecoder = imageDecoder
         self.fileReader = fileReader
         self.analytics = analytics
-    }
-
-    func load() async {
-        let linkedIds = Set(((try? store.loadAll()) ?? []).compactMap(\.linkedAccountId))
-        uiState.suggestions = await linkableAccounts.linkableAccounts()
-            .filter { $0.isPersonalSignIn && !linkedIds.contains($0.id) }
-            .map {
-                AuthenticatorLinkSuggestion(
-                    accountId: $0.id,
-                    accountName: $0.name,
-                    issuer: $0.suggestedAuthenticatorIssuer,
-                    provider: $0.providerType
-                )
-            }
     }
 
     func handlePickedImage(_ data: Data) async -> AuthenticatorAddPhotoOutcome? {

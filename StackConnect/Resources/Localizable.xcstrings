@@ -27317,89 +27317,6 @@
         }
       }
     },
-    "Accounts you connected with an Apple ID or Google sign-in that have no code here yet." : {
-      "comment" : "Authenticator Add: footer of the suggestions.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit Apple ID oder Google-Anmeldung verbundene Accounts, die hier noch keinen Code haben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuentas conectadas con un Apple ID o inicio de sesión de Google que aún no tienen código aquí."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cuentas conectadas con un Apple ID o inicio de sesión de Google que aún no tienen código aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comptes connectés avec un identifiant Apple ou une connexion Google qui n’ont pas encore de code ici."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Account collegati con un ID Apple o l’accesso Google che non hanno ancora un codice qui."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple IDまたはGoogleサインインで接続し、まだコードがないアカウント。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple ID 또는 Google 로그인으로 연결했지만 아직 코드가 없는 계정입니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accounts die je met een Apple ID of Google-login hebt verbonden en die hier nog geen code hebben."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contas conectadas com Apple ID ou login do Google que ainda não têm código aqui."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contas ligadas com ID Apple ou início de sessão Google que ainda não têm código aqui."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Аккаунты, подключённые через Apple ID или вход Google, для которых здесь ещё нет кода."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konton som du anslutit med Apple‑ID eller Google‑inloggning som inte har någon kod här än."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以 Apple ID 或 Google 登入連接、但此處尚無代碼的帳號。"
-          }
-        }
-      }
-    },
     "Accounts, access and releases" : {
       "comment" : "Onboarding profile tile: what an admin follows.",
       "localizations" : {
@@ -80681,6 +80598,89 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Merge-Methode"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Method"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Método de fusión"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Método de fusión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Méthode de fusion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metodo di unione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マージ方法"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "병합 방법"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergemethode"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como fazer o merge"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como fazer o merge"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Способ слияния"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mergemetod"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併方式"
+          }
+        }
+      }
+    },
     "code.merge.method.merge" : {
       "comment" : "Pull request merge sheet, GitLab and Azure DevOps: the merge method adding a merge commit, as a short segment of the method picker.",
       "localizations" : {
@@ -80766,89 +80766,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合併"
-          }
-        }
-      }
-    },
-            "value" : "Merge-Methode"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge Method"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Método de fusión"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Método de fusión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Méthode de fusion"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Metodo di unione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マージ方法"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "병합 방법"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mergemethode"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Como fazer o merge"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Como fazer o merge"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Способ слияния"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mergemetod"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "合併方式"
           }
         }
       }
@@ -114696,12 +114613,6 @@
         }
       }
     },
-    "Codes found" : {
-      "comment" : "Authenticator import preview: section of the codes that can be imported.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
     "codeRepositories.import.action" : {
       "comment" : "Code host account: button adding a repository the token reaches to this account's list.",
       "localizations" : {
@@ -116037,6 +115948,12 @@
         }
       }
     },
+    "Codes found" : {
+      "comment" : "Authenticator import preview: section of the codes that can be imported.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "Gefundene Codes"
           }
         },
@@ -327313,89 +327230,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "足夠的對比度"
-          }
-        }
-      }
-    },
-    "Suggested for your accounts" : {
-      "comment" : "Authenticator Add: section of connected accounts without a code.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschläge für deine Accounts"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerencias para tus cuentas"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugerencias para tus cuentas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggestions pour vos comptes"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggeriti per i tuoi account"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アカウントへの提案"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "계정 추천"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voorgesteld voor je accounts"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugestões para suas contas"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sugestões para as suas contas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Рекомендуется для ваших аккаунтов"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Förslag för dina konton"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為你的帳號建議"
           }
         }
       }
