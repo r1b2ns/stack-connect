@@ -261,7 +261,8 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             StackSelectableRow(
                 title: candidate.title,
                 subtitle: candidate.detail == candidate.title ? nil : candidate.detail,
-                isSelected: state.isSelected(candidate.item)
+                isSelected: state.isSelected(candidate.item),
+                isPrivate: candidate.isPrivateRepository
             ) {
                 StackProjectItemIcon(provider: provider, iconURL: candidate.iconURL, size: 32)
             }

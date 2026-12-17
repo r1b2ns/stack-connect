@@ -396,7 +396,8 @@ struct AccountWizardCodeHostPickerView<ViewModel: CodeHostConnectionViewModelPro
                         StackSelectableRow(
                             title: repository.name,
                             subtitle: repository.namespace.isEmpty ? nil : repository.namespace,
-                            isSelected: state.selectedIds.contains(repository.id)
+                            isSelected: state.selectedIds.contains(repository.id),
+                            isPrivate: repository.visibility.showsPrivacyLock
                         )
                     }
                     .accessibilityIdentifier("codeHost.repository.\(repository.fullPath)")

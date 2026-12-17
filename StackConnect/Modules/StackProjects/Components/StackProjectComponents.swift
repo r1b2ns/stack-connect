@@ -46,11 +46,10 @@ struct StackProjectItemRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title)
+                StackRepositoryName(item.title, isPrivate: item.isPrivateRepository)
                     .font(.body)
                     .fontWeight(.medium)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

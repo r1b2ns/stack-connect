@@ -283,6 +283,8 @@ struct OnboardingProjectItemRow: Identifiable, Hashable {
     /// owner or organization (its account's name when the path has none).
     let company: String
     let iconURL: URL?
+    /// A private repository: the row shows the privacy lock after the title.
+    var isPrivate = false
     var id: StackProjectItem { item }
 
     /// The search of a provider's screen: name and identifier.

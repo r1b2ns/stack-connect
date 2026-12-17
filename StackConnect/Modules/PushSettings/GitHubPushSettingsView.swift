@@ -257,7 +257,7 @@ private struct PushSettingsRepositoryRowView: View {
             Toggle(isOn: Binding(get: { row.inFlight.map { $0 != .disable } ?? row.isOn }, set: { onToggle($0) })) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(row.repository.name)
+                        StackRepositoryName(row.repository, lineLimit: nil)
                             .foregroundStyle(.primary)
                         Text(row.repository.fullPath)
                             .font(.caption)

@@ -1007,7 +1007,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 return OnboardingProjectItemRow(item: candidate.item, provider: section.account.providerType, title: candidate.title,
                                                 subtitle: subtitle, detail: detail,
                                                 company: company(of: candidate.item, account: section.account),
-                                                iconURL: candidate.iconURL)
+                                                iconURL: candidate.iconURL, isPrivate: candidate.isPrivateRepository)
             }
         }
         return Dictionary(grouping: rows) { AccountProviderGroup.Kind(provider: $0.provider) }

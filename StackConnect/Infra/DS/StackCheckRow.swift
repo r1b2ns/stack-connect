@@ -18,6 +18,8 @@ struct StackCheckRow<Leading: View, Trailing: View, Below: View>: View {
     var subtitle: String?
     let isChecked: Bool
     var lineLimit: Int
+    /// A private repository: a lock after the title (`StackRepositoryName`).
+    var isPrivate: Bool
     /// `false`: a read-only row (no checkbox, not a button), see `readOnly()`.
     private var isCheckable = true
     @ViewBuilder let leading: () -> Leading
@@ -29,6 +31,7 @@ struct StackCheckRow<Leading: View, Trailing: View, Below: View>: View {
         subtitle: String? = nil,
         isChecked: Bool,
         lineLimit: Int = 1,
+        isPrivate: Bool = false,
         @ViewBuilder leading: @escaping () -> Leading,
         @ViewBuilder trailing: @escaping () -> Trailing,
         @ViewBuilder below: @escaping () -> Below
@@ -37,6 +40,7 @@ struct StackCheckRow<Leading: View, Trailing: View, Below: View>: View {
         self.subtitle = subtitle
         self.isChecked = isChecked
         self.lineLimit = lineLimit
+        self.isPrivate = isPrivate
         self.leading = leading
         self.trailing = trailing
         self.below = below
@@ -53,11 +57,9 @@ struct StackCheckRow<Leading: View, Trailing: View, Below: View>: View {
             leading()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                StackRepositoryName(title, isPrivate: isPrivate, lineLimit: lineLimit)
                     .font(.body)
                     .foregroundStyle(.primary)
-                    .lineLimit(lineLimit)
-                    .fixedSize(horizontal: false, vertical: lineLimit > 1)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)
@@ -89,24 +91,25 @@ struct StackCheckRow<Leading: View, Trailing: View, Below: View>: View {
 }
 
 extension StackCheckRow where Below == EmptyView {
-    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1,
+    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1, isPrivate: Bool = false,
          @ViewBuilder leading: @escaping () -> Leading, @ViewBuilder trailing: @escaping () -> Trailing) {
-        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit,
+        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit, isPrivate: isPrivate,
                   leading: leading, trailing: trailing, below: { EmptyView() })
     }
 }
 
 extension StackCheckRow where Trailing == EmptyView {
-    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1,
+    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1, isPrivate: Bool = false,
          @ViewBuilder leading: @escaping () -> Leading, @ViewBuilder below: @escaping () -> Below) {
-        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit,
+        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit, isPrivate: isPrivate,
                   leading: leading, trailing: { EmptyView() }, below: below)
     }
 }
 
 extension StackCheckRow where Trailing == EmptyView, Below == EmptyView {
-    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1, @ViewBuilder leading: @escaping () -> Leading) {
-        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit, leading: leading,
+    init(title: String, subtitle: String? = nil, isChecked: Bool, lineLimit: Int = 1, isPrivate: Bool = false,
+         @ViewBuilder leading: @escaping () -> Leading) {
+        self.init(title: title, subtitle: subtitle, isChecked: isChecked, lineLimit: lineLimit, isPrivate: isPrivate, leading: leading,
                   trailing: { EmptyView() }, below: { EmptyView() })
     }
 }

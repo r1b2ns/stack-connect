@@ -13,10 +13,9 @@ struct CodeDiscoveredRepositoryRow: View {
             CodeRepositoryInitialTile(name: result.repository.name)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(result.repository.name)
+                StackRepositoryName(result.repository)
                     .font(.body)
                     .fontWeight(.medium)
-                    .lineLimit(1)
                 Text(verbatim: subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

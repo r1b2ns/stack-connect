@@ -540,18 +540,9 @@ struct CodeRepositoryRow<Accessory: View>: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(repository.name)
-                        .font(.body)
-                        .fontWeight(.medium)
-                        .lineLimit(1)
-                    if repository.visibility != .public {
-                        Image(systemName: "lock.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Private", comment: "Code host: a private repository."))
-                    }
-                }
+                StackRepositoryName(repository)
+                    .font(.body)
+                    .fontWeight(.medium)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

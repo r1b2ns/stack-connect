@@ -16,6 +16,8 @@ struct StackSelectableRow<Leading: View>: View {
     var caption: String? = nil
     let isSelected: Bool
     var note: String? = nil
+    /// A private repository: a lock after the title (`StackRepositoryName`).
+    var isPrivate = false
     @ViewBuilder let leading: () -> Leading
 
     var body: some View {
@@ -23,7 +25,7 @@ struct StackSelectableRow<Leading: View>: View {
             leading()
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                StackRepositoryName(title, isPrivate: isPrivate, lineLimit: nil)
                     .font(.body)
                     .foregroundStyle(.primary)
 
@@ -65,8 +67,9 @@ struct StackSelectableRow<Leading: View>: View {
 
 extension StackSelectableRow where Leading == EmptyView {
     /// A row without a leading view.
-    init(title: String, subtitle: String? = nil, caption: String? = nil, isSelected: Bool, note: String? = nil) {
-        self.init(title: title, subtitle: subtitle, caption: caption, isSelected: isSelected, note: note, leading: { EmptyView() })
+    init(title: String, subtitle: String? = nil, caption: String? = nil, isSelected: Bool, note: String? = nil, isPrivate: Bool = false) {
+        self.init(title: title, subtitle: subtitle, caption: caption, isSelected: isSelected, note: note, isPrivate: isPrivate,
+                  leading: { EmptyView() })
     }
 }
 

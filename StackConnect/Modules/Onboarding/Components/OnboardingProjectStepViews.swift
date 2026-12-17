@@ -278,7 +278,7 @@ private struct OnboardingProjectItemCheckRow: View {
         Button {
             onToggle(row.item)
         } label: {
-            StackCheckRow(title: row.title, subtitle: subtitle, isChecked: isChecked, lineLimit: 2) {
+            StackCheckRow(title: row.title, subtitle: subtitle, isChecked: isChecked, lineLimit: 2, isPrivate: row.isPrivate) {
                 StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
             } below: {
                 if let reason {
@@ -375,7 +375,7 @@ struct OnboardingProjectReviewView: View {
     }
 
     private func buildItemRow(_ row: OnboardingProjectItemRow) -> some View {
-        StackCheckRow(title: row.title, subtitle: row.subtitle, isChecked: true, lineLimit: 2) {
+        StackCheckRow(title: row.title, subtitle: row.subtitle, isChecked: true, lineLimit: 2, isPrivate: row.isPrivate) {
             StackProjectItemIcon(provider: row.provider, iconURL: row.iconURL, size: 32)
         }
         .readOnly()

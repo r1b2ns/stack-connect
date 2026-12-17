@@ -82,10 +82,17 @@ struct StackProjectResolvedItem: Identifiable, Hashable {
     /// The item isn't in its account's cached list (never loaded, removed or
     /// out of the account's scope): shown with its identifier.
     let isMissingFromCache: Bool
+    /// A repository's visibility, read from its account's cached list.
+    /// `nil` for other items and for a repository missing from the cache:
+    /// the row then shows no lock (never a guess).
+    var repositoryVisibility: CodeRepositoryVisibility? = nil
 
     var id: StackProjectItem { item }
 
     var provider: ProviderType { account.providerType }
+
+    /// The row shows the privacy lock after the title.
+    var isPrivateRepository: Bool { repositoryVisibility.showsPrivacyLock }
 }
 
 extension StackProjectInventory {
@@ -129,7 +136,8 @@ extension StackProjectInventory {
                 item: item, account: account, title: repository?.name ?? fallbackName,
                 detail: path, iconURL: nil,
                 route: repository.map { .codeRepositoryDetail(repository: $0, account: account) },
-                isMissingFromCache: repository == nil
+                isMissingFromCache: repository == nil,
+                repositoryVisibility: repository?.visibility
             )
         case .unknown:
             return nil
@@ -146,8 +154,13 @@ struct StackProjectCandidate: Identifiable, Hashable {
     /// Bundle ID, package name, project ID or repository path.
     let detail: String?
     let iconURL: URL?
+    /// A repository's visibility (`nil` for other items).
+    var repositoryVisibility: CodeRepositoryVisibility? = nil
 
     var id: StackProjectItem { item }
+
+    /// The row shows the privacy lock after the title.
+    var isPrivateRepository: Bool { repositoryVisibility.showsPrivacyLock }
 }
 
 /// The items of one account, a section of the picker.
@@ -221,7 +234,8 @@ extension StackProjectInventory {
                 .filter { !archived.contains($0.id) }
                 .map {
                     StackProjectCandidate(item: .repository(accountId: id, host: $0.host, path: $0.fullPath),
-                                          title: $0.name, detail: $0.fullPath, iconURL: nil)
+                                          title: $0.name, detail: $0.fullPath, iconURL: nil,
+                                          repositoryVisibility: $0.visibility)
                 }
         }
     }
