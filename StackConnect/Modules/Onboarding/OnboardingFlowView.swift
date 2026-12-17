@@ -38,6 +38,10 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var coordinator: OnboardingFlowCoordinator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Background / return, for `onboarding_backgrounded` / `_resumed`.
+    /// Observed here (also while the account wizard covers the onboarding)
+    /// and forwarded: the view model stays free of SwiftUI.
+    @Environment(\.scenePhase) private var scenePhase
 
     private var state: OnboardingFlowUiState { viewModel.uiState }
 
@@ -58,12 +62,19 @@ struct OnboardingFlowView<ViewModel: OnboardingFlowViewModelProtocol>: View {
         .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: {
             Task { await viewModel.wizardDidClose() }
         }, content: { entry in
-            AccountWizardViewFactory.build(entry: entry, origin: .onboarding) {
+            AccountWizardViewFactory.build(entry: entry, origin: .onboarding, source: .onboarding) {
                 coordinator.dismissWizard()
             }
         })
         .onChange(of: state.completion) { _, completion in
             if completion != nil { coordinator.finish() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: viewModel.appDidEnterBackground()
+            case .active:     viewModel.appDidBecomeActive()
+            default:          break
+            }
         }
     }
 

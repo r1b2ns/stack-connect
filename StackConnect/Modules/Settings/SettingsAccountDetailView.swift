@@ -56,7 +56,7 @@ struct SettingsAccountDetailView<ViewModel: SettingsAccountDetailViewModelProtoc
         // `.task` runs again when coming back from Account Settings.
         .task { await viewModel.load() }
         .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-            AccountWizardViewFactory.build(entry: entry) {
+            AccountWizardViewFactory.build(entry: entry, source: .settings) {
                 coordinator.dismissWizard()
                 Task { await viewModel.load() }
             }

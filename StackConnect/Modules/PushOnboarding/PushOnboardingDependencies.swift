@@ -14,6 +14,12 @@ struct PushOnboardingDependencies {
     /// Read again after a purchase, a redeemed code or a restore, so the tip
     /// prompts stop for the new subscriber right away. `nil` in unit tests.
     var subscriptions: (any SupporterStatusRefreshing)? = nil
+    /// Logs the revenue of a purchase or a redeemed code (GA4), once per
+    /// transaction. Nothing by default: the fake data mode and unit tests
+    /// that don't look at revenue.
+    var revenue: any PushRevenueReporting = NoPushRevenueReporting()
+    /// The clock of the pages' step timing (`onboarding_step_exit`).
+    var now: () -> Date = Date.init
 
     static func live() -> PushOnboardingDependencies {
         PushOnboardingDependencies(
@@ -21,7 +27,8 @@ struct PushOnboardingDependencies {
             entitlementReporter: PushEntitlementReportingStub(),
             permission: LivePushNotificationPermission(),
             analytics: AnalyticsService.shared,
-            subscriptions: ActiveSubscriptionsMonitor.shared
+            subscriptions: ActiveSubscriptionsMonitor.shared,
+            revenue: PushRevenueReporter.shared
         )
     }
 

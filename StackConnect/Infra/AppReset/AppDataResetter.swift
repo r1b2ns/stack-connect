@@ -77,6 +77,7 @@ enum AppPreferencesWipePolicy {
         TipJarPromptService.hasTippedKey,
         TipJarPromptService.hasRetiredCardKey,
         TipRevenueReporter.reportedTransactionIDsKey,
+        PushRevenueReporter.reportedTransactionIDsKey,
         FirstAppsLoadedTracker.sentKey,
         "analytics.didPurgeLegacyUnscopedFiles.v1",
         KeychainAccessibilityMigration.completedDefaultsKey,

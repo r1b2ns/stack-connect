@@ -108,7 +108,7 @@ struct StackProjectItemPickerView<ViewModel: StackProjectItemPickerViewModelProt
             // The view model reloads its sections on `.accountsDidChange`
             // (the wizard posts it when it saves an account).
             .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-                AccountWizardViewFactory.build(entry: entry) {
+                AccountWizardViewFactory.build(entry: entry, source: .projects) {
                     coordinator.dismissWizard()
                 }
             }

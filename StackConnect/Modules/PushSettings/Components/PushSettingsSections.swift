@@ -131,7 +131,7 @@ private struct PushSettingsAccountWizardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $coordinator.wizardEntry, onDismiss: onDismiss) { entry in
-                AccountWizardViewFactory.build(entry: entry) {
+                AccountWizardViewFactory.build(entry: entry, source: .pushSettings) {
                     coordinator.dismissWizard()
                 }
             }

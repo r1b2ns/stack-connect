@@ -24,6 +24,10 @@ protocol OnboardingFlowViewModelProtocol: ObservableObject {
     func wizardDidClose() async
     /// Runs a failed first sync again.
     func retrySync(accountId: String)
+    /// The app went to the background (`scenePhase`, forwarded by the view).
+    func appDidEnterBackground()
+    /// The app is active again after `appDidEnterBackground()`.
+    func appDidBecomeActive()
 
     func pickSuggestion(_ suggestion: ProjectSuggestion)
     /// The project name field (Name and Review): capped to
@@ -369,20 +373,55 @@ struct OnboardingFlowUiState {
 
 // MARK: - Sync
 
+/// How a first sync ended, for "Syncing → Synced" and
+/// `onboarding_account_synced`. Never an error's text.
+struct OnboardingSyncResult: Equatable, Sendable {
+    /// Every account synced.
+    var succeeded: Bool
+    /// Why it failed (`error_category`, `error_type` when known); `nil` on
+    /// success.
+    var failure: AnalyticsFailure?
+    /// Accounts whose leg failed in that run.
+    var failedCount: Int
+
+    static let success = OnboardingSyncResult(succeeded: true, failure: nil, failedCount: 0)
+
+    static func failed(_ failure: AnalyticsFailure = .unknown, failedCount: Int = 1) -> OnboardingSyncResult {
+        OnboardingSyncResult(succeeded: false, failure: failure, failedCount: failedCount)
+    }
+
+    /// The failure's `error_category` (`error_type`…) and `failed_count`;
+    /// empty on success.
+    var analyticsParameters: [String: AnalyticsValue] {
+        guard !succeeded else { return [:] }
+        var parameters = (failure ?? .unknown).parameters
+        parameters[AnalyticsParameterKey.failedCount] = .int(failedCount)
+        return parameters
+    }
+}
+
 /// The first sync of the accounts just connected, for "Syncing → Synced".
 @MainActor
 protocol OnboardingAccountSyncing {
-    /// Returns once a sync that started after the call has finished:
-    /// `true` when it synced every account.
-    func syncNewAccounts() async -> Bool
+    /// Returns once a sync that started after the call has finished, with
+    /// whether it synced every account and, if not, why.
+    func syncNewAccounts() async -> OnboardingSyncResult
 }
 
 @MainActor
 struct LiveOnboardingAccountSync: OnboardingAccountSyncing {
-    func syncNewAccounts() async -> Bool {
+    func syncNewAccounts() async -> OnboardingSyncResult {
         let service = SyncService.shared
         await service.requestFollowUpSync(mode: .full, trigger: .foreground, screen: .onboardingConnect).value
-        return service.state.lastError == nil && service.state.lastRunFailedAccountCount == 0
+        return Self.result(of: service.state)
+    }
+
+    /// The run's outcome as the onboarding reads it (pure, unit tested).
+    static func result(of state: SyncState) -> OnboardingSyncResult {
+        guard state.lastError != nil || state.lastRunFailedAccountCount > 0 else { return .success }
+        // The run state keeps only the category: no error type to send.
+        return .failed(AnalyticsFailure(category: state.lastRunErrorCategory ?? .unknown),
+                       failedCount: state.lastRunFailedAccountCount)
     }
 }
 
@@ -411,6 +450,17 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     private let syncLockTimeout: Duration
     /// Releases the sync lock once `syncLockTimeout` passed.
     private var syncLockTask: Task<Void, Never>?
+    /// The running onboarding's trace for `onboarding_abandoned`.
+    private let sessionStore: OnboardingSessionStore
+    /// Settings › Delete All Accounts ran in this process (`entry=reset`).
+    private let isAfterReset: () -> Bool
+    /// The step shown: its visit order and when it was entered.
+    private var stepTimer = AnalyticsStepTimer()
+    private var startedAt: Date?
+    /// Set while the app is in the background (`onboarding_resumed`).
+    private var backgroundedAt: Date?
+    /// Retry taps per account (`attempts` of `onboarding_sync_retry`).
+    private var syncRetryCounts: [String: Int] = [:]
 
     private var hasStarted = false
     /// The connect loop whose provider opened the wizard, and the accounts
@@ -443,6 +493,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         isPushOnboardingSupported: Bool = PushOnboardingAvailability.isSupportedOS,
         appLockConfirmationDelay: Duration = .milliseconds(1200),
         syncLockTimeout: Duration = .seconds(90),
+        isAfterReset: @escaping () -> Bool = { AppResetSession.shared.generation > 0 },
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -461,6 +512,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         self.appLock = appLock
         self.appLockConfirmationDelay = appLockConfirmationDelay
         self.syncLockTimeout = syncLockTimeout
+        self.sessionStore = OnboardingSessionStore(preferences: preferences)
+        self.isAfterReset = isAfterReset
 
         var providers: [AccountCategory: [ProviderType]] = [:]
         for category in OnboardingStep.connectOrder {
@@ -482,13 +535,31 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     func start() async {
         guard !hasStarted else { return }
         hasStarted = true
+        // An earlier onboarding left its marker: it never ended (killed,
+        // crashed or swiped away). Reported once: the marker is replaced
+        // below by this onboarding's own.
+        let abandoned = sessionStore.load()
+        if let abandoned {
+            analytics.track(abandoned.abandonedEvent(now: now()))
+            Log.print.notice("[Onboarding] The previous onboarding was abandoned on \(abandoned.step, privacy: .public)")
+        }
         await reloadAccounts()
         // An existing layout or existing accounts (an interrupted onboarding,
         // an install whose `hasSeenWelcome` was lost) keep the user's Home.
         // Delete All Accounts wipes both, so a reset still gets the preset.
         canApplyPreset = uiState.accounts.isEmpty && preferences.data(forKey: HomeViewModel.widgetsStorageKey) == nil
+        let entry = OnboardingEntry.resolve(hasStoredMarker: abandoned != nil, isAfterReset: isAfterReset())
+        analytics.track(.action(.onboardingStarted, on: nil, parameters: [
+            AnalyticsParameterKey.entry: .string(entry.rawValue),
+            AnalyticsParameterKey.offersPush: .bool(uiState.offersPush),
+            AnalyticsParameterKey.offersAppLock: .bool(uiState.offersAppLock),
+            AnalyticsParameterKey.projectsEnabled: .bool(uiState.isProjectsEnabled),
+            AnalyticsParameterKey.connectSteps: .int(uiState.connectSteps.count)
+        ]))
+        startedAt = now()
+        enterStep()
         trackScreen(uiState.step)
-        Log.print.info("[Onboarding] Started")
+        Log.print.info("[Onboarding] Started (\(entry.rawValue, privacy: .public))")
     }
 
     // MARK: Buttons
@@ -499,25 +570,25 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         switch step {
         case .welcome(let page):
             tap(.onboardingNext, [AnalyticsParameterKey.page: .int(page)])
-            go(page < OnboardingStep.welcomePageCount ? .welcome(page + 1) : .profile)
+            go(page < OnboardingStep.welcomePageCount ? .welcome(page + 1) : .profile, exit: .next)
 
         case .profile:
             guard let profile = uiState.profile else { return }
             tap(.onboardingContinue, [AnalyticsParameterKey.kind: .string(profile.rawValue)])
             applyPreset(profile: profile, kindValue: profile.rawValue)
-            leaveProfile()
+            leaveProfile(exit: .next)
 
         case .connect(let category):
             tap(.onboardingContinue, [
                 AnalyticsParameterKey.category: .string(category.rawValue),
                 AnalyticsParameterKey.count: .int(uiState.accountRows(for: category).count)
             ])
-            leaveConnect(category)
+            leaveConnect(category, exit: .next)
 
         case .projectsIntro:
             if uiState.accounts.isEmpty {
                 tap(.onboardingGoHome)
-                finish(.noAccounts)
+                finish(.noAccounts, exit: .next)
             } else {
                 tap(.onboardingCreateProject, [AnalyticsParameterKey.count: .int(uiState.createdProjects.count)])
                 await startProjectCreation()
@@ -526,7 +597,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         case .projectSuggestions:
             tap(.onboardingProjectScratch)
             uiState.draft = freshDraft()
-            go(.projectName)
+            go(.projectName, exit: .next)
 
         case .projectName:
             guard !uiState.draft.trimmedName.isEmpty else { return }
@@ -534,7 +605,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.step: .string("name"),
                 AnalyticsParameterKey.fromSuggestion: .bool(uiState.draft.suggestion != nil)
             ])
-            go(.projectItems)
+            go(.projectItems, exit: .next)
 
         case .projectItems:
             guard !uiState.draft.items.isEmpty else { return }
@@ -543,7 +614,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.count: .int(uiState.draft.items.count)
             ])
             uiState.draft.reviewNameBaseline = uiState.draft.trimmedName
-            go(.projectReview)
+            go(.projectReview, exit: .next)
 
         case .projectItemsProvider(let kind):
             let selected = uiState.providerSummaries.first { $0.kind == kind }?.selectedCount ?? 0
@@ -552,14 +623,14 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 AnalyticsParameterKey.kind: .string(kind.onboardingAnalyticsValue),
                 AnalyticsParameterKey.count: .int(selected)
             ])
-            go(.projectItems)
+            go(.projectItems, exit: .next)
 
         case .projectReview:
             await createProject()
 
         case .projectCreated:
             tap(.onboardingGoHome, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
-            finish(.finished)
+            finish(.finished, exit: .next)
 
         case .push:
             break
@@ -574,17 +645,18 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         case .projectsIntro:
             if uiState.accounts.isEmpty {
                 tap(.onboardingConnectFirst)
-                go(uiState.connectSteps.first.map(OnboardingStep.connect) ?? .profile)
+                go(uiState.connectSteps.first.map(OnboardingStep.connect) ?? .profile, exit: .next)
             } else {
                 tap(.onboardingProjectsLater)
-                finish(.finished)
+                // "Maybe later": Projects are passed over.
+                finish(.finished, exit: .skip)
             }
         case .projectCreated:
             tap(.onboardingProjectAnother, [AnalyticsParameterKey.projectCount: .int(uiState.createdProjects.count)])
             await startProjectCreation()
         case .appLock:
             tap(.onboardingAppLockLater, [AnalyticsParameterKey.kind: .string(uiState.appLockBiometry.analyticsValue)])
-            finish(uiState.pendingCompletion ?? .finished)
+            finish(uiState.pendingCompletion ?? .finished, exit: .skip)
         default:
             break
         }
@@ -596,18 +668,18 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         tap(.onboardingSkip, [AnalyticsParameterKey.scope: .string(step.skipScope)])
         switch step {
         case .welcome:
-            go(.profile)
+            go(.profile, exit: .skip)
         case .profile:
             // Skip = the Other preset, reported as `kind=none`, unless a
             // profile was already picked.
             applyPreset(profile: uiState.profile ?? .other, kindValue: uiState.profile?.rawValue ?? "none")
-            leaveProfile()
+            leaveProfile(exit: .skip)
         case .connect(let category):
-            leaveConnect(category)
+            leaveConnect(category, exit: .skip)
         case .projectsIntro, .projectSuggestions, .projectName, .projectItems, .projectItemsProvider, .projectReview:
-            finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished)
+            finish(uiState.createdProjects.isEmpty ? .skippedProjects : .finished, exit: .skip)
         case .appLock:
-            finish(uiState.pendingCompletion ?? .finished)
+            finish(uiState.pendingCompletion ?? .finished, exit: .skip)
         case .projectCreated, .push:
             break
         }
@@ -619,7 +691,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             uiState.draft.wasNameEditedInReview = true
         }
         tap(.onboardingBack)
-        go(previous)
+        go(previous, exit: .back)
     }
 
     func swipeToWelcomePage(_ page: Int) {
@@ -629,8 +701,10 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
               !uiState.isBusy, uiState.completion == nil else { return }
         // No `onboarding_next` / `onboarding_back`: no button was tapped.
         // The page's `screen_view` says it was reached by a swipe.
+        trackStepExit(.swipe)
         uiState.errorMessage = nil
         uiState.step = .welcome(page)
+        enterStep()
         trackScreen(uiState.step, source: OnboardingStep.swipeSource)
     }
 
@@ -658,11 +732,11 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
     }
 
-    private func leaveProfile() {
+    private func leaveProfile(exit: AnalyticsStepExit) {
         if let first = uiState.connectSteps.first {
-            go(.connect(first))
+            go(.connect(first), exit: exit)
         } else {
-            leaveConnectLoops()
+            leaveConnectLoops(exit: exit)
         }
     }
 
@@ -680,6 +754,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             AnalyticsParameterKey.kind: .string(provider.onboardingAnalyticsValue),
             AnalyticsParameterKey.source: .string("onboarding")
         ]))
+        // The wizard covers the step: its time there is not the step's. The
+        // step is entered again when the wizard closes.
+        trackStepExit(.wizard)
         Log.print.info("[Onboarding] Opening the account wizard for \(provider.rawValue, privacy: .public)")
         return .kind(.provider(provider))
     }
@@ -693,6 +770,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         let didReload = await reloadAccounts()
         uiState.isAwaitingWizard = false
         guard uiState.completion == nil else { return }
+        enterStep()
         // Unknown outcome: neither a connection nor a cancel.
         guard didReload else { return }
 
@@ -726,6 +804,12 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
     func retrySync(accountId: String) {
         guard uiState.failedSyncAccountIds.contains(accountId),
               let account = uiState.accounts.first(where: { $0.id == accountId }) else { return }
+        let attempts = (syncRetryCounts[accountId] ?? 0) + 1
+        syncRetryCounts[accountId] = attempts
+        tap(.onboardingSyncRetry, [
+            AnalyticsParameterKey.kind: .string(account.providerType.onboardingAnalyticsValue),
+            AnalyticsParameterKey.attempts: .string(AnalyticsSmallCountBucket.value(for: attempts))
+        ])
         startFirstSync(of: [account])
     }
 
@@ -737,7 +821,8 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         let started = now()
         let task = Task { [weak self] in
             guard let self else { return }
-            let succeeded = await self.accountSync.syncNewAccounts()
+            let result = await self.accountSync.syncNewAccounts()
+            let succeeded = result.succeeded
             let bucket = AnalyticsDurationBucket(seconds: self.now().timeIntervalSince(started))
             // The sync wrote new apps and repositories: read them again.
             self.firebaseIdentifiersCache = nil
@@ -746,10 +831,18 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
                 if !succeeded { self.uiState.failedSyncAccountIds.insert(account.id) }
                 // Nothing is reported once the onboarding ended.
                 guard self.uiState.completion == nil else { continue }
-                self.analytics.track(.action(.onboardingAccountSynced, on: .onboardingConnect, result: succeeded ? .success : .failure, parameters: [
+                var parameters: [String: AnalyticsValue] = [
                     AnalyticsParameterKey.kind: .string(account.providerType.onboardingAnalyticsValue),
                     AnalyticsParameterKey.durationBucket: .string(bucket.rawValue)
-                ]))
+                ]
+                parameters.merge(result.analyticsParameters) { _, new in new }
+                self.analytics.track(.action(.onboardingAccountSynced, on: .onboardingConnect, result: succeeded ? .success : .failure,
+                                             parameters: parameters))
+                // The account's row turned to "Sync failed" on screen.
+                if !succeeded, self.uiState.step == .connect(account.providerType.category) {
+                    self.analytics.track(.errorShown(on: .onboardingConnect, presentation: .inline,
+                                                     category: result.failure?.category ?? .unknown))
+                }
             }
         }
         syncTasks.append(task)
@@ -769,21 +862,21 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
     }
 
-    private func leaveConnect(_ category: AccountCategory) {
+    private func leaveConnect(_ category: AccountCategory, exit: AnalyticsStepExit) {
         if let index = uiState.connectSteps.firstIndex(of: category), index + 1 < uiState.connectSteps.count {
-            go(.connect(uiState.connectSteps[index + 1]))
+            go(.connect(uiState.connectSteps[index + 1]), exit: exit)
         } else {
-            leaveConnectLoops()
+            leaveConnectLoops(exit: exit)
         }
     }
 
     /// After the last connect loop: Projects, or the Home when flag
     /// `projects` is OFF.
-    private func leaveConnectLoops() {
+    private func leaveConnectLoops(exit: AnalyticsStepExit) {
         if uiState.isProjectsEnabled {
-            go(.projectsIntro)
+            go(.projectsIntro, exit: exit)
         } else {
-            finish(uiState.accounts.isEmpty ? .noAccounts : .finished)
+            finish(uiState.accounts.isEmpty ? .noAccounts : .finished, exit: exit)
         }
     }
 
@@ -796,7 +889,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         draft.items = suggestion.preselectedItems
         draft.suggestion = suggestion
         uiState.draft = draft
-        go(.projectName)
+        go(.projectName, exit: .next)
     }
 
     func setProjectName(_ name: String) {
@@ -825,7 +918,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             AnalyticsParameterKey.count: .int(uiState.itemCount(for: kind))
         ])
         uiState.itemSearchQuery = ""
-        go(.projectItemsProvider(kind))
+        go(.projectItemsProvider(kind), exit: .next)
     }
 
     func toggleCompany(_ company: OnboardingProjectItemCompany) {
@@ -872,7 +965,7 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         guard uiState.step == origin, uiState.completion == nil else { return }
         uiState.suggestions = ProjectSuggestionEngine.suggestions(from: candidates, excluding: used)
         uiState.draft = freshDraft()
-        go(uiState.suggestions.isEmpty ? .projectName : .projectSuggestions)
+        go(uiState.suggestions.isEmpty ? .projectName : .projectSuggestions, exit: .next)
     }
 
     /// The inventory is read every time (local, cheap); only the Firebase
@@ -967,13 +1060,15 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             ]))
             uiState.createdProjects.append(OnboardingCreatedProject(id: project.id, name: project.name, color: draft.color,
                                                                     itemCount: project.items.count))
-            go(.projectCreated)
+            go(.projectCreated, exit: .next)
         } catch {
             Log.print.error("[Onboarding] Failed to create a project: \(error.localizedDescription, privacy: .public)")
             guard uiState.completion == nil else { return }
             analytics.track(.action(.onboardingProjectCreated, on: .onboardingProjectReview, result: .failure,
                                     parameters: AnalyticsErrorCategory.parameters(for: error)))
             uiState.errorMessage = OnboardingFlowCopy.createFailed
+            analytics.track(.errorShown(on: .onboardingProjectReview, presentation: .inline,
+                                        category: AnalyticsErrorCategory(connectionError: error)))
         }
     }
 
@@ -1003,13 +1098,17 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
         analytics.track(.action(.onboardingAppLockEnabled, on: .onboardingAppLock, result: result, parameters: kind))
         guard outcome == .success else {
-            uiState.appLockMessage = outcome == .cancelled
-                ? OnboardingFlowCopy.appLockCancelled : OnboardingFlowCopy.appLockFailed
+            let isCancelled = outcome == .cancelled
+            uiState.appLockMessage = isCancelled ? OnboardingFlowCopy.appLockCancelled : OnboardingFlowCopy.appLockFailed
+            // Each attempt clears the message first: every one shown counts.
+            analytics.track(.errorShown(on: .onboardingAppLock, presentation: .inline,
+                                        category: isCancelled ? nil : .unknown,
+                                        parameters: [AnalyticsParameterKey.reason: .string(isCancelled ? "cancelled" : "failed")]))
             return
         }
         uiState.didEnableAppLock = true
         try? await Task.sleep(for: appLockConfirmationDelay)
-        finish(uiState.pendingCompletion ?? .finished)
+        finish(uiState.pendingCompletion ?? .finished, exit: .next)
     }
 
     // MARK: Push
@@ -1018,25 +1117,28 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         guard uiState.step == .push, uiState.pushResult == nil, uiState.completion == nil else { return }
         uiState.pushResult = result
         Log.print.info("[Onboarding] Push pages ended: \(result.rawValue, privacy: .public)")
-        finish(uiState.pendingCompletion ?? .finished)
+        finish(uiState.pendingCompletion ?? .finished, exit: .next)
     }
 
     // MARK: Finish
 
     /// Ends the onboarding, through the push pages, then the app lock step,
-    /// when they are offered.
-    private func finish(_ result: OnboardingCompletion) {
+    /// when they are offered. `exit` is how the step is left when one of
+    /// those comes next; the step the onboarding ends on is left `completed`.
+    private func finish(_ result: OnboardingCompletion, exit: AnalyticsStepExit) {
         guard uiState.completion == nil else { return }
         if uiState.showsPush, uiState.pushResult == nil, uiState.step != .push, uiState.step != .appLock {
             uiState.pendingCompletion = result
-            go(.push)
+            go(.push, exit: exit)
             return
         }
         if uiState.offersAppLock, uiState.step != .appLock {
             uiState.pendingCompletion = result
-            go(.appLock)
+            go(.appLock, exit: exit)
             return
         }
+        trackStepExit(.completed)
+        sessionStore.clear()
         analytics.track(.action(.onboardingCompleted, on: nil, parameters: [
             AnalyticsParameterKey.result: .string(result.rawValue),
             AnalyticsParameterKey.profile: .string(uiState.profile?.rawValue ?? "none"),
@@ -1052,10 +1154,72 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
 
     // MARK: Helpers
 
-    private func go(_ step: OnboardingStep) {
+    /// Leaves the step shown (`exit` says how) for `step`.
+    private func go(_ step: OnboardingStep, exit: AnalyticsStepExit) {
+        trackStepExit(exit)
         uiState.errorMessage = nil
         uiState.step = step
+        enterStep()
         trackScreen(step)
+    }
+
+    // MARK: Step timing
+
+    /// The step shown was entered now: its timer restarts and the marker
+    /// follows it.
+    private func enterStep() {
+        stepTimer.enter(at: now())
+        saveSessionMarker()
+    }
+
+    /// `onboarding_step_exit` of the step shown. Not for the push pages:
+    /// they report their own pages' exits.
+    private func trackStepExit(_ exit: AnalyticsStepExit) {
+        let step = uiState.step
+        guard uiState.completion == nil, step != .push,
+              let event = stepTimer.exitEvent(step: step.analyticsScreen, exit: exit, at: now(),
+                                              parameters: step.screenParameters) else { return }
+        analytics.track(event)
+    }
+
+    /// Where the onboarding is, for `onboarding_abandoned` on a later launch.
+    private func saveSessionMarker() {
+        guard uiState.completion == nil else { return }
+        let date = now()
+        sessionStore.save(OnboardingSessionMarker(
+            step: uiState.step.analyticsScreen.rawValue,
+            stepEnteredAt: stepTimer.enteredAt ?? date,
+            startedAt: startedAt ?? date,
+            lastSeenAt: date,
+            wasBackgrounded: backgroundedAt != nil
+        ))
+    }
+
+    // MARK: App lifecycle
+
+    func appDidEnterBackground() {
+        guard hasStarted, uiState.completion == nil, backgroundedAt == nil else { return }
+        let date = now()
+        backgroundedAt = date
+        analytics.track(.action(.onboardingBackgrounded, on: uiState.step.analyticsScreen, parameters: [
+            AnalyticsParameterKey.step: .string(uiState.step.analyticsScreen.rawValue),
+            AnalyticsParameterKey.stepDurationSeconds: .int(AnalyticsStepTiming.seconds(stepTimer.duration(at: date))),
+            AnalyticsParameterKey.totalDurationSeconds: .int(AnalyticsStepTiming.seconds(startedAt.map { date.timeIntervalSince($0) } ?? 0)),
+            AnalyticsParameterKey.inWizard: .bool(uiState.isAwaitingWizard)
+        ]))
+        saveSessionMarker()
+    }
+
+    func appDidBecomeActive() {
+        guard let since = backgroundedAt else { return }
+        backgroundedAt = nil
+        guard uiState.completion == nil else { return }
+        let away = max(now().timeIntervalSince(since), 0)
+        analytics.track(.action(.onboardingResumed, on: uiState.step.analyticsScreen, parameters: [
+            AnalyticsParameterKey.step: .string(uiState.step.analyticsScreen.rawValue),
+            AnalyticsParameterKey.awayBucket: .string(AnalyticsAwayBucket(seconds: away).rawValue)
+        ]))
+        saveSessionMarker()
     }
 
     private func trackScreen(_ step: OnboardingStep, returning: Bool = false, source: String? = nil) {
@@ -1063,6 +1227,11 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         guard uiState.completion == nil, step != .push else { return }
         var parameters = step.screenParameters
         if step == .appLock { parameters[AnalyticsParameterKey.kind] = .string(uiState.appLockBiometry.analyticsValue) }
+        if case .connect(let category) = step {
+            // What the loop offers, and what is already there.
+            parameters[AnalyticsParameterKey.providers] = .string(uiState.providers(for: category).map(\.onboardingAnalyticsValue).joined(separator: ","))
+            parameters[AnalyticsParameterKey.accountCount] = .int(uiState.accountRows(for: category).count)
+        }
         if returning { parameters[AnalyticsParameterKey.returning] = .bool(true) }
         if let source { parameters[AnalyticsParameterKey.source] = .string(source) }
         analytics.track(.screenView(step.analyticsScreen, parameters: parameters))

@@ -140,7 +140,7 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
             }
             return .restored(restored)
         case .none:   return .nothingToRestore
-        case .failed: return .failed
+        case .failed: return .failed(.unknown)
         }
     }
 
@@ -153,7 +153,7 @@ final class FakePushSubscriptionPurchasing: PushSubscriptionPurchasing, @uncheck
             lock.withLock { entitlement = granted }
             return .redeemed(granted)
         case .cancelled: return .cancelled
-        case .failed:    return .failed
+        case .failed:    return .failed(.unknown)
         }
     }
 

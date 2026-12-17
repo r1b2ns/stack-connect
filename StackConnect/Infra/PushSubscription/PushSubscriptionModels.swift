@@ -1,4 +1,5 @@
 import Foundation
+import StackProtocols
 
 // StackConnect Push, the subscription (plan `push-subscription.md` §3, U1,
 // U8, U9): its own group, two plans at the same level, a 14-day free trial,
@@ -89,13 +90,18 @@ struct PushEntitlement: Equatable, Sendable {
     let renewsAt: Date?
     /// How many months a code gave for free; `nil` otherwise.
     let freeMonths: Int?
+    /// The verified transaction the entitlement was read from, for revenue
+    /// reporting (`PushRevenueReporting`). `nil` in the fakes and tests.
+    let transaction: PushTransaction?
 
-    init(plan: PushSubscriptionPlan, source: Source, freeUntil: Date? = nil, renewsAt: Date? = nil, freeMonths: Int? = nil) {
+    init(plan: PushSubscriptionPlan, source: Source, freeUntil: Date? = nil, renewsAt: Date? = nil, freeMonths: Int? = nil,
+         transaction: PushTransaction? = nil) {
         self.plan = plan
         self.source = source
         self.freeUntil = freeUntil
         self.renewsAt = renewsAt
         self.freeMonths = freeMonths
+        self.transaction = transaction
     }
 
     /// Whole months between `start` and `end`, a half month or more counting
@@ -122,6 +128,48 @@ enum PushPurchaseFailure: Equatable, Sendable {
     case unknown
 }
 
+/// Why a purchase, an offer code or a restore failed, with the store's
+/// error code for analytics (`error_code` of `onboarding_push_purchase`).
+struct PushStoreFailure: Equatable, Sendable {
+    let reason: PushPurchaseFailure
+    /// A safe descriptor of the StoreKit error (`AnalyticsErrorType`:
+    /// `StoreKitError.networkError`, `NSError.SKErrorDomain.2`…) or a fixed
+    /// local code (`product_not_found`, `no_window_scene`). Never a
+    /// message. `nil` when unknown.
+    let code: String?
+
+    init(_ reason: PushPurchaseFailure, code: String? = nil) {
+        self.reason = reason
+        self.code = code
+    }
+
+    static let productUnavailable = PushStoreFailure(.productUnavailable)
+    static let notAllowed = PushStoreFailure(.notAllowed)
+    static let network = PushStoreFailure(.network)
+    static let verificationFailed = PushStoreFailure(.verificationFailed)
+    static let unknown = PushStoreFailure(.unknown)
+
+    /// The `error_category` of the failure.
+    var category: AnalyticsErrorCategory {
+        switch reason {
+        case .notAllowed:         return .forbidden
+        case .network:            return .network
+        // The App Store answered something that can't be trusted.
+        case .verificationFailed: return .server
+        case .productUnavailable, .unknown: return .unknown
+        }
+    }
+
+    /// `error_category`, and `error_code` when it is a safe machine code.
+    var analyticsParameters: [String: AnalyticsValue] {
+        var parameters = category.parameters
+        if let code = AnalyticsServerError.safeCode(code) {
+            parameters[AnalyticsParameterKey.errorCode] = .string(code)
+        }
+        return parameters
+    }
+}
+
 /// What a purchase did, in the app's own terms.
 enum PushPurchaseOutcome: Equatable, Sendable {
     case purchased(PushEntitlement)
@@ -129,7 +177,7 @@ enum PushPurchaseOutcome: Equatable, Sendable {
     case cancelled
     /// Waiting for approval (Ask to Buy, SCA): it completes later.
     case pending
-    case failed(PushPurchaseFailure)
+    case failed(PushStoreFailure)
 }
 
 /// What the App Store's offer code sheet did. The app never sees the code.
@@ -137,12 +185,12 @@ enum PushRedeemOutcome: Equatable, Sendable {
     case redeemed(PushEntitlement)
     /// Closed without a new subscription.
     case cancelled
-    case failed
+    case failed(PushStoreFailure)
 }
 
 /// What Restore Purchases found.
 enum PushRestoreOutcome: Equatable, Sendable {
     case restored(PushEntitlement)
     case nothingToRestore
-    case failed
+    case failed(PushStoreFailure)
 }

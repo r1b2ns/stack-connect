@@ -13,13 +13,16 @@ final class RecordingHomePreset: OnboardingHomePresetApplying {
 @MainActor
 final class StubOnboardingAccountSync: OnboardingAccountSyncing {
     var succeeds = true
+    /// What a failed sync reports (`succeeds == false`).
+    var failure = AnalyticsFailure(category: .network)
+    var failedCount = 1
     /// Holds every sync until opened (open by default).
     var gate: AsyncGate?
     private(set) var syncCount = 0
-    func syncNewAccounts() async -> Bool {
+    func syncNewAccounts() async -> OnboardingSyncResult {
         syncCount += 1
         await gate?.wait()
-        return succeeds
+        return succeeds ? .success : .failed(failure, failedCount: failedCount)
     }
 }
 

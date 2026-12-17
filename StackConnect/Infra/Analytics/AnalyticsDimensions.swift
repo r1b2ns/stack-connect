@@ -71,6 +71,94 @@ enum AnalyticsSmallCountBucket {
     }
 }
 
+/// How long the app was away, or the time until a relaunch (`away_bucket`
+/// of `onboarding_resumed`, `since_bucket` of `onboarding_abandoned`).
+enum AnalyticsAwayBucket: String, CaseIterable, Sendable {
+    case under1m = "under_1m"
+    case from1To10m = "1_10m"
+    case from10To60m = "10_60m"
+    case over1h = "over_1h"
+
+    init(seconds: TimeInterval) {
+        switch seconds {
+        case ..<60:   self = .under1m
+        case ..<600:  self = .from1To10m
+        case ..<3600: self = .from10To60m
+        default:      self = .over1h
+        }
+    }
+}
+
+// MARK: - Step timing
+
+/// How a step of a flow was left (`exit` of `onboarding_step_exit`).
+enum AnalyticsStepExit: String, CaseIterable, Sendable {
+    /// The primary (or secondary) button moved forward.
+    case next = "next"
+    case back = "back"
+    /// Skip, Not now, or Close: the step was passed over.
+    case skip = "skip"
+    /// A horizontal swipe between the welcome pages.
+    case swipe = "swipe"
+    /// The account wizard opened over the step (it is entered again when
+    /// the wizard closes).
+    case wizard = "wizard"
+    /// The flow ended on this step.
+    case completed = "completed"
+}
+
+/// Durations sent as whole seconds (`step_duration_s`, `total_duration_s`).
+enum AnalyticsStepTiming {
+    /// Longer stays are sent as this: an hour already means "left it open".
+    static let maxSeconds = 3600
+
+    /// `interval` in whole seconds, `0...maxSeconds`.
+    static func seconds(_ interval: TimeInterval) -> Int {
+        guard interval.isFinite, interval > 0 else { return 0 }
+        return min(Int(interval), maxSeconds)
+    }
+
+    /// `step_duration_s` and `duration_bucket` of a step left after `interval`.
+    static func stepDurationParameters(_ interval: TimeInterval) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.stepDurationSeconds: .int(seconds(interval)),
+            AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket(seconds: max(interval, 0)).rawValue)
+        ]
+    }
+}
+
+/// Times the steps of a flow for `onboarding_step_exit`: the visit order of
+/// the step shown and when it was entered.
+struct AnalyticsStepTimer: Equatable, Sendable {
+    /// 1 for the first step entered; every entry counts (Back included).
+    private(set) var stepIndex = 0
+    private(set) var enteredAt: Date?
+
+    mutating func enter(at date: Date) {
+        stepIndex += 1
+        enteredAt = date
+    }
+
+    /// Seconds on the current step at `date` (`0` before the first entry).
+    func duration(at date: Date) -> TimeInterval {
+        enteredAt.map { max(date.timeIntervalSince($0), 0) } ?? 0
+    }
+
+    /// `onboarding_step_exit` for the current step, left at `date`; `nil`
+    /// before any step was entered. `parameters` are the step's own
+    /// (`page`, `category`, `kind`, `source`).
+    func exitEvent(step: AnalyticsScreen, exit: AnalyticsStepExit, at date: Date,
+                   parameters: [String: AnalyticsValue] = [:]) -> AnalyticsEvent? {
+        guard enteredAt != nil else { return nil }
+        var merged = parameters
+        merged.merge(AnalyticsStepTiming.stepDurationParameters(duration(at: date))) { _, new in new }
+        merged[AnalyticsParameterKey.step] = .string(step.rawValue)
+        merged[AnalyticsParameterKey.stepIndex] = .int(stepIndex)
+        merged[AnalyticsParameterKey.exit] = .string(exit.rawValue)
+        return .action(.onboardingStepExit, on: step, parameters: merged)
+    }
+}
+
 // MARK: - Sync
 
 /// What started a `SyncService` run (`trigger` of the `sync` action).

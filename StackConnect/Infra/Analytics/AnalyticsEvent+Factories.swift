@@ -138,7 +138,11 @@ enum AnalyticsParameterKey {
     /// The Today section of a card (`TodaySection.analyticsValue`); the
     /// onboarding Link Items section of a toggled row (suggested / manual / provider).
     static let section = "section"
-    /// The account type behind a Today card (`ProviderType` raw value).
+    /// The account type behind a Today card (`ProviderType` raw value). On
+    /// the account wizard's events (`create_account`, `google_sign_in`,
+    /// `apple_id_sign_in`, `account_wizard_finished`, its `screen_view`s):
+    /// the onboarding's catalog name (`ProviderType.onboardingAnalyticsValue`:
+    /// app_store_connect, google_play, …), next to `kind` kept as it was.
     static let provider = "provider"
     /// A delivery's state (`DeliveryState.analyticsValue`).
     static let state = "state"
@@ -184,6 +188,61 @@ enum AnalyticsParameterKey {
     static let subscribed = "subscribed"
     /// My runs / All runs of the push setup (`mine` / `all`).
     static let mode = "mode"
+
+    // Onboarding step timing and abandon (`onboarding_started`,
+    // `onboarding_step_exit`, `onboarding_backgrounded`, `onboarding_resumed`,
+    // `onboarding_abandoned`): catalog values, ints and buckets only.
+    /// `onboarding_started`: how the onboarding was reached
+    /// (`OnboardingEntry` raw value: first_launch / reset / resumed).
+    static let entry = "entry"
+    /// `onboarding_started`: the push pages may show (iOS 17.2+).
+    static let offersPush = "offers_push"
+    /// `onboarding_started`: the app lock step is offered.
+    static let offersAppLock = "offers_app_lock"
+    /// `onboarding_started`: flag `projects` is ON (Projects steps).
+    static let projectsEnabled = "projects_enabled"
+    /// `onboarding_started`: how many connect loops are offered.
+    static let connectSteps = "connect_steps"
+    /// `onboarding_step_exit`: the visit order of the left step in this
+    /// onboarding (1 = the first step shown; every entry counts, going back
+    /// included).
+    static let stepIndex = "step_index"
+    /// `onboarding_step_exit`: how the step was left (`AnalyticsStepExit`
+    /// raw value).
+    static let exit = "exit"
+    /// Seconds spent on a step, capped at `AnalyticsStepTiming.maxSeconds`.
+    static let stepDurationSeconds = "step_duration_s"
+    /// Seconds since the onboarding started, capped at
+    /// `AnalyticsStepTiming.maxSeconds`.
+    static let totalDurationSeconds = "total_duration_s"
+    /// `onboarding_backgrounded`: the account wizard opened from the
+    /// onboarding was on screen.
+    static let inWizard = "in_wizard"
+    /// `onboarding_resumed`: how long the app was away
+    /// (`AnalyticsAwayBucket` raw value).
+    static let awayBucket = "away_bucket"
+    /// `onboarding_abandoned`: time on the last step, bucketed
+    /// (`AnalyticsDurationBucket` raw value).
+    static let lastStepDurationBucket = "last_step_duration_bucket"
+    /// `onboarding_abandoned`: time in the onboarding, bucketed
+    /// (`AnalyticsDurationBucket` raw value).
+    static let totalDurationBucket = "total_duration_bucket"
+    /// `onboarding_abandoned`: the app was in the background when it was
+    /// last seen (`false`: probably killed or crashed in the foreground).
+    static let wasBackgrounded = "was_backgrounded"
+    /// `onboarding_abandoned`: time from the last moment seen to this
+    /// launch (`AnalyticsAwayBucket` raw value).
+    static let sinceBucket = "since_bucket"
+    /// `error_shown` of the push paywall and the onboarding's app lock: which
+    /// message showed (`PushPaywallMessageReason` raw value, or `cancelled` /
+    /// `failed` for the app lock). Never the message.
+    static let reason = "reason"
+    /// The connect loop's `screen_view`: the providers offered, as their
+    /// comma-separated catalog names (`ProviderType.onboardingAnalyticsValue`).
+    static let providers = "providers"
+    /// The connect loop's `screen_view`: accounts of that loop's category
+    /// already stored.
+    static let accountCount = "account_count"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.
@@ -269,15 +328,19 @@ extension AnalyticsEvent {
     }
 
     /// An error became visible on `screen` (`nil` when no tracked screen is
-    /// above it). Only the category is sent, never the message.
+    /// above it). Only the category is sent, never the message. `parameters`
+    /// adds typed, PII-free details (the push paywall's `reason`); the keys
+    /// set here always win.
     static func errorShown(
         on screen: AnalyticsScreen?,
         presentation: AnalyticsErrorPresentation,
-        category: AnalyticsErrorCategory?
+        category: AnalyticsErrorCategory?,
+        parameters extra: [String: AnalyticsValue] = [:]
     ) -> AnalyticsEvent {
-        var parameters: [String: AnalyticsValue] = [
-            AnalyticsParameterKey.presentation: .string(presentation.rawValue)
-        ]
+        var parameters: [String: AnalyticsValue] = extra
+        parameters[AnalyticsParameterKey.screenName] = nil
+        parameters[AnalyticsParameterKey.errorCategory] = nil
+        parameters[AnalyticsParameterKey.presentation] = .string(presentation.rawValue)
         if let screen {
             parameters[AnalyticsParameterKey.screenName] = .string(screen.rawValue)
         }

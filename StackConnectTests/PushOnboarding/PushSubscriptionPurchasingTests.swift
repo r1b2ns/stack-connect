@@ -1,5 +1,6 @@
 import XCTest
 import StoreKit
+import StackProtocols
 @testable import StackConnect
 
 /// The subscription's catalog, the StoreKit error mapping and the fake the
@@ -62,12 +63,42 @@ final class PushSubscriptionPurchasingTests: XCTestCase {
 
     func testStoreKitErrorsMapToOutcomes() {
         XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: StoreKitError.userCancelled), .cancelled)
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: StoreKitError.notAvailableInStorefront), .failed(.productUnavailable))
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: StoreKitError.notEntitled), .failed(.notAllowed))
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: Product.PurchaseError.purchaseNotAllowed), .failed(.notAllowed))
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: Product.PurchaseError.productUnavailable), .failed(.productUnavailable))
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: URLError(.timedOut)), .failed(.network))
-        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: NSError(domain: "x", code: 1)), .failed(.unknown))
+        XCTAssertEqual(reason(StoreKitError.notAvailableInStorefront), .productUnavailable)
+        XCTAssertEqual(reason(StoreKitError.notEntitled), .notAllowed)
+        XCTAssertEqual(reason(Product.PurchaseError.purchaseNotAllowed), .notAllowed)
+        XCTAssertEqual(reason(Product.PurchaseError.productUnavailable), .productUnavailable)
+        XCTAssertEqual(reason(URLError(.timedOut)), .network)
+        XCTAssertEqual(reason(NSError(domain: "x", code: 1)), .unknown)
+    }
+
+    /// The store's error code travels with the failure, as a safe descriptor
+    /// (type and case or code, never the message).
+    func testStoreKitFailuresCarryASafeErrorCode() {
+        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: URLError(.timedOut)),
+                       .failed(PushStoreFailure(.network, code: "URLError.-1001")))
+        XCTAssertEqual(StoreKitPushSubscriptionPurchasing.failure(for: NSError(domain: "SKErrorDomain", code: 2)),
+                       .failed(PushStoreFailure(.unknown, code: "NSError.SKErrorDomain.2")))
+        let storeKit = StoreKitPushSubscriptionPurchasing.storeFailure(for: StoreKitError.notEntitled)
+        XCTAssertEqual(storeKit.reason, .notAllowed)
+        XCTAssertTrue(storeKit.code?.hasPrefix("StoreKitError") == true, storeKit.code ?? "nil")
+        XCTAssertNotNil(AnalyticsServerError.safeCode(storeKit.code), "Sendable as error_code")
+    }
+
+    func testStoreFailureAnalyticsParameters() {
+        XCTAssertEqual(PushStoreFailure(.notAllowed, code: "StoreKitError.notEntitled").analyticsParameters, [
+            AnalyticsParameterKey.errorCategory: .string("forbidden"),
+            AnalyticsParameterKey.errorCode: .string("StoreKitError.notEntitled")
+        ])
+        XCTAssertEqual(PushStoreFailure.network.analyticsParameters, [AnalyticsParameterKey.errorCategory: .string("network")])
+        XCTAssertEqual(PushStoreFailure.verificationFailed.category, .server)
+        XCTAssertEqual(PushStoreFailure.productUnavailable.category, .unknown)
+        XCTAssertNil(PushStoreFailure(.unknown, code: "free text with spaces").analyticsParameters[AnalyticsParameterKey.errorCode],
+                     "Only a machine code is sent")
+    }
+
+    private func reason(_ error: Error) -> PushPurchaseFailure? {
+        guard case .failed(let failure) = StoreKitPushSubscriptionPurchasing.failure(for: error) else { return nil }
+        return failure.reason
     }
 
     // MARK: Fake
@@ -120,9 +151,9 @@ final class PushSubscriptionPurchasingTests: XCTestCase {
         let value8 = await failing.purchase(.monthly)
         XCTAssertEqual(value8, .failed(.network))
         let value9 = await failing.redeemOfferCode()
-        XCTAssertEqual(value9, .failed)
+        XCTAssertEqual(value9, .failed(.unknown))
         let value10 = await failing.restore()
-        XCTAssertEqual(value10, .failed)
+        XCTAssertEqual(value10, .failed(.unknown))
     }
 
     func testTheFakeRedeemsThreeFreeMonths() async {

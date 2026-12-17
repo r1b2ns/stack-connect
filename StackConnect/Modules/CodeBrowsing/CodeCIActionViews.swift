@@ -200,7 +200,7 @@ extension View {
                 set: { if !$0, flow.isShowingTokenUpdate { onTokenUpdateFinished() } }
             )) {
                 if let account {
-                    AccountWizardViewFactory.build(entry: .reconnect(account)) {
+                    AccountWizardViewFactory.build(entry: .reconnect(account), source: .code) {
                         onTokenUpdateFinished()
                     }
                 }

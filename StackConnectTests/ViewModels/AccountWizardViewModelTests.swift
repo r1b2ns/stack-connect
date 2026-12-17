@@ -72,6 +72,7 @@ final class AccountWizardViewModelTests: XCTestCase {
     private func makeSUT(
         _ entry: AccountWizardEntry = .chooseKind,
         origin: AccountWizardOrigin = .standard,
+        source: AccountWizardSource? = nil,
         signIn: Bool = true,
         guide: Bool = true,
         networkAudit: Bool = true,
@@ -83,6 +84,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         return AccountWizardViewModel(
             entry: entry,
             origin: origin,
+            source: source,
             storage: storage,
             keychain: keychain,
             analytics: analytics,
@@ -684,6 +686,34 @@ final class AccountWizardViewModelTests: XCTestCase {
         analytics.actions(of: .accountWizardFinished)
     }
 
+    /// E13 / E14: where the wizard was opened from, and the store's catalog
+    /// name next to `kind`.
+    func testTheFinishedSessionCarriesItsSourceAndProvider() async {
+        let onboarding = makeSUT(.kind(.provider(.firebase)), origin: .onboarding)
+        await onboarding.discard()
+        let settings = makeSUT(.kind(.provider(.apple)), source: .settings, signIn: false)
+        await settings.discard()
+
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.source] },
+                       [.string("onboarding"), .string("settings")])
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.provider] },
+                       [.string("firebase"), .string("app_store_connect")])
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.kind] },
+                       [.string("firebase"), .string("apple")], "kind keeps its old spelling")
+    }
+
+    func testTheWizardsOwnTrackerIsTheViewsToo() {
+        let sut = makeSUT(.kind(.provider(.googlePlay)), source: .accountsList)
+
+        sut.wizardAnalytics.track(.screenView(.accountWizardCredentials))
+
+        XCTAssertEqual(analytics.trackedEvents.last?.parameters, [
+            AnalyticsParameterKey.screenName: .string("account_wizard_credentials"),
+            AnalyticsParameterKey.source: .string("accounts_list"),
+            AnalyticsParameterKey.provider: .string("google_play")
+        ])
+    }
+
     func testClosingOnTheTypeStepIsACancelledSessionWithoutAttempts() async {
         let sut = makeSUT()
 
@@ -692,7 +722,8 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(finishedEvents(), [
             .action(.accountWizardFinished, on: nil, result: .cancelled, parameters: [
                 AnalyticsParameterKey.attempts: .int(0),
-                AnalyticsParameterKey.lastStep: .string("account_wizard_type")
+                AnalyticsParameterKey.lastStep: .string("account_wizard_type"),
+                AnalyticsParameterKey.source: .string("other")
             ])
         ])
     }
@@ -715,7 +746,9 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
                 AnalyticsParameterKey.attempts: .int(1),
                 AnalyticsParameterKey.errorCategory: .string("validation"),
-                AnalyticsParameterKey.errorField: .string("private_key")
+                AnalyticsParameterKey.errorField: .string("private_key"),
+                AnalyticsParameterKey.source: .string("other"),
+                AnalyticsParameterKey.provider: .string("app_store_connect")
             ])
         ])
     }
@@ -739,7 +772,9 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.kind: .string("googlePlay"),
                 AnalyticsParameterKey.authMethod: .string("key_file"),
                 AnalyticsParameterKey.lastStep: .string("account_wizard_done"),
-                AnalyticsParameterKey.attempts: .int(2)
+                AnalyticsParameterKey.attempts: .int(2),
+                AnalyticsParameterKey.source: .string("other"),
+                AnalyticsParameterKey.provider: .string("google_play")
             ])
         ])
     }
@@ -795,7 +830,8 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.authMethod: .string("import"),
                 AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
                 AnalyticsParameterKey.attempts: .int(1),
-                AnalyticsParameterKey.errorCategory: .string("wrong_password")
+                AnalyticsParameterKey.errorCategory: .string("wrong_password"),
+                AnalyticsParameterKey.source: .string("other")
             ])
         ])
     }

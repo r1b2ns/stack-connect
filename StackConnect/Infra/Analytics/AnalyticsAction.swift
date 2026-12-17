@@ -491,7 +491,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// The account wizard added an account (`kind`, `category`, `result`,
     /// `count`: the n-th account of that provider).
     case onboardingAccountConnected = "onboarding_account_connected"
-    /// The first sync after a connection finished (`kind`, `result`, `duration_bucket`).
+    /// The first sync after a connection finished (`kind`, `result`,
+    /// `duration_bucket`; on failure `error_category`, `failed_count`).
     case onboardingAccountSynced = "onboarding_account_synced"
     /// A project was saved (`count`, `section_count`, `from_suggestion`, `suggested_kept`,
     /// `has_description`, `name_edited_in_review`). Never the name or description text.
@@ -503,10 +504,32 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// no_accounts, `profile`, `count` accounts, `project_count`, `app_lock`).
     case onboardingCompleted = "onboarding_completed"
     /// A purchase, restore or offer code of StackConnect Push ended
-    /// (`result`, `kind`: monthly / yearly / offer_code / restore). Never the code.
+    /// (`result`, `kind`: monthly / yearly / offer_code / restore; on failure
+    /// `error_category` and `error_code`, the store's error code). Never the code.
     case onboardingPushPurchase = "onboarding_push_purchase"
     /// The notification prompt was answered (`outcome`: allowed / denied).
     case onboardingPushPermission = "onboarding_push_permission"
+    /// The onboarding started, once per presentation (`entry`: first_launch /
+    /// reset / resumed, `offers_push`, `offers_app_lock`, `projects_enabled`,
+    /// `connect_steps`).
+    case onboardingStarted = "onboarding_started"
+    /// A step of the onboarding (or of its push pages) was left (`step`: the
+    /// left step's screen name, `step_index`, `exit`: next / back / skip /
+    /// swipe / wizard / completed, `step_duration_s`, `duration_bucket`, and
+    /// the step's `page` / `category` / `kind`).
+    case onboardingStepExit = "onboarding_step_exit"
+    /// The app went to the background during the onboarding (`step`,
+    /// `step_duration_s`, `total_duration_s`, `in_wizard`).
+    case onboardingBackgrounded = "onboarding_backgrounded"
+    /// The app came back to the onboarding (`step`, `away_bucket`).
+    case onboardingResumed = "onboarding_resumed"
+    /// Sent on the next launch: the previous onboarding never ended
+    /// (`last_step`, `last_step_duration_bucket`, `total_duration_bucket`,
+    /// `was_backgrounded`, `since_bucket`).
+    case onboardingAbandoned = "onboarding_abandoned"
+    /// The push paywall's plans were read from the App Store (`result`;
+    /// on failure `error_category`, and the catalog's prices show).
+    case onboardingPushProducts = "onboarding_push_products"
 }
 
 /// Result of an `AnalyticsAction`. Never carries error text: send an error

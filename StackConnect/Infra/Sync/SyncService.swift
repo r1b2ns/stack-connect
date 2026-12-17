@@ -24,6 +24,11 @@ struct SyncState: Equatable {
     /// Accounts whose leg failed in the last finished sync. `lastError` only
     /// reports run-level failures (e.g. the accounts can't be loaded).
     var lastRunFailedAccountCount = 0
+    /// Why the last finished run failed: the run as a whole (`storage` when
+    /// the accounts can't be loaded) or its most frequent account failure
+    /// (`SyncChange.dominantFailureCategory`). `nil` when nothing failed.
+    /// Analytics only (the onboarding's `onboarding_account_synced`).
+    var lastRunErrorCategory: AnalyticsErrorCategory?
     /// The last run hit its deadline (`syncAll(deadline:)`) and stopped
     /// waiting for some legs: its result covers the legs that finished.
     var lastRunTimedOut = false
@@ -384,6 +389,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         started.lastRunMode = mode
         started.lastRunAccountCount = 0
         started.lastRunFailedAccountCount = 0
+        started.lastRunErrorCategory = nil
         started.lastRunTimedOut = false
         started.lastRunUnfinishedAccountCount = 0
         started.runAccountCount = 0
@@ -397,6 +403,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                 .filter { mode != .lightweight || !isAppleSessionExpired($0) }
         } catch {
             state.lastError = error.userFacingMessage
+            state.lastRunErrorCategory = .storage
             state.isSyncing = false
             Log.print.error("[Sync] Failed to load accounts: \(error.localizedDescription)")
             return RunOutcome(errorCategory: .storage)
@@ -531,6 +538,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let unfinishedIds = Set(unfinished.map(\.accountId))
         var finished = state
         finished.lastRunFailedAccountCount = changes.failedAccountIds.intersection(storeAccountIds).count
+        finished.lastRunErrorCategory = changes.dominantFailureCategory
         finished.lastRunTimedOut = timedOut
         finished.lastRunUnfinishedAccountCount = unfinishedIds.intersection(storeAccountIds).count
         finished.accountsInProgress.subtract(unfinishedIds)

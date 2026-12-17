@@ -814,6 +814,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case onboardingProjectSelectAll = "onboarding_project_select_all"
     case onboardingProjectCreate = "onboarding_project_create"
     case onboardingProjectAnother = "onboarding_project_another"
+    /// Retry on an account row whose first sync failed (`kind`, `attempts`:
+    /// the retries of that account so far, bucketed `1`, `2`, `3+`).
+    case onboardingSyncRetry = "onboarding_sync_retry"
 
     // MARK: Onboarding push pages (`Modules/PushOnboarding`)
     /// A plan of the paywall (`kind`: monthly / yearly).

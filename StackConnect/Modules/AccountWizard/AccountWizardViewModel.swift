@@ -268,7 +268,12 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
+    /// The injected tracker wrapped in `AccountWizardAnalyticsTracker`
+    /// (`source`, `provider` on the wizard's events).
     private let analytics: AnalyticsTracking
+    /// The same tracker, for the view's `\.analytics` (the steps'
+    /// `.trackScreen`).
+    let wizardAnalytics: AccountWizardAnalyticsTracker
     private let googleAuth: any GoogleAuthServicing
     private let connectionGuide: any ConnectionGuideStoring
     private let makeConnection: ConnectionFactory
@@ -295,6 +300,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     init(
         entry: AccountWizardEntry,
         origin: AccountWizardOrigin = .standard,
+        source: AccountWizardSource? = nil,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -310,6 +316,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         let googleAuth = googleAuth ?? GoogleAuthService.shared
+        let wizardAnalytics = AccountWizardAnalyticsTracker(base: analytics,
+                                                            source: AccountWizardSource.resolve(source, origin: origin))
         let config = AccountWizardConfig.make(
             entry: entry,
             featureFlags: featureFlags,
@@ -323,7 +331,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
         self.openingEntry = entry
         self.storage = storage
         self.keychain = keychain
-        self.analytics = analytics
+        self.analytics = wizardAnalytics
+        self.wizardAnalytics = wizardAnalytics
         self.googleAuth = googleAuth
         self.connectionGuide = connectionGuide
         self.featureFlags = featureFlags
@@ -333,7 +342,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 providerType: provider,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics,
+                analytics: wizardAnalytics,
                 featureFlags: featureFlags,
                 googleAuth: googleAuth,
                 credentialMode: mode
@@ -345,7 +354,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 mode: mode,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics,
+                analytics: wizardAnalytics,
                 autoReauth: AppleSessionAutoReauthenticator.shared,
                 featureFlags: featureFlags
             )
@@ -356,13 +365,14 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 reconnectAccount: account,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics
+                analytics: wizardAnalytics
             )
         }
         self.previewImport = previewImport ?? Self.previewImportFile
         self.requestSync = requestSync ?? { _ = SyncService.shared.syncAll(trigger: .foreground, screen: nil) }
 
-        Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public), origin: \(String(describing: origin), privacy: .public)")
+        wizardAnalytics.currentProvider = { [weak self] in self?.uiState.kind?.kind.provider }
+        Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public), origin: \(String(describing: origin), privacy: .public), source: \(wizardAnalytics.source.rawValue, privacy: .public)")
         session.note(uiState)
         if uiState.step == .credentials { prepareCredentials() }
 

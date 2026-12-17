@@ -51,6 +51,27 @@ enum PushSubscriptionArrival: Equatable, Sendable {
     }
 }
 
+/// Which message the paywall shows (`reason` of its `error_shown`).
+enum PushPaywallMessageReason: String, CaseIterable, Sendable {
+    case purchaseFailed = "purchase_failed"
+    case notAllowed = "not_allowed"
+    case pending = "pending"
+    case redeemFailed = "redeem_failed"
+    case restoreFailed = "restore_failed"
+    case nothingToRestore = "nothing_to_restore"
+
+    var message: String {
+        switch self {
+        case .purchaseFailed:   return PushOnboardingCopy.purchaseFailed
+        case .notAllowed:       return PushOnboardingCopy.purchaseNotAllowed
+        case .pending:          return PushOnboardingCopy.purchasePending
+        case .redeemFailed:     return PushOnboardingCopy.redeemFailed
+        case .restoreFailed:    return PushOnboardingCopy.restoreFailed
+        case .nothingToRestore: return PushOnboardingCopy.nothingToRestore
+        }
+    }
+}
+
 /// A plan card of the paywall.
 struct PushPlanOption: Equatable, Identifiable {
     let plan: PushSubscriptionPlan
@@ -240,7 +261,11 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     private let permission: any PushNotificationPermissionRequesting
     private let analytics: AnalyticsTracking
     private let subscriptions: (any SupporterStatusRefreshing)?
+    private let revenue: any PushRevenueReporting
+    private let now: () -> Date
     private var hasStarted = false
+    /// The page shown: its visit order and when it was entered.
+    private var stepTimer = AnalyticsStepTimer()
 
     init(context: PushOnboardingContext,
          startStep: PushOnboardingStep = .first,
@@ -251,6 +276,8 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         self.permission = dependencies.permission
         self.analytics = dependencies.analytics
         self.subscriptions = dependencies.subscriptions
+        self.revenue = dependencies.revenue
+        self.now = dependencies.now
     }
 
     // MARK: Start
@@ -258,6 +285,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     func start() async {
         guard !hasStarted else { return }
         hasStarted = true
+        stepTimer.enter(at: now())
         trackScreen(uiState.step)
         Log.print.info("[PushOnboarding] Started (\(self.uiState.context.profile.rawValue, privacy: .public))")
         async let entitlement = purchasing.currentEntitlement()
@@ -271,13 +299,29 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         }
     }
 
+    /// The plans on sale; `nil` (the catalog's prices show) when the App
+    /// Store can't be read or sells none of them (`onboarding_push_products`).
     private func loadProducts() async -> [PushSubscriptionProduct]? {
         do {
-            return try await purchasing.products()
+            let products = try await purchasing.products()
+            if products.isEmpty {
+                Log.print.error("[PushOnboarding] No plan on sale, the catalog's prices show")
+                trackProducts(failure: PushStoreFailure(.productUnavailable, code: "no_products"))
+                return nil
+            }
+            analytics.track(.action(.onboardingPushProducts, on: .onboardingPushPaywall, result: .success,
+                                    parameters: [AnalyticsParameterKey.count: .int(products.count)]))
+            return products
         } catch {
             Log.print.error("[PushOnboarding] Plans not loaded, the catalog's prices show: \(error.localizedDescription, privacy: .public)")
+            trackProducts(failure: StoreKitPushSubscriptionPurchasing.storeFailure(for: error))
             return nil
         }
+    }
+
+    private func trackProducts(failure: PushStoreFailure) {
+        analytics.track(.action(.onboardingPushProducts, on: .onboardingPushPaywall, result: .failure,
+                                parameters: failure.analyticsParameters))
     }
 
     // MARK: Buttons
@@ -287,10 +331,10 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         switch uiState.step {
         case .live, .alerts:
             tap(.onboardingContinue, [AnalyticsParameterKey.page: .int(uiState.step.introPage ?? 0)])
-            go(uiState.step == .live ? .alerts : .privacy)
+            go(uiState.step == .live ? .alerts : .privacy, exit: .next)
         case .privacy:
             tap(.onboardingContinue, [AnalyticsParameterKey.page: .int(3)])
-            go(.paywall)
+            go(.paywall, exit: .next)
         case .paywall:
             if uiState.isOwned {
                 tap(.onboardingContinue, [AnalyticsParameterKey.subscribed: .bool(true)])
@@ -303,7 +347,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         case .configure:
             // Each screen turned its alerts on already: nothing to apply.
             tap(.done)
-            end(.subscribed)
+            end(.subscribed, exit: .completed)
         }
     }
 
@@ -312,7 +356,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         switch uiState.step {
         case .paywall where !uiState.isOwned:
             tap(.onboardingPushNotNow)
-            end(.declined)
+            end(.declined, exit: .skip)
         default:
             break
         }
@@ -322,13 +366,13 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         guard uiState.canGoBack, let previous = uiState.step.previous else { return }
         tap(.onboardingBack)
         uiState.paywallMessage = nil
-        go(previous)
+        go(previous, exit: .back)
     }
 
     func close() {
         guard uiState.canClose else { return }
         tap(.close)
-        end(uiState.closeResult)
+        end(uiState.closeResult, exit: .skip)
     }
 
     // MARK: Paywall
@@ -353,16 +397,17 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         switch outcome {
         case .purchased(let entitlement):
             trackPurchase(.success, kind)
+            await reportRevenue(of: entitlement)
             await entitlementReporter.report(entitlement)
             await subscribed(.purchased)
         case .cancelled:
             trackPurchase(.cancelled, kind)
         case .pending:
             trackPurchase(.pending, kind)
-            uiState.paywallMessage = PushOnboardingCopy.purchasePending
+            showPaywallMessage(.pending)
         case .failed(let failure):
-            trackPurchase(.failure, kind)
-            uiState.paywallMessage = failure == .notAllowed ? PushOnboardingCopy.purchaseNotAllowed : PushOnboardingCopy.purchaseFailed
+            trackPurchase(.failure, kind, failure: failure)
+            showPaywallMessage(failure.reason == .notAllowed ? .notAllowed : .purchaseFailed, failure: failure)
         }
     }
 
@@ -379,13 +424,14 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         switch outcome {
         case .redeemed(let entitlement):
             trackPurchase(.success, kind)
+            await reportRevenue(of: entitlement)
             await entitlementReporter.report(entitlement)
             await subscribed(.redeemed(months: entitlement.freeMonths))
         case .cancelled:
             trackPurchase(.cancelled, kind)
-        case .failed:
-            trackPurchase(.failure, kind)
-            uiState.paywallMessage = PushOnboardingCopy.redeemFailed
+        case .failed(let failure):
+            trackPurchase(.failure, kind, failure: failure)
+            showPaywallMessage(.redeemFailed, failure: failure)
         }
     }
 
@@ -400,15 +446,16 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         let kind: [String: AnalyticsValue] = [AnalyticsParameterKey.kind: .string("restore")]
         switch outcome {
         case .restored(let entitlement):
+            // No revenue: a restore buys nothing (it was logged when bought).
             trackPurchase(.success, kind)
             await entitlementReporter.report(entitlement)
             await subscribed(.alreadySubscribed)
         case .nothingToRestore:
             trackPurchase(.cancelled, kind)
-            uiState.paywallMessage = PushOnboardingCopy.nothingToRestore
-        case .failed:
-            trackPurchase(.failure, kind)
-            uiState.paywallMessage = PushOnboardingCopy.restoreFailed
+            showPaywallMessage(.nothingToRestore)
+        case .failed(let failure):
+            trackPurchase(.failure, kind, failure: failure)
+            showPaywallMessage(.restoreFailed, failure: failure)
         }
     }
 
@@ -416,13 +463,34 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     private func subscribed(_ arrival: PushSubscriptionArrival) async {
         uiState.arrival = arrival
         uiState.paywallMessage = nil
-        go(.permission)
+        go(.permission, exit: .next)
         // A subscriber gets no more tip prompts (`TipJarPromptService`).
         await subscriptions?.refreshSupporterState()
     }
 
-    private func trackPurchase(_ result: AnalyticsResult, _ parameters: [String: AnalyticsValue]) {
+    /// `onboarding_push_purchase`; a failure adds its `error_category` and
+    /// `error_code`.
+    private func trackPurchase(_ result: AnalyticsResult, _ parameters: [String: AnalyticsValue], failure: PushStoreFailure? = nil) {
+        var parameters = parameters
+        if let failure {
+            parameters.merge(failure.analyticsParameters) { _, new in new }
+        }
         analytics.track(.action(.onboardingPushPurchase, on: .onboardingPushPaywall, result: result, parameters: parameters))
+    }
+
+    /// Shows a paywall message and reports it (`error_shown`, inline, with
+    /// its `reason`). Each purchase, code or restore clears the message
+    /// first, so every message shown is a new appearance.
+    private func showPaywallMessage(_ reason: PushPaywallMessageReason, failure: PushStoreFailure? = nil) {
+        uiState.paywallMessage = reason.message
+        analytics.track(.errorShown(on: .onboardingPushPaywall, presentation: .inline, category: failure?.category,
+                                    parameters: [AnalyticsParameterKey.reason: .string(reason.rawValue)]))
+    }
+
+    /// GA4 revenue of a purchase or a redeemed code, once per transaction.
+    private func reportRevenue(of entitlement: PushEntitlement) async {
+        guard let transaction = entitlement.transaction else { return }
+        await revenue.reportCompletedPurchase(transaction)
     }
 
     // MARK: Permission
@@ -432,7 +500,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
     private func requestPermission() async {
         if uiState.isPermissionDenied {
             tap(.onboardingContinue, [AnalyticsParameterKey.enabled: .bool(false)])
-            go(.configure)
+            go(.configure, exit: .next)
             return
         }
         tap(.onboardingPushAllow)
@@ -443,7 +511,7 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
         analytics.track(.action(.onboardingPushPermission, on: .onboardingPushPermission,
                                 parameters: [AnalyticsParameterKey.outcome: .string(allowed ? "allowed" : "denied")]))
         if allowed {
-            go(.configure)
+            go(.configure, exit: .next)
         } else {
             uiState.isPermissionDenied = true
         }
@@ -451,15 +519,33 @@ final class PushOnboardingViewModel: PushOnboardingViewModelProtocol {
 
     // MARK: Helpers
 
-    private func end(_ result: PushOnboardingResult) {
+    /// The pages end on the page shown, left `exit`.
+    private func end(_ result: PushOnboardingResult, exit: AnalyticsStepExit) {
         guard uiState.result == nil else { return }
+        trackStepExit(exit)
         Log.print.notice("[PushOnboarding] Ended: \(result.rawValue, privacy: .public)")
         uiState.result = result
     }
 
-    private func go(_ step: PushOnboardingStep) {
+    private func go(_ step: PushOnboardingStep, exit: AnalyticsStepExit) {
+        trackStepExit(exit)
         uiState.step = step
+        stepTimer.enter(at: now())
         trackScreen(step)
+    }
+
+    /// `onboarding_step_exit` of the page shown: its `page` (intro pages),
+    /// and `source` outside the onboarding, as its `screen_view`.
+    private func trackStepExit(_ exit: AnalyticsStepExit) {
+        guard uiState.result == nil else { return }
+        var parameters: [String: AnalyticsValue] = [:]
+        if let page = uiState.step.introPage { parameters[AnalyticsParameterKey.page] = .int(page) }
+        if uiState.context.origin != .onboarding {
+            parameters[AnalyticsParameterKey.source] = .string(uiState.context.origin.rawValue)
+        }
+        guard let event = stepTimer.exitEvent(step: uiState.step.analyticsScreen, exit: exit, at: now(),
+                                              parameters: parameters) else { return }
+        analytics.track(event)
     }
 
     private func trackScreen(_ step: PushOnboardingStep) {

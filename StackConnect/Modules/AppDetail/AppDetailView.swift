@@ -70,7 +70,7 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
             CreatePlatformSheet(viewModel: viewModel)
         }
         .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-            AccountWizardViewFactory.build(entry: entry) {
+            AccountWizardViewFactory.build(entry: entry, source: .appDetail) {
                 coordinator.dismissWizard()
             }
         }

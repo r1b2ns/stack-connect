@@ -38,6 +38,33 @@ protocol PushSubscriptionPurchasing: PushEntitlementReading, PushPurchaseRestori
     func redeemOfferCode() async -> PushRedeemOutcome
 }
 
+// MARK: - Transaction
+
+/// The verified StoreKit transaction behind a `PushEntitlement`, reduced to
+/// what revenue reporting reads, so the paywall is unit tested without real
+/// StoreKit transactions. Equal by id and product: the StoreKit value is
+/// only carried to the analytics vendor.
+struct PushTransaction: Equatable, Sendable {
+    let id: UInt64
+    let productID: String
+    /// `nil` in tests.
+    let storeKitTransaction: Transaction?
+
+    init(id: UInt64, productID: String, storeKitTransaction: Transaction? = nil) {
+        self.id = id
+        self.productID = productID
+        self.storeKitTransaction = storeKitTransaction
+    }
+
+    init(_ transaction: Transaction) {
+        self.init(id: transaction.id, productID: transaction.productID, storeKitTransaction: transaction)
+    }
+
+    static func == (lhs: PushTransaction, rhs: PushTransaction) -> Bool {
+        lhs.id == rhs.id && lhs.productID == rhs.productID
+    }
+}
+
 // MARK: - StoreKit 2 implementation
 
 actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
@@ -80,24 +107,26 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
         do {
             guard let product = try await product(for: plan.productID) else {
                 Log.print.error("[PushSubscription] \(plan.rawValue, privacy: .public) is not available")
-                return .failed(.productUnavailable)
+                return .failed(PushStoreFailure(.productUnavailable, code: "product_not_found"))
             }
             let result = try await product.purchase()
             switch result {
             case .success(.verified(let transaction)):
                 await transaction.finish()
-                guard let entitlement = Self.entitlement(of: transaction) else { return .failed(.unknown) }
+                guard let entitlement = Self.entitlement(of: transaction) else {
+                    return .failed(PushStoreFailure(.unknown, code: "no_entitlement"))
+                }
                 Log.print.notice("[PushSubscription] Purchased \(plan.rawValue, privacy: .public)")
                 return .purchased(entitlement)
             case .success(.unverified(_, let error)):
                 Log.print.error("[PushSubscription] Unverified transaction: \(error.localizedDescription, privacy: .public)")
-                return .failed(.verificationFailed)
+                return .failed(PushStoreFailure(.verificationFailed, code: AnalyticsErrorType.describe(error)))
             case .userCancelled:
                 return .cancelled
             case .pending:
                 return .pending
             @unknown default:
-                return .failed(.unknown)
+                return .failed(PushStoreFailure(.unknown, code: "unknown_result"))
             }
         } catch {
             Log.print.error("[PushSubscription] Purchase failed: \(error.localizedDescription, privacy: .public)")
@@ -111,7 +140,7 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
         } catch {
             Log.print.error("[PushSubscription] Restore failed: \(error.localizedDescription, privacy: .public)")
             if case StoreKitError.userCancelled = error { return .nothingToRestore }
-            return .failed
+            return .failed(Self.storeFailure(for: error))
         }
         guard let entitlement = await currentEntitlement() else { return .nothingToRestore }
         return .restored(entitlement)
@@ -121,13 +150,13 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
         let before = await currentEntitlement()
         guard let scene = await Self.activeScene() else {
             Log.print.error("[PushSubscription] No window scene for the offer code sheet")
-            return .failed
+            return .failed(PushStoreFailure(.unknown, code: "no_window_scene"))
         }
         do {
             try await AppStore.presentOfferCodeRedeemSheet(in: scene)
         } catch {
             Log.print.error("[PushSubscription] Offer code sheet failed: \(error.localizedDescription, privacy: .public)")
-            return .failed
+            return .failed(Self.storeFailure(for: error))
         }
         // The sheet returns when it closes; the redeemed transaction can
         // reach the entitlements a moment later.
@@ -192,7 +221,8 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
             freeUntil: isFree ? transaction.expirationDate : nil,
             renewsAt: transaction.expirationDate,
             freeMonths: source == .offerCode
-                ? transaction.expirationDate.flatMap { PushEntitlement.months(from: transaction.purchaseDate, to: $0) } : nil)
+                ? transaction.expirationDate.flatMap { PushEntitlement.months(from: transaction.purchaseDate, to: $0) } : nil,
+            transaction: PushTransaction(transaction))
     }
 
     /// Trial, offer code or paid: the transaction's offer.
@@ -212,24 +242,35 @@ actor StoreKitPushSubscriptionPurchasing: PushSubscriptionPurchasing {
     }
 
     static func failure(for error: Error) -> PushPurchaseOutcome {
+        if case StoreKitError.userCancelled = error { return .cancelled }
+        return .failed(storeFailure(for: error))
+    }
+
+    /// Why `error` failed a purchase, a code or a restore, with its safe
+    /// descriptor as the code (`AnalyticsErrorType`: type and case or
+    /// domain and code, never the message).
+    static func storeFailure(for error: Error) -> PushStoreFailure {
+        PushStoreFailure(reason(for: error), code: AnalyticsErrorType.describe(error))
+    }
+
+    private static func reason(for error: Error) -> PushPurchaseFailure {
         if let storeKitError = error as? StoreKitError {
             switch storeKitError {
-            case .userCancelled:            return .cancelled
-            case .networkError:             return .failed(.network)
-            case .notAvailableInStorefront: return .failed(.productUnavailable)
-            case .notEntitled:              return .failed(.notAllowed)
-            default:                        return .failed(.unknown)
+            case .networkError:             return .network
+            case .notAvailableInStorefront: return .productUnavailable
+            case .notEntitled:              return .notAllowed
+            default:                        return .unknown
             }
         }
         if let purchaseError = error as? Product.PurchaseError {
             switch purchaseError {
-            case .productUnavailable: return .failed(.productUnavailable)
-            case .purchaseNotAllowed: return .failed(.notAllowed)
-            default:                  return .failed(.unknown)
+            case .productUnavailable: return .productUnavailable
+            case .purchaseNotAllowed: return .notAllowed
+            default:                  return .unknown
             }
         }
-        if error is URLError { return .failed(.network) }
-        return .failed(.unknown)
+        if error is URLError { return .network }
+        return .unknown
     }
 }
 

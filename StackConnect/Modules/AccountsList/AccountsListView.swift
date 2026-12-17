@@ -69,7 +69,7 @@ struct AccountsListView<ViewModel: AccountsListViewModelProtocol>: View {
                 }
             }
             .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-                AccountWizardViewFactory.build(entry: entry) {
+                AccountWizardViewFactory.build(entry: entry, source: .accountsList) {
                     coordinator.dismissWizard()
                 }
             }

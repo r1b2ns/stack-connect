@@ -83,7 +83,7 @@ struct RevenueView<ViewModel: RevenueViewModelProtocol>: View {
                 .presentationBackground(Color(.systemGroupedBackground))
         }
         .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-            AccountWizardViewFactory.build(entry: entry) {
+            AccountWizardViewFactory.build(entry: entry, source: .revenue) {
                 coordinator.dismissWizard()
             }
         }
