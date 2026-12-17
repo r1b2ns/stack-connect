@@ -42,6 +42,10 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     /// navigating is the View's job.
     @discardableResult
     func open(_ card: TodayFeedCard) -> TodayDestination
+    /// A row of a Phase D list widget was opened: tracked. Returns where it
+    /// leads; navigating is the View's job.
+    @discardableResult
+    func open(_ row: NowWidgetRow, in kind: NowWidgetKind) -> TodayDestination
     /// "See all · N" of a list widget: tracked. Returns where it leads (the
     /// widget's full list; New reviews keeps All reviews, Q9); navigating is
     /// the View's job.
@@ -119,6 +123,8 @@ struct TodayUiState {
     var newSince: Date?
     /// Now's widgets and their order (plan `now-tab.md` §2).
     var layout = NowWidgetLayout.makeDefault()
+    /// What the Phase D widgets show (Release radar…), read with the feed.
+    var widgetData = NowWidgetData.empty
     /// The Undo toast after a dismissal; `nil` when none shows.
     var undo: NowDismissUndo?
     /// Browsing, or editing the widgets (long press, OK).
@@ -138,7 +144,9 @@ struct TodayUiState {
     /// section. Browsing, a widget without cards is not shown; in edit mode
     /// every widget shows (an empty one with its empty text), so it can be
     /// moved or removed.
-    var widgets: [NowFeedWidget] { NowWidgetBoard.widgets(layout: layout, feed: feed, includesEmpty: isEditing) }
+    var widgets: [NowFeedWidget] {
+        NowWidgetBoard.widgets(layout: layout, feed: feed, data: widgetData, includesEmpty: isEditing)
+    }
 
     /// Accounts exist and nothing is loading, but no widget has anything to
     /// show: the "all quiet" state. Never in edit mode (the empty widgets
@@ -166,6 +174,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let liveRefresher: TodayLiveRefreshing
     private let serviceSnapshots: TodayServiceSnapshotRefreshing
+    private let widgetDataReader: NowWidgetDataReading
     private let now: () -> Date
     private var cancellables = Set<AnyCancellable>()
     private var isVisible = false
@@ -201,6 +210,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         liveRefresher: TodayLiveRefreshing? = nil,
         serviceSnapshots: TodayServiceSnapshotRefreshing? = nil,
+        widgetDataReader: NowWidgetDataReading? = nil,
         now: @escaping () -> Date = Date.init,
         syncChangeDebounce: DispatchQueue.SchedulerTimeType.Stride = TodayViewModel.syncChangeDebounce
     ) {
@@ -214,6 +224,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.analytics = analytics
         self.liveRefresher = liveRefresher ?? TodayLiveRefresher(storage: storage, recorder: DeliveryRecorder(storage: storage))
         self.serviceSnapshots = serviceSnapshots ?? TodayServiceSnapshotRefresher(storage: storage)
+        self.widgetDataReader = widgetDataReader ?? NowWidgetDataReader(storage: storage)
         self.now = now
         uiState.date = now()
 
@@ -295,7 +306,9 @@ final class TodayViewModel: TodayViewModelProtocol {
                 metadata[id] = stored
             }
         }
-        let cards = await TodayProviders.cards(from: providers, context: TodayContext(now: date, accounts: accounts))
+        let context = TodayContext(now: date, accounts: accounts)
+        let cards = await TodayProviders.cards(from: providers, context: context)
+        let widgetData = await widgetDataReader.read(context: context)
         let state = sync.syncState
         let input = TodayFeedBuilder.Input(
             cards: cards,
@@ -311,6 +324,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         lastInput = input
         uiState.date = date
         uiState.feed = await Self.buildFeed(input)
+        uiState.widgetData = widgetData
         buildCount += 1
         uiState.hasLoaded = true
         startLiveRefreshIfNeeded(cards: cards)
@@ -395,9 +409,16 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     @discardableResult
+    func open(_ row: NowWidgetRow, in kind: NowWidgetKind) -> TodayDestination {
+        guard !uiState.isEditing else { return .none }
+        analytics.track(NowWidgetTap.event(widget: kind, element: .row, destination: row.destination, on: .today))
+        return row.destination
+    }
+
+    @discardableResult
     func seeAll(_ kind: NowWidgetKind) -> TodayDestination {
         guard !uiState.isEditing else { return .none }
-        let total = kind.section.flatMap { uiState.feed.section($0)?.total } ?? 0
+        let total = kind.section.map { uiState.feed.section($0)?.total ?? 0 } ?? uiState.widgetData.rows(of: kind).count
         analytics.track(.action(.nowWidgetSeeAll, on: .today, parameters: [
             AnalyticsParameterKey.kind: .string(kind.analyticsValue),
             AnalyticsParameterKey.total: .string(NowWidgetTotalBucket(total: total).rawValue)
@@ -556,6 +577,7 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     var widgetLayout: NowWidgetLayout { uiState.layout }
     var widgetFeed: TodayFeed { uiState.feed }
+    var widgetData: NowWidgetData { uiState.widgetData }
 
     /// Builds the feed off the main actor (sorting and deduplicating every
     /// card of many accounts).

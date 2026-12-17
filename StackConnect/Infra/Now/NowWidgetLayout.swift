@@ -15,10 +15,32 @@ enum NowWidgetKind: String, Codable, CaseIterable, Hashable, Sendable {
     // Growth and projects.
     case realtime, stability, remoteConfig, projectSpotlight
 
-    /// Built and offered on Now (and, later, in the Widgets gallery). The
-    /// new kinds turn this on in their own task.
+    /// Built and offered on Now and in the Widgets gallery. The new kinds
+    /// turn this on in their own task.
     var isAvailable: Bool {
-        section != nil
+        switch self {
+        case .live, .attention, .numbers, .activity, .reviews:
+            return true
+        case .releaseRadar:
+            return true
+        case .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+             .realtime, .stability, .remoteConfig, .projectSpotlight:
+            return false
+        }
+    }
+
+    /// The account types that feed the kind: without one of them the Widgets
+    /// gallery offers to connect one instead of Add (Q5). Empty for the kinds
+    /// any account feeds.
+    var accountTypes: Set<ProviderType> {
+        switch self {
+        case .releaseRadar:                         return [.apple, .googlePlay]
+        case .betaFeedback:                         return [.apple]
+        case .realtime, .stability, .remoteConfig:  return [.firebase]
+        case .live, .attention, .numbers, .activity, .reviews, .ratings, .expirations,
+             .pipelinesHealth, .pullRequests, .projectSpotlight:
+            return []
+        }
     }
 
     /// The kinds that are offered now, in declaration order.

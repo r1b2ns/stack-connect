@@ -10,6 +10,9 @@ import StackProtocols
 protocol NowWidgetLayoutEditing: AnyObject {
     var widgetLayout: NowWidgetLayout { get }
     var widgetFeed: TodayFeed { get }
+    /// What the Phase D widgets show (their previews), and the account
+    /// types the user has connected.
+    var widgetData: NowWidgetData { get }
     @discardableResult
     func addWidget(_ kind: NowWidgetKind, target: NowWidgetTarget?) -> Bool
     @discardableResult
@@ -43,9 +46,33 @@ struct NowWidgetGalleryEntry: Identifiable, Hashable {
     let isOnNow: Bool
     /// The widget's content built from the user's data; nil when it has
     /// nothing to show yet.
-    let preview: TodayFeedSection?
+    let preview: NowWidgetBody?
+    /// No account of a type that feeds the kind is connected (Q5): the entry
+    /// stays listed with a "Connect …" preview and button instead of Add.
+    var connect: NowWidgetConnect? = nil
 
     var id: NowWidgetKind { kind }
+}
+
+/// What a gallery entry without a feeding account offers: the account
+/// wizard, at the type step or at the one type that feeds the kind.
+struct NowWidgetConnect: Hashable {
+    let kind: NowWidgetKind
+
+    /// `nil` when an account of a feeding type is connected (or any account
+    /// feeds the kind).
+    init?(kind: NowWidgetKind, connected: Set<ProviderType>) {
+        guard !kind.accountTypes.isEmpty, kind.accountTypes.isDisjoint(with: connected) else { return nil }
+        self.kind = kind
+    }
+
+    /// Where the account wizard starts.
+    var wizardEntry: AccountWizardEntry {
+        if kind.accountTypes.count == 1, let type = kind.accountTypes.first {
+            return .kind(.provider(type))
+        }
+        return .chooseKind
+    }
 }
 
 struct NowWidgetGallerySection: Identifiable, Hashable {
@@ -143,18 +170,30 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
     private func rebuild() {
         let layout = editor?.widgetLayout ?? NowWidgetLayout(widgets: [])
         let feed = editor?.widgetFeed ?? .empty
-        uiState.sections = Self.sections(layout: layout, feed: feed)
+        let data = editor?.widgetData ?? .empty
+        uiState.sections = Self.sections(layout: layout, feed: feed, data: data)
     }
 
     /// The groups with at least one kind offered; each kind with its state
     /// and preview. Pure.
-    static func sections(layout: NowWidgetLayout, feed: TodayFeed) -> [NowWidgetGallerySection] {
+    static func sections(layout: NowWidgetLayout, feed: TodayFeed, data: NowWidgetData = .empty) -> [NowWidgetGallerySection] {
         NowWidgetGalleryGroup.allCases.compactMap { group in
             let entries = group.kinds.filter(\.isAvailable).map { kind in
                 NowWidgetGalleryEntry(kind: kind, isOnNow: layout.contains(kind),
-                                      preview: kind.section.flatMap { feed.section($0) })
+                                      preview: preview(of: kind, feed: feed, data: data),
+                                      connect: NowWidgetConnect(kind: kind, connected: data.connectedProviders))
             }
             return entries.isEmpty ? nil : NowWidgetGallerySection(group: group, entries: entries)
         }
+    }
+
+    /// The kind's widget built from the user's data; nil when it has
+    /// nothing to show.
+    private static func preview(of kind: NowWidgetKind, feed: TodayFeed, data: NowWidgetData) -> NowWidgetBody? {
+        if let section = kind.section {
+            return feed.section(section).map(NowWidgetBody.section)
+        }
+        guard let body = data.body(for: NowWidgetConfiguration(kind: kind)), !body.isEmpty else { return nil }
+        return body
     }
 }

@@ -184,7 +184,7 @@ final class NowEditModeTests: XCTestCase {
         XCTAssertEqual(sut.uiState.widgets.map(\.kind), NowWidgetLayout.defaultKinds,
                        "Edit mode: every widget shows, so it can be moved or removed")
         XCTAssertEqual(sut.uiState.widgets.filter(\.isEmpty).map(\.kind), [.attention, .numbers, .activity, .reviews])
-        XCTAssertFalse(sut.uiState.widgets.contains { $0.isEmpty && $0.section.canSeeAll }, "An empty widget has no See all")
+        XCTAssertFalse(sut.uiState.widgets.contains { $0.isEmpty && $0.section?.canSeeAll == true }, "An empty widget has no See all")
 
         sut.exitEditMode()
         XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live], "Back to browsing: the rule is the old one")

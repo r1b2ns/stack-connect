@@ -420,6 +420,15 @@ enum TodayDestination: Hashable {
     /// account's repository list when there is one account, the Accounts
     /// list otherwise (open pull requests, pipelines of the last 24 hours).
     case codeRepositories(accountIds: Set<String>)
+    /// An App Store version's detail (Release radar).
+    case appStoreVersion(AppStoreVersionModel, accountId: String)
+    /// An App Store app's review submissions: a rejected version (its review
+    /// submission is not stored, so the list it is in).
+    case submissions(appId: String, appName: String, accountId: String)
+    /// A Google Play release's detail on its track (Release radar).
+    case googlePlayRelease(app: GooglePlayAppItem, track: String, release: GooglePlayReleaseModel, accountId: String)
+    /// A Google Play app's tracks: a release the tracks cache doesn't hold.
+    case googlePlayTracks(app: GooglePlayAppItem, accountId: String)
     /// Nothing to open. Never used by a Now widget element (plan
     /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
@@ -446,6 +455,10 @@ enum TodayDestination: Hashable {
         case .allApps:                   return "all_apps_and_accounts"
         case .growthMetrics:             return "growth_metrics"
         case .codeRepositories(let ids): return ids.count == 1 ? "code_repository_list" : "accounts_list"
+        case .appStoreVersion:           return "version_detail"
+        case .submissions:               return "submissions"
+        case .googlePlayRelease:         return "google_play_release_detail"
+        case .googlePlayTracks:          return "google_play_tracks"
         case .none:                      return "none"
         }
     }
@@ -461,6 +474,8 @@ enum NowWidgetElement: String, CaseIterable, Sendable {
     case metric
     /// A New reviews card.
     case review
+    /// A row of a Phase D list widget (Release radar, Beta feedback…).
+    case row
     /// "See all · N".
     case seeAll = "see_all"
 

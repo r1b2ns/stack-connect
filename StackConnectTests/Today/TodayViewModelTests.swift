@@ -338,7 +338,7 @@ final class TodayViewModelTests: XCTestCase {
         await sut.appeared()
 
         XCTAssertFalse(sut.addWidget(.live, target: nil), "Already on Now")
-        XCTAssertFalse(sut.addWidget(.releaseRadar, target: nil), "Declared, not offered until its task")
+        XCTAssertFalse(sut.addWidget(.pullRequests, target: nil), "Declared, not offered until its task")
         XCTAssertEqual(sut.uiState.layout.kinds, NowWidgetLayout.defaultKinds)
     }
 

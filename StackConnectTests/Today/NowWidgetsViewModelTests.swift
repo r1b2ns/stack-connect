@@ -50,7 +50,7 @@ final class NowWidgetsViewModelTests: XCTestCase {
     func testOnlyGroupsWithAnOfferedKindShowWithLiveFirst() {
         let sut = makeSUT()
 
-        XCTAssertEqual(sut.uiState.sections.map(\.group), [.essentials], "Stores, Code, Growth and Projects wait for Phase D")
+        XCTAssertEqual(sut.uiState.sections.map(\.group), [.essentials, .stores], "Code, Growth and Projects wait for their Phase D task")
         XCTAssertEqual(sut.uiState.sections.first?.entries.map(\.kind), [.live, .attention, .numbers, .activity, .reviews])
     }
 
@@ -72,7 +72,7 @@ final class NowWidgetsViewModelTests: XCTestCase {
 
         let live = try entry(.live, in: sut)
         XCTAssertEqual(live.preview?.total, 6, "The real section: See all keeps the full count")
-        XCTAssertEqual(live.preview?.cards.prefix(NowFeedWidgetView.previewItemCount).count, 2)
+        XCTAssertEqual(live.preview?.section?.cards.prefix(NowFeedWidgetView.previewItemCount).count, 2)
         XCTAssertNotNil(try entry(.numbers, in: sut).preview)
         XCTAssertNil(try entry(.reviews, in: sut).preview, "Nothing to show yet")
     }

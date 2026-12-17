@@ -4,9 +4,12 @@ import SwiftUI
 
 @MainActor
 struct NowWidgetsViewFactory {
-    /// The Widgets gallery of Now, editing `editor`'s layout.
-    static func build(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void) -> some View {
-        NowWidgetsEntry(request: request, editor: editor, onClose: onClose)
+    /// The Widgets gallery of Now, editing `editor`'s layout. `onConnect`:
+    /// a "Connect …" entry was tapped (the gallery closes, then the account
+    /// wizard opens at `entry`).
+    static func build(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void,
+                      onConnect: @escaping (AccountWizardEntry) -> Void) -> some View {
+        NowWidgetsEntry(request: request, editor: editor, onClose: onClose, onConnect: onConnect)
     }
 }
 
@@ -15,14 +18,17 @@ struct NowWidgetsViewFactory {
 private struct NowWidgetsEntry: View {
     @StateObject private var viewModel: NowWidgetsViewModel
     let onClose: () -> Void
+    let onConnect: (AccountWizardEntry) -> Void
 
-    init(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void) {
+    init(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void,
+         onConnect: @escaping (AccountWizardEntry) -> Void) {
         _viewModel = StateObject(wrappedValue: NowWidgetsViewModel(source: request.source, editor: editor))
         self.onClose = onClose
+        self.onConnect = onConnect
     }
 
     var body: some View {
-        NowWidgetsView(viewModel: viewModel, onClose: onClose)
+        NowWidgetsView(viewModel: viewModel, onClose: onClose, onConnect: onConnect)
     }
 }
 
@@ -36,6 +42,7 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     let onClose: () -> Void
+    var onConnect: (AccountWizardEntry) -> Void = { _ in }
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
@@ -89,6 +96,8 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
                     withAnimation(.snappy) { viewModel.add(entry.kind) }
                 } onRemove: {
                     viewModel.askToRemove(entry.kind)
+                } onConnect: {
+                    if let connect = entry.connect { onConnect(connect.wizardEntry) }
                 }
             }
         }
@@ -105,6 +114,7 @@ private struct NowWidgetGalleryEntryView: View {
     let entry: NowWidgetGalleryEntry
     let onAdd: () -> Void
     let onRemove: () -> Void
+    let onConnect: () -> Void
 
     private var title: String { NowWidgetCopy.title(entry.kind) }
 
@@ -135,11 +145,11 @@ private struct NowWidgetGalleryEntryView: View {
     private func buildPreview() -> some View {
         NowScaledLayout(scale: NowWidgetsCopy.previewScale) {
             Group {
-                if let preview = entry.preview {
-                    NowFeedWidgetView(kind: entry.kind, section: preview, isPreview: true, isSwipeEnabled: false)
+                if entry.connect == nil, let preview = entry.preview {
+                    NowBoardWidgetView(kind: entry.kind, content: preview, isPreview: true, isSwipeEnabled: false)
                 } else {
                     NowWidgetView(kind: entry.kind) {
-                        Text(NowWidgetsCopy.emptyPreview)
+                        Text(entry.connect.map { NowWidgetsCopy.connectPreview($0.kind) } ?? NowWidgetsCopy.emptyPreview)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, minHeight: 60)
@@ -159,7 +169,16 @@ private struct NowWidgetGalleryEntryView: View {
 
     @ViewBuilder
     private func buildButton() -> some View {
-        if entry.isOnNow {
+        if entry.connect != nil, !entry.isOnNow {
+            Button(action: onConnect) {
+                Label(NowWidgetsCopy.connect, systemImage: "plus.circle")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .accessibilityLabel(NowWidgetsCopy.connectLabel(title))
+            .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue).connect")
+        } else if entry.isOnNow {
             Button(action: onRemove) {
                 Label(NowEditCopy.remove, systemImage: "minus")
                     .font(.subheadline.weight(.semibold))
@@ -236,6 +255,32 @@ enum NowWidgetsCopy {
                comment: "Now: preview of a widget in the Widgets gallery when the user's accounts have nothing for it yet.")
     }
 
+    static var connect: String {
+        String(localized: "now.widgets.connect", defaultValue: "Connect",
+               comment: "Now: button of a Widgets gallery entry whose account type is not connected yet; it opens the Add account flow.")
+    }
+
+    static func connectLabel(_ widget: String) -> String {
+        String(localized: "now.widgets.connect.label", defaultValue: "Connect an account for \(widget)",
+               comment: "Now: VoiceOver label of the Connect button of a Widgets gallery entry. The argument is the widget's name.")
+    }
+
+    /// The preview of a widget whose account type is not connected (Q5).
+    /// Never names App Store and Google Play together.
+    static func connectPreview(_ kind: NowWidgetKind) -> String {
+        switch kind {
+        case .betaFeedback:
+            return String(localized: "now.widgets.connect.appStoreConnect", defaultValue: "Connect App Store Connect to see this widget.",
+                          comment: "Now: preview of a Widgets gallery entry that needs an App Store Connect account, when none is connected.")
+        case .realtime, .stability, .remoteConfig:
+            return String(localized: "now.widgets.connect.firebase", defaultValue: "Connect Firebase to see this widget.",
+                          comment: "Now: preview of a Widgets gallery entry that needs a Firebase account, when none is connected.")
+        default:
+            return String(localized: "now.widgets.connect.store", defaultValue: "Connect a mobile store account to see this widget.",
+                          comment: "Now: preview of a Widgets gallery entry that needs an app store account (either store), when none is connected. Never name both stores.")
+        }
+    }
+
     static func groupTitle(_ group: NowWidgetGalleryGroup) -> String {
         switch group {
         case .essentials:
@@ -280,7 +325,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.reviews",
                           defaultValue: "Reviews without a reply yet, with a shortcut to reply.",
                           comment: "Now: Widgets gallery description of the New Reviews widget.")
-        case .releaseRadar, .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+        case .releaseRadar:
+            return String(localized: "now.widgets.description.releaseRadar",
+                          defaultValue: "Where each version stands, per app and platform: in review, rejected, rolling out or live.",
+                          comment: "Now: Widgets gallery description of the Release Radar widget.")
+        case .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
              .realtime, .stability, .remoteConfig, .projectSpotlight:
             return ""
         }

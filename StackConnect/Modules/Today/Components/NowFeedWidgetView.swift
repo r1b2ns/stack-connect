@@ -101,3 +101,99 @@ struct NowFeedWidgetView: View {
         .scrollClipDisabled(!isTwoColumns && !isPreview)
     }
 }
+
+// MARK: - Any widget
+
+/// A widget of Now whatever its kind: one of the five section widgets, or a
+/// Phase D widget (rows…). Now and the Widgets gallery render it; the
+/// gallery passes `isPreview` (2 items, no swipe, no interaction).
+struct NowBoardWidgetView: View {
+
+    let kind: NowWidgetKind
+    let content: NowWidgetBody
+    /// The pinned target's name, after the title.
+    var subtitle: String?
+    var isTwoColumns = false
+    var isPreview = false
+    var isSwipeEnabled = true
+    var onHeaderTap: (() -> Void)?
+    var onOpen: (TodayFeedCard) -> Void = { _ in }
+    var onOpenRow: (NowWidgetRow) -> Void = { _ in }
+    var onDismiss: (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }
+    var onSeeAll: () -> Void = {}
+
+    init(kind: NowWidgetKind, content: NowWidgetBody, subtitle: String? = nil, isTwoColumns: Bool = false,
+         isPreview: Bool = false, isSwipeEnabled: Bool = true, onHeaderTap: (() -> Void)? = nil,
+         onOpen: @escaping (TodayFeedCard) -> Void = { _ in }, onOpenRow: @escaping (NowWidgetRow) -> Void = { _ in },
+         onDismiss: @escaping (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }, onSeeAll: @escaping () -> Void = {}) {
+        self.kind = kind
+        self.content = content
+        self.subtitle = subtitle
+        self.isTwoColumns = isTwoColumns
+        self.isPreview = isPreview
+        self.isSwipeEnabled = isSwipeEnabled
+        self.onHeaderTap = onHeaderTap
+        self.onOpen = onOpen
+        self.onOpenRow = onOpenRow
+        self.onDismiss = onDismiss
+        self.onSeeAll = onSeeAll
+    }
+
+    var body: some View {
+        switch content {
+        case .section(let section):
+            NowFeedWidgetView(kind: kind, section: section, isTwoColumns: isTwoColumns, isPreview: isPreview,
+                              isSwipeEnabled: isSwipeEnabled, onHeaderTap: onHeaderTap, onOpen: onOpen,
+                              onDismiss: onDismiss, onSeeAll: onSeeAll)
+        case .rows(let rows):
+            NowRowsWidgetView(kind: kind, rows: rows, subtitle: subtitle, isPreview: isPreview,
+                              onHeaderTap: onHeaderTap, onOpen: onOpenRow, onSeeAll: onSeeAll)
+        }
+    }
+}
+
+// MARK: - Rows widget
+
+/// A Phase D list widget: at most `NowWidgetLayout.listItemLimit` rows (2 in
+/// a preview), then "See all · N".
+struct NowRowsWidgetView: View {
+
+    let kind: NowWidgetKind
+    let rows: [NowWidgetRow]
+    var subtitle: String?
+    var isPreview = false
+    var onHeaderTap: (() -> Void)?
+    var onOpen: (NowWidgetRow) -> Void = { _ in }
+    var onSeeAll: () -> Void = {}
+
+    @Environment(\.nowSwipeTracker) private var swipeTracker
+
+    private var shown: [NowWidgetRow] {
+        Array(rows.prefix(isPreview ? NowFeedWidgetView.previewItemCount : NowWidgetLayout.listItemLimit))
+    }
+
+    var body: some View {
+        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
+            if shown.isEmpty {
+                NowWidgetEmptyView(kind: kind)
+            } else {
+                NowWidgetRowsView(rows: shown) { row in perform { onOpen(row) } }
+            }
+        } footer: {
+            if kind.isList, !rows.isEmpty {
+                NowWidgetSeeAllButton(kind: kind, total: rows.count) {
+                    perform(onSeeAll)
+                }
+            }
+        }
+    }
+
+    /// While a swipe of the screen is open, a tap closes it instead.
+    private func perform(_ action: () -> Void) {
+        if let swipeTracker {
+            swipeTracker.perform(action)
+        } else {
+            action()
+        }
+    }
+}

@@ -74,7 +74,7 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
                 .padding(.vertical, 40)
         } else if state.isEmpty {
             StackEmptyStateView(
-                systemImage: state.kind.section?.systemImage ?? "tray",
+                systemImage: NowWidgetCopy.systemImage(state.kind),
                 title: NowWidgetListCopy.emptyTitle,
                 message: NowWidgetListCopy.emptyMessage(state.kind),
                 actionTitle: NowWidgetListCopy.backToNow,
@@ -84,6 +84,10 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
                 dismiss()
             }
             .padding(.top, 40)
+        } else if !state.rows.isEmpty {
+            NowWidgetRowsView(rows: state.rows) { row in
+                homeCoordinator.open(viewModel.open(row))
+            }
         } else {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if state.isDismissible {
@@ -148,6 +152,10 @@ enum NowWidgetListCopy {
         case .reviews:
             return String(localized: "now.widgetList.empty.reviews", defaultValue: "No new reviews.",
                           comment: "Now, New Reviews full list with no item.")
+        case .releaseRadar:
+            return String(localized: "now.widgetList.empty.releaseRadar",
+                          defaultValue: "No version is waiting for review, in review, rejected, waiting to go out or rolling out.",
+                          comment: "Now, Release Radar widget or full list with no version to show.")
         default:
             return TodayActivityCopy.empty
         }

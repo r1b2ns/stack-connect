@@ -71,6 +71,22 @@ extension HomeCoordinator {
             } else {
                 navigateToAccountsList()
             }
+        case .appStoreVersion(let version, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToVersionDetail(version, account: account)
+            }
+        case .submissions(let appId, let appName, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.push(HomeRoute.submissions(appId: appId, appName: appName, account: account))
+            }
+        case .googlePlayRelease(let app, let track, let release, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToGooglePlayReleaseDetail(release, track: track, app: app, account: account)
+            }
+        case .googlePlayTracks(let app, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToGooglePlayTracks(app, account: account)
+            }
         case .none:
             Log.print.notice("[Now] A widget element opened nothing")
         }

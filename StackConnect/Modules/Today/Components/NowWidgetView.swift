@@ -6,17 +6,21 @@ import SwiftUI
 struct NowWidgetView<Content: View, Footer: View>: View {
 
     let kind: NowWidgetKind
+    /// The pinned target's name, after the title.
+    private let subtitle: String?
     private let onHeaderTap: (() -> Void)?
     private let content: Content
     private let footer: Footer
 
     init(
         kind: NowWidgetKind,
+        subtitle: String? = nil,
         onHeaderTap: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
         self.kind = kind
+        self.subtitle = subtitle
         self.onHeaderTap = onHeaderTap
         self.content = content()
         self.footer = footer()
@@ -24,9 +28,7 @@ struct NowWidgetView<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let section = kind.section {
-                TodaySectionHeader(section: section, onTap: onHeaderTap)
-            }
+            NowWidgetHeader(kind: kind, subtitle: subtitle, onTap: onHeaderTap)
             content
             footer
         }
@@ -37,8 +39,8 @@ struct NowWidgetView<Content: View, Footer: View>: View {
 
 extension NowWidgetView where Footer == EmptyView {
 
-    init(kind: NowWidgetKind, onHeaderTap: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.init(kind: kind, onHeaderTap: onHeaderTap, content: content, footer: { EmptyView() })
+    init(kind: NowWidgetKind, subtitle: String? = nil, onHeaderTap: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.init(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap, content: content, footer: { EmptyView() })
     }
 }
 
@@ -113,7 +115,20 @@ enum NowWidgetCopy {
 
     /// The widget's symbol.
     static func systemImage(_ kind: NowWidgetKind) -> String {
-        kind.section?.systemImage ?? "square.grid.2x2"
+        if let section = kind.section { return section.systemImage }
+        switch kind {
+        case .releaseRadar: return "airplane.departure"
+        default:            return "square.grid.2x2"
+        }
+    }
+
+    /// The widget's glyph colour.
+    static func tint(_ kind: NowWidgetKind) -> Color {
+        if let section = kind.section { return section.tint }
+        switch kind {
+        case .releaseRadar: return .blue
+        default:            return .accentColor
+        }
     }
 
     /// "See All · 12": opens the widget's full list.
@@ -124,6 +139,13 @@ enum NowWidgetCopy {
 
     /// The widget's name (the full list's title).
     static func title(_ kind: NowWidgetKind) -> String {
-        kind.section?.title ?? TodayCopy.title
+        if let section = kind.section { return section.title }
+        switch kind {
+        case .releaseRadar:
+            return String(localized: "now.widget.title.releaseRadar", defaultValue: "Release Radar",
+                          comment: "Now: title of the widget that shows where each app version stands in the stores (in review, rejected, rolling out, live).")
+        default:
+            return TodayCopy.title
+        }
     }
 }

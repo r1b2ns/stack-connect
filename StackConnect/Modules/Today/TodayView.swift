@@ -60,6 +60,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// insertion marker).
     @State private var draggedWidgetId: UUID?
     @State private var dropTargetId: UUID?
+    /// "Connect …" in the Widgets gallery: the account wizard opens once the
+    /// gallery is gone.
+    @State private var pendingConnect: AccountWizardEntry?
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
     private var isEditing: Bool { viewModel.uiState.isEditing }
@@ -129,8 +132,15 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         } onClose: {
             viewModel.clearPendingRemoval()
         }
-        .sheet(item: $coordinator.nowWidgetsRequest) { request in
+        .sheet(item: $coordinator.nowWidgetsRequest, onDismiss: {
+            guard let entry = pendingConnect else { return }
+            pendingConnect = nil
+            coordinator.presentAddAccount(entry)
+        }) { request in
             NowWidgetsViewFactory.build(request: request, editor: viewModel) {
+                coordinator.dismissNowWidgets()
+            } onConnect: { entry in
+                pendingConnect = entry
                 coordinator.dismissNowWidgets()
             }
         }
@@ -259,16 +269,16 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     }
 
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
-        let section = widget.section
         let layoutWidgets = viewModel.uiState.layout.widgets
         let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
-        return NowFeedWidgetView(
+        return NowBoardWidgetView(
             kind: widget.kind,
-            section: section,
+            content: widget.body,
             isTwoColumns: isTwoColumns,
             isSwipeEnabled: isSwipeEnabled,
             onHeaderTap: { navigate(viewModel.openHeader(widget.kind)) },
             onOpen: { open($0) },
+            onOpenRow: { navigate(viewModel.open($0, in: widget.kind)) },
             onDismiss: { viewModel.dismiss($0, method: $1) },
             onSeeAll: { navigate(viewModel.seeAll(widget.kind)) }
         )

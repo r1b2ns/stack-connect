@@ -14,6 +14,10 @@ protocol NowWidgetListViewModelProtocol: ObservableObject {
     /// navigating is the View's job.
     @discardableResult
     func open(_ item: TodayFeedCard) -> TodayDestination
+    /// A row of a Phase D list widget was opened: tracked. Returns where it
+    /// leads; navigating is the View's job.
+    @discardableResult
+    func open(_ row: NowWidgetRow) -> TodayDestination
     /// Dismisses a Live or Needs attention item (plan `now-tab.md` §3); the
     /// same ids as Now, so it leaves Now too. The Undo toast shows.
     func dismiss(_ item: TodayFeedCard, method: NowDismissMethod)
@@ -29,11 +33,14 @@ struct NowWidgetListUiState {
     let kind: NowWidgetKind
     /// Every item of the widget, newest first, not limited.
     var items: [TodayFeedCard] = []
+    /// Every row of a Phase D list widget (Release radar…), in the widget's
+    /// order.
+    var rows: [NowWidgetRow] = []
     var hasLoaded = false
     /// The Undo toast after a dismissal; `nil` when none shows.
     var undo: NowDismissUndo?
 
-    var isEmpty: Bool { items.isEmpty }
+    var isEmpty: Bool { items.isEmpty && rows.isEmpty }
     /// Live and Needs attention items can be swiped away (the help line
     /// under the title says so).
     var isDismissible: Bool { kind.section?.isDismissible ?? false }
@@ -53,6 +60,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     private let storage: PersistentStorable
     private let readStateStore: TodayReadStateStoring
     private let providers: [any TodayCardProviding]
+    private let widgetDataReader: NowWidgetDataReading
     private let analytics: AnalyticsTracking
     private let now: () -> Date
 
@@ -68,6 +76,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
         providers: [any TodayCardProviding]? = nil,
+        widgetDataReader: NowWidgetDataReading? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         now: @escaping () -> Date = Date.init
     ) {
@@ -77,6 +86,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
         self.providers = providers ?? TodayProviders.live(storage: storage)
+        self.widgetDataReader = widgetDataReader ?? NowWidgetDataReader(storage: storage)
         self.analytics = analytics
         self.now = now
         self.readState = TodayReadState(lastOpenedAt: newSince)
@@ -91,11 +101,13 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     func load() async {
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
-        let all = await TodayProviders.cards(from: providers, context: TodayContext(now: date, accounts: accounts))
+        let context = TodayContext(now: date, accounts: accounts)
         if let section = uiState.kind.section {
+            let all = await TodayProviders.cards(from: providers, context: context)
             cards = Self.items(of: section, in: all)
         } else {
             cards = []
+            uiState.rows = await widgetDataReader.read(context: context).rows(of: uiState.kind)
         }
         let stored = await readStateStore.load()
         readState = TodayReadState(lastOpenedAt: newSince, seenCardIds: stored.seenCardIds,
@@ -123,6 +135,12 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         }
         rebuild()
         return item.card.destination
+    }
+
+    @discardableResult
+    func open(_ row: NowWidgetRow) -> TodayDestination {
+        analytics.track(NowWidgetTap.event(widget: uiState.kind, element: .row, destination: row.destination, on: .nowWidgetList))
+        return row.destination
     }
 
     func dismiss(_ item: TodayFeedCard, method: NowDismissMethod) {

@@ -7,10 +7,10 @@ final class NowWidgetLayoutTests: XCTestCase {
     // MARK: - Kinds
 
     func testOnlyTheCurrentSectionsAreAvailable() {
-        XCTAssertEqual(NowWidgetKind.available, [.live, .attention, .numbers, .activity, .reviews])
+        XCTAssertEqual(NowWidgetKind.available, [.live, .attention, .numbers, .activity, .reviews, .releaseRadar])
         XCTAssertEqual(NowWidgetKind.allCases.count, 15, "Every kind of the plan is declared")
-        for kind in NowWidgetKind.allCases {
-            XCTAssertEqual(kind.isAvailable, kind.section != nil, "\(kind)")
+        for kind in NowWidgetKind.allCases where kind.section != nil {
+            XCTAssertTrue(kind.isAvailable, "\(kind)")
         }
         for section in TodaySection.allCases {
             XCTAssertEqual(NowWidgetKind(section: section).section, section)

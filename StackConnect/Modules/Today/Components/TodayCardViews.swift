@@ -1,14 +1,19 @@
 import SwiftUI
 
-// MARK: - Section header
+// MARK: - Widget header
 
-/// A section's title with its glyph. With `onTap` the whole title is a
+/// A widget's title with its glyph, and for a widget that pins a target the
+/// target's name ("Realtime · Orbit"). With `onTap` the whole title is a
 /// button with a chevron (Now's widget headers open the widget's screen,
 /// plan `now-tab.md` §4.2).
-struct TodaySectionHeader: View {
+struct NowWidgetHeader: View {
 
-    let section: TodaySection
+    let kind: NowWidgetKind
+    /// The pinned Firebase project or project, shown after the title.
+    var subtitle: String?
     var onTap: (() -> Void)?
+
+    private var identifier: String { kind.section?.identifier ?? "now.widget.\(kind.analyticsValue)" }
 
     var body: some View {
         if let onTap {
@@ -28,7 +33,7 @@ struct TodaySectionHeader: View {
             .hoverEffect(.highlight)
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("\(section.identifier).header")
+            .accessibilityIdentifier("\(identifier).header")
         } else {
             HStack(alignment: .firstTextBaseline) {
                 buildTitle()
@@ -39,11 +44,22 @@ struct TodaySectionHeader: View {
     }
 
     private func buildTitle() -> some View {
-        Label(section.title, systemImage: section.systemImage)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(.primary)
-            .labelStyle(TodaySectionLabelStyle(tint: section.tint))
-            .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Label(NowWidgetCopy.title(kind), systemImage: NowWidgetCopy.systemImage(kind))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.primary)
+                .labelStyle(TodaySectionLabelStyle(tint: NowWidgetCopy.tint(kind)))
+                .lineLimit(1)
+                .layoutPriority(1)
+            if let subtitle, !subtitle.isEmpty {
+                Text(verbatim: "· \(subtitle)")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
