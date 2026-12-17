@@ -315,4 +315,69 @@ final class AuthenticatorListViewModelTests: XCTestCase {
 
         XCTAssertTrue(sut.uiState.revealedUntil.isEmpty)
     }
+
+    // MARK: - Shared countdown
+
+    func testSharedCountdownUsesTheMostCommonPeriod() async {
+        store = MockAuthenticatorStore(accounts: [
+            AuthenticatorFixtures.account("GitHub", order: 0, period: 60),
+            AuthenticatorFixtures.account("AWS", order: 1, period: 60),
+            AuthenticatorFixtures.account("Expo", order: 2, period: 30)
+        ])
+        let sut = await makeSUT()
+
+        XCTAssertEqual(sut.uiState.sharedCountdownPeriod, 60)
+    }
+
+    func testSharedCountdownTieGoesToThirtySeconds() {
+        let accounts = [
+            AuthenticatorFixtures.account("GitHub", order: 0, period: 60),
+            AuthenticatorFixtures.account("AWS", order: 1, period: 30)
+        ]
+
+        XCTAssertEqual(AuthenticatorListUiState.sharedCountdownPeriod(for: accounts), 30)
+        XCTAssertEqual(AuthenticatorListUiState.sharedCountdownPeriod(for: accounts.reversed()), 30,
+                       "The tie-break doesn't depend on the list order")
+    }
+
+    func testNoSharedCountdownWithoutCodes() async {
+        store = MockAuthenticatorStore()
+        let sut = await makeSUT()
+
+        XCTAssertNil(sut.uiState.sharedCountdownPeriod)
+    }
+
+    func testSharedCountdownFollowsTheVisibleCodes() async {
+        store = MockAuthenticatorStore(accounts: [
+            AuthenticatorFixtures.account("GitHub", order: 0, period: 30),
+            AuthenticatorFixtures.account("AWS", order: 1, period: 30),
+            AuthenticatorFixtures.account("Expo", order: 2, period: 60)
+        ])
+        let sut = await makeSUT()
+        XCTAssertEqual(sut.uiState.sharedCountdownPeriod, 30)
+
+        sut.uiState.searchText = "expo"
+        XCTAssertEqual(sut.uiState.sharedCountdownPeriod, 60)
+
+        sut.uiState.searchText = "nothing"
+        XCTAssertNil(sut.uiState.sharedCountdownPeriod)
+    }
+
+    func testOnlyRowsWithAnotherPeriodShowTheirOwnRing() async {
+        store = MockAuthenticatorStore(accounts: [
+            AuthenticatorFixtures.account("GitHub", order: 0, period: 30),
+            AuthenticatorFixtures.account("AWS", order: 1, period: 30),
+            AuthenticatorFixtures.account("Expo", order: 2, period: 60)
+        ])
+        let sut = await makeSUT()
+
+        XCTAssertEqual(sut.uiState.accounts.map { sut.uiState.showsOwnCountdown($0) }, [false, false, true])
+    }
+
+    func testAllRowsShareTheCountdownWhenPeriodsMatch() async {
+        let sut = await makeSUT()
+
+        XCTAssertEqual(sut.uiState.sharedCountdownPeriod, 30)
+        XCTAssertFalse(sut.uiState.accounts.contains { sut.uiState.showsOwnCountdown($0) })
+    }
 }
