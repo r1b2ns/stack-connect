@@ -69,9 +69,52 @@ struct NowWidgetSeeAllButton: View {
     }
 }
 
+// MARK: - Empty
+
+/// A widget with nothing to show: its empty text in a card (edit mode shows
+/// every widget of the layout, an empty one included).
+struct NowWidgetEmptyView: View {
+
+    let kind: NowWidgetKind
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: NowWidgetCopy.systemImage(kind))
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text(NowWidgetCopy.empty(kind))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .stackSurface(padding: 16)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("now.widget.\(kind.analyticsValue).empty")
+    }
+}
+
 // MARK: - Copy
 
 enum NowWidgetCopy {
+
+    /// The widget's empty text (the widget on Now in edit mode, its full
+    /// list).
+    static func empty(_ kind: NowWidgetKind) -> String {
+        switch kind {
+        case .numbers:
+            return String(localized: "now.widget.empty.numbers", defaultValue: "No numbers yet. They show once your accounts have synced.",
+                          comment: "Now: the Numbers widget with nothing to show (edit mode shows it so it can be moved or removed).")
+        default:
+            return NowWidgetListCopy.emptyMessage(kind)
+        }
+    }
+
+    /// The widget's symbol.
+    static func systemImage(_ kind: NowWidgetKind) -> String {
+        kind.section?.systemImage ?? "square.grid.2x2"
+    }
 
     /// "See All · 12": opens the widget's full list.
     static func seeAll(total: Int) -> String {

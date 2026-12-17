@@ -172,6 +172,49 @@ final class NowEditModeTests: XCTestCase {
         XCTAssertFalse(sut.uiState.isQuiet, "One empty state at a time")
     }
 
+    // MARK: Empty widgets (regression: an empty widget was hidden in edit mode too)
+
+    func testEditModeShowsEveryWidgetOfTheLayoutEvenWithoutCards() async throws {
+        provider.cards = [F.card("live", section: .live)]
+        let sut = await loadedSUT()
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live], "Browsing: a widget without cards is not shown")
+
+        sut.enterEditMode()
+
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), NowWidgetLayout.defaultKinds,
+                       "Edit mode: every widget shows, so it can be moved or removed")
+        XCTAssertEqual(sut.uiState.widgets.filter(\.isEmpty).map(\.kind), [.attention, .numbers, .activity, .reviews])
+        XCTAssertFalse(sut.uiState.widgets.contains { $0.isEmpty && $0.section.canSeeAll }, "An empty widget has no See all")
+
+        sut.exitEditMode()
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live], "Back to browsing: the rule is the old one")
+    }
+
+    func testAnEmptyWidgetCanBeMovedAndRemovedInEditMode() async throws {
+        provider.cards = [F.card("live", section: .live)]
+        let sut = await loadedSUT()
+        sut.enterEditMode()
+        let reviews = try widgetId(.reviews, in: sut)
+
+        XCTAssertTrue(sut.moveWidget(id: reviews, by: -1))
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live, .attention, .numbers, .reviews, .activity])
+        sut.askToRemoveWidget(id: reviews)
+        sut.confirmRemoval(try XCTUnwrap(sut.uiState.pendingRemoval))
+
+        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live, .attention, .numbers, .activity])
+    }
+
+    func testEveryWidgetEmptyInEditModeIsNotTheQuietState() async throws {
+        provider.cards = []
+        let sut = await loadedSUT()
+        XCTAssertTrue(sut.uiState.isQuiet)
+
+        sut.enterEditMode()
+
+        XCTAssertFalse(sut.uiState.isQuiet, "The empty widgets show instead")
+        XCTAssertEqual(sut.uiState.widgets.count, NowWidgetLayout.defaultKinds.count)
+    }
+
     func testWithoutAccountsTheEmptyLayoutIsNotShown() async throws {
         storage = MockPersistentStorable()
         try await storage.save(NowWidgetLayout(widgets: []), id: NowWidgetLayoutStore.storageId)

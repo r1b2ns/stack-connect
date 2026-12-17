@@ -32,24 +32,33 @@ struct NowFeedWidgetView: View {
 
     var body: some View {
         NowWidgetView(kind: kind, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
-            switch section.section {
-            case .numbers:
-                buildMetrics()
-            case .reviews:
-                buildReviewCarousel()
-            case .live, .attention, .activity:
-                ForEach(cards) { item in
-                    TodayFeedCardView(item: item) { onOpen(item) }
-                        .nowSwipeToDismiss(isEnabled: isSwipeEnabled && !isPreview && item.card.section.isDismissible) { method in
-                            onDismiss(item, method)
-                        }
-                }
+            if cards.isEmpty {
+                NowWidgetEmptyView(kind: kind)
+            } else {
+                buildContent()
             }
         } footer: {
             if section.canSeeAll {
                 NowWidgetSeeAllButton(kind: kind, total: section.total) {
                     perform(onSeeAll)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildContent() -> some View {
+        switch section.section {
+        case .numbers:
+            buildMetrics()
+        case .reviews:
+            buildReviewCarousel()
+        case .live, .attention, .activity:
+            ForEach(cards) { item in
+                TodayFeedCardView(item: item) { onOpen(item) }
+                    .nowSwipeToDismiss(isEnabled: isSwipeEnabled && !isPreview && item.card.section.isDismissible) { method in
+                        onDismiss(item, method)
+                    }
             }
         }
     }

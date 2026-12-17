@@ -2471,6 +2471,95 @@
         }
       }
     },
+    "now.widget.empty.numbers" : {
+      "comment" : "Now: the Numbers widget with nothing to show (edit mode shows it so it can be moved or removed).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Zahlen. Sie erscheinen, sobald deine Konten synchronisiert sind."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No numbers yet. They show once your accounts have synced."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cifras. Aparecerán cuando tus cuentas se hayan sincronizado."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cifras. Aparecerán cuando tus cuentas se hayan sincronizado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de chiffres. Ils s’affichent une fois vos comptes synchronisés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun numero. Appariranno quando i tuoi account saranno sincronizzati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ数値はありません。アカウントが同期されると表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 숫자가 없습니다. 계정이 동기화되면 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen cijfers. Ze verschijnen zodra je accounts zijn gesynchroniseerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há números. Eles aparecem quando suas contas forem sincronizadas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há números. Aparecem quando as suas contas forem sincronizadas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет цифр. Они появятся после синхронизации ваших аккаунтов."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga siffror än. De visas när dina konton har synkroniserats."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無數據。帳號同步完成後就會顯示。"
+          }
+        }
+      }
+    },
     "now.widget.seeAll" : {
       "comment" : "Now: footer button of a list widget that opens its full list. The argument is the number of items in the list.",
       "localizations" : {

@@ -135,13 +135,16 @@ struct TodayUiState {
     }
 
     /// The widgets on screen: the layout's, in its order, each with its
-    /// section; a widget without cards is not shown.
-    var widgets: [NowFeedWidget] { NowWidgetBoard.widgets(layout: layout, feed: feed) }
+    /// section. Browsing, a widget without cards is not shown; in edit mode
+    /// every widget shows (an empty one with its empty text), so it can be
+    /// moved or removed.
+    var widgets: [NowFeedWidget] { NowWidgetBoard.widgets(layout: layout, feed: feed, includesEmpty: isEditing) }
 
     /// Accounts exist and nothing is loading, but no widget has anything to
-    /// show: the "all quiet" state.
+    /// show: the "all quiet" state. Never in edit mode (the empty widgets
+    /// show there).
     var isQuiet: Bool {
-        !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty && !layout.widgets.isEmpty
+        !isEditing && !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty && !layout.widgets.isEmpty
     }
 }
 
