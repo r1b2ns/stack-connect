@@ -237,6 +237,28 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(analytics.actions(of: .todaySectionSeeAll).first?.parameters["section"], .string("activity"))
     }
 
+    // MARK: - All apps and accounts
+
+    func testAllAppsOpensTheAccountsListAndTracksIt() {
+        let sut = makeSUT()
+
+        let destination = sut.openAllApps()
+
+        XCTAssertEqual(destination, .accountsList, "The same screen as Settings › Accounts")
+        let event = try? XCTUnwrap(analytics.actions(of: .nowAllAppsOpened).first)
+        XCTAssertEqual(event?.parameters["screen_name"], .string("today"))
+        XCTAssertEqual(analytics.actions(of: .nowAllAppsOpened).count, 1)
+    }
+
+    func testTheAccountsListDestinationPushesTheAccountsListRoute() {
+        var routes: [HomeRoute] = []
+        let coordinator = HomeCoordinator(routeHandler: { routes.append($0) })
+
+        coordinator.open(.accountsList, storage: nil)
+
+        XCTAssertEqual(routes, [.accountsList])
+    }
+
     // MARK: - Sync
 
     func testPullToRefreshRunsAManualSyncAndTracksIt() async throws {

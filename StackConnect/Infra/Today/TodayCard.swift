@@ -401,6 +401,9 @@ enum TodayDestination: Hashable {
     case allActivity(newSince: Date?)
     /// Every review of both stores.
     case allReviews
+    /// The unified accounts list (the screen of Settings › Accounts): Now's
+    /// "All apps and accounts".
+    case accountsList
     /// Nothing to open (a total across accounts).
     case none
 }

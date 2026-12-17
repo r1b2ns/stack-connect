@@ -3,8 +3,9 @@ import SwiftUI
 // MARK: - Navigation
 
 /// Today navigates through the first tab's `HomeCoordinator` (plan `today.md`
-/// §8): every card opens an existing screen; "All apps and accounts" pushes
-/// the Apps Home (`HomeRoute.allAppsAndAccounts`).
+/// §8): every card opens an existing screen; "All apps and accounts" at the
+/// top of Now pushes the Accounts list (`HomeRoute.accountsList`, plan
+/// `now-tab.md` §1).
 extension HomeCoordinator {
 
     /// Opens a Today card's destination. A destination naming only an
@@ -54,6 +55,8 @@ extension HomeCoordinator {
             navigateToTodayActivity(newSince: newSince)
         case .allReviews:
             navigateToAllReviews()
+        case .accountsList:
+            navigateToAccountsList()
         case .none:
             break
         }

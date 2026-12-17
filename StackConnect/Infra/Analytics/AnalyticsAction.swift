@@ -45,6 +45,9 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case todayCardOpened = "today_card_opened"
     /// "See all" of a Today section, with `section`.
     case todaySectionSeeAll = "today_section_see_all"
+    /// "All apps and accounts" at the top of Now (opens the Accounts list).
+    /// No parameters.
+    case nowAllAppsOpened = "now_all_apps_opened"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

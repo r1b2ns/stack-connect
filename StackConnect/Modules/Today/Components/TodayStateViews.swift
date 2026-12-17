@@ -135,20 +135,22 @@ struct TodayQuietCard: View {
 
 // MARK: - All apps and accounts
 
-/// The row that closes Today: the Apps Home, unchanged.
+/// The row at the top of Now: the Accounts list (same screen as Settings ›
+/// Accounts).
 struct TodayAllAppsRow: View {
 
     let action: () -> Void
 
     var body: some View {
-        StackTrackedButton(.allAppsAndAccounts, on: .today, action: action) {
+        // Tracked by the view model (`now_all_apps_opened`).
+        Button(action: action) {
             HStack(spacing: 12) {
                 StackIconTile(systemName: "apps.iphone", color: .blue, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(TodayCopy.allAppsAndAccounts)
                         .font(.subheadline.weight(.semibold))
-                    Text(String(localized: "today.allApps.subtitle", defaultValue: "Every account and your widgets",
-                                comment: "Today: subtitle of the row that opens the Apps Home (accounts and customizable widgets)."))
+                    Text(String(localized: "now.allApps.subtitle", defaultValue: "Every connected account",
+                                comment: "Now: subtitle of the row at the top that opens the accounts list (the same screen as Settings › Accounts)."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

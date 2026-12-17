@@ -37,9 +37,9 @@ private struct TodayEntry<HomeVM: HomeViewModelProtocol>: View {
 
 // MARK: - View
 
-/// Today (plan `today.md` §8, prototype board 1): banners, the date and a
-/// summary, then Live, Needs attention, Numbers, Activity and New reviews,
-/// built from stored data, and "All apps and accounts" at the end.
+/// Now (plan `now-tab.md`, formerly Today): the date and a summary, "All
+/// apps and accounts" (the Accounts list), banners, then Live, Needs
+/// attention, Numbers, Activity and New reviews, built from stored data.
 struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -76,11 +76,11 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 buildHeader()
+                if viewModel.uiState.hasLoaded {
+                    TodayAllAppsRow { coordinator.open(viewModel.openAllApps()) }
+                }
                 buildBanners()
                 buildContent()
-                if viewModel.uiState.hasLoaded {
-                    TodayAllAppsRow { coordinator.navigateToAllAppsAndAccounts() }
-                }
             }
             .padding(.horizontal, isRegularWidth ? 24 : 16)
             .padding(.bottom, 24)

@@ -46,6 +46,11 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// (All activity); navigating is the View's job.
     @discardableResult
     func seeAll(_ section: TodaySection) -> TodayDestination
+    /// "All apps and accounts" at the top of Now: tracked. Returns the
+    /// Accounts list (the screen of Settings › Accounts); navigating is the
+    /// View's job.
+    @discardableResult
+    func openAllApps() -> TodayDestination
     /// Today is on screen with the app active (or not): live runs are polled
     /// only then (plan `today.md` §6.4).
     func setVisible(_ visible: Bool)
@@ -299,6 +304,12 @@ final class TodayViewModel: TodayViewModelProtocol {
         ]))
         guard section == .activity else { return .none }
         return .allActivity(newSince: readState.lastOpenedAt)
+    }
+
+    @discardableResult
+    func openAllApps() -> TodayDestination {
+        analytics.track(.action(.nowAllAppsOpened, on: .today))
+        return .accountsList
     }
 
     /// Builds the feed off the main actor (sorting and deduplicating every
