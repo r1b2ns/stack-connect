@@ -43,6 +43,9 @@ protocol ProjectsListViewModelProtocol: ObservableObject {
     /// The "Move to Group" sheet's view model for `row`, on this list's store
     /// and groups.
     func makeMoveToGroupViewModel(for row: ProjectsListRow) -> ProjectMoveToGroupViewModel
+    /// An empty group's "Move Existing Project…" sheet's view model: the
+    /// projects outside `group`, on this list's store.
+    func makeMoveIntoGroupViewModel(for group: StackProjectGroup) -> ProjectMoveIntoGroupViewModel
 
     // MARK: Intro
 
@@ -124,6 +127,15 @@ struct ProjectsListRow: Identifiable, Hashable {
     /// The project's group (user-made section), `nil` when ungrouped or when
     /// its group no longer exists.
     var groupId: UUID? = nil
+}
+
+/// What an empty group's "Add Project" offers.
+enum ProjectsListAddToGroupOptions: Equatable {
+    /// No project elsewhere: the button starts the create flow at once.
+    case newProject
+    /// Projects exist in other groups (or in none): a menu with "New
+    /// Project" and "Move Existing Project…".
+    case newOrMoveExisting
 }
 
 /// A section of the projects list: one per group, in the groups' order,
@@ -209,6 +221,13 @@ struct ProjectsListUiState {
             ))
         }
         return sections
+    }
+
+    /// An empty group's "Add Project": a menu when some project could move
+    /// into `groupId` (every project counts, the search aside), else straight
+    /// to a new project.
+    func addToGroupOptions(for groupId: UUID) -> ProjectsListAddToGroupOptions {
+        rows.contains { $0.groupId != groupId } ? .newOrMoveExisting : .newProject
     }
 
     /// The confirmation asked before deleting `group`.
@@ -492,6 +511,10 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
 
     func makeMoveToGroupViewModel(for row: ProjectsListRow) -> ProjectMoveToGroupViewModel {
         ProjectMoveToGroupViewModel(row: row, groups: uiState.projectGroups, store: store)
+    }
+
+    func makeMoveIntoGroupViewModel(for group: StackProjectGroup) -> ProjectMoveIntoGroupViewModel {
+        ProjectMoveIntoGroupViewModel(group: group, rows: uiState.rows, groups: uiState.projectGroups, store: store)
     }
 
     // MARK: - Intro

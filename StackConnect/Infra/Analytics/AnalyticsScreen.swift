@@ -83,6 +83,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The projects list's "Move to Group" sheet (pick, search or create a
     /// group for one project).
     case projectMoveToGroup = "project_move_to_group"
+    /// The projects list's sheet that moves existing projects into an empty
+    /// group (several at once).
+    case projectMoveIntoGroup = "project_move_into_group"
     /// The intro sheet of the projects list's first visit (how projects
     /// work, three pages).
     case projectsIntro = "projects_intro"

@@ -705,6 +705,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case keepEditing = "keep_editing"
     /// The projects list's empty state button.
     case createProject = "create_project"
+    /// An empty group's "Move Existing Project…" (projects list): the picker
+    /// of the projects in other groups.
+    case moveExistingProjects = "move_existing_projects"
 
     // MARK: Firebase / Google Play
     case project = "project"

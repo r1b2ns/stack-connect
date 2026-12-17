@@ -12,6 +12,12 @@ final class ProjectsListCoordinator: ObservableObject {
         editorMode = .create
     }
 
+    /// An empty group's "Add Project" (or its "New Project"): the new project
+    /// lands in `groupId`.
+    func presentCreate(inGroup groupId: UUID) {
+        editorMode = .createInGroup(groupId)
+    }
+
     func dismissEditor() {
         editorMode = nil
     }
@@ -52,6 +58,17 @@ final class ProjectsListCoordinator: ObservableObject {
 
     func dismissMove() {
         movingRow = nil
+    }
+
+    /// The group whose "Move Existing Project…" sheet is on screen, if any.
+    @Published var movingIntoGroup: StackProjectGroup?
+
+    func presentMoveExisting(into group: StackProjectGroup) {
+        movingIntoGroup = group
+    }
+
+    func dismissMoveExisting() {
+        movingIntoGroup = nil
     }
 }
 

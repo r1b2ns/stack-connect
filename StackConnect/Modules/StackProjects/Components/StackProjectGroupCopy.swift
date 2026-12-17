@@ -71,6 +71,38 @@ enum StackProjectGroupCopy {
                comment: "Projects list: placeholder row of a group that has no project.")
     }
 
+    /// The empty group's button under `emptyGroup`: a new project in the
+    /// group, or a menu (New Project, Move Existing Project…).
+    static var addProject: String {
+        String(localized: "projects.groups.empty.addProject", defaultValue: "Add Project",
+               comment: "Projects list: button inside the placeholder of an empty group that adds a project to that group (a new one, or an existing one moved there).")
+    }
+
+    /// The empty group's menu item that opens the picker of the projects in
+    /// other groups (or in none).
+    static var moveExistingProject: String {
+        String(localized: "projects.groups.empty.moveExisting", defaultValue: "Move Existing Project…",
+               comment: "Projects list: menu item of an empty group's Add Project button that opens a list of the projects in other groups, to move some into this group.")
+    }
+
+    /// Title of the sheet that moves existing projects into `name`.
+    static func moveIntoTitle(_ name: String) -> String {
+        String(localized: "projects.groups.moveInto.title", defaultValue: "Move to “\(name)”",
+               comment: "Projects list: title of the sheet listing the projects that can be moved into a group. The placeholder is the group's name.")
+    }
+
+    /// Footer of that sheet's list.
+    static var moveIntoFooter: String {
+        String(localized: "projects.groups.moveInto.footer", defaultValue: "The selected projects leave their current group.",
+               comment: "Projects list: footer of the sheet listing the projects that can be moved into a group; explains that selected projects leave their current group.")
+    }
+
+    /// Placeholder of that sheet's search field.
+    static var searchProjects: String {
+        // The projects list's own search prompt, already translated.
+        String(localized: "Search projects", comment: "Projects list: placeholder of the search field.")
+    }
+
     /// The row's swipe action that moves a project to another group.
     static var move: String {
         String(localized: "projects.groups.move", defaultValue: "Move",

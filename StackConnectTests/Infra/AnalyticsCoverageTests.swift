@@ -351,8 +351,8 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// and collide with nothing.
     func testProjectsAreTrackable() {
         let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker, .projectMoveToGroup,
-                                          .projectsIntro]
-        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject,
+                                          .projectMoveIntoGroup, .projectsIntro]
+        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject, .moveExistingProjects,
                                           .favorite, .unfavorite, .remove, .done, .back, .discard, .keepEditing]
         let actions: [AnalyticsAction] = [.createProject, .updateProject, .deleteProject]
         let raws = screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue)
@@ -368,6 +368,8 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(AnalyticsButton.unfavorite.rawValue, "unfavorite")
         XCTAssertEqual(AnalyticsButton.keepEditing.rawValue, "keep_editing")
         XCTAssertEqual(AnalyticsScreen.projectMoveToGroup.rawValue, "project_move_to_group")
+        XCTAssertEqual(AnalyticsScreen.projectMoveIntoGroup.rawValue, "project_move_into_group")
+        XCTAssertEqual(AnalyticsButton.moveExistingProjects.rawValue, "move_existing_projects")
         XCTAssertEqual(AnalyticsScreen.projectsIntro.rawValue, "projects_intro")
     }
 

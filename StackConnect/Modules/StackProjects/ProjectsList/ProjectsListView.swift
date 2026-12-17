@@ -95,7 +95,7 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             .sheet(item: $coordinator.editorMode) { mode in
                 StackProjectEditorViewFactory.build(mode: mode) { saved in
                     coordinator.dismissEditor()
-                    if let saved, case .create = mode {
+                    if let saved, mode.isCreate {
                         homeCoordinator.navigateToProject(id: saved.id)
                     }
                 }
@@ -103,6 +103,11 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
             .sheet(item: $coordinator.movingRow) { row in
                 ProjectMoveToGroupViewFactory.build(makeViewModel: viewModel.makeMoveToGroupViewModel(for: row)) {
                     coordinator.dismissMove()
+                }
+            }
+            .sheet(item: $coordinator.movingIntoGroup) { group in
+                ProjectMoveIntoGroupViewFactory.build(makeViewModel: viewModel.makeMoveIntoGroupViewModel(for: group)) {
+                    coordinator.dismissMoveExisting()
                 }
             }
             .sheet(isPresented: $coordinator.isReorderingGroups) {
@@ -279,15 +284,61 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     @ViewBuilder
     private func buildSectionRows(_ section: ProjectsListSection) -> some View {
-        if section.rows.isEmpty {
-            Text(StackProjectGroupCopy.emptyGroup)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("projects.group.empty")
+        if section.rows.isEmpty, let group = state.projectGroups.first(where: { $0.id == section.groupId }) {
+            buildEmptyGroupRow(group)
         }
         ForEach(section.rows) { row in
             buildRow(row)
         }
+    }
+
+    /// An empty group: "No projects in this group" and "Add Project", which
+    /// creates a project in the group, or (projects exist elsewhere) offers
+    /// that or moving existing ones into it.
+    @ViewBuilder
+    private func buildEmptyGroupRow(_ group: StackProjectGroup) -> some View {
+        let identifier = "projects.group.\(group.id.uuidString).addProject"
+        Group {
+            switch state.addToGroupOptions(for: group.id) {
+            case .newProject:
+                StackPlaceholderRow(
+                    message: StackProjectGroupCopy.emptyGroup,
+                    actionTitle: StackProjectGroupCopy.addProject,
+                    systemImage: "plus",
+                    actionIdentifier: identifier,
+                    action: {
+                        analytics.track(.buttonTap(.createProject, on: .projects))
+                        coordinator.presentCreate(inGroup: group.id)
+                    }
+                )
+            case .newOrMoveExisting:
+                StackPlaceholderRow(
+                    message: StackProjectGroupCopy.emptyGroup,
+                    actionTitle: StackProjectGroupCopy.addProject,
+                    systemImage: "plus",
+                    actionIdentifier: identifier,
+                    menu: { buildAddToGroupMenu(group) }
+                )
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("projects.group.empty")
+    }
+
+    @ViewBuilder
+    private func buildAddToGroupMenu(_ group: StackProjectGroup) -> some View {
+        StackTrackedButton(.createProject, on: .projects) {
+            coordinator.presentCreate(inGroup: group.id)
+        } label: {
+            Label(StackProjectGroupCopy.newProject, systemImage: StackProjectCopy.systemImage)
+        }
+        .accessibilityIdentifier("projects.group.\(group.id.uuidString).newProject")
+        StackTrackedButton(.moveExistingProjects, on: .projects) {
+            coordinator.presentMoveExisting(into: group)
+        } label: {
+            Label(StackProjectGroupCopy.moveExistingProject, systemImage: "folder")
+        }
+        .accessibilityIdentifier("projects.group.\(group.id.uuidString).moveExisting")
     }
 
     @ViewBuilder

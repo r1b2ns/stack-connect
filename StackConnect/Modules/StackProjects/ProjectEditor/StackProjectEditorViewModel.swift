@@ -29,13 +29,23 @@ protocol StackProjectEditorViewModelProtocol: ObservableObject {
 /// What the editor sheet does.
 enum StackProjectEditorMode: Identifiable, Hashable {
     case create
+    /// A new project that lands in the group `groupId` once saved (an empty
+    /// group's "Add Project" on the projects list).
+    case createInGroup(UUID)
     case edit(StackProject)
 
     var id: String {
         switch self {
         case .create: return "create"
+        case .createInGroup(let groupId): return "create.\(groupId.uuidString)"
         case .edit(let project): return project.id.uuidString
         }
+    }
+
+    /// A new project (with or without a target group).
+    var isCreate: Bool {
+        if case .edit = self { return false }
+        return true
     }
 }
 
@@ -53,10 +63,7 @@ struct StackProjectEditorUiState {
     var isSaving = false
     var errorMessage: String?
 
-    var isNew: Bool {
-        if case .create = mode { return true }
-        return false
-    }
+    var isNew: Bool { mode.isCreate }
 
     var title: String {
         isNew
@@ -95,7 +102,7 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         switch mode {
-        case .create:
+        case .create, .createInGroup:
             uiState = StackProjectEditorUiState(mode: mode, name: "", selection: [])
         case .edit(let project):
             uiState = StackProjectEditorUiState(mode: mode, name: project.name, description: project.description ?? "",
@@ -139,6 +146,10 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
             case .create:
                 saved = try await store.create(name: uiState.name, description: uiState.description, color: nil,
                                                items: uiState.selection)
+            case .createInGroup(let groupId):
+                let created = try await store.create(name: uiState.name, description: uiState.description, color: nil,
+                                                     items: uiState.selection)
+                saved = await moved(created, toGroup: groupId)
             case .edit(let project):
                 saved = try await store.update(id: project.id, name: uiState.name, description: uiState.description,
                                                items: uiState.selection)
@@ -161,6 +172,17 @@ final class StackProjectEditorViewModel: StackProjectEditorViewModelProtocol {
             analytics: analytics
         ) { [weak self] items in
             self?.setSelection(items)
+        }
+    }
+
+    /// The new project moved into its target group. A failed move (the group
+    /// was deleted meanwhile) keeps the project, ungrouped: it is saved.
+    private func moved(_ project: StackProject, toGroup groupId: UUID) async -> StackProject {
+        do {
+            return try await store.moveProject(id: project.id, toGroup: groupId)
+        } catch {
+            Log.print.error("[Projects] Failed to move a new project into its group: \(error.localizedDescription, privacy: .public)")
+            return project
         }
     }
 
