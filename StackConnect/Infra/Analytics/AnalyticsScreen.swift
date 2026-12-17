@@ -80,6 +80,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case projectEditor = "project_editor"
     /// The "Link Items" picker of the project editor.
     case projectItemPicker = "project_item_picker"
+    /// The project editor's "Project Icon" sheet (symbol, photo or app icon).
+    case projectIconPicker = "project_icon_picker"
     /// The projects list's "Move to Group" sheet (pick, search or create a
     /// group for one project).
     case projectMoveToGroup = "project_move_to_group"

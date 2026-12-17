@@ -48,7 +48,11 @@ struct CodeRepositoryProjectsSheet: View {
             center.toggleProject(project.id)
         } label: {
             HStack(spacing: 12) {
-                StackListRow(icon: "square.stack.3d.up", iconColor: project.color?.color ?? .blue, title: project.name)
+                StackProjectIconView(tile: project.tile)
+                    .accessibilityHidden(true)
+                Text(project.name)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
                 if project.isLinked {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)

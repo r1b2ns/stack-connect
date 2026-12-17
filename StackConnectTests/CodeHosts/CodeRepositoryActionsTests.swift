@@ -699,12 +699,13 @@ private final class HeldReadProjectStore: StackProjectStoring, @unchecked Sendab
 
     func project(id: UUID) async throws -> StackProject? { try await base.project(id: id) }
 
-    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
-        try await base.create(name: name, description: description, color: color, items: items)
+    func create(name: String, description: String?, appearance: StackProjectAppearance, items: [StackProjectItem]) async throws -> StackProject {
+        try await base.create(name: name, description: description, appearance: appearance, items: items)
     }
 
-    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject {
-        try await base.update(id: id, name: name, description: description, items: items)
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem],
+                appearance: StackProjectAppearance?) async throws -> StackProject {
+        try await base.update(id: id, name: name, description: description, items: items, appearance: appearance)
     }
 
     func updateItems(id: UUID, items: [StackProjectItem]) async throws -> StackProject {

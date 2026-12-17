@@ -224,7 +224,7 @@ targets:
         # Security › Require Face ID): Face ID to unlock the whole app.
         NSFaceIDUsageDescription: "StackConnect uses Face ID to unlock the app when the app lock is on, and before showing or exporting a token recorded in the network audit."
         # Authenticator (flag `authenticator`): scanning two-factor setup QR codes.
-        NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes."
+        NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes and to take a photo for a project's icon."
         # CI run Live Activities: started, updated and
         # ended only by APNs push from the StackConnect relay (push-to-start,
         # iOS 17.2+); the app forwards the push tokens

@@ -727,6 +727,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// An empty group's "Move Existing Project…" (projects list): the picker
     /// of the projects in other groups.
     case moveExistingProjects = "move_existing_projects"
+    /// The project editor's "Change Icon" (or its icon preview): opens the
+    /// Project Icon sheet.
+    case changeProjectIcon = "change_project_icon"
+    /// A segment of the Project Icon sheet (`tab`: `symbol`, `photo`, `app`).
+    case projectIconTab = "project_icon_tab"
+    /// The Project Icon sheet's "Choose from Library".
+    case choosePhoto = "choose_photo"
+    /// The Project Icon sheet's "Take Photo".
+    case takePhoto = "take_photo"
 
     // MARK: Firebase / Google Play
     case project = "project"

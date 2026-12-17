@@ -127,6 +127,8 @@ struct ProjectsListRow: Identifiable, Hashable {
     /// The project's group (user-made section), `nil` when ungrouped or when
     /// its group no longer exists.
     var groupId: UUID? = nil
+    /// The project's tile (color and icon, fallbacks applied).
+    var tile: StackProjectTile = .default
 }
 
 /// What an empty group's "Add Project" offers.
@@ -432,7 +434,8 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
             itemCount: resolved.count,
             groups: StackProjectGrouping.counts(of: resolved).map { ProjectsListGroupCount(kind: $0.kind, count: $0.count) },
             color: project.color,
-            groupId: groupId
+            groupId: groupId,
+            tile: StackProjectTile(project: project, inventory: inventory)
         )
     }
 

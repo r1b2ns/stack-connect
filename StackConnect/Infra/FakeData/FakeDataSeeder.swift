@@ -168,6 +168,30 @@ enum FakeDataSeeder {
     /// The demo project's id (flag `projects`), fixed so UI tests can find it.
     static let demoProjectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-0000000DE770") ?? UUID()
 
+    /// The second demo project's id (`-StackFakeProjectIcons YES`).
+    static let iconDemoProjectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-0000000DE771") ?? UUID()
+
+    /// "Ledger" (`-StackFakeProjectIcons YES`): the Ledger Pocket App Store
+    /// app, with a purple chart symbol as its icon, so the projects list
+    /// shows a symbol icon next to Trailhead's app icon. Only written when
+    /// no project with its id is stored.
+    @MainActor
+    static func seedIconDemoProject(container: ModelContainer, clock: FakeClock) throws {
+        let context = ModelContext(container)
+        let typeName = String(describing: StackProject.self)
+        let identifier = StackProject.storageId(for: iconDemoProjectId)
+        let items = try context.fetch(FetchDescriptor<PersistedItem>())
+        guard !items.contains(where: { $0.typeName == typeName && $0.identifier == identifier }) else { return }
+        let project = StackProject(
+            id: iconDemoProjectId, name: "Ledger",
+            items: [.appStoreApp(accountId: AccountID.northwindAppStore, appId: FakeAppStoreConnectCatalog.ledger.id)],
+            createdAt: clock.date(daysAgo: 5), sortIndex: 1, color: .purple, icon: .symbol("chart.bar.fill")
+        )
+        context.insert(PersistedItem(typeName: typeName, identifier: identifier, payload: try JSONEncoder().encode(project)))
+        try context.save()
+        Log.print.notice("[FakeData] Seeded the icon demo project")
+    }
+
     /// "Trailhead": the Northwind Trailhead App Store app, its Google Play
     /// app (when Google Play is seeded), its Firebase project and its Azure
     /// DevOps repository (or the first code host seeded), so the project
@@ -202,7 +226,9 @@ enum FakeDataSeeder {
                 links.append(.repository(accountId: AccountID.codeHost(host), host: host, path: repository.fullPath))
             }
         }
-        return StackProject(id: demoProjectId, name: "Trailhead", items: links, createdAt: clock.date(daysAgo: 7))
+        // Its icon is the Trailhead app's store icon (`StackProjectIcon.app`).
+        return StackProject(id: demoProjectId, name: "Trailhead", items: links, createdAt: clock.date(daysAgo: 7),
+                            icon: .app(links[0]))
     }
 
     // MARK: - Today

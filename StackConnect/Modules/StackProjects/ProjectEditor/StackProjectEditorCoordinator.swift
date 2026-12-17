@@ -11,8 +11,18 @@ enum StackProjectEditorRoute: Hashable {
 @MainActor
 final class StackProjectEditorCoordinator: ObservableObject {
     @Published var path = NavigationPath()
+    /// The "Project Icon" sheet is up.
+    @Published var isShowingIconPicker = false
 
     func showLinkItems() {
         path.append(StackProjectEditorRoute.linkItems)
+    }
+
+    func showIconPicker() {
+        isShowingIconPicker = true
+    }
+
+    func dismissIconPicker() {
+        isShowingIconPicker = false
     }
 }

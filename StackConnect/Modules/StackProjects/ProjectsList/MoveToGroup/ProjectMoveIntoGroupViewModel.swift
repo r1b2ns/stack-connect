@@ -23,6 +23,8 @@ struct ProjectMoveIntoGroupCandidate: Identifiable, Hashable {
     let name: String
     /// Where it is now: its group's name, or "No Group".
     let currentPlace: String
+    /// The project's tile, as the list draws it.
+    var tile: StackProjectTile = .default
 }
 
 struct ProjectMoveIntoGroupUiState {
@@ -50,7 +52,8 @@ struct ProjectMoveIntoGroupUiState {
                 ProjectMoveIntoGroupCandidate(
                     id: row.id,
                     name: row.name,
-                    currentPlace: row.groupId.flatMap { names[$0] } ?? StackProjectGroupCopy.noGroup
+                    currentPlace: row.groupId.flatMap { names[$0] } ?? StackProjectGroupCopy.noGroup,
+                    tile: row.tile
                 )
             }
     }

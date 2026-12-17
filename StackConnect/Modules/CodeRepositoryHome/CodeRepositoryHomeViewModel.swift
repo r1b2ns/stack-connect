@@ -269,6 +269,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         self.repositoryActions = CodeRepositoryActionCenter(
             runner: discoveryRunner, featureFlags: featureFlags,
             projectStore: projectStore ?? StackProjectStore.store(for: self.storage, notificationCenter: notificationCenter),
+            projectInventory: StackProjectInventoryLoader(storage: self.storage),
             notificationCenter: notificationCenter, analytics: analytics, forkWaiter: forkWaiter
         )
         refSelection.observe { [weak self] ref in

@@ -153,6 +153,8 @@ struct CodeRepositoryProjectChoice: Identifiable, Equatable {
     let name: String
     let color: StackProjectColor?
     var isLinked: Bool
+    /// The project's tile, as the projects list draws it.
+    var tile: StackProjectTile = .default
 }
 
 struct CodeRepositoryActionsState: Equatable {
@@ -225,6 +227,9 @@ final class CodeRepositoryActionCenter: ObservableObject {
 
     private let featureFlags: FeatureFlags
     private let projectStore: (any StackProjectStoring)?
+    /// Reads the apps' icons for projects whose icon is an app's (`nil`:
+    /// those projects show the default tile).
+    private let projectInventory: (any StackProjectInventoryLoading)?
     private let notificationCenter: NotificationCenter
     private let analytics: AnalyticsTracking
     private let forkWaiter: CodeForkWaiter
@@ -245,6 +250,7 @@ final class CodeRepositoryActionCenter: ObservableObject {
         runner: CodeDiscoveryWriteRunner,
         featureFlags: FeatureFlags = .shared,
         projectStore: (any StackProjectStoring)? = nil,
+        projectInventory: (any StackProjectInventoryLoading)? = nil,
         notificationCenter: NotificationCenter = .default,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         forkWaiter: CodeForkWaiter = CodeForkWaiter(),
@@ -253,6 +259,7 @@ final class CodeRepositoryActionCenter: ObservableObject {
         self.runner = runner
         self.featureFlags = featureFlags
         self.projectStore = projectStore
+        self.projectInventory = projectInventory
         self.notificationCenter = notificationCenter
         self.analytics = analytics
         self.forkWaiter = forkWaiter
@@ -442,13 +449,17 @@ final class CodeRepositoryActionCenter: ObservableObject {
         defer { state.hasLoadedProjects = true }
         do {
             let projects = try await projectStore.projects()
+            // The caches are read only when a project wears an app's icon.
+            let usesAppIcons = projects.contains { if case .some(.app) = $0.effectiveIcon { return true } else { return false } }
+            let inventory = usesAppIcons ? await projectInventory?.load() : nil
             guard pendingProjectWrites == 0, generation == projectTapGeneration else {
                 Log.print.debug("[CodeRepositoryActions] Stale projects reload dropped")
                 return
             }
             state.projects = projects.map { project in
                 CodeRepositoryProjectChoice(id: project.id, name: project.name, color: project.color,
-                                            isLinked: project.items.contains(where: isThisRepository))
+                                            isLinked: project.items.contains(where: isThisRepository),
+                                            tile: StackProjectTile(project: project, inventory: inventory))
             }
             state.isInProject = state.projects.contains(where: \.isLinked)
         } catch {

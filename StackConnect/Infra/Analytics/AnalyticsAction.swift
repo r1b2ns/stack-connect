@@ -137,6 +137,9 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case createProject = "create_project"
     case updateProject = "update_project"
     case deleteProject = "delete_project"
+    /// The Project Icon sheet's OK: the icon picked for the editor's draft
+    /// (`kind`: `initials`, `symbol`, `photo` or `app`; never a name or file).
+    case setProjectIcon = "set_project_icon"
     case exportAccount = "export_account"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"

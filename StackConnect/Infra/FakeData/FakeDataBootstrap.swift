@@ -60,6 +60,10 @@ enum FakeDataBootstrap {
             // Flag `projects`: one project linking an item of every store.
             try FakeDataSeeder.seedDemoProject(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                                codeHosts: codeHosts)
+            // `-StackFakeProjectIcons YES`: a second project with a symbol icon.
+            if mode.seedsProjectIcons {
+                try FakeDataSeeder.seedIconDemoProject(container: container, clock: clock)
+            }
         }
         // Today's white label deliveries need its Azure DevOps repository.
         let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)

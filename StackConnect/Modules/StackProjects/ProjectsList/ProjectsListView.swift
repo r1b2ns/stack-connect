@@ -456,7 +456,7 @@ struct ProjectsListRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            StackIconTile(systemName: StackProjectCopy.systemImage, color: row.color?.color ?? StackProjectCopy.color)
+            StackProjectIconView(tile: row.tile)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {

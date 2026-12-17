@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Factory
 
@@ -57,6 +58,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
 
     var body: some View {
         Form {
+            buildIconSection()
             buildNameSection()
             buildDescriptionSection()
             buildLinkSection()
@@ -91,9 +93,63 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
             isDescriptionFocused = false
         }
         .interactiveDismissDisabled(state.isSaving)
+        .sheet(isPresented: $coordinator.isShowingIconPicker) {
+            StackProjectIconPickerViewFactory.build(
+                makeViewModel: {
+                    viewModel.makeIconPickerViewModel(isCameraAvailable: UIImagePickerController.isSourceTypeAvailable(.camera))
+                },
+                onClose: coordinator.dismissIconPicker
+            )
+        }
     }
 
     // MARK: - Sections
+
+    /// The project's tile with an edit badge, "Change Icon" and a caption:
+    /// both open the "Project Icon" sheet.
+    private func buildIconSection() -> some View {
+        Section {
+            VStack(spacing: 10) {
+                Button(action: showIconPicker) {
+                    StackProjectIconView(tile: state.tile, size: 96)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "pencil.circle.fill")
+                                .font(.title2)
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, Color.accentColor)
+                                .background(Circle().fill(Color(.systemBackground)).padding(2))
+                                .offset(x: 6, y: 6)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(StackProjectIconCopy.sheetTitle)
+                .accessibilityValue(state.tile.accessibilityDescription)
+                .accessibilityHint(StackProjectIconCopy.change)
+                .accessibilityIdentifier("projectEditor.icon")
+
+                // Borderless: each button of the row keeps its own tap.
+                Button(StackProjectIconCopy.change, action: showIconPicker)
+                    .buttonStyle(.borderless)
+                    .font(.body.weight(.medium))
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("projectEditor.changeIcon")
+
+                Text(StackProjectIconCopy.editorCaption)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    private func showIconPicker() {
+        isNameFocused = false
+        isDescriptionFocused = false
+        coordinator.showIconPicker()
+    }
 
     private func buildNameSection() -> some View {
         Section {
@@ -173,6 +229,7 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
     private func buildToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             StackTrackedButton(String(localized: "Cancel"), button: .cancel, on: .projectEditor) {
+                viewModel.discardDraft()
                 onFinish(nil)
             }
             .accessibilityIdentifier("projectEditor.cancel")

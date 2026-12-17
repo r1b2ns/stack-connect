@@ -30,6 +30,10 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
     /// `nil` when ungrouped. Projects saved before groups existed decode with
     /// none. A group id that no longer resolves reads as ungrouped.
     var groupId: UUID?
+    /// The icon picked in the editor (`StackProjectIcon`), `nil` for the
+    /// default look. Projects saved before icons existed decode with none;
+    /// an icon this version can't read is none too.
+    var icon: StackProjectIcon?
 
     init(
         id: UUID = UUID(),
@@ -40,7 +44,8 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         favoriteItems: [StackProjectItem] = [],
         color: StackProjectColor? = nil,
         description: String? = nil,
-        groupId: UUID? = nil
+        groupId: UUID? = nil,
+        icon: StackProjectIcon? = nil
     ) {
         self.id = id
         self.name = name
@@ -51,10 +56,11 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         self.color = color
         self.description = description
         self.groupId = groupId
+        self.icon = icon
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, items, createdAt, sortIndex, favoriteItems, color, description, groupId
+        case id, name, items, createdAt, sortIndex, favoriteItems, color, description, groupId, icon
     }
 
     /// Custom only so `favoriteItems`, `color` and `description` are optional
@@ -71,6 +77,9 @@ struct StackProject: Codable, Identifiable, Hashable, Sendable {
         color = (try? container.decodeIfPresent(String.self, forKey: .color)).flatMap { $0 }.flatMap(StackProjectColor.init(rawValue:))
         description = try container.decodeIfPresent(String.self, forKey: .description)
         groupId = try container.decodeIfPresent(UUID.self, forKey: .groupId)
+        // No key (an older version) or an icon this version can't read: the
+        // default look, never a failed project.
+        icon = (try? container.decodeIfPresent(StackProjectIcon.self, forKey: .icon)).flatMap { $0 }
     }
 
     /// The longest project name, in user-perceived characters after

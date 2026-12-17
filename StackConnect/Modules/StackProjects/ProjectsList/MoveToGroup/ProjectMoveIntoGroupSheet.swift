@@ -95,8 +95,12 @@ struct ProjectMoveIntoGroupSheet<ViewModel: ProjectMoveIntoGroupViewModelProtoco
         return StackTrackedButton(.select, on: .projectMoveIntoGroup) {
             viewModel.toggle(candidate.id)
         } label: {
-            StackChoiceRowLabel(title: candidate.name, subtitle: candidate.currentPlace,
-                                icon: StackProjectCopy.systemImage, isSelected: isSelected)
+            HStack(spacing: 12) {
+                StackProjectIconView(tile: candidate.tile, size: 28)
+                    .accessibilityHidden(true)
+                StackChoiceRowLabel(title: candidate.name, subtitle: candidate.currentPlace, isSelected: isSelected)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -24,12 +24,14 @@ protocol StackProjectStoring: Sendable {
     /// Creates a project at the end of the list. `items` are deduped; the
     /// description is trimmed, `nil` when empty.
     @discardableResult
-    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject
+    func create(name: String, description: String?, appearance: StackProjectAppearance, items: [StackProjectItem]) async throws -> StackProject
     /// Renames the project, sets its description (trimmed, `nil` when empty)
     /// and replaces its known items with `items` (deduped). Items this
-    /// version can't read (`.unknown`) are kept.
+    /// version can't read (`.unknown`) are kept. `appearance` replaces the
+    /// color and icon (`nil` keeps them); a photo it replaces is deleted.
     @discardableResult
-    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem],
+                appearance: StackProjectAppearance?) async throws -> StackProject
     /// Replaces the project's known items with `items` (deduped), keeping its
     /// name and its `.unknown` items ("Link Items" from the project screen).
     @discardableResult
@@ -80,6 +82,18 @@ protocol StackProjectStoring: Sendable {
 }
 
 extension StackProjectStoring {
+    /// A project with a color and the default icon.
+    @discardableResult
+    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
+        try await create(name: name, description: description, appearance: StackProjectAppearance(color: color), items: items)
+    }
+
+    /// Keeps the project's color and icon.
+    @discardableResult
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject {
+        try await update(id: id, name: name, description: description, items: items, appearance: nil)
+    }
+
     /// A project without a description.
     @discardableResult
     func create(name: String, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
@@ -104,13 +118,22 @@ actor StackProjectStore: StackProjectStoring {
     private let storage: PersistentStorable
     private let notificationCenter: NotificationCenter
     private let now: @Sendable () -> Date
+    /// Where project photos live: a photo replaced or whose project is
+    /// deleted is deleted with it.
+    private let iconFiles: StackProjectIconFileStoring
     /// The last operation queued: the next one waits for it.
     private var lastOperation: Task<Void, Never>?
 
-    init(storage: PersistentStorable, notificationCenter: NotificationCenter = .default, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(
+        storage: PersistentStorable,
+        notificationCenter: NotificationCenter = .default,
+        now: @escaping @Sendable () -> Date = { Date() },
+        iconFiles: StackProjectIconFileStoring = StackProjectIconFileStore.shared
+    ) {
         self.storage = storage
         self.notificationCenter = notificationCenter
         self.now = now
+        self.iconFiles = iconFiles
     }
 
     // MARK: Shared store
@@ -154,7 +177,7 @@ actor StackProjectStore: StackProjectStoring {
     }
 
     @discardableResult
-    func create(name: String, description: String?, color: StackProjectColor?, items: [StackProjectItem]) async throws -> StackProject {
+    func create(name: String, description: String?, appearance: StackProjectAppearance, items: [StackProjectItem]) async throws -> StackProject {
         let trimmed = try Self.validated(name)
         let description = StackProject.normalizedDescription(description)
         let createdAt = now()
@@ -165,8 +188,9 @@ actor StackProjectStore: StackProjectStoring {
                 items: Self.deduped(items),
                 createdAt: createdAt,
                 sortIndex: (existing.map(\.sortIndex).max() ?? -1) + 1,
-                color: color,
-                description: description
+                color: appearance.color,
+                description: description,
+                icon: appearance.icon
             )
             try await store.storage.save(project, id: project.storageId)
             Log.print.info("[Projects] Created a project with \(project.items.count) items")
@@ -176,7 +200,8 @@ actor StackProjectStore: StackProjectStoring {
     }
 
     @discardableResult
-    func update(id: UUID, name: String, description: String?, items: [StackProjectItem]) async throws -> StackProject {
+    func update(id: UUID, name: String, description: String?, items: [StackProjectItem],
+                appearance: StackProjectAppearance?) async throws -> StackProject {
         let unchangedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !unchangedName.isEmpty else { throw StackProjectStoreError.emptyName }
         let trimmed = try Self.validated(name)
@@ -190,8 +215,17 @@ actor StackProjectStore: StackProjectStoring {
             project.description = description
             project.items = Self.deduped(items.filter { !$0.isUnknown }) + unknown
             project.pruneFavorites()
+            let replacedPhoto = project.photoFileName
+            if let appearance {
+                project.color = appearance.color
+                project.icon = appearance.icon
+            }
             try await store.storage.save(project, id: project.storageId)
             Log.print.info("[Projects] Saved a project with \(project.items.count) items")
+            // Only once the project no longer points at it.
+            if let replacedPhoto, replacedPhoto != project.photoFileName {
+                store.iconFiles.delete(fileName: replacedPhoto)
+            }
             store.didChange()
             return project
         }
@@ -228,8 +262,12 @@ actor StackProjectStore: StackProjectStoring {
 
     func delete(id: UUID) async throws {
         try await serialized { store in
+            let photo = try? await store.unserializedProject(id: id)?.photoFileName
             try await store.storage.delete(StackProject.self, id: StackProject.storageId(for: id))
             Log.print.info("[Projects] Deleted a project")
+            if let photo {
+                store.iconFiles.delete(fileName: photo)
+            }
             store.didChange()
         }
     }
@@ -436,5 +474,13 @@ actor StackProjectStore: StackProjectStoring {
     private static func listOrder(_ lhs: StackProject, _ rhs: StackProject) -> Bool {
         if lhs.sortIndex != rhs.sortIndex { return lhs.sortIndex < rhs.sortIndex }
         return lhs.createdAt < rhs.createdAt
+    }
+}
+
+private extension StackProject {
+    /// The file of the project's photo icon, if it has one.
+    var photoFileName: String? {
+        if case .photo(let fileName) = icon { return fileName }
+        return nil
     }
 }
