@@ -92492,6 +92492,2397 @@
         }
       }
     },
+    "code.repoSettings.activeCount" : {
+      "comment" : "Repository Settings, GitHub: number of active rulesets.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld active"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld active"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ativo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ativos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.repoSettings.addTopic" : {
+      "comment" : "Repository Settings: placeholder and button that add a topic.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Topic"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar tópico"
+          }
+        }
+      }
+    },
+    "code.repoSettings.archive" : {
+      "comment" : "Repository Settings, GitHub: archives the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivar repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.archivedFooter" : {
+      "comment" : "Repository Settings: shown while the repository is archived or disabled.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repository is archived: its settings are read-only until it's unarchived."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório está arquivado: os ajustes ficam só para leitura até ele ser desarquivado."
+          }
+        }
+      }
+    },
+    "code.repoSettings.archiveMessage" : {
+      "comment" : "Repository Settings: confirmation message before archiving a repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It becomes read-only: no pushes, issues, pull requests or setting changes until it's unarchived."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele fica só para leitura: sem pushes, issues, pull requests ou mudanças de ajustes até ser desarquivado."
+          }
+        }
+      }
+    },
+    "code.repoSettings.archiveProject" : {
+      "comment" : "Repository Settings, GitLab: archives the project.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivar projeto"
+          }
+        }
+      }
+    },
+    "code.repoSettings.askForAccess" : {
+      "comment" : "Repository Settings: opens the repository on the web to ask an admin for access.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask for Access"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedir acesso"
+          }
+        }
+      }
+    },
+    "code.repoSettings.atLeastOneMergeType" : {
+      "comment" : "Repository Settings, Azure DevOps: the last allowed merge type can't be turned off.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least one merge type must stay on."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelo menos um tipo de merge precisa ficar ligado."
+          }
+        }
+      }
+    },
+    "code.repoSettings.atLeastOneMethod" : {
+      "comment" : "Repository Settings, GitHub: the last allowed merge method can't be turned off.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least one method must stay on."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pelo menos um método precisa ficar ligado."
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.build" : {
+      "comment" : "Repository Settings, Azure DevOps: a build validation policy without a name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build Validation"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Validação de build"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.case" : {
+      "comment" : "Repository Settings, Azure DevOps: policy that blocks pushes whose paths differ only by case.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enforce Consistent Case"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impor maiúsculas e minúsculas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.comments" : {
+      "comment" : "Repository Settings, Azure DevOps: policy that requires resolved comments.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Comment Resolution"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir comentários resolvidos"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.creatorVote" : {
+      "comment" : "Repository Settings, Azure DevOps: the pull request's author's vote counts.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authors Can Approve Their Own Changes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor pode aprovar o próprio PR"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.expires" : {
+      "comment" : "Repository Settings, Azure DevOps: how long a build result stays valid. The placeholder is a duration (12h).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "expires in %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "expira em %@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.fileSize" : {
+      "comment" : "Repository Settings, Azure DevOps: the maximum file size policy.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum File Size"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho máximo de arquivo"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.generalFooter" : {
+      "comment" : "Repository Settings, Azure DevOps: footer of the General section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description, topics and visibility belong to the Azure DevOps project, not to the repository."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrição, tópicos e visibilidade ficam no projeto do Azure DevOps, não no repositório."
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.minReviewers" : {
+      "comment" : "Repository Settings, Azure DevOps: policy that requires reviewers.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimum Number of Reviewers"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mínimo de revisores"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.neverExpires" : {
+      "comment" : "Repository Settings, Azure DevOps: a build result that stays valid.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "never expires"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "não expira"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.noLimit" : {
+      "comment" : "Repository Settings, Azure DevOps: no maximum file size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No limit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem limite"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.optional" : {
+      "comment" : "Repository Settings, Azure DevOps: a build validation that doesn't block completion.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcional"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.policiesFooter" : {
+      "comment" : "Repository Settings, Azure DevOps: footer of the Branch Policies section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each policy applies to the branch chosen above. Required reviewers and status checks stay in Azure DevOps."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada política vale para a branch escolhida acima. Revisores obrigatórios e status checks ficam no Azure DevOps."
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.policyCount" : {
+      "comment" : "Repository Settings, Azure DevOps: number of policies on a branch.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld policy"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld policies"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld política"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld políticas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.required" : {
+      "comment" : "Repository Settings, Azure DevOps: a build validation that blocks completion.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obrigatória"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.resetOnPush" : {
+      "comment" : "Repository Settings, Azure DevOps: votes are reset when the branch changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Votes on New Pushes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerar votos em novo push"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.reviewers" : {
+      "comment" : "Repository Settings, Azure DevOps: how many reviewers are required.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reviewers"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisores"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.workItems" : {
+      "comment" : "Repository Settings, Azure DevOps: policy that requires linked work items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Linked Work Items"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir work items vinculados"
+          }
+        }
+      }
+    },
+    "code.repoSettings.branch" : {
+      "comment" : "Repository Settings, Azure DevOps: the branch whose policies are shown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.cancel" : {
+      "comment" : "Repository Settings: closes a sheet without saving.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "code.repoSettings.dangerFooter.azure" : {
+      "comment" : "Repository Settings, Azure DevOps: footer of the Danger Zone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A disabled repository can't be read or pushed to until it's enabled again. Permissions and deletion stay in Azure DevOps."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um repositório desativado não aceita leitura nem push até ser ativado de novo. Permissões e exclusão ficam no Azure DevOps."
+          }
+        }
+      }
+    },
+    "code.repoSettings.dangerFooter.github" : {
+      "comment" : "Repository Settings, GitHub: footer of the Danger Zone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferring and deleting the repository stay on the GitHub website."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferir e excluir o repositório ficam no site do GitHub."
+          }
+        }
+      }
+    },
+    "code.repoSettings.dangerFooter.gitlab" : {
+      "comment" : "Repository Settings, GitLab: footer of the Danger Zone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferring and deleting the project stay on the GitLab website."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transferir e excluir o projeto ficam no site do GitLab."
+          }
+        }
+      }
+    },
+    "code.repoSettings.defaultBranch" : {
+      "comment" : "Repository Settings: the repository's default branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch padrão"
+          }
+        }
+      }
+    },
+    "code.repoSettings.defaultBranchFooter" : {
+      "comment" : "Repository Settings: footer of the default branch sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New pull requests and clones start from the default branch."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novos pull requests e clones partem da branch padrão."
+          }
+        }
+      }
+    },
+    "code.repoSettings.deleteBranchOnMerge" : {
+      "comment" : "Repository Settings, GitHub: toggle that deletes a pull request's branch once merged.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Branch After Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir branch após o merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.dependabot" : {
+      "comment" : "Repository Settings, GitHub: toggle for Dependabot vulnerability alerts.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependabot Alerts"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas do Dependabot"
+          }
+        }
+      }
+    },
+    "code.repoSettings.description" : {
+      "comment" : "Repository Settings: the repository's description.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrição"
+          }
+        }
+      }
+    },
+    "code.repoSettings.disable" : {
+      "comment" : "Repository Settings, Azure DevOps: disables the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disable Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.disableMessage" : {
+      "comment" : "Repository Settings, Azure DevOps: confirmation message before disabling a repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nobody can read or push to it, and its pipelines stop, until it's enabled again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém lê nem faz push nele, e os pipelines param, até ele ser ativado de novo."
+          }
+        }
+      }
+    },
+    "code.repoSettings.enable" : {
+      "comment" : "Repository Settings, Azure DevOps: enables a disabled repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.error.notAdmin" : {
+      "comment" : "Repository Settings: the person's role can't change a setting.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your role can't change this setting."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua função não muda este ajuste."
+          }
+        }
+      }
+    },
+    "code.repoSettings.error.notApplied" : {
+      "comment" : "Repository Settings: the host answered but ignored the change. The placeholder is GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kept the old value. This setting may not apply to this repository."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ manteve o valor antigo. Este ajuste pode não valer para este repositório."
+          }
+        }
+      }
+    },
+    "code.repoSettings.error.plan" : {
+      "comment" : "Repository Settings, GitHub: branch protection isn't available on the Free plan for private repositories.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protecting branches of a private repository needs GitHub Pro, Team or Enterprise."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteger branches de um repositório privado exige GitHub Pro, Team ou Enterprise."
+          }
+        }
+      }
+    },
+    "code.repoSettings.error.rejected" : {
+      "comment" : "Repository Settings: the host refused a change. The placeholder is GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused the change."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ recusou a mudança."
+          }
+        }
+      }
+    },
+    "code.repoSettings.error.rejectedMessage" : {
+      "comment" : "Repository Settings: the host refused a change. Arguments: GitHub, GitLab or Azure DevOps; the host's reason.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ refused the change: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %1$@ recusou a mudança: %2$@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.forking" : {
+      "comment" : "Repository Settings, GitHub: toggle that allows forks of the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Forking"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir forks"
+          }
+        }
+      }
+    },
+    "code.repoSettings.forkingFooter" : {
+      "comment" : "Repository Settings, GitHub: footer of the Features section, under Allow Forking.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Forking only applies to private repositories of organizations."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir forks só vale para repositórios privados de organizações."
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.access.enabled" : {
+      "comment" : "Repository Settings, GitLab: a feature's access level, everyone who can see the project.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone With Access"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos com acesso"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.access.private" : {
+      "comment" : "Repository Settings, GitLab: a feature's access level, project members only.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only Members"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só membros"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.approvalRules" : {
+      "comment" : "Repository Settings, GitLab: row with the merge request approval rules.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approval Rules"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras de aprovação"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.approvalsFooter" : {
+      "comment" : "Repository Settings, GitLab: footer of the Approvals section on a Free project.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approval rules only exist on GitLab Premium and Ultimate."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras e quantidade de aprovações só existem nos planos Premium e Ultimate do GitLab."
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.archiveOwner" : {
+      "comment" : "Repository Settings, GitLab: footer of the Danger Zone when the person isn't Owner. The placeholder is a GitLab role.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiving needs the Owner role. Your role is %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivar exige a função Owner. Sua função é %@."
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.autoclose" : {
+      "comment" : "Repository Settings, GitLab: toggle that closes issues a merge request references.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Referenced Issues"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar issues citadas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.branchSummary" : {
+      "comment" : "Repository Settings, GitLab: a protected branch's subtitle. The placeholders are roles (No One, Maintainers…).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push: %1$@ · Merge: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push: %1$@ · Merge: %2$@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.featuresFooter" : {
+      "comment" : "Repository Settings, GitLab: footer of the Features section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On GitLab each feature has three access levels."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No GitLab cada recurso tem três níveis de acesso."
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.level.developers" : {
+      "comment" : "Repository Settings, GitLab: who may push or merge, Developer role and above.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers + Maintainers"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Developers + Maintainers"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.level.noOne" : {
+      "comment" : "Repository Settings, GitLab: who may push or merge, no one.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No One"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.merge.merge" : {
+      "comment" : "Repository Settings, GitLab: merge method, a merge commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge commit"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.merge.semiLinear" : {
+      "comment" : "Repository Settings, GitLab: merge method, merge commit with semi-linear history.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with Semi-linear History"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge com histórico semilinear"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.mergeMethod" : {
+      "comment" : "Repository Settings, GitLab: picker of the merge method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Method"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Método de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.packages" : {
+      "comment" : "Repository Settings, GitLab: the package registry feature.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pacotes"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.pipeline" : {
+      "comment" : "Repository Settings, GitLab: merge check toggle.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipelines Must Succeed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline precisa passar"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.protectBranch" : {
+      "comment" : "Repository Settings, GitLab: adds a protected branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protect a Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteger branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.removeSource" : {
+      "comment" : "Repository Settings, GitLab: toggle that deletes the source branch on merge by default.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Source Branch by Default"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir branch de origem"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.rulesCount" : {
+      "comment" : "Repository Settings, GitLab: number of approval rules.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rule"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rules"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld regra"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld regras"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.skipped" : {
+      "comment" : "Repository Settings, GitLab: merge check toggle.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped Pipelines Count as Successful"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pipeline ignorado conta como sucesso"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.squash.allow" : {
+      "comment" : "Repository Settings, GitLab: squash option, allowed and off by default.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.squash.always" : {
+      "comment" : "Repository Settings, GitLab: squash option, always squash.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.squash.encourage" : {
+      "comment" : "Repository Settings, GitLab: squash option, allowed and on by default.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encourage"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.squash.never" : {
+      "comment" : "Repository Settings, GitLab: squash option, never squash.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca"
+          }
+        }
+      }
+    },
+    "code.repoSettings.gitlab.threads" : {
+      "comment" : "Repository Settings, GitLab: merge check toggle.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Threads Must Be Resolved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as threads resolvidas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.loadFailed" : {
+      "comment" : "Repository Settings: title shown when the settings couldn't be read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Load the Settings"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar os ajustes"
+          }
+        }
+      }
+    },
+    "code.repoSettings.menu" : {
+      "comment" : "Repository home: the … menu item that opens the repository's settings.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository Settings"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes do repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.mergeMethods" : {
+      "comment" : "Repository Settings, GitHub: row that opens the allowed merge methods.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Methods"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Métodos de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.name" : {
+      "comment" : "Repository Settings: the repository's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
+          }
+        }
+      }
+    },
+    "code.repoSettings.name.footer" : {
+      "comment" : "Repository Settings, GitLab and Azure DevOps: footer of the Name sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the name changes: the repository's address stays the same."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o nome muda: o endereço do repositório continua o mesmo."
+          }
+        }
+      }
+    },
+    "code.repoSettings.name.footer.github" : {
+      "comment" : "Repository Settings, GitHub: footer of the Name sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub redirects the old address to the new one. Update your local clones' remote."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitHub redireciona o endereço antigo para o novo. Atualize o remote dos seus clones."
+          }
+        }
+      }
+    },
+    "code.repoSettings.name.invalid" : {
+      "comment" : "Repository Settings: the name typed can't be saved.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A name can't be empty or contain spaces."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome não pode ficar vazio nem ter espaços."
+          }
+        }
+      }
+    },
+    "code.repoSettings.noBranches" : {
+      "comment" : "Repository Settings: the default branch sheet without branches.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No branches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.none" : {
+      "comment" : "Repository Settings: an empty value (no description, no topics).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        }
+      }
+    },
+    "code.repoSettings.notAdmin.message" : {
+      "comment" : "Repository Settings: banner when the person isn't admin and the role is unknown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your role in this repository can't change its settings. Ask an admin to change a setting or to give you admin access."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua função neste repositório não muda os ajustes. Peça a um admin para mudar um ajuste ou para te dar acesso de admin."
+          }
+        }
+      }
+    },
+    "code.repoSettings.notAdmin.role" : {
+      "comment" : "Repository Settings: banner when the person isn't admin. The placeholder is the host's role name (Write, Developer…).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your role in this repository is %@. Ask an admin to change a setting or to give you admin access."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua função neste repositório é %@. Peça a um admin para mudar um ajuste ou para te dar acesso de admin."
+          }
+        }
+      }
+    },
+    "code.repoSettings.notAdmin.title" : {
+      "comment" : "Repository Settings: title of the banner when the person's role can't change settings.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only Admins Change These Settings"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só admins mudam estes ajustes"
+          }
+        }
+      }
+    },
+    "code.repoSettings.noTopics" : {
+      "comment" : "Repository Settings: the topics sheet without topics.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No topics"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum tópico"
+          }
+        }
+      }
+    },
+    "code.repoSettings.notProtected" : {
+      "comment" : "Repository Settings: subtitle of a branch without protection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not protected"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem proteção"
+          }
+        }
+      }
+    },
+    "code.repoSettings.notSaved" : {
+      "comment" : "Repository Settings: under a row whose change the host refused; the old value is back.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't save. Value restored."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não salvou. O valor voltou."
+          }
+        }
+      }
+    },
+    "code.repoSettings.off" : {
+      "comment" : "Repository Settings: a setting's value shown as text (no admin access): off.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligado"
+          }
+        }
+      }
+    },
+    "code.repoSettings.on" : {
+      "comment" : "Repository Settings: a setting's value shown as text (no admin access): on.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado"
+          }
+        }
+      }
+    },
+    "code.repoSettings.openOnWeb" : {
+      "comment" : "Repository Settings: opens the repository's settings page in the browser. The placeholder is GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings on %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ajustes no %@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.pickBranch" : {
+      "comment" : "Repository Settings: the default branch sheet saved without a branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a branch."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma branch."
+          }
+        }
+      }
+    },
+    "code.repoSettings.pushProtection" : {
+      "comment" : "Repository Settings, GitHub: toggle for secret scanning push protection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push Protection"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteção de push"
+          }
+        }
+      }
+    },
+    "code.repoSettings.pushProtection.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of the Push Protection toggle.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocks pushes with secrets"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueia pushes com segredos"
+          }
+        }
+      }
+    },
+    "code.repoSettings.readOnly.azure" : {
+      "comment" : "Repository Settings, Azure DevOps: why the token can't change settings. Code and Edit policies are Azure DevOps' names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To change settings, the token needs Code (Read, write, & manage) and the Edit policies permission. You can still see the current values."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mudar os ajustes, o token precisa de Code (Read, write, & manage) e da permissão Edit policies. Você ainda vê os valores atuais."
+          }
+        }
+      }
+    },
+    "code.repoSettings.readOnly.github" : {
+      "comment" : "Repository Settings, GitHub: why the token can't change settings. Administration is GitHub's permission name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To change settings, the token needs Administration: Read and write on this repository. You can still see the current values."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mudar os ajustes, o token precisa de Administration: Read and write neste repositório. Você ainda vê os valores atuais."
+          }
+        }
+      }
+    },
+    "code.repoSettings.readOnly.gitlab" : {
+      "comment" : "Repository Settings, GitLab: why the token can't change settings. api is GitLab's scope name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To change settings, the token needs the api scope. You can still see the current values."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mudar os ajustes, o token precisa do escopo api. Você ainda vê os valores atuais."
+          }
+        }
+      }
+    },
+    "code.repoSettings.readOnly.title" : {
+      "comment" : "Repository Settings: title of the banner when the token can't change settings.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Token Only Reads"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este token só lê"
+          }
+        }
+      }
+    },
+    "code.repoSettings.rulesetsFooter" : {
+      "comment" : "Repository Settings, GitHub: footer of the Branch Protection section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulesets open on GitHub: the app only shows whether they're active."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulesets abrem no GitHub: o app mostra só se estão ativos."
+          }
+        }
+      }
+    },
+    "code.repoSettings.save" : {
+      "comment" : "Repository Settings: saves a sheet's changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar"
+          }
+        }
+      }
+    },
+    "code.repoSettings.saved" : {
+      "comment" : "Repository Settings: toast after a change was saved. The placeholder is GitHub, GitLab or Azure DevOps.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved on %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvo no %@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.saveFailed" : {
+      "comment" : "Repository Settings: title of the alert when a change wasn't saved.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Save"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar"
+          }
+        }
+      }
+    },
+    "code.repoSettings.saving" : {
+      "comment" : "Repository Settings: shown on a row while its change is being saved.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvando…"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.access" : {
+      "comment" : "Repository Settings, GitHub: section with forking, sign-off and security toggles.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access & Security"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso e segurança"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.approvals" : {
+      "comment" : "Repository Settings, GitLab: section with the merge request approval rules.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approvals"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovações"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.branchPolicies" : {
+      "comment" : "Repository Settings, Azure DevOps: section with the policies of the chosen branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch Policies"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Políticas da branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.branchProtection" : {
+      "comment" : "Repository Settings, GitHub: section with the default branch's protection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch Protection"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteção de branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.danger" : {
+      "comment" : "Repository Settings: section with visibility, archive and disable.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danger Zone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona de perigo"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.features" : {
+      "comment" : "Repository Settings: section with the repository's features (issues, wiki…).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Features"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recursos"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.general" : {
+      "comment" : "Repository Settings: section with name, description, website, topics and default branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geral"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.mergeRequests" : {
+      "comment" : "Repository Settings, GitLab: section with the merge request options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Requests"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge requests"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.protectedBranches" : {
+      "comment" : "Repository Settings, GitLab: section listing the protected branches.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected Branches"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branches protegidas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.pullRequests" : {
+      "comment" : "Repository Settings, GitHub: section with the pull request options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Requests"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests"
+          }
+        }
+      }
+    },
+    "code.repoSettings.section.repository" : {
+      "comment" : "Repository Settings, Azure DevOps: section with repository-wide policies.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.signoff" : {
+      "comment" : "Repository Settings, GitHub: toggle that requires a sign-off on commits made on the website.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Sign-off on Web Commits"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir sign-off no web"
+          }
+        }
+      }
+    },
+    "code.repoSettings.suggestUpdate" : {
+      "comment" : "Repository Settings, GitHub: toggle that suggests updating a pull request's branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest Updating the Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir atualizar a branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.summary.approvals" : {
+      "comment" : "Repository Settings, GitHub: protection summary, required approvals.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld approval"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld approvals"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aprovação"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aprovações"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "code.repoSettings.summary.checks" : {
+      "comment" : "Repository Settings, GitHub: protection summary, status checks are required.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checks"
+          }
+        }
+      }
+    },
+    "code.repoSettings.summary.conversations" : {
+      "comment" : "Repository Settings, GitHub: protection summary, conversations must be resolved.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversations resolved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversas resolvidas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.summary.protected" : {
+      "comment" : "Repository Settings, GitHub: protection summary without the usual rules.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protected"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protegida"
+          }
+        }
+      }
+    },
+    "code.repoSettings.template" : {
+      "comment" : "Repository Settings, GitHub: toggle that makes the repository a template.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Template Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório modelo"
+          }
+        }
+      }
+    },
+    "code.repoSettings.title" : {
+      "comment" : "Repository Settings: the screen's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
+          }
+        }
+      }
+    },
+    "code.repoSettings.topics" : {
+      "comment" : "Repository Settings: the repository's topics.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Topics"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tópicos"
+          }
+        }
+      }
+    },
+    "code.repoSettings.topicsFooter" : {
+      "comment" : "Repository Settings, GitLab: footer of the topics field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe a topic to remove it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deslize um tópico para removê-lo."
+          }
+        }
+      }
+    },
+    "code.repoSettings.topicsFooter.github" : {
+      "comment" : "Repository Settings, GitHub: the rules of a topic.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowercase letters, numbers and hyphens, up to 50 characters. Up to 20 topics."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras minúsculas, números e hífens, até 50 caracteres. Até 20 tópicos."
+          }
+        }
+      }
+    },
+    "code.repoSettings.topicsSummary" : {
+      "comment" : "Repository Settings: the first topics and how many more. Arguments: topics separated by commas, a count.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ +%2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ +%2$lld"
+          }
+        }
+      }
+    },
+    "code.repoSettings.tryAgain" : {
+      "comment" : "Repository Settings: retries a load or a save that failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tentar de novo"
+          }
+        }
+      }
+    },
+    "code.repoSettings.unarchive" : {
+      "comment" : "Repository Settings, GitHub: unarchives the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unarchive Repository"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarquivar repositório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.unarchiveMessage" : {
+      "comment" : "Repository Settings: confirmation message before unarchiving or enabling a repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can be changed and pushed to again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele volta a aceitar mudanças e pushes."
+          }
+        }
+      }
+    },
+    "code.repoSettings.unarchiveProject" : {
+      "comment" : "Repository Settings, GitLab: unarchives the project.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unarchive Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desarquivar projeto"
+          }
+        }
+      }
+    },
+    "code.repoSettings.updateToken" : {
+      "comment" : "Repository Settings: opens the account's token update, from the read-only banner.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Token"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar token"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility" : {
+      "comment" : "Repository Settings: who can see the repository.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibilidade"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.internal" : {
+      "comment" : "Repository Settings: visibility, every signed-in member of the organization or instance.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Internal"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interno"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.private" : {
+      "comment" : "Repository Settings: visibility, only people with access.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Private"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privado"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.public" : {
+      "comment" : "Repository Settings: visibility, anyone on the internet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Público"
+          }
+        }
+      }
+    },
+    "code.repoSettings.website" : {
+      "comment" : "Repository Settings, GitHub: the repository's website (homepage).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site"
+          }
+        }
+      }
+    },
+    "code.repoSettings.website.invalid" : {
+      "comment" : "Repository Settings, GitHub: the website typed isn't a web address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a web address, like example.com."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um endereço web, como exemplo.com."
+          }
+        }
+      }
+    },
+    "code.repoSettings.website.placeholder" : {
+      "comment" : "Repository Settings, GitHub: placeholder of the Website field.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "example.com"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "exemplo.com"
+          }
+        }
+      }
+    },
     "code.repositories.empty.starred" : {
       "comment" : "Code host account, repository list: the Starred list is empty.",
       "localizations" : {

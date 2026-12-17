@@ -454,6 +454,18 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// commits since the compared tag), with `kind`.
     case generateReleaseNotes = "generate_release_notes"
 
+    // MARK: Repository settings
+    /// A repository setting saved (a toggle, a picker, a sheet), with `kind`
+    /// (the host) and `setting` (a fixed name: `wiki`, `merge_methods`,
+    /// `visibility`…). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads or the role can't). Never a
+    /// value typed by the person.
+    case changeRepositorySetting = "change_repository_setting"
+    /// A branch's protection / policies saved (`kind`).
+    case saveBranchProtection = "save_branch_protection"
+    /// A branch's protection / policies removed (`kind`).
+    case removeBranchProtection = "remove_branch_protection"
+
     // MARK: Inbox writes (flag `codeFeed`)
     /// Mark an inbox item read / a To-Do done (a tap or the swipe), with
     /// `kind` (the host). `success`, or `failure` with `error_category`

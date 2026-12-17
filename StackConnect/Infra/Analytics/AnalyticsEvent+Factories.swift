@@ -43,6 +43,9 @@ enum AnalyticsParameterKey {
     /// Pull request reviews: the merge method (`merge`, `squash`, `rebase`,
     /// `rebase_merge`, `fast_forward`).
     static let method = "method"
+    /// Repository Settings: which setting changed (a fixed name, never a
+    /// value).
+    static let setting = "setting"
     /// A fork of the default branch only (fork sheet).
     static let defaultBranchOnly = "default_branch_only"
     /// Why an issue was closed (`completed`, `not_planned`).

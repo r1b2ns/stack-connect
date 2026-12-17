@@ -39,6 +39,11 @@ extension HomeCoordinator {
         push(HomeRoute.codeContributors(repository: repository, account: account))
     }
 
+    /// Repository Settings (repository home "…" menu).
+    func navigateToCodeRepositorySettings(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeRepositorySettings(repository: repository, account: account))
+    }
+
     /// Issues / work items (flag `codeIssues`).
     func navigateToCodeIssues(repository: CodeRepository, account: AccountModel) {
         push(HomeRoute.codeIssues(repository: repository, account: account))

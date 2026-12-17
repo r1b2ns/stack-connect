@@ -45,6 +45,10 @@ final class CodeHostWriteAccessCache {
     /// repository's contents (GitHub "Contents", GitLab `api` + Developer,
     /// Azure DevOps "Code" + "Create tag"), apart from the others.
     static let releases = CodeHostWriteAccessCache()
+    /// Repository settings (repository home "…" › Repository Settings):
+    /// admin-level writes (GitHub "Administration", GitLab `api` +
+    /// Maintainer, Azure DevOps "Code (manage)"), apart from the others.
+    static let settings = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []

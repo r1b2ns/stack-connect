@@ -54,14 +54,22 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
         .toolbar {
             // Pin (StackConnect's own; the host's Star stays in the action
             // row) and Show / Hide, like the App Store Connect app detail.
-            // No "+": the action row has Add to Project.
+            // No "+": the action row has Add to Project. The "…" menu also
+            // opens Repository Settings.
             StackPinHideToolbar(
                 isPinned: state.isPinned,
                 isHidden: state.isHidden,
                 identifierPrefix: "codeRepositoryHome",
                 onTogglePin: { Task { await viewModel.toggleFavorite() } },
                 onToggleHide: { Task { await viewModel.toggleArchive() } }
-            )
+            ) {
+                StackTrackedButton(.codeRepositorySettings, on: .codeRepositoryHome) {
+                    coordinator.navigateToCodeRepositorySettings(repository: repository, account: state.account)
+                } label: {
+                    Label(CodeRepositorySettingsCopy.menuTitle, systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("codeRepositoryHome.settings")
+            }
         }
         .toast(message: $viewModel.toastMessage)
         .trackScreen(.codeRepositoryHome)

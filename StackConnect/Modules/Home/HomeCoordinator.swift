@@ -104,6 +104,9 @@ enum HomeRoute: Hashable {
     case codeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel)
     /// Repository home extras: a repository's contributors (GitHub, GitLab).
     case codeContributors(repository: CodeRepository, account: AccountModel)
+    /// Repository home "…" › Repository Settings (GitHub, GitLab, Azure
+    /// DevOps): the repository's settings, saved as they change.
+    case codeRepositorySettings(repository: CodeRepository, account: AccountModel)
     /// Code browser: the directory at `path` ("" for the root) of `ref`.
     case codeFiles(repository: CodeRepository, account: AccountModel, ref: CodeRef, path: String)
     /// Code browser: the file at `path` of `ref`.

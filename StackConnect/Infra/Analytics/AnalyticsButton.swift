@@ -399,6 +399,16 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Releases: the list's "+" (the New Release wizard; on Azure DevOps the
     /// Tags menu's New Release, its empty state).
     case codeNewRelease = "code_new_release"
+    /// Repository home: "Repository Settings" in the "…" menu.
+    case codeRepositorySettings = "code_repository_settings"
+    /// Repository Settings: a row that opens a sheet (name, description,
+    /// merge methods, protection, visibility…).
+    case repositorySettingRow = "repository_setting_row"
+    /// Repository Settings: "Open Settings on …", a ruleset row, "Ask for
+    /// Access".
+    case openRepositorySettingsOnWeb = "open_repository_settings_on_web"
+    /// Repository Settings: "Try Again" on a load or save error.
+    case retryRepositorySetting = "retry_repository_setting"
     /// New Tag / New Release: a version chip (Patch, Minor, Major), with
     /// `kind` (the bump).
     case tagVersionSuggestion = "tag_version_suggestion"

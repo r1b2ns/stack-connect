@@ -30,6 +30,9 @@ struct StackListRow: View {
         case presents
         /// No indicator (e.g. a destructive action row).
         case none
+        /// A lock: the value can't be changed here (e.g. Repository
+        /// Settings without the admin role). Shown even when disabled.
+        case locked
     }
 
     let icon: String
@@ -92,7 +95,7 @@ struct StackListRow: View {
                     .font(.body)
             }
 
-            if isEnabled {
+            if isEnabled || resolvedAccessory == .locked {
                 buildAccessory()
             }
         }
@@ -114,6 +117,11 @@ struct StackListRow: View {
             Image(systemName: "arrow.up.forward.app")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        case .locked:
+            Image(systemName: "lock.fill")
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         case .none:
             EmptyView()

@@ -107,6 +107,9 @@ enum CodeWritePurpose: Equatable {
     case tags
     /// Create a release (Code › Releases "+"): the repository's contents.
     case releases
+    /// Change repository settings (repository home "…" › Repository
+    /// Settings): admin-level permissions.
+    case settings
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -121,6 +124,7 @@ enum CodeWritePurpose: Equatable {
         case .inbox:        return CodeFeedCopy.readOnlyMessage(host)
         case .tags:         return CodeReleaseCreationCopy.readOnlyTags(host)
         case .releases:     return CodeReleaseCreationCopy.readOnlyReleases(host)
+        case .settings:     return CodeRepositorySettingsCopy.readOnlyMessage(host)
         }
     }
 
@@ -136,7 +140,7 @@ enum CodeWritePurpose: Equatable {
         case .ci:                    return .runPipelines
         case .pullRequests, .review: return .reviewPullRequests
         case .merge:                 return .mergePullRequests
-        case .push, .discovery, .issues, .inbox, .tags, .releases: return nil
+        case .push, .discovery, .issues, .inbox, .tags, .releases, .settings: return nil
         }
     }
 
@@ -158,6 +162,7 @@ enum CodeWritePurpose: Equatable {
         case .issues:                return CodeIssuesCopy.writePermission(host)
         case .inbox:                 return CodeFeedCopy.writePermission(host)
         case .tags, .releases:       return CodeReleaseCreationCopy.writePermission(host)
+        case .settings:              return CodeRepositorySettingsCopy.writePermission(host)
         }
     }
 }

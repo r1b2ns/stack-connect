@@ -10,8 +10,9 @@ import SwiftUI
 /// The taps are tracked by the screen's ViewModel (button tap and outcome),
 /// so this only forwards them. Accessibility identifiers:
 /// `<identifierPrefix>.favorite` (the pin) and `<identifierPrefix>.actions`
-/// (the menu).
-struct StackPinHideToolbar: ToolbarContent {
+/// (the menu). `menuItems` go above Show / Hide in the menu (e.g. the
+/// repository home's "Repository Settings").
+struct StackPinHideToolbar<MenuItems: View>: ToolbarContent {
 
     let isPinned: Bool
     let isHidden: Bool
@@ -19,6 +20,17 @@ struct StackPinHideToolbar: ToolbarContent {
     let identifierPrefix: String
     let onTogglePin: () -> Void
     let onToggleHide: () -> Void
+    let menuItems: MenuItems
+
+    init(isPinned: Bool, isHidden: Bool, identifierPrefix: String, onTogglePin: @escaping () -> Void,
+         onToggleHide: @escaping () -> Void, @ViewBuilder menuItems: () -> MenuItems) {
+        self.isPinned = isPinned
+        self.isHidden = isHidden
+        self.identifierPrefix = identifierPrefix
+        self.onTogglePin = onTogglePin
+        self.onToggleHide = onToggleHide
+        self.menuItems = menuItems()
+    }
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -30,6 +42,7 @@ struct StackPinHideToolbar: ToolbarContent {
             .accessibilityIdentifier("\(identifierPrefix).favorite")
 
             Menu {
+                menuItems
                 Button(action: onToggleHide) {
                     Label(StackHideAction.title(isHidden: isHidden),
                           systemImage: StackHideAction.systemImage(isHidden: isHidden))
@@ -41,5 +54,14 @@ struct StackPinHideToolbar: ToolbarContent {
             .accessibilityLabel(String(localized: "Actions"))
             .accessibilityIdentifier("\(identifierPrefix).actions")
         }
+    }
+}
+
+extension StackPinHideToolbar where MenuItems == EmptyView {
+    /// Pin and Show / Hide only.
+    init(isPinned: Bool, isHidden: Bool, identifierPrefix: String, onTogglePin: @escaping () -> Void,
+         onToggleHide: @escaping () -> Void) {
+        self.init(isPinned: isPinned, isHidden: isHidden, identifierPrefix: identifierPrefix, onTogglePin: onTogglePin,
+                  onToggleHide: onToggleHide) { EmptyView() }
     }
 }

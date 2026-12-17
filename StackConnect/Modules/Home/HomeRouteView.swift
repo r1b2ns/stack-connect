@@ -125,6 +125,8 @@ struct HomeRouteView: View {
             CodeReleaseDetailViewFactory.build(release: release, repository: repository, account: account)
         case .codeContributors(let repository, let account):
             CodeContributorsViewFactory.build(repository: repository, account: account)
+        case .codeRepositorySettings(let repository, let account):
+            CodeRepositorySettingsViewFactory.build(repository: repository, account: account)
         case .codeFiles(let repository, let account, let ref, let path):
             CodeFilesViewFactory.build(repository: repository, account: account, ref: ref, path: path)
         case .codeFile(let repository, let account, let ref, let path):
