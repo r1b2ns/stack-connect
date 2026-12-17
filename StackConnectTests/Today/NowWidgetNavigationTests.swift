@@ -31,7 +31,7 @@ final class NowWidgetNavigationTests: XCTestCase {
     func testEveryWidgetHeaderOpensAScreen() {
         let sut = makeNow()
         let available = NowWidgetKind.allCases.filter(\.isAvailable)
-        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig])
+        XCTAssertEqual(Set(available), [.live, .attention, .numbers, .activity, .reviews, .releaseRadar, .betaFeedback, .realtime, .stability, .remoteConfig, .projectSpotlight])
 
         for kind in available {
             XCTAssertNotEqual(sut.openHeader(kind), .none, "\(kind) header opens nothing")
@@ -95,7 +95,9 @@ final class NowWidgetNavigationTests: XCTestCase {
             .allReviews, .accountsList, .allApps, .allActivity(newSince: nil), .nowWidgetList(.live, newSince: nil),
             .analytics(target), .remoteConfig(target), .growthMetrics(target),
             .codeRepositories(accountIds: ["a"]), .codeRepositories(accountIds: ["a", "b"]),
-            .testFlight(appId: "1", accountId: "a")
+            .testFlight(appId: "1", accountId: "a"), .project(id: UUID()),
+            .codeRuns(CodeHostFixtures.repository(), accountId: "a"),
+            .ratingsReviews(appId: "1", bundleId: "b", appName: "A", accountId: "a")
         ]
         let raws = destinations.map(\.analyticsRoute) + NowWidgetElement.allCases.map(\.rawValue)
         for raw in raws {

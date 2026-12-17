@@ -52,6 +52,9 @@ struct NowWidgetRowView: View {
             buildRelease(item)
         case .betaFeedback(let item):
             buildFeedback(item)
+        case .projectFact(let fact):
+            NowWidgetLineView(title: NowProjectFactCopy.title(fact), trailing: NowProjectFactCopy.trailing(fact),
+                              trailingTint: NowProjectFactCopy.tint(fact), subtitle: NowProjectFactCopy.subtitle(fact))
         }
     }
 
@@ -128,7 +131,188 @@ struct NowWidgetRowView: View {
     }
 }
 
+// MARK: - Line
+
+/// The line most Phase D rows share (prototype `Widget.dc.html`): a title
+/// (with a lock for a private repository, a platform chip), a coloured
+/// value at the end, a secondary line, and an optional accessory under it
+/// (a progress bar, a run strip). One VoiceOver element.
+struct NowWidgetLineView<Accessory: View>: View {
+
+    let title: String
+    var isPrivate = false
+    var platform: DashboardPlatform?
+    var trailing: String?
+    var trailingTint: Color = .secondary
+    var subtitle: String?
+    private let accessory: Accessory
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(title: String, isPrivate: Bool = false, platform: DashboardPlatform? = nil, trailing: String? = nil,
+         trailingTint: Color = .secondary, subtitle: String? = nil, @ViewBuilder accessory: () -> Accessory) {
+        self.title = title
+        self.isPrivate = isPrivate
+        self.platform = platform
+        self.trailing = trailing
+        self.trailingTint = trailingTint
+        self.subtitle = subtitle
+        self.accessory = accessory()
+    }
+
+    private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(isLarge ? 3 : 1)
+                if isPrivate {
+                    NowPrivateLockView()
+                }
+                if let platform {
+                    StackPlatformGlyphView(platform: platform)
+                }
+                Spacer(minLength: 8)
+                if let trailing, !trailing.isEmpty {
+                    Text(trailing)
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(trailingTint)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+            }
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(isLarge ? 4 : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            accessory
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+extension NowWidgetLineView where Accessory == EmptyView {
+
+    init(title: String, isPrivate: Bool = false, platform: DashboardPlatform? = nil, trailing: String? = nil,
+         trailingTint: Color = .secondary, subtitle: String? = nil) {
+        self.init(title: title, isPrivate: isPrivate, platform: platform, trailing: trailing, trailingTint: trailingTint,
+                  subtitle: subtitle) { EmptyView() }
+    }
+}
+
+/// The lock after a private repository's name.
+struct NowPrivateLockView: View {
+
+    var body: some View {
+        Image(systemName: "lock.fill")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(Text(NowWidgetRowCopy.privateRepository))
+    }
+}
+
 // MARK: - Copy
+
+enum NowWidgetRowCopy {
+
+    static var privateRepository: String {
+        String(localized: "now.row.private", defaultValue: "Private repository",
+               comment: "Now: VoiceOver label of the lock shown after the name of a private code repository.")
+    }
+}
+
+enum NowProjectFactCopy {
+
+    static func title(_ fact: NowProjectFact) -> String {
+        switch fact {
+        case .version:
+            return String(localized: "now.project.version", defaultValue: "Current Version",
+                          comment: "Now, Project Spotlight widget: title of the row with the project's app versions in review, rolling out or live.")
+        case .pipelines:
+            return String(localized: "now.project.pipelines", defaultValue: "CI/CD",
+                          comment: "Now, Project Spotlight widget: title of the row with the project's repositories' CI/CD runs.")
+        case .reviews:
+            return String(localized: "now.project.reviews", defaultValue: "Reviews",
+                          comment: "Now, Project Spotlight widget: title of the row with the project's apps' customer reviews.")
+        }
+    }
+
+    /// "iOS 2.6.1: In Review · Android 2.6.1: Rolling out 20%".
+    static func subtitle(_ fact: NowProjectFact) -> String {
+        switch fact {
+        case .version(let releases):
+            guard !releases.isEmpty else {
+                return String(localized: "now.project.version.none", defaultValue: "No version waiting for review, in review or rolling out.",
+                              comment: "Now, Project Spotlight widget: the project's apps have no version on the move in the stores.")
+            }
+            return releases.prefix(3).map { item in
+                let name = [item.entry.platform?.displayName, item.entry.versionText].compactMap { $0 }.joined(separator: " ")
+                return name.isEmpty ? item.entry.statusText : "\(name): \(item.entry.statusText)"
+            }
+            .joined(separator: " · ")
+        case .pipelines(let running, let failed, let passed, _):
+            guard running + failed + passed > 0 else {
+                return String(localized: "now.project.pipelines.none", defaultValue: "No runs in the last 24 hours.",
+                              comment: "Now, Project Spotlight widget: the project's repositories had no CI/CD run in the last 24 hours.")
+            }
+            return String(localized: "now.project.pipelines.counts", defaultValue: "Running: \(running) · Failed: \(failed) · Passed: \(passed)",
+                          comment: "Now, Project Spotlight widget: the project's CI/CD runs live now, then the latest run of each workflow of the last 24 hours that failed and that passed. Arguments: three numbers.")
+        case .reviews(let average, let count, let unreplied):
+            guard count > 0 else {
+                return String(localized: "now.project.reviews.none", defaultValue: "No reviews synced yet.",
+                              comment: "Now, Project Spotlight widget: the project's apps have no customer review synced yet.")
+            }
+            let rating = average.map(rating) ?? "–"
+            return String(localized: "now.project.reviews.summary", defaultValue: "Average \(rating) · Without a reply: \(unreplied)",
+                          comment: "Now, Project Spotlight widget: the average rating of the project's synced reviews, then how many have no reply. Arguments: a rating such as 4.6, then a number.")
+        }
+    }
+
+    /// "4.6 ★", "Failing", "Passing"…
+    static func trailing(_ fact: NowProjectFact) -> String? {
+        switch fact {
+        case .version:
+            return nil
+        case .pipelines(let running, let failed, let passed, _):
+            if failed > 0 {
+                return String(localized: "now.project.pipelines.failing", defaultValue: "Failing",
+                              comment: "Now, Project Spotlight widget: a run of the project's repositories failed.")
+            }
+            if running > 0 {
+                return String(localized: "now.project.pipelines.running", defaultValue: "Running",
+                              comment: "Now, Project Spotlight widget: a run of the project's repositories is running.")
+            }
+            guard passed > 0 else { return nil }
+            return String(localized: "now.project.pipelines.passing", defaultValue: "Passing",
+                          comment: "Now, Project Spotlight widget: every recent run of the project's repositories passed.")
+        case .reviews(let average, _, _):
+            return average.map { "\(rating($0)) ★" }
+        }
+    }
+
+    static func tint(_ fact: NowProjectFact) -> Color {
+        switch fact {
+        case .version:
+            return .secondary
+        case .pipelines(let running, let failed, _, _):
+            return failed > 0 ? .red : (running > 0 ? .blue : .green)
+        case .reviews:
+            return .orange
+        }
+    }
+
+    /// "4.6".
+    static func rating(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)).locale(.app))
+    }
+}
 
 enum NowReleaseRadarCopy {
 

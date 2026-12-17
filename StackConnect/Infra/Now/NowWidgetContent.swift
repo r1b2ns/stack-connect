@@ -21,6 +21,31 @@ enum NowWidgetRowContent: Hashable {
     case release(NowReleaseRadarItem)
     /// A TestFlight tester's feedback (Beta feedback).
     case betaFeedback(NowBetaFeedbackItem)
+    /// One line of a project's spotlight (Project spotlight).
+    case projectFact(NowProjectFact)
+}
+
+// MARK: - Project spotlight
+
+/// One project's spotlight: its rows (current version, CI/CD, reviews).
+struct NowProjectSpotlight: Identifiable, Hashable {
+    let id: UUID
+    /// Empty for a pinned project that is gone.
+    let name: String
+    let rows: [NowWidgetRow]
+
+    var widgetTarget: NowWidgetTarget { .project(id: id) }
+}
+
+/// What one line of Project spotlight says.
+enum NowProjectFact: Hashable {
+    /// The project's apps' versions on the move (Release radar's items).
+    case version(releases: [NowReleaseRadarItem])
+    /// The project's repositories: runs live now, and the latest run of
+    /// each workflow of the last 24 hours by outcome.
+    case pipelines(running: Int, failed: Int, passed: Int, repositories: Int)
+    /// The synced reviews of the project's apps.
+    case reviews(average: Double?, count: Int, unreplied: Int)
 }
 
 // MARK: - Beta feedback
@@ -117,6 +142,8 @@ enum NowWidgetBody: Hashable {
     /// Remote Config: the pinned project's active template version and its
     /// publish (no version history is stored, Q12).
     case remoteConfig(NowFirebaseProject)
+    /// Project spotlight: the pinned project's rows.
+    case project(NowProjectSpotlight)
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
@@ -126,6 +153,7 @@ enum NowWidgetBody: Hashable {
         case .realtime(let project):  return project.metrics?.realtimeTotal == nil
         case .stability(let project): return project.metrics?.crashFreeRate == nil && project.worstVersions.isEmpty
         case .remoteConfig(let project): return project.remoteConfig == nil
+        case .project(let spotlight): return spotlight.rows.isEmpty
         }
     }
 
@@ -134,7 +162,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
-        case .realtime, .stability, .remoteConfig: return 0
+        case .realtime, .stability, .remoteConfig, .project: return 0
         }
     }
 
@@ -142,6 +170,7 @@ enum NowWidgetBody: Hashable {
     var targetName: String? {
         switch self {
         case .realtime(let project), .stability(let project), .remoteConfig(let project): return project.name
+        case .project(let spotlight):                                                     return spotlight.name.isEmpty ? nil : spotlight.name
         case .section, .rows:                                                             return nil
         }
     }
@@ -152,6 +181,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .realtime(let project), .stability(let project): return .analytics(project.target)
         case .remoteConfig(let project):                      return .remoteConfig(project.target)
+        case .project(let spotlight):                         return .project(id: spotlight.id)
         case .section, .rows:                                 return nil
         }
     }
@@ -162,10 +192,13 @@ enum NowWidgetBody: Hashable {
         return nil
     }
 
-    /// The rows, for the Phase D list kinds.
+    /// The rows, for the Phase D list kinds and Project spotlight.
     var rows: [NowWidgetRow] {
-        if case .rows(let rows) = self { return rows }
-        return []
+        switch self {
+        case .rows(let rows):         return rows
+        case .project(let spotlight): return spotlight.rows
+        default:                      return []
+        }
     }
 }
 
@@ -183,6 +216,16 @@ struct NowWidgetData: Hashable {
     var connectedProviders: Set<ProviderType> = []
     /// The Firebase projects the Growth widgets can pin, by name.
     var firebaseProjects: [NowFirebaseProject] = []
+    /// Every project's spotlight, in the projects list's order; empty with
+    /// the projects feature off.
+    var projects: [NowProjectSpotlight] = []
+    /// The projects feature is on (flag `projects`): Project spotlight is
+    /// offered (with at least one project) and shown.
+    var projectsEnabled = false
+
+    /// Project spotlight is offered in the gallery: the feature is on and
+    /// the user has a project.
+    var offersProjectSpotlight: Bool { projectsEnabled && !projects.isEmpty }
 
     static let empty = NowWidgetData()
 
@@ -200,6 +243,8 @@ struct NowWidgetData: Hashable {
             return project(for: configuration.target) { !NowWidgetBody.stability($0).isEmpty }.map(NowWidgetBody.stability)
         case .remoteConfig:
             return project(for: configuration.target) { $0.remoteConfig != nil }.map(NowWidgetBody.remoteConfig)
+        case .projectSpotlight:
+            return spotlight(for: configuration.target).map(NowWidgetBody.project)
         default:            return nil
         }
     }
@@ -212,12 +257,23 @@ struct NowWidgetData: Hashable {
             ?? NowFirebaseProject(target: HomeWidgetFirebaseTarget(accountId: accountId, projectId: projectId, displayName: projectId))
     }
 
+    /// The pinned project (an empty one when it is gone), or for no target
+    /// the first one; `nil` with the projects feature off.
+    private func spotlight(for target: NowWidgetTarget?) -> NowProjectSpotlight? {
+        guard projectsEnabled else { return nil }
+        guard let target else { return projects.first }
+        guard case .project(let id) = target else { return nil }
+        return projects.first { $0.id == id } ?? NowProjectSpotlight(id: id, name: "", rows: [])
+    }
+
     /// What a target-pinning kind can pin: the Firebase projects for the
-    /// Growth kinds.
+    /// Growth kinds, the projects for Project spotlight.
     func targets(for kind: NowWidgetKind) -> [NowWidgetTargetOption] {
         switch kind {
         case .realtime, .stability, .remoteConfig:
             return firebaseProjects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: $0.target.accountName) }
+        case .projectSpotlight:
+            return projectsEnabled ? projects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: nil) } : []
         default:
             return []
         }
@@ -242,6 +298,7 @@ protocol NowWidgetDataReading: Sendable {
 struct NowWidgetDataReader: NowWidgetDataReading {
 
     let storage: PersistentStorable
+    var featureFlags: FeatureFlags = .shared
     /// The Firebase Analytics widgets' snapshot (a file in the App Group).
     var snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
 
@@ -251,6 +308,11 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
         data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
         data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
+        let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
+        let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)
+        data.projectsEnabled = featureFlags.isEnabled(.projects)
+        data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
+            .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews)
         return data
     }
 }

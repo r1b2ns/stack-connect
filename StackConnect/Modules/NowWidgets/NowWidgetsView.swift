@@ -353,7 +353,11 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.remoteConfig",
                           defaultValue: "The active Remote Config template of one Firebase project and when it was published.",
                           comment: "Now: Widgets gallery description of the Remote Config widget.")
-        case .ratings, .expirations, .pipelinesHealth, .pullRequests, .projectSpotlight:
+        case .projectSpotlight:
+            return String(localized: "now.widgets.description.projectSpotlight",
+                          defaultValue: "The version, CI/CD and reviews of one project you choose.",
+                          comment: "Now: Widgets gallery description of the Project Spotlight widget.")
+        case .ratings, .expirations, .pipelinesHealth, .pullRequests:
             return ""
         }
     }

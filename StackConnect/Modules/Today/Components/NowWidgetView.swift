@@ -122,6 +122,7 @@ enum NowWidgetCopy {
         case .realtime:     return "person.2.wave.2.fill"
         case .stability:    return "checkmark.shield.fill"
         case .remoteConfig: return "slider.horizontal.3"
+        case .projectSpotlight: return "folder.fill"
         default:            return "square.grid.2x2"
         }
     }
@@ -135,6 +136,7 @@ enum NowWidgetCopy {
         case .realtime:     return .teal
         case .stability:    return .green
         case .remoteConfig: return .teal
+        case .projectSpotlight: return .blue
         default:            return .accentColor
         }
     }
@@ -164,6 +166,9 @@ enum NowWidgetCopy {
         case .remoteConfig:
             return String(localized: "now.widget.title.remoteConfig", defaultValue: "Remote Config",
                           comment: "Now: title of the widget that shows a Firebase project's active Remote Config template. Remote Config is a Firebase product name. The project's name follows it.")
+        case .projectSpotlight:
+            return String(localized: "now.widget.title.projectSpotlight", defaultValue: "Project Spotlight",
+                          comment: "Now: title of the widget that shows one of the user's projects: its current version, CI/CD and reviews. The project's name follows it.")
         default:
             return TodayCopy.title
         }

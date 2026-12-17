@@ -172,6 +172,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.remoteConfig",
                           defaultValue: "No Remote Config template read for this project yet.",
                           comment: "Now, Remote Config widget whose Firebase project's template was not read yet.")
+        case .projectSpotlight:
+            return String(localized: "now.widgetList.empty.projectSpotlight",
+                          defaultValue: "This project is gone. Remove the widget, or add it again for another project.",
+                          comment: "Now, Project Spotlight widget whose project was deleted.")
         default:
             return TodayActivityCopy.empty
         }

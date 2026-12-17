@@ -169,6 +169,11 @@ struct NowBoardWidgetView: View {
                     NowRemoteConfigView(summary: summary) { onOpenSummary(.row) }
                 }
             }
+        case .project(let spotlight):
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? content.targetName, isEmpty: content.isEmpty,
+                                  onHeaderTap: onHeaderTap) {
+                NowWidgetRowsView(rows: spotlight.rows) { onOpenRow($0) }
+            }
         }
     }
 }

@@ -91,6 +91,16 @@ extension HomeCoordinator {
             withAccount(accountId, storage: storage) { account in
                 self.navigateToTestFlightFeedbackDetail(feedback: feedback, appId: appId, account: account)
             }
+        case .project(let id):
+            navigateToProject(id: id)
+        case .codeRuns(let repository, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToCodeRuns(repository: repository, account: account)
+            }
+        case .ratingsReviews(let appId, let bundleId, let appName, let accountId):
+            withAccount(accountId, storage: storage) { account in
+                self.navigateToRatingsReviews(appId: appId, bundleId: bundleId, appName: appName, account: account)
+            }
         case .none:
             Log.print.notice("[Now] A widget element opened nothing")
         }

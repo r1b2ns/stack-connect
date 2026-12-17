@@ -17,7 +17,7 @@ struct NowWidgetTargetPicker: View {
                     StackEmptyStateView(
                         systemImage: NowWidgetCopy.systemImage(request.kind),
                         title: NowWidgetTargetPickerCopy.emptyTitle,
-                        message: NowWidgetTargetPickerCopy.emptyMessage,
+                        message: NowWidgetTargetPickerCopy.emptyMessage(request.kind),
                         actionTitle: NowWidgetTargetPickerCopy.close,
                         identifier: "now.targetPicker.empty",
                         buttonIdentifier: "now.targetPicker.empty.close",
@@ -111,9 +111,14 @@ enum NowWidgetTargetPickerCopy {
                comment: "Now: title of the project picker when the user's accounts have no project to show.")
     }
 
-    static var emptyMessage: String {
-        String(localized: "now.targetPicker.empty.message",
-               defaultValue: "Your Firebase projects show here once your accounts have synced.",
-               comment: "Now: message of the project picker when no Firebase project is known yet.")
+    static func emptyMessage(_ kind: NowWidgetKind) -> String {
+        if kind == .projectSpotlight {
+            return String(localized: "now.targetPicker.empty.projects",
+                          defaultValue: "Your projects show here once you create one.",
+                          comment: "Now: message of the project picker of Project Spotlight when the user has no project yet.")
+        }
+        return String(localized: "now.targetPicker.empty.message",
+                      defaultValue: "Your Firebase projects show here once your accounts have synced.",
+                      comment: "Now: message of the project picker when no Firebase project is known yet.")
     }
 }

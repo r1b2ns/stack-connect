@@ -237,7 +237,7 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
     /// and preview. Pure.
     static func sections(layout: NowWidgetLayout, feed: TodayFeed, data: NowWidgetData = .empty) -> [NowWidgetGallerySection] {
         NowWidgetGalleryGroup.allCases.compactMap { group in
-            let entries = group.kinds.filter(\.isAvailable).map { kind in
+            let entries = group.kinds.filter { isOffered($0, data: data) }.map { kind in
                 NowWidgetGalleryEntry(kind: kind, isOnNow: layout.contains(kind),
                                       preview: preview(of: kind, feed: feed, data: data),
                                       connect: NowWidgetConnect(kind: kind, connected: data.connectedProviders),
@@ -245,6 +245,13 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
             }
             return entries.isEmpty ? nil : NowWidgetGallerySection(group: group, entries: entries)
         }
+    }
+
+    /// Built, and for Project spotlight the projects feature on with a
+    /// project to pin.
+    static func isOffered(_ kind: NowWidgetKind, data: NowWidgetData) -> Bool {
+        guard kind.isAvailable else { return false }
+        return kind != .projectSpotlight || data.offersProjectSpotlight
     }
 
     /// A target-pinning kind with a target no widget of it pins yet.

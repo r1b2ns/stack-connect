@@ -431,6 +431,12 @@ enum TodayDestination: Hashable {
     case googlePlayTracks(app: GooglePlayAppItem, accountId: String)
     /// A TestFlight feedback's detail (Beta feedback).
     case betaFeedback(BetaFeedbackModel, appId: String, accountId: String)
+    /// A StackConnect project's screen (Project spotlight).
+    case project(id: UUID)
+    /// A repository's CI runs (Project spotlight, CI/CD health).
+    case codeRuns(CodeRepository, accountId: String)
+    /// An App Store app's ratings and reviews (Project spotlight).
+    case ratingsReviews(appId: String, bundleId: String, appName: String, accountId: String)
     /// Nothing to open. Never used by a Now widget element (plan
     /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
@@ -462,6 +468,9 @@ enum TodayDestination: Hashable {
         case .googlePlayRelease:         return "google_play_release_detail"
         case .googlePlayTracks:          return "google_play_tracks"
         case .betaFeedback:              return "test_flight_feedback_detail"
+        case .project:                   return "stack_project"
+        case .codeRuns:                  return "code_runs"
+        case .ratingsReviews:            return "ratings_reviews"
         case .none:                      return "none"
         }
     }
