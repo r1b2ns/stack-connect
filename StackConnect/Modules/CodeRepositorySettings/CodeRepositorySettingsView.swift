@@ -30,12 +30,26 @@ enum CodeRepositorySettingsSheet: Identifiable, Hashable {
     case text(CodeRepositorySettingsTextField)
     case topics
     case defaultBranch
+    /// GitHub: allowed merge methods and commit wording.
+    case mergeMethods
+    /// GitHub: a branch's protection; GitLab: a protected branch.
+    case protection(branch: String)
+    /// GitLab: a new protected branch.
+    case newProtectedBranch
+    case visibility
+    /// Azure DevOps: the merge strategy policy of the shown branch.
+    case azureMergeTypes
 
     var id: String {
         switch self {
-        case .text(let field): return "text.\(field.rawValue)"
-        case .topics:          return "topics"
-        case .defaultBranch:   return "defaultBranch"
+        case .text(let field):          return "text.\(field.rawValue)"
+        case .topics:                   return "topics"
+        case .defaultBranch:            return "defaultBranch"
+        case .mergeMethods:             return "mergeMethods"
+        case .protection(let branch):   return "protection.\(branch)"
+        case .newProtectedBranch:       return "newProtectedBranch"
+        case .visibility:               return "visibility"
+        case .azureMergeTypes:          return "azureMergeTypes"
         }
     }
 }
@@ -121,7 +135,7 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
             case .azureDevOps:
                 CodeRepositorySettingsAzureSections(viewModel: viewModel, settings: settings) { sheet = $0 }
             }
-            CodeRepositorySettingsDangerZone(viewModel: viewModel, settings: settings)
+            CodeRepositorySettingsDangerZone(viewModel: viewModel, settings: settings) { sheet = $0 }
             buildOpenOnWebSection()
         }
         .listStyle(.insetGrouped)
@@ -218,6 +232,33 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
             CodeRepositoryDefaultBranchSheet(current: state.settings?.defaultBranch, loadBranches: { await viewModel.loadBranches() }) { branch in
                 await viewModel.save(.defaultBranch(branch))
             }
+        case .mergeMethods:
+            CodeGitHubMergeMethodsSheet(initial: state.settings?.github?.merge ?? GitHubMergeOptions()) { options in
+                await viewModel.save(.gitHubMerge(options))
+            }
+        case .protection(let branch):
+            buildRulesSheet(branch: branch)
+        case .newProtectedBranch:
+            buildRulesSheet(branch: nil)
+        case .visibility:
+            CodeRepositoryVisibilitySheet(host: host, name: state.settings?.name ?? state.repository.name,
+                                          current: state.settings?.visibility ?? .private) { visibility in
+                await viewModel.save(.visibility(visibility))
+            }
+        case .azureMergeTypes:
+            if let policies = state.azurePolicies {
+                CodeAzureMergeTypesSheet(initial: policies) { policies in
+                    await viewModel.savePolicies(policies)
+                }
+            }
         }
+    }
+
+    private func buildRulesSheet(branch: String?) -> some View {
+        CodeBranchRulesSheetFactory.build(
+            branch: branch, protectedNames: state.settings?.gitlab?.protectedBranches.map(\.name) ?? [], runner: viewModel.runner,
+            onChange: { rules, branch in viewModel.branchRulesDidChange(rules, branch: branch) },
+            onAccess: { viewModel.accessDidChange($0) }
+        )
     }
 }

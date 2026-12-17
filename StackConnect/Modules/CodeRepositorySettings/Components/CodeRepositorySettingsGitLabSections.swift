@@ -20,7 +20,33 @@ struct CodeRepositorySettingsGitLabSections<ViewModel: CodeRepositorySettingsVie
         }
         buildFeaturesSection()
         buildMergeRequestsSection()
+        buildProtectedBranchesSection()
         buildApprovalsSection()
+    }
+
+    // MARK: - Protected branches
+
+    @ViewBuilder
+    private func buildProtectedBranchesSection() -> some View {
+        if let gitlab {
+            Section(CodeRepositorySettingsCopy.protectedBranches) {
+                ForEach(gitlab.protectedBranches) { branch in
+                    CodeRepositorySettingNavigationRow(icon: "checkmark.shield", iconColor: .green, title: branch.name,
+                                                       subtitle: CodeRepositorySettingsCopy.protectedBranchSummary(branch), mode: mode,
+                                                       identifier: "codeRepositorySettings.protected.\(branch.name)") {
+                        onOpen(.protection(branch: branch.name))
+                    }
+                }
+                if mode == .edit {
+                    StackTrackedButton(.repositorySettingRow, on: .codeRepositorySettings) {
+                        onOpen(.newProtectedBranch)
+                    } label: {
+                        Label(CodeRepositorySettingsCopy.protectBranch, systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("codeRepositorySettings.protectBranch")
+                }
+            }
+        }
     }
 
     // MARK: - Features

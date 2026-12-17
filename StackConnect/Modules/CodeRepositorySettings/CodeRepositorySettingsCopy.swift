@@ -535,6 +535,284 @@ enum CodeRepositorySettingsCopy {
         return Int64(bytes).formatted(.byteCount(style: .file))
     }
 
+    // MARK: - Sheets: merge methods (GitHub)
+
+    static let change = String(localized: "code.repoSettings.change", defaultValue: "Change",
+                               comment: "Repository Settings: confirms the visibility change.")
+    static let allowSection = String(localized: "code.repoSettings.merge.allow", defaultValue: "Allow",
+                                     comment: "Repository Settings, GitHub: header of the allowed merge methods.")
+    static let squashTitleSection = String(localized: "code.repoSettings.merge.squashTitle", defaultValue: "Squash Commit Title",
+                                           comment: "Repository Settings, GitHub: header of the squash commit's default title.")
+    static let squashMessageSection = String(localized: "code.repoSettings.merge.squashMessage", defaultValue: "Squash Commit Message",
+                                             comment: "Repository Settings, GitHub: header of the squash commit's default message.")
+    static let mergeTitleSection = String(localized: "code.repoSettings.merge.mergeTitle", defaultValue: "Merge Commit Title",
+                                          comment: "Repository Settings, GitHub: header of the merge commit's default title.")
+    static let mergeMessageSection = String(localized: "code.repoSettings.merge.mergeMessage", defaultValue: "Merge Commit Message",
+                                            comment: "Repository Settings, GitHub: header of the merge commit's default message.")
+    static let pullRequestTitle = String(localized: "code.repoSettings.merge.prTitle", defaultValue: "Pull Request Title",
+                                         comment: "Repository Settings, GitHub: a commit's default title is the pull request's title.")
+    static let commitOrPullRequestTitle = String(localized: "code.repoSettings.merge.commitOrPrTitle",
+                                                 defaultValue: "Commit or Pull Request Title",
+                                                 comment: "Repository Settings, GitHub: the squash commit's default title option.")
+    static let commitOrPullRequestTitleHelp = String(localized: "code.repoSettings.merge.commitOrPrTitle.help",
+                                                     defaultValue: "The commit's when the pull request has only one",
+                                                     comment: "Repository Settings, GitHub: subtitle of Commit or Pull Request Title.")
+    static let pullRequestDescription = String(localized: "code.repoSettings.merge.prBody", defaultValue: "Pull Request Description",
+                                               comment: "Repository Settings, GitHub: a commit's default message is the pull request's description.")
+    static let commitMessages = String(localized: "code.repoSettings.merge.commitMessages", defaultValue: "Commit Messages",
+                                       comment: "Repository Settings, GitHub: the squash commit's message lists the commits' messages.")
+    static let blank = String(localized: "code.repoSettings.merge.blank", defaultValue: "Blank",
+                              comment: "Repository Settings, GitHub: a commit's default message is empty.")
+    static let defaultMergeMessage = String(localized: "code.repoSettings.merge.defaultMessage", defaultValue: "Default Merge Message",
+                                            comment: "Repository Settings, GitHub: the merge commit's default title option.")
+    static let defaultMergeMessageHelp = "Merge pull request #123 from…"
+
+    static func methodName(_ method: GitHubMergeMethodKind) -> String {
+        switch method {
+        case .mergeCommit:
+            return String(localized: "code.repoSettings.merge.method.merge", defaultValue: "Merge Commit",
+                          comment: "Repository Settings, GitHub: the merge commit method.")
+        case .squash:
+            return String(localized: "code.repoSettings.merge.method.squash", defaultValue: "Squash Merge",
+                          comment: "Repository Settings, GitHub: the squash merge method.")
+        case .rebase:
+            return String(localized: "code.repoSettings.merge.method.rebase", defaultValue: "Rebase Merge",
+                          comment: "Repository Settings, GitHub: the rebase merge method.")
+        }
+    }
+
+    static func methodHelp(_ method: GitHubMergeMethodKind) -> String {
+        switch method {
+        case .mergeCommit:
+            return String(localized: "code.repoSettings.merge.method.merge.help", defaultValue: "Keeps every commit and adds a merge commit",
+                          comment: "Repository Settings, GitHub: subtitle of the merge commit method.")
+        case .squash:
+            return String(localized: "code.repoSettings.merge.method.squash.help", defaultValue: "Combines everything into one commit",
+                          comment: "Repository Settings, GitHub: subtitle of the squash merge method.")
+        case .rebase:
+            return String(localized: "code.repoSettings.merge.method.rebase.help", defaultValue: "Replays the commits onto the base",
+                          comment: "Repository Settings, GitHub: subtitle of the rebase merge method.")
+        }
+    }
+
+    /// "Squash, Rebase".
+    static func methodsSummary(_ options: GitHubMergeOptions) -> String {
+        options.allowedMethods.map { method -> String in
+            switch method {
+            case .mergeCommit: return "Merge"
+            case .squash:      return "Squash"
+            case .rebase:      return "Rebase"
+            }
+        }.joined(separator: ", ")
+    }
+
+    // MARK: - Sheets: branch protection
+
+    static func protectTitle(_ branch: String) -> String {
+        String(localized: "code.repoSettings.protect.title", defaultValue: "Protect \(branch)",
+               comment: "Repository Settings: title of a branch's protection sheet. The placeholder is the branch's name.")
+    }
+
+    static let cantSaveRules = String(localized: "code.repoSettings.protect.cantSave", defaultValue: "Check the branch's name and rules.",
+                                      comment: "Repository Settings: the protection sheet can't be saved as it is.")
+    static let pullRequestSection = String(localized: "code.repoSettings.protect.prSection", defaultValue: "Pull Request",
+                                           comment: "Repository Settings, GitHub: protection sheet section about pull requests.")
+    static let requirePullRequest = String(localized: "code.repoSettings.protect.requirePR", defaultValue: "Require a Pull Request",
+                                           comment: "Repository Settings, GitHub: protection rule.")
+
+    static func requirePullRequestHelp(_ branch: String) -> String {
+        String(localized: "code.repoSettings.protect.requirePR.help", defaultValue: "Nobody pushes straight to \(branch)",
+               comment: "Repository Settings, GitHub: subtitle of Require a Pull Request. The placeholder is the branch's name.")
+    }
+
+    static let requiredApprovals = String(localized: "code.repoSettings.protect.approvals", defaultValue: "Required Approvals",
+                                          comment: "Repository Settings, GitHub: how many approvals a pull request needs (0 to 6).")
+    static let dismissStaleReviews = String(localized: "code.repoSettings.protect.dismissStale", defaultValue: "Dismiss Approvals on New Pushes",
+                                            comment: "Repository Settings, GitHub: protection rule.")
+    static let requireCodeOwners = String(localized: "code.repoSettings.protect.codeOwners", defaultValue: "Require Code Owner Review",
+                                          comment: "Repository Settings, GitHub: protection rule.")
+    static let checksSection = String(localized: "code.repoSettings.protect.checksSection", defaultValue: "Checks",
+                                      comment: "Repository Settings, GitHub: protection sheet section about status checks.")
+    static let requireStatusChecks = String(localized: "code.repoSettings.protect.checks", defaultValue: "Require Status Checks",
+                                            comment: "Repository Settings, GitHub: protection rule.")
+    static let requireUpToDate = String(localized: "code.repoSettings.protect.upToDate", defaultValue: "Branch Up to Date Before Merging",
+                                        comment: "Repository Settings, GitHub: protection rule (strict status checks).")
+    static let addCheck = String(localized: "code.repoSettings.protect.addCheck", defaultValue: "Add a Required Check",
+                                 comment: "Repository Settings, GitHub: placeholder and button that add a required status check.")
+    static let checksFooter = String(localized: "code.repoSettings.protect.checksFooter",
+                                     defaultValue: "Type a check's name as it appears on pull requests. Swipe one to remove it.",
+                                     comment: "Repository Settings, GitHub: footer of the required checks.")
+    static let rulesSection = String(localized: "code.repoSettings.protect.rulesSection", defaultValue: "Rules",
+                                     comment: "Repository Settings, GitHub: protection sheet section with the other rules.")
+    static let requireConversations = String(localized: "code.repoSettings.protect.conversations", defaultValue: "Require Resolved Conversations",
+                                             comment: "Repository Settings, GitHub: protection rule.")
+    static let requireLinearHistory = String(localized: "code.repoSettings.protect.linear", defaultValue: "Require Linear History",
+                                             comment: "Repository Settings, GitHub: protection rule.")
+    static let allowForcePushes = String(localized: "code.repoSettings.protect.forcePushes", defaultValue: "Allow Force Pushes",
+                                         comment: "Repository Settings, GitHub: protection rule.")
+    static let allowDeletions = String(localized: "code.repoSettings.protect.deletions", defaultValue: "Allow Deleting the Branch",
+                                       comment: "Repository Settings, GitHub: protection rule.")
+    static let enforceAdmins = String(localized: "code.repoSettings.protect.admins", defaultValue: "Apply to Admins Too",
+                                      comment: "Repository Settings, GitHub: protection rule.")
+    static let protectionFooter = String(localized: "code.repoSettings.protect.footer",
+                                         defaultValue: "Save sends every rule at once. On the Free plan, GitHub doesn't protect branches of private repositories.",
+                                         comment: "Repository Settings, GitHub: footer of the protection sheet.")
+    static let branchOrWildcard = String(localized: "code.repoSettings.protect.nameField", defaultValue: "Branch or wildcard (release/*)",
+                                         comment: "Repository Settings, GitLab: placeholder of a new protected branch's name.")
+    static let wildcardFooter = String(localized: "code.repoSettings.protect.wildcardFooter",
+                                       defaultValue: "A wildcard like release/* protects every branch it matches.",
+                                       comment: "Repository Settings, GitLab: footer of a new protected branch's name.")
+    static let alreadyProtected = String(localized: "code.repoSettings.protect.already", defaultValue: "This branch is already protected.",
+                                         comment: "Repository Settings, GitLab: the name typed is already a protected branch.")
+    static let allowedToMerge = String(localized: "code.repoSettings.protect.allowedMerge", defaultValue: "Allowed to Merge",
+                                       comment: "Repository Settings, GitLab: who may merge into a protected branch.")
+    static let allowedToPush = String(localized: "code.repoSettings.protect.allowedPush", defaultValue: "Allowed to Push and Merge",
+                                      comment: "Repository Settings, GitLab: who may push to a protected branch.")
+    static let allowForcePush = String(localized: "code.repoSettings.protect.forcePush", defaultValue: "Allow Force Push",
+                                       comment: "Repository Settings, GitLab: protected branch option.")
+    static let gitLabProtectionFooter = String(localized: "code.repoSettings.protect.gitlabFooter",
+                                               defaultValue: "Saving replaces the branch's protection on GitLab.",
+                                               comment: "Repository Settings, GitLab: footer of the protected branch sheet.")
+    static let removeProtectionMessage = String(localized: "code.repoSettings.protect.removeMessage",
+                                                defaultValue: "Anyone who can push will push and force push to it.",
+                                                comment: "Repository Settings: confirmation message before removing a branch's protection.")
+
+    static func removeProtection(_ host: CodeHostKind) -> String {
+        if host == .gitlab {
+            return String(localized: "code.repoSettings.protect.unprotect", defaultValue: "Unprotect",
+                          comment: "Repository Settings, GitLab: removes a protected branch.")
+        }
+        return String(localized: "code.repoSettings.protect.remove", defaultValue: "Remove Protection",
+                      comment: "Repository Settings, GitHub: removes a branch's protection.")
+    }
+
+    static func removeProtectionTitle(_ branch: String) -> String {
+        String(localized: "code.repoSettings.protect.removeTitle", defaultValue: "Remove the protection of \(branch)?",
+               comment: "Repository Settings: confirmation title. The placeholder is the branch's name.")
+    }
+
+    // MARK: - Sheets: Azure DevOps merge types
+
+    static let mergeStrategy = String(localized: "code.repoSettings.azure.mergeStrategy", defaultValue: "Merge Strategy",
+                                      comment: "Repository Settings, Azure DevOps: the merge types policy.")
+    static let limitMergeTypes = String(localized: "code.repoSettings.azure.limitMergeTypes", defaultValue: "Limit Merge Types",
+                                        comment: "Repository Settings, Azure DevOps: turns the merge types policy on.")
+
+    static func limitMergeTypesFooter(_ branch: String) -> String {
+        String(localized: "code.repoSettings.azure.limitFooter", defaultValue: "Pull requests into \(branch) can only complete with the types left on.",
+               comment: "Repository Settings, Azure DevOps: footer of Limit Merge Types. The placeholder is the branch's name.")
+    }
+
+    static func mergeTypeName(_ type: AzureMergeType) -> String {
+        switch type {
+        case .noFastForward:
+            return String(localized: "code.repoSettings.azure.type.merge", defaultValue: "Basic Merge (No Fast-forward)",
+                          comment: "Repository Settings, Azure DevOps: merge type.")
+        case .squash:
+            return String(localized: "code.repoSettings.azure.type.squash", defaultValue: "Squash Merge",
+                          comment: "Repository Settings, Azure DevOps: merge type.")
+        case .rebase:
+            return String(localized: "code.repoSettings.azure.type.rebase", defaultValue: "Rebase and Fast-forward",
+                          comment: "Repository Settings, Azure DevOps: merge type.")
+        case .rebaseMerge:
+            return String(localized: "code.repoSettings.azure.type.semiLinear", defaultValue: "Semi-linear Merge",
+                          comment: "Repository Settings, Azure DevOps: merge type (rebase with merge commit).")
+        }
+    }
+
+    static func mergeTypeHelp(_ type: AzureMergeType) -> String {
+        switch type {
+        case .noFastForward:
+            return String(localized: "code.repoSettings.azure.type.merge.help", defaultValue: "Keeps the history as it happened",
+                          comment: "Repository Settings, Azure DevOps: subtitle of a merge type.")
+        case .squash:
+            return String(localized: "code.repoSettings.azure.type.squash.help", defaultValue: "One commit on the target branch",
+                          comment: "Repository Settings, Azure DevOps: subtitle of a merge type.")
+        case .rebase:
+            return String(localized: "code.repoSettings.azure.type.rebase.help", defaultValue: "A linear history without a merge commit",
+                          comment: "Repository Settings, Azure DevOps: subtitle of a merge type.")
+        case .rebaseMerge:
+            return String(localized: "code.repoSettings.azure.type.semiLinear.help", defaultValue: "Rebased commits and a merge commit",
+                          comment: "Repository Settings, Azure DevOps: subtitle of a merge type.")
+        }
+    }
+
+    /// "Squash, Rebase", or "Off" when the types aren't limited.
+    static func mergeTypesSummary(_ policies: AzureBranchPolicies) -> String {
+        guard policies.limitMergeTypes else { return off }
+        return policies.allowedMergeTypes.map { type -> String in
+            switch type {
+            case .noFastForward: return "Merge"
+            case .squash:        return "Squash"
+            case .rebase:        return "Rebase"
+            case .rebaseMerge:   return "Semi-linear"
+            }
+        }.joined(separator: ", ")
+    }
+
+    // MARK: - Sheets: visibility
+
+    static let whoCanSee = String(localized: "code.repoSettings.visibility.who", defaultValue: "Who Can See It",
+                                  comment: "Repository Settings: header of the visibility choices.")
+
+    static func visibilityHelp(_ visibility: CodeRepositoryVisibility, host: CodeHostKind) -> String {
+        switch visibility {
+        case .public:
+            return String(localized: "code.repoSettings.visibility.public.help", defaultValue: "Anyone on the internet",
+                          comment: "Repository Settings: subtitle of the Public visibility.")
+        case .private:
+            return String(localized: "code.repoSettings.visibility.private.help", defaultValue: "Only you and people with access",
+                          comment: "Repository Settings: subtitle of the Private visibility.")
+        case .internal:
+            if host == .gitlab {
+                return String(localized: "code.repoSettings.visibility.internal.gitlab", defaultValue: "Anyone signed in to this GitLab",
+                              comment: "Repository Settings, GitLab: subtitle of the Internal visibility.")
+            }
+            return String(localized: "code.repoSettings.visibility.internal.help", defaultValue: "Members of the enterprise",
+                          comment: "Repository Settings, GitHub: subtitle of the Internal visibility.")
+        }
+    }
+
+    static func makeVisibilityTitle(_ visibility: CodeRepositoryVisibility) -> String {
+        switch visibility {
+        case .public:
+            return String(localized: "code.repoSettings.visibility.makePublic", defaultValue: "Make Public?",
+                          comment: "Repository Settings: warning title before making a repository public.")
+        case .private:
+            return String(localized: "code.repoSettings.visibility.makePrivate", defaultValue: "Make Private?",
+                          comment: "Repository Settings: warning title before making a repository private.")
+        case .internal:
+            return String(localized: "code.repoSettings.visibility.makeInternal", defaultValue: "Make Internal?",
+                          comment: "Repository Settings: warning title before making a repository internal.")
+        }
+    }
+
+    static func visibilityWarning(_ visibility: CodeRepositoryVisibility, host: CodeHostKind) -> String {
+        switch (visibility, host) {
+        case (.private, .github):
+            return String(localized: "code.repoSettings.visibility.warnPrivate.github",
+                          defaultValue: "Stars and watchers from outside go away, public forks are detached and GitHub Pages may go offline.",
+                          comment: "Repository Settings, GitHub: what making a repository private changes.")
+        case (.private, _):
+            return String(localized: "code.repoSettings.visibility.warnPrivate",
+                          defaultValue: "Only members keep access to the code, issues and merge requests.",
+                          comment: "Repository Settings, GitLab: what making a project private changes.")
+        case (.public, _):
+            return String(localized: "code.repoSettings.visibility.warnPublic",
+                          defaultValue: "Anyone can see the code and its whole history, including anything committed by mistake.",
+                          comment: "Repository Settings: what making a repository public changes.")
+        case (.internal, _):
+            return String(localized: "code.repoSettings.visibility.warnInternal",
+                          defaultValue: "Everyone signed in can see the code; people outside lose access.",
+                          comment: "Repository Settings: what making a repository internal changes.")
+        }
+    }
+
+    static func typeNameToConfirm(_ name: String) -> String {
+        String(localized: "code.repoSettings.visibility.confirm", defaultValue: "Type \(name) to confirm.",
+               comment: "Repository Settings: footer of the confirmation field. The placeholder is the repository's name.")
+    }
+
     // MARK: - Errors
 
     static func errorMessage(_ error: Error, host: CodeHostKind) -> String {

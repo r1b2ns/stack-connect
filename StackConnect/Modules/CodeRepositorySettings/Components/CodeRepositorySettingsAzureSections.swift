@@ -95,6 +95,12 @@ struct CodeRepositorySettingsAzureSections<ViewModel: CodeRepositorySettingsView
                      title: CodeRepositorySettingsCopy.commentResolution, isOn: policies.requireCommentResolution) { policies, isOn in
             policies.requireCommentResolution = isOn
         }
+        CodeRepositorySettingNavigationRow(icon: "arrow.triangle.merge", iconColor: .purple, title: CodeRepositorySettingsCopy.mergeStrategy,
+                                           value: CodeRepositorySettingsCopy.mergeTypesSummary(policies), mode: mode,
+                                           isSaving: state.isSaving(CodeRepositorySettingsRowKey.azureMergeTypes),
+                                           identifier: "codeRepositorySettings.mergeStrategy") {
+            onOpen(.azureMergeTypes)
+        }
         ForEach(policies.builds) { build in
             policyToggle(CodeRepositorySettingsRowKey.azureBuild(build.id), icon: "play.circle", color: .blue,
                          title: build.displayName ?? CodeRepositorySettingsCopy.buildValidation,

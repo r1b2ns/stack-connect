@@ -7,6 +7,7 @@ struct CodeRepositorySettingsDangerZone<ViewModel: CodeRepositorySettingsViewMod
 
     @ObservedObject var viewModel: ViewModel
     let settings: CodeRepositorySettings
+    let onOpen: (CodeRepositorySettingsSheet) -> Void
 
     @State private var isConfirmingArchive = false
 
@@ -16,6 +17,14 @@ struct CodeRepositorySettingsDangerZone<ViewModel: CodeRepositorySettingsViewMod
 
     var body: some View {
         Section {
+            if let visibility = settings.visibility, host != .azureDevOps {
+                CodeRepositorySettingNavigationRow(icon: visibility == .public ? "eye" : "eye.slash", iconColor: .red,
+                                                   title: CodeRepositorySettingsCopy.visibility,
+                                                   value: CodeRepositorySettingsCopy.visibilityName(visibility), mode: state.rowMode,
+                                                   isSaving: state.isSaving("visibility"), identifier: "codeRepositorySettings.visibility") {
+                    onOpen(.visibility)
+                }
+            }
             buildArchiveRow()
         } header: {
             Text(CodeRepositorySettingsCopy.dangerZone)

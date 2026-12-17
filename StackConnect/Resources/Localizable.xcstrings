@@ -92788,6 +92788,57 @@
         }
       }
     },
+    "code.repoSettings.azure.limitFooter" : {
+      "comment" : "Repository Settings, Azure DevOps: footer of Limit Merge Types. The placeholder is the branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests into %@ can only complete with the types left on."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull requests para %@ só concluem com os tipos que ficarem ligados."
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.limitMergeTypes" : {
+      "comment" : "Repository Settings, Azure DevOps: turns the merge types policy on.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit Merge Types"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limitar tipos de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.mergeStrategy" : {
+      "comment" : "Repository Settings, Azure DevOps: the merge types policy.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Strategy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estratégia de merge"
+          }
+        }
+      }
+    },
     "code.repoSettings.azure.minReviewers" : {
       "comment" : "Repository Settings, Azure DevOps: policy that requires reviewers.",
       "localizations" : {
@@ -92965,6 +93016,142 @@
         }
       }
     },
+    "code.repoSettings.azure.type.merge" : {
+      "comment" : "Repository Settings, Azure DevOps: merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basic Merge (No Fast-forward)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge básico (sem fast-forward)"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.merge.help" : {
+      "comment" : "Repository Settings, Azure DevOps: subtitle of a merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps the history as it happened"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém o histórico como aconteceu"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.rebase" : {
+      "comment" : "Repository Settings, Azure DevOps: merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase and Fast-forward"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase e fast-forward"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.rebase.help" : {
+      "comment" : "Repository Settings, Azure DevOps: subtitle of a merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A linear history without a merge commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Histórico linear sem commit de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.semiLinear" : {
+      "comment" : "Repository Settings, Azure DevOps: merge type (rebase with merge commit).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semi-linear Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge semilinear"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.semiLinear.help" : {
+      "comment" : "Repository Settings, Azure DevOps: subtitle of a merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebased commits and a merge commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits com rebase e um commit de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.squash" : {
+      "comment" : "Repository Settings, Azure DevOps: merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.azure.type.squash.help" : {
+      "comment" : "Repository Settings, Azure DevOps: subtitle of a merge type.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One commit on the target branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um commit na branch de destino"
+          }
+        }
+      }
+    },
     "code.repoSettings.azure.workItems" : {
       "comment" : "Repository Settings, Azure DevOps: policy that requires linked work items.",
       "localizations" : {
@@ -93012,6 +93199,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "code.repoSettings.change" : {
+      "comment" : "Repository Settings: confirms the visibility change.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar"
           }
         }
       }
@@ -93788,6 +93992,312 @@
         }
       }
     },
+    "code.repoSettings.merge.allow" : {
+      "comment" : "Repository Settings, GitHub: header of the allowed merge methods.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.blank" : {
+      "comment" : "Repository Settings, GitHub: a commit's default message is empty.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blank"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em branco"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.commitMessages" : {
+      "comment" : "Repository Settings, GitHub: the squash commit's message lists the commits' messages.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit Messages"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagens dos commits"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.commitOrPrTitle" : {
+      "comment" : "Repository Settings, GitHub: the squash commit's default title option.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit or Pull Request Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título do commit ou do PR"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.commitOrPrTitle.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of Commit or Pull Request Title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit's when the pull request has only one"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa o commit se o PR tiver só um"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.defaultMessage" : {
+      "comment" : "Repository Settings, GitHub: the merge commit's default title option.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default Merge Message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem de merge padrão"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.mergeMessage" : {
+      "comment" : "Repository Settings, GitHub: header of the merge commit's default message.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Commit Message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem do merge commit"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.mergeTitle" : {
+      "comment" : "Repository Settings, GitHub: header of the merge commit's default title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Commit Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título do merge commit"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.merge" : {
+      "comment" : "Repository Settings, GitHub: the merge commit method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge Commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge commit"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.merge.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of the merge commit method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps every commit and adds a merge commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junta todos os commits com um commit de merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.rebase" : {
+      "comment" : "Repository Settings, GitHub: the rebase merge method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.rebase.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of the rebase merge method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replays the commits onto the base"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica os commits sobre a base"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.squash" : {
+      "comment" : "Repository Settings, GitHub: the squash merge method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.method.squash.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of the squash merge method.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combines everything into one commit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Junta tudo em um commit"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.prBody" : {
+      "comment" : "Repository Settings, GitHub: a commit's default message is the pull request's description.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request Description"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descrição do PR"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.prTitle" : {
+      "comment" : "Repository Settings, GitHub: a commit's default title is the pull request's title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título do PR"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.squashMessage" : {
+      "comment" : "Repository Settings, GitHub: header of the squash commit's default message.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash Commit Message"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem do commit de squash"
+          }
+        }
+      }
+    },
+    "code.repoSettings.merge.squashTitle" : {
+      "comment" : "Repository Settings, GitHub: header of the squash commit's default title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squash Commit Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título do commit de squash"
+          }
+        }
+      }
+    },
     "code.repoSettings.mergeMethods" : {
       "comment" : "Repository Settings, GitHub: row that opens the allowed merge methods.",
       "localizations" : {
@@ -94073,6 +94583,533 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha uma branch."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.addCheck" : {
+      "comment" : "Repository Settings, GitHub: placeholder and button that add a required status check.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Required Check"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar check obrigatório"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.admins" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply to Admins Too"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicar também a admins"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.allowedMerge" : {
+      "comment" : "Repository Settings, GitLab: who may merge into a protected branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed to Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode fazer merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.allowedPush" : {
+      "comment" : "Repository Settings, GitLab: who may push to a protected branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed to Push and Merge"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode fazer push e merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.already" : {
+      "comment" : "Repository Settings, GitLab: the name typed is already a protected branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This branch is already protected."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta branch já está protegida."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.approvals" : {
+      "comment" : "Repository Settings, GitHub: how many approvals a pull request needs (0 to 6).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required Approvals"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovações necessárias"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.cantSave" : {
+      "comment" : "Repository Settings: the protection sheet can't be saved as it is.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the branch's name and rules."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira o nome e as regras da branch."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.checks" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Status Checks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir checks de status"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.checksFooter" : {
+      "comment" : "Repository Settings, GitHub: footer of the required checks.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a check's name as it appears on pull requests. Swipe one to remove it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite o nome do check como aparece nos pull requests. Deslize um para removê-lo."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.checksSection" : {
+      "comment" : "Repository Settings, GitHub: protection sheet section about status checks.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.codeOwners" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Code Owner Review"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir revisão de code owners"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.conversations" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Resolved Conversations"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir conversas resolvidas"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.deletions" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Deleting the Branch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir excluir a branch"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.dismissStale" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss Approvals on New Pushes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar aprovações em novo push"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.footer" : {
+      "comment" : "Repository Settings, GitHub: footer of the protection sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save sends every rule at once. On the Free plan, GitHub doesn't protect branches of private repositories."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar envia todas as regras de uma vez. Em repositórios privados no plano Free, o GitHub não aplica proteção de branch."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.forcePush" : {
+      "comment" : "Repository Settings, GitLab: protected branch option.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Force Push"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir force push"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.forcePushes" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Force Pushes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir force push"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.gitlabFooter" : {
+      "comment" : "Repository Settings, GitLab: footer of the protected branch sheet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving replaces the branch's protection on GitLab."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar substitui a proteção da branch no GitLab."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.linear" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require Linear History"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir histórico linear"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.nameField" : {
+      "comment" : "Repository Settings, GitLab: placeholder of a new protected branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch or wildcard (release/*)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch ou curinga (release/*)"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.prSection" : {
+      "comment" : "Repository Settings, GitHub: protection sheet section about pull requests.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull request"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.remove" : {
+      "comment" : "Repository Settings, GitHub: removes a branch's protection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Protection"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover proteção"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.removeMessage" : {
+      "comment" : "Repository Settings: confirmation message before removing a branch's protection.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who can push will push and force push to it."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem pode fazer push vai poder fazer push e force push nela."
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.removeTitle" : {
+      "comment" : "Repository Settings: confirmation title. The placeholder is the branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the protection of %@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover a proteção de %@?"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.requirePR" : {
+      "comment" : "Repository Settings, GitHub: protection rule.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Require a Pull Request"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exigir pull request"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.requirePR.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of Require a Pull Request. The placeholder is the branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nobody pushes straight to %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém faz push direto em %@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.rulesSection" : {
+      "comment" : "Repository Settings, GitHub: protection sheet section with the other rules.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.title" : {
+      "comment" : "Repository Settings: title of a branch's protection sheet. The placeholder is the branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protect %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteger %@"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.unprotect" : {
+      "comment" : "Repository Settings, GitLab: removes a protected branch.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unprotect"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desproteger"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.upToDate" : {
+      "comment" : "Repository Settings, GitHub: protection rule (strict status checks).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch Up to Date Before Merging"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch atualizada antes do merge"
+          }
+        }
+      }
+    },
+    "code.repoSettings.protect.wildcardFooter" : {
+      "comment" : "Repository Settings, GitLab: footer of a new protected branch's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A wildcard like release/* protects every branch it matches."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um curinga como release/* protege todas as branches que combinam."
           }
         }
       }
@@ -94781,6 +95818,23 @@
         }
       }
     },
+    "code.repoSettings.visibility.confirm" : {
+      "comment" : "Repository Settings: footer of the confirmation field. The placeholder is the repository's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type %@ to confirm."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite %@ para confirmar."
+          }
+        }
+      }
+    },
     "code.repoSettings.visibility.internal" : {
       "comment" : "Repository Settings: visibility, every signed-in member of the organization or instance.",
       "localizations" : {
@@ -94794,6 +95848,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Interno"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.internal.gitlab" : {
+      "comment" : "Repository Settings, GitLab: subtitle of the Internal visibility.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone signed in to this GitLab"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer pessoa conectada a este GitLab"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.internal.help" : {
+      "comment" : "Repository Settings, GitHub: subtitle of the Internal visibility.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Members of the enterprise"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membros da enterprise"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.makeInternal" : {
+      "comment" : "Repository Settings: warning title before making a repository internal.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Internal?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornar interno?"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.makePrivate" : {
+      "comment" : "Repository Settings: warning title before making a repository private.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Private?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornar privado?"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.makePublic" : {
+      "comment" : "Repository Settings: warning title before making a repository public.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Public?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornar público?"
           }
         }
       }
@@ -94815,6 +95954,23 @@
         }
       }
     },
+    "code.repoSettings.visibility.private.help" : {
+      "comment" : "Repository Settings: subtitle of the Private visibility.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only you and people with access"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só você e quem tiver acesso"
+          }
+        }
+      }
+    },
     "code.repoSettings.visibility.public" : {
       "comment" : "Repository Settings: visibility, anyone on the internet.",
       "localizations" : {
@@ -94828,6 +95984,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Público"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.public.help" : {
+      "comment" : "Repository Settings: subtitle of the Public visibility.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone on the internet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer pessoa na internet"
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.warnInternal" : {
+      "comment" : "Repository Settings: what making a repository internal changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone signed in can see the code; people outside lose access."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os usuários conectados veem o código; quem é de fora perde o acesso."
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.warnPrivate" : {
+      "comment" : "Repository Settings, GitLab: what making a project private changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only members keep access to the code, issues and merge requests."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só os membros continuam com acesso ao código, às issues e aos merge requests."
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.warnPrivate.github" : {
+      "comment" : "Repository Settings, GitHub: what making a repository private changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stars and watchers from outside go away, public forks are detached and GitHub Pages may go offline."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stars e watchers de fora somem, forks públicos se separam e o GitHub Pages pode sair do ar."
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.warnPublic" : {
+      "comment" : "Repository Settings: what making a repository public changes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can see the code and its whole history, including anything committed by mistake."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer pessoa vê o código e todo o histórico, inclusive o que foi commitado por engano."
+          }
+        }
+      }
+    },
+    "code.repoSettings.visibility.who" : {
+      "comment" : "Repository Settings: header of the visibility choices.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who Can See It"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem pode ver"
           }
         }
       }

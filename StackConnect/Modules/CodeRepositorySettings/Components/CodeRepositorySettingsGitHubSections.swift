@@ -52,6 +52,13 @@ struct CodeRepositorySettingsGitHubSections<ViewModel: CodeRepositorySettingsVie
 
     private func buildPullRequestsSection() -> some View {
         Section(CodeRepositorySettingsCopy.pullRequests) {
+            if let merge = settings.github?.merge {
+                CodeRepositorySettingNavigationRow(icon: "arrow.triangle.merge", iconColor: .purple, title: CodeRepositorySettingsCopy.mergeMethods,
+                                                   value: CodeRepositorySettingsCopy.methodsSummary(merge), mode: mode,
+                                                   isSaving: state.isSaving("merge_methods"), identifier: "codeRepositorySettings.mergeMethods") {
+                    onOpen(.mergeMethods)
+                }
+            }
             flagRow(.autoMerge, icon: "bolt.fill", color: .yellow, title: CodeRepositorySettingsCopy.autoMerge)
             flagRow(.deleteBranchOnMerge, icon: "trash", color: .red, title: CodeRepositorySettingsCopy.deleteBranchOnMerge)
             flagRow(.suggestUpdateBranch, icon: "arrow.clockwise", color: .blue, title: CodeRepositorySettingsCopy.suggestUpdateBranch)
@@ -62,13 +69,31 @@ struct CodeRepositorySettingsGitHubSections<ViewModel: CodeRepositorySettingsVie
 
     @ViewBuilder
     private func buildProtectionSection() -> some View {
-        if let count = settings.github?.activeRulesets, let url = CodeHostKind.github.rulesetsWebURL(of: state.repository) {
+        let rulesets = settings.github?.activeRulesets.flatMap { count in
+            CodeHostKind.github.rulesetsWebURL(of: state.repository).map { (count, $0) }
+        }
+        if settings.defaultBranch != nil || rulesets != nil {
             Section {
-                CodeRepositorySettingsRulesetsRow(count: count, url: url)
+                if let branch = settings.defaultBranch {
+                    let protection = settings.github?.defaultBranchProtection
+                    CodeRepositorySettingNavigationRow(
+                        icon: protection == nil ? "shield.slash" : "checkmark.shield", iconColor: protection == nil ? .gray : .green,
+                        title: branch,
+                        subtitle: protection.map(CodeRepositorySettingsCopy.protectionSummary) ?? CodeRepositorySettingsCopy.notProtected,
+                        mode: mode, identifier: "codeRepositorySettings.protection"
+                    ) {
+                        onOpen(.protection(branch: branch))
+                    }
+                }
+                if let (count, url) = rulesets {
+                    CodeRepositorySettingsRulesetsRow(count: count, url: url)
+                }
             } header: {
                 Text(CodeRepositorySettingsCopy.branchProtection)
             } footer: {
-                Text(CodeRepositorySettingsCopy.rulesetsFooter)
+                if rulesets != nil {
+                    Text(CodeRepositorySettingsCopy.rulesetsFooter)
+                }
             }
         }
     }
