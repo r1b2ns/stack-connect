@@ -4,19 +4,202 @@ import SwiftUI
 
 @MainActor
 struct NowWidgetsViewFactory {
-    /// The Widgets gallery of Now (task C3 fills it).
-    static func build(request: NowWidgetsRequest, onClose: @escaping () -> Void) -> some View {
+    /// The Widgets gallery of Now, editing `editor`'s layout.
+    static func build(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void) -> some View {
+        NowWidgetsEntry(request: request, editor: editor, onClose: onClose)
+    }
+}
+
+// MARK: - Entry
+
+private struct NowWidgetsEntry: View {
+    @StateObject private var viewModel: NowWidgetsViewModel
+    let onClose: () -> Void
+
+    init(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void) {
+        _viewModel = StateObject(wrappedValue: NowWidgetsViewModel(source: request.source, editor: editor))
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        NowWidgetsView(viewModel: viewModel, onClose: onClose)
+    }
+}
+
+// MARK: - View
+
+/// The Widgets gallery (plan `now-tab.md` §4): a sheet with the widgets
+/// grouped by section, each with a live preview of the user's own data, its
+/// name and description, and Add (not on Now) or Remove (on Now, after the
+/// same confirmation as edit mode's "−"). The sheet stays open after both.
+struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    let onClose: () -> Void
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    var body: some View {
         NavigationStack {
-            Color(.systemGroupedBackground)
-                .ignoresSafeArea()
-                .navigationTitle(NowWidgetsCopy.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(NowEditCopy.done, action: onClose)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 28) {
+                    Text(NowWidgetsCopy.intro)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                    ForEach(viewModel.uiState.sections) { section in
+                        buildSection(section)
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: horizontalSizeClass == .regular ? 640 : .infinity)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(NowWidgetsCopy.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(NowEditCopy.done, action: onClose)
+                        .accessibilityIdentifier("now.widgets.done")
+                }
+            }
         }
+        .trackScreen(.nowWidgets)
+        .onAppear { viewModel.appeared() }
+        .nowWidgetRemovalAlert(viewModel.uiState.pendingRemoval) { removal in
+            withAnimation(.snappy) { viewModel.confirmRemoval(removal) }
+        } onCancel: { removal in
+            viewModel.cancelRemoval(removal)
+        } onClose: {
+            viewModel.clearPendingRemoval()
+        }
+    }
+
+    private func buildSection(_ section: NowWidgetGallerySection) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(NowWidgetsCopy.groupTitle(section.group))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.horizontal, 4)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(section.entries) { entry in
+                NowWidgetGalleryEntryView(entry: entry) {
+                    withAnimation(.snappy) { viewModel.add(entry.kind) }
+                } onRemove: {
+                    viewModel.askToRemove(entry.kind)
+                }
+            }
+        }
+        .accessibilityIdentifier("now.widgets.section.\(section.group.rawValue)")
+    }
+}
+
+// MARK: - Entry
+
+/// One widget of the gallery: the preview, the name and description, Add or
+/// Remove.
+private struct NowWidgetGalleryEntryView: View {
+
+    let entry: NowWidgetGalleryEntry
+    let onAdd: () -> Void
+    let onRemove: () -> Void
+
+    private var title: String { NowWidgetCopy.title(entry.kind) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            buildPreview()
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                    Text(NowWidgetsCopy.description(entry.kind))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                buildButton()
+            }
+            .padding(.horizontal, 4)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue)")
+    }
+
+    /// The real widget view, as a preview: 2 items and "See all", no
+    /// interaction, scaled to about 86% and clipped.
+    private func buildPreview() -> some View {
+        NowScaledLayout(scale: NowWidgetsCopy.previewScale) {
+            Group {
+                if let preview = entry.preview {
+                    NowFeedWidgetView(kind: entry.kind, section: preview, isPreview: true, isSwipeEnabled: false)
+                } else {
+                    NowWidgetView(kind: entry.kind) {
+                        Text(NowWidgetsCopy.emptyPreview)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .stackSurface(padding: 12)
+                    }
+                }
+            }
+            .scaleEffect(NowWidgetsCopy.previewScale)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 22))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func buildButton() -> some View {
+        if entry.isOnNow {
+            Button(action: onRemove) {
+                Label(NowEditCopy.remove, systemImage: "minus")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.red)
+            .accessibilityLabel(NowEditCopy.removeLabel(title))
+            .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue).remove")
+        } else {
+            Button(action: onAdd) {
+                Label(NowWidgetsCopy.add, systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .accessibilityLabel(NowWidgetsCopy.addLabel(title))
+            .accessibilityIdentifier("now.widgets.entry.\(entry.kind.analyticsValue).add")
+        }
+    }
+}
+
+// MARK: - Scaled layout
+
+/// Lays its one subview out at `1 / scale` of the offered width and takes
+/// `scale` of its size, so a `.scaleEffect(scale)` child fills it exactly
+/// (a plain scale effect keeps the unscaled layout size).
+struct NowScaledLayout: Layout {
+
+    let scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let size = child.sizeThatFits(ProposedViewSize(width: proposal.width.map { $0 / scale }, height: nil))
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(width: bounds.width / scale, height: bounds.height / scale))
     }
 }
 
@@ -24,8 +207,82 @@ struct NowWidgetsViewFactory {
 
 enum NowWidgetsCopy {
 
+    /// The previews' scale.
+    static let previewScale: CGFloat = 0.86
+
     static var title: String {
         String(localized: "now.widgets.title", defaultValue: "Widgets",
                comment: "Now: title of the gallery of widgets that can be added to or removed from Now.")
+    }
+
+    static var intro: String {
+        String(localized: "now.widgets.intro",
+               defaultValue: "Each preview uses your own data. Tap Add to put a widget on Now or Remove to take it off; touch and hold Now to reorder.",
+               comment: "Now: help at the top of the Widgets gallery. \"Now\" is the product name of the tab, never translated; Add and Remove are the entries' buttons.")
+    }
+
+    static var add: String {
+        String(localized: "now.widgets.add", defaultValue: "Add",
+               comment: "Now: button of a Widgets gallery entry that adds the widget to Now.")
+    }
+
+    static func addLabel(_ widget: String) -> String {
+        String(localized: "now.widgets.add.label", defaultValue: "Add \(widget)",
+               comment: "Now: VoiceOver label of the Add button of a Widgets gallery entry. The argument is the widget's name.")
+    }
+
+    static var emptyPreview: String {
+        String(localized: "now.widgets.emptyPreview", defaultValue: "Nothing to show yet",
+               comment: "Now: preview of a widget in the Widgets gallery when the user's accounts have nothing for it yet.")
+    }
+
+    static func groupTitle(_ group: NowWidgetGalleryGroup) -> String {
+        switch group {
+        case .essentials:
+            return String(localized: "now.widgets.group.essentials", defaultValue: "Essentials",
+                          comment: "Now: Widgets gallery section with the main widgets (Live, Needs Attention, Numbers, Activity, New Reviews).")
+        case .stores:
+            return String(localized: "now.widgets.group.stores", defaultValue: "Stores",
+                          comment: "Now: Widgets gallery section with the widgets about the app stores.")
+        case .code:
+            return String(localized: "now.widgets.group.code", defaultValue: "Code & CI/CD",
+                          comment: "Now: Widgets gallery section with the widgets about code hosts and CI/CD.")
+        case .growth:
+            return String(localized: "now.widgets.group.growth", defaultValue: "Growth",
+                          comment: "Now: Widgets gallery section with the widgets about Firebase (analytics, stability, Remote Config).")
+        case .projects:
+            return String(localized: "now.widgets.group.projects", defaultValue: "Projects",
+                          comment: "Now: Widgets gallery section with the widgets about the user's projects.")
+        }
+    }
+
+    /// One line about what the widget shows. The kinds not offered yet get
+    /// theirs with their own task (Phase D).
+    static func description(_ kind: NowWidgetKind) -> String {
+        switch kind {
+        case .live:
+            return String(localized: "now.widgets.description.live",
+                          defaultValue: "The latest events: CI/CD runs, builds, reviews in progress and releases.",
+                          comment: "Now: Widgets gallery description of the Live widget.")
+        case .attention:
+            return String(localized: "now.widgets.description.attention",
+                          defaultValue: "Rejections, low reviews without a reply, failed runs and expiring certificates.",
+                          comment: "Now: Widgets gallery description of the Needs Attention widget.")
+        case .numbers:
+            return String(localized: "now.widgets.description.numbers",
+                          defaultValue: "Downloads, rating, crash-free users and active users.",
+                          comment: "Now: Widgets gallery description of the Numbers widget.")
+        case .activity:
+            return String(localized: "now.widgets.description.activity",
+                          defaultValue: "What happened in the last hours: builds ready, tags, comments and publishes.",
+                          comment: "Now: Widgets gallery description of the Activity widget.")
+        case .reviews:
+            return String(localized: "now.widgets.description.reviews",
+                          defaultValue: "Reviews without a reply yet, with a shortcut to reply.",
+                          comment: "Now: Widgets gallery description of the New Reviews widget.")
+        case .releaseRadar, .ratings, .betaFeedback, .expirations, .pipelinesHealth, .pullRequests,
+             .realtime, .stability, .remoteConfig, .projectSpotlight:
+            return ""
+        }
     }
 }

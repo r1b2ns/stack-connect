@@ -76,6 +76,12 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Now, with `kind`, `from_index` and `to_index` (positions in the
     /// layout, from 0).
     case nowWidgetMoved = "now_widget_moved"
+    /// The Widgets gallery opened, with `source` (`toolbar`, `edit_mode`,
+    /// `empty_state`).
+    case nowWidgetsOpened = "now_widgets_opened"
+    /// A widget was added to Now from the gallery, with `kind` and `source`
+    /// (how the gallery was opened: `toolbar`, `edit_mode`, `empty_state`).
+    case nowWidgetAdded = "now_widget_added"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

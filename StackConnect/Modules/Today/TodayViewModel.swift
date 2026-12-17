@@ -22,7 +22,7 @@ extension SyncService: TodaySyncControlling {
 // MARK: - Protocol
 
 @MainActor
-protocol TodayViewModelProtocol: ObservableObject {
+protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     var uiState: TodayUiState { get }
     /// Today appeared: remembers when it was last opened (for "new"), then
     /// loads the stored data.
@@ -548,6 +548,11 @@ final class TodayViewModel: TodayViewModelProtocol {
         Task { await store.save(layout) }
         return true
     }
+
+    // MARK: NowWidgetLayoutEditing
+
+    var widgetLayout: NowWidgetLayout { uiState.layout }
+    var widgetFeed: TodayFeed { uiState.feed }
 
     /// Builds the feed off the main actor (sorting and deduplicating every
     /// card of many accounts).

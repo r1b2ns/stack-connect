@@ -48,7 +48,6 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Today's root is on screen (not covered by a pushed screen or another
     /// tab): live runs are polled only then.
     @State private var isOnScreen = false
@@ -131,7 +130,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             viewModel.clearPendingRemoval()
         }
         .sheet(item: $coordinator.nowWidgetsRequest) { request in
-            NowWidgetsViewFactory.build(request: request) {
+            NowWidgetsViewFactory.build(request: request, editor: viewModel) {
                 coordinator.dismissNowWidgets()
             }
         }
@@ -263,29 +262,16 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         let section = widget.section
         let layoutWidgets = viewModel.uiState.layout.widgets
         let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
-        return NowWidgetView(kind: widget.kind, onHeaderTap: {
-            swipeTracker.perform { navigate(viewModel.openHeader(widget.kind)) }
-        }) {
-            switch section.section {
-            case .numbers:
-                buildMetrics(section.cards, isTwoColumns: isTwoColumns)
-            case .reviews:
-                buildReviewCarousel(section.cards, isTwoColumns: isTwoColumns)
-            case .live, .attention, .activity:
-                ForEach(section.cards) { item in
-                    TodayFeedCardView(item: item) { open(item) }
-                        .nowSwipeToDismiss(isEnabled: isSwipeEnabled && item.card.section.isDismissible) { method in
-                            viewModel.dismiss(item, method: method)
-                        }
-                }
-            }
-        } footer: {
-            if section.canSeeAll {
-                NowWidgetSeeAllButton(kind: widget.kind, total: section.total) {
-                    swipeTracker.perform { navigate(viewModel.seeAll(widget.kind)) }
-                }
-            }
-        }
+        return NowFeedWidgetView(
+            kind: widget.kind,
+            section: section,
+            isTwoColumns: isTwoColumns,
+            isSwipeEnabled: isSwipeEnabled,
+            onHeaderTap: { navigate(viewModel.openHeader(widget.kind)) },
+            onOpen: { open($0) },
+            onDismiss: { viewModel.dismiss($0, method: $1) },
+            onSeeAll: { navigate(viewModel.seeAll(widget.kind)) }
+        )
         .nowEditableWidget(
             kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
             onMoveUp: index > 0 ? { moveWidget(widget.id, by: -1) } : nil,
@@ -330,34 +316,6 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         withAnimation(.snappy) { _ = viewModel.moveWidget(id: id, by: offset) }
     }
 
-    private func buildMetrics(_ cards: [TodayFeedCard], isTwoColumns: Bool) -> some View {
-        let count = TodayLayout.metricColumnCount(isRegularWidth: isRegularWidth, isTwoColumns: isTwoColumns,
-                                                  isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
-            ForEach(cards) { item in
-                if case .metric(let metric) = item.card.content {
-                    TodayMetricTileView(metric: metric) { swipeTracker.perform { open(item) } }
-                }
-            }
-        }
-    }
-
-    private func buildReviewCarousel(_ cards: [TodayFeedCard], isTwoColumns: Bool) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(cards) { item in
-                    if case .review(let review) = item.card.content {
-                        TodayReviewCardView(item: item, review: review) { swipeTracker.perform { open(item) } }
-                    }
-                }
-            }
-            .padding(.vertical, 2)
-        }
-        // Bleeds past the margins in one column; clipped to its own column
-        // beside another one (it would scroll over the leading column).
-        .scrollClipDisabled(!isTwoColumns)
-    }
-
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
@@ -387,12 +345,13 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @ToolbarContentBuilder
     private func buildBrowsingToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            StackTrackedButton(.allAppsAndAccounts, on: .today) {
-                coordinator.navigateToAllAppsAndAccounts()
+            // Tracked by the gallery (`now_widgets_opened`, source toolbar).
+            Button {
+                coordinator.presentNowWidgets(source: .toolbar)
             } label: {
-                Label(TodayCopy.allAppsAndAccounts, systemImage: "square.grid.2x2")
+                Label(NowWidgetsCopy.title, systemImage: "rectangle.stack")
             }
-            .accessibilityIdentifier("today.toolbar.allApps")
+            .accessibilityIdentifier("today.toolbar.widgets")
         }
     }
 

@@ -338,6 +338,8 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case todayActivity = "today_activity"
     /// A Now widget's full list ("See all · N"), sent with `kind`.
     case nowWidgetList = "now_widget_list"
+    /// The Widgets gallery of Now (add / remove widgets, live previews).
+    case nowWidgets = "now_widgets"
     /// A pull / merge request's comments opened from Today (read only).
     case pullRequestComments = "pull_request_comments"
 
