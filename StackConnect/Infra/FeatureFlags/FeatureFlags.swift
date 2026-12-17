@@ -183,6 +183,23 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF, including in the DEBUG fake data mode.
     case projects = "featureFlag.projects"
 
+    /// Projects as a tab of its own. Only effective with `projects` ON as
+    /// well — read it through `FeatureFlags.showsProjectsTab`, never on its
+    /// own. ON, the compact tab bar is Apps (or Today) | Projects |
+    /// Authenticator | Settings: the Projects tab (`square.stack.3d.up`) has
+    /// the projects list as its root, in its own stack. The Home then drops
+    /// its Projects card (the tab replaces it) and shows the Accounts card
+    /// again; the Projects tab shows no Accounts card. The split view (iPad,
+    /// Mac) is unchanged: Projects is already a sidebar item there. OFF,
+    /// everything is exactly as before.
+    ///
+    /// Remote: a reveal, resolved from Firebase Remote Config parameter
+    /// `projects_tab_enabled` (see `remoteConfigKey`), live — the tab appears
+    /// or disappears in the running app. A stored value (e.g. the launch
+    /// argument `-featureFlag.projectsTab YES`) wins over it.
+    /// Default: OFF, including in the DEBUG fake data mode.
+    case projectsTab = "featureFlag.projectsTab"
+
     /// Gates Today (plan `today.md`): the first tab of the compact tab bar
     /// is titled "Today" (`sun.max`) and its root is the Today feed — what is
     /// live, what needs attention, the numbers and the new reviews across
@@ -278,7 +295,7 @@ enum FeatureFlag: String, CaseIterable {
     var defaultValue: Bool {
         switch self {
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
-             .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed:
+             .projectsTab, .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -307,6 +324,8 @@ enum FeatureFlag: String, CaseIterable {
             return "account_categories_enabled"
         case .projects:
             return "projects_enabled"
+        case .projectsTab:
+            return "projects_tab_enabled"
         case .today:
             return "today_enabled"
         case .codeBrowsing:

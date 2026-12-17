@@ -10,6 +10,9 @@ enum RootTab: String, CaseIterable, Hashable {
     /// Today feed while flag `today` is ON (the Home is then pushed from it
     /// as "All apps and accounts").
     case accounts
+    /// The projects list as a tab root (`FeatureFlags.showsProjectsTab`:
+    /// flags `projects` and `projectsTab`).
+    case projects
     /// The Authenticator's codes list.
     case authenticator
     /// The Settings screen as a tab root.
@@ -24,6 +27,7 @@ enum RootTab: String, CaseIterable, Hashable {
             return featureFlags.isEnabled(.today)
                 ? String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
                 : String(localized: "Apps")
+        case .projects:      return StackProjectCopy.title
         case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
         case .settings:      return String(localized: "Settings")
         }
@@ -34,6 +38,7 @@ enum RootTab: String, CaseIterable, Hashable {
     func systemImage(featureFlags: FeatureFlags) -> String {
         switch self {
         case .accounts:      return featureFlags.isEnabled(.today) ? "sun.max" : "apps.iphone"
+        case .projects:      return "square.stack.3d.up"
         case .authenticator: return "lock.shield"
         case .settings:      return "gearshape"
         }
@@ -45,11 +50,25 @@ enum RootTab: String, CaseIterable, Hashable {
     /// `systemImage(featureFlags:)` with the app's flags.
     var systemImage: String { systemImage(featureFlags: .shared) }
 
+    /// The tabs shown, in `allCases` order: Apps (or Today) | Projects |
+    /// Authenticator | Settings. Projects only while
+    /// `FeatureFlags.showsProjectsTab`; the others always.
+    static func available(featureFlags: FeatureFlags) -> [RootTab] {
+        allCases.filter { tab in
+            switch tab {
+            case .projects:                             return featureFlags.showsProjectsTab
+            case .accounts, .authenticator, .settings:  return true
+            }
+        }
+    }
+
     /// `destination` of the `navigate` action. The Apps tab is the
-    /// iPhone Home, the compact counterpart of the split view's dashboard.
+    /// iPhone Home, the compact counterpart of the split view's dashboard;
+    /// the Projects tab, of its Projects item.
     var analyticsDestination: AnalyticsSidebarDestination {
         switch self {
         case .accounts:      return .dashboard
+        case .projects:      return .projects
         case .authenticator: return .authenticator
         case .settings:      return .settings
         }
@@ -64,7 +83,7 @@ enum RootTab: String, CaseIterable, Hashable {
 /// environment, so screens reached from Settings (account management, tip
 /// jar, license…) push on the Settings stack without knowing about tabs.
 ///
-/// Owned by `AppRootViewFactory`, so the tab and both stacks survive
+/// Owned by `AppRootViewFactory`, so the tab and the stacks survive
 /// size-class changes.
 @MainActor
 final class RootTabCoordinator: ObservableObject {
@@ -72,11 +91,14 @@ final class RootTabCoordinator: ObservableObject {
     @Published private(set) var selection: RootTab = .accounts
 
     let accountsCoordinator: HomeCoordinator
+    let projectsCoordinator: HomeCoordinator
     let authenticatorCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
     /// The first tab is Today (flag `today`), recomputed on every flag
     /// change (`FeatureFlagsStore.changes`).
     @Published private(set) var showsToday: Bool
+    /// The tabs shown (`RootTab.available`), recomputed on every flag change.
+    @Published private(set) var tabs: [RootTab]
     private let featureFlags: FeatureFlags
 
     private let analytics: AnalyticsTracking
@@ -84,6 +106,7 @@ final class RootTabCoordinator: ObservableObject {
 
     init(
         accountsCoordinator: HomeCoordinator = HomeCoordinator(),
+        projectsCoordinator: HomeCoordinator = HomeCoordinator(),
         authenticatorCoordinator: HomeCoordinator = HomeCoordinator(),
         settingsCoordinator: HomeCoordinator = HomeCoordinator(),
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -91,22 +114,20 @@ final class RootTabCoordinator: ObservableObject {
         flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         self.accountsCoordinator = accountsCoordinator
+        self.projectsCoordinator = projectsCoordinator
         self.authenticatorCoordinator = authenticatorCoordinator
         self.settingsCoordinator = settingsCoordinator
         self.showsToday = featureFlags.isEnabled(.today)
+        self.tabs = RootTab.available(featureFlags: featureFlags)
         self.featureFlags = featureFlags
         self.analytics = analytics
         // Deleting an account (its settings) or every account (Settings)
-        // asks to pop to the root: unwind both stacks, so neither tab keeps
+        // asks to pop to the root: unwind every stack, so no tab keeps
         // showing screens of an account that is gone.
-        accountsCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        settingsCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        authenticatorCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
+        for coordinator in [accountsCoordinator, projectsCoordinator, authenticatorCoordinator, settingsCoordinator] {
+            coordinator.popToRootHandler = { [weak self] in
+                self?.resetStacks()
+            }
         }
         // Remote Config changed a flag: the tab bar follows in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
@@ -114,14 +135,29 @@ final class RootTabCoordinator: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Recomputes the first tab's root after a flag change. The first tab's
-    /// stack unwinds only when its root switches between Today and Apps;
-    /// unrelated changes leave every stack as it is.
+    /// Whether the tab bar has the Projects tab right now.
+    var showsProjectsTab: Bool { tabs.contains(.projects) }
+
+    /// Recomputes the tab bar after a flag change. The first tab's stack
+    /// unwinds only when its root switches between Today and Apps; the
+    /// Projects tab appears or disappears in place (when it goes while
+    /// selected, the first tab is selected). Unrelated changes leave every
+    /// stack as it is.
     func applyFeatureFlags() {
         let newShowsToday = featureFlags.isEnabled(.today)
         if newShowsToday != showsToday {
             accountsCoordinator.path = NavigationPath()
             showsToday = newShowsToday
+        }
+        let newTabs = RootTab.available(featureFlags: featureFlags)
+        if newTabs != tabs {
+            if !newTabs.contains(.projects) {
+                projectsCoordinator.path = NavigationPath()
+            }
+            tabs = newTabs
+            if !newTabs.contains(selection) {
+                selection = .accounts
+            }
         }
     }
 
@@ -129,7 +165,7 @@ final class RootTabCoordinator: ObservableObject {
     /// actual change; reselecting the current tab sends nothing. Programmatic
     /// moves (deep links) don't come through here and are not tracked.
     func select(_ tab: RootTab, origin: AnalyticsNavigationOrigin = .tabBar) {
-        guard tab != selection else { return }
+        guard tab != selection, tabs.contains(tab) else { return }
         selection = tab
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
     }
@@ -146,6 +182,7 @@ final class RootTabCoordinator: ObservableObject {
 
     private func resetStacks() {
         accountsCoordinator.path = NavigationPath()
+        projectsCoordinator.path = NavigationPath()
         authenticatorCoordinator.path = NavigationPath()
         settingsCoordinator.path = NavigationPath()
     }
@@ -155,7 +192,9 @@ final class RootTabCoordinator: ObservableObject {
 
 /// Every deep link opens in the Apps tab, on top of the Home, as before
 /// the tab bar existed — except the network audit, which lives in Settings
-/// and opens on the Settings stack (Back returns to Settings).
+/// and opens on the Settings stack (Back returns to Settings), and the
+/// projects list / a project, which open in the Projects tab while it exists
+/// (Back returns to the list).
 extension RootTabCoordinator: HomeRootNavigating {
     func showHome() {
         selection = .accounts
@@ -173,6 +212,20 @@ extension RootTabCoordinator: HomeRootNavigating {
     }
 
     func show(_ route: HomeRoute) {
+        if showsProjectsTab {
+            switch route {
+            case .projectsList:
+                selection = .projects
+                projectsCoordinator.showHome()
+                return
+            case .stackProject:
+                selection = .projects
+                projectsCoordinator.show(route)
+                return
+            default:
+                break
+            }
+        }
         selection = .accounts
         accountsCoordinator.show(route)
     }

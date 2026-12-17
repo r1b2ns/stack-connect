@@ -50,7 +50,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testTabsHaveTitlesAndSymbols() {
-        XCTAssertEqual(RootTab.allCases, [.accounts, .authenticator, .settings])
+        XCTAssertEqual(RootTab.allCases, [.accounts, .projects, .authenticator, .settings])
         XCTAssertEqual(RootTab.authenticator.systemImage, "lock.shield")
         XCTAssertEqual(RootTab.settings.systemImage, "gearshape")
         for tab in RootTab.allCases {

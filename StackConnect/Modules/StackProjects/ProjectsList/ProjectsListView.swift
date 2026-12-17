@@ -9,13 +9,27 @@ struct ProjectsListViewFactory {
     static func build() -> some View {
         ProjectsListEntry()
     }
+
+    /// The projects list as the root of the compact Projects tab (flag
+    /// `projectsTab`): its own `NavigationStack`, driven by `coordinator`
+    /// (owned by `RootTabCoordinator`), so a project, the accounts list and
+    /// every screen reached from them push on this tab's stack. No Accounts
+    /// card: the Home shows it while the tab exists.
+    static func buildTabRoot(coordinator: HomeCoordinator) -> some View {
+        ProjectsTabRoot(coordinator: coordinator)
+    }
 }
 
 // MARK: - Entry
 
 private struct ProjectsListEntry: View {
     @StateObject private var coordinator = ProjectsListCoordinator()
-    @StateObject private var viewModel = ProjectsListViewModel()
+    @StateObject private var viewModel: ProjectsListViewModel
+
+    /// `isTabRoot`: the Projects tab's root (no Accounts card).
+    init(isTabRoot: Bool = false) {
+        _viewModel = StateObject(wrappedValue: ProjectsListViewModel(isTabRoot: isTabRoot))
+    }
 
     var body: some View {
         ProjectsListView(viewModel: viewModel)
@@ -23,11 +37,27 @@ private struct ProjectsListEntry: View {
     }
 }
 
+// MARK: - Tab Root
+
+private struct ProjectsTabRoot: View {
+    @ObservedObject var coordinator: HomeCoordinator
+
+    var body: some View {
+        NavigationStack(path: $coordinator.path) {
+            ProjectsListEntry(isTabRoot: true)
+                .homeNavigationDestinations()
+        }
+        .pushSubscriptionGate(coordinator)
+        .environmentObject(coordinator)
+    }
+}
+
 // MARK: - View
 
 /// The Accounts card, then every project, searchable under the large title;
 /// "+" creates one, swipe deletes (after a confirmation), a row opens the
-/// project.
+/// project. As the Projects tab's root (`uiState.isTabRoot`) there is no
+/// Accounts card.
 struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -212,7 +242,8 @@ struct ProjectsListView<ViewModel: ProjectsListViewModelProtocol>: View {
 
     /// The Accounts card (Summary style, the one Settings shows): opens the
     /// unified accounts list, every store grouped and searchable. First
-    /// section, above the projects; hidden while searching.
+    /// section, above the projects; hidden while searching and as the
+    /// Projects tab's root (the Home shows it then).
     @ViewBuilder
     private func buildAccountsSection() -> some View {
         if state.showsAccountsCard {

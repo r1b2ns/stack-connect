@@ -149,11 +149,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     @ViewBuilder
     private func buildBanners() -> some View {
-        HomeReconnectingTip(appleIds: homeViewModel.uiState.reconnectingAppleIds)
-        HomeSyncBanner(syncState: homeViewModel.uiState.syncState)
-        HomeSignInAgainBanner(viewModel: homeViewModel)
-        HomeAgreementsBanners(viewModel: homeViewModel)
-        HomeTipCard(viewModel: homeViewModel) {
+        HomeBanners(viewModel: homeViewModel) {
             coordinator.navigateToTipJar()
         }
     }

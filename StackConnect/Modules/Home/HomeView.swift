@@ -59,11 +59,7 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
     var body: some View {
         List {
             if showsBanners {
-                HomeReconnectingTip(appleIds: viewModel.uiState.reconnectingAppleIds)
-                HomeSyncBanner(syncState: viewModel.uiState.syncState)
-                HomeSignInAgainBanner(viewModel: viewModel)
-                HomeAgreementsBanners(viewModel: viewModel)
-                HomeTipCard(viewModel: viewModel) {
+                HomeBanners(viewModel: viewModel) {
                     coordinator.navigateToTipJar()
                 }
             }

@@ -4,6 +4,27 @@ import SwiftUI
 // regular-width Dashboard (`RootDashboardView`, a grid), so both roots show the
 // same banners, alerts and share sheet from the same `HomeViewModel`.
 
+// MARK: - Banners
+
+/// Every banner of the first tab's root, in order: the "reconnecting" tip,
+/// the sync card, "sign in again", the pending agreements and the tip card.
+/// One view per banner (each is its own row in a List, its own item in a
+/// VStack). Shared by the Apps Home, Today and the iPad Dashboard.
+struct HomeBanners<ViewModel: HomeViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    /// The tip card's tap: the View opens the tip jar.
+    let onOpenTipJar: () -> Void
+
+    var body: some View {
+        HomeReconnectingTip(appleIds: viewModel.uiState.reconnectingAppleIds)
+        HomeSyncBanner(syncState: viewModel.uiState.syncState)
+        HomeSignInAgainBanner(viewModel: viewModel)
+        HomeAgreementsBanners(viewModel: viewModel)
+        HomeTipCard(viewModel: viewModel, onOpen: onOpenTipJar)
+    }
+}
+
 // MARK: - Sync Banner
 
 /// The card at the top of the Home (and Today / the iPad Dashboard) while a

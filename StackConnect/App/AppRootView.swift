@@ -83,6 +83,9 @@ struct AppRootView: View {
         }
         .onChange(of: horizontalSizeClass, initial: true) { _, sizeClass in
             Self.reportLayout(for: sizeClass, to: userProperties)
+            // The Projects tab only exists in the tab bar: the Home's
+            // Projects / Accounts cards follow the layout.
+            homeViewModel.setUsesTabBarLayout(Self.layout(for: sizeClass) == .compact)
         }
     }
 

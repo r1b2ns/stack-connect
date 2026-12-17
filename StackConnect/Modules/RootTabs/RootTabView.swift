@@ -6,7 +6,7 @@ import SwiftUI
 struct RootTabViewFactory {
     /// The compact-width root (iPhone, Slide Over, narrow iPad / Mac windows).
     /// The objects are owned by `AppRootViewFactory`, so the selected tab and
-    /// both stacks survive size-class changes.
+    /// the stacks survive size-class changes.
     static func build(coordinator: RootTabCoordinator, homeViewModel: HomeViewModel) -> some View {
         RootTabView(coordinator: coordinator, homeViewModel: homeViewModel)
     }
@@ -14,8 +14,9 @@ struct RootTabViewFactory {
 
 // MARK: - View
 
-/// Apps (the Home stack; Today with flag `today`), Authenticator and
-/// Settings, in `RootTab.allCases` order.
+/// Apps (the Home stack; Today with flag `today`), Projects (flags
+/// `projects` + `projectsTab`), Authenticator and Settings, in
+/// `RootTab.allCases` order.
 /// Each tab has its own `NavigationStack` driven by its own `HomeCoordinator`.
 struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
 
@@ -27,6 +28,12 @@ struct RootTabView<HomeVM: HomeViewModelProtocol>: View {
             buildFirstTabRoot()
                 .tabItem { buildLabel(for: .accounts) }
                 .tag(RootTab.accounts)
+
+            if coordinator.showsProjectsTab {
+                ProjectsListViewFactory.buildTabRoot(coordinator: coordinator.projectsCoordinator)
+                    .tabItem { buildLabel(for: .projects) }
+                    .tag(RootTab.projects)
+            }
 
             AuthenticatorListViewFactory.buildTabRoot(coordinator: coordinator.authenticatorCoordinator)
                 .tabItem { buildLabel(for: .authenticator) }

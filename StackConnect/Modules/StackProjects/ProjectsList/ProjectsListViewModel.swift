@@ -141,6 +141,10 @@ struct ProjectsListSection: Identifiable, Hashable {
 }
 
 struct ProjectsListUiState {
+    /// The list is the Projects tab's root (flag `projectsTab`): no
+    /// Accounts card, the Home shows it. `false`: the list pushed from the
+    /// Home or in the split view, exactly as before.
+    var isTabRoot = false
     /// The Accounts card at the top of the list (Summary style, as in
     /// Settings): opens the unified accounts list.
     var accountsSummary: AccountsSummary = .empty
@@ -175,7 +179,8 @@ struct ProjectsListUiState {
 
     /// The Accounts card above the projects (and above the "Create Project"
     /// empty state). Hidden while searching: the search narrows projects.
-    var showsAccountsCard: Bool { hasLoaded && !isSearching }
+    /// Never as the Projects tab's root: the Home shows it then.
+    var showsAccountsCard: Bool { hasLoaded && !isSearching && !isTabRoot }
 
     /// No project and no group yet: the "Create Project" empty state.
     var showsEmptyState: Bool { hasLoaded && rows.isEmpty && projectGroups.isEmpty }
@@ -267,7 +272,8 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        introStore: ProjectsIntroStoring? = nil
+        introStore: ProjectsIntroStoring? = nil,
+        isTabRoot: Bool = false
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         self.storage = storage
@@ -276,6 +282,7 @@ final class ProjectsListViewModel: ProjectsListViewModelProtocol {
         self.inventory = inventory ?? StackProjectInventoryLoader(storage: storage)
         self.analytics = analytics
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
+        uiState.isTabRoot = isTabRoot
 
         // An account's status changed (sign-in expired, sync finished): the
         // Accounts card's "need attention" follows. Account additions and

@@ -62,6 +62,14 @@ struct HomeUiState {
     /// (moved to the projects list). Follows
     /// the flag live (Remote Config).
     var isProjectsEnabled = false
+    /// The Projects tab flag (`FeatureFlags.showsProjectsTab`). Follows the
+    /// flags live (Remote Config).
+    var isProjectsTabEnabled = false
+    /// The compact tab bar is the root layout (iPhone, a narrow window);
+    /// `false` in the split view (iPad, Mac), which has a Projects sidebar
+    /// item instead of a tab and stays as it is. Set by `AppRootView` on
+    /// every size-class change.
+    var usesTabBarLayout = true
     /// How many projects are stored (the Projects card's count).
     var projectCount = 0
     var widgets: [any HomeWidget] = []
@@ -131,16 +139,23 @@ struct HomeUiState {
             && widgets.isEmpty
     }
 
-    /// The Accounts card (Summary style) on the Home: only while flag
-    /// `projects` is OFF. With the flag ON it lives at the top of the
-    /// projects list (Home's Projects card) instead. Never in place of the
-    /// "Connect Your Accounts" empty state.
-    var showsAccountsCard: Bool { !isProjectsEnabled && !showsAddAccountEmptyState }
+    /// The tab bar has a Projects tab (flag `projectsTab`, compact layout
+    /// only): the tab replaces the Home's Projects card, and the Accounts
+    /// card comes back to the Home (the tab's list shows none).
+    var hasProjectsTab: Bool { isProjectsTabEnabled && usesTabBarLayout }
+
+    /// The Accounts card (Summary style) on the Home: while flag `projects`
+    /// is OFF, or while the Projects tab exists. Otherwise (flag `projects`
+    /// ON, no tab) it lives at the top of the projects list (Home's Projects
+    /// card) instead. Never in place of the "Connect Your Accounts" empty
+    /// state.
+    var showsAccountsCard: Bool { (!isProjectsEnabled || hasProjectsTab) && !showsAddAccountEmptyState }
 
     /// The Projects card: flag `projects` ON and at least one account
     /// stored (a project only groups items of stored accounts). The Accounts
-    /// card is reached through it.
-    var showsProjects: Bool { isProjectsEnabled && hasLoadedAccounts && !showsAddAccountEmptyState }
+    /// card is reached through it. Never while the Projects tab exists: the
+    /// tab replaces it.
+    var showsProjects: Bool { isProjectsEnabled && !hasProjectsTab && hasLoadedAccounts && !showsAddAccountEmptyState }
 
     /// The "No widgets yet / Add Widgets" card: shown when no widget is
     /// configured, except while the no-accounts empty state is up (widgets
@@ -274,6 +289,7 @@ final class HomeViewModel: HomeViewModelProtocol {
 
         self.projectStore = projectStore ?? StackProjectStore.store(for: storage ?? SwiftDataStorable.shared, notificationCenter: notificationCenter)
         uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
+        uiState.isProjectsTabEnabled = featureFlags.showsProjectsTab
         loadWidgetConfigurations()
 
         syncService.$state
@@ -364,6 +380,11 @@ final class HomeViewModel: HomeViewModelProtocol {
                 // The Projects card appears or disappears in place.
                 let projectsWasEnabled = self.uiState.isProjectsEnabled
                 self.uiState.isProjectsEnabled = self.featureFlags.isEnabled(.projects)
+                // The Projects tab replaces the Projects card in place.
+                let projectsTab = self.featureFlags.showsProjectsTab
+                if projectsTab != self.uiState.isProjectsTabEnabled {
+                    self.uiState.isProjectsTabEnabled = projectsTab
+                }
                 Task {
                     if !projectsWasEnabled && self.uiState.isProjectsEnabled {
                         await self.reloadProjectCount()
@@ -372,6 +393,14 @@ final class HomeViewModel: HomeViewModelProtocol {
                 }
             }
             .store(in: &cancellables)
+    }
+
+    /// The root layout changed (size class): the compact tab bar or the
+    /// split view. The Projects tab only exists in the tab bar, so the
+    /// Projects / Accounts cards follow (`HomeUiState.hasProjectsTab`).
+    func setUsesTabBarLayout(_ usesTabBar: Bool) {
+        guard uiState.usesTabBarLayout != usesTabBar else { return }
+        uiState.usesTabBarLayout = usesTabBar
     }
 
     /// The screen-start sync (Home, Today, the split dashboard). Deferred
