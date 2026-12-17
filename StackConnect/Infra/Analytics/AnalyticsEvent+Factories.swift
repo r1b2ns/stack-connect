@@ -148,6 +148,10 @@ enum AnalyticsParameterKey {
     /// `now_edit_mode_exited`: the widgets added, removed and moved while
     /// Now's edit mode was on.
     static let changes = "changes"
+    /// `now_widget_moved`: the widget's position before and after the move
+    /// (from 0).
+    static let fromIndex = "from_index"
+    static let toIndex = "to_index"
     /// The account type behind a Today card (`ProviderType` raw value). On
     /// the account wizard's events (`create_account`, `google_sign_in`,
     /// `apple_id_sign_in`, `account_wizard_finished`, its `screen_view`s):

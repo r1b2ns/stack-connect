@@ -72,6 +72,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// The removal of a widget was cancelled, with `kind` and `source`
     /// (`edit_mode`, `gallery`).
     case nowWidgetRemoveCancelled = "now_widget_remove_cancelled"
+    /// A widget was dragged (or moved with VoiceOver) to another place on
+    /// Now, with `kind`, `from_index` and `to_index` (positions in the
+    /// layout, from 0).
+    case nowWidgetMoved = "now_widget_moved"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,

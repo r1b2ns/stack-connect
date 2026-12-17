@@ -72,9 +72,17 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// Removes a widget from Now and saves the layout.
     @discardableResult
     func removeWidget(id: UUID) -> Bool
-    /// Moves a widget so it ends at `index` and saves the layout.
+    /// Moves a widget so it ends at `index`, saves the layout and tracks
+    /// `now_widget_moved`.
     @discardableResult
     func moveWidget(id: UUID, to index: Int) -> Bool
+    /// A drop on another widget: the dragged widget takes its place (after
+    /// it when dragged down, before it when dragged up).
+    @discardableResult
+    func moveWidget(id: UUID, onto targetId: UUID) -> Bool
+    /// VoiceOver "Move up" (-1) / "Move down" (+1).
+    @discardableResult
+    func moveWidget(id: UUID, by offset: Int) -> Bool
     /// Today is on screen with the app active (or not): live runs are polled
     /// only then (plan `today.md` §6.4).
     func setVisible(_ visible: Bool)
@@ -461,7 +469,30 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     @discardableResult
     func moveWidget(id: UUID, to index: Int) -> Bool {
-        changeLayout { $0.move(id: id, to: index) }
+        let widgets = uiState.layout.widgets
+        guard let from = widgets.firstIndex(where: { $0.id == id }) else { return false }
+        guard changeLayout({ $0.move(id: id, to: index) }),
+              let to = uiState.layout.widgets.firstIndex(where: { $0.id == id }) else { return false }
+        analytics.track(.action(.nowWidgetMoved, on: .today, parameters: [
+            AnalyticsParameterKey.kind: .string(widgets[from].kind.analyticsValue),
+            AnalyticsParameterKey.fromIndex: .int(from),
+            AnalyticsParameterKey.toIndex: .int(to)
+        ]))
+        return true
+    }
+
+    @discardableResult
+    func moveWidget(id: UUID, onto targetId: UUID) -> Bool {
+        guard id != targetId, let target = uiState.layout.widgets.firstIndex(where: { $0.id == targetId }) else { return false }
+        return moveWidget(id: id, to: target)
+    }
+
+    @discardableResult
+    func moveWidget(id: UUID, by offset: Int) -> Bool {
+        guard let from = uiState.layout.widgets.firstIndex(where: { $0.id == id }) else { return false }
+        let to = from + offset
+        guard uiState.layout.widgets.indices.contains(to) else { return false }
+        return moveWidget(id: id, to: to)
     }
 
     // MARK: Edit mode

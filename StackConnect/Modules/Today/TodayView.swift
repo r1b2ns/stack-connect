@@ -57,6 +57,10 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @State private var hasAppeared = false
     /// The open swipes: while one is open, nothing navigates.
     @StateObject private var swipeTracker = NowSwipeTracker()
+    /// Edit mode: the widget being dragged and the one it hovers (the
+    /// insertion marker).
+    @State private var draggedWidgetId: UUID?
+    @State private var dropTargetId: UUID?
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
     private var isEditing: Bool { viewModel.uiState.isEditing }
@@ -257,7 +261,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let section = widget.section
-        let index = viewModel.uiState.layout.widgets.firstIndex { $0.id == widget.id } ?? 0
+        let layoutWidgets = viewModel.uiState.layout.widgets
+        let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
         return NowWidgetView(kind: widget.kind, onHeaderTap: {
             swipeTracker.perform { navigate(viewModel.openHeader(widget.kind)) }
         }) {
@@ -281,9 +286,48 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 }
             }
         }
-        .nowEditableWidget(kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false) {
+        .nowEditableWidget(
+            kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
+            onMoveUp: index > 0 ? { moveWidget(widget.id, by: -1) } : nil,
+            onMoveDown: index < layoutWidgets.count - 1 ? { moveWidget(widget.id, by: 1) } : nil
+        ) {
             viewModel.askToRemoveWidget(id: widget.id)
         }
+        .modifier(NowWidgetReorder(
+            id: widget.id,
+            isEditing: isEditing,
+            marker: dropMarker(for: widget.id, at: index),
+            onDragStart: { draggedWidgetId = widget.id },
+            onTargeted: { targeted in
+                if targeted {
+                    dropTargetId = widget.id
+                } else if dropTargetId == widget.id {
+                    dropTargetId = nil
+                }
+            },
+            onDrop: { dragged in
+                dropTargetId = nil
+                draggedWidgetId = nil
+                var moved = false
+                withAnimation(.snappy) { moved = viewModel.moveWidget(id: dragged, onto: widget.id) }
+                return moved
+            }
+        ))
+    }
+
+    /// The insertion bar on the hovered widget: the dragged widget takes its
+    /// place, so the bar is below it when dragging down, above otherwise.
+    private func dropMarker(for id: UUID, at index: Int) -> NowDropMarker? {
+        guard isEditing, dropTargetId == id, draggedWidgetId != id else { return nil }
+        let widgets = viewModel.uiState.layout.widgets
+        if let dragged = draggedWidgetId, let from = widgets.firstIndex(where: { $0.id == dragged }), from < index {
+            return .below
+        }
+        return .above
+    }
+
+    private func moveWidget(_ id: UUID, by offset: Int) {
+        withAnimation(.snappy) { _ = viewModel.moveWidget(id: id, by: offset) }
     }
 
     private func buildMetrics(_ cards: [TodayFeedCard], isTwoColumns: Bool) -> some View {
