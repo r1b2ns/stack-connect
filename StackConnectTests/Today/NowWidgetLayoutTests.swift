@@ -109,46 +109,49 @@ final class NowWidgetLayoutTests: XCTestCase {
 
     // MARK: - Store
 
-    func testNothingStoredLoadsTheDefault() async {
+    func testNothingStoredLoadsNil() async throws {
         let store = NowWidgetLayoutStore(storage: MockPersistentStorable())
 
-        let layout = await store.load()
+        let layout = try await store.load()
 
-        XCTAssertEqual(layout.kinds, NowWidgetLayout.defaultKinds)
+        XCTAssertNil(layout, "Nothing stored: the caller applies the default")
     }
 
-    func testTheStoreRoundTrips() async {
+    func testTheStoreRoundTrips() async throws {
         let storage = MockPersistentStorable()
         let store = NowWidgetLayoutStore(storage: storage)
         var layout = NowWidgetLayout.makeDefault()
         layout.remove(id: layout.widgets[0].id)
 
         await store.save(layout)
-        let loaded = await store.load()
+        let loaded = try await store.load()
 
         XCTAssertEqual(loaded, layout)
         XCTAssertEqual(NowWidgetLayoutStore.storageId, "now.widgetLayout")
     }
 
-    func testAFailedReadGivesTheDefault() async throws {
+    /// Regression: a failed read used to look like "nothing stored" (the
+    /// default), and the next edit saved over the user's real layout.
+    func testAFailedReadThrowsInsteadOfGivingTheDefault() async throws {
         let storage = MockPersistentStorable()
         // Something unreadable as a layout under the same key.
         try await storage.save(Corrupt.NowWidgetLayout(version: "x"), id: NowWidgetLayoutStore.storageId)
 
-        let layout = await NowWidgetLayoutStore(storage: storage).load()
-
-        XCTAssertEqual(layout.kinds, NowWidgetLayout.defaultKinds)
+        do {
+            _ = try await NowWidgetLayoutStore(storage: storage).load()
+            XCTFail("A failed read must throw")
+        } catch {}
     }
 
-    func testAFailedWriteIsSwallowed() async {
+    func testAFailedWriteIsSwallowed() async throws {
         let storage = MockPersistentStorable()
         await storage.failSave(NowWidgetLayout.self)
         let store = NowWidgetLayoutStore(storage: storage)
 
         await store.save(NowWidgetLayout(widgets: []))
 
-        let loaded = await store.load()
-        XCTAssertEqual(loaded.kinds, NowWidgetLayout.defaultKinds)
+        let loaded = try await store.load()
+        XCTAssertNil(loaded)
     }
 }
 

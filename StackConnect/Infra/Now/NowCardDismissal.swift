@@ -68,15 +68,19 @@ enum NowCardDismissal {
         ])
     }
 
-    /// Writes the change to the stored read state (read, change, save), so
-    /// what the other screen saved meanwhile is kept.
-    static func save(_ cardId: String, dismissed: Bool, store: TodayReadStateStoring) async {
-        var stored = await store.load()
-        if dismissed {
-            stored.dismiss(cardId)
-        } else {
-            stored.undismiss(cardId)
+    /// Queues the change on the stored read state (read, change, save, after
+    /// every write asked before it), so what the other screen saved
+    /// meanwhile is kept and a dismissal and its Undo land in order.
+    @MainActor
+    @discardableResult
+    static func save(_ cardId: String, dismissed: Bool, store: TodayReadStateStoring,
+                     queue: TodayReadStateQueue) -> Task<Void, Never> {
+        queue.update(store) { stored in
+            if dismissed {
+                stored.dismiss(cardId)
+            } else {
+                stored.undismiss(cardId)
+            }
         }
-        await store.save(stored)
     }
 }

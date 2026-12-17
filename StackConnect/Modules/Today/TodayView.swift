@@ -68,9 +68,11 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     private var isEditing: Bool { viewModel.uiState.isEditing }
     /// Swipe to dismiss on Live and Needs attention; off in edit mode.
     private var isSwipeEnabled: Bool { !isEditing }
-    /// A long press enters edit mode once Now shows the user's widgets.
+    /// A long press enters edit mode once Now shows the user's widgets and
+    /// their stored layout was read.
     private var canEnterEditMode: Bool {
-        !isEditing && viewModel.uiState.hasLoaded && !viewModel.uiState.feed.showsNoAccountsCard
+        !isEditing && viewModel.uiState.hasLoaded && viewModel.uiState.canEditLayout
+            && !viewModel.uiState.feed.showsNoAccountsCard
     }
 
     var body: some View {
@@ -366,6 +368,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             } label: {
                 Label(NowWidgetsCopy.title, systemImage: "rectangle.stack")
             }
+            // Until the stored layout was read, an edit could overwrite it.
+            .disabled(!viewModel.uiState.canEditLayout)
             .accessibilityIdentifier("today.toolbar.widgets")
         }
     }

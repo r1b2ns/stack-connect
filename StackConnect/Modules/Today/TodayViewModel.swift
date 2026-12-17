@@ -132,8 +132,14 @@ struct TodayUiState {
     /// Today's previous opening: what happened after it is "new" (All
     /// activity takes it along).
     var newSince: Date?
-    /// Now's widgets and their order (plan `now-tab.md` §2).
+    /// Now's widgets and their order (plan `now-tab.md` §2). The default
+    /// until the stored one is read.
     var layout = NowWidgetLayout.makeDefault()
+    /// The stored layout was read (or nothing was stored). Until then (and
+    /// while the last read failed) the layout can't change: edit mode and
+    /// the Widgets gallery stay closed, so an edit can't overwrite the
+    /// user's stored layout with the default one.
+    var isLayoutLoaded = false
     /// What the Phase D widgets show (Release radar…), read with the feed.
     var widgetData = NowWidgetData.empty
     /// The Undo toast after a dismissal; `nil` when none shows.
@@ -144,6 +150,9 @@ struct TodayUiState {
     var pendingRemoval: NowWidgetRemoval?
 
     var isEditing: Bool { mode == .editing }
+
+    /// Edit mode and the Widgets gallery can open.
+    var canEditLayout: Bool { isLayoutLoaded }
 
     /// Accounts exist but the user removed every widget: the "Add widgets"
     /// empty state.
@@ -177,8 +186,14 @@ final class TodayViewModel: TodayViewModelProtocol {
     private let storage: PersistentStorable
     private let readStateStore: TodayReadStateStoring
     private let layoutStore: NowWidgetLayoutStoring
-    /// The stored layout was read (once; later changes are the user's).
-    private var hasLoadedLayout = false
+    /// Every read-state write of the app, in order (shared with the full
+    /// lists and All activity).
+    private let readStateQueue: TodayReadStateQueue
+    /// The stored layout's read in flight (appearing and loading share it).
+    private var layoutLoadTask: Task<Void, Never>?
+    /// The layout saves, in order: the last change is the one stored.
+    /// Internal for tests.
+    private(set) var pendingLayoutSave: Task<Void, Never>?
     private let providers: [any TodayCardProviding]
     private let sync: TodaySyncControlling
     private let connectivity: ConnectivityProviding
@@ -203,9 +218,10 @@ final class TodayViewModel: TodayViewModelProtocol {
     /// The read state with `lastOpenedAt` as it was when Today appeared, so
     /// "new" marks stay while the user looks (the stored one moves to now).
     private var readState = TodayReadState.empty
-    /// The dismissal saves, in order (a dismissal and its Undo must not
-    /// land the other way round). Internal for tests.
-    private(set) var pendingDismissalSave: Task<Void, Never>?
+    /// The last read-state write this screen asked (seen, dismissed, Undo,
+    /// the opening); they run in order on `readStateQueue`. Internal for
+    /// tests.
+    private(set) var pendingReadStateWrite: Task<Void, Never>?
     /// The last input, to rebuild the feed without reading storage again
     /// (a card opened, "See all").
     private var lastInput: TodayFeedBuilder.Input?
@@ -217,6 +233,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
         layoutStore: NowWidgetLayoutStoring? = nil,
+        readStateQueue: TodayReadStateQueue? = nil,
         providers: [any TodayCardProviding]? = nil,
         sync: TodaySyncControlling? = nil,
         connectivity: ConnectivityProviding = ConnectivityMonitor.shared,
@@ -232,6 +249,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
         self.layoutStore = layoutStore ?? NowWidgetLayoutStore(storage: storage)
+        self.readStateQueue = readStateQueue ?? .shared
         self.providers = providers ?? TodayProviders.live(storage: storage)
         self.sync = sync ?? SyncService.shared
         self.connectivity = connectivity
@@ -267,18 +285,21 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     func appeared() async {
         isVisible = true
-        let stored = await readStateStore.load()
+        // The layout first: edit mode and the gallery wait for it.
+        await loadLayoutIfNeeded()
+        let stored = await readStateQueue.load(readStateStore)
         readState = stored
         uiState.newSince = stored.lastOpenedAt
-        var opened = stored
-        opened.lastOpenedAt = now()
-        await readStateStore.save(opened)
+        let openedAt = now()
+        pendingReadStateWrite = readStateQueue.update(readStateStore) { $0.lastOpenedAt = openedAt }
         await load()
         await refreshServiceSnapshots()
     }
 
     func reappeared() async {
-        let stored = await readStateStore.load()
+        // After this screen's and the other screens' pending writes, so a
+        // card just dismissed doesn't flash back.
+        let stored = await readStateQueue.load(readStateStore)
         // Seen and dismissed ids from the store (a full list may have
         // changed them), the opening kept: "new" still means after Today's
         // previous opening.
@@ -299,20 +320,46 @@ final class TodayViewModel: TodayViewModelProtocol {
                 self.reloadRequested = false
                 await self.performLoad()
             } while self.reloadRequested
+            // Cleared in the same main-actor turn as the last check: a call
+            // arriving after it starts a new build instead of joining one
+            // that has already ended.
+            self.loadTask = nil
         }
         loadTask = task
         await task.value
-        loadTask = nil
+    }
+
+    /// Reads the stored layout once. A failed read leaves the default on
+    /// screen with editing off (`isLayoutLoaded` false); the next load tries
+    /// again.
+    private func loadLayoutIfNeeded() async {
+        guard !uiState.isLayoutLoaded else { return }
+        if let inFlight = layoutLoadTask {
+            await inFlight.value
+            return
+        }
+        let store = layoutStore
+        let task = Task { [weak self] in
+            do {
+                let stored = try await store.load()
+                guard let self else { return }
+                self.uiState.layout = stored ?? .makeDefault()
+                self.uiState.isLayoutLoaded = true
+            } catch {
+                // Logged by the store; nothing may be saved over the
+                // stored layout until a read succeeds.
+            }
+            self?.layoutLoadTask = nil
+        }
+        layoutLoadTask = task
+        await task.value
     }
 
     /// Number of feed builds so far (tests: churn is coalesced).
     private(set) var buildCount = 0
 
     private func performLoad() async {
-        if !hasLoadedLayout {
-            uiState.layout = await layoutStore.load()
-            hasLoadedLayout = true
-        }
+        await loadLayoutIfNeeded()
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         var metadata: [String: SyncMetadata] = [:]
@@ -418,12 +465,7 @@ final class TodayViewModel: TodayViewModelProtocol {
                                            destination: card.card.destination, on: .today))
         readState.markSeen(card.id)
         let seenId = card.id
-        let store = readStateStore
-        Task {
-            var stored = await store.load()
-            stored.markSeen(seenId)
-            await store.save(stored)
-        }
+        pendingReadStateWrite = readStateQueue.update(readStateStore) { $0.markSeen(seenId) }
         rebuild { $0.readState = readState }
         return card.card.destination
     }
@@ -512,12 +554,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     private func saveDismissal(_ cardId: String, dismissed: Bool) {
-        let previous = pendingDismissalSave
-        let store = readStateStore
-        pendingDismissalSave = Task {
-            await previous?.value
-            await NowCardDismissal.save(cardId, dismissed: dismissed, store: store)
-        }
+        pendingReadStateWrite = NowCardDismissal.save(cardId, dismissed: dismissed, store: readStateStore, queue: readStateQueue)
     }
 
     @discardableResult
@@ -571,7 +608,7 @@ final class TodayViewModel: TodayViewModelProtocol {
     // MARK: Edit mode
 
     func enterEditMode() {
-        guard !uiState.isEditing else { return }
+        guard !uiState.isEditing, uiState.canEditLayout else { return }
         editChanges = 0
         uiState.mode = .editing
         analytics.track(.action(.nowEditModeEntered, on: .today, parameters: [
@@ -610,21 +647,28 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     /// Applies a change and, when something changed, saves it right away
-    /// (and counts it while edit mode is on).
+    /// (and counts it while edit mode is on). Nothing changes before the
+    /// stored layout was read. Saves run one after the other, so the last
+    /// change is the one stored.
     private func changeLayout(_ change: (inout NowWidgetLayout) -> Bool) -> Bool {
+        guard uiState.canEditLayout else { return false }
         var layout = uiState.layout
         guard change(&layout) else { return false }
         if uiState.isEditing { editChanges += 1 }
         uiState.layout = layout
-        hasLoadedLayout = true
+        let previous = pendingLayoutSave
         let store = layoutStore
-        Task { await store.save(layout) }
+        pendingLayoutSave = Task {
+            await previous?.value
+            await store.save(layout)
+        }
         return true
     }
 
     // MARK: NowWidgetLayoutEditing
 
     var widgetLayout: NowWidgetLayout { uiState.layout }
+    var canEditLayout: Bool { uiState.canEditLayout }
     var widgetFeed: TodayFeed { uiState.feed }
     var widgetData: NowWidgetData { uiState.widgetData }
 

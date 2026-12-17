@@ -85,6 +85,8 @@ final class TodayActivityViewModel: TodayActivityViewModelProtocol {
     private let newSince: Date?
     private let storage: PersistentStorable
     private let readStateStore: TodayReadStateStoring
+    /// Every read-state write of the app, in order (shared with Now).
+    private let readStateQueue: TodayReadStateQueue
     private let providers: [any TodayCardProviding]
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
@@ -99,6 +101,7 @@ final class TodayActivityViewModel: TodayActivityViewModelProtocol {
         newSince: Date?,
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
+        readStateQueue: TodayReadStateQueue? = nil,
         providers: [any TodayCardProviding]? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
@@ -109,6 +112,7 @@ final class TodayActivityViewModel: TodayActivityViewModelProtocol {
         self.newSince = newSince
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
+        self.readStateQueue = readStateQueue ?? .shared
         self.providers = providers ?? TodayProviders.live(storage: storage)
         self.analytics = analytics
         self.featureFlags = featureFlags
@@ -123,7 +127,7 @@ final class TodayActivityViewModel: TodayActivityViewModelProtocol {
         cards = TodayFeedBuilder.deduplicated(all)
             .filter { $0.section == .activity }
             .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
-        let stored = await readStateStore.load()
+        let stored = await readStateQueue.load(readStateStore)
         readState = TodayReadState(lastOpenedAt: newSince, seenCardIds: stored.seenCardIds)
 
         let hosts = CodeHostKind.allCases.filter { host in
@@ -155,12 +159,7 @@ final class TodayActivityViewModel: TodayActivityViewModelProtocol {
         ]))
         readState.markSeen(item.id)
         let seenId = item.id
-        let store = readStateStore
-        Task {
-            var stored = await store.load()
-            stored.markSeen(seenId)
-            await store.save(stored)
-        }
+        readStateQueue.update(readStateStore) { $0.markSeen(seenId) }
         rebuild()
         return item.card.destination
     }

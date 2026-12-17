@@ -48,7 +48,7 @@ final class NowCardDismissTests: XCTestCase {
         await sut.appeared()
 
         sut.dismiss(try card("att", in: sut), method: .fullSwipe)
-        await sut.pendingDismissalSave?.value
+        await sut.pendingReadStateWrite?.value
 
         XCTAssertNil(sut.uiState.feed.section(.attention), "The card left Now")
         XCTAssertEqual(sut.uiState.undo?.cardId, "att")
@@ -78,7 +78,7 @@ final class NowCardDismissTests: XCTestCase {
         sut.dismiss(try card("l0", in: sut), method: .voiceover)
 
         sut.undoDismiss()
-        await sut.pendingDismissalSave?.value
+        await sut.pendingReadStateWrite?.value
 
         XCTAssertNil(sut.uiState.undo)
         XCTAssertEqual(sut.uiState.feed.section(.live)?.ids.first, "l0")
@@ -120,7 +120,7 @@ final class NowCardDismissTests: XCTestCase {
 
         let item = try XCTUnwrap(list.uiState.items.first { $0.id == "l4" })
         list.dismiss(item, method: .fullSwipe)
-        await list.pendingDismissalSave?.value
+        await list.pendingReadStateWrite?.value
 
         XCTAssertFalse(list.uiState.items.contains { $0.id == "l4" })
         XCTAssertEqual(list.uiState.undo?.cardId, "l4")
@@ -140,7 +140,7 @@ final class NowCardDismissTests: XCTestCase {
         XCTAssertTrue(list.uiState.isEmpty)
 
         list.undoDismiss()
-        await list.pendingDismissalSave?.value
+        await list.pendingReadStateWrite?.value
 
         XCTAssertEqual(list.uiState.items.map(\.id), ["att"])
         let stored = await storedDismissed()

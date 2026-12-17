@@ -113,3 +113,48 @@ struct TodayReadStateStore: TodayReadStateStoring {
         }
     }
 }
+
+// MARK: - Queue
+
+/// Every write to the stored read state, in the order it was asked, one at a
+/// time (read, change, save), shared by Now, the full lists and All activity:
+/// two screens' writes can't overwrite each other (a "seen" write dropping a
+/// dismissed id), and a dismissal and its Undo land in order. A read waits
+/// for the writes asked before it, so a screen never reads back a state
+/// older than what it wrote.
+@MainActor
+final class TodayReadStateQueue {
+
+    /// The app's one queue: every screen's writes go through it.
+    static let shared = TodayReadStateQueue()
+
+    /// The last write asked; the next one waits for it.
+    private(set) var pendingWrite: Task<Void, Never>?
+
+    /// Queues `change` on the stored state. The returned task ends once it
+    /// is saved.
+    @discardableResult
+    func update(_ store: TodayReadStateStoring,
+                _ change: @escaping @Sendable (inout TodayReadState) -> Void) -> Task<Void, Never> {
+        let previous = pendingWrite
+        let task = Task {
+            await previous?.value
+            var stored = await store.load()
+            change(&stored)
+            await store.save(stored)
+        }
+        pendingWrite = task
+        return task
+    }
+
+    /// The stored state once every write asked so far is saved (a write
+    /// asked while reading is waited for too).
+    func load(_ store: TodayReadStateStoring) async -> TodayReadState {
+        while true {
+            let pending = pendingWrite
+            await pending?.value
+            let state = await store.load()
+            if pendingWrite == pending { return state }
+        }
+    }
+}

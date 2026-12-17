@@ -67,14 +67,18 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     private var cards: [TodayCard] = []
     /// `newSince` as the opening, with the ids opened so far.
     private var readState: TodayReadState
-    /// The dismissal saves, in order. Internal for tests.
-    private(set) var pendingDismissalSave: Task<Void, Never>?
+    /// Every read-state write of the app, in order (shared with Now).
+    private let readStateQueue: TodayReadStateQueue
+    /// The last read-state write this screen asked (seen, dismissed, Undo).
+    /// Internal for tests.
+    private(set) var pendingReadStateWrite: Task<Void, Never>?
 
     init(
         kind: NowWidgetKind,
         newSince: Date?,
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
+        readStateQueue: TodayReadStateQueue? = nil,
         providers: [any TodayCardProviding]? = nil,
         widgetDataReader: NowWidgetDataReading? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -85,6 +89,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         self.newSince = newSince
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
+        self.readStateQueue = readStateQueue ?? .shared
         self.providers = providers ?? TodayProviders.live(storage: storage)
         self.widgetDataReader = widgetDataReader ?? NowWidgetDataReader(storage: storage)
         self.analytics = analytics
@@ -109,7 +114,9 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
             cards = []
             uiState.rows = await widgetDataReader.read(context: context).rows(of: uiState.kind)
         }
-        let stored = await readStateStore.load()
+        // After every pending write (this screen's and Now's), so a card
+        // just dismissed doesn't flash back.
+        let stored = await readStateQueue.load(readStateStore)
         readState = TodayReadState(lastOpenedAt: newSince, seenCardIds: stored.seenCardIds,
                                    dismissedCardIds: stored.dismissedCardIds)
         rebuild()
@@ -127,12 +134,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
                                            destination: item.card.destination, on: .nowWidgetList))
         readState.markSeen(item.id)
         let seenId = item.id
-        let store = readStateStore
-        Task {
-            var stored = await store.load()
-            stored.markSeen(seenId)
-            await store.save(stored)
-        }
+        pendingReadStateWrite = readStateQueue.update(readStateStore) { $0.markSeen(seenId) }
         rebuild()
         return item.card.destination
     }
@@ -166,12 +168,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     }
 
     private func saveDismissal(_ cardId: String, dismissed: Bool) {
-        let previous = pendingDismissalSave
-        let store = readStateStore
-        pendingDismissalSave = Task {
-            await previous?.value
-            await NowCardDismissal.save(cardId, dismissed: dismissed, store: store)
-        }
+        pendingReadStateWrite = NowCardDismissal.save(cardId, dismissed: dismissed, store: readStateStore, queue: readStateQueue)
     }
 
     // MARK: - Building

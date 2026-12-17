@@ -2,25 +2,28 @@ import Foundation
 
 /// Loads and saves `NowWidgetLayout`.
 protocol NowWidgetLayoutStoring: Sendable {
-    func load() async -> NowWidgetLayout
+    /// The stored layout; `nil` when nothing is stored yet (the default
+    /// layout applies). Throws when the read failed: the stored layout may
+    /// exist, so nothing may be saved over it.
+    func load() async throws -> NowWidgetLayout?
     func save(_ layout: NowWidgetLayout) async
 }
 
 /// `NowWidgetLayout` in `PersistentStorable` (`now.widgetLayout`, apart from
-/// the Home widgets' `home.widget.configurations`). Nothing stored or a
-/// failed read is the default layout; a failed write is logged.
+/// the Home widgets' `home.widget.configurations`). A failed write is
+/// logged.
 struct NowWidgetLayoutStore: NowWidgetLayoutStoring {
 
     static let storageId = "now.widgetLayout"
 
     let storage: PersistentStorable
 
-    func load() async -> NowWidgetLayout {
+    func load() async throws -> NowWidgetLayout? {
         do {
-            return try await storage.fetch(NowWidgetLayout.self, id: Self.storageId) ?? .makeDefault()
+            return try await storage.fetch(NowWidgetLayout.self, id: Self.storageId)
         } catch {
             Log.print.error("[Now] Widget layout load failed: \(error.localizedDescription, privacy: .public)")
-            return .makeDefault()
+            throw error
         }
     }
 

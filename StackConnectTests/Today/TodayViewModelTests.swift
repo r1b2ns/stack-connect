@@ -341,14 +341,17 @@ final class TodayViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.layout.kinds, NowWidgetLayout.defaultKinds)
     }
 
-    func testAChangeMadeBeforeTheFirstLoadIsNotOverwrittenByIt() async throws {
+    /// The layout can't change before the stored one is read: an edit on
+    /// the default would overwrite the user's stored layout.
+    func testNoChangeIsAcceptedBeforeTheStoredLayoutIsRead() async throws {
         let sut = makeSUT()
         let first = try XCTUnwrap(sut.uiState.layout.widgets.first)
-        XCTAssertTrue(sut.removeWidget(id: first.id))
+        XCTAssertFalse(sut.removeWidget(id: first.id))
 
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.layout.kinds, [.attention, .numbers, .activity, .reviews])
+        XCTAssertEqual(sut.uiState.layout.kinds, NowWidgetLayout.defaultKinds)
+        XCTAssertTrue(sut.removeWidget(id: try XCTUnwrap(sut.uiState.layout.widgets.first).id))
     }
 
     // MARK: - All apps and accounts
