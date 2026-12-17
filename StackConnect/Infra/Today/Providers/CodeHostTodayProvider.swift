@@ -104,6 +104,16 @@ struct CodeHostTodayProvider: TodayCardProviding {
         return cards
     }
 
+    /// A run card's id names one occurrence (plan `now-tab.md` §3.2): the
+    /// run's own id, and `.failed` for its failure in Needs attention, so
+    /// dismissing the failure never hides another run's. The stored run has
+    /// no attempt number (only its jobs do, and only on GitHub), so a re-run
+    /// reusing the id keeps it. Internal for tests.
+    static func cardId(_ run: CodePipelineRun, accountId: String, repositoryId: String, section: TodaySection) -> String {
+        let base = "today.run.\(accountId).\(repositoryId).\(run.id)"
+        return section == .attention ? "\(base).failed" : base
+    }
+
     private static func finished(_ run: CodePipelineRun) -> Date? {
         run.finishedAt ?? run.startedAt
     }
@@ -112,7 +122,7 @@ struct CodeHostTodayProvider: TodayCardProviding {
                              priority: Int, date: Date, dedupeKey: String) -> TodayCard {
         let repository = snapshot.repository
         return TodayCard(
-            id: "today.run.\(snapshot.accountId).\(repository.id).\(run.id)",
+            id: cardId(run, accountId: snapshot.accountId, repositoryId: repository.id, section: section),
             section: section,
             priority: priority,
             date: date,

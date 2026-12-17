@@ -192,6 +192,47 @@ final class TodayProviderTests: XCTestCase {
         XCTAssertEqual(cards.first { $0.section == .attention }?.content.analyticsKind, "version_rejected")
     }
 
+    // MARK: - Card ids (plan now-tab.md §3.2)
+
+    func testAnAppStoreVersionGetsANewIdWhenItsStateChangesAndKeepsItOtherwise() async throws {
+        let provider = AppStoreTodayProvider(storage: storage)
+        try await save(app("1", "Trailhead", state: .inReview, minutesAgo: 30))
+        let inReviewCards = await provider.cards(context: context([apple]))
+        let inReview = try XCTUnwrap(inReviewCards.first)
+        XCTAssertTrue(inReview.id.hasSuffix(".inReview"), inReview.id)
+
+        try await save(app("1", "Trailhead", state: .inReview, minutesAgo: 10))
+        let stillInReviewCards = await provider.cards(context: context([apple]))
+        let stillInReview = try XCTUnwrap(stillInReviewCards.first)
+        XCTAssertEqual(stillInReview.id, inReview.id, "Same state: same id")
+
+        try await save(app("1", "Trailhead", state: .rejected, minutesAgo: 5))
+        let rejectedCards = await provider.cards(context: context([apple]))
+        let rejected = try XCTUnwrap(rejectedCards.first)
+        XCTAssertTrue(rejected.id.hasSuffix(".rejected"), rejected.id)
+        XCTAssertNotEqual(rejected.id, inReview.id, "In review → rejected: a new occurrence")
+        XCTAssertEqual(rejected.dedupeKey, inReview.dedupeKey, "Dedupe still names the release")
+    }
+
+    func testAGooglePlayRolloutGetsANewIdWhenItsPercentageChanges() async throws {
+        try await savePlayApp()
+        let provider = GooglePlayTodayProvider(storage: storage)
+        func rollout(_ fraction: Double) async throws -> TodayCard {
+            try await savePlay(summaries: [summary("production", "4.2.0 (420)", .published, "420")],
+                               tracks: [GooglePlayTrackModel(track: "production", releases: [release("4.2.0 (420)", .inProgress, "420", fraction: fraction)])])
+            let cards = await provider.cards(context: context([play]))
+            return try XCTUnwrap(cards.first)
+        }
+
+        let twenty = try await rollout(0.2)
+        XCTAssertTrue(twenty.id.hasSuffix(".rollout.20"), twenty.id)
+        let twentyAgain = try await rollout(0.2)
+        XCTAssertEqual(twentyAgain.id, twenty.id, "Same percentage: same id")
+        let fifty = try await rollout(0.5)
+        XCTAssertTrue(fifty.id.hasSuffix(".rollout.50"), fifty.id)
+        XCTAssertNotEqual(fifty.id, twenty.id, "20 % → 50 %: a new occurrence")
+    }
+
     // MARK: - Reviews
 
     func testRecentUnrepliedReviewsAreNewAndLowOnesNeedAttention() async throws {

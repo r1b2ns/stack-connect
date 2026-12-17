@@ -36,7 +36,7 @@ final class FakeTodaySignalsDataTests: XCTestCase {
         XCTAssertEqual(item?.daysLeft, 9)
         XCTAssertEqual(item?.dependentProfileNames, ["Trailhead CI Ad Hoc", "Trailhead CI App Store"])
         XCTAssertEqual(cards.sorted { $0.priority > $1.priority }.first?.id,
-                       "today.certificate.\(FakeDataSeeder.AccountID.northwindAppStore).\(FakeTodaySignalsCatalog.certificateId)",
+                       "today.certificate.\(FakeDataSeeder.AccountID.northwindAppStore).\(FakeTodaySignalsCatalog.certificateId).30d",
                        "The 9-day certificate comes first")
     }
 

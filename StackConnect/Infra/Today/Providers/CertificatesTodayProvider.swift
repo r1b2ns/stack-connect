@@ -48,6 +48,15 @@ struct CertificatesTodayProvider: TodayCardProviding {
         }
     }
 
+    /// The threshold the id carries (plan `now-tab.md` §3.2): `30d` inside
+    /// the window, `7d` once urgent, `expired`. Crossing the next one is a new
+    /// card that a dismissal of the earlier one doesn't hide. Internal for
+    /// tests.
+    static func bucket(isExpired: Bool, daysLeft: Int) -> String {
+        if isExpired { return "expired" }
+        return daysLeft <= urgentDays ? "7d" : "30d"
+    }
+
     static func card(for certificate: CertificateModel, snapshot: AppleSigningAssetsSnapshot, now: Date, calendar: Calendar) -> TodayCard? {
         guard let expiresAt = certificate.expirationDate else { return nil }
         let dependents = snapshot.dependentProfiles(of: certificate, now: now)
@@ -73,7 +82,7 @@ struct CertificatesTodayProvider: TodayCardProviding {
             dependentProfileNames: dependents.map(\.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         )
         return TodayCard(
-            id: "today.certificate.\(snapshot.accountId).\(certificate.id)",
+            id: "today.certificate.\(snapshot.accountId).\(certificate.id).\(bucket(isExpired: expired, daysLeft: shownDays))",
             section: .attention,
             priority: priority,
             // When it entered the window (or expired): "new" once.
