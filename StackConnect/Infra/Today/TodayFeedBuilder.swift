@@ -60,16 +60,27 @@ struct TodayFeedCard: Identifiable, Hashable {
     var id: String { card.id }
 }
 
-/// One section on screen.
+/// One section: what its widget shows on Now and its full list.
 struct TodayFeedSection: Identifiable, Hashable {
     let section: TodaySection
+    /// The first `section.limit` cards: what the widget shows.
     let cards: [TodayFeedCard]
-    /// Cards past the limit (not shown).
-    let hiddenCount: Int
+    /// Every card of the section, in the same order (the full-list screen).
+    let allCards: [TodayFeedCard]
+
+    init(section: TodaySection, cards: [TodayFeedCard], allCards: [TodayFeedCard]) {
+        self.section = section
+        self.cards = cards
+        self.allCards = allCards
+    }
 
     var id: Int { section.rawValue }
-    /// "See all" (Activity only, when cards were cut).
-    var canSeeAll: Bool { section.allowsSeeAll && hiddenCount > 0 }
+    /// The "See all · N" count.
+    var total: Int { allCards.count }
+    /// Cards past the limit (not shown on Now).
+    var hiddenCount: Int { allCards.count - cards.count }
+    /// "See all · N": every list widget, whatever the count.
+    var canSeeAll: Bool { section.allowsSeeAll && !allCards.isEmpty }
 }
 
 /// How fresh the stored data is, shown under the title.
@@ -135,8 +146,6 @@ enum TodayFeedBuilder {
         var isOffline: Bool = false
         /// The last finished sync of any account.
         var lastUpdatedAt: Date?
-        /// Sections opened with "See all": no limit.
-        var expandedSections: Set<TodaySection> = []
         var now: Date
     }
 
@@ -156,12 +165,14 @@ enum TodayFeedBuilder {
             let cards = sorted(unique.filter { $0.section == section })
             // Rule 4: an empty section is not shown.
             guard !cards.isEmpty else { continue }
-            let limit = input.expandedSections.contains(section) && section.allowsSeeAll ? cards.count : section.limit
-            let shown = cards.prefix(limit).map { card in
+            // The full list is kept (the full-list screen); the widget shows
+            // the first `limit`.
+            let all = cards.map { card in
                 TodayFeedCard(card: card, isNew: isNew(card, readState: input.readState))
             }
+            let shown = Array(all.prefix(section.limit))
             newCount += shown.filter(\.isNew).count
-            sections.append(TodayFeedSection(section: section, cards: Array(shown), hiddenCount: cards.count - shown.count))
+            sections.append(TodayFeedSection(section: section, cards: shown, allCards: all))
         }
 
         let summary = TodaySummary(

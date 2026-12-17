@@ -57,6 +57,8 @@ extension HomeCoordinator {
             navigateToAllReviews()
         case .accountsList:
             navigateToAccountsList()
+        case .nowWidgetList(let kind, let newSince):
+            navigateToNowWidgetList(kind: kind, newSince: newSince)
         case .none:
             break
         }

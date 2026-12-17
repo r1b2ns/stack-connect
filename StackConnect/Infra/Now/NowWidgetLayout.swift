@@ -246,3 +246,21 @@ extension NowWidgetLayout: Codable {
         }
     }
 }
+
+// MARK: - Analytics
+
+/// The `total` of `now_widget_see_all`: a widget's item count, bucketed
+/// (fixed values, plan `now-tab.md` §5).
+enum NowWidgetTotalBucket: String, CaseIterable, Sendable {
+    case upTo4 = "1-4"
+    case from5To20 = "5-20"
+    case over20 = "21+"
+
+    init(total: Int) {
+        switch total {
+        case ...4:   self = .upTo4
+        case 5...20: self = .from5To20
+        default:     self = .over20
+        }
+    }
+}

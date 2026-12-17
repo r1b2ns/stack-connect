@@ -19,20 +19,19 @@ enum TodaySection: Int, CaseIterable, Hashable, Sendable {
     /// New customer reviews of both stores (a carousel).
     case reviews
 
-    /// The most cards the section shows (§9 rule 2).
+    /// The most cards the section's widget shows on Now: 4 for every list
+    /// widget (plan `now-tab.md` §1, decided 2026-12-17); the numbers grid
+    /// keeps its 6 tiles.
     var limit: Int {
         switch self {
-        case .live:      return 4
-        case .attention: return 4
-        case .numbers:   return 6
-        case .activity:  return 4
-        case .reviews:   return 5
+        case .live, .attention, .activity, .reviews: return NowWidgetLayout.listItemLimit
+        case .numbers:                               return 6
         }
     }
 
-    /// Only Activity offers "See all" past its limit (§9 rule 2); the other
-    /// sections are cut silently.
-    var allowsSeeAll: Bool { self == .activity }
+    /// List widgets end with "See all · N" (the total), whatever the count;
+    /// Numbers is a summary and has none.
+    var allowsSeeAll: Bool { NowWidgetKind(section: self).isList }
 
     /// Whether a card of the section can be marked "new" (§9 rule 7). Numbers
     /// are always current, never new.
@@ -404,6 +403,9 @@ enum TodayDestination: Hashable {
     /// The unified accounts list (the screen of Settings › Accounts): Now's
     /// "All apps and accounts".
     case accountsList
+    /// A Now widget's full list. `newSince`: what happened after it is new
+    /// (Now's previous opening), as on Now.
+    case nowWidgetList(NowWidgetKind, newSince: Date?)
     /// Nothing to open (a total across accounts).
     case none
 }

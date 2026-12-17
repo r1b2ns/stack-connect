@@ -167,6 +167,8 @@ enum HomeRoute: Hashable {
     /// Every Activity card of Today, grouped by day, with a host filter
     /// (flag `today`).
     case todayActivity(newSince: Date?)
+    /// A Now widget's full list ("See all · N", flag `today`).
+    case nowWidgetList(kind: NowWidgetKind, newSince: Date?)
     /// A pull / merge request's comments, read only (Today, flag `today`).
     case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)

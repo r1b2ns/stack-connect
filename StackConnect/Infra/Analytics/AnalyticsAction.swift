@@ -43,8 +43,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// A Today card was opened, with `kind` (the card kind, a fixed value),
     /// `section` and `provider` (the account type). Never names or ids.
     case todayCardOpened = "today_card_opened"
-    /// "See all" of a Today section, with `section`.
-    case todaySectionSeeAll = "today_section_see_all"
+    /// "See all · N" of a Now list widget, with `kind` (the widget kind) and
+    /// `total` (`NowWidgetTotalBucket`: `1-4`, `5-20`, `21+`). Replaces
+    /// `today_section_see_all`.
+    case nowWidgetSeeAll = "now_widget_see_all"
     /// "All apps and accounts" at the top of Now (opens the Accounts list).
     /// No parameters.
     case nowAllAppsOpened = "now_all_apps_opened"

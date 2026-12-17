@@ -248,6 +248,9 @@ struct TodayReviewCardView: View {
 
     let item: TodayFeedCard
     let review: DashboardReview
+    /// The full-list screen: the card takes the row's width and grows to fit
+    /// (the widget's carousel keeps fixed-size cards).
+    var fillsWidth = false
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -291,8 +294,9 @@ struct TodayReviewCardView: View {
             }
             // Accessibility text sizes: a wider card that grows to fit
             // instead of a fixed height that clips.
-            .frame(width: dynamicTypeSize.isAccessibilitySize ? 300 : 250,
-                   height: dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
+            .frame(width: fillsWidth ? nil : (dynamicTypeSize.isAccessibilitySize ? 300 : 250),
+                   height: fillsWidth || dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .topLeading)
             .stackSurface(padding: 12)
         }
         .buttonStyle(.plain)

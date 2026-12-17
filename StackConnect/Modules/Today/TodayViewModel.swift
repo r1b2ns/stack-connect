@@ -42,10 +42,11 @@ protocol TodayViewModelProtocol: ObservableObject {
     /// navigating is the View's job.
     @discardableResult
     func open(_ card: TodayFeedCard) -> TodayDestination
-    /// "See all" of a section (Activity): tracked. Returns where it leads
-    /// (All activity); navigating is the View's job.
+    /// "See all · N" of a list widget: tracked. Returns where it leads (the
+    /// widget's full list; New reviews keeps All reviews, Q9); navigating is
+    /// the View's job.
     @discardableResult
-    func seeAll(_ section: TodaySection) -> TodayDestination
+    func seeAll(_ kind: NowWidgetKind) -> TodayDestination
     /// "All apps and accounts" at the top of Now: tracked. Returns the
     /// Accounts list (the screen of Settings › Accounts); navigating is the
     /// View's job.
@@ -242,7 +243,6 @@ final class TodayViewModel: TodayViewModelProtocol {
             hasLoadedAccounts: true,
             isOffline: !connectivity.isCurrentlyOnline(),
             lastUpdatedAt: metadata.values.map(\.lastSyncedAt).max(),
-            expandedSections: lastInput?.expandedSections ?? [],
             now: date
         )
         lastInput = input
@@ -329,12 +329,16 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     @discardableResult
-    func seeAll(_ section: TodaySection) -> TodayDestination {
-        analytics.track(.action(.todaySectionSeeAll, on: .today, parameters: [
-            AnalyticsParameterKey.section: .string(section.analyticsValue)
+    func seeAll(_ kind: NowWidgetKind) -> TodayDestination {
+        let total = kind.section.flatMap { uiState.feed.section($0)?.total } ?? 0
+        analytics.track(.action(.nowWidgetSeeAll, on: .today, parameters: [
+            AnalyticsParameterKey.kind: .string(kind.analyticsValue),
+            AnalyticsParameterKey.total: .string(NowWidgetTotalBucket(total: total).rawValue)
         ]))
-        guard section == .activity else { return .none }
-        return .allActivity(newSince: readState.lastOpenedAt)
+        switch kind {
+        case .reviews: return .allReviews
+        default:       return .nowWidgetList(kind, newSince: readState.lastOpenedAt)
+        }
     }
 
     @discardableResult

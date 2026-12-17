@@ -138,6 +138,9 @@ enum AnalyticsParameterKey {
     /// The Today section of a card (`TodaySection.analyticsValue`); the
     /// onboarding Link Items section of a toggled row (suggested / manual / provider).
     static let section = "section"
+    /// `now_widget_see_all`: the widget's item count, bucketed
+    /// (`NowWidgetTotalBucket` raw value).
+    static let total = "total"
     /// The account type behind a Today card (`ProviderType` raw value). On
     /// the account wizard's events (`create_account`, `google_sign_in`,
     /// `apple_id_sign_in`, `account_wizard_finished`, its `screen_view`s):

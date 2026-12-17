@@ -111,8 +111,8 @@ final class CodeHostActivityTodayProviderTests: XCTestCase {
                                   accounts: [F.account("gh", provider: .github), F.account("gh2", provider: .github, daysAgo: 5)])
 
         XCTAssertEqual(all.count, 4, "each account brings its cards")
-        let feed = TodayFeedBuilder.build(F.input(all, expanded: [.activity]))
-        XCTAssertEqual(feed.section(.activity)?.cards.count, 2, "deduped by host and repository, not by account")
+        let feed = TodayFeedBuilder.build(F.input(all))
+        XCTAssertEqual(feed.section(.activity)?.allCards.count, 2, "deduped by host and repository, not by account")
     }
 
     // MARK: - Events
@@ -154,8 +154,8 @@ final class CodeHostActivityTodayProviderTests: XCTestCase {
                                               events: [event("t", .tag, ref: "v2.0.0", minutesAgo: 12),
                                                        event("r", .release, ref: "v2.0.0", title: "Two", minutesAgo: 11)])])
 
-        let feed = TodayFeedBuilder.build(F.input(cards, expanded: [.activity]))
-        let shown = try XCTUnwrap(feed.section(.activity)?.cards)
+        let feed = TodayFeedBuilder.build(F.input(cards))
+        let shown = try XCTUnwrap(feed.section(.activity)?.allCards)
         XCTAssertEqual(shown.count, 1)
         XCTAssertEqual(shown.first?.card.content.analyticsKind, "code_release")
     }

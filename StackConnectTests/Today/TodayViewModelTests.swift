@@ -219,22 +219,48 @@ final class TodayViewModelTests: XCTestCase {
 
     // MARK: - See all
 
-    func testSeeAllOpensAllActivityWithTheNewMarkAndTracksIt() async throws {
+    func testSeeAllOpensTheWidgetsFullListWithTheNewMarkAndTracksTheTotal() async throws {
         try await saveAccount(F.account())
         let previous = F.now.addingTimeInterval(-3600)
         try await storage.save(TodayReadState(lastOpenedAt: previous), id: TodayReadStateStore.storageId)
         provider.cards = (0..<7).map { F.card("a\($0)", section: .activity) }
         let sut = makeSUT()
         await sut.appeared()
-        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4)
-        XCTAssertEqual(sut.uiState.feed.section(.activity)?.canSeeAll, true)
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4, "The widget shows 4")
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.total, 7)
 
         let destination = sut.seeAll(.activity)
 
-        XCTAssertEqual(destination, .allActivity(newSince: previous), "what is new there is what Today marks new")
-        XCTAssertEqual(sut.uiState.newSince, previous)
-        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4, "Today itself stays cut")
-        XCTAssertEqual(analytics.actions(of: .todaySectionSeeAll).first?.parameters["section"], .string("activity"))
+        XCTAssertEqual(destination, .nowWidgetList(.activity, newSince: previous), "what is new there is what Now marks new")
+        XCTAssertEqual(sut.uiState.feed.section(.activity)?.cards.count, 4, "Now itself stays cut")
+        let event = try XCTUnwrap(analytics.actions(of: .nowWidgetSeeAll).first)
+        XCTAssertEqual(event.parameters["kind"], .string("activity"))
+        XCTAssertEqual(event.parameters["total"], .string("5-20"))
+        XCTAssertEqual(event.parameters["screen_name"], .string("today"))
+    }
+
+    func testNewReviewsSeeAllKeepsOpeningAllReviews() async throws {
+        try await saveAccount(F.account())
+        provider.cards = (0..<2).map { F.card("r\($0)", section: .reviews) }
+        let sut = makeSUT()
+        await sut.appeared()
+
+        XCTAssertEqual(sut.seeAll(.reviews), .allReviews, "Q9 default")
+        XCTAssertEqual(analytics.actions(of: .nowWidgetSeeAll).first?.parameters["total"], .string("1-4"))
+    }
+
+    func testTheTotalBuckets() {
+        XCTAssertEqual([1, 4, 5, 20, 21, 500].map { NowWidgetTotalBucket(total: $0).rawValue },
+                       ["1-4", "1-4", "5-20", "5-20", "21+", "21+"])
+    }
+
+    func testTheFullListDestinationPushesItsRoute() {
+        var routes: [HomeRoute] = []
+        let coordinator = HomeCoordinator(routeHandler: { routes.append($0) })
+
+        coordinator.open(.nowWidgetList(.live, newSince: F.now), storage: nil)
+
+        XCTAssertEqual(routes, [.nowWidgetList(kind: .live, newSince: F.now)])
     }
 
     // MARK: - Widget layout

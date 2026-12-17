@@ -41,3 +41,46 @@ extension NowWidgetView where Footer == EmptyView {
         self.init(kind: kind, onSeeAll: onSeeAll, content: content, footer: { EmptyView() })
     }
 }
+
+// MARK: - See all
+
+/// A list widget's footer: "See All · 12", the widget's full list.
+struct NowWidgetSeeAllButton: View {
+
+    let kind: NowWidgetKind
+    let total: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(NowWidgetCopy.seeAll(total: total))
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .hoverEffect(.highlight)
+        .accessibilityIdentifier("now.widget.\(kind.analyticsValue).seeAll")
+    }
+}
+
+// MARK: - Copy
+
+enum NowWidgetCopy {
+
+    /// "See All · 12": opens the widget's full list.
+    static func seeAll(total: Int) -> String {
+        String(localized: "now.widget.seeAll", defaultValue: "See All · \(total)",
+               comment: "Now: footer button of a list widget that opens its full list. The argument is the number of items in the list.")
+    }
+
+    /// The widget's name (the full list's title).
+    static func title(_ kind: NowWidgetKind) -> String {
+        kind.section?.title ?? TodayCopy.title
+    }
+}

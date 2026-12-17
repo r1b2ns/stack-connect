@@ -1,0 +1,141 @@
+import SwiftUI
+
+// MARK: - Factory
+
+@MainActor
+struct NowWidgetListViewFactory {
+    static func build(kind: NowWidgetKind, newSince: Date?) -> some View {
+        NowWidgetListEntry(kind: kind, newSince: newSince)
+    }
+}
+
+// MARK: - Entry
+
+private struct NowWidgetListEntry: View {
+    @StateObject private var viewModel: NowWidgetListViewModel
+
+    init(kind: NowWidgetKind, newSince: Date?) {
+        _viewModel = StateObject(wrappedValue: NowWidgetListViewModel(kind: kind, newSince: newSince))
+    }
+
+    var body: some View {
+        NowWidgetListView(viewModel: viewModel)
+    }
+}
+
+// MARK: - View
+
+/// A Now widget's full list (plan `now-tab.md` §4.1): the widget's name as a
+/// large title, every item newest first with the same card views as on Now,
+/// and an empty state with a way back.
+struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
+
+    @ObservedObject var viewModel: ViewModel
+    @EnvironmentObject private var homeCoordinator: HomeCoordinator
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var state: NowWidgetListUiState { viewModel.uiState }
+
+    var body: some View {
+        ScrollView {
+            buildContent()
+                .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 16)
+                .padding(.vertical, 12)
+                // Very wide windows: the list stays readable, centered.
+                .frame(maxWidth: horizontalSizeClass == .regular ? 760 : .infinity)
+                .frame(maxWidth: .infinity)
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(NowWidgetCopy.title(state.kind))
+        .navigationBarTitleDisplayMode(.large)
+        .environment(\.analyticsScreen, .nowWidgetList)
+        .onAppear { viewModel.appeared() }
+        .task { await viewModel.load() }
+        .refreshable { await viewModel.load() }
+        .accessibilityIdentifier("nowWidgetList.\(state.kind.analyticsValue)")
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private func buildContent() -> some View {
+        if !state.hasLoaded {
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+        } else if state.isEmpty {
+            StackEmptyStateView(
+                systemImage: state.kind.section?.systemImage ?? "tray",
+                title: NowWidgetListCopy.emptyTitle,
+                message: NowWidgetListCopy.emptyMessage(state.kind),
+                actionTitle: NowWidgetListCopy.backToNow,
+                identifier: "nowWidgetList.empty",
+                buttonIdentifier: "nowWidgetList.empty.back"
+            ) {
+                dismiss()
+            }
+            .padding(.top, 40)
+        } else {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                ForEach(state.items) { item in
+                    buildCard(item)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buildCard(_ item: TodayFeedCard) -> some View {
+        switch item.card.content {
+        case .review(let review):
+            TodayReviewCardView(item: item, review: review, fillsWidth: true) { open(item) }
+        case .delivery(let delivery):
+            TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
+        case .pipelineRun(let pipeline) where pipeline.run.isLive:
+            TodayRunCardView(item: item, pipeline: pipeline) { open(item) }
+        case .metric(let metric):
+            TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
+        default:
+            TodayEventCardView(item: item) { open(item) }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func open(_ item: TodayFeedCard) {
+        homeCoordinator.open(viewModel.open(item))
+    }
+}
+
+// MARK: - Copy
+
+enum NowWidgetListCopy {
+
+    static var emptyTitle: String {
+        String(localized: "now.widgetList.empty.title", defaultValue: "Nothing Here Right Now",
+               comment: "Now, a widget's full list with no item: title of the empty state.")
+    }
+
+    static var backToNow: String {
+        String(localized: "now.widgetList.empty.back", defaultValue: "Back to Now",
+               comment: "Now, a widget's full list with no item: button that goes back to Now. \"Now\" is the product name of the tab, never translated.")
+    }
+
+    /// The widget's empty text.
+    static func emptyMessage(_ kind: NowWidgetKind) -> String {
+        switch kind {
+        case .live:
+            return String(localized: "now.widgetList.empty.live", defaultValue: "Nothing is live right now: no version in review, rollout or running pipeline.",
+                          comment: "Now, Live full list with no item.")
+        case .attention:
+            return String(localized: "now.widgetList.empty.attention", defaultValue: "Nothing needs your attention right now.",
+                          comment: "Now, Needs Attention full list with no item.")
+        case .reviews:
+            return String(localized: "now.widgetList.empty.reviews", defaultValue: "No new reviews.",
+                          comment: "Now, New Reviews full list with no item.")
+        default:
+            return TodayActivityCopy.empty
+        }
+    }
+}

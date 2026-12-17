@@ -210,10 +210,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let section = widget.section
-        return NowWidgetView(
-            kind: widget.kind,
-            onSeeAll: section.canSeeAll ? { coordinator.open(viewModel.seeAll(section.section)) } : nil
-        ) {
+        return NowWidgetView(kind: widget.kind) {
             switch section.section {
             case .numbers:
                 buildMetrics(section.cards, isTwoColumns: isTwoColumns)
@@ -228,6 +225,12 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                     } else {
                         TodayEventCardView(item: item) { open(item) }
                     }
+                }
+            }
+        } footer: {
+            if section.canSeeAll {
+                NowWidgetSeeAllButton(kind: widget.kind, total: section.total) {
+                    coordinator.open(viewModel.seeAll(widget.kind))
                 }
             }
         }

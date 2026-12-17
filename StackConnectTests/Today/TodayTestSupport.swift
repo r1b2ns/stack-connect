@@ -45,8 +45,7 @@ enum TodayFixtures {
         readState: TodayReadState = .empty,
         accounts: [TodayAccountState] = [readyAccount()],
         isOffline: Bool = false,
-        lastUpdatedAt: Date? = nil,
-        expanded: Set<TodaySection> = []
+        lastUpdatedAt: Date? = nil
     ) -> TodayFeedBuilder.Input {
         TodayFeedBuilder.Input(
             cards: cards,
@@ -54,7 +53,6 @@ enum TodayFixtures {
             accounts: accounts,
             isOffline: isOffline,
             lastUpdatedAt: lastUpdatedAt,
-            expandedSections: expanded,
             now: now
         )
     }
