@@ -57,22 +57,28 @@ struct GrowthMetricsView<ViewModel: GrowthMetricsViewModelProtocol>: View {
     }
 
     private func buildError(_ message: String) -> some View {
-        ContentUnavailableView {
-            Label(String(localized: "Unavailable"), systemImage: "chart.bar.xaxis")
-        } description: {
-            Text(message)
-        } actions: {
-            if let urlString = viewModel.uiState.apiActivationURL, let url = URL(string: urlString) {
-                Link(destination: url) {
-                    Label(String(localized: "Enable API"), systemImage: "arrow.up.forward.app")
-                }
-                .buttonStyle(.borderedProminent)
-                .trackOpenURL(.enableApi, on: .growthMetrics)
-            }
-            StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .growthMetrics) {
-                Task { await viewModel.load() }
-            }
+        StackErrorContentView(
+            message: message,
+            reportContext: errorReportContext,
+            errorCategory: viewModel.uiState.errorCategory,
+            onRetry: { Task { await viewModel.load() } }
+        ) {
+            StackFirebaseErrorActions(
+                activationURL: viewModel.uiState.apiActivationURL,
+                accessRequest: viewModel.uiState.accessRequest,
+                screen: .growthMetrics
+            )
         }
+    }
+
+    private var errorReportContext: ErrorReportContext {
+        ErrorReportContext(
+            screen: GrowthMenuSection.metrics.title,
+            account: viewModel.uiState.account,
+            appName: viewModel.uiState.project.name,
+            appIdentifier: viewModel.uiState.project.origin.externalId,
+            technicalDetails: viewModel.uiState.errorDetails
+        )
     }
 
     private func buildDashboard() -> some View {

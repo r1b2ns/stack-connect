@@ -233,6 +233,16 @@ final class FakeDataBootstrapSeedTests: XCTestCase {
         XCTAssertFalse(off.removesAscWebhook, "Only with the mode itself")
     }
 
+    func testFirebaseAnalyticsDeniedSwitch() {
+        let on = FakeDataMode(arguments: ["-StackFakeData", "YES", "-StackFakeFirebaseAnalyticsDenied", "YES"], environment: [:])
+        let absent = FakeDataMode(arguments: ["-StackFakeData", "YES"], environment: [:])
+        let off = FakeDataMode(arguments: ["-StackFakeFirebaseAnalyticsDenied", "YES"], environment: [:])
+
+        XCTAssertTrue(on.deniesFirebaseAnalytics)
+        XCTAssertFalse(absent.deniesFirebaseAnalytics)
+        XCTAssertFalse(off.deniesFirebaseAnalytics, "Only with the mode itself")
+    }
+
     /// The in-memory App Store Connect starts empty at each launch: the
     /// stored apps' webhooks come back, and new ids never collide with them.
     @MainActor

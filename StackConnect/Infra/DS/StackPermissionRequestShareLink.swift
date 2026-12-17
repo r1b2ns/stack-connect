@@ -37,6 +37,10 @@ struct StackPermissionRequestShareLink: View {
         self.init(request: .storeAccount(request), style: style)
     }
 
+    init(request: FirebaseAccessRequest, style: Style = .button) {
+        self.init(request: .firebaseAccess(request), style: style)
+    }
+
     var body: some View {
         let message = PermissionRequestMessage.make(request)
         let title = Self.title(for: request)
@@ -85,7 +89,7 @@ struct StackPermissionRequestShareLink: View {
         case .codeHost:
             return String(localized: "Shares a message asking your manager or admin to grant this permission.",
                           comment: "Accessibility hint of the Ask an Admin button on a code host permission error.")
-        case .storeAccount:
+        case .storeAccount, .firebaseAccess:
             return String(localized: "Shares step-by-step instructions for the person who can do this.",
                           comment: "Accessibility hint of the Ask an Admin / Share Steps button on a Google Cloud, Play Console or App Store Connect step someone else must do.")
         }
@@ -109,10 +113,20 @@ struct StackPermissionRequestShareLink: View {
         ]
     }
 
+    /// Firebase and the access asked for: never the message, the project or
+    /// the email.
+    static func analyticsParameters(_ request: FirebaseAccessRequest) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.kind: .string(ProviderType.firebase.rawValue),
+            AnalyticsParameterKey.permission: .string(request.permissionKind)
+        ]
+    }
+
     static func analyticsParameters(_ request: PermissionRequest) -> [String: AnalyticsValue] {
         switch request {
-        case .codeHost(let request):     return analyticsParameters(request)
-        case .storeAccount(let request): return analyticsParameters(request)
+        case .codeHost(let request):       return analyticsParameters(request)
+        case .storeAccount(let request):   return analyticsParameters(request)
+        case .firebaseAccess(let request): return analyticsParameters(request)
         }
     }
 }

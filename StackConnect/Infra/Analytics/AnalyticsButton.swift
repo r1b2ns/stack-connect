@@ -686,6 +686,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Analytics reports
     case enableApi = "enable_api"
+    /// A Firebase permission error: opens the project's IAM page in the
+    /// Google Cloud console.
+    case openIam = "open_iam"
+    /// A Google Analytics permission error: opens Google Analytics.
+    case openGoogleAnalytics = "open_google_analytics"
+    /// The Share button next to a Google console link (Enable API, IAM, …):
+    /// shares the link with a teammate (`kind`: `ConsoleLink.Kind`; never
+    /// the URL).
+    case shareLink = "share_link"
     case report = "report"
     case hide = "hide"
     case hiddenSection = "hidden_section"

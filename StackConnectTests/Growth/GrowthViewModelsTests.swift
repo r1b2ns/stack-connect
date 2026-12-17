@@ -507,6 +507,33 @@ final class GrowthViewModelsTests: XCTestCase {
         XCTAssertEqual(analytics.actions(of: .refresh), [.action(.refresh, on: .growthMetrics, result: .failure)])
     }
 
+    func testMetricsPermissionDeniedOffersTheProjectsIAM() async throws {
+        let project = F.project()
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(FirebaseAccessRequestTests.permissionDeniedJSON.utf8))
+        adapter.metricsResults = [project.id: .failure(APIProviderFirebase.Error.requestFailure(403, response, nil))]
+        let sut = metrics(project: project)
+
+        await sut.load()
+
+        let request = try XCTUnwrap(sut.uiState.accessRequest)
+        XCTAssertEqual(request.projectId, "demo")
+        XCTAssertEqual(request.consoleLink.url.absoluteString, "https://console.cloud.google.com/iam-admin/iam?project=demo")
+        XCTAssertEqual(sut.uiState.error, request.screenMessage)
+        XCTAssertNil(sut.uiState.apiActivationURL)
+    }
+
+    func testMetricsServiceDisabledKeepsTheActivationLink() async throws {
+        let project = F.project()
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(ScriptedFirebaseExecutor.serviceDisabledJSON.utf8))
+        adapter.metricsResults = [project.id: .failure(APIProviderFirebase.Error.requestFailure(403, response, nil))]
+        let sut = metrics(project: project)
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.accessRequest)
+        XCTAssertEqual(sut.uiState.apiActivationURL, response.activationURL)
+    }
+
     func testCachedMetricsStayWhenOffline() async throws {
         let project = F.project()
         try await repository.saveMetrics([F.series(project: project)], projectId: project.id, scope: GrowthScope(account: F.account()))

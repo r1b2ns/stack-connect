@@ -60,24 +60,28 @@ struct AnalyticsDashboardView<ViewModel: AnalyticsDashboardViewModelProtocol>: V
     }
 
     private func buildError(_ message: String) -> some View {
-        ContentUnavailableView {
-            Label(String(localized: "Unavailable"), systemImage: "chart.bar.xaxis")
-        } description: {
-            Text(message)
-        } actions: {
-            if let urlString = viewModel.uiState.apiActivationURL,
-               let url = URL(string: urlString) {
-                Link(destination: url) {
-                    Label(String(localized: "Enable API"), systemImage: "arrow.up.forward.app")
-                }
-                .buttonStyle(.borderedProminent)
-                .trackOpenURL(.enableApi, on: .analyticsDashboard)
-            }
-
-            StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .analyticsDashboard) {
-                Task { await viewModel.load() }
-            }
+        StackErrorContentView(
+            message: message,
+            reportContext: errorReportContext,
+            errorCategory: viewModel.uiState.errorCategory,
+            onRetry: { Task { await viewModel.load() } }
+        ) {
+            StackFirebaseErrorActions(
+                activationURL: viewModel.uiState.apiActivationURL,
+                accessRequest: viewModel.uiState.accessRequest,
+                screen: .analyticsDashboard
+            )
         }
+    }
+
+    private var errorReportContext: ErrorReportContext {
+        ErrorReportContext(
+            screen: String(localized: "Analytics Dashboard"),
+            account: viewModel.uiState.account,
+            appName: viewModel.uiState.project.displayName,
+            appIdentifier: viewModel.uiState.project.projectId,
+            technicalDetails: viewModel.uiState.errorDetails
+        )
     }
 
     private func buildDashboard() -> some View {

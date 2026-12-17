@@ -103,9 +103,10 @@ enum StoreAccountPermissionRequest: Hashable, Sendable {
 
 // MARK: - Any request
 
-/// Every request "Ask an Admin" shares: a code host permission, or a store
-/// account step.
+/// Every request "Ask an Admin" shares: a code host permission, a store
+/// account step, or access to a Firebase project / Google Analytics property.
 enum PermissionRequest: Hashable, Sendable {
     case codeHost(CodeHostPermissionRequest)
     case storeAccount(StoreAccountPermissionRequest)
+    case firebaseAccess(FirebaseAccessRequest)
 }

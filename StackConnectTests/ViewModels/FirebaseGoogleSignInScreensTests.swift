@@ -335,6 +335,45 @@ final class FirebaseGoogleSignInScreensTests: XCTestCase {
         XCTAssertEqual(executor.requests.count, 2, "stops after the first disabled API (same for every app)")
     }
 
+    // MARK: - PERMISSION_DENIED (no role on the project)
+
+    func testAnalyticsPermissionDeniedForASignInAccountAsksForTheGoogleAccount() async throws {
+        executor.handler = { request in
+            request.url?.absoluteString.contains("analyticsDetails") == true
+                ? (403, FirebaseAccessRequestTests.permissionDeniedJSON)
+                : Self.answer(request)
+        }
+        let sut = analyticsDashboard(auth: Fixtures.auth(extraScopes: [GoogleOAuthScope.analyticsReadOnly]))
+
+        await sut.load()
+
+        let request = try XCTUnwrap(sut.uiState.accessRequest)
+        XCTAssertEqual(request.member, Fixtures.email)
+        XCTAssertEqual(request.resource, .firebaseProject)
+        XCTAssertEqual(request.consoleLink.url.absoluteString, "https://console.cloud.google.com/iam-admin/iam?project=demo-project")
+        XCTAssertNil(sut.uiState.googleAccessPrompt, "not a scope problem: no Grant Access")
+        XCTAssertNil(sut.uiState.apiActivationURL)
+    }
+
+    func testMessagingReportsPermissionDeniedOffersIAMAndStopsAfterTheFirstApp() async throws {
+        executor.handler = { request in
+            request.url?.absoluteString.contains("deliveryData") == true
+                ? (403, FirebaseAccessRequestTests.permissionDeniedJSON)
+                : (200, #"{"apps": [{"appId": "1:1:android:a", "packageName": "com.a"}, {"appId": "1:1:android:b", "packageName": "com.b"}]}"#)
+        }
+        let sut = MessagingViewModel(project: project, account: account, keychain: keychain, storage: MockPersistentStorable(),
+                                     analytics: analytics, googleAuth: Fixtures.auth())
+
+        await sut.loadReports()
+
+        let request = try XCTUnwrap(sut.uiState.reportAccessRequest)
+        XCTAssertEqual(request.feature, .messaging)
+        XCTAssertEqual(request.member, Fixtures.email)
+        XCTAssertEqual(sut.uiState.reportError, request.screenMessage)
+        XCTAssertNil(sut.uiState.reportApiActivationURL)
+        XCTAssertEqual(executor.requests.count, 2, "stops after the first refusal (same for every app)")
+    }
+
     func testRemoteConfigAndListsShowTheGenericMessageForASignInAccount() async {
         executor.handler = { _ in (403, ScriptedFirebaseExecutor.serviceDisabledJSON) }
         let auth = Fixtures.auth(extraScopes: [GoogleOAuthScope.cloudPlatform])

@@ -86,9 +86,13 @@ final class FakeFirebaseServer: @unchecked Sendable {
     private let clock: FakeClock
     /// client e-mail → project id → state
     private var accounts: [String: [String: ProjectState]]
+    /// `analyticsDetails` answers Google's 403 `PERMISSION_DENIED`
+    /// (`-StackFakeFirebaseAnalyticsDenied YES`).
+    private let deniesAnalyticsDetails: Bool
 
-    init(clock: FakeClock) {
+    init(clock: FakeClock, deniesAnalyticsDetails: Bool = false) {
         self.clock = clock
+        self.deniesAnalyticsDetails = deniesAnalyticsDetails
         var projects: [String: ProjectState] = [:]
         for project in FakeFirebaseCatalog.projects {
             var template = FakeFirebaseCatalog.remoteConfig(for: project.projectId)
@@ -170,6 +174,9 @@ final class FakeFirebaseServer: @unchecked Sendable {
 
         let collection = segments[3]
         if collection == "analyticsDetails" {
+            if deniesAnalyticsDetails {
+                return permissionDenied()
+            }
             return json([
                 "analyticsProperty": ["id": state.project.analyticsPropertyId, "displayName": "\(state.project.displayName) – GA4"],
                 "streamId": "\(state.project.analyticsPropertyId)01"
@@ -460,6 +467,14 @@ final class FakeFirebaseServer: @unchecked Sendable {
     private func json(_ object: Any) -> Reply {
         let data = (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data("{}".utf8)
         return Reply(status: 200, body: data)
+    }
+
+    /// Google's answer to an identity without a role on the project (same
+    /// body as the real API).
+    private func permissionDenied() -> Reply {
+        let payload: [String: Any] = ["error": ["code": 403, "message": "The caller does not have permission", "status": "PERMISSION_DENIED"]]
+        let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data()
+        return Reply(status: 403, body: data)
     }
 
     private func error(_ status: Int, _ message: String) -> Reply {

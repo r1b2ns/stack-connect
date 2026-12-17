@@ -125,6 +125,82 @@ final class AnalyticsDashboardViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.error, String(localized: "The Google Analytics Data API is not enabled for this project. Enable it in the Google Cloud Console to view analytics."))
     }
 
+    // MARK: - Permission denied (regression: 403 on analyticsDetails left only Retry)
+
+    func testPermissionDeniedOffersTheProjectsIAMInsteadOfGooglesText() async throws {
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(FirebaseAccessRequestTests.permissionDeniedJSON.utf8))
+        let url = URL(string: "https://firebase.googleapis.com/v1beta1/projects/demo/analyticsDetails")
+        service.result = .failure(APIProviderFirebase.Error.requestFailure(403, response, url))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        let request = try XCTUnwrap(sut.uiState.accessRequest)
+        XCTAssertEqual(request.projectId, "demo")
+        XCTAssertEqual(request.feature, .analytics)
+        XCTAssertEqual(request.consoleLink.url.absoluteString, "https://console.cloud.google.com/iam-admin/iam?project=demo")
+        XCTAssertEqual(sut.uiState.error, request.screenMessage)
+        XCTAssertFalse(sut.uiState.error?.contains("The caller does not have permission") ?? true)
+        XCTAssertNil(sut.uiState.apiActivationURL)
+        XCTAssertNil(sut.uiState.googleAccessPrompt)
+        XCTAssertTrue(sut.uiState.errorDetails.contains("Google: The caller does not have permission"), "kept for Share Error")
+        XCTAssertEqual(sut.uiState.errorCategory, .forbidden)
+    }
+
+    func testPermissionDeniedNamesTheServiceAccountThatNeedsAccess() async throws {
+        let keychain = MockKeyStorable()
+        keychain.setObject(FirebaseCredentials(serviceAccountJSON: GooglePlayTestFixtures.serviceAccountJSON()), forKey: "credentials.\(account.id)")
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(FirebaseAccessRequestTests.permissionDeniedJSON.utf8))
+        service.result = .failure(APIProviderFirebase.Error.requestFailure(403, response, nil))
+        let sut = AnalyticsDashboardViewModel(project: project, account: account, keychain: keychain, analytics: analytics,
+                                              googleAuth: MockGoogleAuthService(), service: service)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.accessRequest?.member, GooglePlayTestFixtures.clientEmail)
+        XCTAssertTrue(sut.uiState.error?.contains(GooglePlayTestFixtures.clientEmail) == true)
+    }
+
+    func testServiceDisabledIsNotAPermissionError() async throws {
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(ScriptedFirebaseExecutor.serviceDisabledJSON.utf8))
+        service.result = .failure(APIProviderFirebase.Error.requestFailure(403, response, nil))
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.accessRequest)
+        XCTAssertEqual(sut.uiState.apiActivationURL, response.activationURL)
+    }
+
+    func testOtherAPIErrorsKeepTheirMessage() async throws {
+        let notFound = #"{"error":{"code":404,"status":"NOT_FOUND","message":"Project not found"}}"#
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(notFound.utf8))
+        let error = APIProviderFirebase.Error.requestFailure(404, response, nil)
+        service.result = .failure(error)
+        let sut = makeSUT()
+
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.accessRequest)
+        XCTAssertNil(sut.uiState.apiActivationURL)
+        XCTAssertEqual(sut.uiState.error, error.userFacingMessage)
+    }
+
+    func testReloadClearsThePermissionState() async throws {
+        let response = try JSONDecoder().decode(ErrorResponse.self, from: Data(FirebaseAccessRequestTests.permissionDeniedJSON.utf8))
+        service.result = .failure(APIProviderFirebase.Error.requestFailure(403, response, nil))
+        let sut = makeSUT()
+        await sut.load()
+        XCTAssertNotNil(sut.uiState.accessRequest)
+
+        service.result = .success(Self.snapshot)
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.accessRequest)
+        XCTAssertNil(sut.uiState.error)
+        XCTAssertTrue(sut.uiState.errorDetails.isEmpty)
+    }
+
     func testOtherErrorsShowAMessage() async {
         service.result = .failure(URLError(.notConnectedToInternet))
         let sut = makeSUT()

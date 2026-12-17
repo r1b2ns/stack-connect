@@ -107,7 +107,10 @@ enum FakeDataBootstrap {
             )),
             googlePlay: FakeGooglePlayBackend(clock: clock, developers: playDevelopers)
         )
-        BackendEnvironment.firebaseProviders = FakeFirebaseProviderFactory(server: FakeFirebaseServer(clock: clock))
+        // `-StackFakeFirebaseAnalyticsDenied YES`: the Analytics link answers 403.
+        BackendEnvironment.firebaseProviders = FakeFirebaseProviderFactory(
+            server: FakeFirebaseServer(clock: clock, deniesAnalyticsDetails: mode.deniesFirebaseAnalytics)
+        )
         BackendEnvironment.ratingSummaryFetcher = FakeRatingSummaryFetcher()
         BackendEnvironment.codeHostProviders = FakeCodeHostProviderFactory(clock: clock)
         // Settings › Push never reaches the real relay with invented repositories.

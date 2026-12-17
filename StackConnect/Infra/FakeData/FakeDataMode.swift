@@ -66,6 +66,8 @@ struct FakeDataMode: Equatable, Sendable {
     static let accountDeletionHoldArgumentKey = "StackFakeAccountDeletionHold"
     static let extraAccountsArgumentKey = "StackFakeExtraAccounts"
     static let ascWebhookRemovedArgumentKey = "StackFakeAscWebhookRemoved"
+    static let firebaseAnalyticsDeniedArgumentKey = "StackFakeFirebaseAnalyticsDenied"
+    static let projectIconsArgumentKey = "StackFakeProjectIcons"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -109,6 +111,14 @@ struct FakeDataMode: Equatable, Sendable {
     /// (only meaningful when enabled).
     let removesAscWebhook: Bool
 
+    /// Firebase's Analytics link (`analyticsDetails`) answers 403
+    /// `PERMISSION_DENIED` (only meaningful when enabled).
+    let deniesFirebaseAnalytics: Bool
+
+    /// A second demo project ("Ledger", symbol icon) next to Trailhead (app
+    /// icon), with flag `projects` (only meaningful when enabled).
+    let seedsProjectIcons: Bool
+
     /// The switches this process was launched with.
     static let current = FakeDataMode(
         arguments: ProcessInfo.processInfo.arguments,
@@ -126,7 +136,9 @@ struct FakeDataMode: Equatable, Sendable {
         codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases),
         accountDeletionHold: TimeInterval? = nil,
         extraAccounts: Int = 0,
-        removesAscWebhook: Bool = false
+        removesAscWebhook: Bool = false,
+        deniesFirebaseAnalytics: Bool = false,
+        seedsProjectIcons: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -139,6 +151,8 @@ struct FakeDataMode: Equatable, Sendable {
         self.accountDeletionHold = isEnabled ? accountDeletionHold : nil
         self.extraAccounts = isEnabled ? max(extraAccounts, 0) : 0
         self.removesAscWebhook = isEnabled && removesAscWebhook
+        self.deniesFirebaseAnalytics = isEnabled && deniesFirebaseAnalytics
+        self.seedsProjectIcons = isEnabled && seedsProjectIcons
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -169,7 +183,9 @@ struct FakeDataMode: Equatable, Sendable {
             extraAccounts: Self.value(Self.extraAccountsArgumentKey, in: arguments)
                 .flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
                 .flatMap { $0 >= 0 ? $0 : nil } ?? 0,
-            removesAscWebhook: Self.flag(Self.ascWebhookRemovedArgumentKey, in: arguments) ?? false
+            removesAscWebhook: Self.flag(Self.ascWebhookRemovedArgumentKey, in: arguments) ?? false,
+            deniesFirebaseAnalytics: Self.flag(Self.firebaseAnalyticsDeniedArgumentKey, in: arguments) ?? false,
+            seedsProjectIcons: Self.flag(Self.projectIconsArgumentKey, in: arguments) ?? false
         )
     }
 

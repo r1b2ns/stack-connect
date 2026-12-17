@@ -393170,6 +393170,1998 @@
           }
         }
       }
+    },
+    "This account doesn't have access to the Google Analytics property linked to this project. An administrator of the property can add it as a Viewer." : {
+      "comment" : "Firebase Analytics error: Google refused access to the Google Analytics property (403 PERMISSION_DENIED).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto hat keinen Zugriff auf die Google-Analytics-Property, die mit diesem Projekt verknüpft ist. Ein Administrator der Property kann es als Betrachter hinzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a la propiedad de Google Analytics vinculada a este proyecto. Un administrador de la propiedad puede añadirla como lector."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a la propiedad de Google Analytics vinculada a este proyecto. Un administrador de la propiedad puede agregarla como lector."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte n’a pas accès à la propriété Google Analytics associée à ce projet. Un administrateur de la propriété peut l’ajouter en tant que lecteur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account non ha accesso alla proprietà Google Analytics collegata a questo progetto. Un amministratore della proprietà può aggiungerlo come visualizzatore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントには、このプロジェクトにリンクされた Google アナリティクス プロパティへのアクセス権がありません。プロパティの管理者が閲覧者として追加できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정은 이 프로젝트에 연결된 Google 애널리틱스 속성에 액세스할 수 없습니다. 속성 관리자가 뷰어로 추가할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit account heeft geen toegang tot de Google Analytics-property die aan dit project is gekoppeld. Een beheerder van de property kan het als kijker toevoegen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso à propriedade do Google Analytics vinculada a este projeto. Um administrador da propriedade pode adicioná-la como leitor."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso à propriedade do Google Analytics associada a este projeto. Um administrador da propriedade pode adicioná-la como leitor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этого аккаунта нет доступа к ресурсу Google Analytics, связанному с этим проектом. Администратор ресурса может добавить его как наблюдателя."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här kontot har inte åtkomst till Google Analytics-egendomen som är kopplad till projektet. En administratör för egendomen kan lägga till det som visningsbehörig."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個帳戶無法存取與此專案連結的 Google Analytics 資源。資源的管理員可以將它新增為檢視者。"
+          }
+        }
+      }
+    },
+    "This account doesn't have access to Google Analytics in this Firebase project. An owner of the project can grant it the Firebase Analytics Viewer role." : {
+      "comment" : "Firebase Analytics error: Google refused access to the Firebase project (403 PERMISSION_DENIED). 'Firebase Analytics Viewer' is Google's role name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto hat keinen Zugriff auf Google Analytics in diesem Firebase-Projekt. Ein Inhaber des Projekts kann ihm die Rolle „Firebase Analytics Viewer“ zuweisen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a Google Analytics en este proyecto de Firebase. Un propietario del proyecto puede asignarle el rol Firebase Analytics Viewer."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a Google Analytics en este proyecto de Firebase. Un propietario del proyecto puede asignarle el rol Firebase Analytics Viewer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte n’a pas accès à Google Analytics dans ce projet Firebase. Un propriétaire du projet peut lui attribuer le rôle Firebase Analytics Viewer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account non ha accesso a Google Analytics in questo progetto Firebase. Un proprietario del progetto può assegnargli il ruolo Firebase Analytics Viewer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントには、この Firebase プロジェクトの Google アナリティクスへのアクセス権がありません。プロジェクトのオーナーが Firebase Analytics Viewer ロールを付与できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정은 이 Firebase 프로젝트의 Google 애널리틱스에 액세스할 수 없습니다. 프로젝트 소유자가 Firebase Analytics Viewer 역할을 부여할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit account heeft geen toegang tot Google Analytics in dit Firebase-project. Een eigenaar van het project kan het de rol Firebase Analytics Viewer geven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso ao Google Analytics neste projeto do Firebase. Um proprietário do projeto pode conceder a ela o papel Firebase Analytics Viewer."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso ao Google Analytics neste projeto do Firebase. Um proprietário do projeto pode atribuir-lhe a função Firebase Analytics Viewer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этого аккаунта нет доступа к Google Analytics в этом проекте Firebase. Владелец проекта может выдать ему роль Firebase Analytics Viewer."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här kontot har inte åtkomst till Google Analytics i det här Firebase-projektet. En ägare av projektet kan ge det rollen Firebase Analytics Viewer."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個帳戶無法存取此 Firebase 專案中的 Google Analytics。專案擁有者可以授予它 Firebase Analytics Viewer 角色。"
+          }
+        }
+      }
+    },
+    "This account doesn't have access to Cloud Messaging reports in this Firebase project. An owner of the project can grant it access." : {
+      "comment" : "Messaging › Reports error: Google refused access to the Firebase project (403 PERMISSION_DENIED).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Konto hat keinen Zugriff auf die Cloud-Messaging-Berichte in diesem Firebase-Projekt. Ein Inhaber des Projekts kann ihm Zugriff gewähren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a los informes de Cloud Messaging en este proyecto de Firebase. Un propietario del proyecto puede darle acceso."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cuenta no tiene acceso a los reportes de Cloud Messaging en este proyecto de Firebase. Un propietario del proyecto puede darle acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce compte n’a pas accès aux rapports Cloud Messaging de ce projet Firebase. Un propriétaire du projet peut lui donner accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo account non ha accesso ai report di Cloud Messaging in questo progetto Firebase. Un proprietario del progetto può concedergli l’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントには、この Firebase プロジェクトの Cloud Messaging レポートへのアクセス権がありません。プロジェクトのオーナーがアクセス権を付与できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 계정은 이 Firebase 프로젝트의 Cloud Messaging 보고서에 액세스할 수 없습니다. 프로젝트 소유자가 액세스 권한을 부여할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit account heeft geen toegang tot de Cloud Messaging-rapporten in dit Firebase-project. Een eigenaar van het project kan toegang geven."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso aos relatórios do Cloud Messaging neste projeto do Firebase. Um proprietário do projeto pode liberar o acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta conta não tem acesso aos relatórios do Cloud Messaging neste projeto do Firebase. Um proprietário do projeto pode conceder-lhe acesso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этого аккаунта нет доступа к отчетам Cloud Messaging в этом проекте Firebase. Владелец проекта может предоставить доступ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här kontot har inte åtkomst till Cloud Messaging-rapporterna i det här Firebase-projektet. En ägare av projektet kan ge det åtkomst."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個帳戶無法存取此 Firebase 專案中的 Cloud Messaging 報表。專案擁有者可以授予它存取權。"
+          }
+        }
+      }
+    },
+    "Account that needs access: %@" : {
+      "comment" : "Line under a Firebase permission error. Argument: the email of the account that needs access.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto, das Zugriff braucht: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta que necesita acceso: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta que necesita acceso: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte qui a besoin d’accès : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account che ha bisogno dell’accesso: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスが必要なアカウント: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "액세스가 필요한 계정: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account dat toegang nodig heeft: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta que precisa de acesso: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conta que precisa de acesso: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аккаунт, которому нужен доступ: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto som behöver åtkomst: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要存取權的帳戶：%@"
+          }
+        }
+      }
+    },
+    "Could you enable this API in our Google Cloud project? Open this link and click Enable:" : {
+      "comment" : "Text shared with the Enable API link (Share button next to it), followed by the link. 'Enable' is Google Cloud's button name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kannst du diese API in unserem Google-Cloud-Projekt aktivieren? Öffne diesen Link und klicke auf „Enable“:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes activar esta API en nuestro proyecto de Google Cloud? Abre este enlace y haz clic en «Enable»:"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes activar esta API en nuestro proyecto de Google Cloud? Abre este enlace y haz clic en “Enable”:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peux-tu activer cette API dans notre projet Google Cloud ? Ouvre ce lien et clique sur « Enable » :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi attivare questa API nel nostro progetto Google Cloud? Apri questo link e fai clic su “Enable”:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud プロジェクトでこの API を有効にしてもらえますか？このリンクを開いて「Enable」をクリックしてください:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud 프로젝트에서 이 API를 사용 설정해 주실 수 있나요? 이 링크를 열고 'Enable'을 클릭하세요:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun je deze API inschakelen in ons Google Cloud-project? Open deze link en klik op 'Enable':"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode ativar esta API no nosso projeto do Google Cloud? Abra este link e clique em \"Enable\":"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podes ativar esta API no nosso projeto do Google Cloud? Abre este link e clica em \"Enable\":"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можешь включить этот API в нашем проекте Google Cloud? Открой ссылку и нажми «Enable»:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan du aktivera det här API:et i vårt Google Cloud-projekt? Öppna länken och klicka på ”Enable”:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以在我們的 Google Cloud 專案中啟用這個 API 嗎？開啟這個連結並按一下「Enable」："
+          }
+        }
+      }
+    },
+    "Open Google Cloud IAM" : {
+      "comment" : "Button on a Firebase permission error: opens the project's IAM page in the Google Cloud console. 'IAM' is Google's name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud IAM öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir IAM de Google Cloud"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir IAM de Google Cloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir IAM de Google Cloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri IAM di Google Cloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud IAM を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud IAM 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Cloud IAM openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o IAM do Google Cloud"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o IAM do Google Cloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть IAM в Google Cloud"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Google Cloud IAM"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Google Cloud IAM"
+          }
+        }
+      }
+    },
+    "Could you grant access to our Firebase project? Open IAM in Google Cloud here:" : {
+      "comment" : "Text shared with the Open Google Cloud IAM link (Share button next to it), followed by the link. 'IAM' is Google's name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kannst du Zugriff auf unser Firebase-Projekt gewähren? Öffne IAM in Google Cloud hier:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes dar acceso a nuestro proyecto de Firebase? Abre IAM en Google Cloud aquí:"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes dar acceso a nuestro proyecto de Firebase? Abre IAM en Google Cloud aquí:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peux-tu donner accès à notre projet Firebase ? Ouvre IAM dans Google Cloud ici :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi concedere l’accesso al nostro progetto Firebase? Apri IAM in Google Cloud qui:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase プロジェクトへのアクセス権を付与してもらえますか？Google Cloud の IAM はこちら:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase 프로젝트에 대한 액세스 권한을 부여해 주실 수 있나요? Google Cloud의 IAM은 여기에서 열 수 있어요:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun je toegang geven tot ons Firebase-project? Open IAM in Google Cloud hier:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode liberar o acesso ao nosso projeto do Firebase? Abra o IAM no Google Cloud aqui:"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podes dar acesso ao nosso projeto do Firebase? Abre o IAM no Google Cloud aqui:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можешь выдать доступ к нашему проекту Firebase? Открой IAM в Google Cloud здесь:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan du ge åtkomst till vårt Firebase-projekt? Öppna IAM i Google Cloud här:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以授予我們 Firebase 專案的存取權嗎？在這裡開啟 Google Cloud 的 IAM："
+          }
+        }
+      }
+    },
+    "Open Google Analytics" : {
+      "comment" : "Button on a Google Analytics permission error: opens Google Analytics.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Google Analytics"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Google Analytics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Google Analytics"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Google Analytics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google アナリティクスを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 애널리틱스 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics openen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o Google Analytics"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o Google Analytics"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть Google Analytics"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Google Analytics"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Google Analytics"
+          }
+        }
+      }
+    },
+    "Could you grant Viewer access to our Google Analytics property? In Google Analytics, go to Admin › Property access management:" : {
+      "comment" : "Text shared with the Open Google Analytics link (Share button next to it), followed by the link. 'Admin', 'Property access management' and 'Viewer' are Google Analytics names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kannst du Viewer-Zugriff auf unsere Google-Analytics-Property gewähren? Gehe in Google Analytics zu „Admin › Property access management“:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes dar acceso de Viewer a nuestra propiedad de Google Analytics? En Google Analytics, ve a «Admin › Property access management»:"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Puedes dar acceso de Viewer a nuestra propiedad de Google Analytics? En Google Analytics, ve a “Admin › Property access management”:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peux-tu donner un accès Viewer à notre propriété Google Analytics ? Dans Google Analytics, va dans « Admin › Property access management » :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi concedere l’accesso Viewer alla nostra proprietà Google Analytics? In Google Analytics, vai su “Admin › Property access management”:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google アナリティクス プロパティへの Viewer アクセス権を付与してもらえますか？Google アナリティクスで「Admin › Property access management」を開いてください:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 애널리틱스 속성에 대한 Viewer 액세스 권한을 부여해 주실 수 있나요? Google 애널리틱스에서 'Admin › Property access management'로 이동하세요:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun je Viewer-toegang geven tot onze Google Analytics-property? Ga in Google Analytics naar 'Admin › Property access management':"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode liberar acesso de Viewer à nossa propriedade do Google Analytics? No Google Analytics, vá em \"Admin › Property access management\":"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podes dar acesso de Viewer à nossa propriedade do Google Analytics? No Google Analytics, vai a \"Admin › Property access management\":"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можешь выдать доступ Viewer к нашему ресурсу Google Analytics? В Google Analytics открой «Admin › Property access management»:"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan du ge Viewer-åtkomst till vår Google Analytics-egendom? Gå till ”Admin › Property access management” i Google Analytics:"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以授予我們 Google Analytics 資源的 Viewer 存取權嗎？在 Google Analytics 中前往「Admin › Property access management」："
+          }
+        }
+      }
+    },
+    "Shares this link with someone who has access to the console." : {
+      "comment" : "Accessibility hint of the Share Link button next to a Google console button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilt diesen Link mit jemandem, der Zugriff auf die Konsole hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte este enlace con alguien que tenga acceso a la consola."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte este enlace con alguien que tenga acceso a la consola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage ce lien avec une personne qui a accès à la console."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condivide questo link con qualcuno che ha accesso alla console."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンソールにアクセスできる人とこのリンクを共有します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "콘솔에 액세스할 수 있는 사람과 이 링크를 공유합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deelt deze link met iemand die toegang heeft tot de console."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilha este link com alguém que tenha acesso ao console."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partilha este link com alguém que tenha acesso à consola."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляет эту ссылку тому, у кого есть доступ к консоли."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delar länken med någon som har åtkomst till konsolen."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與能存取主控台的人分享這個連結。"
+          }
+        }
+      }
+    },
+    "Hi, could you give an account access to Google Analytics in our Firebase project? I need it to see analytics in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: an account has no access to Analytics in a Firebase project.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, kannst du einem Konto Zugriff auf Google Analytics in unserem Firebase-Projekt geben? Ich brauche ihn, um Analytics in StackConnect zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes dar a una cuenta acceso a Google Analytics en nuestro proyecto de Firebase? Lo necesito para ver las analíticas en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes darle a una cuenta acceso a Google Analytics en nuestro proyecto de Firebase? Lo necesito para ver las analíticas en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, peux-tu donner à un compte l’accès à Google Analytics dans notre projet Firebase ? J’en ai besoin pour voir les statistiques dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, puoi dare a un account l’accesso a Google Analytics nel nostro progetto Firebase? Mi serve per vedere le analisi in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Firebase プロジェクトの Google アナリティクスへのアクセス権をアカウントに付与してもらえますか？StackConnect でアナリティクスを見るために必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요. Firebase 프로젝트의 Google 애널리틱스에 대한 액세스 권한을 계정에 부여해 주실 수 있나요? StackConnect에서 분석을 보려면 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een account toegang geven tot Google Analytics in ons Firebase-project? Ik heb het nodig om analytics te zien in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oi, você pode dar a uma conta acesso ao Google Analytics no nosso projeto do Firebase? Preciso disso para ver as métricas no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes dar a uma conta acesso ao Google Analytics no nosso projeto do Firebase? Preciso disso para ver as métricas no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет! Можешь дать аккаунту доступ к Google Analytics в нашем проекте Firebase? Он нужен, чтобы смотреть аналитику в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej! Kan du ge ett konto åtkomst till Google Analytics i vårt Firebase-projekt? Jag behöver det för att se analysdata i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以讓一個帳戶存取我們 Firebase 專案中的 Google Analytics 嗎？我需要它才能在 StackConnect 中查看分析資料。"
+          }
+        }
+      }
+    },
+    "In Select a role, choose Firebase Analytics Viewer." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM). 'Select a role' and 'Firebase Analytics Viewer' are Google Cloud's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle unter „Select a role“ die Rolle „Firebase Analytics Viewer“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Select a role», elige Firebase Analytics Viewer."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “Select a role”, elige Firebase Analytics Viewer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Select a role », choisis Firebase Analytics Viewer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “Select a role”, scegli Firebase Analytics Viewer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Select a role」で Firebase Analytics Viewer を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Select a role'에서 Firebase Analytics Viewer를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies bij 'Select a role' de rol Firebase Analytics Viewer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolha Firebase Analytics Viewer."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolhe Firebase Analytics Viewer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В «Select a role» выберите Firebase Analytics Viewer."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj Firebase Analytics Viewer under ”Select a role”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「Select a role」中選擇 Firebase Analytics Viewer。"
+          }
+        }
+      }
+    },
+    "Hi, could you give an account access to Cloud Messaging in our Firebase project? I need it to see delivery reports in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: an account has no access to Cloud Messaging in a Firebase project. 'Cloud Messaging' is Google's name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, kannst du einem Konto Zugriff auf Cloud Messaging in unserem Firebase-Projekt geben? Ich brauche ihn, um Zustellberichte in StackConnect zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes dar a una cuenta acceso a Cloud Messaging en nuestro proyecto de Firebase? Lo necesito para ver los informes de entrega en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes darle a una cuenta acceso a Cloud Messaging en nuestro proyecto de Firebase? Lo necesito para ver los reportes de entrega en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, peux-tu donner à un compte l’accès à Cloud Messaging dans notre projet Firebase ? J’en ai besoin pour voir les rapports de distribution dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, puoi dare a un account l’accesso a Cloud Messaging nel nostro progetto Firebase? Mi serve per vedere i report di consegna in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Firebase プロジェクトの Cloud Messaging へのアクセス権をアカウントに付与してもらえますか？StackConnect で配信レポートを見るために必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요. Firebase 프로젝트의 Cloud Messaging에 대한 액세스 권한을 계정에 부여해 주실 수 있나요? StackConnect에서 전송 보고서를 보려면 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een account toegang geven tot Cloud Messaging in ons Firebase-project? Ik heb het nodig om afleverrapporten te zien in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oi, você pode dar a uma conta acesso ao Cloud Messaging no nosso projeto do Firebase? Preciso disso para ver os relatórios de entrega no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes dar a uma conta acesso ao Cloud Messaging no nosso projeto do Firebase? Preciso disso para ver os relatórios de entrega no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет! Можешь дать аккаунту доступ к Cloud Messaging в нашем проекте Firebase? Он нужен, чтобы смотреть отчеты о доставке в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej! Kan du ge ett konto åtkomst till Cloud Messaging i vårt Firebase-projekt? Jag behöver det för att se leveransrapporter i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以讓一個帳戶存取我們 Firebase 專案中的 Cloud Messaging 嗎？我需要它才能在 StackConnect 中查看傳送報表。"
+          }
+        }
+      }
+    },
+    "In Select a role, choose Firebase Cloud Messaging Admin (or Firebase Admin)." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM). 'Select a role', 'Firebase Cloud Messaging Admin' and 'Firebase Admin' are Google Cloud's names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle unter „Select a role“ die Rolle „Firebase Cloud Messaging Admin“ (oder „Firebase Admin“)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Select a role», elige Firebase Cloud Messaging Admin (o Firebase Admin)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “Select a role”, elige Firebase Cloud Messaging Admin (o Firebase Admin)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Select a role », choisis Firebase Cloud Messaging Admin (ou Firebase Admin)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “Select a role”, scegli Firebase Cloud Messaging Admin (o Firebase Admin)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Select a role」で Firebase Cloud Messaging Admin（または Firebase Admin）を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Select a role'에서 Firebase Cloud Messaging Admin(또는 Firebase Admin)을 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies bij 'Select a role' de rol Firebase Cloud Messaging Admin (of Firebase Admin)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolha Firebase Cloud Messaging Admin (ou Firebase Admin)."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"Select a role\", escolhe Firebase Cloud Messaging Admin (ou Firebase Admin)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В «Select a role» выберите Firebase Cloud Messaging Admin (или Firebase Admin)."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj Firebase Cloud Messaging Admin (eller Firebase Admin) under ”Select a role”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「Select a role」中選擇 Firebase Cloud Messaging Admin（或 Firebase Admin）。"
+          }
+        }
+      }
+    },
+    "In New principals, enter the email of the account that needs access." : {
+      "comment" : "Ask an Admin message step (Google Cloud IAM), when the account's email is unknown. 'New principals' is Google Cloud's field name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib unter „New principals“ die E-Mail-Adresse des Kontos ein, das Zugriff braucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «New principals», escribe el correo de la cuenta que necesita acceso."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En “New principals”, escribe el correo de la cuenta que necesita acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « New principals », saisis l’adresse e-mail du compte qui a besoin d’accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In “New principals”, inserisci l’email dell’account che ha bisogno dell’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「New principals」に、アクセスが必要なアカウントのメールアドレスを入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'New principals'에 액세스가 필요한 계정의 이메일을 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul bij 'New principals' het e-mailadres in van het account dat toegang nodig heeft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", digite o e-mail da conta que precisa de acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em \"New principals\", introduz o e-mail da conta que precisa de acesso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В поле «New principals» введите email аккаунта, которому нужен доступ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange e-postadressen för kontot som behöver åtkomst under ”New principals”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「New principals」中輸入需要存取權的帳戶電子郵件。"
+          }
+        }
+      }
+    },
+    "Google Analytics property: %@" : {
+      "comment" : "Ask an Admin message line. Argument: the numeric Google Analytics property id.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google-Analytics-Property: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propiedad de Google Analytics: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propiedad de Google Analytics: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriété Google Analytics : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietà Google Analytics: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google アナリティクス プロパティ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 애널리틱스 속성: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics-property: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriedade do Google Analytics: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriedade do Google Analytics: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ресурс Google Analytics: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics-egendom: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics 資源：%@"
+          }
+        }
+      }
+    },
+    "Enter the email: %@" : {
+      "comment" : "Ask an Admin message step (Google Analytics, Add users). Argument: the email of the account that needs access.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die E-Mail-Adresse ein: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el correo: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el correo: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis l’adresse e-mail : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci l’email: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールアドレスを入力します: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일을 입력하세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul het e-mailadres in: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite o e-mail: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduz o e-mail: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите email: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange e-postadressen: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入電子郵件：%@"
+          }
+        }
+      }
+    },
+    "Enter the email of the account that needs access." : {
+      "comment" : "Ask an Admin message step (Google Analytics, Add users), when the account's email is unknown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib die E-Mail-Adresse des Kontos ein, das Zugriff braucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el correo de la cuenta que necesita acceso."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el correo de la cuenta que necesita acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisis l’adresse e-mail du compte qui a besoin d’accès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci l’email dell’account che ha bisogno dell’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスが必要なアカウントのメールアドレスを入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "액세스가 필요한 계정의 이메일을 입력하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vul het e-mailadres in van het account dat toegang nodig heeft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite o e-mail da conta que precisa de acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduz o e-mail da conta que precisa de acesso."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите email аккаунта, которому нужен доступ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange e-postadressen för kontot som behöver åtkomst."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入需要存取權的帳戶電子郵件。"
+          }
+        }
+      }
+    },
+    "Hi, could you give an account Viewer access to our Google Analytics property? I need it to see analytics in StackConnect." : {
+      "comment" : "First line of the Ask an Admin message: an account has no access to the Google Analytics property linked to a Firebase project. 'Viewer' is Google Analytics' role name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo, kannst du einem Konto Viewer-Zugriff auf unsere Google-Analytics-Property geben? Ich brauche ihn, um Analytics in StackConnect zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes dar a una cuenta acceso de Viewer a nuestra propiedad de Google Analytics? Lo necesito para ver las analíticas en StackConnect."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hola, ¿puedes darle a una cuenta acceso de Viewer a nuestra propiedad de Google Analytics? Lo necesito para ver las analíticas en StackConnect."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour, peux-tu donner à un compte un accès Viewer à notre propriété Google Analytics ? J’en ai besoin pour voir les statistiques dans StackConnect."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciao, puoi dare a un account l’accesso Viewer alla nostra proprietà Google Analytics? Mi serve per vedere le analisi in StackConnect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは。Google アナリティクス プロパティへの Viewer アクセス権をアカウントに付与してもらえますか？StackConnect でアナリティクスを見るために必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안녕하세요. Google 애널리틱스 속성에 대한 Viewer 액세스 권한을 계정에 부여해 주실 수 있나요? StackConnect에서 분석을 보려면 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoi, kun je een account Viewer-toegang geven tot onze Google Analytics-property? Ik heb het nodig om analytics te zien in StackConnect."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oi, você pode dar a uma conta acesso de Viewer à nossa propriedade do Google Analytics? Preciso disso para ver as métricas no StackConnect."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olá, podes dar a uma conta acesso de Viewer à nossa propriedade do Google Analytics? Preciso disso para ver as métricas no StackConnect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привет! Можешь дать аккаунту доступ Viewer к нашему ресурсу Google Analytics? Он нужен, чтобы смотреть аналитику в StackConnect."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hej! Kan du ge ett konto Viewer-åtkomst till vår Google Analytics-egendom? Jag behöver det för att se analysdata i StackConnect."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好，可以給一個帳戶我們 Google Analytics 資源的 Viewer 存取權嗎？我需要它才能在 StackConnect 中查看分析資料。"
+          }
+        }
+      }
+    },
+    "Open Google Analytics: %@" : {
+      "comment" : "Ask an Admin message step. Argument: the Google Analytics link.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Google Analytics: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Google Analytics: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre Google Analytics: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre Google Analytics : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Google Analytics: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google アナリティクスを開きます: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 애널리틱스를 여세요: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Google Analytics: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o Google Analytics: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o Google Analytics: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте Google Analytics: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna Google Analytics: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 Google Analytics：%@"
+          }
+        }
+      }
+    },
+    "Go to Admin › Property access management." : {
+      "comment" : "Ask an Admin message step (Google Analytics). 'Admin' and 'Property access management' are Google Analytics names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gehe zu „Admin › Property access management“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a «Admin › Property access management»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ve a “Admin › Property access management”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va dans « Admin › Property access management »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai su “Admin › Property access management”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「Admin › Property access management」を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'Admin › Property access management'로 이동하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ga naar 'Admin › Property access management'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vá em \"Admin › Property access management\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai a \"Admin › Property access management\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте «Admin › Property access management»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gå till ”Admin › Property access management”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往「Admin › Property access management」。"
+          }
+        }
+      }
+    },
+    "Click +, then Add users." : {
+      "comment" : "Ask an Admin message step (Google Analytics). 'Add users' is Google Analytics' menu name: keep it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf + und dann auf „Add users“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en + y luego en «Add users»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic en + y luego en “Add users”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique sur +, puis sur « Add users »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic su + e poi su “Add users”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「+」をクリックし、「Add users」を選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+를 클릭한 다음 'Add users'를 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik op + en daarna op 'Add users'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique em + e depois em \"Add users\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clica em + e depois em \"Add users\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите + и выберите «Add users»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på + och sedan på ”Add users”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下「+」，再選擇「Add users」。"
+          }
+        }
+      }
+    },
+    "Choose the Viewer role and click Add." : {
+      "comment" : "Ask an Admin message step (Google Analytics). 'Viewer' and 'Add' are Google Analytics names: keep them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle die Rolle „Viewer“ und klicke auf „Add“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el rol Viewer y haz clic en «Add»."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el rol Viewer y haz clic en “Add”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisis le rôle Viewer et clique sur « Add »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il ruolo Viewer e fai clic su “Add”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viewer ロールを選択して「Add」をクリックします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viewer 역할을 선택하고 'Add'를 클릭하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies de rol Viewer en klik op 'Add'."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o papel Viewer e clique em \"Add\"."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolhe a função Viewer e clica em \"Add\"."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите роль Viewer и нажмите «Add»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj rollen Viewer och klicka på ”Add”."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 Viewer 角色，然後按一下「Add」。"
+          }
+        }
+      }
+    },
+    "Google Analytics access request: %@" : {
+      "comment" : "Subject line (e.g. for Mail) of the Ask an Admin message for a Google Analytics property. Argument: the Firebase project id.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriffsanfrage für Google Analytics: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de acceso a Google Analytics: %@"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud de acceso a Google Analytics: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande d'accès Google Analytics : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesta di accesso a Google Analytics: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google アナリティクスのアクセス依頼: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 애널리틱스 액세스 요청: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegangsverzoek voor Google Analytics: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de acesso ao Google Analytics: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido de acesso ao Google Analytics: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос доступа к Google Analytics: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begäran om åtkomst till Google Analytics: %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Analytics 存取請求：%@"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

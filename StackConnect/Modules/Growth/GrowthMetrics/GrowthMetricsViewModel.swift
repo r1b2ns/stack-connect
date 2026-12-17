@@ -27,6 +27,13 @@ struct GrowthMetricsUiState {
     var toastMessage: ToastMessage?
     /// When the service's analytics API is disabled: where to enable it.
     var apiActivationURL: String?
+    /// Google's 403 `PERMISSION_DENIED` (Firebase): where access is granted
+    /// and what to ask an admin for (`StackFirebaseErrorActions`).
+    var accessRequest: FirebaseAccessRequest?
+    /// Technical lines of the last failed call, for the Share Error report.
+    var errorDetails: [String] = []
+    /// The last failure's category, for `error_shown`.
+    var errorCategory: AnalyticsErrorCategory?
     var googleAccessPrompt: GoogleAccessPrompt?
 
     /// The active-users series of `interval`, if any.
@@ -55,6 +62,8 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
     private let adapter: (any GrowthServiceAdapter)?
     private let repository: GrowthRepository
     private let googleAccess: GoogleAccessRecovery
+    private let keychain: KeyStorable
+    private let googleAuth: any GoogleAuthServicing
 
     init(
         project: GrowthProject,
@@ -72,6 +81,8 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
         self.analytics = analytics
         self.repository = GrowthRepository(storage: storage ?? SwiftDataStorable.shared)
         self.googleAccess = GoogleAccessRecovery(account: account, keychain: keychain, auth: googleAuth, analytics: analytics, screen: .growthMetrics)
+        self.keychain = keychain
+        self.googleAuth = googleAuth
     }
 
     func load() async {
@@ -99,6 +110,9 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
     private func sync() async -> Bool {
         uiState.error = nil
         uiState.apiActivationURL = nil
+        uiState.accessRequest = nil
+        uiState.errorDetails = []
+        uiState.errorCategory = nil
 
         // Google sign-in without the Analytics scope: explain and ask first.
         uiState.googleAccessPrompt = googleAccess.promptBeforeLoading(.analytics)
@@ -128,6 +142,8 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
 
     private func handle(_ error: Error) {
         Log.print.error("[GrowthMetrics] Load failed: \(error.localizedDescription)")
+        uiState.errorCategory = AnalyticsErrorCategory(connectionError: error)
+        uiState.errorDetails = FirebaseErrorDetails.lines(for: error)
         if let prompt = googleAccess.prompt(for: error, feature: .analytics) {
             uiState.googleAccessPrompt = prompt
             return
@@ -138,6 +154,18 @@ final class GrowthMetricsViewModel: GrowthMetricsViewModelProtocol {
         }
         if let message = googleAccess.unavailableMessage(for: error) {
             fail(message)
+            return
+        }
+        if uiState.project.origin.provider == .firebase,
+           let request = FirebaseAccessRequest.denied(
+               error,
+               projectId: uiState.project.origin.externalId,
+               feature: .analytics,
+               member: FirebaseAccessRequest.member(of: uiState.account, keychain: keychain, auth: googleAuth)
+           ) {
+            // Retry can't fix it: IAM / Google Analytics and "Ask an Admin".
+            uiState.accessRequest = request
+            fail(request.screenMessage)
             return
         }
         if case .requestFailure(_, let response?, _)? = error as? APIProviderFirebase.Error, response.isServiceDisabled {

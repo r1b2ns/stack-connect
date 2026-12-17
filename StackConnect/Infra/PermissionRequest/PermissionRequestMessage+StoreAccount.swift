@@ -27,6 +27,7 @@ extension PermissionRequestMessage {
         switch request {
         case .codeHost(let request):     return make(request)
         case .storeAccount(let request): return make(request)
+        case .firebaseAccess(let request): return make(request)
         }
     }
 
@@ -214,7 +215,7 @@ extension PermissionRequestMessage {
 
     /// Greeting, values, numbered steps, closing lines, then the App Store
     /// link: paragraphs apart.
-    private static func compose(greeting: String, values: [String], steps: [String], closing: [String],
+    static func compose(greeting: String, values: [String], steps: [String], closing: [String],
                                 subject: String) -> PermissionRequestMessage {
         var sections = [greeting]
         if !values.isEmpty {
@@ -227,12 +228,12 @@ extension PermissionRequestMessage {
         return PermissionRequestMessage(text: sections.joined(separator: "\n\n"), subject: subject)
     }
 
-    private static func projectLine(_ projectId: String) -> String {
+    static func projectLine(_ projectId: String) -> String {
         String(localized: "Project: \(projectId)", comment: "Permission request message line. Argument: the Azure DevOps project.")
     }
 
     /// "Let me know …" and "Thanks!" for the errors the person retries.
-    private static var retryClosing: String {
+    static var retryClosing: String {
         [
             String(localized: "Let me know when it's done and I'll try again in StackConnect.",
                    comment: "Closing line of the Ask an Admin message for a Google Cloud fix."),
@@ -240,7 +241,7 @@ extension PermissionRequestMessage {
         ].joined(separator: "\n")
     }
 
-    private static func googleCloudSubject(_ projectId: String) -> String {
+    static func googleCloudSubject(_ projectId: String) -> String {
         String(localized: "Google Cloud access request: \(projectId)",
                comment: "Subject line (e.g. for Mail) of the Ask an Admin message for a Google Cloud project. Argument: the project id.")
     }
