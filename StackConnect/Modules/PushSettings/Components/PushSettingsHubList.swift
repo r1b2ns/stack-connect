@@ -122,16 +122,19 @@ struct PushSettingsHubList<ViewModel: PushSettingsHubViewModelProtocol>: View {
         }
     }
 
-    /// App Store Connect, then Google Play (its revenue alerts).
+    /// App Store Connect, then Google Play (its revenue alerts) only while
+    /// `uiState.showsGooglePlay` (flag ON or a Google Play account stored).
     private func buildStoresSection() -> some View {
         Section {
             buildStoreRow(.pushSettingsAppStoreConnect, title: String(localized: "App Store Connect"), icon: "app.badge.fill", color: .blue,
                           summary: viewModel.uiState.appStoreConnect, identifier: "pushSettings.appStoreConnect") {
                 navigator.openPushSettingsDestination(.appStoreConnect)
             }
-            buildStoreRow(.pushSettingsGooglePlay, title: String(localized: "Google Play"), icon: "play.fill", color: .green,
-                          summary: viewModel.uiState.googlePlay, identifier: "pushSettings.googlePlay") {
-                navigator.openPushSettingsDestination(.googlePlay)
+            if viewModel.uiState.showsGooglePlay {
+                buildStoreRow(.pushSettingsGooglePlay, title: String(localized: "Google Play"), icon: "play.fill", color: .green,
+                              summary: viewModel.uiState.googlePlay, identifier: "pushSettings.googlePlay") {
+                    navigator.openPushSettingsDestination(.googlePlay)
+                }
             }
         }
     }

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 import UserNotifications
@@ -83,6 +84,12 @@ struct PushSettingsHubUiState: Equatable {
     /// Google Play: the apps of the accounts with "Release and rollout
     /// alerts" (ON by default) or "Revenue alerts" on.
     var googlePlay: PushSettingsAppStoreSummary = .loading
+    /// The Google Play row shows (App Review guideline 2.3.10): while
+    /// `googlePlayAccounts` is ON or a Google Play account is stored
+    /// (`FeatureFlags.showsProvider(.googlePlay, accounts:)`). With the flag
+    /// OFF and no Google Play account there is no Google Play row. Set by the
+    /// ViewModel, live with the flag.
+    var showsGooglePlay = false
     /// The code hosts not supported yet, in `CodeHostKind` order ("Coming
     /// soon"), shown whether or not the user has an account on them.
     /// The build has a push relay (`PushRelayConfiguration`); without one
@@ -128,7 +135,9 @@ struct PushSettingsHubUiState: Equatable {
 /// host. GitHub, GitLab and Azure DevOps open their
 /// settings (`HomeRoute.pushSettingsGitHub` / `.pushSettingsGitLab` /
 /// `.pushSettingsAzureDevOps`); every row shows with or without an account
-/// (each screen offers to connect one).
+/// (each screen offers to connect one), except Google Play, which shows only
+/// while `googlePlayAccounts` is ON or a Google Play account is stored
+/// (`uiState.showsGooglePlay`, live with the flag).
 @MainActor
 final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
 
@@ -155,6 +164,11 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
     /// A permission check in flight: a second one (the foreground refresh
     /// racing the appearance) doesn't ask again.
     private var isCheckingPermission = false
+    private let featureFlags: FeatureFlags
+    /// The stored accounts of the last `load()` (`showsGooglePlay` is
+    /// recomputed from them when the flags change).
+    private var storedAccounts: [AccountModel] = []
+    private var flagCancellable: AnyCancellable?
 
     init(storage: PersistentStorable? = nil, service: CIPushSubscriptionManaging? = nil, appStorePush: AppStorePushManaging? = nil,
          revenueHooks: AppStoreRevenueHookStoring? = nil,
@@ -167,7 +181,10 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
          subscriptionStatus: (any PushSubscriptionStatusReading)? = nil,
          purchaseRestorer: (any PushPurchaseRestoring)? = nil,
          supporterStatus: (any SupporterStatusRefreshing)? = nil,
+         featureFlags: FeatureFlags = .shared,
+         flagChanges: AnyPublisher<Void, Never>? = nil,
          analyticsScreen: AnalyticsScreen = .pushSettings) {
+        self.featureFlags = featureFlags
         self.analyticsScreen = analyticsScreen
         self.subscriptionStatus = subscriptionStatus ?? StoreKitPushSubscriptionStatusReader()
         self.purchaseRestorer = purchaseRestorer ?? StoreKitPushSubscriptionPurchasing()
@@ -184,6 +201,17 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
         self.revenueHooks = revenueHooks ?? AppStoreRevenueHookStore()
         self.playRevenueHooks = playRevenueHooks ?? GooglePlayRevenueHookStore()
         self.playReleaseAlerts = playReleaseAlerts ?? GooglePlayReleaseAlertsSettingsStore(storage: storage)
+        updateGooglePlayVisibility()
+        // Remote Config changed `googlePlayAccounts`: the Google Play row
+        // follows (from the accounts of the last load, no fetch).
+        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
+            .sink { [weak self] in self?.updateGooglePlayVisibility() }
+    }
+
+    /// `showsGooglePlay` from the flag and the stored accounts of the last
+    /// load (the single policy `FeatureFlags.showsProvider`).
+    private func updateGooglePlayVisibility() {
+        uiState.showsGooglePlay = featureFlags.showsProvider(.googlePlay, accounts: storedAccounts)
     }
 
     func load() async {
@@ -281,8 +309,12 @@ final class PushSettingsHubViewModel: PushSettingsHubViewModelProtocol {
             uiState.azureDevOps = .noAccount
             uiState.appStoreConnect = .noAccount
             uiState.googlePlay = .noAccount
+            storedAccounts = []
+            updateGooglePlayVisibility()
             return
         }
+        storedAccounts = accounts
+        updateGooglePlayVisibility()
         await loadAppStoreConnect(accounts)
         await loadGooglePlay(accounts)
         let subscriptions = await service.subscriptions()
