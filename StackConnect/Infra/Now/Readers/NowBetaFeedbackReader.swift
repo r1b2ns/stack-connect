@@ -13,9 +13,16 @@ struct NowBetaFeedbackReader {
     let storage: PersistentStorable
 
     func rows(context: TodayContext) async -> [NowWidgetRow] {
+        await rows(context: context, allApps: nil)
+    }
+
+    /// - Parameter allApps: every stored `AppModel` when the caller already
+    ///   read them; `nil` reads them here.
+    func rows(context: TodayContext, allApps: [AppModel]?) async -> [NowWidgetRow] {
         let accounts = context.accounts
         guard accounts.values.contains(where: { $0.providerType == .apple }) else { return [] }
-        let all = (try? await storage.fetchAll(AppModel.self)) ?? []
+        let all: [AppModel]
+        if let allApps { all = allApps } else { all = (try? await storage.fetchAll(AppModel.self)) ?? [] }
         let apps = HomeWidgetDataLoader.filterKnownAccounts(all.filter { !$0.isArchived }, accountsMap: accounts)
             .filter { accounts[$0.accountId]?.providerType == .apple && accounts[$0.accountId]?.canView(.testFlight) != false }
         let cache = ServiceSnapshotCache<TestFlightSummary>(storage: storage)

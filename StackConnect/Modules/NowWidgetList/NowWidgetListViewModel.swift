@@ -112,7 +112,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
             cards = Self.items(of: section, in: all)
         } else {
             cards = []
-            uiState.rows = await widgetDataReader.read(context: context).rows(of: uiState.kind)
+            // Only this list's kind is read.
+            uiState.rows = await widgetDataReader.read(context: context, kinds: [uiState.kind]).rows(of: uiState.kind)
         }
         // After every pending write (this screen's and Now's), so a card
         // just dismissed doesn't flash back.

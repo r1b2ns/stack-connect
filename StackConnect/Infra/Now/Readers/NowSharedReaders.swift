@@ -58,11 +58,14 @@ extension CodeHostRepositorySnapshot {
 /// widget and Today's review cards read them (`StoreReviewsTodayProvider`).
 enum NowStoreReviewsReader {
 
-    static func rows(storage: PersistentStorable, context: TodayContext) async -> [DashboardReview] {
+    /// - Parameter sharedApps: every stored `AppModel` when the caller
+    ///   already read them; `nil` reads them here.
+    static func rows(storage: PersistentStorable, context: TodayContext, sharedApps: [AppModel]? = nil) async -> [DashboardReview] {
         let accounts = context.accounts
         guard accounts.values.contains(where: { $0.providerType.category == .stores }) else { return [] }
         guard let reviews = try? await storage.fetchAll(CustomerReviewModel.self), !reviews.isEmpty else { return [] }
-        let allApps = (try? await storage.fetchAll(AppModel.self)) ?? []
+        let allApps: [AppModel]
+        if let sharedApps { allApps = sharedApps } else { allApps = (try? await storage.fetchAll(AppModel.self)) ?? [] }
         let appStoreApps = HomeWidgetDataLoader.filterKnownAccounts(allApps.filter { !$0.isArchived }, accountsMap: accounts)
         let googlePlay = await HomeWidgetDataLoader.loadGooglePlaySources(
             storage: storage, accounts: accounts, requiring: .review, includesReleaseCaches: false

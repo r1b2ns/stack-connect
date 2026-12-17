@@ -86,6 +86,8 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
         }
         .trackScreen(.nowWidgets)
         .onAppear { viewModel.appeared() }
+        .task { await viewModel.loadPreviews() }
+        .onDisappear { viewModel.disappeared() }
         .sheet(item: Binding(get: { viewModel.uiState.targetRequest }, set: { if $0 == nil { viewModel.cancelTargetPicker() } })) { request in
             NowWidgetTargetPicker(request: request) { target in
                 withAnimation(.snappy) { viewModel.add(request.kind, target: target) }

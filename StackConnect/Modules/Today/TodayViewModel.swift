@@ -378,7 +378,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         }
         let context = TodayContext(now: date, accounts: accounts)
         let cards = await TodayProviders.cards(from: providers, context: context)
-        let widgetData = await widgetDataReader.read(context: context)
+        let widgetData = await widgetDataReader.read(context: context, kinds: widgetKindsToRead)
         let state = sync.syncState
         let input = TodayFeedBuilder.Input(
             cards: cards,
@@ -397,7 +397,16 @@ final class TodayViewModel: TodayViewModelProtocol {
         uiState.widgetData = widgetData
         buildCount += 1
         uiState.hasLoaded = true
-        startLiveRefreshIfNeeded(cards: cards)
+        updateLiveRefresh()
+    }
+
+    /// The Widgets gallery is open: it previews every kind, so every kind
+    /// is read; otherwise only the layout's kinds are.
+    private var isGalleryOpen = false
+
+    /// The kinds a load reads (internal for tests).
+    var widgetKindsToRead: Set<NowWidgetKind> {
+        isGalleryOpen ? Set(NowWidgetKind.allCases) : Set(uiState.layout.kinds)
     }
 
     // MARK: Service snapshots
@@ -419,19 +428,25 @@ final class TodayViewModel: TodayViewModelProtocol {
     func setVisible(_ visible: Bool) {
         isVisible = visible
         if visible {
-            if let cards = lastInput?.cards { startLiveRefreshIfNeeded(cards: cards) }
+            updateLiveRefresh()
         } else {
             liveRefresher.stop()
         }
     }
 
     /// Polls while Today is visible and a pipeline runs, a delivery is in
-    /// progress or a TestFlight build processes; the refresher ends on its
-    /// own once nothing is live.
-    private func startLiveRefreshIfNeeded(cards: [TodayCard]) {
-        guard isVisible, !liveRefresher.isRunning, cards.contains(where: Self.isLive) else { return }
-        liveRefresher.start { [weak self] in
-            await self?.load()
+    /// progress or a TestFlight build processes, among the cards Now still
+    /// shows: once every live card is dismissed, polling stops. The
+    /// refresher also ends on its own once nothing is live.
+    private func updateLiveRefresh() {
+        let hasLive = uiState.feed.sections.contains { $0.allCards.contains { Self.isLive($0.card) } }
+        if isVisible, hasLive {
+            guard !liveRefresher.isRunning else { return }
+            liveRefresher.start { [weak self] in
+                await self?.load()
+            }
+        } else if !hasLive, liveRefresher.isRunning {
+            liveRefresher.stop()
         }
     }
 
@@ -548,6 +563,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         saveDismissal(card.id, dismissed: true)
         rebuild { $0.readState = readState }
         uiState.undo = NowDismissUndo(cardId: card.id)
+        updateLiveRefresh()
     }
 
     func undoDismiss() {
@@ -556,6 +572,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         readState.undismiss(undo.cardId)
         saveDismissal(undo.cardId, dismissed: false)
         rebuild { $0.readState = readState }
+        updateLiveRefresh()
     }
 
     func expireUndo(_ undo: NowDismissUndo) {
@@ -679,6 +696,15 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     var widgetLayout: NowWidgetLayout { uiState.layout }
     var canEditLayout: Bool { uiState.canEditLayout }
+
+    func galleryOpened() async {
+        isGalleryOpen = true
+        await load()
+    }
+
+    func galleryClosed() {
+        isGalleryOpen = false
+    }
     var widgetFeed: TodayFeed { uiState.feed }
     var widgetData: NowWidgetData { uiState.widgetData }
 

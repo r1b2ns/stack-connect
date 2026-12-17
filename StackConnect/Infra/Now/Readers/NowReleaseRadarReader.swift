@@ -16,21 +16,27 @@ struct NowReleaseRadarReader {
 
     let storage: PersistentStorable
 
+    /// Stored versions read at once.
+    static let versionFetchConcurrency = 8
+
     func rows(context: TodayContext) async -> [NowWidgetRow] {
+        await rows(context: context, allApps: nil)
+    }
+
+    /// - Parameter allApps: every stored `AppModel` when the caller already
+    ///   read them (shared by several readers); `nil` reads them here.
+    func rows(context: TodayContext, allApps: [AppModel]?) async -> [NowWidgetRow] {
         let accounts = context.accounts
         var apps: [AppModel] = []
         var phased: [String: PhasedReleaseModel] = [:]
         var storedVersions: [String: AppStoreVersionModel] = [:]
         if accounts.values.contains(where: { $0.providerType == .apple }) {
-            let all = (try? await storage.fetchAll(AppModel.self)) ?? []
+            let all: [AppModel]
+            if let allApps { all = allApps } else { all = (try? await storage.fetchAll(AppModel.self)) ?? [] }
             apps = HomeWidgetDataLoader.filterKnownAccounts(all.filter { !$0.isArchived }, accountsMap: accounts)
                 .filter { accounts[$0.accountId]?.providerType == .apple }
             phased = await HomeWidgetDataLoader.loadPhasedReleases(for: apps, storage: storage)
-            for id in Set(apps.flatMap(Self.versionIds)) {
-                if let version = try? await storage.fetch(AppStoreVersionModel.self, id: "version.\(id)") {
-                    storedVersions[id] = version
-                }
-            }
+            storedVersions = await Self.versions(ids: Set(apps.flatMap(Self.versionIds)), storage: storage)
         }
         var sources: [GooglePlayDashboardSource] = []
         if accounts.values.contains(where: { $0.providerType == .googlePlay }) {
@@ -39,6 +45,26 @@ struct NowReleaseRadarReader {
             )
         }
         return Self.rows(apps: apps, phased: phased, storedVersions: storedVersions, accounts: accounts, googlePlay: sources)
+    }
+
+    /// The stored versions of `ids`, read concurrently (a few at a time)
+    /// instead of one after the other.
+    static func versions(ids: Set<String>, storage: PersistentStorable) async -> [String: AppStoreVersionModel] {
+        await withTaskGroup(of: (String, AppStoreVersionModel?).self) { group in
+            var pending = Array(ids)[...]
+            var versions: [String: AppStoreVersionModel] = [:]
+            for _ in 0..<versionFetchConcurrency {
+                guard let id = pending.popFirst() else { break }
+                group.addTask { (id, try? await storage.fetch(AppStoreVersionModel.self, id: "version.\(id)")) }
+            }
+            while let (id, version) = await group.next() {
+                if let version { versions[id] = version }
+                if let next = pending.popFirst() {
+                    group.addTask { (next, try? await storage.fetch(AppStoreVersionModel.self, id: "version.\(next)")) }
+                }
+            }
+            return versions
+        }
     }
 
     // MARK: - Building (pure, internal for tests)

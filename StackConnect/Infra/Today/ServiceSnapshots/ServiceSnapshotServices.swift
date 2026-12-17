@@ -193,22 +193,17 @@ struct TestFlightSummaryService: TestFlightSummaryFetching {
         let connection = AppleAccountConnection(credentials: credentials)
         async let buildsResult = connection.fetchBuilds(appId: appId, limit: 5)
         async let groupsResult = connection.fetchBetaGroups(appId: appId)
+        // Feedback is a bonus: a failure (or an account without the
+        // capability) leaves it out, never the summary. Both kinds are
+        // asked at once.
+        async let crashesResult = try? connection.fetchBetaFeedback(kind: .crash, appId: appId, limit: TestFlightSummary.feedbackLimit)
+        async let screenshotsResult = try? connection.fetchBetaFeedback(kind: .screenshot, appId: appId, limit: TestFlightSummary.feedbackLimit)
         let builds = try await buildsResult
         let groups = try await groupsResult
-        // Feedback is a bonus: a failure (or an account without the
-        // capability) leaves it out, never the summary.
-        let crashes = try? await connection.fetchBetaFeedback(kind: .crash, appId: appId, limit: TestFlightSummary.feedbackLimit)
-        let screenshots = try? await connection.fetchBetaFeedback(kind: .screenshot, appId: appId, limit: TestFlightSummary.feedbackLimit)
-        let feedback: [BetaFeedbackModel]? = (crashes == nil && screenshots == nil) ? nil
-            : ((crashes ?? []) + (screenshots ?? [])).sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
-        var testers: Int?
-        for group in groups {
-            if let count = group.testerCount {
-                testers = (testers ?? 0) + count
-            } else if let count = try? await connection.fetchTesterCount(groupId: group.id) {
-                testers = (testers ?? 0) + count
-            }
-        }
+        let crashes = await crashesResult
+        let screenshots = await screenshotsResult
+        let feedback = Self.mergedFeedback(crashes: crashes, screenshots: screenshots)
+        let testers = await Self.testerCount(groups: groups) { try? await connection.fetchTesterCount(groupId: $0) }
         return TestFlightSummary(
             latestBuild: builds.max { ($0.uploadedDate ?? .distantPast) < ($1.uploadedDate ?? .distantPast) },
             groupCount: groups.count,
@@ -216,6 +211,39 @@ struct TestFlightSummaryService: TestFlightSummaryFetching {
             testerCount: testers,
             latestFeedback: feedback
         )
+    }
+
+    /// Tester counts asked at once.
+    static let testerCountConcurrency = 4
+
+    /// Crashes and screenshots, newest first; `nil` when both requests
+    /// failed. Pure, internal for tests.
+    static func mergedFeedback(crashes: [BetaFeedbackModel]?, screenshots: [BetaFeedbackModel]?) -> [BetaFeedbackModel]? {
+        guard crashes != nil || screenshots != nil else { return nil }
+        return ((crashes ?? []) + (screenshots ?? [])).sorted { ($0.createdDate ?? .distantPast) > ($1.createdDate ?? .distantPast) }
+    }
+
+    /// The testers of every group: a group's own count, else `fetch` (at
+    /// most `testerCountConcurrency` at once); `nil` when none is known.
+    /// Internal for tests.
+    static func testerCount(groups: [BetaGroupModel],
+                            fetch: @escaping @Sendable (String) async -> Int?) async -> Int? {
+        let known = groups.compactMap(\.testerCount)
+        var testers: Int? = known.isEmpty ? nil : known.reduce(0, +)
+        var missing = groups.filter { $0.testerCount == nil }.map(\.id)[...]
+        await withTaskGroup(of: Int?.self) { group in
+            for _ in 0..<testerCountConcurrency {
+                guard let id = missing.popFirst() else { break }
+                group.addTask { await fetch(id) }
+            }
+            while let count = await group.next() {
+                if let count { testers = (testers ?? 0) + count }
+                if let id = missing.popFirst() {
+                    group.addTask { await fetch(id) }
+                }
+            }
+        }
+        return testers
     }
 }
 

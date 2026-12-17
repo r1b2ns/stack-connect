@@ -415,10 +415,22 @@ struct NowWidgetData: Hashable {
 
 /// Reads `NowWidgetData` from storage (no network).
 protocol NowWidgetDataReading: Sendable {
-    func read(context: TodayContext) async -> NowWidgetData
+    /// Reads what `kinds` show; the other kinds' data stays empty (Now
+    /// passes its layout's kinds, the gallery every kind, a full list its
+    /// own kind).
+    func read(context: TodayContext, kinds: Set<NowWidgetKind>) async -> NowWidgetData
 }
 
-/// The live reader: every Phase D kind's reader, from `storage`.
+extension NowWidgetDataReading {
+    /// Every kind (the Widgets gallery's previews).
+    func read(context: TodayContext) async -> NowWidgetData {
+        await read(context: context, kinds: Set(NowWidgetKind.allCases))
+    }
+}
+
+/// The live reader: the readers of the kinds asked, from `storage`. Runs off
+/// the main actor (a nonisolated async function); the stored apps are read
+/// once and shared by the readers that need them.
 struct NowWidgetDataReader: NowWidgetDataReading {
 
     let storage: PersistentStorable
@@ -426,23 +438,67 @@ struct NowWidgetDataReader: NowWidgetDataReading {
     /// The Firebase Analytics widgets' snapshot (a file in the App Group).
     var snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
 
-    func read(context: TodayContext) async -> NowWidgetData {
+    func read(context: TodayContext, kinds: Set<NowWidgetKind>) async -> NowWidgetData {
         var data = NowWidgetData()
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
-        data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context)
-        data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context)
-        data.expirations = await NowExpirationsReader(storage: storage).rows(context: context)
-        data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
-        let codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
-        let reviews = await NowStoreReviewsReader.rows(storage: storage, context: context)
+        data.projectsEnabled = featureFlags.isEnabled(.projects)
+        let needs = NowWidgetDataNeeds(kinds: kinds, projectsEnabled: data.projectsEnabled)
+        let allApps: [AppModel]? = needs.apps ? ((try? await storage.fetchAll(AppModel.self)) ?? []) : nil
+        if needs.releaseRadar {
+            data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context, allApps: allApps)
+        }
+        if needs.betaFeedback {
+            data.betaFeedback = await NowBetaFeedbackReader(storage: storage).rows(context: context, allApps: allApps)
+        }
+        if needs.expirations {
+            data.expirations = await NowExpirationsReader(storage: storage).rows(context: context)
+        }
+        if needs.firebaseProjects {
+            data.firebaseProjects = await NowFirebaseProjectsReader(snapshot: snapshot).projects(context: context, storage: storage)
+        }
+        var codeHost = NowCodeHostData.empty
+        if needs.codeHost {
+            codeHost = await NowCodeHostData.load(storage: storage, context: context, featureFlags: featureFlags)
+        }
+        var reviews: [DashboardReview] = []
+        if needs.reviews {
+            reviews = await NowStoreReviewsReader.rows(storage: storage, context: context, sharedApps: allApps)
+        }
         data.ratings = NowRatingsSummary(ratings: reviews.map(\.review.rating))
         data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
         data.pullRequests = NowPullRequestsReader.rows(codeHost)
-        data.projectsEnabled = featureFlags.isEnabled(.projects)
-        data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
-            .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews)
+        if needs.projects {
+            data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
+                .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews, allApps: allApps)
+        }
         return data
     }
+}
+
+/// What reading `kinds` takes: each source only when a kind asked shows it
+/// (Project spotlight is built from Release radar, the code hosts and the
+/// reviews). Pure, internal for tests.
+struct NowWidgetDataNeeds: Equatable {
+    let releaseRadar: Bool
+    let betaFeedback: Bool
+    let expirations: Bool
+    let firebaseProjects: Bool
+    let codeHost: Bool
+    let reviews: Bool
+    let projects: Bool
+
+    init(kinds: Set<NowWidgetKind>, projectsEnabled: Bool) {
+        projects = projectsEnabled && kinds.contains(.projectSpotlight)
+        releaseRadar = kinds.contains(.releaseRadar) || projects
+        betaFeedback = kinds.contains(.betaFeedback)
+        expirations = kinds.contains(.expirations)
+        firebaseProjects = !kinds.isDisjoint(with: [.realtime, .stability, .remoteConfig])
+        codeHost = !kinds.isDisjoint(with: [.pipelinesHealth, .pullRequests]) || projects
+        reviews = kinds.contains(.ratings) || projects
+    }
+
+    /// The stored apps are read (once) for these.
+    var apps: Bool { releaseRadar || betaFeedback || reviews || projects }
 }
 
 // MARK: - Targets

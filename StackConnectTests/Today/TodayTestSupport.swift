@@ -62,15 +62,20 @@ extension TodayFeedSection {
     var ids: [String] { cards.map(\.id) }
 }
 
-/// Returns `data` for every read (the Phase D widgets).
+/// Returns `data` for every read (the Phase D widgets) and records the
+/// kinds each read asked.
 final class StubNowWidgetDataReader: NowWidgetDataReading, @unchecked Sendable {
     var data: NowWidgetData
+    private(set) var requestedKinds: [Set<NowWidgetKind>] = []
 
     init(_ data: NowWidgetData = .empty) {
         self.data = data
     }
 
-    func read(context: TodayContext) async -> NowWidgetData { data }
+    func read(context: TodayContext, kinds: Set<NowWidgetKind>) async -> NowWidgetData {
+        requestedKinds.append(kinds)
+        return data
+    }
 }
 
 extension TodayFixtures {

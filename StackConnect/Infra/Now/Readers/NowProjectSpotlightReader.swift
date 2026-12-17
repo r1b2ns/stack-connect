@@ -20,11 +20,13 @@ struct NowProjectSpotlightReader {
     /// Every project, in the projects list's order; none with the projects
     /// feature off.
     func spotlights(context: TodayContext, releaseRadar: [NowWidgetRow], codeHost: NowCodeHostData,
-                    reviews: [DashboardReview]) async -> [NowProjectSpotlight] {
+                    reviews: [DashboardReview], allApps: [AppModel]? = nil) async -> [NowProjectSpotlight] {
         guard featureFlags.isEnabled(.projects) else { return [] }
         let projects = (try? await StackProjectStore(storage: storage).projects()) ?? []
         guard !projects.isEmpty else { return [] }
-        let apps = ((try? await storage.fetchAll(AppModel.self)) ?? []).filter { context.accounts[$0.accountId] != nil }
+        let stored: [AppModel]
+        if let allApps { stored = allApps } else { stored = (try? await storage.fetchAll(AppModel.self)) ?? [] }
+        let apps = stored.filter { context.accounts[$0.accountId] != nil }
         return projects.map {
             Self.spotlight($0, releaseRadar: releaseRadar, apps: apps, snapshots: codeHost.snapshots, reviews: reviews, now: context.now)
         }

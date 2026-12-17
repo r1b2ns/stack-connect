@@ -17,6 +17,11 @@ protocol NowWidgetLayoutEditing: AnyObject {
     func addWidget(_ kind: NowWidgetKind, target: NowWidgetTarget?) -> Bool
     @discardableResult
     func removeWidget(id: UUID) -> Bool
+    /// The gallery opened: every kind is read for its previews (Now reads
+    /// only its layout's kinds otherwise), then the data is current.
+    func galleryOpened() async
+    /// The gallery closed: back to reading the layout's kinds.
+    func galleryClosed()
 }
 
 // MARK: - Groups
@@ -128,6 +133,10 @@ protocol NowWidgetsViewModelProtocol: ObservableObject {
     var uiState: NowWidgetsUiState { get }
     /// The sheet appeared: `now_widgets_opened` (once).
     func appeared()
+    /// Reads every kind's preview data, then rebuilds the entries.
+    func loadPreviews() async
+    /// The sheet went away.
+    func disappeared()
     /// Add: the widget goes to the end of Now (saved); the entry shows
     /// Remove. The sheet stays open.
     func add(_ kind: NowWidgetKind)
@@ -171,6 +180,15 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
         analytics.track(.action(.nowWidgetsOpened, on: .nowWidgets, parameters: [
             AnalyticsParameterKey.source: .string(source.rawValue)
         ]))
+    }
+
+    func loadPreviews() async {
+        await editor?.galleryOpened()
+        rebuild()
+    }
+
+    func disappeared() {
+        editor?.galleryClosed()
     }
 
     func add(_ kind: NowWidgetKind) {
