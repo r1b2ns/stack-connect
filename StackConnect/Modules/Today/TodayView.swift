@@ -108,7 +108,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.5).onEnded { _ in
                     guard canEnterEditMode else { return }
-                    withAnimation(.snappy) { viewModel.enterEditMode() }
+                    withAnimation(.snappy) { viewModel.enterEditMode(source: .longPress) }
                 },
                 including: canEnterEditMode ? .all : .subviews
             )
@@ -119,6 +119,19 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
+        // The long press has no VoiceOver equivalent: an "Edit Widgets"
+        // action on the screen.
+        .accessibilityActions {
+            if canEnterEditMode {
+                Button(NowEditCopy.editWidgets) {
+                    withAnimation(.snappy) { viewModel.enterEditMode(source: .voiceOver) }
+                }
+            }
+        }
+        .onChange(of: isEditing) { _, editing in
+            // A drag cut short by leaving edit mode leaves no marker behind.
+            if !editing { clearDrag() }
+        }
         .navigationTitle(isEditing ? NowEditCopy.title : TodayCopy.title)
         .navigationBarTitleDisplayMode(isEditing ? .inline : .automatic)
         .toolbar(isEditing ? .hidden : .automatic, for: .tabBar)
@@ -139,12 +152,19 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             pendingConnect = nil
             coordinator.presentAddAccount(entry)
         }) { request in
-            NowWidgetsViewFactory.build(request: request, editor: viewModel) {
-                coordinator.dismissNowWidgets()
-            } onConnect: { entry in
-                pendingConnect = entry
-                coordinator.dismissNowWidgets()
-            }
+            NowWidgetsViewFactory.build(
+                request: request, editor: viewModel,
+                onClose: { coordinator.dismissNowWidgets() },
+                onConnect: { entry in
+                    pendingConnect = entry
+                    coordinator.dismissNowWidgets()
+                },
+                // Not from edit mode's + (already editing).
+                onEditWidgets: (request.source == .editMode || !canEnterEditMode) ? nil : {
+                    coordinator.dismissNowWidgets()
+                    withAnimation(.snappy) { viewModel.enterEditMode(source: .gallery) }
+                }
+            )
         }
         .refreshable { await viewModel.refresh() }
         .onAppear {
@@ -224,9 +244,12 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         let feed = viewModel.uiState.feed
         if feed.showsNoAccountsCard {
             TodayNoAccountsCard { coordinator.presentAddAccount() }
+                .disabled(isEditing)
         } else if viewModel.uiState.hasLoaded {
             ForEach(feed.failedAccounts) { account in
+                // Nothing reacts to taps in edit mode.
                 TodayFailedAccountRow(account: account) { viewModel.retry() }
+                    .disabled(isEditing)
             }
             ForEach(feed.loadingAccounts) { account in
                 TodaySkeletonCard(account: account)
@@ -292,30 +315,34 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .nowEditableWidget(
             kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
             onMoveUp: index > 0 ? { moveWidget(widget.id, by: -1) } : nil,
-            onMoveDown: index < layoutWidgets.count - 1 ? { moveWidget(widget.id, by: 1) } : nil
+            onMoveDown: index < layoutWidgets.count - 1 ? { moveWidget(widget.id, by: 1) } : nil,
+            reorder: NowWidgetReorder(
+                id: widget.id,
+                marker: dropMarker(for: widget.id, at: index),
+                onDragStart: { draggedWidgetId = widget.id },
+                onDragEnd: { clearDrag() },
+                onTargeted: { targeted in
+                    if targeted {
+                        dropTargetId = widget.id
+                    } else if dropTargetId == widget.id {
+                        dropTargetId = nil
+                    }
+                },
+                onDrop: { dragged in
+                    clearDrag()
+                    var moved = false
+                    withAnimation(.snappy) { moved = viewModel.moveWidget(id: dragged, onto: widget.id) }
+                    return moved
+                }
+            )
         ) {
             viewModel.askToRemoveWidget(id: widget.id)
         }
-        .modifier(NowWidgetReorder(
-            id: widget.id,
-            isEditing: isEditing,
-            marker: dropMarker(for: widget.id, at: index),
-            onDragStart: { draggedWidgetId = widget.id },
-            onTargeted: { targeted in
-                if targeted {
-                    dropTargetId = widget.id
-                } else if dropTargetId == widget.id {
-                    dropTargetId = nil
-                }
-            },
-            onDrop: { dragged in
-                dropTargetId = nil
-                draggedWidgetId = nil
-                var moved = false
-                withAnimation(.snappy) { moved = viewModel.moveWidget(id: dragged, onto: widget.id) }
-                return moved
-            }
-        ))
+    }
+
+    private func clearDrag() {
+        draggedWidgetId = nil
+        dropTargetId = nil
     }
 
     /// The insertion bar on the hovered widget: the dragged widget takes its

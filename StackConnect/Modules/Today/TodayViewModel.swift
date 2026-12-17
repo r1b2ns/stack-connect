@@ -104,9 +104,10 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
 
     // MARK: Edit mode (plan `now-tab.md` §4)
 
-    /// A long press on Now: edit mode on. While it is on, nothing navigates
-    /// and no card can be dismissed.
-    func enterEditMode()
+    /// A long press on Now (or its VoiceOver action, or the gallery's "Edit
+    /// Widgets"): edit mode on. While it is on, nothing navigates and no
+    /// card can be dismissed.
+    func enterEditMode(source: NowEditModeSource)
     /// OK: edit mode off (the changes are already saved).
     func exitEditMode()
     /// The red "−" of a widget: asks to confirm its removal (the alert shows
@@ -118,6 +119,13 @@ protocol TodayViewModelProtocol: ObservableObject, NowWidgetLayoutEditing {
     func cancelRemoval(_ removal: NowWidgetRemoval)
     /// The alert closed (either button): it no longer shows. Changes nothing.
     func clearPendingRemoval()
+}
+
+extension TodayViewModelProtocol {
+    /// A long press on Now.
+    func enterEditMode() {
+        enterEditMode(source: .longPress)
+    }
 }
 
 // MARK: - UiState
@@ -448,6 +456,8 @@ final class TodayViewModel: TodayViewModelProtocol {
     }
 
     func retry() {
+        // Nothing reacts to taps in edit mode.
+        guard !uiState.isEditing else { return }
         sync.syncAll(mode: .full, trigger: .manual, screen: .today)
     }
 
@@ -607,12 +617,12 @@ final class TodayViewModel: TodayViewModelProtocol {
 
     // MARK: Edit mode
 
-    func enterEditMode() {
+    func enterEditMode(source: NowEditModeSource) {
         guard !uiState.isEditing, uiState.canEditLayout else { return }
         editChanges = 0
         uiState.mode = .editing
         analytics.track(.action(.nowEditModeEntered, on: .today, parameters: [
-            AnalyticsParameterKey.source: .string("long_press")
+            AnalyticsParameterKey.source: .string(source.rawValue)
         ]))
     }
 

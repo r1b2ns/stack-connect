@@ -6,10 +6,12 @@ import SwiftUI
 struct NowWidgetsViewFactory {
     /// The Widgets gallery of Now, editing `editor`'s layout. `onConnect`:
     /// a "Connect …" entry was tapped (the gallery closes, then the account
-    /// wizard opens at `entry`).
+    /// wizard opens at `entry`). `onEditWidgets`: "Edit Widgets" (the gallery
+    /// closes and Now enters edit mode); nil hides it.
     static func build(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void,
-                      onConnect: @escaping (AccountWizardEntry) -> Void) -> some View {
-        NowWidgetsEntry(request: request, editor: editor, onClose: onClose, onConnect: onConnect)
+                      onConnect: @escaping (AccountWizardEntry) -> Void,
+                      onEditWidgets: (() -> Void)? = nil) -> some View {
+        NowWidgetsEntry(request: request, editor: editor, onClose: onClose, onConnect: onConnect, onEditWidgets: onEditWidgets)
     }
 }
 
@@ -19,16 +21,18 @@ private struct NowWidgetsEntry: View {
     @StateObject private var viewModel: NowWidgetsViewModel
     let onClose: () -> Void
     let onConnect: (AccountWizardEntry) -> Void
+    let onEditWidgets: (() -> Void)?
 
     init(request: NowWidgetsRequest, editor: NowWidgetLayoutEditing, onClose: @escaping () -> Void,
-         onConnect: @escaping (AccountWizardEntry) -> Void) {
+         onConnect: @escaping (AccountWizardEntry) -> Void, onEditWidgets: (() -> Void)?) {
         _viewModel = StateObject(wrappedValue: NowWidgetsViewModel(source: request.source, editor: editor))
         self.onClose = onClose
         self.onConnect = onConnect
+        self.onEditWidgets = onEditWidgets
     }
 
     var body: some View {
-        NowWidgetsView(viewModel: viewModel, onClose: onClose, onConnect: onConnect)
+        NowWidgetsView(viewModel: viewModel, onClose: onClose, onConnect: onConnect, onEditWidgets: onEditWidgets)
     }
 }
 
@@ -43,6 +47,8 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
     @ObservedObject var viewModel: ViewModel
     let onClose: () -> Void
     var onConnect: (AccountWizardEntry) -> Void = { _ in }
+    /// "Edit Widgets" (edit mode on Now); nil hides it.
+    var onEditWidgets: (() -> Void)?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
@@ -66,6 +72,12 @@ struct NowWidgetsView<ViewModel: NowWidgetsViewModelProtocol>: View {
             .navigationTitle(NowWidgetsCopy.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if let onEditWidgets {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(NowEditCopy.editWidgets, action: onEditWidgets)
+                            .accessibilityIdentifier("now.widgets.edit")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(NowEditCopy.done, action: onClose)
                         .accessibilityIdentifier("now.widgets.done")

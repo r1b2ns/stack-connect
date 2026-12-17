@@ -403860,6 +403860,184 @@
           }
         }
       }
+    },
+    "now.edit.hint.voiceOver" : {
+      "comment" : "Now: help in edit mode while VoiceOver is on (it can't drag). Move Up, Move Down and Remove are the VoiceOver actions of each widget.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the Move Up and Move Down actions to reorder · Remove to take a widget off"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit den Aktionen „Nach oben“ und „Nach unten“ neu ordnen · „Entfernen“ nimmt ein Widget heraus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa las acciones Subir y Bajar para reordenar · Quitar para retirar un widget"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa las acciones Subir y Bajar para reordenar · Quitar para retirar un widget"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez les actions Monter et Descendre pour réorganiser · Retirer pour enlever un widget"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa le azioni Sposta su e Sposta giù per riordinare · Rimuovi per togliere un widget"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「上へ移動」「下へ移動」アクションで並べ替え · 「削除」でウィジェットを外す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위로 이동 및 아래로 이동 동작으로 순서 변경 · 제거로 위젯 빼기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik de acties Omhoog en Omlaag om te ordenen · Verwijder om een widget weg te halen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use as ações Mover para cima e Mover para baixo para reordenar · Remover para tirar um widget"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use as ações Mover para cima e Mover para baixo para reordenar · Remover para retirar um widget"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используйте действия «Вверх» и «Вниз», чтобы изменить порядок · «Удалить», чтобы убрать виджет"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Använd åtgärderna Flytta upp och Flytta ned för att ordna om · Ta bort för att ta bort en widget"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「上移」和「下移」動作重新排序 · 使用「移除」拿掉小工具"
+          }
+        }
+      }
+    },
+    "now.edit.enter" : {
+      "comment" : "Now: VoiceOver action on the Now screen and button of the Widgets gallery; both enter edit mode, where widgets are moved and removed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Widgets"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets bearbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar widgets"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier les widgets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica widget"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットを編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위젯 편집"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widgets wijzigen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar widgets"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar widgets"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить виджеты"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redigera widgetar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯小工具"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

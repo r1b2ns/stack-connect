@@ -1,12 +1,18 @@
+import CoreTransferable
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Editable widget
 
 /// A widget of Now in edit mode (plan `now-tab.md` §4): it jiggles, shows a
 /// red "−" (44 pt) that asks to remove it, and its content no longer reacts
 /// to taps (nothing navigates, nothing is swiped). VoiceOver reads it as one
-/// element named after the widget, with a "Remove" action. Outside edit mode
-/// the widget is untouched.
+/// element named after the widget, with "Move up", "Move down" and "Remove".
+/// Drag to reorder happens on the same layer.
+///
+/// The content keeps one view identity whether editing or not (no `if`
+/// around it): only layers over it come and go, so its scroll positions
+/// and swipe state survive edit mode.
 struct NowEditableWidget: ViewModifier {
 
     let kind: NowWidgetKind
@@ -16,22 +22,28 @@ struct NowEditableWidget: ViewModifier {
     /// VoiceOver "Move up" / "Move down"; nil at the top / bottom.
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
+    /// Drag to reorder; nil when the widget can't be dragged.
+    var reorder: NowWidgetReorder?
+
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 
     func body(content: Content) -> some View {
         ZStack(alignment: .topLeading) {
             content
+                // In edit mode the layer above is the widget's one element.
+                .accessibilityHidden(isEditing)
+                .overlay(alignment: reorder?.marker == .below ? .bottom : .top) {
+                    if isEditing, reorder?.marker != nil {
+                        buildDropMarker()
+                    }
+                }
                 // Taps land here in edit mode, so no card, header or
                 // "See all" under it opens anything.
                 .overlay {
                     if isEditing {
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .accessibilityHidden(true)
+                        buildEditLayer(content)
                     }
                 }
-                .accessibilityElement(children: isEditing ? .ignore : .contain)
-                .modifier(EditAccessibility(isEditing: isEditing, kind: kind, onRemove: onRemove,
-                                            onMoveUp: onMoveUp, onMoveDown: onMoveDown))
             if isEditing {
                 buildRemoveButton()
                     .offset(x: -16, y: -16)
@@ -39,6 +51,51 @@ struct NowEditableWidget: ViewModifier {
             }
         }
         .nowJiggle(isActive: isEditing, isAlternatePhase: isAlternatePhase)
+    }
+
+    @ViewBuilder
+    private func buildEditLayer(_ content: Content) -> some View {
+        let layer = Color.clear
+            .contentShape(Rectangle())
+            .accessibilityElement()
+            .accessibilityLabel(NowWidgetCopy.title(kind))
+            .accessibilityHint(NowEditCopy.widgetHint(voiceOver: voiceOverEnabled))
+            .accessibilityActions {
+                if let onMoveUp {
+                    Button(NowEditCopy.moveUp, action: onMoveUp)
+                }
+                if let onMoveDown {
+                    Button(NowEditCopy.moveDown, action: onMoveDown)
+                }
+                Button(NowEditCopy.remove, action: onRemove)
+            }
+        if let reorder {
+            layer
+                .draggable(NowWidgetDragItem(id: reorder.id)) {
+                    content
+                        .frame(width: 280)
+                        .opacity(0.9)
+                        .onAppear(perform: reorder.onDragStart)
+                        // The preview goes when the drag ends, dropped or
+                        // cancelled: the dragged widget is forgotten.
+                        .onDisappear(perform: reorder.onDragEnd)
+                }
+                .dropDestination(for: NowWidgetDragItem.self) { items, _ in
+                    guard let dragged = items.first else { return false }
+                    return reorder.onDrop(dragged.id)
+                } isTargeted: { reorder.onTargeted($0) }
+        } else {
+            layer
+        }
+    }
+
+    private func buildDropMarker() -> some View {
+        Capsule()
+            .fill(Color.accentColor)
+            .frame(height: 4)
+            .padding(.horizontal, 4)
+            .offset(y: reorder?.marker == .below ? 12 : -12)
+            .accessibilityHidden(true)
     }
 
     private func buildRemoveButton() -> some View {
@@ -55,43 +112,15 @@ struct NowEditableWidget: ViewModifier {
         .accessibilityLabel(NowEditCopy.removeLabel(NowWidgetCopy.title(kind)))
         .accessibilityIdentifier("now.widget.\(kind.analyticsValue).remove")
     }
-
-    /// In edit mode the widget is one element: its name, "Move up", "Move
-    /// down" (drags are not available to VoiceOver) and "Remove".
-    private struct EditAccessibility: ViewModifier {
-        let isEditing: Bool
-        let kind: NowWidgetKind
-        let onRemove: () -> Void
-        let onMoveUp: (() -> Void)?
-        let onMoveDown: (() -> Void)?
-
-        func body(content: Content) -> some View {
-            if isEditing {
-                content
-                    .accessibilityLabel(NowWidgetCopy.title(kind))
-                    .accessibilityHint(NowEditCopy.hint)
-                    .accessibilityActions {
-                        if let onMoveUp {
-                            Button(NowEditCopy.moveUp, action: onMoveUp)
-                        }
-                        if let onMoveDown {
-                            Button(NowEditCopy.moveDown, action: onMoveDown)
-                        }
-                        Button(NowEditCopy.remove, action: onRemove)
-                    }
-            } else {
-                content
-            }
-        }
-    }
 }
 
 extension View {
     func nowEditableWidget(kind: NowWidgetKind, isEditing: Bool, isAlternatePhase: Bool,
                            onMoveUp: (() -> Void)? = nil, onMoveDown: (() -> Void)? = nil,
+                           reorder: NowWidgetReorder? = nil,
                            onRemove: @escaping () -> Void) -> some View {
         modifier(NowEditableWidget(kind: kind, isEditing: isEditing, isAlternatePhase: isAlternatePhase,
-                                   onRemove: onRemove, onMoveUp: onMoveUp, onMoveDown: onMoveDown))
+                                   onRemove: onRemove, onMoveUp: onMoveUp, onMoveDown: onMoveDown, reorder: reorder))
     }
 }
 
@@ -104,54 +133,44 @@ enum NowDropMarker: Hashable {
     case below
 }
 
-/// Drag to reorder in edit mode (plan `now-tab.md` §4, iOS 17
-/// `.draggable` / `.dropDestination`): the widget is dragged by its id; a
-/// drop on another widget makes it take that widget's place. `marker` is the
-/// insertion bar to draw while a drag hovers this widget.
-struct NowWidgetReorder: ViewModifier {
-
+/// What a dragged widget carries: its id, in a type of the app's own, so
+/// only Now's widgets can be dropped on Now (no text from elsewhere) and the
+/// id is never offered to other apps as text.
+struct NowWidgetDragItem: Codable, Hashable, Transferable {
     let id: UUID
-    let isEditing: Bool
+
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .nowWidget)
+    }
+}
+
+extension UTType {
+    /// A Now widget being dragged (declared in the app's Info.plist).
+    static let nowWidget = UTType(exportedAs: "zeroSixteen.stackconnect.now-widget")
+}
+
+/// Drag to reorder in edit mode (plan `now-tab.md` §4, iOS 17
+/// `.draggable` / `.dropDestination`): a drop on another widget makes the
+/// dragged one take that widget's place. `marker` is the insertion bar to
+/// draw while a drag hovers this widget.
+struct NowWidgetReorder {
+    let id: UUID
     let marker: NowDropMarker?
     let onDragStart: () -> Void
+    /// The drag ended, dropped or cancelled.
+    let onDragEnd: () -> Void
     let onTargeted: (Bool) -> Void
     let onDrop: (UUID) -> Bool
-
-    func body(content: Content) -> some View {
-        if isEditing {
-            content
-                .overlay(alignment: marker == .below ? .bottom : .top) {
-                    if marker != nil {
-                        Capsule()
-                            .fill(Color.accentColor)
-                            .frame(height: 4)
-                            .padding(.horizontal, 4)
-                            .offset(y: marker == .below ? 12 : -12)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .draggable(id.uuidString) {
-                    content
-                        .frame(width: 280)
-                        .opacity(0.9)
-                        .onAppear(perform: onDragStart)
-                }
-                .dropDestination(for: String.self) { items, _ in
-                    guard let dragged = items.first.flatMap(UUID.init(uuidString:)) else { return false }
-                    return onDrop(dragged)
-                } isTargeted: { onTargeted($0) }
-        } else {
-            content
-        }
-    }
 }
 
 // MARK: - Hint
 
 /// The line under the bar in edit mode.
 struct NowEditHint: View {
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+
     var body: some View {
-        Text(NowEditCopy.hint)
+        Text(NowEditCopy.widgetHint(voiceOver: voiceOverEnabled))
             .font(.footnote)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
@@ -228,6 +247,24 @@ enum NowEditCopy {
     static var hint: String {
         String(localized: "now.edit.hint", defaultValue: "Drag to reorder · tap − to remove",
                comment: "Now: one line of help under the bar in edit mode. The − is the red minus button of each widget.")
+    }
+
+    /// The edit hint: drags are not available to VoiceOver, so with it on
+    /// the hint names the Move Up / Move Down actions instead.
+    static func widgetHint(voiceOver: Bool) -> String {
+        voiceOver ? voiceOverHint : hint
+    }
+
+    static var voiceOverHint: String {
+        String(localized: "now.edit.hint.voiceOver", defaultValue: "Use the Move Up and Move Down actions to reorder · Remove to take a widget off",
+               comment: "Now: help in edit mode while VoiceOver is on (it can't drag). Move Up, Move Down and Remove are the VoiceOver actions of each widget.")
+    }
+
+    /// The VoiceOver action on Now and the gallery's button that enter edit
+    /// mode (a long press does it otherwise).
+    static var editWidgets: String {
+        String(localized: "now.edit.enter", defaultValue: "Edit Widgets",
+               comment: "Now: VoiceOver action on the Now screen and button of the Widgets gallery; both enter edit mode, where widgets are moved and removed.")
     }
 
     static var moveUp: String {

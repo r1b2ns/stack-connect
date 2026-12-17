@@ -61,7 +61,8 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `TodayDestination.analyticsRoute`); the screen (`today` or
     /// `now_widget_list`) is `screen_name`.
     case nowWidgetTap = "now_widget_tap"
-    /// A long press on Now entered edit mode, with `source` (`long_press`).
+    /// Edit mode was entered, with `source` (`long_press`, `voiceover`,
+    /// `gallery`).
     case nowEditModeEntered = "now_edit_mode_entered"
     /// OK left Now's edit mode, with `changes` (the widgets added, removed
     /// and moved while it was on).

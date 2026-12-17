@@ -10,6 +10,16 @@ enum NowMode: Hashable, Sendable {
     case editing
 }
 
+/// How edit mode was entered (`source` of `now_edit_mode_entered`, fixed
+/// values).
+enum NowEditModeSource: String, Sendable {
+    case longPress = "long_press"
+    /// The "Edit Widgets" VoiceOver action of Now.
+    case voiceOver = "voiceover"
+    /// "Edit Widgets" in the Widgets gallery.
+    case gallery
+}
+
 // MARK: - Removal
 
 /// Where a widget's removal was asked (`source` of `now_widget_removed` /
