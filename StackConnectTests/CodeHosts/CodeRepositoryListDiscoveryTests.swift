@@ -7,7 +7,7 @@ import StackProtocols
 /// `code-repositories-and-feed.md`, phase 3): the Mine / Watching / Starred
 /// scopes and their counts per host, favorites, the search on the whole
 /// host (debounce, cancel, sort, paging, stale answers), Azure DevOps
-/// without any of it, and the list unchanged with `codeDiscovery` OFF.
+/// without any of it.
 @MainActor
 final class CodeRepositoryListDiscoveryTests: XCTestCase {
 
@@ -17,7 +17,6 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
     private var provider: MockCodeHostProvider!
     private var factory: MockCodeHostProviderFactory!
     private var statuses: MockAccountStatusProvider!
-    private var flagChanges: PassthroughSubject<Void, Never>!
 
     private let one = CodeHostFixtures.repository(path: "octo/one", id: "1")
     private let two = CodeHostFixtures.repository(path: "octo/two", id: "2", branch: "develop")
@@ -28,7 +27,6 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         keychain = MockKeyStorable()
         analytics = MockAnalyticsTracker()
         statuses = MockAccountStatusProvider()
-        flagChanges = PassthroughSubject()
         useHost(.github)
     }
 
@@ -39,7 +37,6 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider = nil
         factory = nil
         statuses = nil
-        flagChanges = nil
         try await super.tearDown()
     }
 
@@ -59,14 +56,9 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         return account
     }
 
-    private func discoveryFlags(_ on: Bool = true) -> FeatureFlags {
-        FeatureFlags.testing([.codeBrowsing: true, .codeDiscovery: on])
-    }
-
-    private func makeList(_ account: AccountModel, flags: FeatureFlags, debounce: Duration = .zero) -> CodeRepositoryListViewModel {
+    private func makeList(_ account: AccountModel, debounce: Duration = .zero) -> CodeRepositoryListViewModel {
         CodeRepositoryListViewModel(account: account, storage: storage, keychain: keychain, analytics: analytics,
-                                    providers: factory, statusProvider: statuses, featureFlags: flags,
-                                    flagChanges: flagChanges.eraseToAnyPublisher(), searchDebounce: debounce)
+                                    providers: factory, statusProvider: statuses, searchDebounce: debounce)
     }
 
     private func page(_ items: [CodeDiscoveredRepository], next: String? = nil) -> Result<CodePage<CodeDiscoveredRepository>, CodeHostError> {
@@ -83,38 +75,6 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         await sut.searchTask?.value
     }
 
-    // MARK: - Flag OFF
-
-    func testWithTheFlagOffTheListIsAsBefore() async throws {
-        provider.repositoriesResult = .success([one, two])
-        provider.starredResult = .success([CodeExtrasFixtures.discovered("swift/swift", id: "9")])
-        let account = try await account()
-        try await CodeRepositoryAnnotationStore(storage: storage).setFavorite(true, repository: one, accountId: account.id)
-        let sut = makeList(account, flags: discoveryFlags(false))
-
-        await sut.load()
-        await search(sut, "o")
-
-        XCTAssertFalse(sut.uiState.isDiscoveryEnabled)
-        XCTAssertTrue(provider.discoveryCalls.isEmpty, "no starred, watched or search read")
-        XCTAssertEqual(sut.uiState.availableScopes, [])
-        XCTAssertFalse(sut.uiState.showsScopes)
-        XCTAssertFalse(sut.uiState.showsGlobalSearch)
-        XCTAssertEqual(sut.uiState.favoriteRepositories, [one], "favorites stay on top while searching, as before")
-        XCTAssertEqual(sut.uiState.regularRepositories, [two])
-        XCTAssertFalse(sut.uiState.isWatched(two))
-    }
-
-    func testWithTheFlagOffAnEmptySearchShowsTheEmptyState() async throws {
-        provider.repositoriesResult = .success([one])
-        let sut = makeList(try await account(), flags: discoveryFlags(false))
-        await sut.load()
-
-        sut.uiState.searchQuery = "nothing"
-
-        XCTAssertTrue(sut.uiState.showsEmptyState)
-    }
-
     // MARK: - Scopes
 
     func testGitHubLoadsStarredAndWatchedWithTheirCounts() async throws {
@@ -122,7 +82,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider.repositoriesResult = .success([one, two])
         provider.starredResult = .success([external])
         provider.watchedResult = .success([CodeDiscoveredRepository(repository: two, extras: .empty), external])
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
 
         await sut.load()
 
@@ -141,7 +101,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         let external = CodeExtrasFixtures.discovered("swift/swift", id: "9")
         provider.repositoriesResult = .success([one])
         provider.starredResult = .success([external])
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
 
         sut.selectScope(.starred)
@@ -156,7 +116,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider.repositoriesResult = .success([one])
         provider.starredResult = .failure(.rateLimited(retryAfter: nil))
         provider.watchedResult = .success([])
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
 
         XCTAssertNil(sut.uiState.count(of: .starred))
@@ -174,7 +134,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         let annotations = CodeRepositoryAnnotationStore(storage: storage)
         try await annotations.setFavorite(true, repository: one, accountId: account.id)
         try await annotations.setFavorite(true, repository: external.repository, accountId: account.id)
-        let sut = makeList(account, flags: discoveryFlags())
+        let sut = makeList(account)
         await sut.load()
 
         XCTAssertEqual(sut.uiState.favoriteRepositories, [one, external.repository])
@@ -190,7 +150,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider.watchedResult = .success([CodeDiscoveredRepository(repository: two, extras: .empty)])
         let account = try await account()
         try await CodeRepositoryAnnotationStore(storage: storage).setArchived(true, repository: two, accountId: account.id)
-        let sut = makeList(account, flags: discoveryFlags())
+        let sut = makeList(account)
         await sut.load()
 
         XCTAssertEqual(sut.uiState.count(of: .mine), 1)
@@ -204,7 +164,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider.repositoriesResult = .success([mine])
         provider.starredResult = .success([starredOnly, CodeDiscoveredRepository(repository: mine, extras: .empty)])
         provider.watchedResult = .success([CodeDiscoveredRepository(repository: mine, extras: .empty)])
-        let sut = makeList(try await account(.gitlab), flags: discoveryFlags())
+        let sut = makeList(try await account(.gitlab))
 
         await sut.load()
 
@@ -221,12 +181,11 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         let ios = CodeHostFixtures.repository(.azureDevOps, path: "contoso/Mobile/ios", id: "a1")
         let api = CodeHostFixtures.repository(.azureDevOps, path: "contoso/Backend/api", id: "a2")
         provider.repositoriesResult = .success([ios, api])
-        let sut = makeList(try await account(.azureDevOps), flags: discoveryFlags())
+        let sut = makeList(try await account(.azureDevOps))
 
         await sut.load()
         await search(sut, "ios")
 
-        XCTAssertTrue(sut.uiState.isDiscoveryEnabled)
         XCTAssertEqual(sut.uiState.availableScopes, [.mine])
         XCTAssertFalse(sut.uiState.showsScopes, "no lone chip")
         XCTAssertFalse(sut.uiState.showsGlobalSearch)
@@ -237,7 +196,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
     func testAzureDevOpsSearchWithoutMatchKeepsTheList() async throws {
         useHost(.azureDevOps)
         provider.repositoriesResult = .success([CodeHostFixtures.repository(.azureDevOps, path: "contoso/Mobile/ios", id: "a1")])
-        let sut = makeList(try await account(.azureDevOps), flags: discoveryFlags())
+        let sut = makeList(try await account(.azureDevOps))
         await sut.load()
 
         sut.uiState.searchQuery = "zzz"
@@ -251,7 +210,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
     func testTheSearchIsDebouncedAndCancelsThePreviousWords() async throws {
         provider.repositoriesResult = .success([one])
         provider.searchPages["swift bit|bestMatch|"] = page([CodeExtrasFixtures.discovered("x/swift-bitcoin", id: "7", stars: 1_200, language: "Swift")])
-        let sut = makeList(try await account(), flags: discoveryFlags(), debounce: .milliseconds(80))
+        let sut = makeList(try await account(), debounce: .milliseconds(80))
         await sut.load()
 
         sut.uiState.searchQuery = "swift"
@@ -272,7 +231,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
 
     func testTheSameWordsAreNotSearchedAgain() async throws {
         provider.searchPages["one|bestMatch|"] = page([CodeExtrasFixtures.discovered("x/one", id: "7")])
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
 
         await search(sut, "one")
@@ -287,7 +246,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         let big = CodeExtrasFixtures.discovered("x/big", id: "8", stars: 900)
         provider.searchPages["kit|bestMatch|"] = page([small, big])
         provider.searchPages["kit|mostStars|"] = page([big, small])
-        let sut = makeList(try await account(), flags: discoveryFlags(), debounce: .seconds(5))
+        let sut = makeList(try await account(), debounce: .seconds(5))
         await sut.load()
         sut.uiState.searchQuery = "kit"
         sut.searchQueryDidChange()
@@ -308,7 +267,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         provider.searchPages["x|bestMatch|"] = page(first, next: "2")
         provider.searchPages["x|bestMatch|2"] = page(second, next: "3")
         provider.searchPages["x|bestMatch|3"] = page(third, next: "4")
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
         await search(sut, "x")
 
@@ -325,7 +284,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
     func testAnAnswerForOldWordsIsDropped() async throws {
         provider.searchPages["old|bestMatch|"] = page([CodeExtrasFixtures.discovered("x/old", id: "7")])
         provider.searchDelayNanoseconds = 150_000_000
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
         sut.uiState.searchQuery = "old"
         sut.searchQueryDidChange()
@@ -343,7 +302,7 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
 
     func testASearchFailureIsShownInItsSection() async throws {
         provider.searchPages["x|bestMatch|"] = .failure(.rateLimited(retryAfter: nil))
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
 
         await search(sut, "x")
@@ -357,32 +316,11 @@ final class CodeRepositoryListDiscoveryTests: XCTestCase {
         let watched = CodeExtrasFixtures.discovered("x/watched", id: "7")
         provider.watchedResult = .success([watched])
         provider.searchPages["x|bestMatch|"] = page([watched, CodeExtrasFixtures.discovered("x/other", id: "8")])
-        let sut = makeList(try await account(), flags: discoveryFlags())
+        let sut = makeList(try await account())
         await sut.load()
         await search(sut, "x")
 
         XCTAssertEqual(sut.uiState.globalSearch.results.map(sut.uiState.isWatched), [true, false])
     }
 
-    // MARK: - Live flag
-
-    func testTurningTheFlagOffLiveResetsTheScopeAndTheSearch() async throws {
-        provider.repositoriesResult = .success([one])
-        provider.starredResult = .success([CodeExtrasFixtures.discovered("x/s", id: "7")])
-        provider.searchPages["o|bestMatch|"] = page([CodeExtrasFixtures.discovered("x/o", id: "8")])
-        let flags = discoveryFlags()
-        let sut = makeList(try await account(), flags: flags)
-        await sut.load()
-        sut.selectScope(.starred)
-        await search(sut, "o")
-
-        flags.setEnabled(false, for: .codeDiscovery)
-        flagChanges.send()
-
-        XCTAssertFalse(sut.uiState.isDiscoveryEnabled)
-        XCTAssertEqual(sut.uiState.scope, .mine)
-        XCTAssertNil(sut.uiState.starred)
-        XCTAssertEqual(sut.uiState.globalSearch.results, [])
-        XCTAssertFalse(sut.uiState.showsScopes)
-    }
 }

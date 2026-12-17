@@ -112,3 +112,15 @@ struct CodeRepositoryActionAppearance: Equatable {
                     isSelected: state.isInProject)
     }
 }
+
+// MARK: - Visibility
+
+extension CodeRepositoryVisibility {
+    var title: String {
+        switch self {
+        case .public:   return String(localized: "Public", comment: "Code host repository visibility.")
+        case .private:  return String(localized: "Private", comment: "Code host: a private repository.")
+        case .internal: return String(localized: "Internal", comment: "Code host repository visibility: visible to every signed-in user of the instance.")
+        }
+    }
+}

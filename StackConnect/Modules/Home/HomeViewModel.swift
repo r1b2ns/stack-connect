@@ -52,22 +52,15 @@ protocol HomeViewModelProtocol: WidgetCustomizing {
 
 struct HomeUiState {
     /// The Accounts card (Summary style), which opens the unified accounts
-    /// list (Home shows it only with flag `projects` OFF), and the source of
+    /// list (Home shows it only in the tab bar layout), and the source of
     /// the no-accounts empty state.
     var accountsSummary: AccountsSummary = .empty
     /// The accounts were read from storage at least once (keeps the
     /// no-accounts empty state from flashing before the first load).
     var hasLoadedAccounts = false
-    /// Flag `projects`: the Projects card, which replaces the Accounts card
-    /// (moved to the projects list). Follows
-    /// the flag live (Remote Config).
-    var isProjectsEnabled = false
-    /// The Projects tab flag (`FeatureFlags.showsProjectsTab`). Follows the
-    /// flags live (Remote Config).
-    var isProjectsTabEnabled = false
-    /// The compact tab bar is the root layout (iPhone, a narrow window);
-    /// `false` in the split view (iPad, Mac), which has a Projects sidebar
-    /// item instead of a tab and stays as it is. Set by `AppRootView` on
+    /// The compact tab bar is the root layout (iPhone, a narrow window),
+    /// which has a Projects tab; `false` in the split view (iPad, Mac),
+    /// which has a Projects sidebar item instead. Set by `AppRootView` on
     /// every size-class change.
     var usesTabBarLayout = true
     /// How many projects are stored (the Projects card's count).
@@ -139,23 +132,21 @@ struct HomeUiState {
             && widgets.isEmpty
     }
 
-    /// The tab bar has a Projects tab (flag `projectsTab`, compact layout
-    /// only): the tab replaces the Home's Projects card, and the Accounts
-    /// card comes back to the Home (the tab's list shows none).
-    var hasProjectsTab: Bool { isProjectsTabEnabled && usesTabBarLayout }
+    /// The tab bar has a Projects tab (compact layout only): the tab
+    /// replaces the Home's Projects card, and the Accounts card is on the
+    /// Home (the tab's list shows none).
+    var hasProjectsTab: Bool { usesTabBarLayout }
 
-    /// The Accounts card (Summary style) on the Home: while flag `projects`
-    /// is OFF, or while the Projects tab exists. Otherwise (flag `projects`
-    /// ON, no tab) it lives at the top of the projects list (Home's Projects
-    /// card) instead. Never in place of the "Connect Your Accounts" empty
-    /// state.
-    var showsAccountsCard: Bool { (!isProjectsEnabled || hasProjectsTab) && !showsAddAccountEmptyState }
+    /// The Accounts card (Summary style) on the Home: while the Projects tab
+    /// exists. In the split view it lives at the top of the projects list
+    /// (Home's Projects card) instead. Never in place of the "Connect Your
+    /// Accounts" empty state.
+    var showsAccountsCard: Bool { hasProjectsTab && !showsAddAccountEmptyState }
 
-    /// The Projects card: flag `projects` ON and at least one account
-    /// stored (a project only groups items of stored accounts). The Accounts
-    /// card is reached through it. Never while the Projects tab exists: the
-    /// tab replaces it.
-    var showsProjects: Bool { isProjectsEnabled && !hasProjectsTab && hasLoadedAccounts && !showsAddAccountEmptyState }
+    /// The Projects card (split view only: the tab replaces it in the tab
+    /// bar), with at least one account stored (a project only groups items
+    /// of stored accounts). The Accounts card is reached through it.
+    var showsProjects: Bool { !hasProjectsTab && hasLoadedAccounts && !showsAddAccountEmptyState }
 
     /// The "No widgets yet / Add Widgets" card: shown when no widget is
     /// configured, except while the no-accounts empty state is up (widgets
@@ -221,7 +212,7 @@ final class HomeViewModel: HomeViewModelProtocol {
     /// silent push launch builds the scene there): it runs once the app
     /// becomes active, so the push's bounded run isn't replaced by it.
     private let foregroundGate: ForegroundWorkGating
-    /// The projects, for the Projects card's count (flag `projects`).
+    /// The projects, for the Projects card's count.
     private let projectStore: StackProjectStoring
     private var cancellables = Set<AnyCancellable>()
 
@@ -288,8 +279,6 @@ final class HomeViewModel: HomeViewModelProtocol {
         }
 
         self.projectStore = projectStore ?? StackProjectStore.store(for: storage ?? SwiftDataStorable.shared, notificationCenter: notificationCenter)
-        uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
-        uiState.isProjectsTabEnabled = featureFlags.showsProjectsTab
         loadWidgetConfigurations()
 
         syncService.$state
@@ -371,26 +360,12 @@ final class HomeViewModel: HomeViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: the Projects card and the widgets
-        // that read a flag when loading (Running Pipelines' code hosts)
-        // follow in place.
+        // Remote Config changed a flag: the widgets that read a flag when
+        // loading follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                // The Projects card appears or disappears in place.
-                let projectsWasEnabled = self.uiState.isProjectsEnabled
-                self.uiState.isProjectsEnabled = self.featureFlags.isEnabled(.projects)
-                // The Projects tab replaces the Projects card in place.
-                let projectsTab = self.featureFlags.showsProjectsTab
-                if projectsTab != self.uiState.isProjectsTabEnabled {
-                    self.uiState.isProjectsTabEnabled = projectsTab
-                }
-                Task {
-                    if !projectsWasEnabled && self.uiState.isProjectsEnabled {
-                        await self.reloadProjectCount()
-                    }
-                    await self.reloadWidgets()
-                }
+                Task { await self.reloadWidgets() }
             }
             .store(in: &cancellables)
     }
@@ -455,9 +430,8 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     // MARK: - Accounts summary
 
-    /// The Projects card's count; nothing read while flag `projects` is OFF.
+    /// The Projects card's count.
     func reloadProjectCount() async {
-        guard uiState.isProjectsEnabled else { return }
         do {
             uiState.projectCount = try await projectStore.projects().count
         } catch {

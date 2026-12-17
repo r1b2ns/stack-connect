@@ -9,7 +9,7 @@ import XCTest
 final class RunningPipelinesWidgetTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
-    private let flagsOn = FeatureFlags.testing([.today: true])
+    private let flagsOn = FeatureFlags.testing([:])
     private let github = CodeHostFixtures.account(.github, id: "gh")
     private let gitlab = CodeHostFixtures.account(.gitlab, id: "gl")
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -281,7 +281,7 @@ final class RunningPipelinesWidgetTests: XCTestCase {
         try await storage.save(gitlab, id: gitlab.id)
         try await save(snapshot("gh", app, runs: [run("live", state: .running)]))
         try await save(snapshot("gl", app, runs: [run("gl-live", state: .running)]))
-        let sut = makeSUT(flags: .testing([.today: false]), refresher: SpyRunsRefresher())
+        let sut = makeSUT(flags: .testing([:]), refresher: SpyRunsRefresher())
 
         await sut.load()
 
@@ -289,10 +289,10 @@ final class RunningPipelinesWidgetTests: XCTestCase {
     }
 
 
-    /// Regression: the widget was offered only with flag `today` and a
-    /// code host flag ON; it is offered with no flag at all.
+    /// Regression: the widget was offered only with two flags ON (both
+    /// removed since); it is offered with no flag at all.
     func testTheHomeGalleryOffersItWhateverTheFlags() {
-        for flags in [FeatureFlags.testing([:]), .testing([.today: false]), flagsOn] {
+        for flags in [FeatureFlags.testing([:]), .testing([:]), flagsOn] {
             let home = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: MockKeyStorable(),
                                      syncService: .shared, featureFlags: flags)
             XCTAssertTrue(home.availableWidgetKinds().contains(.runningPipelines))

@@ -1,8 +1,8 @@
 import Foundation
 import StackProtocols
 
-// Issue / work item writes (plan `code-repositories-and-feed.md`, phase 5,
-// flag `codeIssues`): create, toggle a task, close, reopen, comment.
+// Issue / work item writes (plan `code-repositories-and-feed.md`, phase 5):
+// create, toggle a task, close, reopen, comment.
 // `CodeIssueWriteRunner` performs one write (the read-only check, the call,
 // analytics, the 403 → read-only rule), like `CodeDiscoveryWriteRunner`;
 // the detail and the New Issue sheet own the presentation (optimistic

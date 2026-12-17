@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Navigation
 
-/// Code navigation (plan `code-navigation.md`, flag `codeBrowsing`) pushes
+/// Code navigation (plan `code-navigation.md`) pushes
 /// on the first tab's `HomeCoordinator`, like the repository it starts from
 /// (`HomeRoute.codeRepositoryDetail`, the repository home while the flag is
 /// ON). The run card opens the existing run detail
@@ -44,7 +44,7 @@ extension HomeCoordinator {
         push(HomeRoute.codeRepositorySettings(repository: repository, account: account))
     }
 
-    /// Issues / work items (flag `codeIssues`).
+    /// Issues / work items.
     func navigateToCodeIssues(repository: CodeRepository, account: AccountModel) {
         push(HomeRoute.codeIssues(repository: repository, account: account))
     }
@@ -111,26 +111,5 @@ struct CodeLoadedCommit: Hashable, Sendable {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(detail.sha)
-    }
-}
-
-// MARK: - Commit tap
-
-/// What a commit row does when tapped (`CodeCommitButton`): with
-/// `codeBrowsing` ON the commit detail, OFF the commit on its host (as
-/// before phase 3); nothing without a safe web page.
-enum CodeCommitTapAction: Equatable {
-    case detail
-    case web(URL)
-    case none
-
-    init(commit: CodeCommit, featureFlags: FeatureFlags) {
-        if featureFlags.allowsCodeBrowsing {
-            self = .detail
-        } else if let url = CodeHostWebURL.sanitized(commit.webURL) {
-            self = .web(url)
-        } else {
-            self = .none
-        }
     }
 }

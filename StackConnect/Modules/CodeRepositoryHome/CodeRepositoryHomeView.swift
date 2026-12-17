@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Factory
 
-/// Built by `CodeRepositoryDetailViewFactory` while `codeBrowsing` is ON.
+/// Built by `CodeRepositoryDetailViewFactory`.
 @MainActor
 struct CodeRepositoryHomeViewFactory {
     static func build(repository: CodeRepository, account: AccountModel) -> some View {
@@ -279,7 +279,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
     }
 
     /// Status, "Latest run on main", "UI Tests · Failed", when, and the
-    /// actions: "Restart Failed" (a failed run, `codeHostCIWrites`) before
+    /// actions: "Restart Failed" (a failed run) before
     /// "View Run".
     private func buildRunCard(_ run: CodePipelineRun, branch: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -309,7 +309,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .accessibilityIdentifier("codeRepositoryHome.latestRun")
 
             HStack(spacing: 8) {
-                if viewModel.ciActions.state.isEnabled, state.canRestartLatestRun {
+                if state.canRestartLatestRun {
                     StackTrackedButton(.restartFailedJobs, on: .codeRepositoryHome) {
                         viewModel.requestRestartFailed()
                     } label: {

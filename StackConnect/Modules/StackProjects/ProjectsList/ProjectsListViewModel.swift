@@ -155,9 +155,9 @@ struct ProjectsListSection: Identifiable, Hashable {
 }
 
 struct ProjectsListUiState {
-    /// The list is the Projects tab's root (flag `projectsTab`): no
+    /// The list is the Projects tab's root: no
     /// Accounts card, the Home shows it. `false`: the list pushed from the
-    /// Home or in the split view, exactly as before.
+    /// Home or in the split view.
     var isTabRoot = false
     /// The Accounts card at the top of the list (Summary style, as in
     /// Settings): opens the unified accounts list.

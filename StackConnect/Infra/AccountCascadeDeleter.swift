@@ -297,8 +297,7 @@ enum AccountCascadeDeleter {
         }
         finish(.clearingCache, .done)
 
-        // Best effort: the account's items in every project (flag
-        // `projects`). A leftover link is hidden and cleaned by the project
+        // Best effort: the account's items in every project. A leftover link is hidden and cleaned by the project
         // screen anyway.
         begin(.unlinkingProjects)
         do {

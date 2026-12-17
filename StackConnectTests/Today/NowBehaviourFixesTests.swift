@@ -71,26 +71,10 @@ final class NowBehaviourFixesTests: XCTestCase {
         return sut
     }
 
-    func testASpotlightWithProjectsOffShowsOnlyInEditModeAndCanBeRemoved() async throws {
-        let spotlight = NowWidgetConfiguration(kind: .projectSpotlight, target: .project(id: UUID()))
-        let live = NowWidgetConfiguration(kind: .live)
-        let sut = try await makeNow(layout: NowWidgetLayout(widgets: [live, spotlight]), data: NowWidgetData())
-
-        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live], "Hidden while browsing")
-
-        sut.enterEditMode()
-        XCTAssertEqual(sut.uiState.widgets.map(\.kind), [.live, .projectSpotlight], "Reachable in edit mode")
-        XCTAssertEqual(sut.uiState.widgets.last?.body, .unavailable)
-        XCTAssertTrue(sut.moveWidget(id: spotlight.id, by: -1))
-        XCTAssertEqual(sut.uiState.layout.kinds, [.projectSpotlight, .live])
-        sut.askToRemoveWidget(id: spotlight.id)
-        sut.confirmRemoval(try XCTUnwrap(sut.uiState.pendingRemoval))
-        XCTAssertEqual(sut.uiState.layout.kinds, [.live])
-    }
-
     func testOnlyBodilessWidgetsLeftIsAnEmptyNowNotAQuietOne() async throws {
-        let spotlight = NowWidgetConfiguration(kind: .projectSpotlight, target: .project(id: UUID()))
-        let sut = try await makeNow(layout: NowWidgetLayout(widgets: [spotlight]), data: NowWidgetData())
+        // Realtime with no Firebase project to show: no body.
+        let realtime = NowWidgetConfiguration(kind: .realtime)
+        let sut = try await makeNow(layout: NowWidgetLayout(widgets: [realtime]), data: NowWidgetData())
 
         XCTAssertTrue(sut.uiState.showsEmptyLayout)
         XCTAssertFalse(sut.uiState.isQuiet)

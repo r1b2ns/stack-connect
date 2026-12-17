@@ -175,7 +175,7 @@ final class AccountWizardEmailAndPasswordUITests: XCTestCase {
 
     // MARK: - Steps
 
-    /// Empty Home › the Type step › App Store Connect › the email and
+    /// Empty Now › the Type step › App Store Connect › the email and
     /// password card › (the guide's Skip, when it shows) › the Apple ID form.
     private func openEmailAndPasswordCredentials() {
         app.openAddAccountWizard(choosing: "apple")

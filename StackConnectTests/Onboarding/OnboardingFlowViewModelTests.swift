@@ -111,7 +111,7 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         syncLockTimeout: Duration = .seconds(90)
     ) -> OnboardingFlowViewModel {
         var values: [FeatureFlag: Bool] = [
-            .googlePlayAccounts: true, .projects: true
+            .googlePlayAccounts: true
         ]
         values.merge(flags) { _, new in new }
         return OnboardingFlowViewModel(
@@ -512,20 +512,6 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(taps(.onboardingProjectsLater).count, 1)
     }
 
-    func testWithoutTheProjectsFlagTheLastLoopFinishes() async throws {
-        let sut = makeSUT(flags: [.projects: false])
-        XCTAssertEqual(sut.uiState.progressSteps.count, 4)
-        await advanceToConnect(sut)
-        try await connectAccount(sut, AccountModel(id: "gh1", name: "Octo", providerType: .github, authMethod: .accessToken))
-
-        await sut.skip(); await sut.skip()
-        XCTAssertEqual(sut.uiState.step, .connect(.growth))
-        await sut.primary()
-
-        XCTAssertEqual(sut.uiState.completion, .finished)
-        XCTAssertTrue(screenViews.allSatisfy { $0.parameters["screen_name"] != .string("onboarding_projects") })
-    }
-
     // MARK: Project creation
 
     /// An App Store Connect, a Google Play and a Firebase account holding one
@@ -814,20 +800,6 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         XCTAssertEqual(actions(.onboardingCompleted).first?.parameters["app_lock"], .bool(false))
         XCTAssertEqual(actions(.onboardingCompleted).first?.parameters["result"], .string("no_accounts"))
         XCTAssertFalse(lockPreferences.isEnabled)
-    }
-
-    func testTheAppLockStepIsLastWithoutTheProjectsFlag() async {
-        offerAppLock()
-        let sut = makeSUT(flags: [.projects: false])
-        await advanceToConnect(sut) // the welcome pages were skipped
-
-        await sut.skip(); await sut.skip(); await sut.skip()
-
-        assertOnAppLock(sut, pending: .noAccounts)
-        XCTAssertFalse(sut.uiState.progressSteps.contains(.projectsIntro))
-        await sut.skip()
-        XCTAssertEqual(taps(.onboardingSkip).last?.parameters["scope"], .string("step"))
-        XCTAssertEqual(sut.uiState.completion, .noAccounts)
     }
 
     func testTheAppLockStepIsLastAfterProjects() async throws {
@@ -1232,13 +1204,14 @@ final class OnboardingFlowViewModelTests: XCTestCase {
         let gate = AsyncGate()
         accountSync.gate = gate
         // The lock on Skip lifts at once: the onboarding ends mid-sync.
-        let sut = makeSUT(flags: [.projects: false], syncLockTimeout: .zero)
+        let sut = makeSUT(syncLockTimeout: .zero)
         await advanceToConnect(sut)
         _ = sut.connect(.github)
         try await storage.save(octo, id: octo.id)
         await sut.wizardDidClose()
         await waitUntil { sut.uiState.isSyncLockReleased }
         await sut.skip(); await sut.skip(); await sut.skip()
+        await sut.secondary() // Projects: Maybe later
         XCTAssertEqual(sut.uiState.completion, .finished)
         let count = analytics.trackedEvents.count
 

@@ -46,7 +46,6 @@ final class AnalyticsPermissionDeniedUITests: XCTestCase {
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakeFirebaseAnalyticsDenied", "YES",
-            "-featureFlag.today", "YES",
             "-StackFakeCodeHosts", "none",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

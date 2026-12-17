@@ -163,123 +163,11 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF in every build.
     case accountCategories = "featureFlag.accountCategories"
 
-    /// Gates Projects: user-made groups of items from any account (App
-    /// Store Connect apps, Google Play apps, Firebase projects, code host
-    /// repositories), each project showing its items grouped by store like
-    /// the accounts list (`StackProject`, `StackProjectStore`). Read by the
-    /// Home's Projects card (under the Accounts card), the split view
-    /// sidebar's Projects item and the fake data mode's demo project. Stored
-    /// projects stay on the device while the flag is OFF (only the entry
-    /// points hide); an account deletion still removes its items from them.
-    /// The previous Projects feature and its stored data were removed
-    /// (`LegacyProjectsCleanup`).
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `projects_enabled` (see `remoteConfigKey`), live — the Home card and
-    /// the sidebar item appear or disappear in the running app (a split
-    /// view on the Projects item falls back to the Dashboard). A stored
-    /// value (e.g. the launch argument `-featureFlag.projects YES`) wins
-    /// over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case projects = "featureFlag.projects"
-
-    /// Projects as a tab of its own. Only effective with `projects` ON as
-    /// well — read it through `FeatureFlags.showsProjectsTab`, never on its
-    /// own. ON, the compact tab bar is Apps (or Today) | Projects |
-    /// Authenticator | Settings: the Projects tab (`square.stack.3d.up`) has
-    /// the projects list as its root, in its own stack. The Home then drops
-    /// its Projects card (the tab replaces it) and shows the Accounts card
-    /// again; the Projects tab shows no Accounts card. The split view (iPad,
-    /// Mac) is unchanged: Projects is already a sidebar item there. OFF,
-    /// everything is exactly as before.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `projects_tab_enabled` (see `remoteConfigKey`), live — the tab appears
-    /// or disappears in the running app. A stored value (e.g. the launch
-    /// argument `-featureFlag.projectsTab YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case projectsTab = "featureFlag.projectsTab"
-
-    /// Gates Today (plan `today.md`): the first tab of the compact tab bar
-    /// is titled "Now" (`dot.radiowaves.left.and.right`) and its root is the Now board — what is
-    /// live, what needs attention, the numbers and the new reviews across
-    /// every connected account, built from stored data only — instead of the
-    /// Apps Home. The Apps Home stays, unchanged, as "All apps and accounts",
-    /// pushed from Today. On iPad the split view's Dashboard shows Today.
-    /// When OFF, the tab is "Apps" (`apps.iphone`) and everything is exactly
-    /// as before; the read state (`today.readState`) stays in storage.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `today_enabled` (see `remoteConfigKey`), live — the first tab (and the
-    /// split view's Dashboard) switches between Today and Apps in the running
-    /// app. A stored value (e.g.
-    /// the launch argument `-featureFlag.today YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case today = "featureFlag.today"
-
-    /// Gates code navigation (plan `code-navigation.md`): a code host
-    /// repository's screen becomes the repository home (branch picker,
-    /// latest run, recent commits) and gains Branches, Commits, Commit
-    /// detail, Diff and Runs, read through `CodeHostBrowsing`. When OFF, the
-    /// repository detail is exactly as before.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_browsing_enabled` (see `remoteConfigKey`), live: an open
-    /// repository screen switches between home and detail.
-    /// A stored value (e.g. the launch argument `-featureFlag.codeBrowsing
-    /// YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeBrowsing = "featureFlag.codeBrowsing"
-
-    /// Gates the CI write actions (plan `code-navigation.md`, phase 5):
-    /// restart failed jobs, restart all, cancel and run a workflow /
-    /// pipeline (`CodeHostCIWriting`), on the code navigation screens and on
-    /// the run detail (`PipelineRunDetail`). Only effective with
-    /// `codeBrowsing` ON as well — read it through
-    /// `FeatureFlags.allowsCodeHostCIWrites`, never on its own. When OFF,
-    /// every code host screen is read only.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_host_ci_writes_enabled` (see `remoteConfigKey`), live: open
-    /// screens show or hide the CI actions. A stored value (e.g. the launch argument
-    /// `-featureFlag.codeHostCIWrites YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeHostCIWrites = "featureFlag.codeHostCIWrites"
-
-    /// Gates repository discovery (plan `code-repositories-and-feed.md`):
-    /// the Watching / Starred scopes and the global search of the account
-    /// repository list, and Star / Watch / Fork on the repository home
-    /// (`CodeRepositoryStarring`, `CodeRepositoryWatching`,
-    /// `CodeRepositorySearching`). Only effective with `codeBrowsing` ON as
-    /// well: read it through `FeatureFlags.allowsCodeDiscovery`, never on its
-    /// own. When OFF, the repository list and home are exactly as before.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_discovery_enabled` (see `remoteConfigKey`), live. A stored value
-    /// (e.g. the launch argument `-featureFlag.codeDiscovery YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeDiscovery = "featureFlag.codeDiscovery"
-
-    /// Gates issues / work items (plan `code-repositories-and-feed.md`): the
-    /// Issues (Azure DevOps: Work items) list, detail and new issue reached
-    /// from the repository home (`CodeIssueReading`, `CodeIssueWriting`).
-    /// Only effective with `codeBrowsing` ON as well: read it through
-    /// `FeatureFlags.allowsCodeIssues`, never on its own. When OFF, there is
-    /// no Issues entry anywhere.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_issues_enabled` (see `remoteConfigKey`), live. A stored value
-    /// (e.g. the launch argument `-featureFlag.codeIssues YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeIssues = "featureFlag.codeIssues"
-
     /// Gates the code Feed (plan `code-repositories-and-feed.md`): Activity
     /// and the inbox (GitHub Notifications, GitLab To-Do, Azure DevOps
     /// Pending) and its entry, the bell of the account repository list
-    /// (`CodeActivityFeedReading`, `CodeInboxReading`). Only effective with
-    /// `codeBrowsing` ON as well: read it through
-    /// `FeatureFlags.allowsCodeFeed`, never on its own. When OFF, there is no
-    /// Feed anywhere.
+    /// (`CodeActivityFeedReading`, `CodeInboxReading`). Read it through
+    /// `FeatureFlags.allowsCodeFeed`. When OFF, there is no Feed anywhere.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
     /// `code_feed_enabled` (see `remoteConfigKey`), live. A stored value
@@ -294,8 +182,7 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .projects,
-             .projectsTab, .today, .codeBrowsing, .codeHostCIWrites, .codeDiscovery, .codeIssues, .codeFeed:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -322,20 +209,6 @@ enum FeatureFlag: String, CaseIterable {
             return "google_play_sign_in_enabled"
         case .accountCategories:
             return "account_categories_enabled"
-        case .projects:
-            return "projects_enabled"
-        case .projectsTab:
-            return "projects_tab_enabled"
-        case .today:
-            return "today_enabled"
-        case .codeBrowsing:
-            return "code_browsing_enabled"
-        case .codeHostCIWrites:
-            return "code_host_ci_writes_enabled"
-        case .codeDiscovery:
-            return "code_discovery_enabled"
-        case .codeIssues:
-            return "code_issues_enabled"
         case .codeFeed:
             return "code_feed_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:

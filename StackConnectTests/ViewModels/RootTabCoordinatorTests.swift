@@ -269,7 +269,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     // MARK: - Authenticator (always on)
 
     func testAuthenticatorTabIsAlwaysSelectable() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags())
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker())
 
         sut.select(.authenticator)
 
@@ -277,7 +277,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testAuthenticatorTabKeepsItsOwnStack() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags())
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker())
 
         sut.select(.authenticator)
         sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
@@ -286,28 +286,6 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(sut.authenticatorCoordinator.path.count, 1)
         XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
         XCTAssertEqual(RootTab.authenticator.analyticsDestination, .authenticator)
-    }
-
-    // MARK: - Projects (flag reserved)
-
-    func testProjectsFlagIsRemoteAndOffByDefault() {
-        XCTAssertFalse(FeatureFlag.projects.defaultValue)
-        XCTAssertEqual(FeatureFlag.projects.rawValue, "featureFlag.projects")
-        XCTAssertEqual(FeatureFlag.projects.remoteConfigKey, "projects_enabled")
-
-        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        XCTAssertFalse(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues()).isEnabled(.projects))
-        XCTAssertTrue(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["projects_enabled": true])).isEnabled(.projects))
-    }
-
-    private static func flags(projects: Bool = false) -> FeatureFlags {
-        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        defaults.set(projects, forKey: FeatureFlag.projects.rawValue)
-        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
 
     // MARK: - Account settings (the gear)

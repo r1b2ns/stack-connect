@@ -61,10 +61,9 @@ final class NowProjectSpotlightTests: XCTestCase {
         NowProjectSpotlightReader.spotlight(project, releaseRadar: radar, apps: [app], snapshots: snapshots, reviews: reviews, now: F.now)
     }
 
-    private func data(_ spotlights: [NowProjectSpotlight], enabled: Bool = true) -> NowWidgetData {
+    private func data(_ spotlights: [NowProjectSpotlight]) -> NowWidgetData {
         var data = NowWidgetData(connectedProviders: [.apple])
         data.projects = spotlights
-        data.projectsEnabled = enabled
         return data
     }
 
@@ -126,7 +125,7 @@ final class NowProjectSpotlightTests: XCTestCase {
 
     // MARK: Body and targets
 
-    func testTheWidgetShowsItsPinnedProjectAndNothingWithTheFeatureOff() {
+    func testTheWidgetShowsItsPinnedProject() {
         let first = spotlight()
         let second = NowProjectSpotlight(id: UUID(), name: "Mosaic", rows: first.rows)
         let data = data([first, second])
@@ -137,35 +136,27 @@ final class NowProjectSpotlightTests: XCTestCase {
         XCTAssertEqual(data.body(for: NowWidgetConfiguration(kind: .projectSpotlight, target: .project(id: UUID())))?.isEmpty, true,
                        "A deleted project shows the empty text")
         XCTAssertEqual(data.targets(for: .projectSpotlight).map(\.name), ["Orbit", "Mosaic"])
-
-        let off = self.data([first], enabled: false)
-        XCTAssertNil(off.body(for: pinned))
-        XCTAssertTrue(off.targets(for: .projectSpotlight).isEmpty)
     }
 
-    func testTheReaderReadsNothingWithTheFeatureOff() async throws {
+    func testTheReaderReadsTheStoredProjects() async throws {
         let store = StackProjectStore(storage: storage, notificationCenter: NotificationCenter())
         try await store.create(name: "Orbit", items: [])
         let context = TodayContext(now: F.now, accounts: [:])
 
-        let off = await NowProjectSpotlightReader(storage: storage, featureFlags: .testing([.projects: false]))
-            .spotlights(context: context, releaseRadar: [], codeHost: .empty, reviews: [])
-        let on = await NowProjectSpotlightReader(storage: storage, featureFlags: .testing([.projects: true]))
+        let spotlights = await NowProjectSpotlightReader(storage: storage)
             .spotlights(context: context, releaseRadar: [], codeHost: .empty, reviews: [])
 
-        XCTAssertTrue(off.isEmpty)
-        XCTAssertEqual(on.map(\.name), ["Orbit"])
+        XCTAssertEqual(spotlights.map(\.name), ["Orbit"])
     }
 
     // MARK: Gallery
 
-    func testTheGalleryOffersItOnlyWithTheFeatureOnAndAProject() {
+    func testTheGalleryOffersItOnlyWithAProject() {
         func offered(_ data: NowWidgetData) -> Bool {
             NowWidgetsViewModel.sections(layout: .makeDefault(), feed: .empty, data: data)
                 .flatMap(\.entries).contains { $0.kind == .projectSpotlight }
         }
         XCTAssertTrue(offered(data([spotlight()])))
-        XCTAssertFalse(offered(data([spotlight()], enabled: false)))
         XCTAssertFalse(offered(data([])))
         let section = NowWidgetsViewModel.sections(layout: .makeDefault(), feed: .empty, data: data([spotlight()])).last
         XCTAssertEqual(section?.group, .projects)

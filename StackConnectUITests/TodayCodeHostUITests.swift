@@ -1,6 +1,6 @@
 import XCTest
 
-/// Today's code host cards (flag `today`, plan `today.md` §10 phase 2) on
+/// Today's code host cards (plan `today.md` §10 phase 2) on
 /// fake data with the GitHub and GitLab accounts ON: a running pipeline in
 /// Live, a failed one in Needs attention, and the failed run's detail with
 /// its jobs and the failing step's last lines.
@@ -79,7 +79,6 @@ final class TodayCodeHostUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
             "-StackFakeCodeHosts", "github,gitlab",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",

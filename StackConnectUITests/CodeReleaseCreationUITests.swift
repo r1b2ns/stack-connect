@@ -1,6 +1,6 @@
 import XCTest
 
-/// Tag and release creation on fake data with `codeBrowsing` ON: New Tag on
+/// Tag and release creation on fake data: New Tag on
 /// GitHub, GitLab and Azure DevOps (lightweight and annotated, listed after),
 /// New Release on GitHub (a draft from "Create Release with This Tag", a
 /// published release with a new tag that opens) and GitLab (a scheduled
@@ -23,7 +23,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     // MARK: - New Tag
 
     func testGitHubCreatesLightweightAndAnnotatedTags() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openTags()
 
@@ -53,7 +53,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testGitHubNewTagRefusesATakenOrInvalidName() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openTags()
         openNewTag()
@@ -75,7 +75,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testGitLabCreatesLightweightAndAnnotatedTags() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
         app.openTags()
 
@@ -96,7 +96,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testAzureCreatesLightweightAndAnnotatedTags() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
         app.openTags()
 
@@ -121,7 +121,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     // MARK: - New Release
 
     func testGitHubDraftReleaseFromANewTag() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openTags()
 
@@ -164,7 +164,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testGitHubPublishesAReleaseWithANewTagAndOpensIt() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         openReleases()
 
@@ -197,7 +197,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testGitLabSchedulesARelease() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
         openReleases()
 
@@ -235,7 +235,7 @@ final class CodeReleaseCreationUITests: XCTestCase {
     }
 
     func testAzureReleaseEmptyStateLeadsToAnAnnotatedTag() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
         XCTAssertFalse(app.element("codeRepositoryHome.releases").exists, "No Releases row on Azure DevOps")
         app.openTags()

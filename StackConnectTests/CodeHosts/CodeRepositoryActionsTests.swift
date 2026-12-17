@@ -5,7 +5,7 @@ import StackProtocols
 
 /// The repository home's actions (plan `code-repositories-and-feed.md`,
 /// phase 4): optimistic star / watch with rollback, the read-only path, the
-/// flags and Azure DevOps hiding Star / Watch, the fork sheet's states and
+/// Azure DevOps hiding Star / Watch, the fork sheet's states and
 /// polling, Add to Project, the home handing its extras over, and the fake
 /// data mode's writes. No network.
 @MainActor
@@ -16,7 +16,6 @@ final class CodeRepositoryActionsTests: XCTestCase {
     private var analytics: MockAnalyticsTracker!
     private var notifications: NotificationCenter!
     private var accessCache: CodeHostWriteAccessCache!
-    private var flagChanges: PassthroughSubject<Void, Never>!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -25,7 +24,6 @@ final class CodeRepositoryActionsTests: XCTestCase {
         analytics = MockAnalyticsTracker()
         notifications = NotificationCenter()
         accessCache = CodeHostWriteAccessCache(notificationCenter: notifications)
-        flagChanges = PassthroughSubject()
         FakeCodeDiscoveryWriteStore.shared.reset()
     }
 
@@ -36,7 +34,6 @@ final class CodeRepositoryActionsTests: XCTestCase {
         analytics = nil
         notifications = nil
         accessCache = nil
-        flagChanges = nil
         try await super.tearDown()
     }
 
@@ -65,22 +62,17 @@ final class CodeRepositoryActionsTests: XCTestCase {
         }
     }
 
-    private func flags(discovery: Bool = true, projects: Bool = false) -> FeatureFlags {
-        FeatureFlags.testing([.codeBrowsing: true, .codeDiscovery: discovery, .projects: projects])
-    }
-
     private func makeRunner(_ host: CodeHostKind, writer: MockDiscoveryWriterProvider) -> CodeDiscoveryWriteRunner {
         CodeDiscoveryWriteRunner(account: account(host), repository: repository(host), keychain: keychain, analytics: analytics,
                                  providers: MockDiscoveryWriterFactory(provider: writer), accessCache: accessCache)
     }
 
     private func makeCenter(_ host: CodeHostKind = .github, writer: MockDiscoveryWriterProvider? = nil,
-                            flags: FeatureFlags? = nil, projectStore: (any StackProjectStoring)? = nil) -> CodeRepositoryActionCenter {
+                            projectStore: (any StackProjectStoring)? = nil) -> CodeRepositoryActionCenter {
         let writer = writer ?? MockDiscoveryWriterProvider(host: host)
-        return CodeRepositoryActionCenter(runner: makeRunner(host, writer: writer), featureFlags: flags ?? self.flags(),
+        return CodeRepositoryActionCenter(runner: makeRunner(host, writer: writer),
                                           projectStore: projectStore, notificationCenter: notifications, analytics: analytics,
-                                          forkWaiter: CodeForkWaiter(delays: [.zero, .zero, .zero]),
-                                          flagChanges: flagChanges.eraseToAnyPublisher())
+                                          forkWaiter: CodeForkWaiter(delays: [.zero, .zero, .zero]))
     }
 
     private func actions(_ name: AnalyticsAction) -> [AnalyticsEvent] {
@@ -105,25 +97,6 @@ final class CodeRepositoryActionsTests: XCTestCase {
         XCTAssertFalse(azure.canWatch, "No watching on Azure DevOps")
         XCTAssertTrue(azure.canFork)
         XCTAssertTrue(azure.showsRow)
-    }
-
-    func testFlagOffHidesTheRowAndFollowsLiveChanges() {
-        let flags = flags(discovery: false)
-        let sut = makeCenter(flags: flags)
-        XCTAssertFalse(sut.state.showsRow)
-        sut.toggleStar()
-        sut.requestFork()
-        XCTAssertNil(sut.fork)
-        XCTAssertNil(sut.writeTask, "Nothing sent with the flag OFF")
-
-        flags.setEnabled(true, for: .codeDiscovery)
-        flagChanges.send()
-        XCTAssertTrue(sut.state.showsRow)
-    }
-
-    func testProjectButtonNeedsTheProjectsFlag() {
-        XCTAssertFalse(makeCenter(flags: flags(projects: false)).state.showsProject)
-        XCTAssertTrue(makeCenter(flags: flags(projects: true)).state.showsProject)
     }
 
     func testAzureStarAndWatchAreNoOps() async {
@@ -446,7 +419,7 @@ final class CodeRepositoryActionsTests: XCTestCase {
         let store = StackProjectStore(storage: storage, notificationCenter: notifications)
         let project = try await store.create(name: "Trailhead", items: [.appStoreApp(accountId: "asc", appId: "1")])
         _ = try await store.create(name: "Other", items: [])
-        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        let sut = makeCenter(projectStore: store)
 
         await sut.load()
         XCTAssertFalse(sut.state.isInProject)
@@ -478,7 +451,7 @@ final class CodeRepositoryActionsTests: XCTestCase {
         let base = StackProjectStore(storage: storage, notificationCenter: notifications)
         let project = try await base.create(name: "Trailhead", items: [])
         let store = HeldReadProjectStore(base: base)
-        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        let sut = makeCenter(projectStore: store)
         await sut.load()
         XCTAssertEqual(sut.state.projects.map(\.isLinked), [false])
 
@@ -504,7 +477,7 @@ final class CodeRepositoryActionsTests: XCTestCase {
     func testQuickTapsWriteInOrder() async throws {
         let store = StackProjectStore(storage: storage, notificationCenter: notifications)
         let project = try await store.create(name: "Trailhead", items: [])
-        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        let sut = makeCenter(projectStore: store)
         await sut.load()
 
         sut.toggleProject(project.id)
@@ -524,7 +497,7 @@ final class CodeRepositoryActionsTests: XCTestCase {
         let project = try await base.create(name: "Trailhead", items: [])
         let store = HeldReadProjectStore(base: base)
         store.failsWrites = true
-        let sut = makeCenter(flags: flags(projects: true), projectStore: store)
+        let sut = makeCenter(projectStore: store)
         await sut.load()
 
         sut.toggleProject(project.id)
@@ -543,7 +516,7 @@ final class CodeRepositoryActionsTests: XCTestCase {
         provider.extrasResult = .success(CodeRepositoryExtras(stars: 128, forks: 14, isStarred: true, isWatching: false))
         let factory = MockCodeBrowsingProviderFactory(provider: provider, browser: MockCodeHostBrowser(host: .github))
         let sut = CodeRepositoryHomeViewModel(repository: repository(.github), account: account(.github), storage: storage,
-                                              keychain: keychain, analytics: analytics, providers: factory, featureFlags: flags(),
+                                              keychain: keychain, analytics: analytics, providers: factory,
                                               discoveryAccessCache: accessCache, notificationCenter: notifications)
 
         await sut.load()
@@ -554,15 +527,6 @@ final class CodeRepositoryActionsTests: XCTestCase {
         XCTAssertEqual(state.stars, 128)
         XCTAssertEqual(state.isWatching, false)
         XCTAssertEqual(state.forks, 14)
-    }
-
-    func testTheHomeWithTheFlagOffHasNoActionRow() async {
-        let provider = MockCodeHostProvider(host: .github)
-        let factory = MockCodeBrowsingProviderFactory(provider: provider, browser: MockCodeHostBrowser(host: .github))
-        let sut = CodeRepositoryHomeViewModel(repository: repository(.github), account: account(.github), storage: storage,
-                                              keychain: keychain, analytics: analytics, providers: factory,
-                                              featureFlags: flags(discovery: false), notificationCenter: notifications)
-        XCTAssertFalse(sut.repositoryActions.state.showsRow)
     }
 
     // MARK: - Fake data

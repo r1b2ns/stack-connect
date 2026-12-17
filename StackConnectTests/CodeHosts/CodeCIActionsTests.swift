@@ -44,48 +44,15 @@ final class CodeCIActionsTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func runDetail(_ run: CodePipelineRun, repository: CodeRepository? = nil,
-                           flags: FeatureFlags = CodeCIFixtures.writesOn) -> PipelineRunDetailViewModel {
+    private func runDetail(_ run: CodePipelineRun, repository: CodeRepository? = nil) -> PipelineRunDetailViewModel {
         PipelineRunDetailViewModel(run: run, repository: repository ?? self.repository, account: account, keychain: keychain,
-                                   analytics: analytics, providers: factory, featureFlags: flags, accessCache: cache)
+                                   analytics: analytics, providers: factory, accessCache: cache)
     }
 
     /// Waits for the action started by `confirm()`.
     private func confirmAndWait(_ center: CodeCIActionCenter) async {
         center.confirm()
         await center.actionTask?.value
-    }
-
-    // MARK: - Flag OFF
-
-    func testWithTheFlagOffNothingWrites() async {
-        provider.jobsByRun["run-1"] = .success(CodeCIFixtures.uiTestsJobs)
-        let sut = runDetail(CodeCIFixtures.run(), flags: CodeCIFixtures.writesOff)
-        await sut.load()
-
-        XCTAssertFalse(sut.ciActions.state.isEnabled, "No write button shows")
-        sut.requestRestartFailed()
-        sut.requestRestartAll()
-        XCTAssertNil(sut.ciActions.state.confirmation)
-        XCTAssertFalse(sut.ciActions.state.isShowingReadOnlySheet)
-        XCTAssertEqual(writer.accessCalls, 0, "Not even probed")
-        XCTAssertTrue(writer.calls.isEmpty)
-
-        let flagsOnlyBrowsing = FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: true])
-        XCTAssertFalse(runDetail(CodeCIFixtures.run(), flags: flagsOnlyBrowsing).ciActions.state.isEnabled,
-                       "Writes need code browsing too")
-    }
-
-    func testRunsAndHomeHideTheirWriteButtonsWithTheFlagOff() {
-        let runs = CodeRunsViewModel(repository: repository, account: account, keychain: keychain, analytics: analytics,
-                                     providers: factory, featureFlags: CodeCIFixtures.writesOff, accessCache: cache)
-        runs.requestRunWorkflow()
-        XCTAssertFalse(runs.ciActions.state.isEnabled)
-        XCTAssertFalse(runs.uiState.isShowingRunSheet)
-
-        let home = CodeRepositoryHomeViewModel(repository: repository, account: account, storage: MockPersistentStorable(), keychain: keychain,
-                                               analytics: analytics, providers: factory, featureFlags: CodeCIFixtures.writesOff, accessCache: cache)
-        XCTAssertFalse(home.ciActions.state.isEnabled)
     }
 
     // MARK: - Run detail: availability and confirmations
@@ -95,7 +62,6 @@ final class CodeCIActionsTests: XCTestCase {
         let sut = runDetail(CodeCIFixtures.run())
         await sut.load()
 
-        XCTAssertTrue(sut.ciActions.state.isEnabled)
         XCTAssertTrue(sut.uiState.canRestartFailed)
         XCTAssertTrue(sut.uiState.canRestartAll)
         XCTAssertFalse(sut.uiState.canCancel)
@@ -251,7 +217,6 @@ final class CodeCIActionsTests: XCTestCase {
         let sut = runDetail(CodeCIFixtures.run())
         await sut.load()
 
-        XCTAssertTrue(sut.ciActions.state.isEnabled, "The buttons stay visible")
         sut.requestRestartFailed()
 
         XCTAssertTrue(sut.ciActions.state.isShowingReadOnlySheet)
@@ -355,7 +320,7 @@ final class CodeCIActionsTests: XCTestCase {
     func testTheHomeOffersRestartFailedOnAFailedLatestRun() async throws {
         provider.runs[repository.id] = .success(CodeCIFixtures.run())
         let home = CodeRepositoryHomeViewModel(repository: repository, account: account, storage: MockPersistentStorable(), keychain: keychain,
-                                               analytics: analytics, providers: factory, featureFlags: CodeCIFixtures.writesOn, accessCache: cache)
+                                               analytics: analytics, providers: factory, accessCache: cache)
         await home.load()
         XCTAssertTrue(home.uiState.canRestartLatestRun)
 
@@ -373,7 +338,7 @@ final class CodeCIActionsTests: XCTestCase {
     func testThePassedLatestRunHasNoRestart() async {
         provider.runs[repository.id] = .success(CodeCIFixtures.run(conclusion: .succeeded))
         let home = CodeRepositoryHomeViewModel(repository: repository, account: account, storage: MockPersistentStorable(), keychain: keychain,
-                                               analytics: analytics, providers: factory, featureFlags: CodeCIFixtures.writesOn, accessCache: cache)
+                                               analytics: analytics, providers: factory, accessCache: cache)
         await home.load()
 
         XCTAssertFalse(home.uiState.canRestartLatestRun)
@@ -385,8 +350,7 @@ final class CodeCIActionsTests: XCTestCase {
 
     private func runs() -> CodeRunsViewModel {
         CodeRunsViewModel(repository: repository, account: account, scope: CodeRunsScope(branch: "deploy/qa"),
-                          storage: MockPersistentStorable(), keychain: keychain, analytics: analytics, providers: factory,
-                          featureFlags: CodeCIFixtures.writesOn, accessCache: cache)
+                          storage: MockPersistentStorable(), keychain: keychain, analytics: analytics, providers: factory, accessCache: cache)
     }
 
     func testRunOpensTheSheetOnTheScopesBranch() async {

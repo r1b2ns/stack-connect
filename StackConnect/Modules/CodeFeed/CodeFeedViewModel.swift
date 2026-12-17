@@ -476,7 +476,6 @@ final class CodeFeedViewModel: CodeFeedViewModelProtocol {
             return .route(.codePullRequestDetail(pull: pull, repository: repository, account: account,
                                                  focus: CodePullRequestDetailFocus(commentId: commentId, opensReview: opensReview)))
         case .issue(let number, _):
-            guard featureFlags.allowsCodeIssues else { throw CodeHostError.notFound }
             return .route(.codeIssueDetail(number: number, issue: nil, repository: repository, account: account))
         case .release(let tag, let id):
             return .route(try await releaseRoute(tag: tag, id: id, in: repository))

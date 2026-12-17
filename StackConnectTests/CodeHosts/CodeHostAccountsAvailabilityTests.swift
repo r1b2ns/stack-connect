@@ -13,7 +13,7 @@ final class CodeHostAccountsAvailabilityTests: XCTestCase {
     // MARK: - Provider policy
 
     func testNewAccountsOfEveryCodeHostCanAlwaysBeAdded() {
-        for flags in [FeatureFlags.testing([:]), .testing([.googlePlayAccounts: false]), .testing([.today: true])] {
+        for flags in [FeatureFlags.testing([:]), .testing([.googlePlayAccounts: false]), .testing([:])] {
             for provider in codeHosts {
                 XCTAssertTrue(flags.canAddAccounts(of: provider), "\(provider)")
                 XCTAssertTrue(flags.showsProvider(provider, accounts: []), "\(provider) shown without a stored account")

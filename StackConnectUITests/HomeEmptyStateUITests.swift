@@ -1,9 +1,9 @@
 import XCTest
 
-/// The empty Home's call to action: one generic "Connect Your Accounts" card
-/// whose only button, "Connect an Account", opens the account wizard's Type
-/// step, the same whether the `appleIdSignIn` flag is ON or OFF (email and
-/// password stays on App Store Connect's Method step, inside the wizard).
+/// The no-accounts call to action of the first tab (Now, `TodayNoAccountsCard`):
+/// one "Connect an Account" button that opens the account wizard's Type step,
+/// the same whether the `appleIdSignIn` flag is ON or OFF (email and password
+/// stays on App Store Connect's Method step, inside the wizard).
 final class HomeEmptyStateUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -27,25 +27,14 @@ final class HomeEmptyStateUITests: XCTestCase {
 
     private func assertGenericCardOpensTheTypeStep(appleIdSignIn: Bool, file: StaticString = #filePath, line: UInt = #line) {
         app = .launchedOnEmptyStore(appleIdSignIn: appleIdSignIn)
-        XCTAssertTrue(app.staticTexts["Connect Your Accounts"].waitForExistence(timeout: 20), "The card's title", file: file, line: line)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "today.empty").firstMatch.waitForExistence(timeout: 20),
+                      "Now's no-accounts card", file: file, line: line)
 
-        let connect = app.firstAccountButton()
+        let connect = app.nowConnectAccountButton
         XCTAssertTrue(connect.exists, "Connect an Account", file: file, line: line)
         XCTAssertEqual(connect.label, "Connect an Account", file: file, line: line)
-        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'firstAccount.'")).count, 1,
-                       "One button, no secondary links", file: file, line: line)
+        XCTAssertFalse(app.firstAccountButton().exists, "No second call to action on Now", file: file, line: line)
         XCTAssertFalse(app.staticTexts["Connect App Store Connect in About a Minute"].exists, file: file, line: line)
-
-        // The card sits in the vertical middle of the visible area (between
-        // the large title and the tab bar), not right under the title.
-        let window = app.windows.firstMatch.frame
-        let navigationBar = app.navigationBars.firstMatch
-        let tabBar = app.tabBars.firstMatch
-        let visibleTop = navigationBar.exists ? navigationBar.frame.maxY : window.minY
-        let visibleBottom = tabBar.exists ? tabBar.frame.minY : window.maxY
-        let cardMidY = (app.staticTexts["Connect Your Accounts"].frame.minY + connect.frame.maxY) / 2
-        XCTAssertEqual(cardMidY, (visibleTop + visibleBottom) / 2, accuracy: window.height * 0.05,
-                       "The card is vertically centered", file: file, line: line)
 
         connect.tap()
 

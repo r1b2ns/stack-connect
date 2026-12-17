@@ -24,9 +24,7 @@ final class CodeHostAccountsUITests: XCTestCase {
     func testTheCodeGroupShowsTheFakeRepositories() {
         app = launch(empty: false)
 
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home")
-        accounts.tap()
+        app.openAccountsList()
 
         let header = app.descendants(matching: .any)["accountGroup.header.code"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 15), "The Code group")
@@ -200,11 +198,9 @@ final class CodeHostAccountsUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Home › Accounts › the fake GitHub account's repositories.
+    /// Now › All apps and accounts › the fake GitHub account's repositories.
     private func openGitHubRepositories(file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
-        accounts.tap()
+        app.openAccountsList(file: file, line: line)
         let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, Personal Access Token")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake GitHub account", file: file, line: line)
         account.tap()
@@ -238,10 +234,10 @@ final class CodeHostAccountsUITests: XCTestCase {
         return app
     }
 
-    /// Empty Home › "Connect an Account" › the Type step.
+    /// Empty Now › "Connect an Account" › the Type step.
     private func openTypeStep(file: StaticString = #filePath, line: UInt = #line) {
-        let addAccount = app.firstAccountButton()
-        XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Home's Connect an Account", file: file, line: line)
+        let addAccount = app.nowConnectAccountButton
+        XCTAssertTrue(addAccount.waitForExistence(timeout: 20), "The empty Now's Connect an Account", file: file, line: line)
         addAccount.tap()
         XCTAssertTrue(app.buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step", file: file, line: line)
     }

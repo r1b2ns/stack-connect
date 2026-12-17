@@ -5,8 +5,8 @@ import StackProtocols
 /// "Update Token" for an existing code host account (plan
 /// `code-navigation.md`, phase 5): the reconnect engine keeps the token of
 /// the same user / organization only and writes it to the Keychain; the
-/// account detail offers it with `codeHostCIWrites`; the wizard copy and
-/// token help follow the flag.
+/// account detail offers it; the wizard copy and token help (the Feed line
+/// follows `codeFeed`).
 @MainActor
 final class CodeHostUpdateTokenTests: XCTestCase {
 
@@ -107,66 +107,45 @@ final class CodeHostUpdateTokenTests: XCTestCase {
 
     // MARK: - Account detail
 
-    func testTheAccountDetailOffersUpdateTokenWithCIWritesOrPullRequestReviews() {
+    func testTheAccountDetailOffersUpdateTokenForAWorkingCodeHostToken() {
         let token = CodeHostFixtures.account(.github, id: "gh-1")
-        let on = CodeCIFixtures.writesOn
-        // Pull request reviews (on with codeBrowsing) write without CI writes.
-        let reviewsOnly = CodeCIFixtures.writesOff
-        let off = FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: false])
 
-        XCTAssertTrue(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: on))
-        XCTAssertTrue(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: reviewsOnly),
-                      "Reviews and merges need the write scope too")
-        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil, featureFlags: off))
-        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: .accessToken, featureFlags: on),
+        XCTAssertTrue(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: nil),
+                      "CI writes, reviews and merges need the write scope")
+        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(token, reconnectMethod: .accessToken),
                        "Already offered as the fix of a broken token")
         let appStore = AccountModel(id: "asc", name: "ASC", providerType: .apple, authMethod: .keyFile)
-        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(appStore, reconnectMethod: nil, featureFlags: on))
+        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(appStore, reconnectMethod: nil))
         let imported = AccountModel(id: "gh-2", name: "Octo", providerType: .github, origin: .imported, authMethod: .accessToken)
-        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(imported, reconnectMethod: nil, featureFlags: on))
+        XCTAssertFalse(SettingsAccountDetailViewModel.canUpdateToken(imported, reconnectMethod: nil))
     }
 
     // MARK: - Wizard copy
 
-    /// Code navigation and CI writes both OFF: nothing writes.
-    private let readOnlyFlags = FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: false])
+    private let feedOff = FeatureFlags.testing([:])
+    private let feedOn = FeatureFlags.testing([.codeFeed: true])
 
-    func testTheWizardCaptionFollowsTheFlags() {
-        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: readOnlyFlags),
-                       String(localized: "Read-only: StackConnect never changes anything on your repositories."))
-        // `codeBrowsing` ON turns pull request reviews on (no flag of their own).
-        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOff),
-                       "Read-only by default. Add write access only if you want to review or merge pull requests from the app.")
-        XCTAssertEqual(AccountWizardCopy.accessTokenCaption(featureFlags: CodeCIFixtures.writesOn),
+    func testTheWizardCaptionOffersOptionalWriteAccess() {
+        XCTAssertEqual(AccountWizardCopy.accessTokenCaption,
                        "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.")
     }
 
-    func testTheTokenHelpAddsTheOptionalWritePermissionsWithTheFlags() {
+    func testTheTokenHelpListsTheOptionalWritePermissions() {
         for host in [CodeHostKind.github, .azureDevOps] {
-            let none = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: readOnlyFlags)
-            let reviews = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOff)
-            let all = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: CodeCIFixtures.writesOn)
-            let ciText = AccountWizardCodeHostHelp.optionalWritePermission(for: host)
-            let reviewText = AccountWizardCodeHostHelp.optionalReviewPermission(for: host)
-            XCTAssertEqual(reviews.count, none.count + 1, "\(host)")
-            XCTAssertEqual(all.count, none.count + 2, "\(host)")
-            XCTAssertEqual(reviews.last?.text, reviewText, "\(host)")
-            XCTAssertEqual(all.suffix(2).map(\.text), [ciText, reviewText], "\(host)")
-            XCTAssertFalse(none.contains { $0.text == ciText || $0.text == reviewText }, "\(host)")
-            XCTAssertFalse(reviews.contains { $0.text == ciText }, "\(host): no CI without its flag")
+            let lines = AccountWizardCodeHostHelp.permissions(for: host, featureFlags: feedOff).map(\.text)
+            XCTAssertEqual(Array(lines.suffix(4)), [
+                AccountWizardCodeHostHelp.optionalWritePermission(for: host),
+                AccountWizardCodeHostHelp.optionalReviewPermission(for: host),
+                AccountWizardCodeHostHelp.optionalIssuesPermission(for: host),
+                AccountWizardCodeHostHelp.optionalDiscoveryPermission(for: host)
+            ], "\(host)")
         }
-        // GitLab: the api scope covers every write, one line whatever the flags.
+        // GitLab: the api scope covers every write, one line.
         let gitlabWrite = AccountWizardCodeHostHelp.optionalWritePermission(for: .gitlab)
         XCTAssertEqual(AccountWizardCodeHostHelp.optionalReviewPermission(for: .gitlab), gitlabWrite)
-        let gitlabNone = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: readOnlyFlags)
-        XCTAssertFalse(gitlabNone.contains { $0.text == gitlabWrite })
-        XCTAssertTrue(gitlabNone.contains { $0.text.contains("Nothing is ever changed") }, "Read-only keeps the old copy")
-        for flags in [CodeCIFixtures.writesOff, CodeCIFixtures.writesOn, allCodeFlags] {
-            let gitlab = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: flags)
-            XCTAssertEqual(gitlab.count, gitlabNone.count + 1)
-            XCTAssertEqual(gitlab.last?.text, gitlabWrite)
-            XCTAssertFalse(gitlab.contains { $0.text.contains("Nothing is ever changed") })
-        }
+        let gitlab = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: feedOff).map(\.text)
+        XCTAssertEqual(gitlab.filter { $0 == gitlabWrite }.count, 1)
+        XCTAssertFalse(gitlab.contains { $0.contains("Nothing is ever changed") })
         XCTAssertTrue(gitlabWrite.contains("api") && gitlabWrite.contains("Developer") && gitlabWrite.contains("Maintainer"))
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalWritePermission(for: .github).contains("repo"))
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalWritePermission(for: .azureDevOps).contains("Read & execute"))
@@ -176,56 +155,28 @@ final class CodeHostUpdateTokenTests: XCTestCase {
         XCTAssertTrue(AccountWizardCodeHostHelp.optionalReviewPermission(for: .azureDevOps).contains("Code with Read & write"))
     }
 
-    /// Every code flag ON: browsing, CI writes, discovery, issues and feed.
-    private let allCodeFlags = FeatureFlags.testing([
-        .codeBrowsing: true, .codeHostCIWrites: true, .codeDiscovery: true, .codeIssues: true, .codeFeed: true
-    ])
-
-    func testTheTokenHelpAddsIssuesDiscoveryAndFeedLinesWithTheirFlags() {
-        let github = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: allCodeFlags).map(\.text)
-        XCTAssertEqual(Array(github.suffix(5)), [
-            AccountWizardCodeHostHelp.optionalWritePermission(for: .github),
-            AccountWizardCodeHostHelp.optionalReviewPermission(for: .github),
-            AccountWizardCodeHostHelp.optionalIssuesPermission(for: .github),
-            AccountWizardCodeHostHelp.optionalDiscoveryPermission(for: .github),
-            AccountWizardCodeHostHelp.optionalFeedPermission(for: .github) ?? ""
-        ])
+    func testTheTokenHelpAddsTheFeedLineWithItsFlag() {
+        let github = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: feedOn).map(\.text)
+        XCTAssertEqual(github.last, AccountWizardCodeHostHelp.optionalFeedPermission(for: .github))
         XCTAssertTrue(github.contains { $0.contains("Issues with read and write access") })
         XCTAssertTrue(github.contains { $0.contains("Starring") && $0.contains("Watching") && $0.contains("Administration") })
         XCTAssertTrue(github.contains { $0.contains("notifications scope") })
+        let withoutFeed = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: feedOff).map(\.text)
+        XCTAssertEqual(withoutFeed.count, github.count - 1)
 
-        let azure = AccountWizardCodeHostHelp.permissions(for: .azureDevOps, featureFlags: allCodeFlags).map(\.text)
-        XCTAssertEqual(Array(azure.suffix(4)), [
-            AccountWizardCodeHostHelp.optionalWritePermission(for: .azureDevOps),
-            AccountWizardCodeHostHelp.optionalReviewPermission(for: .azureDevOps),
-            AccountWizardCodeHostHelp.optionalIssuesPermission(for: .azureDevOps),
-            AccountWizardCodeHostHelp.optionalDiscoveryPermission(for: .azureDevOps)
-        ], "Azure DevOps' Feed only reads: no line")
-        XCTAssertNil(AccountWizardCodeHostHelp.optionalFeedPermission(for: .azureDevOps))
+        let azure = AccountWizardCodeHostHelp.permissions(for: .azureDevOps, featureFlags: feedOn).map(\.text)
+        XCTAssertNil(AccountWizardCodeHostHelp.optionalFeedPermission(for: .azureDevOps), "Azure DevOps' Feed only reads: no line")
+        XCTAssertEqual(azure.last, AccountWizardCodeHostHelp.optionalDiscoveryPermission(for: .azureDevOps))
         XCTAssertTrue(azure.contains { $0.contains("Work Items with Read & write") })
         XCTAssertTrue(azure.contains { $0.contains("Code with Read, write & manage") })
-
-        // Each line only with its own flag.
-        let browsingOnly = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: CodeCIFixtures.writesOff).map(\.text)
-        for text in [AccountWizardCodeHostHelp.optionalIssuesPermission(for: .github),
-                     AccountWizardCodeHostHelp.optionalDiscoveryPermission(for: .github),
-                     AccountWizardCodeHostHelp.optionalFeedPermission(for: .github)] {
-            XCTAssertFalse(browsingOnly.contains(text ?? ""), text ?? "")
-        }
-        let issuesOnly = FeatureFlags.testing([.codeBrowsing: true, .codeIssues: true])
-        let withIssues = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: issuesOnly).map(\.text)
-        XCTAssertEqual(withIssues.last, AccountWizardCodeHostHelp.optionalIssuesPermission(for: .github))
-        XCTAssertEqual(withIssues.count, browsingOnly.count + 1)
     }
 
     func testTheReadLinesListIssuesAndWorkItems() {
-        let github = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: readOnlyFlags).map(\.text)
+        let github = AccountWizardCodeHostHelp.permissions(for: .github, featureFlags: feedOff).map(\.text)
         XCTAssertTrue(github.contains("Read-only permissions: Metadata, Contents, Pull requests, Actions and Issues."))
-        let gitlab = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: readOnlyFlags).map(\.text)
-        XCTAssertTrue(gitlab.contains("It reads projects, pipelines, merge requests, issues, releases and To-Dos. Nothing is ever changed."))
-        let gitlabWrites = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: CodeCIFixtures.writesOn).map(\.text)
-        XCTAssertTrue(gitlabWrites.contains("It reads projects, pipelines, merge requests, issues, releases and To-Dos."))
-        let azure = AccountWizardCodeHostHelp.permissions(for: .azureDevOps, featureFlags: readOnlyFlags).map(\.text)
+        let gitlab = AccountWizardCodeHostHelp.permissions(for: .gitlab, featureFlags: feedOff).map(\.text)
+        XCTAssertTrue(gitlab.contains("It reads projects, pipelines, merge requests, issues, releases and To-Dos."))
+        let azure = AccountWizardCodeHostHelp.permissions(for: .azureDevOps, featureFlags: feedOff).map(\.text)
         XCTAssertTrue(azure.contains("Read scopes: Code, Build, Work Items, and Project and Team."))
     }
 

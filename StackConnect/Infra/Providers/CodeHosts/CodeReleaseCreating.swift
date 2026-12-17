@@ -1,8 +1,7 @@
 import Foundation
 
-// Tag and release creation (Code › Tags "+", Code › Releases "+"). Rides on
-// `FeatureFlags.allowsCodeBrowsing` like the Tags and Releases screens
-// (no flag of its own, like pull request reviews). Writes need a token that
+// Tag and release creation (Code › Tags "+", Code › Releases "+"). No flag,
+// like pull request reviews. Writes need a token that
 // writes the repository's contents: GitHub fine-grained "Contents: Read and
 // write" (classic `repo` / `public_repo`), GitLab `api` with the Developer
 // role or above, Azure DevOps "Code (Read & write)" with the repository's

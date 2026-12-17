@@ -56,8 +56,8 @@ enum FakeDataBootstrap {
                                             appleIdSession: mode.seedsAppleIdSession, codeHosts: codeHosts,
                                             extraAccounts: mode.extraAccounts)
         }
-        if seeds, FeatureFlags.shared.isEnabled(.projects) {
-            // Flag `projects`: one project linking an item of every store.
+        if seeds {
+            // One project linking an item of every store.
             try FakeDataSeeder.seedDemoProject(container: container, clock: clock, includesGooglePlay: includesGooglePlay,
                                                codeHosts: codeHosts)
             // `-StackFakeProjectIcons YES`: a second project with a symbol icon.
@@ -65,10 +65,10 @@ enum FakeDataBootstrap {
                 try FakeDataSeeder.seedIconDemoProject(container: container, clock: clock)
             }
         }
-        // Today's white label deliveries need its Azure DevOps repository.
-        let includesWhiteLabel = FeatureFlags.shared.isEnabled(.today) && codeHosts.contains(.azureDevOps)
-        if seeds, FeatureFlags.shared.isEnabled(.today) {
-            // Today's TestFlight, downloads and Remote Config caches, fresh.
+        // Now's white label deliveries need its Azure DevOps repository.
+        let includesWhiteLabel = codeHosts.contains(.azureDevOps)
+        if seeds {
+            // Now's TestFlight, downloads and Remote Config caches, fresh.
             // And the code host accounts' runs, pull requests and tags.
             try FakeDataSeeder.seedTodayCaches(container: container, clock: clock, codeHosts: codeHosts)
             // And the deliveries (push → CI → store).
@@ -107,7 +107,7 @@ enum FakeDataBootstrap {
         }
         BackendEnvironment.coreProviders = FakeCoreProviderFactory(
             appStoreConnect: FakeAppStoreConnectBackend(clock: clock, teams: FakeAppStoreConnectCatalog.makeTeams(
-                clock: clock, includesWhiteLabel: includesWhiteLabel, includesTodaySignals: FeatureFlags.shared.isEnabled(.today)
+                clock: clock, includesWhiteLabel: includesWhiteLabel, includesTodaySignals: true
             )),
             googlePlay: FakeGooglePlayBackend(clock: clock, developers: playDevelopers)
         )

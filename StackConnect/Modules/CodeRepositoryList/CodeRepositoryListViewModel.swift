@@ -37,8 +37,7 @@ protocol CodeRepositoryListViewModelProtocol: ObservableObject {
 
 // MARK: - Discovery
 
-/// The account list's chips (plan `code-repositories-and-feed.md`), with
-/// `FeatureFlags.allowsCodeDiscovery`. Raw values are the analytics `kind`.
+/// The account list's chips (plan `code-repositories-and-feed.md`). Raw values are the analytics `kind`.
 enum CodeRepositoryScope: String, CaseIterable, Hashable {
     /// The account's own list (every host).
     case mine
@@ -94,8 +93,7 @@ struct CodeRepositoryListUiState {
     /// "Stop Importing" in flight, keyed by `CodeRepository.id`.
     var stoppingImportIds: Set<String> = []
 
-    // Discovery (`FeatureFlags.allowsCodeDiscovery`); unused when OFF.
-    var isDiscoveryEnabled = false
+    // Discovery.
     var scope: CodeRepositoryScope = .mine
     /// `nil` until read (or when the host has no such list).
     var watched: [CodeDiscoveredRepository]?
@@ -134,7 +132,6 @@ struct CodeRepositoryListUiState {
     /// (watched and starred ones too), hidden while searching (the search
     /// section lists them).
     var favoriteRepositories: [CodeRepository] {
-        guard isDiscoveryEnabled else { return filteredRepositories.filter(isFavorite) }
         guard !isSearchActive else { return [] }
         return knownRepositories.filter { isFavorite($0) && !isArchived($0) }
     }
@@ -142,7 +139,6 @@ struct CodeRepositoryListUiState {
     /// The repositories section, below the favorites. Discovery: the
     /// selected scope's, favorites included while searching.
     var regularRepositories: [CodeRepository] {
-        guard isDiscoveryEnabled else { return filteredRepositories.filter { !isFavorite($0) } }
         let rows = scopeRepositories(scope) ?? []
         if isSearchActive {
             return CodeRepositorySearch.filter(rows, query: searchQuery)
@@ -173,7 +169,7 @@ struct CodeRepositoryListUiState {
     /// The chips the host offers: Mine, then Watching and Starred where the
     /// host has them (none on Azure DevOps).
     var availableScopes: [CodeRepositoryScope] {
-        guard isDiscoveryEnabled, let host else { return [] }
+        guard let host else { return [] }
         return CodeRepositoryScope.allCases.filter { scope in
             scope.capability.map(host.supports) ?? true
         }
@@ -184,7 +180,7 @@ struct CodeRepositoryListUiState {
 
     /// The "On GitHub" / "On GitLab" section.
     var showsGlobalSearch: Bool {
-        isDiscoveryEnabled && isSearchActive && host?.supports(.globalSearch) == true
+        isSearchActive && host?.supports(.globalSearch) == true
     }
 
     /// `scope`'s repositories, archived ones left out; `nil` while unknown.
@@ -224,7 +220,7 @@ struct CodeRepositoryListUiState {
 
     /// Whether the token's user watches `repository` (the eye icon).
     func isWatched(_ repository: CodeRepository) -> Bool {
-        guard isDiscoveryEnabled, let watched else { return false }
+        guard let watched else { return false }
         let id = CodeRepository.comparableId(repository.id)
         return watched.contains { CodeRepository.comparableId($0.id) == id }
     }
@@ -245,7 +241,6 @@ struct CodeRepositoryListUiState {
     /// search.
     var showsEmptyState: Bool {
         guard filteredRepositories.isEmpty else { return false }
-        guard isDiscoveryEnabled else { return true }
         return !showsScopes && !isSearchActive
     }
 }
@@ -296,7 +291,6 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
     private let annotationStore: CodeRepositoryAnnotationStore
     private let notificationCenter: NotificationCenter
     private let now: () -> Date
-    private let featureFlags: FeatureFlags
     private let searchDebounce: Duration
     private let importer: any CodeRepositoryImporting
     private var cancellables = Set<AnyCancellable>()
@@ -317,8 +311,6 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         providers: (any CodeHostProviderMaking)? = nil,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        featureFlags: FeatureFlags = .shared,
-        flagChanges: AnyPublisher<Void, Never>? = nil,
         searchDebounce: Duration = CodeRepositoryListViewModel.defaultSearchDebounce,
         importer: (any CodeRepositoryImporting)? = nil,
         now: @escaping () -> Date = Date.init
@@ -333,18 +325,11 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
         self.annotationStore = CodeRepositoryAnnotationStore(storage: storage)
         self.notificationCenter = notificationCenter
         self.now = now
-        self.featureFlags = featureFlags
         self.searchDebounce = searchDebounce
         self.importer = importer ?? CodeRepositoryImportService.live(
             storage: storage, keychain: keychain, providers: self.providers, notificationCenter: notificationCenter
         )
         uiState.locationLabel = CodeHostCredentials.load(accountId: account.id, keychain: keychain)?.locationLabel
-        uiState.isDiscoveryEnabled = featureFlags.allowsCodeDiscovery
-
-        // Remote Config changed a flag: the chips and the search follow.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.discoveryFlagDidChange() }
-            .store(in: &cancellables)
 
         self.statusProvider.changes
             .sink { [weak self] in self?.reloadAccountStatus() }
@@ -485,26 +470,6 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
 
     // MARK: - Discovery
 
-    private func discoveryFlagDidChange() {
-        let enabled = featureFlags.allowsCodeDiscovery
-        guard enabled != uiState.isDiscoveryEnabled else { return }
-        uiState.isDiscoveryEnabled = enabled
-        if enabled {
-            Task { await loadScopes() }
-            searchQueryDidChange()
-        } else {
-            searchTask?.cancel()
-            searchTask = nil
-            uiState.scope = .mine
-            uiState.watched = nil
-            uiState.starred = nil
-            uiState.watchedError = nil
-            uiState.starredError = nil
-            uiState.loadingScopes = []
-            uiState.globalSearch = CodeRepositoryGlobalSearch()
-        }
-    }
-
     func selectScope(_ scope: CodeRepositoryScope) {
         guard scope != uiState.scope, uiState.availableScopes.contains(scope) else { return }
         uiState.scope = scope
@@ -516,7 +481,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
     /// the starred projects: it has no watched list). Only what the host
     /// offers; a failure keeps the previous list.
     func loadScopes() async {
-        guard uiState.isDiscoveryEnabled, let host = uiState.host else { return }
+        guard let host = uiState.host else { return }
         let account = uiState.account
         let starring = host.supports(.starredList)
             ? providers.makeCapability((any CodeRepositoryStarring).self, for: account, keychain: keychain) : nil
@@ -554,7 +519,7 @@ final class CodeRepositoryListViewModel: CodeRepositoryListViewModelProtocol {
 
     func searchQueryDidChange() {
         let query = uiState.trimmedQuery
-        guard uiState.isDiscoveryEnabled, uiState.host?.supports(.globalSearch) == true, !query.isEmpty else {
+        guard uiState.host?.supports(.globalSearch) == true, !query.isEmpty else {
             searchTask?.cancel()
             searchTask = nil
             uiState.globalSearch = CodeRepositoryGlobalSearch(sort: uiState.globalSearch.sort)

@@ -43,7 +43,6 @@ final class AccountPushSettingsTests: XCTestCase {
             storage: MockPersistentStorable(),
             keychain: MockKeyStorable(),
             analytics: MockAnalyticsTracker(),
-            featureFlags: featureFlags,
             statusProvider: MockAccountStatusProvider(),
             notificationCenter: NotificationCenter()
         )

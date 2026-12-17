@@ -26,7 +26,7 @@ private struct CodeIssuesEntry: View {
 // MARK: - View
 
 /// A repository's issues / work items (Issues board), pushed from the
-/// repository home's Issues row with `codeIssues` ON: the Open, Assigned to
+/// repository home's Issues row: the Open, Assigned to
 /// me, Mine and Closed chips with counts, the rows, "+" for a new one.
 struct CodeIssuesView<ViewModel: CodeIssuesViewModelProtocol>: View {
 

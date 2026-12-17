@@ -176,17 +176,18 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         await sut.toggleFavorite(one)
         await sut.toggleArchive(three)
 
+        // While searching, the favorites section hides: the results hold them.
         sut.uiState.searchQuery = "octo"
-        XCTAssertEqual(sut.uiState.favoriteRepositories, [one])
-        XCTAssertEqual(sut.uiState.regularRepositories, [two])
+        XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
+        XCTAssertEqual(Set(sut.uiState.regularRepositories), [one, two])
 
         sut.uiState.searchQuery = "develop"
         XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
         XCTAssertEqual(sut.uiState.regularRepositories, [two])
 
         sut.uiState.searchQuery = "ONE"
-        XCTAssertEqual(sut.uiState.favoriteRepositories, [one])
-        XCTAssertTrue(sut.uiState.regularRepositories.isEmpty)
+        XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
+        XCTAssertEqual(sut.uiState.regularRepositories, [one])
 
         sut.uiState.searchQuery = "three"
         XCTAssertTrue(sut.uiState.filteredRepositories.isEmpty, "archived repositories stay out of the list's search")

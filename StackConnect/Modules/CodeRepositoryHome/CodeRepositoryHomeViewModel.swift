@@ -15,13 +15,13 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
     func load() async
     /// Pull to refresh: everything again, tracked.
     func refresh() async
-    /// CI write actions (flag `codeHostCIWrites`): the latest run's
+    /// CI write actions: the latest run's
     /// "Restart Failed".
     var ciActions: CodeCIActionCenter { get }
     /// "Restart Failed" on the latest run card: its confirmation (or the
     /// read-only sheet).
     func requestRestartFailed()
-    /// Star / Watch / Fork / Project (flag `codeDiscovery`, plan
+    /// Star / Watch / Fork / Project (plan
     /// `code-repositories-and-feed.md` phase 4).
     var repositoryActions: CodeRepositoryActionCenter { get }
     /// The toast after pinning or hiding from the toolbar.
@@ -47,7 +47,7 @@ protocol CodeRepositoryHomeViewModelProtocol: ObservableObject {
 /// to the selected ref.
 enum CodeRepositoryMenuItem: Hashable, CaseIterable {
     case pullRequests
-    /// Issues / Work items (flag `codeIssues`, plan
+    /// Issues / Work items (plan
     /// `code-repositories-and-feed.md` phase 5).
     case issues
     /// The CI runs ("Runs (Actions)" / "Pipelines").
@@ -122,8 +122,6 @@ struct CodeRepositoryHomeUiState {
     /// The contributors read (the Contributors row's value); `nil` while
     /// unknown.
     var contributorCount: Int?
-    /// `codeIssues` is ON: the Issues / Work items row shows.
-    var showsIssues = false
     /// Open issues / work items (the Issues row's value: one page, "30+"
     /// when there are more); `nil` while unknown or when unreadable.
     var openIssueCount: CodePullRequestCount?
@@ -154,10 +152,9 @@ struct CodeRepositoryHomeUiState {
     var refName: String? { ref?.name }
 
     /// The menu rows the host offers (Azure DevOps: no Releases, no
-    /// Contributors), Issues only with `codeIssues`.
+    /// Contributors).
     var menuItems: [CodeRepositoryMenuItem] {
         CodeRepositoryMenuItem.allCases.filter { item in
-            if item == .issues, !showsIssues { return false }
             return item.capability.map(repository.host.supports) ?? true
         }
     }
@@ -182,8 +179,7 @@ struct CodeRepositoryHomeUiState {
     /// "v2.6.0", the Releases row's value.
     var latestReleaseTag: String? { latestRelease?.tagName }
 
-    /// The latest run failed: "Restart Failed" next to "View Run" (with
-    /// `codeHostCIWrites`).
+    /// The latest run failed: "Restart Failed" next to "View Run".
     var canRestartLatestRun: Bool {
         guard let run = latestRun else { return false }
         return run.state == .completed && run.conclusion == .failed
@@ -198,8 +194,7 @@ struct CodeRepositoryHomeUiState {
 // MARK: - Implementation
 
 /// A code host repository's home (plan `code-navigation.md`, phase 2, Main
-/// board), shown in place of the repository detail while `codeBrowsing` is
-/// ON: the selected branch or tag (the default branch first), its latest CI
+/// board): the selected branch or tag (the default branch first), its latest CI
 /// run, the menu (Commits, Branches, Pull Requests, Runs, Tags) and its
 /// recent commits.
 ///
@@ -223,7 +218,6 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
-    private let featureFlags: FeatureFlags
     private let notificationCenter: NotificationCenter
     private let annotationStore: CodeRepositoryAnnotationStore
     private var provider: (any CodeHostProviding)?
@@ -241,18 +235,14 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
         discoveryAccessCache: CodeHostWriteAccessCache? = nil,
         projectStore: (any StackProjectStoring)? = nil,
         forkWaiter: CodeForkWaiter = CodeForkWaiter(),
-        notificationCenter: NotificationCenter = .default,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        notificationCenter: NotificationCenter = .default
     ) {
         var state = CodeRepositoryHomeUiState(repository: repository, account: account)
-        state.showsIssues = featureFlags.allowsCodeIssues
         self.uiState = state
-        self.featureFlags = featureFlags
         self.refSelection = CodeRefSelection(ref: state.ref)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
@@ -261,13 +251,13 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         self.annotationStore = CodeRepositoryAnnotationStore(storage: self.storage)
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
-        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+        let runner = CodeCIActionRunner(account: account, repository: repository, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRepositoryHome)
         let discoveryRunner = CodeDiscoveryWriteRunner(account: account, repository: repository, keychain: keychain,
                                                        analytics: analytics, providers: providers, accessCache: discoveryAccessCache)
         self.repositoryActions = CodeRepositoryActionCenter(
-            runner: discoveryRunner, featureFlags: featureFlags,
+            runner: discoveryRunner,
             projectStore: projectStore ?? StackProjectStore.store(for: self.storage, notificationCenter: notificationCenter),
             projectInventory: StackProjectInventoryLoader(storage: self.storage),
             notificationCenter: notificationCenter, analytics: analytics, forkWaiter: forkWaiter
@@ -281,10 +271,6 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
         repositoryActions.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
-        // Remote Config changed `codeIssues`: the Issues row follows.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.applyFeatureFlags() }
-            .store(in: &cancellables)
         // An issue created, closed or reopened: the Issues row counts again.
         notificationCenter.publisher(for: .codeIssuesDidChange)
             .compactMap { $0.object as? String }
@@ -292,7 +278,7 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, self.uiState.showsIssues else { return }
+                    guard let self else { return }
                     self.issueCountTask = Task { await self.loadOpenIssueCount() }
                 }
             }
@@ -318,16 +304,6 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
                 MainActor.assumeIsolated { self?.didMerge(event) }
             }
             .store(in: &cancellables)
-    }
-
-    /// `codeIssues` turned on or off: the row (and its count) follows.
-    func applyFeatureFlags() {
-        let shows = featureFlags.allowsCodeIssues
-        guard shows != uiState.showsIssues else { return }
-        uiState.showsIssues = shows
-        if shows, uiState.hasLoaded {
-            issueCountTask = Task { await loadOpenIssueCount() }
-        }
     }
 
     /// `event`'s pull request, if it's this repository's, no longer counts
@@ -539,9 +515,9 @@ final class CodeRepositoryHomeViewModel: CodeRepositoryHomeViewModelProtocol {
     }
 
     /// The Issues row's value: the open chip's first page (best effort,
-    /// silent), only with `codeIssues`.
+    /// silent).
     func loadOpenIssueCount() async {
-        guard uiState.showsIssues, uiState.repository.host.supports(.issues),
+        guard uiState.repository.host.supports(.issues),
               let reader = capability((any CodeIssueReading).self) else { return }
         if let count = await Self.openIssueCount(reader, repository: uiState.repository) {
             uiState.openIssueCount = count

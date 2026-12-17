@@ -2,9 +2,9 @@ import XCTest
 
 /// The Running Pipelines Home widget on fake data: pinned by a fresh fake
 /// session (`FakeDataBootstrap.seededDashboard`), it lists the GitHub run in
-/// progress (trailhead-ios, Release #808) and opens its run detail, with
-/// flag `today` ON (Home reached from Today) and OFF (Home is the first tab);
-/// with no code host flag it stays and asks to connect an account.
+/// progress (trailhead-ios, Release #808) and opens its run detail (the Home
+/// is reached from Now); with no code host account it stays and asks to
+/// connect one.
 final class RunningPipelinesWidgetUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -19,30 +19,17 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
     }
 
     func testAddingTheWidgetShowsARunningPipelineThatOpensItsDetail() {
-        app = launch(today: true)
-
-        // Now → the Numbers widget's title → All Apps and Accounts (the
-        // Home's widgets). The toolbar button opens the Widgets gallery now.
-        let numbers = element("today.section.numbers.header")
-        XCTAssertTrue(scrollTo(numbers, waitingUpTo: 60), "The Numbers widget's title on Now")
-        numbers.tap()
-        XCTAssertTrue(app.navigationBars["All Apps and Accounts"].waitForExistence(timeout: 10), "The Apps Home, pushed")
+        app = launch()
+        openAllAppsAndAccounts()
 
         openTheRunningPipeline()
     }
 
-    /// Regression: the widget needed flag `today`. With it OFF the Home is
-    /// the first tab and the code host sync still stores the running run.
-    func testWithTodayOffTheWidgetShowsARunningPipelineThatOpensItsDetail() {
-        app = launch(today: false)
-
-        openTheRunningPipeline()
-    }
-
-    /// Regression: with no code host flag the widget stays on the Home; no
-    /// code host account is synced, so it asks to connect one.
-    func testWithNoCodeHostFlagTheWidgetStaysAndAsksToConnectAnAccount() {
-        app = launch(today: false, codeHosts: false)
+    /// Regression: with no code host account the widget stays on the Home;
+    /// nothing is synced, so it asks to connect one.
+    func testWithNoCodeHostAccountTheWidgetStaysAndAsksToConnectAnAccount() {
+        app = launch(codeHosts: false)
+        openAllAppsAndAccounts()
 
         openCustomizeWidgets()
         XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Pinned by the fake session")
@@ -52,6 +39,15 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
     }
 
     // MARK: - Steps
+
+    /// Now → the Numbers widget's title → All Apps and Accounts (the Home's
+    /// widgets). The toolbar button opens the Widgets gallery now.
+    private func openAllAppsAndAccounts() {
+        let numbers = element("today.section.numbers.header")
+        XCTAssertTrue(scrollTo(numbers, waitingUpTo: 60), "The Numbers widget's title on Now")
+        numbers.tap()
+        XCTAssertTrue(app.navigationBars["All Apps and Accounts"].waitForExistence(timeout: 10), "The Apps Home, pushed")
+    }
 
     private func openCustomizeWidgets() {
         let customize = app.navigationBars.buttons["Customize Widgets"].firstMatch
@@ -65,8 +61,7 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
         XCTAssertTrue(element("customizeWidgets.active.runningPipelines").waitForExistence(timeout: 5), "Pinned by the fake session")
         app.buttons["Close"].firstMatch.tap()
 
-        // With Today OFF the run arrives with the launch sync (no seeded
-        // snapshot): wait for it while scrolling.
+        // Wait for the run while scrolling.
         let row = app.buttons["runningPipelines.run.trailhead-ios.810001-run-live"].firstMatch
         XCTAssertTrue(scrollTo(row, waitingUpTo: 60), "The GitHub run in progress in the widget")
         XCTAssertTrue(row.label.contains("Release #808"), "The workflow and its run number: \(row.label)")
@@ -78,12 +73,11 @@ final class RunningPipelinesWidgetUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func launch(today: Bool, codeHosts: Bool = true) -> XCUIApplication {
+    private func launch(codeHosts: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", today ? "YES" : "NO",
             "-StackFakeCodeHosts", codeHosts ? "github,gitlab" : "none",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

@@ -3,25 +3,10 @@ import SwiftUI
 import StackProtocols
 @testable import StackConnect
 
-/// Code navigation's wiring (plan `code-navigation.md`, phase 2): which
-/// screen a repository opens per the `codeBrowsing` flag (OFF: the detail,
-/// exactly as before), the routes, the shared branch selection, the host
+/// Code navigation's wiring (plan `code-navigation.md`, phase 2): the routes, the shared branch selection, the host
 /// pages, the commit row's formatting, and the pull request list.
 @MainActor
 final class CodeBrowsingScreensTests: XCTestCase {
-
-    // MARK: - Flag
-
-    func testFlagOffKeepsTheRepositoryDetail() {
-        XCTAssertEqual(CodeRepositoryScreen(featureFlags: .testing([.codeBrowsing: false])), .detail)
-        XCTAssertEqual(CodeRepositoryScreen(featureFlags: .testing([:])), .detail, "OFF by default")
-        XCTAssertEqual(CodeRepositoryScreen(featureFlags: .testing([.codeBrowsing: false, .codeHostCIWrites: true])), .detail,
-                       "writes alone never turn browsing on")
-    }
-
-    func testFlagOnOpensTheRepositoryHome() {
-        XCTAssertEqual(CodeRepositoryScreen(featureFlags: .testing([.codeBrowsing: true])), .home)
-    }
 
     // MARK: - Routes
 
@@ -145,10 +130,8 @@ final class CodePullRequestListViewModelTests: XCTestCase {
         if withToken {
             CodeHostCredentials(host: .github, token: "t").save(accountId: account.id, keychain: keychain)
         }
-        // Pull request reviews OFF: the plain list (`CodePullRequestListReviewTests` covers ON).
         return CodePullRequestListViewModel(repository: repository, account: account, storage: MockPersistentStorable(),
-                                            keychain: keychain, analytics: analytics, providers: factory,
-                                            featureFlags: .testing([:]))
+                                            keychain: keychain, analytics: analytics, providers: factory)
     }
 
     func testLoadListsTheOpenPullRequestsOnce() async {

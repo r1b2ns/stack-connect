@@ -122,11 +122,9 @@ private extension XCUIApplication {
         return app
     }
 
-    /// Home › Accounts › the account row labelled exactly `label`.
+    /// Now › All apps and accounts › the account row labelled exactly `label`.
     func openAccount(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row", file: file, line: line)
-        accounts.tap()
+        openAccountsList(file: file, line: line)
         let row = buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(label)\" account", file: file, line: line)
         row.tap()
@@ -136,8 +134,8 @@ private extension XCUIApplication {
     /// the list rows, which scroll under it) sits in the bottom strip where
     /// the tab bar was.
     func assertNoBottomToolbar(file: StaticString = #filePath, line: UInt = #line) {
-        let appsTab = tabBars.buttons["Apps"].firstMatch
-        let hidden = NSPredicate { _, _ in !appsTab.exists || !appsTab.isHittable }
+        let nowTab = tabBars.buttons[Self.firstTabLabel].firstMatch
+        let hidden = NSPredicate { _, _ in !nowTab.exists || !nowTab.isHittable }
         let expectation = XCTNSPredicateExpectation(predicate: hidden, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 10), .completed,
                        "The tab bar is hidden on a pushed screen", file: file, line: line)

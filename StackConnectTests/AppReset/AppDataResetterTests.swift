@@ -107,7 +107,7 @@ final class AppDataResetterTests: XCTestCase {
         defaults.set(true, forKey: "hasSeenWelcome")
         defaults.set(["dana@example.com"], forKey: AppleSessionStatusStore.defaultsKey)
         defaults.set(true, forKey: "connectionGuide.hasShownAutomatically")
-        defaults.set(true, forKey: "featureFlag.projects")
+        defaults.set(true, forKey: "featureFlag.codeFeed")
         defaults.set(false, forKey: AppSetting.analyticsEnabled.rawValue)
         defaults.set("2.6.1", forKey: "lastSeenReleaseNotesVersion")
         defaults.set(true, forKey: "/google/measurement/measurement_enabled_state")
@@ -151,7 +151,7 @@ final class AppDataResetterTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "hasSeenWelcome"), "The welcome screen shows again")
         XCTAssertNil(defaults.object(forKey: AppleSessionStatusStore.defaultsKey))
         XCTAssertNil(defaults.object(forKey: "connectionGuide.hasShownAutomatically"))
-        XCTAssertEqual(defaults.object(forKey: "featureFlag.projects") as? Bool, true, "Flags are not user data")
+        XCTAssertEqual(defaults.object(forKey: "featureFlag.codeFeed") as? Bool, true, "Flags are not user data")
         XCTAssertEqual(defaults.object(forKey: AppSetting.analyticsEnabled.rawValue) as? Bool, false,
                        "The analytics opt-out is never turned back on")
         XCTAssertEqual(defaults.string(forKey: "lastSeenReleaseNotesVersion"), "2.6.1")
@@ -338,7 +338,7 @@ final class AppDataResetterTests: XCTestCase {
     // MARK: - Policy
 
     func testWipePolicy() {
-        XCTAssertTrue(AppPreferencesWipePolicy.keeps("featureFlag.today"))
+        XCTAssertTrue(AppPreferencesWipePolicy.keeps("featureFlag.codeFeed"))
         XCTAssertTrue(AppPreferencesWipePolicy.keeps("sharedFeatureFlag.googlePlayAccounts"))
         XCTAssertTrue(AppPreferencesWipePolicy.keeps(TipRevenueReporter.reportedTransactionIDsKey))
         XCTAssertTrue(AppPreferencesWipePolicy.keeps("AppleLanguages"))

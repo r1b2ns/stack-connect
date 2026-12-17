@@ -318,12 +318,12 @@ final class CodeHostAccountSyncTests: XCTestCase {
         )
     }
 
-    func testSyncServiceRunsTheCodeHostLegWithTodayOn() async throws {
+    func testSyncServiceRunsTheCodeHostLeg() async throws {
         let hello = repo("hello", hoursAgo: 1)
         try await seed(repositories: [hello])
         provider.recentRuns[hello.id] = .success([run("r", .failed)])
 
-        let sut = syncService([.today: true])
+        let sut = syncService([:])
         await sut.syncAll().value
 
         let value15 = try await snapshot(hello)?.runs.map(\.id)
@@ -333,32 +333,15 @@ final class CodeHostAccountSyncTests: XCTestCase {
     }
 
     /// Regression: the Running Pipelines widget reads what this leg stores,
-    /// so every code host account syncs, whatever Today says.
-    func testCodeHostsAreAlwaysSyncedWhateverToday() {
+    /// so every code host account syncs.
+    func testCodeHostsAreAlwaysSynced() {
         let azure = CodeHostFixtures.account(.azureDevOps, id: "az")
         let gitlab = CodeHostFixtures.account(.gitlab, id: "gl")
-        for flags in [FeatureFlags.testing([:]), .testing([.today: true]), .testing([.today: false])] {
+        for flags in [FeatureFlags.testing([:])] {
             XCTAssertTrue(SyncService.isSynced(account, featureFlags: flags))
             XCTAssertTrue(SyncService.isSynced(azure, featureFlags: flags))
             XCTAssertTrue(SyncService.isSynced(gitlab, featureFlags: flags))
         }
-    }
-
-    func testSyncServiceRunsTheCodeHostLegWithTodayOff() async throws {
-        let hello = repo("hello", hoursAgo: 1)
-        try await seed(repositories: [hello])
-        provider.recentRuns[hello.id] = .success([run("r", nil, state: .running)])
-
-        let sut = syncService([.today: false])
-        await sut.syncAll().value
-
-        let runs = try await snapshot(hello)?.runs.map(\.id)
-        XCTAssertEqual(runs, ["r"])
-        let stored = try await metadata()
-        XCTAssertNil(stored?.lastError)
-        // Today's own step stays OFF: no delivery memory written.
-        let memory = try await storage.fetch(DeliveryMemory.self, id: DeliveryMemory.storageId)
-        XCTAssertNil(memory)
     }
 
     func testSyncServiceFailsACodeHostAccountWithoutCredentials() async throws {
@@ -369,7 +352,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
             codeHostProviders: MockCodeHostProviderFactory(provider: provider),
             widgetSnapshotWriter: { _ in },
             analytics: MockAnalyticsTracker(),
-            featureFlags: .testing([.today: true])
+            featureFlags: .testing([:])
         )
 
         await sut.syncAll().value

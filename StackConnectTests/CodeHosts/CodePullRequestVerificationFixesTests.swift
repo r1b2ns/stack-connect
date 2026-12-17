@@ -33,11 +33,11 @@ final class CodePullRequestVerificationFixesTests: XCTestCase {
     func testRowsWriteTheNumberAsTheirHostDoes() {
         let pull = CodePullRequestFixtures.pull(48, author: "ana-lima")
 
-        XCTAssertTrue(CodePullRequestRow.detail(pull, host: .gitlab).hasPrefix("!48 · ana-lima"),
+        XCTAssertTrue(CodePullRequestRowLabel.detail(pull, host: .gitlab).hasPrefix("!48 · ana-lima"),
                       "GitLab rows read !48, as the detail's header")
-        XCTAssertTrue(CodePullRequestRow.detail(pull, host: .github).hasPrefix("#48 · ana-lima"))
-        XCTAssertTrue(CodePullRequestRow.detail(pull, host: .azureDevOps).hasPrefix("!48 · ana-lima"), "Azure DevOps rows read !48")
-        XCTAssertFalse(CodePullRequestRow.detail(pull, host: .gitlab).contains("#48"))
+        XCTAssertTrue(CodePullRequestRowLabel.detail(pull, host: .github).hasPrefix("#48 · ana-lima"))
+        XCTAssertTrue(CodePullRequestRowLabel.detail(pull, host: .azureDevOps).hasPrefix("!48 · ana-lima"), "Azure DevOps rows read !48")
+        XCTAssertFalse(CodePullRequestRowLabel.detail(pull, host: .gitlab).contains("#48"))
     }
 
     // MARK: - 2. Azure DevOps' verdict words

@@ -1,8 +1,8 @@
 import XCTest
 
 /// Pull request reviews (plan `pull-request-reviews.md`, phase 6) on the fake
-/// GitHub repository `northwind-labs/trailhead-ios`, with `codeBrowsing` ON
-/// (GitHub's token can write): the list's filters, #48's detail (header,
+/// GitHub repository `northwind-labs/trailhead-ios` (GitHub's token can
+/// write): the list's filters, #48's detail (header,
 /// reviewers, checks, conversation and its "New" divider), its diff with a
 /// pending comment, a comment sent at once and a reply, an approving review;
 /// your own #47 merged with squash (and the repository list counting one
@@ -23,7 +23,7 @@ final class CodePullRequestReviewUITests: XCTestCase {
     // MARK: - List and detail
 
     func testTheListFiltersAndThePullRequestDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openPullRequests()
 
@@ -88,7 +88,7 @@ final class CodePullRequestReviewUITests: XCTestCase {
     // MARK: - Diff, comments and review
 
     func testCommentingOnTheDiffAndApprovingThePullRequest() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openPullRequests()
         app.openPullRequest(CodePullRequestUITest.tagsPullRequest)
@@ -150,7 +150,7 @@ final class CodePullRequestReviewUITests: XCTestCase {
     // MARK: - Merge
 
     func testYourOwnPullRequestCanOnlyBeCommentedAndMergesWithSquash() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         let countBefore = openCount(of: CodeNavigationUITest.githubRepository)
         app.buttons["codeRepository.\(CodeNavigationUITest.githubRepository)"].firstMatch.tap()
@@ -202,7 +202,7 @@ final class CodePullRequestReviewUITests: XCTestCase {
     }
 
     func testABlockedMergeSaysWhyAndKeepsMergeOff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openPullRequests()
 

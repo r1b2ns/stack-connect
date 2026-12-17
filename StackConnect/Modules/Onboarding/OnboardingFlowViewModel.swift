@@ -53,8 +53,6 @@ struct OnboardingFlowUiState {
     /// The connect loops offered, in order (a loop with no provider is left out).
     var connectSteps: [AccountCategory] = []
     var providersByCategory: [AccountCategory: [ProviderType]] = [:]
-    /// Flag `projects`: the Projects intro and creation steps.
-    var isProjectsEnabled = false
     /// New Google Play accounts may be added (flag `googlePlayAccounts`).
     var isGooglePlayEnabled = false
 
@@ -116,7 +114,7 @@ struct OnboardingFlowUiState {
     /// The steps of the progress bar: the profile, the connect loops,
     /// Projects, then the app lock when it is offered.
     var progressSteps: [OnboardingStep] {
-        [.profile] + connectSteps.map(OnboardingStep.connect) + (isProjectsEnabled ? [.projectsIntro] : [])
+        [.profile] + connectSteps.map(OnboardingStep.connect) + [.projectsIntro]
             + (showsPush ? [.push] : []) + (offersAppLock ? [.appLock] : [])
     }
 
@@ -521,7 +519,6 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
         uiState.providersByCategory = providers
         uiState.connectSteps = OnboardingStep.connectOrder.filter { !(providers[$0] ?? []).isEmpty }
-        uiState.isProjectsEnabled = featureFlags.isEnabled(.projects)
         uiState.isGooglePlayEnabled = featureFlags.canAddAccounts(of: .googlePlay)
         // Left out when the lock is already on, or the device has no
         // passcode (nothing could unlock it).
@@ -553,7 +550,6 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
             AnalyticsParameterKey.entry: .string(entry.rawValue),
             AnalyticsParameterKey.offersPush: .bool(uiState.offersPush),
             AnalyticsParameterKey.offersAppLock: .bool(uiState.offersAppLock),
-            AnalyticsParameterKey.projectsEnabled: .bool(uiState.isProjectsEnabled),
             AnalyticsParameterKey.connectSteps: .int(uiState.connectSteps.count)
         ]))
         startedAt = now()
@@ -870,14 +866,9 @@ final class OnboardingFlowViewModel: OnboardingFlowViewModelProtocol {
         }
     }
 
-    /// After the last connect loop: Projects, or the Home when flag
-    /// `projects` is OFF.
+    /// After the last connect loop: Projects.
     private func leaveConnectLoops(exit: AnalyticsStepExit) {
-        if uiState.isProjectsEnabled {
-            go(.projectsIntro, exit: exit)
-        } else {
-            finish(uiState.accounts.isEmpty ? .noAccounts : .finished, exit: exit)
-        }
+        go(.projectsIntro, exit: exit)
     }
 
     // MARK: Projects

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Today's runs and deliveries (flag `today`, plan `today.md` §7) on fake
+/// Today's runs and deliveries (plan `today.md` §7) on fake
 /// data with the Azure DevOps account ON: the white label's deploy still in
 /// CI is a generic live run card (its real stages, no store wording), the
 /// one whose build is ready in TestFlight is a delivery card in Live, the
@@ -114,7 +114,6 @@ final class TodayDeliveryUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
             "-StackFakeCodeHosts", "azureDevOps",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

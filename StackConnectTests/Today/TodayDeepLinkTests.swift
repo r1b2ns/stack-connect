@@ -69,7 +69,7 @@ final class TodayDeepLinkTests: XCTestCase {
 
     func testTodayOpensTheRootWhateverTheFlag() {
         handler().handle(DeepLink.today.url)
-        handler(flags: FeatureFlags.testing([.today: false])).handle(DeepLink.today.url)
+        handler(flags: FeatureFlags.testing([:])).handle(DeepLink.today.url)
 
         XCTAssertEqual(navigator.calls, [.home, .home], "Today is the root with the flag ON, the Home is the root with it OFF")
     }
@@ -112,16 +112,6 @@ final class TodayDeepLinkTests: XCTestCase {
         await handler().openToday(.pipelineRun(accountId: world.azure.id, repositoryId: world.repository.id, runId: "r1"))
 
         XCTAssertEqual(navigator.calls, [.route(.pipelineRunDetail(run: run, repository: world.repository, account: world.azure))])
-    }
-
-    /// The run link is not gated by `today`: it is also the CI Live
-    /// Activity's tap, which is always on.
-    func testDeliveryLinksOpenTheHomeWithTheFlagOff() {
-        let off = handler(flags: FeatureFlags.testing([.today: false]))
-
-        off.handle(deliveryLink().url)
-
-        XCTAssertEqual(navigator.calls, [.home])
     }
 
     // MARK: Notification

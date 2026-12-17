@@ -6,8 +6,7 @@ import Foundation
 /// checks, and the review state of a list of pull requests. Read only, like
 /// `CodeHostBrowsing`, which it sits beside: works with read-only tokens. The
 /// three adapters (`*+PullRequests.swift`) and the fake data mode
-/// (`FakeCodeHostProvider`) conform. Only reachable with code navigation
-/// (`FeatureFlags.allowsCodePullRequestReviews`, the same as `codeBrowsing`).
+/// (`FakeCodeHostProvider`) conform. Reached from code navigation.
 ///
 /// Every throwing method throws `CodeHostError`.
 protocol CodePullRequestReading: Sendable {
@@ -52,10 +51,8 @@ protocol CodePullRequestReading: Sendable {
 
 /// Writing a review or merging (plan `pull-request-reviews.md`): reviews with
 /// line comments, single line comments, replies, general comments and the
-/// merge. The app writes nothing else, whatever the scope allows. Only
-/// reachable with code navigation (`codeBrowsing`); not tied to the
-/// `codeHostCIWrites` flag: only the token's optional write permission
-/// limits it (the same permission probe as CI writes).
+/// merge. The app writes nothing else, whatever the scope allows. Only the
+/// token's optional write permission limits it (the same permission probe as CI writes).
 ///
 /// Every throwing method throws `CodeHostError` (a 403 is `.missingScope`:
 /// "This token only reads") or `CodePullRequestWriteError` (the host refused

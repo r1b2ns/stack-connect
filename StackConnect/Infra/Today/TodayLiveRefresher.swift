@@ -18,7 +18,7 @@ protocol TodayLiveRefreshing: AnyObject {
 /// full sync. Polls the TestFlight builds still processing of the apps
 /// deliveries follow (`DeliveryTestFlightBuilds`) every `buildInterval`
 /// (plan §6.4: 2 minutes), so a delivery moves to ready; those builds only
-/// while flag `today` is ON (the Running Pipelines widget also runs this
+/// (the Running Pipelines widget also runs this
 /// refresher with Today OFF: CI runs only). Polls nothing when nothing is
 /// live; stops when a host asks to slow down. Only the accounts the sync
 /// covers (`SyncService.isSynced`).
@@ -195,10 +195,8 @@ final class TodayLiveRefresher: TodayLiveRefreshing {
     // MARK: - Processing builds
 
     /// The stored TestFlight builds of the delivery apps still processing,
-    /// uploaded in the last `processingMaxAge`, of the stored accounts; none
-    /// while `today` is OFF (deliveries are Today's).
+    /// uploaded in the last `processingMaxAge`, of the stored accounts.
     func processingBuilds() async -> [ProcessingBuild] {
-        guard featureFlags.isEnabled(.today) else { return [] }
         let histories = (try? await storage.fetchAll(DeliveryTestFlightBuilds.self)) ?? []
         guard !histories.isEmpty else { return [] }
         let accountIds = Set(((try? await storage.fetchAll(AccountModel.self)) ?? []).filter { $0.providerType == .apple }.map(\.id))

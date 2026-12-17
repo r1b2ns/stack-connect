@@ -39,7 +39,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case removeWidget = "remove_widget"
     case reorderWidgets = "reorder_widgets"
 
-    // MARK: Today (flag `today`)
+    // MARK: Today
     /// A Today card was opened, with `kind` (the card kind, a fixed value),
     /// `section` and `provider` (the account type). Never names or ids.
     case todayCardOpened = "today_card_opened"
@@ -171,7 +171,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case updateToken = "update_token"
     case saveAccount = "save_account"
     case deleteAccount = "delete_account"
-    /// Projects (flag `projects`): a project saved as new, saved after an
+    /// Projects: a project saved as new, saved after an
     /// edit, or deleted, with `result` and the item count bucket.
     case createProject = "create_project"
     case updateProject = "update_project"
@@ -410,7 +410,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `error_category` `storage`. Never an issuer, account or secret.
     case importAuthenticatorCodes = "import_authenticator_codes"
 
-    // MARK: Code host CI writes (flag `codeHostCIWrites`)
+    // MARK: Code host CI writes
     /// Restart the failed jobs (GitHub, GitLab) or failed stages (Azure
     /// DevOps) of a CI run, after its confirmation. `success`, or `failure`
     /// with `error_category` (`forbidden` when the token only reads, with
@@ -426,7 +426,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// input name or value.
     case runWorkflow = "run_workflow"
 
-    // MARK: Pull request reviews (on with `codeBrowsing`)
+    // MARK: Pull request reviews
     /// A single line comment sent at once ("Send Now, Without a Review").
     /// `success`, or `failure` with `error_category` (`forbidden` when the
     /// token only reads, `error_code` `read_only` when known before the
@@ -452,7 +452,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// name or the commit message.
     case mergePullRequest = "merge_pull_request"
 
-    // MARK: Repository discovery writes (flag `codeDiscovery`)
+    // MARK: Repository discovery writes
     /// Star or unstar a repository on GitHub / GitLab from its home, with
     /// `enabled` (starred after it). `success`, or `failure` with
     /// `error_category` (`forbidden` when the token only reads, `error_code`
@@ -469,7 +469,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// home, with `enabled` (linked after it). Never a project name.
     case linkRepositoryProject = "link_repository_project"
 
-    // MARK: Issue writes (flag `codeIssues`)
+    // MARK: Issue writes
     /// Create an issue / work item from the New Issue sheet, with `kind`
     /// (the host). `success`, or `failure` with `error_category`
     /// (`forbidden` when the token only reads, `error_code` `read_only` when
@@ -556,7 +556,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// The notification prompt was answered (`outcome`: allowed / denied).
     case onboardingPushPermission = "onboarding_push_permission"
     /// The onboarding started, once per presentation (`entry`: first_launch /
-    /// reset / resumed, `offers_push`, `offers_app_lock`, `projects_enabled`,
+    /// reset / resumed, `offers_push`, `offers_app_lock`,
     /// `connect_steps`).
     case onboardingStarted = "onboarding_started"
     /// A step of the onboarding (or of its push pages) was left (`step`: the

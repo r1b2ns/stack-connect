@@ -116,7 +116,7 @@ struct FakeDataMode: Equatable, Sendable {
     let deniesFirebaseAnalytics: Bool
 
     /// A second demo project ("Ledger", symbol icon) next to Trailhead (app
-    /// icon), with flag `projects` (only meaningful when enabled).
+    /// icon).
     let seedsProjectIcons: Bool
 
     /// The switches this process was launched with.

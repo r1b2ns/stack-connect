@@ -144,7 +144,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// Which Apple ID sessions expired: their accounts are skipped by the
     /// background refresh (plan `apple-id-sign-in.md` D7).
     private let appleSessionStatus: AppleSessionStatusTracking
-    /// Today's delivery step, after every leg (flag `today`).
+    /// Now's delivery step, after every leg.
     private let deliveryTargets: any DeliveryTargetsSyncing
     /// App Store Connect alerts: D9 (no local status
     /// notification for an app with a hook) and D12 (failed deliveries
@@ -463,9 +463,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         await postDebugSyncStartedNotification(mode: mode, accountCount: accounts.count)
         #endif
         let storage = self.storage
-        // Today's signing step (certificates and profiles) runs with each
-        // App Store Connect leg while `today` is ON.
-        let syncsSigningAssets = featureFlags.isEnabled(.today)
+        // Now's signing step (certificates and profiles) runs with each
+        // App Store Connect leg.
+        let syncsSigningAssets = true
         // Timing logs (public: provider and index only, never the account's
         // name or id) for the background runs, whose time is bounded.
         let logsTimings = mode == .lightweight
@@ -782,9 +782,8 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// Which accounts the app sync covers: the stores always, Growth
     /// (Firebase) accounts only while `accountCategories` is ON (their screens
     /// read the cache then; with the flag OFF they load everything live) and the
-    /// code host accounts always, whatever `today` says: Today and the Running
-    /// Pipelines widget read what their leg stores.
-    /// Today's own steps (deliveries, signing assets) check `today` themselves.
+    /// code host accounts always: Now and the Running Pipelines widget read
+    /// what their leg stores.
     nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
         switch account.providerType {
         case .apple, .googlePlay, .github, .gitlab, .azureDevOps: return true

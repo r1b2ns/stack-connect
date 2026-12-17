@@ -131,7 +131,7 @@ final class TodayCertificatesTests: XCTestCase {
         let connection = MockAppleAccountSyncing()
         connection.certificates = [certificate("c1", expiresInDays: 9)]
 
-        let sync = makeSyncService(flags: .testing([.today: true]), connection: connection)
+        let sync = makeSyncService(flags: .testing([:]), connection: connection)
         await sync.syncAll().value
 
         XCTAssertEqual(sync.state.lastRunFailedAccountCount, 0, "The leg succeeded")
@@ -141,23 +141,10 @@ final class TodayCertificatesTests: XCTestCase {
         XCTAssertEqual(snapshot?.certificates.map(\.id), ["c1"])
     }
 
-    func testTheAppStoreLegReadsNoCertificateWhileTodayIsOff() async throws {
-        let connection = MockAppleAccountSyncing()
-        connection.certificates = [certificate("c1", expiresInDays: 9)]
-
-        let sync = makeSyncService(flags: .testing([.today: false]), connection: connection)
-        await sync.syncAll().value
-
-        XCTAssertEqual(connection.validateCredentialsCount, 1, "The leg ran")
-        XCTAssertEqual(connection.fetchedCertificatesCount, 0)
-        let snapshot = try await stored()
-        XCTAssertNil(snapshot)
-    }
-
     func testASigningFailureNeverFailsTheAccountLeg() async throws {
         let connection = MockAppleAccountSyncing()
         connection.signingError = URLError(.timedOut)
-        let sync = makeSyncService(flags: .testing([.today: true]), connection: connection)
+        let sync = makeSyncService(flags: .testing([:]), connection: connection)
 
         await sync.syncAll().value
 

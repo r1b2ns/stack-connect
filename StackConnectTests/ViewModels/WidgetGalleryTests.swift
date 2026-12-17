@@ -85,7 +85,7 @@ final class WidgetGalleryTests: XCTestCase {
     // MARK: - Home gallery and flags
 
     /// Regression: the Code section (Running Pipelines) was hidden unless
-    /// flag `today` and a code host flag were ON.
+    /// two flags (both removed since) were ON.
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithNoFlag() {
         let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
@@ -100,7 +100,7 @@ final class WidgetGalleryTests: XCTestCase {
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTheFlagsOn() {
-        let sut = makeHome(.testing([.today: true]))
+        let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }
@@ -112,7 +112,7 @@ final class WidgetGalleryTests: XCTestCase {
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTodayOff() {
-        let sut = makeHome(.testing([.today: false]))
+        let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }

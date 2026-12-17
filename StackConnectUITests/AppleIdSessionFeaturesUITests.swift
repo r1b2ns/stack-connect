@@ -82,9 +82,9 @@ private extension XCUIApplication {
         return app
     }
 
-    /// Home › Accounts › `account` › `app`.
+    /// Now › All apps and accounts › `account` › `app`.
     func openAppDetail(account: String, app appName: String, file: StaticString = #filePath, line: UInt = #line) {
-        tap(buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch, "Accounts", file: file, line: line)
+        openAccountsList(file: file, line: line)
         tap(buttons.matching(NSPredicate(format: "label CONTAINS %@", account)).firstMatch, account, file: file, line: line)
         tap(buttons.matching(NSPredicate(format: "label CONTAINS %@", appName)).firstMatch, appName, file: file, line: line)
     }

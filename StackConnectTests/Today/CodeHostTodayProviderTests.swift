@@ -11,7 +11,7 @@ final class CodeHostTodayProviderTests: XCTestCase {
     private typealias F = TodayFixtures
 
     private var storage: MockPersistentStorable!
-    private let flagsOn = FeatureFlags.testing([.today: true])
+    private let flagsOn = FeatureFlags.testing([:])
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
@@ -219,12 +219,11 @@ final class CodeHostTodayProviderTests: XCTestCase {
     }
 
     /// The provider follows the sync (`SyncService.isSynced`: code hosts
-    /// always). Flag `today` gates the Today screen that asks it, not the
-    /// data: the Running Pipelines widget reads the same runs.
+    /// always): the Running Pipelines widget reads the same runs.
     func testTheRunsShowWhateverToday() async throws {
         let stored = [snapshot(runs: [run("live", nil, state: .running, minutesAgo: 3)])]
 
-        let todayOff = try await cards(stored, flags: .testing([.today: false]))
+        let todayOff = try await cards(stored, flags: .testing([:]))
 
         XCTAssertFalse(todayOff.isEmpty)
     }

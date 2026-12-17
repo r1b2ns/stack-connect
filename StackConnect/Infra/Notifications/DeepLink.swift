@@ -21,15 +21,13 @@ import Foundation
 /// - `reimport`     → `stackconnect://reimport/{accountId}`
 /// - `analyticsDashboard` → `stackconnect://analytics/{accountId}/{projectId}`
 ///   (a Firebase project's Analytics dashboard; the Firebase Analytics widgets)
-/// - `today`        → `stackconnect://today` (Today, flag `today`: the first
-///   tab's root, the split view's dashboard. The Home while the flag is OFF,
-///   which is the same root)
+/// - `today`        → `stackconnect://today` (Now: the first tab's root,
+///   the split view's dashboard)
 /// - `delivery`     → `stackconnect://delivery/{accountId}/{repositoryId}/{runId}`
-///   (a delivery's tracker, flag `today`; the delivery notification. Today
-///   when the delivery left the stored data, the Home while the flag is OFF)
+///   (a delivery's tracker; the delivery notification. Now when the
+///   delivery left the stored data)
 /// - `pipelineRun`  → `stackconnect://run/{accountId}/{repositoryId}/{runId}`
-///   (a CI run's detail, flag `today`. Today when the run is no longer
-///   stored, the Home while the flag is OFF)
+///   (a CI run's detail. Now when the run is no longer stored)
 /// - `pullRequest`  → `stackconnect://pull-request/{accountId}/{repositoryId}/{number}`
 ///   (a pull request's detail; the code host alert pushes. The repository
 ///   while pull request reviews are OFF, the Home when the account is gone)

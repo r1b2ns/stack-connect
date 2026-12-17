@@ -12,7 +12,7 @@ final class TodayActivityViewModelTests: XCTestCase {
     private var storage: MockPersistentStorable!
     private var analytics: MockAnalyticsTracker!
     private var provider: StubTodayProvider!
-    private let flagsOn = FeatureFlags.testing([.today: true])
+    private let flagsOn = FeatureFlags.testing([:])
 
     private var calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

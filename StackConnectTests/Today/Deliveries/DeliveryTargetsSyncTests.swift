@@ -12,7 +12,7 @@ final class DeliveryTargetsSyncTests: XCTestCase {
     private var builds: SpyDeliveryBuilds!
     private var appDistribution: SpyAppDistribution!
     private var clock: Date!
-    private let flags = FeatureFlags.testing([.today: true])
+    private let flags = FeatureFlags.testing([:])
 
     private let asc = AccountModel(id: "asc", name: "Northwind", providerType: .apple)
     private let azure = AccountModel(id: "az", name: "Northwind", providerType: .azureDevOps, authMethod: .accessToken)
@@ -125,14 +125,6 @@ final class DeliveryTargetsSyncTests: XCTestCase {
         await makeSUT(recorder: recorder).run(failedAccountIds: [], notifies: false)
 
         XCTAssertEqual(recorder.calls, [true, false])
-    }
-
-    func testFlagOffReadsNothing() async throws {
-        try await watchWhiteLabel()
-
-        await makeSUT(flags: .testing([.today: false])).run(failedAccountIds: [], notifies: false)
-
-        XCTAssertTrue(builds.calls.isEmpty)
     }
 
     func testAFailureKeepsTheStoredBuilds() async throws {

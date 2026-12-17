@@ -226,11 +226,11 @@ enum AnalyticsDeepLinkDestination: String, CaseIterable, Sendable {
     case reimport = "reimport"
     /// A Firebase project's Analytics dashboard (Firebase Analytics widgets).
     case analyticsDashboard = "analytics_dashboard"
-    /// Today (flag `today`).
+    /// Today.
     case today = "today"
-    /// A delivery's tracker (flag `today`): the delivery notification.
+    /// A delivery's tracker: the delivery notification.
     case delivery = "delivery"
-    /// A CI run's detail (flag `today`).
+    /// A CI run's detail.
     case pipelineRun = "pipeline_run"
     /// A pull request's detail (code host alert pushes).
     case pullRequest = "pull_request"
@@ -352,7 +352,7 @@ enum AnalyticsSidebarDestination: String, CaseIterable, Sendable {
     case addAccount = "add_account"
     /// The Authenticator: sidebar item or compact tab.
     case authenticator = "authenticator"
-    /// Projects (flag `projects`): the split view sidebar's Projects item.
+    /// Projects: the split view sidebar's Projects item.
     case projects = "projects"
     case settings = "settings"
 

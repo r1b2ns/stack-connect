@@ -46,7 +46,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Home
     case customizeWidgets = "customize_widgets"
-    /// Today (flag `today`): the "All apps and accounts" row or toolbar
+    /// Today: the "All apps and accounts" row or toolbar
     /// button, opening the Apps Home.
     case allAppsAndAccounts = "all_apps_and_accounts"
     case dismissAgreementsBanner = "dismiss_agreements_banner"
@@ -273,8 +273,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case repository = "repository"
     /// The latest pipeline run of a repository (opens it on the host).
     case pipelineRun = "pipeline_run"
-    /// An open pull / merge request: opens it on the host, or its detail
-    /// with pull request reviews (`codeBrowsing`).
+    /// An open pull / merge request: opens its detail.
     case pullRequest = "pull_request"
     /// "Open on GitHub / GitLab / Azure DevOps" of a repository.
     case openRepository = "open_repository"
@@ -363,7 +362,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case codeContributor = "code_contributor"
     /// Repository home extras: "Read Full README" (the README screen).
     case readFullReadme = "read_full_readme"
-    /// Repository discovery writes (flag `codeDiscovery`): the repository
+    /// Repository discovery writes: the repository
     /// home's Star / Watch / Fork / Project action buttons.
     case starRepository = "star_repository"
     case watchRepository = "watch_repository"
@@ -380,7 +379,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case openFork = "open_fork"
     /// The Add to Project sheet's project row (links or unlinks).
     case repositoryProjectRow = "repository_project_row"
-    /// Issues (flag `codeIssues`): the repository home's Issues / Work
+    /// Issues: the repository home's Issues / Work
     /// items row.
     case codeIssues = "code_issues"
     /// Issues: a row of the list, or a sub-issue of the detail (the issue).
@@ -504,7 +503,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Runs filter chip, with `kind` (`all`, `failed`,
     /// `running`, `mine`).
     case runFilter = "run_filter"
-    /// Code navigation, flag `codeHostCIWrites`: "Restart Failed" (run
+    /// Code navigation: "Restart Failed" (run
     /// detail, repository home's latest run): opens its confirmation, or
     /// the "This token only reads" sheet.
     case restartFailedJobs = "restart_failed_jobs"
@@ -718,7 +717,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case replyTemplates = "reply_templates"
     case template = "template"
 
-    // MARK: Projects (flag `projects`)
+    // MARK: Projects
     /// Home's Projects card.
     case projects = "projects"
     /// The project editor's "Link Items" row.

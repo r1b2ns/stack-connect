@@ -1,8 +1,7 @@
 import Foundation
 
 /// Resolves the code host alert pushes' links (`pullRequest`, `repository`)
-/// into a Home route: the pull request detail (pull
-/// request reviews ON) or the repository home. `nil` when the account is
+/// into a Home route: the pull request detail or the repository home. `nil` when the account is
 /// gone or isn't the repository's host; the handler then opens the Home.
 ///
 /// The repository comes from Today's snapshot, else the account's stored
@@ -14,15 +13,11 @@ import Foundation
 struct CodeHostDeepLinkResolver {
 
     let storage: PersistentStorable
-    var featureFlags: FeatureFlags = .shared
 
     func route(for link: DeepLink) async -> HomeRoute? {
         switch link {
         case let .pullRequest(accountId, repositoryId, number):
             guard let (account, repository, snapshot) = await resolve(accountId: accountId, repositoryId: repositoryId) else { return nil }
-            guard featureFlags.allowsCodePullRequestReviews else {
-                return .codeRepositoryDetail(repository: repository, account: account)
-            }
             let pull = snapshot?.pullRequests.first { $0.number == number } ?? Self.placeholder(number: number, in: repository)
             return .codePullRequestDetail(pull: pull, repository: repository, account: account)
         case let .repository(accountId, repositoryId):

@@ -28,8 +28,7 @@ struct SettingsAccountDetailUiState {
     /// "Sign in again" (Apple ID session, Google login) or "Re-import File"
     /// (expired shared account): the wizard's `.reconnect` can fix it here.
     var reconnectMethod: AccountWizardMethod?
-    /// "Update Token" for a working code host account (flag
-    /// `codeHostCIWrites`): a token with CI write access replaces the
+    /// "Update Token" for a working code host account: a token with CI write access replaces the
     /// read-only one. Off while "Update Token" already shows as the fix.
     var canUpdateToken = false
     /// "Push Notifications": the push settings of the account's provider,
@@ -88,7 +87,6 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private let keychain: KeyStorable
     private let exporter: AccountExporting
     private let analytics: AnalyticsTracking
-    private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
     private let deletion: AccountDeletionPresenting
     private var cancellables = Set<AnyCancellable>()
@@ -99,10 +97,8 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         keychain: KeyStorable = KeychainStorable.shared,
         exporter: AccountExporting? = nil,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
         notificationCenter: NotificationCenter = .default,
-        flagChanges: AnyPublisher<Void, Never>? = nil,
         deletion: AccountDeletionPresenting? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
@@ -112,7 +108,6 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
         self.keychain = keychain
         self.exporter = exporter ?? AccountExporter(keychain: keychain)
         self.analytics = analytics
-        self.featureFlags = featureFlags
         self.statusProvider = statusProvider ?? AccountStatusService(storage: storage, keychain: keychain)
         refreshStatus()
 
@@ -121,12 +116,6 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
             .sink { [weak self] in
                 Task { await self?.load() }
             }
-            .store(in: &cancellables)
-
-        // Remote Config changed `codeBrowsing` / `codeHostCIWrites`:
-        // "Update Token" follows in place.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.refreshStatus() }
             .store(in: &cancellables)
     }
 
@@ -141,16 +130,14 @@ final class SettingsAccountDetailViewModel: SettingsAccountDetailViewModelProtoc
     private func refreshStatus() {
         uiState.status = statusProvider.statuses(for: [uiState.account])[uiState.account.id]
         uiState.reconnectMethod = Self.reconnectMethod(for: uiState.account, status: uiState.status, keychain: keychain)
-        uiState.canUpdateToken = Self.canUpdateToken(uiState.account, reconnectMethod: uiState.reconnectMethod, featureFlags: featureFlags)
+        uiState.canUpdateToken = Self.canUpdateToken(uiState.account, reconnectMethod: uiState.reconnectMethod)
         uiState.pushSettings = AccountPushSettingsDestination(provider: uiState.account.providerType)
     }
 
-    /// A code host account (token) whose reconnect isn't already offered,
-    /// when a write needs a new token: CI writes (`codeHostCIWrites`) or
-    /// pull request reviews and merges (on with `codeBrowsing`).
-    static func canUpdateToken(_ account: AccountModel, reconnectMethod: AccountWizardMethod?, featureFlags: FeatureFlags) -> Bool {
-        (featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews)
-            && account.providerType.codeHost != nil
+    /// A code host account (token) whose reconnect isn't already offered:
+    /// CI writes and pull request reviews and merges may need a new token.
+    static func canUpdateToken(_ account: AccountModel, reconnectMethod: AccountWizardMethod?) -> Bool {
+        account.providerType.codeHost != nil
             && account.authMethod == .accessToken
             && account.origin != .imported
             && reconnectMethod == nil

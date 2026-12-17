@@ -2,8 +2,9 @@ import XCTest
 
 /// Shared launch, navigation and waiting of the code navigation UI tests
 /// (plan `code-navigation.md`, phase 6): the fake data mode's code host
-/// accounts (Northwind Labs on GitHub / GitLab), in English, with the
-/// `codeBrowsing` and `codeHostCIWrites` flags as asked.
+/// accounts (Northwind Labs on GitHub / GitLab), in English. Code
+/// navigation, CI writes, discovery and issues have no flag; `codeFeed` as
+/// asked.
 enum CodeNavigationUITest {
 
     /// The fake GitHub repository every test opens, and its run ids
@@ -25,25 +26,18 @@ enum CodeNavigationUITest {
     /// Launches on fresh fake data with one code host account: GitHub, or
     /// GitLab when `gitlab`, or Azure DevOps when `azureDevOps`. `language`
     /// other than English only for the tests that need a longer copy.
-    /// `discovery`, `issues` and `feed` turn on `codeDiscovery`,
-    /// `codeIssues` and `codeFeed` (plan `code-repositories-and-feed.md`;
-    /// effective only with `codeBrowsing`). `animations: true` opts out of
+    /// `feed` turns on `codeFeed` (plan `code-repositories-and-feed.md`).
+    /// `animations: true` opts out of
     /// the UI tests' `-UITestsDisableAnimations YES`, for the tests that read
     /// pixels the system draws through an animation.
-    static func launch(codeBrowsing: Bool, ciWrites: Bool = false, discovery: Bool = false, issues: Bool = false,
-                       feed: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
+    static func launch(feed: Bool = false, gitlab: Bool = false, azureDevOps: Bool = false,
                        language: String = "en", locale: String = "en_US", animations: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakeCodeHosts", gitlab ? "gitlab" : azureDevOps ? "azureDevOps" : "github",
-            "-featureFlag.codeBrowsing", codeBrowsing ? "YES" : "NO",
-            "-featureFlag.codeHostCIWrites", ciWrites ? "YES" : "NO",
-            "-featureFlag.codeDiscovery", discovery ? "YES" : "NO",
-            "-featureFlag.codeIssues", issues ? "YES" : "NO",
             "-featureFlag.codeFeed", feed ? "YES" : "NO",
-            "-featureFlag.today", "NO",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.appleIdSignIn", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
@@ -67,14 +61,12 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Home › Accounts › the fake code host account › its repository
-    /// `path` (the repository home with `codeBrowsing`, the old detail
-    /// without). The labels default to English.
-    func openCodeRepository(_ path: String, accountsLabel: String = "Accounts", tokenLabel: String = "Personal Access Token",
+    /// Now › All apps and accounts (the Accounts list) › the fake code host
+    /// account › its repository `path` (the repository home). The labels
+    /// default to English.
+    func openCodeRepository(_ path: String, tokenLabel: String = "Personal Access Token",
                             file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", accountsLabel)).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
-        accounts.tap()
+        openAccountsList(file: file, line: line)
         let account = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, \(tokenLabel)")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake code host account", file: file, line: line)
         account.tap()

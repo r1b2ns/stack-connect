@@ -265,11 +265,11 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
     }
 
     private func flags(browsing: Bool = true) -> FeatureFlags {
-        .testing([.codeBrowsing: browsing])
+        .testing([:])
     }
 
     private func resolver(_ flags: FeatureFlags) -> CodeHostDeepLinkResolver {
-        CodeHostDeepLinkResolver(storage: storage, featureFlags: flags)
+        CodeHostDeepLinkResolver(storage: storage)
     }
 
     private var expectedAccount: AccountModel {
@@ -339,15 +339,6 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         let route = await resolver(flags()).route(for: .pullRequest(accountId: "code.1", repositoryId: stored.id, number: 42))
 
         XCTAssertEqual(route, .codePullRequestDetail(pull: pull, repository: stored, account: expectedAccount))
-    }
-
-    func testPullRequestOpensTheRepositoryWhilePullRequestReviewsAreOff() async {
-        let route = await resolver(flags(browsing: false)).route(for: .pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 42))
-
-        guard case let .codeRepositoryDetail(repository, _)? = route else {
-            return XCTFail("Expected the repository, got \(String(describing: route))")
-        }
-        XCTAssertEqual(repository.id, "github:octo/hello")
     }
 
     func testRepositoryLinkOpensTheRepositoryFromTheStoredList() async throws {

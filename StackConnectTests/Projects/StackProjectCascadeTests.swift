@@ -23,7 +23,7 @@ final class StackProjectCascadeTests: XCTestCase {
     }
 }
 
-/// The fake data mode's demo project (flag `projects`).
+/// The fake data mode's demo project.
 final class StackProjectFakeDataTests: XCTestCase {
 
     func testTheDemoProjectLinksAnItemOfEveryStore() {

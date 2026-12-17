@@ -3,7 +3,7 @@ import Foundation
 import StackCoreRust
 
 /// Today's phase 5 attention signals in the fake data mode (plan `today.md`
-/// §10), relative to the clock, only while `today` is ON:
+/// §10), relative to the clock, only:
 /// - an "Apple Distribution: Northwind Labs" certificate of the CI that
 ///   expires in 9 days, with the two Trailhead profiles it signs;
 /// - a crash spike on Trailhead for iOS 4.2.0 (the Firebase project's

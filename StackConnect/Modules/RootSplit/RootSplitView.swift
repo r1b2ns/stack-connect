@@ -143,13 +143,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
     @ViewBuilder
     private func buildDetailRoot() -> some View {
         if coordinator.selection == .dashboard {
-            if sidebarViewModel.uiState.showsToday {
-                TodayViewFactory.buildDetailRoot(homeViewModel: homeViewModel)
-            } else {
-                RootDashboardView(viewModel: homeViewModel, sidebarViewModel: sidebarViewModel) { queue in
-                    coordinator.select(.releaseQueue(queue), origin: .dashboardTile)
-                }
-            }
+            TodayViewFactory.buildDetailRoot(homeViewModel: homeViewModel)
         } else if case let .account(id, .users) = coordinator.selection {
             if let account = sidebarViewModel.account(id: id) {
                 UserAccessTableViewFactory.build(account: account)

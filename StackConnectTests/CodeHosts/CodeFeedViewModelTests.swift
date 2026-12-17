@@ -61,7 +61,7 @@ final class CodeFeedViewModelTests: XCTestCase {
                           issues: Bool = true) -> CodeFeedViewModel {
         CodeFeedViewModel(account: account, storage: storage, keychain: keychain, analytics: analytics,
                           providers: providers ?? FakeCodeHostProviderFactory(clock: clock),
-                          featureFlags: .testing([.codeBrowsing: true, .codeFeed: true, .codeIssues: issues]),
+                          featureFlags: .testing([.codeFeed: true]),
                           accessCache: accessCache, notificationCenter: notifications)
     }
 
@@ -237,17 +237,6 @@ final class CodeFeedViewModelTests: XCTestCase {
         XCTAssertEqual(ref, .tag(FakeCodeHostCatalog.newTag))
 
         guard case .codeRepositoryDetail = try await route(opening: event(sut, "branch"), in: sut) else { return XCTFail("branch") }
-    }
-
-    func testIssueTapWithoutTheIssuesFlagOpensTheHost() async throws {
-        let sut = makeFeed(account(.github), issues: false)
-        await sut.load()
-        let navigator = SpyNavigator()
-
-        await sut.open(try event(sut, "issue"), navigator: navigator)
-
-        XCTAssertTrue(navigator.routes.isEmpty)
-        XCTAssertEqual(navigator.urls.count, 1, "The issue on its host")
     }
 
     func testInboxRoutesPerReason() async throws {

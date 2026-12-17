@@ -1,6 +1,6 @@
 import Foundation
 
-/// A user-made section of the projects list (flag `projects`), e.g. "Clients"
+/// A user-made section of the projects list, e.g. "Clients"
 /// or "Side projects". A project points at its group through
 /// `StackProject.groupId`; a group holds no project data itself. Local only,
 /// stored through `PersistentStorable` under `stackprojectgroup.<uuid>`

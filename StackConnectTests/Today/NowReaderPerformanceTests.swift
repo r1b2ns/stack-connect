@@ -13,26 +13,22 @@ final class NowReaderPerformanceTests: XCTestCase {
     // MARK: Kinds read
 
     func testOnlyTheSourcesOfTheKindsAskedAreRead() {
-        let essentials = NowWidgetDataNeeds(kinds: Set(NowWidgetLayout.defaultKinds), projectsEnabled: true)
+        let essentials = NowWidgetDataNeeds(kinds: Set(NowWidgetLayout.defaultKinds))
         XCTAssertFalse(essentials.apps)
         XCTAssertFalse(essentials.releaseRadar || essentials.betaFeedback || essentials.expirations
                        || essentials.firebaseProjects || essentials.codeHost || essentials.reviews || essentials.projects,
                        "The default layout reads no Phase D source")
 
-        let radar = NowWidgetDataNeeds(kinds: [.releaseRadar], projectsEnabled: true)
+        let radar = NowWidgetDataNeeds(kinds: [.releaseRadar])
         XCTAssertTrue(radar.releaseRadar)
         XCTAssertTrue(radar.apps)
         XCTAssertFalse(radar.codeHost)
 
-        let spotlightOff = NowWidgetDataNeeds(kinds: [.projectSpotlight], projectsEnabled: false)
-        XCTAssertFalse(spotlightOff.projects)
-        XCTAssertFalse(spotlightOff.apps)
-
-        let spotlight = NowWidgetDataNeeds(kinds: [.projectSpotlight], projectsEnabled: true)
+        let spotlight = NowWidgetDataNeeds(kinds: [.projectSpotlight])
         XCTAssertTrue(spotlight.projects && spotlight.releaseRadar && spotlight.codeHost && spotlight.reviews)
 
-        XCTAssertTrue(NowWidgetDataNeeds(kinds: [.stability], projectsEnabled: false).firebaseProjects)
-        XCTAssertTrue(NowWidgetDataNeeds(kinds: [.pullRequests], projectsEnabled: false).codeHost)
+        XCTAssertTrue(NowWidgetDataNeeds(kinds: [.stability]).firebaseProjects)
+        XCTAssertTrue(NowWidgetDataNeeds(kinds: [.pullRequests]).codeHost)
     }
 
     private func makeNow(reader: StubNowWidgetDataReader, provider: StubTodayProvider = StubTodayProvider(),

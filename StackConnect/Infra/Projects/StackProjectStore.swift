@@ -15,7 +15,7 @@ enum StackProjectStoreError: Error, Equatable {
 
 // MARK: - Protocol
 
-/// The user's projects (flag `projects`): create, rename, link items, delete.
+/// The user's projects: create, rename, link items, delete.
 /// Local only: Codable documents in `PersistentStorable`.
 protocol StackProjectStoring: Sendable {
     /// Every project, by `sortIndex` then creation date.

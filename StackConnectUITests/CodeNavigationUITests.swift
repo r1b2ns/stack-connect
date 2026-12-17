@@ -1,8 +1,7 @@
 import XCTest
 
-/// Code navigation (flag `codeBrowsing`, plan `code-navigation.md`) on the
-/// fake GitHub repository `northwind-labs/trailhead-ios`: OFF, a repository
-/// opens the old detail; ON, the repository home leads to Branches, Commits,
+/// Code navigation (plan `code-navigation.md`) on the fake GitHub repository
+/// `northwind-labs/trailhead-ios`: the repository home leads to Branches, Commits,
 /// a commit's detail and its diffs, and Runs with the full run detail
 /// (stages, jobs that didn't run, jobs still waiting).
 final class CodeNavigationUITests: XCTestCase {
@@ -20,24 +19,13 @@ final class CodeNavigationUITests: XCTestCase {
 
     // MARK: - Flag OFF
 
-    func testWithTheFlagOffARepositoryOpensTheOldDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-
-        XCTAssertTrue(app.element("codeRepositoryDetail.latestRun").waitForExistence(timeout: 15), "The old detail's latest run")
-        XCTAssertFalse(app.element("codeRepositoryHome.branch").exists, "No branch picker")
-        XCTAssertFalse(app.element("codeRepositoryHome.branches").exists, "No Branches")
-        XCTAssertFalse(app.element("codeRepositoryHome.commits").exists, "No Commits")
-        XCTAssertFalse(app.element("codeRepositoryHome.runs").exists, "No Runs")
-    }
-
     // MARK: - Tags
 
     /// Tags in the app (2026-12-09): picking v2.6.0 makes the home show the
     /// tag (tag icon, "Switch Branch" still opens Branches) and its latest
     /// run, Build & Test #808; Tags then checks it, and Branches checks none.
     func testPickingATagShowsItAndItsRunOnTheHome() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let refRow = app.buttons["codeRepositoryHome.branch"].firstMatch
@@ -79,7 +67,7 @@ final class CodeNavigationUITests: XCTestCase {
     // MARK: - Branches, commits, commit detail, diff
 
     func testBranchesCommitsCommitDetailAndDiff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         // The home: the default branch and its latest run, UI Tests #811
@@ -143,7 +131,7 @@ final class CodeNavigationUITests: XCTestCase {
     // MARK: - Runs
 
     func testRunsFilterAndTheFullRunDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openRuns()
 
@@ -192,8 +180,8 @@ final class CodeNavigationUITests: XCTestCase {
     /// are ~17 pt wider than the row), so the strip is scrolled to its end
     /// first, as a user would.
     func testTheRunsFilterChipsAreNotCutAtTheEdge() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, language: "pt-BR", locale: "pt_BR")
-        app.openCodeRepository(CodeNavigationUITest.githubRepository, accountsLabel: "Contas", tokenLabel: "Token de acesso pessoal")
+        app = CodeNavigationUITest.launch(language: "pt-BR", locale: "pt_BR")
+        app.openCodeRepository(CodeNavigationUITest.githubRepository, tokenLabel: "Token de acesso pessoal")
         let runs = app.element("codeRepositoryHome.runs")
         XCTAssertTrue(app.scrollTo(runs), "The Runs row")
         runs.tap()

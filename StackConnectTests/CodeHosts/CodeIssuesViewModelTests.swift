@@ -76,8 +76,7 @@ final class CodeIssuesViewModelTests: XCTestCase {
     private func makeDetail(_ provider: any CodeHostProviding, host: CodeHostKind = .github, number: Int = 117,
                             issue: CodeIssue? = nil, flags: FeatureFlags = .testing([:])) -> CodeIssueDetailViewModel {
         CodeIssueDetailViewModel(repository: repository(host), account: account(host), number: number, issue: issue, storage: storage,
-                                 keychain: keychain, analytics: analytics, providers: MockIssueProviderFactory(provider: provider),
-                                 featureFlags: flags, accessCache: accessCache, notificationCenter: notifications)
+                                 keychain: keychain, analytics: analytics, providers: MockIssueProviderFactory(provider: provider), accessCache: accessCache, notificationCenter: notifications)
     }
 
     private func makeNewIssue(_ provider: any CodeHostProviding, host: CodeHostKind = .github) -> CodeNewIssueViewModel {
@@ -249,7 +248,7 @@ final class CodeIssuesViewModelTests: XCTestCase {
         XCTAssertEqual(sut.uiState.comments?.map(\.id), ["c1"])
         XCTAssertTrue(sut.uiState.canToggleTasks)
         XCTAssertTrue(sut.uiState.offersNotPlanned)
-        XCTAssertFalse(sut.uiState.showsProject, "No project row without the projects flag")
+        XCTAssertTrue(sut.uiState.showsProject, "The project row (projects have no flag)")
     }
 
     func testToggleTaskIsOptimisticThenSavesTheBody() async throws {
@@ -533,20 +532,17 @@ final class CodeIssuesViewModelTests: XCTestCase {
 
     // MARK: - Repository home
 
-    func testHomeMenuFollowsTheBoardWithIssuesBehindTheFlag() {
-        func home(_ host: CodeHostKind, issues: Bool) -> CodeRepositoryHomeViewModel {
+    func testHomeMenuFollowsTheBoard() {
+        func home(_ host: CodeHostKind) -> CodeRepositoryHomeViewModel {
             CodeRepositoryHomeViewModel(repository: repository(host), account: account(host), storage: storage, keychain: keychain,
                                         analytics: analytics, providers: MockIssueProviderFactory(provider: MockIssueProvider(host: host)),
-                                        featureFlags: .testing([.codeBrowsing: true, .codeIssues: issues]),
                                         accessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
                                         discoveryAccessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
-                                        notificationCenter: notifications, flagChanges: Empty().eraseToAnyPublisher())
+                                        notificationCenter: notifications)
         }
-        XCTAssertEqual(home(.github, issues: true).uiState.menuItems,
+        XCTAssertEqual(home(.github).uiState.menuItems,
                        [.pullRequests, .issues, .runs, .releases, .branches, .tags, .contributors])
-        XCTAssertEqual(home(.github, issues: false).uiState.menuItems,
-                       [.pullRequests, .runs, .releases, .branches, .tags, .contributors])
-        XCTAssertEqual(home(.azureDevOps, issues: true).uiState.menuItems, [.pullRequests, .issues, .runs, .branches, .tags])
+        XCTAssertEqual(home(.azureDevOps).uiState.menuItems, [.pullRequests, .issues, .runs, .branches, .tags])
         XCTAssertTrue(CodeRepositoryMenuItem.issues.isNew)
     }
 
@@ -556,10 +552,9 @@ final class CodeIssuesViewModelTests: XCTestCase {
         let sut = CodeRepositoryHomeViewModel(repository: repository(.github), account: account(.github), storage: storage,
                                               keychain: keychain, analytics: analytics,
                                               providers: MockIssueProviderFactory(provider: provider),
-                                              featureFlags: .testing([.codeBrowsing: true, .codeIssues: true]),
                                               accessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
                                               discoveryAccessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
-                                              notificationCenter: notifications, flagChanges: Empty().eraseToAnyPublisher())
+                                              notificationCenter: notifications)
 
         await sut.load()
         XCTAssertEqual(sut.uiState.openIssueCount?.text, "3")
@@ -569,22 +564,6 @@ final class CodeIssuesViewModelTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(50))
         await sut.issueCountTask?.value
         XCTAssertEqual(sut.uiState.openIssueCount?.text, "2+")
-    }
-
-    func testHomeDoesntReadIssuesWithTheFlagOff() async {
-        let provider = MockIssueProvider(host: .github)
-        let sut = CodeRepositoryHomeViewModel(repository: repository(.github), account: account(.github), storage: storage,
-                                              keychain: keychain, analytics: analytics,
-                                              providers: MockIssueProviderFactory(provider: provider),
-                                              featureFlags: .testing([.codeBrowsing: true, .codeIssues: false]),
-                                              accessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
-                                              discoveryAccessCache: CodeHostWriteAccessCache(notificationCenter: notifications),
-                                              notificationCenter: notifications, flagChanges: Empty().eraseToAnyPublisher())
-
-        await sut.load()
-
-        XCTAssertNil(sut.uiState.openIssueCount)
-        XCTAssertFalse(provider.calls.contains { $0.hasPrefix("issues:") })
     }
 
     // MARK: - Fake data

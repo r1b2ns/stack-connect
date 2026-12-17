@@ -37,12 +37,12 @@ extension XCUIApplication {
         return app
     }
 
-    /// Empty Home › "Connect an Account" › the Type step › the `kind` row
+    /// Empty Now › "Connect an Account" › the Type step › the `kind` row
     /// (`apple`, `firebase`, `googlePlay`, `importFile`). Same card whatever
     /// the `appleIdSignIn` flag.
     func openAddAccountWizard(choosing kind: String, file: StaticString = #filePath, line: UInt = #line) {
-        let connect = firstAccountButton()
-        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Home's call to action", file: file, line: line)
+        let connect = nowConnectAccountButton
+        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Now's call to action", file: file, line: line)
         connect.tap()
 
         XCTAssertTrue(buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step",
@@ -58,8 +58,9 @@ extension XCUIApplication {
         row.tap()
     }
 
-    /// The no-accounts call to action's "Connect an Account" button
-    /// (`FirstAccountPrompt.buttonIdentifier`).
+    /// The accounts list's first-account card "Connect an Account" button
+    /// (`FirstAccountPrompt.buttonIdentifier`; Now's own empty card is
+    /// `nowConnectAccountButton`).
     func firstAccountButton() -> XCUIElement {
         buttons["firstAccount.addAccount"].firstMatch
     }

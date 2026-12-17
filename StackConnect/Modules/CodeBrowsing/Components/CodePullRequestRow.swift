@@ -1,44 +1,7 @@
 import SwiftUI
 
-/// One open pull / merge request, opening it on its host: the repository
-/// detail's section (flag `codeBrowsing` OFF). `{title [Draft] / #42 ·
-/// author · 2 days ago} ↗`. The pull request list of code navigation uses
-/// `CodePullRequestButton` (the detail with pull request reviews).
-struct CodePullRequestRow: View {
-
-    let pull: CodePullRequest
-    /// The host, for its number form ("#42" or "!42").
-    let host: CodeHostKind
-    /// The screen the tap is reported on.
-    let screen: AnalyticsScreen
-
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        StackTrackedButton(.pullRequest, on: screen) {
-            if let url = CodeHostWebURL.sanitized(pull.webURL) { openURL(url) }
-        } label: {
-            CodePullRequestRowLabel(pull: pull, host: host, accessory: .external)
-        }
-        .foregroundStyle(.primary)
-        .disabled(CodeHostWebURL.sanitized(pull.webURL) == nil)
-        .accessibilityIdentifier("codeRepositoryDetail.pullRequest.\(pull.number)")
-    }
-
-    /// "#42 · octocat · 2 days ago" ("!42" on GitLab: the host's own form,
-    /// as the detail's header writes it).
-    static func detail(_ pull: CodePullRequest, host: CodeHostKind) -> String {
-        var parts = [host.pullRequestReference(pull.number)]
-        if let author = pull.author { parts.append(author) }
-        if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named).locale(.app))) }
-        return parts.joined(separator: " · ")
-    }
-}
-
 /// A pull request row as a button: the one place a pull request tap of
-/// code navigation's list is handled. With pull request reviews
-/// (`codeBrowsing` ON) it pushes the pull request detail; OFF it opens the
-/// pull request on its host (`CodePullRequestTapAction`).
+/// code navigation's list is handled. It pushes the pull request detail.
 struct CodePullRequestButton: View {
 
     let pull: CodePullRequest
@@ -50,33 +13,17 @@ struct CodePullRequestButton: View {
     var ci: CodeCommitCIState?
     /// The screen the tap is reported on.
     let screen: AnalyticsScreen
-    var featureFlags: FeatureFlags = .shared
 
-    /// Redraws the row when a flag changes (`codeBrowsing`: in-app detail or web).
-    @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: HomeCoordinator
-    @Environment(\.openURL) private var openURL
-
-    private var action: CodePullRequestTapAction {
-        CodePullRequestTapAction(pull: pull, featureFlags: featureFlags)
-    }
 
     var body: some View {
         StackTrackedButton(.pullRequest, on: screen) {
-            switch action {
-            case .detail:
-                coordinator.navigateToCodePullRequestDetail(pull: pull, repository: repository, account: account)
-            case .web(let url):
-                openURL(url)
-            case .none:
-                break
-            }
+            coordinator.navigateToCodePullRequestDetail(pull: pull, repository: repository, account: account)
         } label: {
             CodePullRequestRowLabel(pull: pull, host: repository.host, review: review, ci: ci, badgesBelow: true,
-                                    accessory: action == .detail ? .chevron : .external)
+                                    accessory: .chevron)
         }
         .foregroundStyle(.primary)
-        .disabled(action == .none)
         .accessibilityIdentifier("codePullRequest.\(pull.number)")
     }
 }
@@ -106,6 +53,15 @@ struct CodePullRequestRowLabel: View {
     var badgesBelow = false
     let accessory: Accessory
 
+    /// "#42 · octocat · 2 days ago" ("!42" on GitLab: the host's own form,
+    /// as the detail's header writes it).
+    static func detail(_ pull: CodePullRequest, host: CodeHostKind) -> String {
+        var parts = [host.pullRequestReference(pull.number)]
+        if let author = pull.author { parts.append(author) }
+        if let date = pull.createdAt { parts.append(date.formatted(.relative(presentation: .named).locale(.app))) }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if let ci {
@@ -121,7 +77,7 @@ struct CodePullRequestRowLabel: View {
                         buildDraftBadge()
                     }
                 }
-                Text(CodePullRequestRow.detail(pull, host: host))
+                Text(Self.detail(pull, host: host))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

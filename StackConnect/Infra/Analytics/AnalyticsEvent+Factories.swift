@@ -213,8 +213,6 @@ enum AnalyticsParameterKey {
     static let offersPush = "offers_push"
     /// `onboarding_started`: the app lock step is offered.
     static let offersAppLock = "offers_app_lock"
-    /// `onboarding_started`: flag `projects` is ON (Projects steps).
-    static let projectsEnabled = "projects_enabled"
     /// `onboarding_started`: how many connect loops are offered.
     static let connectSteps = "connect_steps"
     /// `onboarding_step_exit`: the visit order of the left step in this

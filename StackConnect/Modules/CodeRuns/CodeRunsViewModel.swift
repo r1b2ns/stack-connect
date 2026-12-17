@@ -22,7 +22,7 @@ protocol CodeRunsViewModelProtocol: ObservableObject {
     /// `run` appeared: the next page when it's the last one loaded.
     func loadMoreIfNeeded(after run: CodePipelineRun) async
 
-    // MARK: CI write actions (flag `codeHostCIWrites`)
+    // MARK: CI write actions
 
     var ciActions: CodeCIActionCenter { get }
     /// "Run": the run sheet, or the read-only sheet when the token is known
@@ -170,7 +170,6 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil
     ) {
         var uiState = CodeRunsUiState(repository: repository, account: account, scope: scope)
@@ -182,7 +181,7 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
         self.analytics = analytics
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
-        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+        let runner = CodeCIActionRunner(account: account, repository: repository, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .codeRuns)
         ciActions.objectWillChange
@@ -208,7 +207,7 @@ final class CodeRunsViewModel: CodeRunsViewModelProtocol {
     // MARK: - Run sheet
 
     func requestRunWorkflow() {
-        guard ciActions.state.isEnabled, uiState.runRef != nil else { return }
+        guard uiState.runRef != nil else { return }
         if ciActions.runner.isKnownReadOnly || ciActions.state.writeAccess == .readOnly {
             ciActions.showReadOnlySheet()
             return

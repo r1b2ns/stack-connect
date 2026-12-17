@@ -4,8 +4,7 @@ import XCTest
 /// `code-repositories-and-feed.md`, phase 3) on fake data: GitHub's Mine /
 /// Watching / Starred chips, the search on the whole host with its order and
 /// a result that opens the repository home; GitLab's partial Watching;
-/// Azure DevOps without chips or host search; and no chips with
-/// `codeDiscovery` OFF.
+/// Azure DevOps without chips or host search.
 final class CodeRepositoryListDiscoveryUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -20,7 +19,7 @@ final class CodeRepositoryListDiscoveryUITests: XCTestCase {
     }
 
     func testGitHubScopesSearchAndOpeningAResultOfTheHost() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true)
+        app = CodeNavigationUITest.launch()
         openAccount(waitingFor: CodeNavigationUITest.githubRepository)
 
         let watching = app.buttons["codeRepositoryList.scope.watching"]
@@ -68,7 +67,7 @@ final class CodeRepositoryListDiscoveryUITests: XCTestCase {
     }
 
     func testGitLabWatchingIsPartial() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         openAccount(waitingFor: CodeNavigationUITest.gitlabRepository)
 
         let watching = app.buttons["codeRepositoryList.scope.watching"]
@@ -80,7 +79,7 @@ final class CodeRepositoryListDiscoveryUITests: XCTestCase {
     }
 
     func testAzureDevOpsHasNoChipsNorSearchOnTheHost() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         openAccount(waitingFor: CodePullRequestUITest.azureRepository)
 
         XCTAssertFalse(app.element("codeRepositoryList.scopes").exists, "No chips on Azure DevOps")
@@ -96,31 +95,11 @@ final class CodeRepositoryListDiscoveryUITests: XCTestCase {
         saveShot("azure-search")
     }
 
-    func testWithTheFlagOffThereAreNoChips() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: false)
-        openAccount(waitingFor: CodeNavigationUITest.githubRepository)
-
-        XCTAssertFalse(app.element("codeRepositoryList.scopes").exists)
-        XCTAssertFalse(app.buttons["codeRepositoryList.scope.watching"].exists)
-
-        let search = app.searchFields.firstMatch
-        search.tap()
-        search.typeText("orbit")
-        // The on-device filter applied (nothing of the account matches); the
-        // host's section would show with it (`showsGlobalSearch`).
-        XCTAssertTrue(app.buttons["codeRepository.\(CodeNavigationUITest.githubRepository)"].waitForNonExistence(timeout: 10),
-                      "The account's repositories filtered on device")
-        XCTAssertFalse(app.element("codeRepositoryList.globalSection").exists, "No search on the host")
-        saveShot("flag-off-search")
-    }
-
     // MARK: - Helpers
 
-    /// Home › Accounts › the fake code host account, until `path`'s row shows.
+    /// Now › All apps and accounts › the fake code host account, until `path`'s row shows.
     private func openAccount(waitingFor path: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
-        accounts.tap()
+        app.openAccountsList(file: file, line: line)
         let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, Personal Access Token")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake code host account", file: file, line: line)
         account.tap()

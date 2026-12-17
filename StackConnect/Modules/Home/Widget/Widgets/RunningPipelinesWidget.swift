@@ -4,11 +4,10 @@ import SwiftUI
 /// watched repositories of every code host account (GitHub, GitLab, Azure
 /// DevOps). Offline first: reads what the code host sync stored
 /// (`CodeHostRepositorySnapshot`, with the live runs' stages), only for the
-/// accounts the sync covers (`SyncService.isSynced`: the host's flag, with
-/// or without flag `today`). While the widget is on screen and something
+/// accounts the sync covers (`SyncService.isSynced`). While the widget is on screen and something
 /// runs, the live refresher (`TodayLiveRefresher`, shared with Today) polls
 /// those runs by id and the widget reads storage again after each change
-/// (deliveries are recorded only while `today` is ON: `DeliveryRecorder`).
+/// (deliveries: `DeliveryRecorder`).
 /// A row opens the run detail.
 @MainActor
 final class RunningPipelinesWidget: HomeWidget, ObservableObject {

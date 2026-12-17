@@ -25,11 +25,10 @@ private struct CodePullRequestListEntry: View {
 
 // MARK: - View
 
-/// A repository's open pull / merge requests and the host's own list. With
-/// pull request reviews (`codeBrowsing` ON) each row opens the pull request
-/// detail and the list has the All / To Review / Mine filters, the review
-/// state and the head commit's CI per row (PR list board); else each row
-/// opens on its host.
+/// A repository's open pull / merge requests and the host's own list. Each
+/// row opens the pull request detail and the list has the All / To Review /
+/// Mine filters, the review state and the head commit's CI per row (PR list
+/// board).
 struct CodePullRequestListView<ViewModel: CodePullRequestListViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel

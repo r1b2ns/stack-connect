@@ -1,7 +1,7 @@
 import XCTest
 
 /// The repository home extras (plan `code-repositories-and-feed.md`,
-/// phase 2) on fake data with `codeBrowsing` ON: GitHub's header stats,
+/// phase 2) on fake data: GitHub's header stats,
 /// Releases (list → detail → the tag's commits), Contributors and the README
 /// preview → full README; Azure DevOps has no Releases / Contributors rows
 /// but keeps the README.
@@ -19,7 +19,7 @@ final class CodeRepositoryExtrasUITests: XCTestCase {
     }
 
     func testGitHubHomeShowsStatsReleasesContributorsAndReadme() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         XCTAssertTrue(app.element("codeRepositoryHome.stars").waitForExistence(timeout: 15), "Stars in the header")
@@ -69,7 +69,7 @@ final class CodeRepositoryExtrasUITests: XCTestCase {
     }
 
     func testAzureDevOpsHasNoReleasesOrContributorsButKeepsTheReadme() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
 
         let readFull = app.element("codeRepositoryHome.readFullReadme")

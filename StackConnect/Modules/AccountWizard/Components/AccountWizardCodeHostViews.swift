@@ -6,21 +6,20 @@ import SwiftUI
 enum AccountWizardCodeHostHelp {
 
     /// The read-only permissions the token needs and the optional write
-    /// permissions, each with the flag of the feature that writes: CI with
-    /// `codeHostCIWrites`, pull request reviews and merges with
-    /// `codeBrowsing`, issues / work items with `codeIssues`, Star / Watch /
-    /// Fork with `codeDiscovery`, GitHub's notifications with `codeFeed`.
+    /// permissions: CI, pull request reviews and merges, issues / work
+    /// items, Star / Watch / Fork, and GitHub's notifications with
+    /// `codeFeed`.
     /// GitLab has a single write line (the api scope covers every write),
     /// shown once.
     static func permissions(for host: CodeHostKind, featureFlags: FeatureFlags = .shared) -> [StackTrustItem] {
         let optional: [(isOn: Bool, systemImage: String, text: String?)] = [
-            (featureFlags.allowsCodeHostCIWrites, "arrow.clockwise.circle", optionalWritePermission(for: host)),
-            (featureFlags.allowsCodePullRequestReviews, "checkmark.bubble", optionalReviewPermission(for: host)),
-            (featureFlags.allowsCodeIssues, "exclamationmark.bubble", optionalIssuesPermission(for: host)),
-            (featureFlags.allowsCodeDiscovery, "star", optionalDiscoveryPermission(for: host)),
+            (true, "arrow.clockwise.circle", optionalWritePermission(for: host)),
+            (true, "checkmark.bubble", optionalReviewPermission(for: host)),
+            (true, "exclamationmark.bubble", optionalIssuesPermission(for: host)),
+            (true, "star", optionalDiscoveryPermission(for: host)),
             (featureFlags.allowsCodeFeed, "bell", optionalFeedPermission(for: host))
         ]
-        var items = readPermissions(for: host, featureFlags: featureFlags)
+        var items = readPermissions(for: host)
         for line in optional where line.isOn {
             guard let text = line.text, !items.contains(where: { $0.text == text }) else { continue }
             items.append(StackTrustItem(systemImage: line.systemImage, text: text))
@@ -118,7 +117,7 @@ enum AccountWizardCodeHostHelp {
         }
     }
 
-    private static func readPermissions(for host: CodeHostKind, featureFlags: FeatureFlags) -> [StackTrustItem] {
+    private static func readPermissions(for host: CodeHostKind) -> [StackTrustItem] {
         switch host {
         case .github:
             return [
@@ -135,12 +134,9 @@ enum AccountWizardCodeHostHelp {
                                text: String(localized: "A personal access token with the read_api scope.",
                                             comment: "Account wizard, GitLab token help: which token to create. read_api is GitLab's scope name.")),
                 StackTrustItem(systemImage: "checkmark.shield",
-                               text: featureFlags.allowsCodeHostCIWrites || featureFlags.allowsCodePullRequestReviews
-                                   ? String(localized: "code.write.wizard.gitlabReads",
+                               text: String(localized: "code.write.wizard.gitlabReads",
                                             defaultValue: "It reads projects, pipelines, merge requests, issues, releases and To-Dos.",
-                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes need the optional api scope). To-Dos is GitLab's feature name.")
-                                   : String(localized: "It reads projects, pipelines, merge requests, issues, releases and To-Dos. Nothing is ever changed.",
-                                            comment: "Account wizard, GitLab token help: what the scope is used for. To-Dos is GitLab's feature name."))
+                                            comment: "Account wizard, GitLab token help: what the read scope is used for (writes need the optional api scope). To-Dos is GitLab's feature name."))
             ]
         case .azureDevOps:
             return [
@@ -324,8 +320,8 @@ struct AccountWizardCodeHostCredentialsView<ViewModel: CodeHostConnectionViewMod
 struct AccountWizardCodeHostTokenHelpSection<ViewModel: CodeHostConnectionViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// Redraws the permissions when a flag changes (`codeBrowsing`,
-    /// `codeHostCIWrites`: read or read and write).
+    /// Redraws the permissions when a flag changes (`codeFeed`: GitHub's
+    /// notifications line).
     @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
 
     private var host: CodeHostKind { viewModel.uiState.host }

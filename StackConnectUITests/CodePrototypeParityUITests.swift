@@ -178,30 +178,6 @@ final class CodePrototypeParityUITests: XCTestCase {
         XCTAssertTrue(app.scrollTo(app.element("pipelineRunDetail.excerpt")), "The failing step's last lines")
     }
 
-    // MARK: - Flags OFF
-
-    /// `codeDiscovery`, `codeIssues` and `codeFeed` OFF (with `codeBrowsing`
-    /// ON): the screens as before this plan, on every host.
-    func testFlagsOffGitHub() { assertFlagsOff(.gh) }
-    func testFlagsOffGitLab() { assertFlagsOff(.gl) }
-    func testFlagsOffAzureDevOps() { assertFlagsOff(.az) }
-
-    private func assertFlagsOff(_ host: Host) {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true, gitlab: host == .gl, azureDevOps: host == .az)
-        openAccount(host)
-        XCTAssertFalse(app.element("codeRepositoryList.scopes").exists, "No scope chips")
-        XCTAssertFalse(app.buttons["codeRepositoryList.feedBell"].exists, "No bell")
-        shot("FlagsOff-\(host.rawValue)-list")
-        app.buttons["codeRepository.\(repository(host))"].tap()
-        XCTAssertTrue(app.element("codeRepositoryHome.branch").waitForExistence(timeout: 15), "The home")
-        XCTAssertFalse(app.element("codeRepositoryHome.actions").exists, "No action row")
-        XCTAssertFalse(app.buttons["codeRepositoryHome.star"].exists)
-        XCTAssertFalse(app.buttons["codeRepositoryHome.fork"].exists)
-        XCTAssertTrue(app.scrollTo(app.element("codeRepositoryHome.runs")), "The menu")
-        XCTAssertFalse(app.element("codeRepositoryHome.issues").exists, "No Issues row")
-        shot("FlagsOff-\(host.rawValue)-home")
-    }
-
     // MARK: - Tours
 
     /// The board's order: actions (Star, Watch, Fork; Fork only on Azure
@@ -372,8 +348,7 @@ final class CodePrototypeParityUITests: XCTestCase {
     // MARK: - Helpers
 
     private func launch(_ host: Host) {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true, discovery: true, issues: true, feed: true,
-                                          gitlab: host == .gl, azureDevOps: host == .az)
+        app = CodeNavigationUITest.launch(feed: true, gitlab: host == .gl, azureDevOps: host == .az)
     }
 
     private func repository(_ host: Host) -> String {
@@ -385,9 +360,7 @@ final class CodePrototypeParityUITests: XCTestCase {
     }
 
     private func openAccount(_ host: Host, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
-        accounts.tap()
+        app.openAccountsList(file: file, line: line)
         let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, Personal Access Token")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake code host account", file: file, line: line)
         account.tap()

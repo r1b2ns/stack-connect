@@ -3,7 +3,7 @@ import Foundation
 import StackProtocols
 
 // The repository home's actions (plan `code-repositories-and-feed.md`,
-// phase 4, flag `codeDiscovery`): Star, Watch, Fork and Project.
+// phase 4): Star, Watch, Fork and Project.
 //
 // - `CodeDiscoveryWriteRunner` performs one write (the read-only check, the
 //   call, analytics, the 403 → read-only rule), like `CodeCIActionRunner`;
@@ -159,11 +159,6 @@ struct CodeRepositoryProjectChoice: Identifiable, Equatable {
 
 struct CodeRepositoryActionsState: Equatable {
     let host: CodeHostKind
-    /// `codeDiscovery` is ON: the action row shows.
-    var isEnabled = false
-    /// The `projects` flag is ON: the Project button shows.
-    var allowsProjects = false
-
     /// `nil` while unknown (GitLab until the Starred list tells): the
     /// button shows "Star".
     var isStarred: Bool?
@@ -189,10 +184,10 @@ struct CodeRepositoryActionsState: Equatable {
         self.host = host
     }
 
-    var canStar: Bool { isEnabled && host.supports(.star) }
-    var canWatch: Bool { isEnabled && host.supports(.watch) }
-    var canFork: Bool { isEnabled && host.supports(.fork) }
-    var showsProject: Bool { isEnabled && allowsProjects }
+    var canStar: Bool { host.supports(.star) }
+    var canWatch: Bool { host.supports(.watch) }
+    var canFork: Bool { host.supports(.fork) }
+    var showsProject: Bool { true }
     var showsRow: Bool { canStar || canWatch || canFork || showsProject }
     /// What watching changes, while watching.
     var showsWatchNote: Bool { canWatch && isWatching == true }
@@ -225,7 +220,6 @@ final class CodeRepositoryActionCenter: ObservableObject {
     var account: AccountModel { runner.account }
     var repository: CodeRepository { runner.repository }
 
-    private let featureFlags: FeatureFlags
     private let projectStore: (any StackProjectStoring)?
     /// Reads the apps' icons for projects whose icon is an app's (`nil`:
     /// those projects show the default tile).
@@ -248,27 +242,19 @@ final class CodeRepositoryActionCenter: ObservableObject {
 
     init(
         runner: CodeDiscoveryWriteRunner,
-        featureFlags: FeatureFlags = .shared,
         projectStore: (any StackProjectStoring)? = nil,
         projectInventory: (any StackProjectInventoryLoading)? = nil,
         notificationCenter: NotificationCenter = .default,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        forkWaiter: CodeForkWaiter = CodeForkWaiter(),
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        forkWaiter: CodeForkWaiter = CodeForkWaiter()
     ) {
         self.runner = runner
-        self.featureFlags = featureFlags
         self.projectStore = projectStore
         self.projectInventory = projectInventory
         self.notificationCenter = notificationCenter
         self.analytics = analytics
         self.forkWaiter = forkWaiter
         self.state = CodeRepositoryActionsState(host: runner.host)
-        applyFeatureFlags()
-        // Remote Config changed `codeDiscovery` / `projects`: the row follows.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.applyFeatureFlags() }
-            .store(in: &cancellables)
         notificationCenter.publisher(for: .stackProjectsDidChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
@@ -278,11 +264,6 @@ final class CodeRepositoryActionCenter: ObservableObject {
                 }
             }
             .store(in: &cancellables)
-    }
-
-    func applyFeatureFlags() {
-        state.isEnabled = featureFlags.allowsCodeDiscovery
-        state.allowsProjects = featureFlags.isEnabled(.projects)
     }
 
     /// The home read its extras: the buttons start from them (unless a

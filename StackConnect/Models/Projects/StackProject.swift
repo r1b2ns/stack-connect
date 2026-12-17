@@ -1,6 +1,6 @@
 import Foundation
 
-/// A user-made group of items from any of their accounts (flag `projects`):
+/// A user-made group of items from any of their accounts:
 /// e.g. "Contoso" = the iOS app in App Store Connect, the Android app in
 /// Google Play and the repository in Azure DevOps. Local only, stored through
 /// `PersistentStorable` under `stackproject.<uuid>` (`StackProjectStore`).

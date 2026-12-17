@@ -23,7 +23,7 @@ final class CodeFeedUITests: XCTestCase {
     // MARK: - Flag
 
     func testNoBellWithTheFlagOff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: false)
+        app = CodeNavigationUITest.launch(feed: false)
         openAccount(waitingFor: CodeNavigationUITest.githubRepository)
         XCTAssertFalse(app.element("codeRepositoryList.feedBell").exists, "No bell without codeFeed")
     }
@@ -31,7 +31,7 @@ final class CodeFeedUITests: XCTestCase {
     // MARK: - GitHub
 
     func testGitHubActivityChipsAndPullRequestTap() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true)
+        app = CodeNavigationUITest.launch(feed: true)
         openAccount(waitingFor: CodeNavigationUITest.githubRepository)
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10), "The bell")
@@ -77,7 +77,7 @@ final class CodeFeedUITests: XCTestCase {
     }
 
     func testGitHubPushOpensThePushScreen() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true)
+        app = CodeNavigationUITest.launch(feed: true)
         openFeed()
         let push = app.buttons["codeFeed.event.github.feed.push"]
         XCTAssertTrue(app.scrollTo(push), "The push event")
@@ -89,7 +89,7 @@ final class CodeFeedUITests: XCTestCase {
     }
 
     func testGitHubNotificationsRouteAndMarkRead() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true, feed: true)
+        app = CodeNavigationUITest.launch(feed: true)
         openFeed()
         openInbox()
         XCTAssertTrue(waitForLabel(of: app.element("codeFeed.inbox.header"), containing: "4", timeout: 10), "Unread · 4")
@@ -125,7 +125,7 @@ final class CodeFeedUITests: XCTestCase {
     }
 
     func testGitHubReadAllClearsTheBadge() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true)
+        app = CodeNavigationUITest.launch(feed: true)
         openFeed()
         openInbox()
         let readAll = app.buttons["codeFeed.readAll"]
@@ -143,7 +143,7 @@ final class CodeFeedUITests: XCTestCase {
     // MARK: - GitLab
 
     func testGitLabToDoOnlyReads() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, gitlab: true)
+        app = CodeNavigationUITest.launch(feed: true, gitlab: true)
         openAccount(waitingFor: CodeNavigationUITest.gitlabRepository)
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10))
@@ -165,7 +165,7 @@ final class CodeFeedUITests: XCTestCase {
     // MARK: - Azure DevOps
 
     func testAzureDevOpsPendingWithoutActivity() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(feed: true, azureDevOps: true)
         openAccount(waitingFor: "northwind/Mobile/Trailhead")
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10))
@@ -188,7 +188,7 @@ final class CodeFeedUITests: XCTestCase {
     func testBellBadgeIsNotClipped() {
         // Animations ON: the iOS 26 bar button badge is drawn through a Core
         // Animation transition, and this test reads its pixels.
-        app = CodeNavigationUITest.launch(codeBrowsing: true, feed: true, azureDevOps: true, animations: true)
+        app = CodeNavigationUITest.launch(feed: true, azureDevOps: true, animations: true)
         openAccount(waitingFor: "northwind/Mobile/Trailhead")
         let bell = app.buttons["codeRepositoryList.feedBell"]
         XCTAssertTrue(bell.waitForExistence(timeout: 10), "The bell")
@@ -219,9 +219,7 @@ final class CodeFeedUITests: XCTestCase {
     // MARK: - Helpers
 
     private func openAccount(waitingFor path: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home", file: file, line: line)
-        accounts.tap()
+        app.openAccountsList(file: file, line: line)
         let account = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Northwind Labs, Personal Access Token")).firstMatch
         XCTAssertTrue(account.waitForExistence(timeout: 15), "The fake code host account", file: file, line: line)
         account.tap()

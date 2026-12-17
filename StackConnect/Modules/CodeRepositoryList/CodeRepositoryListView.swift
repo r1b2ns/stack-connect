@@ -175,16 +175,12 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
                 buildErrorSection(error)
             }
 
-            if state.isDiscoveryEnabled {
-                buildDiscoverySections()
-            } else {
-                buildClassicSections()
-            }
+            buildDiscoverySections()
 
             // Last, like the app lists' "Hidden Apps" row (not while
             // searching with discovery: the prototype keeps the results
             // last).
-            if !(state.isDiscoveryEnabled && state.isSearchActive) {
+            if !state.isSearchActive {
                 StackArchivedAppsSection(
                     screen: .codeRepositoryList,
                     title: ArchivedCodeRepositoriesCopy.title,
@@ -214,40 +210,6 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
         }
         .foregroundStyle(.primary)
         .accessibilityIdentifier(NotImportedCodeRepositoriesCopy.accessibilityIdentifier)
-    }
-
-    /// Favorites, then the repositories: the list without discovery.
-    @ViewBuilder
-    private func buildClassicSections() -> some View {
-        if !state.favoriteRepositories.isEmpty {
-            Section {
-                ForEach(state.favoriteRepositories) { repository in
-                    buildRepositoryButton(repository)
-                }
-            } header: {
-                Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
-            } footer: {
-                // Every shown repository is a favorite: the host's
-                // location goes under this section.
-                if state.regularRepositories.isEmpty, let location = state.locationLabel {
-                    Text(verbatim: location)
-                }
-            }
-        }
-
-        if !state.regularRepositories.isEmpty {
-            Section {
-                ForEach(state.regularRepositories) { repository in
-                    buildRepositoryButton(repository)
-                }
-            } header: {
-                Text(AccountWizardCopy.shortTitle(of: .items, kind: .repositories))
-            } footer: {
-                if let location = state.locationLabel {
-                    Text(verbatim: location)
-                }
-            }
-        }
     }
 
     // MARK: - Discovery
@@ -457,7 +419,7 @@ struct CodeRepositoryListView<ViewModel: CodeRepositoryListViewModelProtocol>: V
     /// Only the account's own repositories hide (the archived screen lists
     /// those); a watched or starred one from elsewhere only favorites.
     private func canArchive(_ repository: CodeRepository) -> Bool {
-        !state.isDiscoveryEnabled || state.isAccountRepository(repository)
+        state.isAccountRepository(repository)
     }
 
     /// Pin toggle in the row, like the app lists..

@@ -1,10 +1,10 @@
 import XCTest
 
 /// Issues / Work items (plan `code-repositories-and-feed.md`, phase 5) on
-/// fake data with `codeBrowsing` and `codeIssues` ON: the home's menu order
+/// fake data: the home's menu order
 /// and Issues row, the list's chips, the detail's task toggle, comment and
 /// close / reopen, a new issue to "Issue #120 Created", Azure DevOps work
-/// items, GitLab's read-only token, and no Issues row with the flag OFF.
+/// items and GitLab's read-only token.
 final class CodeIssuesUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -21,7 +21,7 @@ final class CodeIssuesUITests: XCTestCase {
     // MARK: - GitHub
 
     func testHomeMenuFollowsTheBoardOrder() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let ids = ["pullRequests", "issues", "runs", "releases", "commits", "branches", "tags", "contributors"]
@@ -41,7 +41,7 @@ final class CodeIssuesUITests: XCTestCase {
     }
 
     func testGitHubListChipsDetailTaskCommentCloseAndReopen() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         openIssues()
 
@@ -103,7 +103,7 @@ final class CodeIssuesUITests: XCTestCase {
     }
 
     func testSubIssueOpensItsDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         openIssues()
         app.buttons["codeIssues.issue.117"].firstMatch.tap()
@@ -116,7 +116,7 @@ final class CodeIssuesUITests: XCTestCase {
     }
 
     func testNewIssueIsCreatedAndOpens() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         openIssues()
 
@@ -157,7 +157,7 @@ final class CodeIssuesUITests: XCTestCase {
     // MARK: - Azure DevOps
 
     func testAzureWorkItemsListAndDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
 
         let row = app.element("codeRepositoryHome.issues")
@@ -190,7 +190,7 @@ final class CodeIssuesUITests: XCTestCase {
     }
 
     func testAzureNewWorkItemTakesAType() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
         openIssues()
 
@@ -208,7 +208,7 @@ final class CodeIssuesUITests: XCTestCase {
     // MARK: - GitLab (read-only token)
 
     func testGitLabReadOnlyTokenOnAWrite() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
         openIssues()
 
@@ -235,14 +235,6 @@ final class CodeIssuesUITests: XCTestCase {
     }
 
     // MARK: - Flag OFF
-
-    func testNoIssuesRowWithTheFlagOff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, issues: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-
-        XCTAssertTrue(app.scrollTo(app.element("codeRepositoryHome.runs")), "The menu")
-        XCTAssertFalse(app.element("codeRepositoryHome.issues").exists)
-    }
 
     // MARK: - Helpers
 

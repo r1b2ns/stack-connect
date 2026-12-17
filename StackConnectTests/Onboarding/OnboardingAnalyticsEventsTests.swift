@@ -47,10 +47,10 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
         try await super.tearDown()
     }
 
-    /// Code hosts and Google Play ON; Projects ON unless told otherwise; no
+    /// Code hosts and Google Play ON; no
     /// push pages (an older iOS), no app lock unless `offerAppLock()`.
     private func makeSUT(flags: [FeatureFlag: Bool] = [:]) -> OnboardingFlowViewModel {
-        var values: [FeatureFlag: Bool] = [.googlePlayAccounts: true, .projects: true]
+        var values: [FeatureFlag: Bool] = [.googlePlayAccounts: true]
         values.merge(flags) { _, new in new }
         return OnboardingFlowViewModel(
             storage: storage,
@@ -136,7 +136,6 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
             "entry": .string("first_launch"),
             "offers_push": .bool(false),
             "offers_app_lock": .bool(true),
-            "projects_enabled": .bool(true),
             "connect_steps": .int(sut.uiState.connectSteps.count)
         ])
         XCTAssertFalse(sut.uiState.connectSteps.isEmpty)
@@ -144,11 +143,10 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
 
     func testStartedEntryIsResetAfterDeleteAllAccounts() async {
         isAfterReset = true
-        let sut = makeSUT(flags: [.projects: false])
+        let sut = makeSUT()
         await sut.start()
 
         XCTAssertEqual(actions(.onboardingStarted).first?.parameters["entry"], .string("reset"))
-        XCTAssertEqual(actions(.onboardingStarted).first?.parameters["projects_enabled"], .bool(false))
     }
 
     func testEntryRule() {
@@ -249,17 +247,17 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
     }
 
     func testTheLastStepIsLeftCompletedAndTheMarkerCleared() async {
-        let sut = makeSUT(flags: [.projects: false])
+        let sut = makeSUT()
         await advanceToConnect(sut)
         XCTAssertNotNil(storedMarker)
 
-        await sut.skip(); await sut.skip() // code, stores
+        await sut.skip(); await sut.skip(); await sut.skip() // code, stores, growth
         advance(7)
-        await sut.skip() // growth: the last step
+        await sut.skip() // Projects: the last step
 
-        XCTAssertEqual(sut.uiState.completion, .noAccounts)
+        XCTAssertEqual(sut.uiState.completion, .skippedProjects)
         XCTAssertEqual(stepExits.last?.parameters["exit"], .string("completed"))
-        XCTAssertEqual(stepExits.last?.parameters["category"], .string("growth"))
+        XCTAssertEqual(stepExits.last?.parameters["step"], .string("onboarding_projects"))
         XCTAssertEqual(stepExits.last?.parameters["step_duration_s"], .int(7))
         XCTAssertNil(storedMarker, "A completed onboarding leaves no trace")
         let exitIndex = analytics.trackedEvents.lastIndex { $0 == stepExits.last }
@@ -269,11 +267,11 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
 
     func testAStepLeftForTheAppLockKeepsItsReasonThenTheAppLockCompletes() async {
         offerAppLock()
-        let sut = makeSUT(flags: [.projects: false])
+        let sut = makeSUT()
         await advanceToConnect(sut)
-        await sut.skip(); await sut.skip(); await sut.skip()
+        await sut.skip(); await sut.skip(); await sut.skip(); await sut.skip()
         XCTAssertEqual(sut.uiState.step, .appLock)
-        XCTAssertEqual(stepExits.last?.parameters["exit"], .string("skip"), "Skip on the last loop, the app lock next")
+        XCTAssertEqual(stepExits.last?.parameters["exit"], .string("skip"), "Skip on Projects, the app lock next")
 
         await sut.secondary() // Not now
         XCTAssertEqual(stepExits.last?.parameters["step"], .string("onboarding_app_lock"))
@@ -325,13 +323,13 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
     }
 
     func testNothingIsReportedBeforeTheStartNorAfterTheEnd() async {
-        let sut = makeSUT(flags: [.projects: false])
+        let sut = makeSUT()
         sut.appDidEnterBackground()
         sut.appDidBecomeActive()
         XCTAssertTrue(actions(.onboardingBackgrounded).isEmpty)
 
         await advanceToConnect(sut)
-        await sut.skip(); await sut.skip(); await sut.skip()
+        await sut.skip(); await sut.skip(); await sut.skip(); await sut.skip()
         XCTAssertNotNil(sut.uiState.completion)
         sut.appDidEnterBackground()
         XCTAssertTrue(actions(.onboardingBackgrounded).isEmpty)
@@ -406,9 +404,9 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
     }
 
     func testNoAbandonAfterACompletedOnboarding() async {
-        let first = makeSUT(flags: [.projects: false])
+        let first = makeSUT()
         await advanceToConnect(first)
-        await first.skip(); await first.skip(); await first.skip()
+        await first.skip(); await first.skip(); await first.skip(); await first.skip()
         XCTAssertNotNil(first.uiState.completion)
 
         analytics = MockAnalyticsTracker()
@@ -500,9 +498,9 @@ final class OnboardingAnalyticsEventsTests: XCTestCase {
     func testTheAppLockMessagesAreReportedAsShown() async {
         offerAppLock()
         lockAuthenticator.succeeds = false
-        let sut = makeSUT(flags: [.projects: false])
+        let sut = makeSUT()
         await advanceToConnect(sut)
-        await sut.skip(); await sut.skip(); await sut.skip()
+        await sut.skip(); await sut.skip(); await sut.skip(); await sut.skip()
         XCTAssertEqual(sut.uiState.step, .appLock)
 
         await sut.primary() // cancelled

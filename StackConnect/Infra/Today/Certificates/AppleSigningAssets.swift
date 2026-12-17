@@ -109,7 +109,7 @@ protocol AppleSigningAssetsFetching: Sendable {
 
 // MARK: - Sync
 
-/// The account sync's signing step (flag `today`), after an App Store
+/// The account sync's signing step, after an App Store
 /// Connect account's leg succeeded: its certificates and profiles, kept
 /// light.
 ///

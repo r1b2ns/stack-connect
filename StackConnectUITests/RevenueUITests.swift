@@ -320,21 +320,17 @@ private extension XCUIApplication {
         staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
-    /// Home › Accounts › the account row whose label contains `text`.
+    /// Now › All apps and accounts › the account row whose label contains `text`.
     func openAccount(containing text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row", file: file, line: line)
-        accounts.tap()
+        openAccountsList(file: file, line: line)
         let row = buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(text)\" account", file: file, line: line)
         row.tap()
     }
 
-    /// Home › Accounts › the account row labelled exactly `label`.
+    /// Now › All apps and accounts › the account row labelled exactly `label`.
     func openAccount(exactly label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row", file: file, line: line)
-        accounts.tap()
+        openAccountsList(file: file, line: line)
         let row = buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(label)\" account", file: file, line: line)
         row.tap()

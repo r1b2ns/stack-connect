@@ -97,9 +97,8 @@ extension HomeCoordinator {
             }
         case .pullRequestComments(let target):
             withAccount(target.accountId, storage: storage) { account in
-                // With code navigation the pull request detail, else the
-                // read-only comments screen (`HomeRoute.pullRequest`).
-                self.navigateToPullRequest(target: target, account: account, featureFlags: featureFlags)
+                // The pull request detail (`HomeRoute.pullRequest`).
+                self.navigateToPullRequest(target: target, account: account)
             }
         case .delivery(let delivery):
             withAccount(delivery.accountId, storage: storage) { account in

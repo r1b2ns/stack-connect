@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Projects texts shared by several screens (flag `projects`).
+/// The Projects texts shared by several screens.
 enum StackProjectCopy {
 
     static var title: String {

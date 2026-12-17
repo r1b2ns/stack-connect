@@ -1,27 +1,10 @@
 import XCTest
 @testable import StackConnect
 
-/// Code navigation's commit detail and diff wiring (phase 3): what a commit
-/// tap does per the `codeBrowsing` flag, the routes, the loaded commit the
+/// Code navigation's commit detail and diff wiring (phase 3): the routes, the loaded commit the
 /// diff route carries, the checks summary and the analytics names.
 @MainActor
 final class CodeCommitNavigationTests: XCTestCase {
-
-    // MARK: - Commit tap
-
-    func testFlagOnOpensTheCommitDetail() {
-        let commit = CodeBrowsingFixtures.commit(1)
-        XCTAssertEqual(CodeCommitTapAction(commit: commit, featureFlags: .testing([.codeBrowsing: true])), .detail)
-    }
-
-    func testFlagOffOpensTheCommitOnItsHostAsBefore() {
-        let commit = CodeBrowsingFixtures.commit(1)
-        XCTAssertEqual(CodeCommitTapAction(commit: commit, featureFlags: .testing([:])), .web(URL(string: "https://example.com/commit/1")!))
-
-        var unsafe = commit
-        unsafe.webURL = URL(string: "javascript:alert(1)")
-        XCTAssertEqual(CodeCommitTapAction(commit: unsafe, featureFlags: .testing([.codeBrowsing: false])), CodeCommitTapAction.none)
-    }
 
     // MARK: - Routes
 

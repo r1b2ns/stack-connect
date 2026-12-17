@@ -80,7 +80,6 @@ final class CodeRepositoryHeaderTests: XCTestCase {
     private func state(starred: Bool? = nil, watching: Bool? = nil, inProject: Bool = false,
                        starring: Bool = false, togglingWatch: Bool = false) -> CodeRepositoryActionsState {
         var state = CodeRepositoryActionsState(host: .github)
-        state.isEnabled = true
         state.isStarred = starred
         state.isWatching = watching
         state.isInProject = inProject

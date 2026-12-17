@@ -40,6 +40,9 @@ final class SyncServiceTests: XCTestCase {
             widgetSnapshotWriter: { [weak self] _ in self?.snapshotWrites += 1 },
             firstAppsLoaded: firstAppsLoaded,
             analytics: analytics,
+            // Now's delivery step reads the accounts too: left out, so the
+            // account fetches count the sync runs.
+            deliveryTargets: SyncServiceNoDeliveryTargets(),
             featureFlags: .googlePlayOn
         )
     }
@@ -1110,4 +1113,9 @@ final class SyncServiceTests: XCTestCase {
         XCTAssertEqual(tie.dominantFailureCategory, .network, "Ties resolve alphabetically, deterministically")
         XCTAssertNil(SyncChange().dominantFailureCategory)
     }
+}
+
+/// Now's delivery step, doing nothing.
+private final class SyncServiceNoDeliveryTargets: DeliveryTargetsSyncing {
+    func run(failedAccountIds: Set<String>, notifies: Bool) async {}
 }

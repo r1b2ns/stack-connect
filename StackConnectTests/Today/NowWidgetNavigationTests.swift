@@ -94,7 +94,6 @@ final class NowWidgetNavigationTests: XCTestCase {
             target: target, metrics: metrics, versionStability: nil,
             remoteConfig: RemoteConfigSummary(versionNumber: "42", updateTime: F.now, updatedBy: nil, parameterCount: 1, conditionCount: 0)
         )]
-        data.projectsEnabled = true
         data.projects = [NowProjectSpotlightReader.spotlight(project, releaseRadar: data.releaseRadar, apps: [app],
                                                              snapshots: codeHost.snapshots, reviews: [], now: F.now)]
         return data

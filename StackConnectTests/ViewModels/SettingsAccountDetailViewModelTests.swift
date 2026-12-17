@@ -212,8 +212,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
             id: GooglePlayAppItem.cacheKey(accountId: account.id)
         )
         let sut = SettingsAccountDetailViewModel(
-            account: account, storage: storage, keychain: keychain, analytics: analytics,
-            featureFlags: .testing([.projects: true]), statusProvider: statuses, notificationCenter: NotificationCenter()
+            account: account, storage: storage, keychain: keychain, analytics: analytics, statusProvider: statuses, notificationCenter: NotificationCenter()
         )
 
         let exported = await sut.exportAccountWithRules(exportName: "Play", rules: AccountRules(apps: [.view]), password: password,

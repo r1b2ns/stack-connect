@@ -4,10 +4,7 @@ import XCTest
 /// fake data: GitLab's read-only token (a review opens "This Token Only
 /// Reads", Update Token the reconnect wizard, and cancelling keeps the
 /// pending comment) and its "!48" wording; Azure DevOps' Reject vote, shown
-/// as "Rejected"; and `codeBrowsing` OFF, where the old repository detail's
-/// pull request row opens the host. (Today's comment card opening the
-/// comments screen with `codeBrowsing` OFF is
-/// `TodayActivityUITests.testOpeningTheCommentCardShowsThePullRequestsComments`.)
+/// as "Rejected".
 final class CodePullRequestHostsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -24,7 +21,7 @@ final class CodePullRequestHostsUITests: XCTestCase {
     // MARK: - GitLab (read-only token)
 
     func testGitLabSaysMergeRequestAndAReadOnlyTokenKeepsTheDrafts() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
         app.openPullRequests()
 
@@ -74,7 +71,7 @@ final class CodePullRequestHostsUITests: XCTestCase {
     // MARK: - Azure DevOps (Reject)
 
     func testAzureDevOpsRejectShowsRejected() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
         app.openPullRequests()
         app.openPullRequest(CodePullRequestUITest.tagsPullRequest)
@@ -102,23 +99,6 @@ final class CodePullRequestHostsUITests: XCTestCase {
         XCTAssertTrue(app.scrollTo(you), "You among the reviewers")
         XCTAssertTrue(waitForLabel(of: you, containing: "Rejected", timeout: 15), "Your badge reads Rejected: \(you.label)")
         XCTAssertFalse(you.label.contains("Changes Requested"), you.label)
-    }
-
-    // MARK: - codeBrowsing OFF
-
-    func testWithCodeBrowsingOffAPullRequestRowOpensTheHost() {
-        app = CodeNavigationUITest.launch(codeBrowsing: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-        XCTAssertTrue(app.element("codeRepositoryDetail.latestRun").waitForExistence(timeout: 15), "The old repository detail")
-
-        let row = app.buttons["codeRepositoryDetail.pullRequest.\(CodePullRequestUITest.tagsPullRequest)"].firstMatch
-        XCTAssertTrue(app.scrollTo(row), "#48 in the old detail's pull requests")
-        XCTAssertTrue(row.label.contains("#48"), row.label)
-        row.tap()
-
-        XCTAssertTrue(waitForLeavingTheForeground(app, timeout: 15), "The pull request opens on GitHub, outside the app")
-        app.activate()
-        XCTAssertFalse(app.element("codePullRequestDetail.title").exists, "No pull request detail in the app")
     }
 
     // MARK: - Helpers

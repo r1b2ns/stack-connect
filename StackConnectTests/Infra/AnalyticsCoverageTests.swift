@@ -346,7 +346,7 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
     }
 
-    /// Projects (flag `projects`): screens, buttons, actions and the sidebar
+    /// Projects: screens, buttons, actions and the sidebar
     /// destination are stable snake_case values that fit Firebase's limits
     /// and collide with nothing.
     func testProjectsAreTrackable() {

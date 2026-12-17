@@ -1,8 +1,7 @@
 import Foundation
 
-// Repository settings (repository home "…" › Repository Settings). Rides on
-// `FeatureFlags.allowsCodeBrowsing` like the repository home (no flag of its
-// own). Writes need an admin-level token and role:
+// Repository settings (repository home "…" › Repository Settings). No flag.
+// Writes need an admin-level token and role:
 //
 // - GitHub: fine-grained "Administration: Read and write" (classic `repo` /
 //   `public_repo`), and the person must be a repository admin

@@ -2,7 +2,7 @@ import XCTest
 
 /// The project editor's "Project Icon" sheet: picking a symbol, then the
 /// icon of one of the project's apps, each applied with OK and shown on the
-/// editor's preview. Fake data with flag `projects` ON: Trailhead links the
+/// editor's preview. Fake data: Trailhead links the
 /// Trailhead App Store app (with its icon).
 final class ProjectIconUITests: XCTestCase {
 
@@ -21,7 +21,7 @@ final class ProjectIconUITests: XCTestCase {
 
     /// Projects › Trailhead › ⋯ › Edit.
     private func openTrailheadEditor() {
-        app = .launchedOnFakeDataWithProjects(extraArguments: ["-featureFlag.projectsTab", "NO"])
+        app = .launchedOnFakeDataWithProjects()
         app.openProjectsList()
         let trailhead = app.buttons.matching(identifier: "projects.row")
             .matching(NSPredicate(format: "label CONTAINS %@", "Trailhead")).firstMatch

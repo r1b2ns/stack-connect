@@ -13,7 +13,7 @@ final class TodayLiveRefresherTests: XCTestCase {
     private var keychain: MockKeyStorable!
     private let account = CodeHostFixtures.account(.github, id: "gh")
     private let repository = CodeHostFixtures.repository(.github, path: "octo/hello")
-    private let flags = FeatureFlags.testing([.today: true])
+    private let flags = FeatureFlags.testing([:])
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
@@ -70,7 +70,7 @@ final class TodayLiveRefresherTests: XCTestCase {
     func testTodayOffStillListsTheLiveRuns() async throws {
         _ = try await store([run("live", nil, state: .running)])
         let sut = TodayLiveRefresher(storage: storage, keychain: keychain, providers: MockCodeHostProviderFactory(provider: provider),
-                                     featureFlags: .testing([.today: false]), sleep: { _ in })
+                                     featureFlags: .testing([:]), sleep: { _ in })
 
         let live = await sut.liveRuns()
 

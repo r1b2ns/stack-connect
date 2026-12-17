@@ -110,7 +110,7 @@ struct CodeNewIssueUiState {
 // MARK: - Implementation
 
 /// The New Issue / New Work Item sheet (New Issue board), plan
-/// `code-repositories-and-feed.md` phase 5, flag `codeIssues`: the
+/// `code-repositories-and-feed.md` phase 5: the
 /// repository, the title, the Markdown body with Write / Preview and a
 /// toolbar (bold, code, task list), labels, "assign to me", the work item
 /// type on Azure DevOps; "Issue #118 Created" with "Open Issue". A token

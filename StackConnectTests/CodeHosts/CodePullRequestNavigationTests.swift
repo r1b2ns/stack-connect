@@ -3,35 +3,13 @@ import StackProtocols
 @testable import StackConnect
 
 /// Pull request reviews' wiring (plan `pull-request-reviews.md`, phase 2):
-/// what a pull request row does per `codeBrowsing`, the detail route, where
-/// Today's pull request cards go with the flag ON and OFF, the analytics
-/// names and the Markdown reader of descriptions.
+/// the detail route, where Now's pull request cards go, the analytics names
+/// and the Markdown reader of descriptions.
 @MainActor
 final class CodePullRequestNavigationTests: XCTestCase {
 
     private let repository = CodeHostFixtures.repository()
     private let account = CodeHostFixtures.account(.github, id: "code.1")
-
-    // MARK: - Row tap
-
-    func testFlagOnOpensThePullRequestDetail() {
-        let pull = CodeHostFixtures.pull(7)
-        XCTAssertEqual(CodePullRequestTapAction(pull: pull, featureFlags: .testing([.codeBrowsing: true])), .detail)
-
-        var noPage = pull
-        noPage.webURL = nil
-        XCTAssertEqual(CodePullRequestTapAction(pull: noPage, featureFlags: .testing([.codeBrowsing: true])), .detail,
-                       "the detail doesn't need a web page")
-    }
-
-    func testFlagOffOpensThePullRequestOnItsHostAsBefore() {
-        let pull = CodeHostFixtures.pull(7)
-        XCTAssertEqual(CodePullRequestTapAction(pull: pull, featureFlags: .testing([:])), .web(URL(string: "https://example.com/pull/7")!))
-
-        var unsafe = pull
-        unsafe.webURL = URL(string: "javascript:alert(1)")
-        XCTAssertEqual(CodePullRequestTapAction(pull: unsafe, featureFlags: .testing([.codeBrowsing: false])), CodePullRequestTapAction.none)
-    }
 
     // MARK: - Routes
 
@@ -51,8 +29,8 @@ final class CodePullRequestNavigationTests: XCTestCase {
         TodayPullRequestTarget(repository: repository, accountId: account.id, number: 42, title: title)
     }
 
-    func testTodayOpensThePullRequestDetailWithCodeNavigation() {
-        let route = HomeRoute.pullRequest(target: target(), account: account, featureFlags: .testing([.codeBrowsing: true]))
+    func testNowOpensThePullRequestDetail() {
+        let route = HomeRoute.pullRequest(target: target(), account: account)
 
         guard case .codePullRequestDetail(let pull, let routeRepository, let routeAccount, _) = route else {
             return XCTFail("expected the pull request detail, got \(route)")
@@ -64,30 +42,17 @@ final class CodePullRequestNavigationTests: XCTestCase {
         XCTAssertEqual(target(title: nil).pullRequestSeed.title, "#42", "the reference until the detail arrives")
     }
 
-    func testTodayKeepsTheCommentsScreenWithoutCodeNavigation() {
-        let route = HomeRoute.pullRequest(target: target(), account: account, featureFlags: .testing([:]))
-        XCTAssertEqual(route, .pullRequestComments(target: target(), account: account))
-    }
-
-    func testTodaysCardsRouteThroughTheFlag() async throws {
+    func testNowsCardsOpenThePullRequestDetail() async throws {
         let storage = MockPersistentStorable()
         try await storage.save(account, id: account.id)
-        for (flag, expectsDetail) in [(true, true), (false, false)] {
-            let opened = expectation(description: "route \(flag)")
-            var routes: [HomeRoute] = []
-            let coordinator = HomeCoordinator(routeHandler: { routes.append($0); opened.fulfill() })
+        let opened = expectation(description: "route")
+        var routes: [HomeRoute] = []
+        let coordinator = HomeCoordinator(routeHandler: { routes.append($0); opened.fulfill() })
 
-            coordinator.open(.pullRequestComments(target()), storage: storage, featureFlags: .testing([.codeBrowsing: flag]))
-            await fulfillment(of: [opened], timeout: 2)
+        coordinator.open(.pullRequestComments(target()), storage: storage, featureFlags: .testing([:]))
+        await fulfillment(of: [opened], timeout: 2)
 
-            if case .codePullRequestDetail = routes.first {
-                XCTAssertTrue(expectsDetail, "flag \(flag)")
-            } else if case .pullRequestComments = routes.first {
-                XCTAssertFalse(expectsDetail, "flag \(flag)")
-            } else {
-                XCTFail("unexpected \(routes)")
-            }
-        }
+        guard case .codePullRequestDetail = routes.first else { return XCTFail("unexpected \(routes)") }
     }
 
     // MARK: - Analytics

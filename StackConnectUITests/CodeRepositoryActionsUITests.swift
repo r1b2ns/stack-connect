@@ -1,10 +1,10 @@
 import XCTest
 
 /// The repository home's actions (plan `code-repositories-and-feed.md`,
-/// phase 4) on fake data with `codeBrowsing` and `codeDiscovery` ON: star /
+/// phase 4) on fake data: star /
 /// unstar (the header count follows), watch with its note, the fork sheet to
 /// "Open Fork", Azure DevOps with only Fork, GitLab's read-only token
-/// ("This Token Only Reads"), and no action row with `codeDiscovery` OFF.
+/// ("This Token Only Reads").
 final class CodeRepositoryActionsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -21,7 +21,7 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     // MARK: - GitHub
 
     func testGitHubStarUnstarAndWatch() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let star = app.buttons["codeRepositoryHome.star"].firstMatch
@@ -59,7 +59,7 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     }
 
     func testGitHubForkFlowToOpenFork() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let fork = app.buttons["codeRepositoryHome.fork"].firstMatch
@@ -104,7 +104,7 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     /// under the row). The row now lives in the section footer: no button
     /// may sit inside a list cell, and the row still spans the cards' width.
     func testActionRowIsNotClippedByTheHeaderCell() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let star = app.buttons["codeRepositoryHome.star"].firstMatch
@@ -133,7 +133,7 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     // MARK: - Azure DevOps
 
     func testAzureDevOpsOffersOnlyFork() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true, azureDevOps: true)
+        app = CodeNavigationUITest.launch(azureDevOps: true)
         app.openCodeRepository(CodePullRequestUITest.azureRepository)
 
         let fork = app.buttons["codeRepositoryHome.fork"].firstMatch
@@ -156,7 +156,7 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     // MARK: - GitLab (read-only token)
 
     func testGitLabReadOnlyTokenOpensTheUpdateTokenSheet() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
 
         let star = app.buttons["codeRepositoryHome.star"].firstMatch
@@ -174,17 +174,6 @@ final class CodeRepositoryActionsUITests: XCTestCase {
     }
 
     // MARK: - Flag OFF
-
-    func testNoActionRowWithDiscoveryOff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-
-        XCTAssertTrue(app.element("codeRepositoryHome.branch").waitForExistence(timeout: 15), "The home")
-        XCTAssertFalse(app.buttons["codeRepositoryHome.star"].exists)
-        XCTAssertFalse(app.buttons["codeRepositoryHome.watch"].exists)
-        XCTAssertFalse(app.buttons["codeRepositoryHome.fork"].exists)
-        XCTAssertFalse(app.element("codeRepositoryHome.actions").exists)
-    }
 
     // MARK: - Helpers
 

@@ -35,7 +35,7 @@ final class PermissionNeededSheetUITests: XCTestCase {
     private func assertThePermissionPillReads(in appearance: XCUIDevice.Appearance, shot: String,
                                               file: StaticString = #filePath, line: UInt = #line) {
         XCUIDevice.shared.appearance = appearance
-        app = CodeNavigationUITest.launch(codeBrowsing: true, discovery: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
 
         let star = app.buttons["codeRepositoryHome.star"].firstMatch

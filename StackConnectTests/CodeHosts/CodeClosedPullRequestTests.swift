@@ -136,8 +136,7 @@ final class CodeClosedPullRequestTests: XCTestCase {
         CodeHostCredentials(host: .github, token: "t").save(accountId: account.id, keychain: keychain)
         let factory = MockCodePullRequestProviderFactory(provider: provider, browser: MockCodeHostBrowser(), reader: MockCodePullRequestReader())
         let sut = CodePullRequestListViewModel(repository: repository, account: account, storage: MockPersistentStorable(), keychain: keychain,
-                                               analytics: MockAnalyticsTracker(), providers: factory,
-                                               featureFlags: .testing([.codeBrowsing: true]))
+                                               analytics: MockAnalyticsTracker(), providers: factory)
         return (sut, provider)
     }
 

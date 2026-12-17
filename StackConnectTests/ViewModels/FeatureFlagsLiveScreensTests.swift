@@ -4,8 +4,8 @@ import XCTest
 @testable import StackConnect
 
 /// Screens follow a Remote Config change in place (`FeatureFlagsStore.changes`):
-/// the tab bar, the split view sidebar and its selection, Settings, the CI
-/// actions, the pull request list and the account wizard. A gated screen that
+/// the tab bar, the split view sidebar and its selection, Settings and the
+/// account wizard. A gated screen that
 /// disappears while shown falls back gracefully; unrelated changes leave the
 /// navigation alone.
 @MainActor
@@ -46,7 +46,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
     // MARK: - Tab bar
 
     private func makeTabs() -> RootTabCoordinator {
-        RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: flags, flagChanges: changes)
+        RootTabCoordinator(analytics: MockAnalyticsTracker())
     }
 
     /// The Authenticator is always on: no flag change moves off its tab.
@@ -62,20 +62,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         XCTAssertEqual(sut.selection, .authenticator)
         XCTAssertEqual(sut.authenticatorCoordinator.path.count, 1)
         XCTAssertEqual(sut.settingsCoordinator.path.count, 1, "Another tab's stack is left alone")
-    }
-
-    func testTodayFlipSwitchesTheFirstTabAndUnwindsOnlyItsStack() {
-        let sut = makeTabs()
-        sut.accountsCoordinator.navigateToAccountsList()
-        sut.settingsCoordinator.navigateToAccountsList()
-        XCTAssertEqual(sut.title(for: .accounts), String(localized: "Apps"))
-
-        publish(["today_enabled": true])
-
-        XCTAssertTrue(sut.showsToday)
-        XCTAssertEqual(sut.systemImage(for: .accounts), "dot.radiowaves.left.and.right")
-        XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
-        XCTAssertEqual(sut.settingsCoordinator.path.count, 1)
     }
 
     func testUnrelatedFlagChangeKeepsSelectionAndStacks() {
@@ -101,21 +87,15 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
         )
         XCTAssertFalse(sut.uiState.features.addableProviders.contains(.googlePlay))
 
-        publish(["today_enabled": true, "google_play_accounts_enabled": true])
+        publish(["google_play_accounts_enabled": true])
         await sut.load()
 
-        XCTAssertTrue(sut.uiState.showsToday)
         XCTAssertTrue(sut.uiState.features.addableProviders.contains(.googlePlay))
     }
 
     func testSplitSelectionTurnedOffFallsBackToTheDashboard() {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        let on = RootSidebarFeatures(showsToday: false, addableProviders: [.apple, .googlePlay], showsProjects: true)
-        sut.sidebarFeaturesDidChange(on)
-
-        sut.select(.projects, origin: .sidebar)
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay], showsProjects: false))
-        XCTAssertEqual(sut.selection, .dashboard)
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay]))
 
         sut.select(.addAccount(.googlePlay), origin: .sidebar)
         sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple]))
@@ -140,7 +120,7 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
     /// whatever the flags do.
     func testSplitAuthenticatorSelectionSurvivesEveryFlagChange() {
         let sut = RootSplitCoordinator(analytics: MockAnalyticsTracker())
-        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay], showsProjects: true))
+        sut.sidebarFeaturesDidChange(RootSidebarFeatures(addableProviders: [.apple, .googlePlay]))
         sut.select(.authenticator, origin: .sidebar)
 
         sut.sidebarFeaturesDidChange(RootSidebarFeatures())
@@ -171,47 +151,6 @@ final class FeatureFlagsLiveScreensTests: XCTestCase {
 
         publish(["apple_id_sign_in_enabled": false])
         XCTAssertFalse(sut.uiState.isFirstAccountPromptEnabled)
-    }
-
-    // MARK: - Code navigation
-
-    func testCIActionButtonsFollowTheFlags() {
-        let runner = CodeCIActionRunner(
-            account: CodeHostFixtures.account(.github, id: "gh-1"),
-            repository: CodeHostFixtures.repository(path: "octo/hello", id: "1", branch: "main"),
-            featureFlags: flags,
-            keychain: MockKeyStorable(),
-            analytics: MockAnalyticsTracker(),
-            accessCache: CodeHostWriteAccessCache(notificationCenter: NotificationCenter())
-        )
-        let sut = CodeCIActionCenter(runner: runner, screen: .codeRuns, flagChanges: changes)
-        XCTAssertFalse(sut.state.isEnabled)
-
-        publish(["code_browsing_enabled": true, "code_host_ci_writes_enabled": true])
-        XCTAssertTrue(sut.state.isEnabled)
-        XCTAssertTrue(runner.isEnabled)
-
-        publish(["code_browsing_enabled": true])
-        XCTAssertFalse(sut.state.isEnabled, "CI writes OFF: the buttons go")
-    }
-
-    func testPullRequestListReviewsFollowCodeBrowsing() {
-        remote.values = ["code_browsing_enabled": true]
-        let sut = CodePullRequestListViewModel(
-            repository: CodeHostFixtures.repository(path: "octo/hello", id: "1", branch: "main"),
-            account: CodeHostFixtures.account(.github, id: "gh-1"),
-            storage: MockPersistentStorable(),
-            keychain: MockKeyStorable(),
-            analytics: MockAnalyticsTracker(),
-            featureFlags: flags,
-            flagChanges: changes
-        )
-        XCTAssertTrue(sut.uiState.reviewsEnabled)
-
-        publish([:])
-
-        XCTAssertFalse(sut.uiState.reviewsEnabled)
-        XCTAssertEqual(sut.uiState.filter, .all)
     }
 
     // MARK: - Account wizard

@@ -69,8 +69,7 @@ struct CodeIssuesUiState {
 // MARK: - Implementation
 
 /// A repository's issues (GitHub, GitLab) or its project's work items
-/// (Azure DevOps), plan `code-repositories-and-feed.md` phase 5, flag
-/// `codeIssues`: the Open, Assigned to me, Mine and Closed chips with their
+/// (Azure DevOps), plan `code-repositories-and-feed.md` phase 5: the Open, Assigned to me, Mine and Closed chips with their
 /// counts (each chip's first page is read on load, so the counts show at
 /// once), most recently updated first, paged. Reloads when an issue of this
 /// repository changes (`codeIssuesDidChange`). In memory only.

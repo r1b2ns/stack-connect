@@ -15,13 +15,10 @@ import Foundation
 struct NowProjectSpotlightReader {
 
     let storage: PersistentStorable
-    var featureFlags: FeatureFlags = .shared
 
-    /// Every project, in the projects list's order; none with the projects
-    /// feature off.
+    /// Every project, in the projects list's order.
     func spotlights(context: TodayContext, releaseRadar: [NowWidgetRow], codeHost: NowCodeHostData,
                     reviews: [DashboardReview], allApps: [AppModel]? = nil) async -> [NowProjectSpotlight] {
-        guard featureFlags.isEnabled(.projects) else { return [] }
         let projects = (try? await StackProjectStore(storage: storage).projects()) ?? []
         guard !projects.isEmpty else { return [] }
         let stored: [AppModel]

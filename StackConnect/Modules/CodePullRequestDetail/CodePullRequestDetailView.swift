@@ -33,7 +33,7 @@ private struct CodePullRequestDetailEntry: View {
 /// branches; Overview (changed files, checks, reviewers, description) and
 /// Conversation (comments and reviews, oldest first, "New since your last
 /// visit"). Pushed by a pull request row (`CodePullRequestButton`) and by
-/// Today's pull request cards while `codeBrowsing` is ON.
+/// Now's pull request cards.
 struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel

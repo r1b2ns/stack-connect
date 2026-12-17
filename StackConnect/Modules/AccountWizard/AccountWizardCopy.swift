@@ -142,7 +142,7 @@ enum AccountWizardCopy {
                 return String(localized: ".scexport files are encrypted with the password set when exporting.",
                               comment: "Account wizard: caption of the import step.")
             case .accessToken?:
-                return accessTokenCaption(featureFlags: featureFlags)
+                return accessTokenCaption
             case nil:
                 return nil
             }
@@ -161,23 +161,13 @@ enum AccountWizardCopy {
         }
     }
 
-    /// The code host token step's caption: read only, or read only by
-    /// default with optional write access, for CI actions
-    /// (`codeHostCIWrites`) and pull request reviews and merges (on with
-    /// `codeBrowsing`).
-    static func accessTokenCaption(featureFlags: FeatureFlags = .shared) -> String {
-        if featureFlags.allowsCodeHostCIWrites {
-            return String(localized: "code.write.wizard.caption",
-                          defaultValue: "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.",
-                          comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) and pull request reviews and merges are available.")
-        }
-        if featureFlags.allowsCodePullRequestReviews {
-            return String(localized: "code.review.wizard.caption",
-                          defaultValue: "Read-only by default. Add write access only if you want to review or merge pull requests from the app.",
-                          comment: "Account wizard: caption of the code host token step when pull request reviews and merges are available (CI actions aren't).")
-        }
-        return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
-                      comment: "Account wizard: caption of the code host token step.")
+    /// The code host token step's caption: read only by default, with
+    /// optional write access for CI actions and pull request reviews and
+    /// merges.
+    static var accessTokenCaption: String {
+        String(localized: "code.write.wizard.caption",
+               defaultValue: "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.",
+               comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) and pull request reviews and merges are available.")
     }
 
     // MARK: - Kinds

@@ -84,10 +84,10 @@ private extension XCUIApplication {
         return app
     }
 
-    /// Home › Accounts › Northwind Labs (App Store Connect) › Trailhead ›
-    /// TestFlight › Northwind QA › Testers › Add Tester.
+    /// Now › All apps and accounts › Northwind Labs (App Store Connect) ›
+    /// Trailhead › TestFlight › Northwind QA › Testers › Add Tester.
     func openSelectTestersSheet(file: StaticString = #filePath, line: UInt = #line) {
-        tapElement(labelled: "Accounts", in: buttons, beginsWith: true, file: file, line: line)
+        openAccountsList(file: file, line: line)
         tapElement(labelled: "Northwind Labs", in: buttons, file: file, line: line)
         tapElement(labelled: "Trailhead", in: buttons, file: file, line: line)
         tapElement(labelled: "TestFlight", in: buttons, scrolling: true, file: file, line: line)

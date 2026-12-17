@@ -50,8 +50,7 @@ private struct AccountWizardEntryView: View {
 struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// Redraws the step captions when a flag changes (the access token's
-    /// read / write caption follows `codeBrowsing` and `codeHostCIWrites`).
+    /// Redraws the step captions when a flag changes (Remote Config, live).
     @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: AccountWizardCoordinator
     /// The key file picker (`.p8` / `.json`), shared by the fields, whose

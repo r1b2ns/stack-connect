@@ -25,7 +25,7 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     /// it shows "Copied" for a moment.
     func copySHA()
 
-    // MARK: CI write actions (flag `codeHostCIWrites`)
+    // MARK: CI write actions
 
     /// Confirmation, read-only sheet, token update, errors and toasts of the
     /// write actions (`.codeCIActions(_:)`; the confirmation is anchored to
@@ -218,7 +218,6 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         pollInterval: Duration = TodayLiveRefresher.interval,
-        featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
         pasteboard: CodePasteboardWriting = SystemCodePasteboard(),
         copiedDuration: Duration = .seconds(1.5),
@@ -234,7 +233,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         self.analytics = analytics
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
-        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+        let runner = CodeCIActionRunner(account: account, repository: repository, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .pipelineRunDetail)
         // The buttons read the center's state: re-render with it.

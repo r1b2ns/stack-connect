@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Add to Project" (flag `projects`): the user's StackConnect projects,
+/// "Add to Project": the user's StackConnect projects,
 /// a checkmark on those holding this repository; a tap links or unlinks it
 /// at once.
 struct CodeRepositoryProjectsSheet: View {

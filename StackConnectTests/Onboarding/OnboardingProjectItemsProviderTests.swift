@@ -86,9 +86,7 @@ final class OnboardingProjectItemsProviderTests: XCTestCase {
             storage: storage,
             preferences: MockKeyStorable(),
             homePreset: RecordingHomePreset(),
-            featureFlags: .testing([
-                .googlePlayAccounts: true, .projects: true
-            ]),
+            featureFlags: .testing([.googlePlayAccounts: true]),
             analytics: analytics,
             userProperties: analytics,
             accountSync: StubOnboardingAccountSync(),

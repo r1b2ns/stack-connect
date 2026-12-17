@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 struct TodayViewFactory {
 
-    /// The first tab's root while flag `today` is ON: Today in its own
+    /// The first tab's root: Today in its own
     /// `NavigationStack`, driven by the tab's `HomeCoordinator`.
     static func build<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM, coordinator: HomeCoordinator) -> some View {
         TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: true)
@@ -13,7 +13,7 @@ struct TodayViewFactory {
             .environmentObject(coordinator)
     }
 
-    /// The split view's Dashboard while flag `today` is ON: Today as the
+    /// The split view's Dashboard: Today as the
     /// root of the detail column's stack (which brings the coordinator).
     static func buildDetailRoot<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM) -> some View {
         TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: false)

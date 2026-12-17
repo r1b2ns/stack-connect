@@ -165,7 +165,7 @@ enum FakeDataSeeder {
 
     // MARK: - Projects
 
-    /// The demo project's id (flag `projects`), fixed so UI tests can find it.
+    /// The demo project's id, fixed so UI tests can find it.
     static let demoProjectId = UUID(uuidString: "5C0FFEE0-0000-4000-8000-0000000DE770") ?? UUID()
 
     /// The second demo project's id (`-StackFakeProjectIcons YES`).
@@ -233,7 +233,7 @@ enum FakeDataSeeder {
 
     // MARK: - Today
 
-    /// The service snapshots Today reads (flag `today`): TestFlight,
+    /// The service snapshots Today reads: TestFlight,
     /// Downloads and Remote Config, as if `TodayServiceSnapshotRefresher`
     /// had just fetched them. Written at every launch, relative to
     /// the clock, so Today always has a fresh build, downloads and a

@@ -35,10 +35,6 @@ enum CodePullRequestFilter: String, CaseIterable, Hashable {
 struct CodePullRequestListUiState {
     let repository: CodeRepository
     let account: AccountModel
-    /// Pull request reviews are on (`allowsCodePullRequestReviews`): filters,
-    /// review states and CI dots. Off: the plain list, as before. Follows
-    /// the flag live (`FeatureFlagsStore.changes`).
-    var reviewsEnabled: Bool
     /// Newest first.
     var pullRequests: [CodePullRequest] = []
     /// Merged or closed lately, newest first (the Closed chip); read best
@@ -60,17 +56,15 @@ struct CodePullRequestListUiState {
     var hasLoaded = false
     var error: String?
 
-    init(repository: CodeRepository, account: AccountModel, reviewsEnabled: Bool) {
+    init(repository: CodeRepository, account: AccountModel) {
         self.repository = repository
         self.account = account
-        self.reviewsEnabled = reviewsEnabled
     }
 
-    /// The chips to show: none without pull request reviews or without the
-    /// token's user (To Review and Mine can't be told then), and To Review
+    /// The chips to show: none without the token's user (To Review and Mine can't be told then), and To Review
     /// only when the host said who is asked.
     var availableFilters: [CodePullRequestFilter] {
-        guard reviewsEnabled, user != nil else { return [] }
+        guard user != nil else { return [] }
         let knowsReviewers = pullRequests.contains { $0.requestedReviewers != nil } || !reviewSummaries.isEmpty
         let open: [CodePullRequestFilter] = knowsReviewers ? [.all, .toReview, .mine] : [.all, .mine]
         return hasClosedList ? open + [.closed] : open
@@ -109,13 +103,13 @@ struct CodePullRequestListUiState {
 
     /// The row's badge; `nil` while unknown.
     func reviewState(of pull: CodePullRequest) -> CodePullRequestReviewSummary.State? {
-        guard reviewsEnabled, pull.closure == nil else { return nil }
+        guard pull.closure == nil else { return nil }
         return reviewSummaries[pull.number]?.state
     }
 
     /// The row's CI dot; `nil` (no slot) until any head was looked up.
     func ci(of pull: CodePullRequest) -> CodeCommitCIState? {
-        guard reviewsEnabled, pull.closure == nil, !checkedSHAs.isEmpty else { return nil }
+        guard pull.closure == nil, !checkedSHAs.isEmpty else { return nil }
         guard let sha = pull.headSHA else { return .unknown }
         if let status = statuses[sha] { return .status(status) }
         return checkedSHAs.contains(sha) ? CodeCommitCIState.none : .unknown
@@ -126,9 +120,8 @@ struct CodePullRequestListUiState {
 
 /// A repository's open pull / merge requests (plan `code-navigation.md`,
 /// phase 2), the repository home's Pull Requests row. With pull request
-/// reviews (plan `pull-request-reviews.md`, phase 2, on with
-/// `codeBrowsing`) each row opens the pull request detail, and the list gains
-/// the filters All / To Review / Mine, a review state per row
+/// reviews (plan `pull-request-reviews.md`, phase 2) each row opens the pull
+/// request detail, and the list has the filters All / To Review / Mine, a review state per row
 /// (`reviewSummaries`, first `CodePullRequestReviewLimits.summaries`) and
 /// the head commit's CI dot (first `CodeHostBrowsingLimits.commitStatusLookups`),
 /// both loaded best effort after the list. In memory only.
@@ -142,8 +135,6 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
     private var mergedObserver: AnyCancellable?
-    private var flagObserver: AnyCancellable?
-    private let featureFlags: FeatureFlags
 
     init(
         repository: CodeRepository,
@@ -152,21 +143,13 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        featureFlags: FeatureFlags = .shared,
-        notificationCenter: NotificationCenter = .default,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        notificationCenter: NotificationCenter = .default
     ) {
-        self.uiState = CodePullRequestListUiState(repository: repository, account: account,
-                                                  reviewsEnabled: featureFlags.allowsCodePullRequestReviews)
+        self.uiState = CodePullRequestListUiState(repository: repository, account: account)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
-        self.featureFlags = featureFlags
-        // Remote Config changed `codeBrowsing`: filters, badges and dots
-        // follow on the open list.
-        flagObserver = (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.applyFeatureFlags() }
         // A pull request merged from its detail leaves the list at once.
         mergedObserver = notificationCenter.publisher(for: .codePullRequestMerged)
             .compactMap(CodePullRequestMergedEvent.init)
@@ -174,20 +157,6 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
             .sink { [weak self] event in
                 MainActor.assumeIsolated { self?.didMerge(event) }
             }
-    }
-
-    /// Follows a flag change: OFF drops the filters (back to All) and the
-    /// review badges; ON reloads a loaded list to fetch them.
-    func applyFeatureFlags() {
-        let enabled = featureFlags.allowsCodePullRequestReviews
-        guard enabled != uiState.reviewsEnabled else { return }
-        uiState.reviewsEnabled = enabled
-        if enabled {
-            guard uiState.hasLoaded, !uiState.isLoading else { return }
-            Task { await performLoad() }
-        } else {
-            uiState.filter = .all
-        }
     }
 
     /// `event`'s pull request, if it's this list's, is no longer open.
@@ -243,7 +212,6 @@ final class CodePullRequestListViewModel: CodePullRequestListViewModelProtocol {
         }
         uiState.pullRequests = pulls
         uiState.error = nil
-        guard uiState.reviewsEnabled else { return }
 
         if uiState.user == nil {
             uiState.user = await CodeHostTokenUser.load(account: uiState.account, storage: storage, keychain: keychain,

@@ -235,7 +235,7 @@ final class AzureDeploymentApprovalHandlerTests: XCTestCase {
             enabledAt: Date(timeIntervalSince1970: 1_800_000_000), externalId: "repo-guid", externalProjectId: "project-guid"
         ))
 
-        let route = await CodeHostDeepLinkResolver(storage: storage, featureFlags: .testing([:]))
+        let route = await CodeHostDeepLinkResolver(storage: storage)
             .route(for: .repository(accountId: account.id, repositoryId: repositoryId))
 
         guard case .codeRepositoryDetail(let repository, let resolvedAccount)? = route else { return XCTFail("Expected the repository, got \(String(describing: route))") }

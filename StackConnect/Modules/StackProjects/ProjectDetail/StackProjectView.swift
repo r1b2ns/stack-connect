@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 struct StackProjectViewFactory {
-    /// One project (flag `projects`): its items grouped by store.
+    /// One project: its items grouped by store.
     static func build(projectId: UUID) -> some View {
         StackProjectEntry(projectId: projectId)
     }

@@ -87,7 +87,6 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `today` gates the delivery links the same way.
     var featureFlags: FeatureFlags = .shared
     /// The clock deliveries are built with (`TodayDeepLinkResolver`).
     var now: () -> Date = Date.init
@@ -112,14 +111,9 @@ struct HomeDeepLinkHandler {
         case let .reimport(accountId):
             Task { await openReimport(accountId: accountId) }
         case .today:
-            // Today is the root while its flag is ON (the first tab, the
-            // split view's dashboard), the Home otherwise: the same root.
+            // Now is the root (the first tab, the split view's dashboard).
             navigator.showHome()
         case .delivery:
-            guard featureFlags.isEnabled(.today) else {
-                navigator.showHome()
-                return
-            }
             Task { await openToday(link) }
         case let .pipelineRun(accountId, repositoryId, runId):
             // Also the CI Live Activity's tap, which may follow a run the
@@ -163,7 +157,7 @@ struct HomeDeepLinkHandler {
     /// reviews are OFF) or a repository's home, else the Home (account gone).
     func openCodeHost(_ link: DeepLink) async {
         guard let storage,
-              let route = await CodeHostDeepLinkResolver(storage: storage, featureFlags: featureFlags).route(for: link)
+              let route = await CodeHostDeepLinkResolver(storage: storage).route(for: link)
         else {
             Log.print.info("[DeepLink] Code host link to an unknown account or repository: opening the Home")
             navigator.showHome()
@@ -190,7 +184,7 @@ struct HomeDeepLinkHandler {
     }
 
     /// Opens a delivery's tracker or a CI run's detail over Today, or Today
-    /// itself when it left the stored data. Callers check the `today` flag.
+    /// itself when it left the stored data.
     func openToday(_ link: DeepLink) async {
         guard let storage,
               let route = await TodayDeepLinkResolver(storage: storage, featureFlags: featureFlags, now: now).route(for: link)

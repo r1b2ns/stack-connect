@@ -357,16 +357,11 @@ struct NowWidgetData: Hashable {
     var connectedProviders: Set<ProviderType> = []
     /// The Firebase projects the Growth widgets can pin, by name.
     var firebaseProjects: [NowFirebaseProject] = []
-    /// Every project's spotlight, in the projects list's order; empty with
-    /// the projects feature off.
+    /// Every project's spotlight, in the projects list's order.
     var projects: [NowProjectSpotlight] = []
-    /// The projects feature is on (flag `projects`): Project spotlight is
-    /// offered (with at least one project) and shown.
-    var projectsEnabled = false
 
-    /// Project spotlight is offered in the gallery: the feature is on and
-    /// the user has a project.
-    var offersProjectSpotlight: Bool { projectsEnabled && !projects.isEmpty }
+    /// Project spotlight is offered in the gallery: the user has a project.
+    var offersProjectSpotlight: Bool { !projects.isEmpty }
 
     static let empty = NowWidgetData()
 
@@ -403,9 +398,8 @@ struct NowWidgetData: Hashable {
     }
 
     /// The pinned project (an empty one when it is gone), or for no target
-    /// the first one; `nil` with the projects feature off.
+    /// the first one.
     private func spotlight(for target: NowWidgetTarget?) -> NowProjectSpotlight? {
-        guard projectsEnabled else { return nil }
         guard let target else { return projects.first }
         guard case .project(let id) = target else { return nil }
         return projects.first { $0.id == id } ?? NowProjectSpotlight(id: id, name: "", rows: [])
@@ -418,7 +412,7 @@ struct NowWidgetData: Hashable {
         case .realtime, .stability, .remoteConfig:
             return firebaseProjects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: $0.target.accountName) }
         case .projectSpotlight:
-            return projectsEnabled ? projects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: nil) } : []
+            return projects.map { NowWidgetTargetOption(target: $0.widgetTarget, name: $0.name, detail: nil) }
         default:
             return []
         }
@@ -465,8 +459,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
     func read(context: TodayContext, kinds: Set<NowWidgetKind>) async -> NowWidgetData {
         var data = NowWidgetData()
         data.connectedProviders = Set(context.accounts.values.map(\.providerType))
-        data.projectsEnabled = featureFlags.isEnabled(.projects)
-        let needs = NowWidgetDataNeeds(kinds: kinds, projectsEnabled: data.projectsEnabled)
+        let needs = NowWidgetDataNeeds(kinds: kinds)
         let allApps: [AppModel]? = needs.apps ? ((try? await storage.fetchAll(AppModel.self)) ?? []) : nil
         if needs.releaseRadar {
             data.releaseRadar = await NowReleaseRadarReader(storage: storage).rows(context: context, allApps: allApps)
@@ -493,7 +486,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.pullRequests = NowPullRequestsReader.rows(codeHost)
         data.pipelineRuns = NowPipelineRunsReader.rows(codeHost, now: context.now)
         if needs.projects {
-            data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
+            data.projects = await NowProjectSpotlightReader(storage: storage)
                 .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews, allApps: allApps)
         }
         return data
@@ -512,8 +505,8 @@ struct NowWidgetDataNeeds: Equatable {
     let reviews: Bool
     let projects: Bool
 
-    init(kinds: Set<NowWidgetKind>, projectsEnabled: Bool) {
-        projects = projectsEnabled && kinds.contains(.projectSpotlight)
+    init(kinds: Set<NowWidgetKind>) {
+        projects = kinds.contains(.projectSpotlight)
         releaseRadar = kinds.contains(.releaseRadar) || projects
         betaFeedback = kinds.contains(.betaFeedback)
         expirations = kinds.contains(.expirations)

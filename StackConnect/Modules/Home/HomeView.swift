@@ -1,68 +1,19 @@
 import SwiftUI
 
-// MARK: - Factory
-
-@MainActor
-struct HomeViewFactory {
-    /// The Home stack driven by `coordinator`: the Accounts tab of the
-    /// compact-width root (`RootTabView`) builds `HomeView` the same way.
-    static func build<ViewModel: HomeViewModelProtocol>(viewModel: ViewModel, coordinator: HomeCoordinator) -> some View {
-        HomeView(viewModel: viewModel)
-            .environmentObject(coordinator)
-    }
-}
-
-// MARK: - View
-
-struct HomeView<ViewModel: HomeViewModelProtocol>: View {
-
-    @ObservedObject var viewModel: ViewModel
-    @EnvironmentObject private var coordinator: HomeCoordinator
-    @State private var isCustomizingWidgets = false
-
-    var body: some View {
-        NavigationStack(path: $coordinator.path) {
-            HomeContentList(viewModel: viewModel, showsBanners: true, isCustomizingWidgets: $isCustomizingWidgets)
-            .navigationTitle("StackConnect")
-            .trackScreen(.home)
-            .homeNavigationDestinations()
-            .homePresentations(viewModel: viewModel)
-            .toolbar { HomeCustomizeWidgetsToolbarItem(isCustomizingWidgets: $isCustomizingWidgets) }
-            .refreshable { await viewModel.refresh() }
-            .task {
-                viewModel.triggerSync()
-                await viewModel.loadDashboard()
-            }
-            .sheet(isPresented: $isCustomizingWidgets) {
-                CustomizeWidgetsView(viewModel: viewModel)
-            }
-            .homeAddAccountPresentation(coordinator: coordinator)
-        }
-        .pushSubscriptionGate(coordinator)
-    }
-}
-
 // MARK: - Content
 
-/// The Home's list: banners (optional), the Accounts card (flag `projects`
-/// OFF; ON, the Projects card, whose list holds the Accounts card) or the
-/// no-accounts call to action, and the widgets. The root of the Apps tab
-/// shows it whole; "All apps and accounts" (pushed from Today, flag
-/// `today`) shows it without the banners, which stay on Today.
+/// The Home's list, shown by "All apps and accounts" (pushed from Now): the
+/// Accounts card (tab bar layout; in the split view, the Projects card,
+/// whose list holds the Accounts card) or the no-accounts call to action,
+/// and the widgets. The banners stay on Now.
 struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    let showsBanners: Bool
     @Binding var isCustomizingWidgets: Bool
     @EnvironmentObject private var coordinator: HomeCoordinator
 
     var body: some View {
         List {
-            if showsBanners {
-                HomeBanners(viewModel: viewModel) {
-                    coordinator.navigateToTipJar()
-                }
-            }
             buildAccountsSection()
             buildProjectsSection()
             buildWidgetsSection()
@@ -119,9 +70,9 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
 
     /// The Accounts card (Summary style): opens the unified accounts list,
     /// every store grouped and searchable. With no account yet, the
-    /// "Connect Your Accounts" empty state takes its place. With flag
-    /// `projects` ON the card moves to the top of the projects list (the
-    /// Projects card below opens it), so it isn't shown here.
+    /// "Connect Your Accounts" empty state takes its place. In the split
+    /// view the card moves to the top of the projects list (the Projects
+    /// card below opens it), so it isn't shown here.
     @ViewBuilder
     private func buildAccountsSection() -> some View {
         if viewModel.uiState.showsCenteredFirstAccountPrompt {
@@ -140,7 +91,7 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
                     StackAccountsSummaryView(summary: viewModel.uiState.accountsSummary)
                 }
                 .foregroundStyle(.primary)
-                // UI tests: opens the accounts list (flag `projects` OFF).
+                // UI tests: opens the accounts list.
                 .accessibilityIdentifier("home.accounts")
             }
         }
@@ -148,8 +99,8 @@ struct HomeContentList<ViewModel: HomeViewModelProtocol>: View {
 
     // MARK: - Projects Section
 
-    /// The Projects card (flag `projects`, live), in the Accounts card's
-    /// place: opens the projects list, whose first row is the Accounts card.
+    /// The Projects card (split view), in the Accounts card's place: opens
+    /// the projects list, whose first row is the Accounts card.
     @ViewBuilder
     private func buildProjectsSection() -> some View {
         if viewModel.uiState.showsProjects {

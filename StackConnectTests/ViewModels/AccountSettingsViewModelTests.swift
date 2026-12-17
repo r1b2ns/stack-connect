@@ -94,7 +94,7 @@ final class AccountSettingsViewModelTests: XCTestCase {
             [GooglePlayAppItem(id: "com.b", packageName: "com.b", title: nil, isManuallyAdded: true)],
             id: GooglePlayAppItem.cacheKey(accountId: account.id)
         )
-        let sut = AccountSettingsViewModel(account: account, storage: storage, keychain: keychain, featureFlags: .testing([.projects: true]))
+        let sut = AccountSettingsViewModel(account: account, storage: storage, keychain: keychain, featureFlags: .testing([:]))
 
         let exported = await sut.exportAccountWithRules(exportName: "Shared", rules: AccountRules(apps: [.view]), password: password,
                                                         expirationDate: nil, appsBundles: ["com.b"])

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Rebuilds `content` whenever the feature flags change
 /// (`FeatureFlagsStore.revision`), so a factory that picks a screen by flag
-/// (`StoresScreens`, `GrowthScreens`, `CodeRepositoryDetailViewFactory`)
+/// (`StoresScreens`, `GrowthScreens`)
 /// follows a Remote Config update in place. When the branch picked stays the
 /// same, SwiftUI keeps the screen and its state; when it changes, the other
 /// screen replaces it.

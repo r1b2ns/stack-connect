@@ -4,14 +4,13 @@ import SwiftUI
 
 @MainActor
 struct ProjectsListViewFactory {
-    /// The projects list (flag `projects`): Home's Projects card and the
+    /// The projects list: Home's Projects card and the
     /// split view's Projects item.
     static func build() -> some View {
         ProjectsListEntry()
     }
 
-    /// The projects list as the root of the compact Projects tab (flag
-    /// `projectsTab`): its own `NavigationStack`, driven by `coordinator`
+    /// The projects list as the root of the compact Projects tab: its own `NavigationStack`, driven by `coordinator`
     /// (owned by `RootTabCoordinator`), so a project, the accounts list and
     /// every screen reached from them push on this tab's stack. No Accounts
     /// card: the Home shows it while the tab exists.

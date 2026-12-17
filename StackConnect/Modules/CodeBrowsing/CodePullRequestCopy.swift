@@ -234,7 +234,8 @@ enum CodePullRequestCopy {
                                  comment: "Pull request detail, Conversation: badge of a line comment whose line changed since.")
     static let resolved = String(localized: "code.pr.conversation.resolved", defaultValue: "Resolved",
                                  comment: "Pull request detail, Conversation: badge of a resolved thread.")
-    static var newSinceLastVisit: String { PullRequestCommentsCopy.newSinceLastVisit }
+    static let newSinceLastVisit = String(localized: "today.prComments.newSinceLastVisit", defaultValue: "New Since Your Last Visit",
+                                          comment: "PR comments screen: section of the comments written after the user last opened this screen.")
     static var someone: String { TodayCopy.someone }
 
     /// "CodeTagsView.swift · line 42".

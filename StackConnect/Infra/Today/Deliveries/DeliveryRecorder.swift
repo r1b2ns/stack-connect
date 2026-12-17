@@ -54,7 +54,6 @@ final class DeliveryRecorder: DeliveryRecording {
 
     @discardableResult
     func record(notifies: Bool) async -> [Delivery] {
-        guard featureFlags.isEnabled(.today) else { return [] }
         let date = now()
         let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags)
         let context = await loader.loadContext()

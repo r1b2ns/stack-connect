@@ -1,6 +1,6 @@
 import XCTest
 
-/// Today's attention signals (flag `today`, plan `today.md` phase 5) on fake
+/// Today's attention signals (plan `today.md` phase 5) on fake
 /// data: the Northwind CI distribution certificate that expires in 9 days
 /// with 2 profiles depending on it, and the Trailhead 4.2.0 crash spike from
 /// GA4. Both sit in Needs attention and open their screens.
@@ -60,7 +60,6 @@ final class TodaySignalsUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
             "-StackFakeCodeHosts", "none",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",

@@ -34,7 +34,7 @@ private struct CodeRunsEntry: View {
 /// run opens its detail. Titled with the host's word ("Runs" on GitHub,
 /// "Pipelines" on GitLab and Azure DevOps).
 ///
-/// With `codeHostCIWrites` (phase 5): a "Run" toolbar button opening the run
+/// CI actions (phase 5): a "Run" toolbar button opening the run
 /// sheet (`CodeRunWorkflow`); a run started shows a toast and tops the list.
 struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
@@ -78,7 +78,7 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        if viewModel.ciActions.state.isEnabled, state.runRef != nil {
+        if state.runRef != nil {
             ToolbarItem(placement: .primaryAction) {
                 StackTrackedButton(.runWorkflow, on: .codeRuns) {
                     viewModel.requestRunWorkflow()

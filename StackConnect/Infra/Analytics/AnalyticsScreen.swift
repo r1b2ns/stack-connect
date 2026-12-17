@@ -12,7 +12,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Home
     case home = "home"
     case customizeWidgets = "customize_widgets"
-    /// The Today feed (flag `today`), root of the first tab and the split
+    /// The Today feed, root of the first tab and the split
     /// view's Dashboard.
     case today = "today"
 
@@ -71,7 +71,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
 
-    // MARK: Projects (flag `projects`)
+    // MARK: Projects
     /// The projects list (Home's Projects card, the split view's Projects item).
     case projects = "projects"
     /// One project: its items grouped by store.
@@ -238,16 +238,13 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Code hosts
     /// A GitHub, GitLab or Azure DevOps account's repositories.
     case codeRepositoryList = "code_repository_list"
-    /// One repository: latest pipeline run and open pull / merge requests.
-    case codeRepositoryDetail = "code_repository_detail"
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories = "archived_code_repositories"
     /// The repositories a code host account's token reaches that are not in
     /// its scope (import one).
     case notImportedCodeRepositories = "not_imported_code_repositories"
-    /// Code navigation (flag `codeBrowsing`): a repository's home (selected
-    /// branch, latest run, menu, recent commits), in place of
-    /// `codeRepositoryDetail`.
+    /// Code navigation: a repository's home (selected branch, latest run,
+    /// menu, recent commits).
     case codeRepositoryHome = "code_repository_home"
     /// Code navigation: a repository's branches (Yours / Active / All).
     case codeBranches = "code_branches"
@@ -270,7 +267,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case codeCommits = "code_commits"
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests = "code_pull_requests"
-    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// Pull request reviews: one pull / merge
     /// request (header, checks, reviewers, description, conversation).
     case codePullRequestDetail = "code_pull_request_detail"
     /// Pull request reviews: a pull request's changed files (viewed marks,
@@ -292,19 +289,19 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Code navigation: a repository's CI runs (All / Failed / Running /
     /// Mine), optionally of one branch or commit.
     case codeRuns = "code_runs"
-    /// Code navigation, flag `codeHostCIWrites`: the Runs screen's sheet that
+    /// Code navigation: the Runs screen's sheet that
     /// runs a workflow / pipeline by hand (workflow, branch, inputs).
     case codeRunWorkflow = "code_run_workflow"
-    /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
+    /// Code navigation: "This token only reads",
     /// shown when a CI action needs write access the token lacks.
     case codeReadOnlyToken = "code_read_only_token"
-    /// Repository discovery writes (flag `codeDiscovery`): the fork sheet
+    /// Repository discovery writes: the fork sheet
     /// (destination, name, default branch only, creating, created).
     case codeFork = "code_fork"
     /// Repository discovery writes: the repository home's Add to Project
     /// sheet.
     case codeRepositoryProjects = "code_repository_projects"
-    /// Issues (flag `codeIssues`, plan `code-repositories-and-feed.md`
+    /// Issues (plan `code-repositories-and-feed.md`
     /// phase 5): a repository's issues / work items with the Open, Assigned
     /// to me, Mine and Closed chips.
     case codeIssues = "code_issues"
@@ -345,8 +342,6 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case nowWidgetList = "now_widget_list"
     /// The Widgets gallery of Now (add / remove widgets, live previews).
     case nowWidgets = "now_widgets"
-    /// A pull / merge request's comments opened from Today (read only).
-    case pullRequestComments = "pull_request_comments"
 
     // MARK: Firebase
     case firebaseProjectList = "firebase_project_list"
@@ -430,7 +425,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The account wizard opened from the onboarding (`kind`,
     /// `source=onboarding`). The wizard's own steps keep their screens.
     case accountWizard = "account_wizard"
-    /// What Projects are (flag `projects`).
+    /// What Projects are.
     case onboardingProjects = "onboarding_projects"
     case onboardingProjectSuggestions = "onboarding_project_suggestions"
     case onboardingProjectName = "onboarding_project_name"

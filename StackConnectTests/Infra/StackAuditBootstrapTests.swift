@@ -72,22 +72,22 @@ final class StackAuditBootstrapTests: XCTestCase {
 
     func testFlagReadsWithoutAnAuditorAreUnchanged() {
         let flags = FeatureFlags(defaults: defaults)
-        defaults.set(true, forKey: FeatureFlag.projects.rawValue)
+        defaults.set(true, forKey: FeatureFlag.accountCategories.rawValue)
 
-        XCTAssertTrue(flags.isEnabled(.projects))
-        XCTAssertFalse(flags.isEnabled(.accountCategories))
+        XCTAssertTrue(flags.isEnabled(.accountCategories))
+        XCTAssertFalse(flags.isEnabled(.codeFeed))
     }
 
     func testAuditorSeesTheResolvedValueAndItsAnswerWins() throws {
         let flags = FeatureFlags(defaults: defaults)
-        defaults.set(true, forKey: FeatureFlag.projects.rawValue)
+        defaults.set(true, forKey: FeatureFlag.accountCategories.rawValue)
         let auditor = RecordingAuditor(answer: false)
         FeatureFlags.readAuditor = auditor
 
-        XCTAssertFalse(flags.isEnabled(.projects))
+        XCTAssertFalse(flags.isEnabled(.accountCategories))
 
         let read = try XCTUnwrap(auditor.reads.first)
-        XCTAssertEqual(read.0, .projects)
+        XCTAssertEqual(read.0, .accountCategories)
         XCTAssertTrue(read.1, "The auditor gets the value resolved from the stored override")
     }
 

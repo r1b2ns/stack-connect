@@ -6,9 +6,8 @@ import Foundation
 // something simply doesn't conform (`CodeHostKind.supports(_:)` says so
 // without building a provider). The three adapters conform in
 // `*+Discovery.swift`, `*+Issues.swift` and `*+Feed.swift`, the fake data
-// mode in `FakeCodeHostProvider+Discovery.swift`. Reached only behind
-// `FeatureFlags.allowsCodeDiscovery` / `allowsCodeIssues` / `allowsCodeFeed`
-// (README, releases and contributors ride on `allowsCodeBrowsing`).
+// mode in `FakeCodeHostProvider+Discovery.swift`. The Feed is reached only
+// behind `FeatureFlags.allowsCodeFeed`; the rest has no flag.
 //
 // Every throwing method throws `CodeHostError`.
 

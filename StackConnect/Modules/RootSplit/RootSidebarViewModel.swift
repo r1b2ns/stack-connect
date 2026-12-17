@@ -40,28 +40,20 @@ struct RootSidebarUiState {
     /// id; accounts without one are absent.
     var accountStatuses: [String: AccountStatus] = [:]
     var hasLoaded = false
-    /// The Dashboard item is Today (flag `today`).
-    var showsToday = false
-    /// The Projects item (flag `projects`).
-    var showsProjects = false
 
     /// What the feature flags let the sidebar offer; the split coordinator
     /// watches it to move off an item that a flag change removed.
     var features: RootSidebarFeatures {
         RootSidebarFeatures(
-            showsToday: showsToday,
-            addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider)),
-            showsProjects: showsProjects
+            addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider))
         )
     }
 }
 
 /// The flag-driven part of the sidebar (`RootSidebarUiState.features`).
 struct RootSidebarFeatures: Equatable {
-    var showsToday = false
     /// Stores whose "Add Account" row shows.
     var addableProviders: Set<ProviderType> = []
-    var showsProjects = false
 }
 
 // MARK: - Implementation
@@ -114,7 +106,6 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             (queue, HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: queue.widgetKind), storage: storage))
         })
         self.queueCounter = queueCounter ?? Self.entryCount
-        readFeatureFlags()
 
         (reloadTrigger ?? Self.syncFinished)
             .receive(on: DispatchQueue.main)
@@ -133,22 +124,14 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: items, sections and "Add Account"
-        // rows follow in place.
+        // Remote Config changed a flag: sections and "Add Account" rows
+        // follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                self.readFeatureFlags()
                 Task { await self.load() }
             }
             .store(in: &cancellables)
-    }
-
-    /// The flag-driven items; the provider sections follow on the next
-    /// `load()`.
-    private func readFeatureFlags() {
-        uiState.showsToday = featureFlags.isEnabled(.today)
-        uiState.showsProjects = featureFlags.isEnabled(.projects)
     }
 
     @discardableResult

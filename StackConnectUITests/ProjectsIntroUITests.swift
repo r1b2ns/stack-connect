@@ -4,7 +4,7 @@ import XCTest
 /// (`-StackFakeProjectsIntro YES`: the fake data mode marks it seen
 /// otherwise, so the other projects UI tests never meet it), pages with
 /// "Continue" and the page dots, closes with Skip or its last button, and
-/// is not shown again. Fake data with flag `projects` ON, where "Trailhead"
+/// is not shown again. Fake data, where "Trailhead"
 /// exists (the last page says "Get Started").
 final class ProjectsIntroUITests: XCTestCase {
 
@@ -22,6 +22,9 @@ final class ProjectsIntroUITests: XCTestCase {
     private var sheet: XCUIElement { app.otherElements["projectsIntro.sheet"].firstMatch }
     private var counter: XCUIElement { app.staticTexts["projectsIntro.counter"].firstMatch }
     private var primary: XCUIElement { app.buttons["projectsIntro.next"].firstMatch }
+    /// A project row: the projects list (the Projects tab's root has no
+    /// Accounts card).
+    private var projectRow: XCUIElement { app.buttons.matching(identifier: "projects.row").firstMatch }
 
     private func launchWithIntro() {
         app = .launchedOnFakeDataWithProjects(extraArguments: ["-StackFakeProjectsIntro", "YES"])
@@ -52,10 +55,10 @@ final class ProjectsIntroUITests: XCTestCase {
 
         app.buttons["projectsIntro.skip"].firstMatch.tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Skip closes the intro")
-        XCTAssertTrue(app.buttons["projects.accounts"].firstMatch.waitForExistence(timeout: 10), "The projects list under it")
+        XCTAssertTrue(projectRow.waitForExistence(timeout: 10), "The projects list under it")
 
         reopenProjectsList()
-        XCTAssertTrue(app.buttons["projects.accounts"].firstMatch.waitForExistence(timeout: 15), "The projects list again")
+        XCTAssertTrue(projectRow.waitForExistence(timeout: 15), "The projects list again")
         XCTAssertFalse(sheet.waitForExistence(timeout: 3), "The intro is not shown again")
     }
 
@@ -83,15 +86,19 @@ final class ProjectsIntroUITests: XCTestCase {
         app = .launchedOnFakeDataWithProjects()
         app.openProjectsList()
 
-        XCTAssertTrue(app.buttons["projects.accounts"].firstMatch.waitForExistence(timeout: 15), "The projects list")
+        XCTAssertTrue(projectRow.waitForExistence(timeout: 15), "The projects list")
         XCTAssertFalse(sheet.waitForExistence(timeout: 3), "The fake data mode marks the intro seen")
     }
 
-    /// Back to the Home, then Projects again.
+    /// The Now tab, then the Projects tab again (the projects list is the
+    /// Projects tab's root: no back button).
     private func reopenProjectsList() {
         let bar = app.navigationBars["Projects"].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "The projects list's navigation bar")
-        bar.buttons.element(boundBy: 0).tap()
+        let nowTab = app.tabBars.buttons[XCUIApplication.firstTabLabel].firstMatch
+        XCTAssertTrue(nowTab.waitForExistence(timeout: 10), "The Now tab")
+        nowTab.tap()
+        XCTAssertTrue(app.nowAllAppsRow.waitForExistence(timeout: 30), "Now")
         app.openProjectsList()
     }
 }

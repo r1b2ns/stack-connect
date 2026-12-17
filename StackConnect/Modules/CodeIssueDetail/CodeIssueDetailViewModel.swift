@@ -38,7 +38,7 @@ struct CodeIssueDetailUiState {
     /// `nil` until read.
     var comments: [CodeIssueComment]?
     var commentsError: String?
-    /// The StackConnect project the repository belongs to (`projects` flag).
+    /// The StackConnect project the repository belongs to.
     var projectName: String?
     var showsProject = false
 
@@ -80,7 +80,7 @@ struct CodeIssueDetailUiState {
 // MARK: - Implementation
 
 /// One issue / work item (Issue detail board), plan
-/// `code-repositories-and-feed.md` phase 5, flag `codeIssues`: the state,
+/// `code-repositories-and-feed.md` phase 5: the state,
 /// the task progress with checkboxes that edit the body (optimistic, rolled
 /// back when the host refuses), labels / assignee / project (Azure DevOps:
 /// type, area, iteration, tags), the body, sub-issues, comments with a
@@ -96,7 +96,6 @@ final class CodeIssueDetailViewModel: CodeIssueDetailViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
-    private let featureFlags: FeatureFlags
     private let projectStore: (any StackProjectStoring)?
     /// The write in flight (tests await it).
     private(set) var writeTask: Task<Void, Never>?
@@ -110,7 +109,6 @@ final class CodeIssueDetailViewModel: CodeIssueDetailViewModelProtocol {
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
-        featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
         projectStore: (any StackProjectStoring)? = nil,
         notificationCenter: NotificationCenter = .default
@@ -121,9 +119,7 @@ final class CodeIssueDetailViewModel: CodeIssueDetailViewModelProtocol {
         self.analytics = analytics
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
-        self.featureFlags = featureFlags
-        self.projectStore = projectStore ?? (featureFlags.isEnabled(.projects)
-            ? StackProjectStore.store(for: storage, notificationCenter: notificationCenter) : nil)
+        self.projectStore = projectStore ?? StackProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.runner = CodeIssueWriteRunner(account: account, repository: repository, keychain: keychain, analytics: analytics,
                                            providers: providers, accessCache: accessCache, notificationCenter: notificationCenter)
         self.uiState = CodeIssueDetailUiState(repository: repository, account: account, number: number, issue: issue)
@@ -177,7 +173,7 @@ final class CodeIssueDetailViewModel: CodeIssueDetailViewModelProtocol {
         await project
     }
 
-    /// The project the repository is in, when projects are on.
+    /// The project the repository is in.
     private func loadProject() async {
         guard let projectStore else { return }
         uiState.showsProject = true

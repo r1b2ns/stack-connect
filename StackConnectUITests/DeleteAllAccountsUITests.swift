@@ -2,8 +2,8 @@ import XCTest
 
 /// Regression: Settings › "Delete All Accounts" left the app half full
 /// (projects, widgets, Today's caches) instead of a fresh install's state.
-/// On fake data with flag `projects` ON (the Trailhead demo project), the
-/// reset must bring back the empty Home, and a relaunch without
+/// On fake data (the Trailhead demo project), the
+/// reset must bring back the empty Now, and a relaunch without
 /// `-StackFakeDataReset` must not seed the demo data again.
 final class DeleteAllAccountsUITests: XCTestCase {
 
@@ -20,8 +20,8 @@ final class DeleteAllAccountsUITests: XCTestCase {
 
     func testDeleteAllAccountsReturnsToTheEmptyHomeAndStaysEmptyAfterRelaunch() {
         app = .launchedForDeleteAll(resetsFakeStore: true)
-        let projects = app.buttons["home.projects"].firstMatch
-        XCTAssertTrue(projects.waitForExistence(timeout: 20), "The seeded Home shows the Projects card")
+        let live = app.descendants(matching: .any).matching(identifier: "today.section.live").firstMatch
+        XCTAssertTrue(live.waitForExistence(timeout: 60), "The seeded Now shows its Live section")
 
         app.startsDeleteAllAccounts()
 
@@ -71,14 +71,11 @@ final class DeleteAllAccountsUITests: XCTestCase {
 
 private extension XCUIApplication {
 
-    /// Fake data with flag `projects` ON, the Apps tab as the first tab,
-    /// in English, without the connection guide.
+    /// Fake data in English, without the connection guide.
     static func launchedForDeleteAll(resetsFakeStore: Bool, extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
-            "-featureFlag.projects", "YES",
-            "-featureFlag.today", "NO",
             "-featureFlag.appleIdSignIn", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.accountConnectionGuide", "NO",
@@ -116,12 +113,13 @@ private extension XCUIApplication {
         confirm.tap()
     }
 
-    /// The Apps tab is selected and shows the no-accounts call to action,
-    /// without the Projects card nor the Accounts card.
+    /// The first tab (Now) is selected and shows the no-accounts call to
+    /// action, without any section built from the demo data.
     func assertsEmptyHome(context: String, file: StaticString = #filePath, line: UInt = #line) {
-        let connect = buttons["firstAccount.addAccount"].firstMatch
-        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Home's call to action \(context)", file: file, line: line)
-        XCTAssertFalse(buttons["home.projects"].exists, "No Projects card \(context)", file: file, line: line)
+        let connect = nowConnectAccountButton
+        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Now's call to action \(context)", file: file, line: line)
+        XCTAssertFalse(descendants(matching: .any).matching(identifier: "today.section.live").firstMatch.exists,
+                       "No Live section \(context)", file: file, line: line)
         XCTAssertFalse(buttons["Trailhead"].exists, "No demo project \(context)", file: file, line: line)
     }
 }

@@ -26,28 +26,16 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     // MARK: - Rows
 
-    /// "Dashboard", or "Now" while flag `today` is ON (its detail is Now).
+    /// "Now" (its detail is the Now board).
     private func buildDashboardRow() -> some View {
-        Group {
-            if viewModel.uiState.showsToday {
-                Label(TodayCopy.title, systemImage: "dot.radiowaves.left.and.right")
-            } else {
-                Label(
-                    String(localized: "Dashboard", comment: "Split view sidebar item and title of the iPad Home."),
-                    systemImage: "square.grid.2x2"
-                )
-            }
-        }
-        .tag(RootSidebarItem.dashboard)
+        Label(TodayCopy.title, systemImage: "dot.radiowaves.left.and.right")
+            .tag(RootSidebarItem.dashboard)
     }
 
-    /// "Projects" (flag `projects`), under the Dashboard.
-    @ViewBuilder
+    /// "Projects", under Now.
     private func buildProjectsRow() -> some View {
-        if viewModel.uiState.showsProjects {
-            Label(StackProjectCopy.title, systemImage: StackProjectCopy.systemImage)
-                .tag(RootSidebarItem.projects)
-        }
+        Label(StackProjectCopy.title, systemImage: StackProjectCopy.systemImage)
+            .tag(RootSidebarItem.projects)
     }
 
     private func buildReleasesSection() -> some View {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The sync's delivery step (plan `today.md` §7, phase 4), after every
-/// account leg, while flag `today` is ON: reads the store builds the
+/// account leg,: reads the store builds the
 /// delivery correlator needs, kept light.
 ///
 /// **Scope.** Only the apps a watched repository delivers to
@@ -63,7 +63,6 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
     }
 
     func run(failedAccountIds: Set<String>, notifies: Bool) async {
-        guard featureFlags.isEnabled(.today) else { return }
         let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags)
         let context = await loader.loadContext()
         let scope = Self.scope(context)

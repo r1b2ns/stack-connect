@@ -12,8 +12,8 @@ import StackCoreRust
 ///   `northwind/mobile/trailhead-android` (named like the Trailhead Play
 ///   app) deployed 4.3.0 (4303) to the internal track.
 ///
-/// The white label exists only with `today` and the Azure DevOps accounts
-/// ON (the App Store screenshots run without them), the Play delivery only
+/// The white label exists only with the Azure DevOps account seeded (the
+/// App Store screenshots run without it), the Play delivery only
 /// with Google Play accounts ON.
 enum FakeDeliveryCatalog {
 

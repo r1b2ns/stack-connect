@@ -31,7 +31,7 @@ final class OnboardingPushStepTests: XCTestCase {
     }
 
     private func makeSUT(
-        flags: FeatureFlags = .testing([.googlePlayAccounts: true, .projects: true]),
+        flags: FeatureFlags = .testing([.googlePlayAccounts: true]),
         supportedOS: Bool = true
     ) -> OnboardingFlowViewModel {
         OnboardingFlowViewModel(
@@ -87,6 +87,8 @@ final class OnboardingPushStepTests: XCTestCase {
         sut.selectProfile(.developer)
         await sut.primary()
         while case .connect = sut.uiState.step { await sut.skip() }
+        XCTAssertEqual(sut.uiState.step, .projectsIntro, "Projects come before the push pages")
+        await sut.skip()
 
         XCTAssertTrue(sut.uiState.offersPush)
         XCTAssertTrue(sut.uiState.showsPush)

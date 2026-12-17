@@ -2,7 +2,7 @@ import SwiftUI
 
 enum HomeRoute: Hashable {
     /// The Apps Home (accounts and customizable widgets) pushed from Today
-    /// (flag `today`): "All apps and accounts".
+    ///: "All apps and accounts".
     case allAppsAndAccounts
     /// An account's settings (status, info, provisioning tools, Account
     /// Settings, Credentials, Push Notifications, export, delete): from
@@ -53,9 +53,9 @@ enum HomeRoute: Hashable {
     /// The unified accounts list (every store, grouped, searchable).
     /// From Home's accounts card and from Settings › Accounts.
     case accountsList
-    /// The projects list (flag `projects`): Home's Projects card.
+    /// The projects list: Home's Projects card.
     case projectsList
-    /// One project (flag `projects`), by id: its items grouped by store.
+    /// One project, by id: its items grouped by store.
     case stackProject(id: UUID)
     case appList(AccountModel)
     case firebaseProjectList(AccountModel)
@@ -87,11 +87,10 @@ enum HomeRoute: Hashable {
     case googlePlayAppList(AccountModel)
     /// A code host account's repositories (GitHub, GitLab, Azure DevOps).
     case codeRepositoryList(AccountModel)
-    /// One repository: latest pipeline run, open pull / merge requests. The
-    /// repository home (branch, run card, menu, recent commits) while
-    /// `codeBrowsing` is ON (`CodeRepositoryDetailViewFactory`).
+    /// One repository: the repository home (branch, run card, menu, recent
+    /// commits; `CodeRepositoryDetailViewFactory`).
     case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
-    /// Code navigation (flag `codeBrowsing`): a repository's branches;
+    /// Code navigation: a repository's branches;
     /// picking one sets `selection`, the home's ref, and pops back.
     case codeBranches(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
     /// Code navigation: a repository's tags; picking one sets `selection`,
@@ -115,7 +114,7 @@ enum HomeRoute: Hashable {
     /// `account` and `ref` load its relative images (`docs/shot.png`) at
     /// the branch or tag shown; without them only absolute images load.
     case codeReadme(readme: CodeReadme, repository: CodeRepository, account: AccountModel? = nil, ref: CodeRef? = nil)
-    /// Issues (flag `codeIssues`, plan `code-repositories-and-feed.md`
+    /// Issues (plan `code-repositories-and-feed.md`
     /// phase 5): a repository's issues / work items, by chip, paged.
     case codeIssues(repository: CodeRepository, account: AccountModel)
     /// Issues: one issue / work item by `number`; `issue` is the row it was
@@ -126,7 +125,7 @@ enum HomeRoute: Hashable {
     case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests(repository: CodeRepository, account: AccountModel)
-    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// Pull request reviews: one pull / merge
     /// request (header, checks, reviewers, description, conversation);
     /// `pull` is the row (or Today card) it was opened from.
     /// `focus`: from the Feed, scrolled to a comment or with the review
@@ -154,7 +153,7 @@ enum HomeRoute: Hashable {
     /// The repositories a code host account's token reaches that are not in
     /// its scope (import).
     case notImportedCodeRepositories(AccountModel)
-    /// One CI run: jobs, failing step excerpt (Today, flag `today`).
+    /// One CI run: jobs, failing step excerpt (Today).
     /// `jobId`: the job opened first (the Feed's failing job).
     case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil)
     /// The Feed (flag `codeFeed`, plan `code-repositories-and-feed.md`
@@ -162,20 +161,18 @@ enum HomeRoute: Hashable {
     case codeFeed(AccountModel)
     /// Feed: the commits of one push and the head commit's CI.
     case codePush(reference: CodePushReference, repository: CodeRepository, account: AccountModel)
-    /// One delivery: push → CI → store, read only (Today, flag `today`).
+    /// One delivery: push → CI → store, read only (Today).
     case deliveryTracker(delivery: Delivery, account: AccountModel)
     /// One app's revenue: the App Detail's and the
     /// Google Play App Detail's Revenue rows, the revenue alerts' link.
     case revenue(RevenueTarget)
     /// Every Activity card of Today, grouped by day, with a host filter
-    /// (flag `today`).
+    ///.
     case todayActivity(newSince: Date?)
-    /// A Now widget's full list ("See all · N", flag `today`).
+    /// A Now widget's full list ("See all · N").
     case nowWidgetList(kind: NowWidgetKind, newSince: Date?)
-    /// The CI runs Now's Pipelines number counts (flag `today`).
+    /// The CI runs Now's Pipelines number counts.
     case nowPipelineRuns
-    /// A pull / merge request's comments, read only (Today, flag `today`).
-    case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
@@ -246,7 +243,7 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     @Published var pushSubscriptionFlow: PushSubscriptionFlowRequest?
 
     /// The Widgets gallery of Now presented as a sheet, if any
-    /// (`presentNowWidgets(source:)`, flag `today`).
+    /// (`presentNowWidgets(source:)`).
     @Published var nowWidgetsRequest: NowWidgetsRequest?
 
     /// A Now card or widget row opened a screen of an account that is gone:
@@ -507,7 +504,7 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
         push(HomeRoute.accountsList)
     }
 
-    /// Home's Projects card (flag `projects`).
+    /// Home's Projects card.
     func navigateToProjectsList() {
         push(HomeRoute.projectsList)
     }
