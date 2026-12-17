@@ -199,19 +199,28 @@ struct PushSettingsUiState: Equatable {
 
     /// The toggles of `group` on this host's screen: GitLab sends no
     /// security alerts, Azure DevOps neither security nor deployment alerts
-    /// (the relay leaves them out), so those toggles hide.
+    /// (the relay leaves them out), and only GitHub has a star webhook, so
+    /// those toggles hide.
     func shownCategories(of group: PushAlertCategoryGroup) -> [PushAlertCategory] {
         group.categories.filter { category in
             switch host {
             case .github:      return true
-            case .gitlab:      return category != .securityAlert
-            case .azureDevOps: return category != .securityAlert && category != .deployment
+            case .gitlab:      return category != .securityAlert && category != .star
+            case .azureDevOps: return category != .securityAlert && category != .deployment && category != .star
             }
         }
     }
 
+    /// The code host groups with at least one toggle on this host's screen
+    /// (GitLab and Azure DevOps have no "Community" section).
+    var shownGroups: [PushAlertCategoryGroup] {
+        PushAlertCategoryGroup.codeHost.filter { !shownCategories(of: $0).isEmpty }
+    }
+
+    /// Before the relay answers, a category shows its default (a default-off
+    /// toggle such as "New stars" never flashes on).
     func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
-        alertPreferences?.isOn(category) ?? true
+        alertPreferences?.isOn(category) ?? category.isOnByDefault
     }
 }
 

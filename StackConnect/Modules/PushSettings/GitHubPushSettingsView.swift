@@ -150,7 +150,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                 Text(String(localized: "Notifications", comment: "Settings › Push: header of the code host alert toggles."))
             }
             if viewModel.uiState.alertPreferences != nil {
-                ForEach(PushAlertCategoryGroup.codeHost) { group in
+                ForEach(viewModel.uiState.shownGroups) { group in
                     Section {
                         ForEach(viewModel.uiState.shownCategories(of: group)) { category in
                             buildAlertCategoryToggle(category)

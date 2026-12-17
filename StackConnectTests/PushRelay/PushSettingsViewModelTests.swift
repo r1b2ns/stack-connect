@@ -172,6 +172,50 @@ final class PushSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(state.shownCategories(of: .deployments), PushAlertCategoryGroup.deployments.categories)
     }
 
+    /// Only GitHub has a star webhook: the "Community" section (its only
+    /// toggle) shows on the GitHub screen alone, never empty elsewhere.
+    func testTheNewStarsToggleShowsOnlyOnGitHub() {
+        var state = PushSettingsUiState()
+        XCTAssertEqual(state.shownCategories(of: .community), [.star])
+        XCTAssertEqual(state.shownGroups, [.pullRequests, .ci, .deployments, .releasesAndSecurity, .community],
+                       "Community comes after Releases & security")
+
+        for host in [CodeHostKind.gitlab, .azureDevOps] {
+            state.host = host
+            XCTAssertEqual(state.shownCategories(of: .community), [], "\(host.rawValue) has no star webhook")
+            XCTAssertFalse(state.shownGroups.contains(.community), "\(host.rawValue): no empty Community section")
+            XCTAssertFalse(state.shownGroups.flatMap { state.shownCategories(of: $0) }.contains(.star))
+        }
+    }
+
+    /// Regression: before the relay answers, a toggle showed on whatever its
+    /// default; "New stars" (off by default) must not flash on.
+    func testBeforeThePreferencesLoadEachToggleShowsItsDefault() {
+        let state = PushSettingsUiState()
+        XCTAssertNil(state.alertPreferences)
+        XCTAssertFalse(state.isAlertCategoryOn(.star))
+        XCTAssertTrue(state.isAlertCategoryOn(.reviewRequested))
+        XCTAssertTrue(PushAlertCategory.codeHost.allSatisfy { state.isAlertCategoryOn($0) == $0.isOnByDefault })
+    }
+
+    func testRegisteredDeviceShowsNewStarsOffUntilTurnedOn() async {
+        relay.identity = .fixture
+        relay.preferences = PushAlertPreferences(categories: [.reviewRequested: true])
+        let sut = makeViewModel()
+
+        await sut.load()
+
+        XCTAssertFalse(sut.uiState.isAlertCategoryOn(.star), "Missing means the relay's default: off")
+
+        await sut.setAlertCategory(.star, isOn: true)
+
+        XCTAssertTrue(sut.uiState.isAlertCategoryOn(.star))
+        XCTAssertEqual(relay.preferenceChanges.last, [.star: true])
+        let event = analytics.actions(of: .toggleAlertCategory).last
+        XCTAssertEqual(event?.parameters["kind"], .string("star"))
+        XCTAssertEqual(event?.parameters["enabled"], .bool(true))
+    }
+
     func testNoGitHubAccountShowsTheConnectNotice() async throws {
         try await storage.delete(AccountModel.self, id: github.id)
         let sut = makeViewModel()
@@ -568,10 +612,10 @@ extension PushSettingsViewModelTests {
     func testCategoriesAreGroupedAndEachAppearsOnce() {
         let grouped = PushAlertCategoryGroup.allCases.flatMap(\.categories)
         XCTAssertEqual(Set(grouped), Set(PushAlertCategory.allCases))
-        XCTAssertEqual(grouped.count, 17)
+        XCTAssertEqual(grouped.count, 18)
         XCTAssertEqual(PushAlertCategory.allCases.map(\.rawValue), [
             "review_requested", "pr_review", "pr_merged", "pr_comment", "pr_check_failed",
-            "ci_failed_default", "deployment", "deployment_approval", "release", "security_alert",
+            "ci_failed_default", "deployment", "deployment_approval", "release", "security_alert", "star",
             "app_version_status", "build_processing", "testflight_review", "testflight_feedback",
             "revenue", "revenue_renewals", "background_sync"
         ])
@@ -592,12 +636,26 @@ extension PushSettingsViewModelTests {
         XCTAssertFalse(AppStorePushSettingsUiState().isAlertCategoryOn(.revenueRenewals), "Off before the relay answers")
     }
 
+    /// "New stars" is off until the relay says otherwise, and the relay's
+    /// `star` key decodes.
+    func testStarCategoryDefaultsAndWire() {
+        XCTAssertFalse(PushAlertCategory.star.isOnByDefault)
+        XCTAssertFalse(PushAlertPreferences().isOn(.star))
+        XCTAssertEqual(PushAlertCategory.star.group, .community)
+        XCTAssertTrue(PushAlertCategoryGroup.community.isCodeHost)
+        XCTAssertEqual(PushAlertPreferences(wire: ["star": true]).categories, [.star: true])
+        XCTAssertEqual(PushAlertPreferences(wire: ["star": false, "release": true]).categories, [.star: false, .release: true])
+        XCTAssertTrue(PushAlertPreferences(wire: ["star": true]).isOn(.star))
+        XCTAssertEqual(AppStoreWebhookEvents.eventTypes(for: .star), [])
+    }
+
     /// The GitHub screen keeps only the code host categories; App Store
     /// Connect's have their own screen.
     func testGitHubScreenGroupsLeaveOutAppStoreConnect() {
         XCTAssertFalse(PushAlertCategoryGroup.codeHost.contains(.appStoreConnect))
         XCTAssertEqual(PushAlertCategoryGroup.codeHost.flatMap(\.categories), PushAlertCategory.codeHost)
-        XCTAssertEqual(PushAlertCategory.codeHost.count, 10)
+        XCTAssertEqual(PushAlertCategory.codeHost.count, 11)
+        XCTAssertEqual(PushAlertCategoryGroup.community.categories, [.star])
         XCTAssertEqual(PushAlertCategory.appStoreConnect, [.appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
                                                            .revenue, .revenueRenewals])
         XCTAssertFalse(PushAlertCategoryGroup.codeHost.contains(.background))
@@ -732,13 +790,14 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(registrar.registeredEvents, [["workflow_run", "workflow_job", "release"]])
     }
 
-    func testEnableWithNothingStoredUsesEveryEvent() async throws {
+    func testEnableWithNothingStoredUsesTheRelayDefaults() async throws {
         let registrar = StubRegistrar()
         let sut = makeService(registrar: registrar)
 
         _ = try await sut.enable(repository: CodeHostFixtures.repository(), account: CodeHostFixtures.account(), scope: .mine)
 
-        XCTAssertEqual(registrar.registeredEvents, [PushWebhookEvents.all], "Nothing known yet: every category counts as on")
+        XCTAssertEqual(registrar.registeredEvents, [PushWebhookEvents.all.filter { $0 != "star" }],
+                       "Nothing known yet: the relay's defaults, every category on but \"New stars\"")
     }
 
     func testFailedEnableSavesNothing() async {
@@ -1210,12 +1269,43 @@ final class CIPushSubscriptionServiceTests: XCTestCase {
         XCTAssertEqual(registrar.updatedEvents, ["github:octo/a"])
     }
 
+    /// "New stars" is a GitHub-only event: turning it on patches the GitHub
+    /// hooks with `star` and leaves the GitLab and Azure DevOps ones alone.
+    func testTurningNewStarsOnUpdatesTheGitHubHooksOnly() async throws {
+        let storage = try await storageWithAccount()
+        let gitlab = CodeHostFixtures.account(.gitlab, id: "gl.1")
+        try await storage.save(gitlab, id: gitlab.id)
+        let onGitLab = CIPushSubscription(accountId: gitlab.id, host: .gitlab, repositoryId: "gitlab:group/app", repositoryName: "group/app",
+                                          scope: .mine, hookId: "h2", hookURL: "https://relay.test/ci/gitlab/h2",
+                                          enabledAt: Date(timeIntervalSince1970: 1_800_000_000))
+        let registrar = StubRegistrar()
+        let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a"), onGitLab])
+        let sut = makeService(registrar: registrar, store: store, storage: storage)
+        var starOn = PushAlertPreferences()
+        starOn.categories[.star] = true
+
+        await sut.applyAlertPreferences(starOn)
+
+        XCTAssertEqual(registrar.updatedEvents, ["github:octo/a"])
+        XCTAssertEqual(registrar.patchedEvents["github:octo/a"], PushWebhookEvents.all)
+        XCTAssertNil(registrar.patchedEvents["gitlab:group/app"])
+
+        // And off again: `star` leaves the GitHub hook, GitLab still untouched.
+        starOn.categories[.star] = false
+        await sut.applyAlertPreferences(starOn)
+
+        XCTAssertEqual(registrar.updatedEvents, ["github:octo/a", "github:octo/a"])
+        XCTAssertEqual(registrar.patchedEvents["github:octo/a"], PushWebhookEvents.all.filter { $0 != "star" })
+        XCTAssertNil(registrar.patchedEvents["gitlab:group/app"])
+    }
+
     func testCategoriesNeedingTheSameEventsAreStoredWithoutPatching() async throws {
         let registrar = StubRegistrar()
         let store = InMemoryCIPushSubscriptionStore([.fixture(accountId: "code.1", path: "octo/a")])
         let sut = makeService(registrar: registrar, store: store, storage: try await storageWithAccount())
-        // CI failure alerts ride on the always-on workflow events.
-        let changed = PushAlertPreferences.all(true, except: [.ciFailedDefault: false])
+        // CI failure alerts ride on the always-on workflow events ("New
+        // stars" stays at its default, off, as nothing was stored).
+        let changed = PushAlertPreferences.all(true, except: [.ciFailedDefault: false, .star: false])
 
         await sut.applyAlertPreferences(changed)
 

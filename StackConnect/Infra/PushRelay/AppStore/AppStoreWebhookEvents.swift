@@ -30,7 +30,7 @@ enum AppStoreWebhookEvents {
             // hooks.
             return []
         case .reviewRequested, .prReview, .prMerged, .prComment, .prCheckFailed, .ciFailedDefault,
-             .deployment, .deploymentApproval, .release, .securityAlert:
+             .deployment, .deploymentApproval, .release, .securityAlert, .star:
             return []
         }
     }

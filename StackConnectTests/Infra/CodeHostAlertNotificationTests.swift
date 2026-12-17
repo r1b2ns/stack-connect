@@ -36,6 +36,38 @@ final class CodeHostAlertNotificationTests: XCTestCase {
         XCTAssertEqual(payload.approval, .init(runId: "456", environment: nil))
     }
 
+    /// A star push (`sc.kind == "star"`): parsed like any alert, and the tap
+    /// opens the repository link.
+    func testAStarPushOpensItsRepository() throws {
+        let repositoryLink = "stackconnect://repository/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect"
+        let push: [AnyHashable: Any] = [
+            "aps": ["category": "CODE_HOST_ALERT", "thread-id": "star:github:r1b2ns/stack-connect",
+                    "interruption-level": "passive"],
+            "sc": ["v": 1, "kind": "star", "host": "github", "accountId": "code.1",
+                   "repositoryId": "github:r1b2ns/stack-connect", "deepLink": repositoryLink]
+        ]
+
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+        XCTAssertEqual(payload.kind, PushAlertCategory.star.rawValue)
+        XCTAssertNil(payload.approval)
+
+        let outcome = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: UNNotificationDefaultActionIdentifier)
+        XCTAssertEqual(outcome, .open(URL(string: repositoryLink)!))
+        guard case .open(let url) = outcome else { return }
+        XCTAssertEqual(DeepLink(url: url), .repository(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect"))
+    }
+
+    /// A kind this app doesn't know (a newer relay) still opens its link.
+    func testAnUnknownKindStillOpensItsDeepLink() {
+        var push = alertPush()
+        var sc = push["sc"] as! [String: Any]
+        sc["kind"] = "some_future_kind"
+        push["sc"] = sc
+
+        XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: UNNotificationDefaultActionIdentifier),
+                       .open(URL(string: link)!))
+    }
+
     func testALocalNotificationHasNoScPayload() {
         XCTAssertNil(CodeHostAlertPayload(userInfo: ["deeplink": "stackconnect://home"]))
     }
@@ -188,7 +220,9 @@ final class CodeHostAlertNotificationTests: XCTestCase {
             "CI failed on %1$@", "%1$@ #%2$@ failed",
             "Deployed to %1$@", "%1$@ by %2$@", "Deployment to %1$@ failed",
             "Deploy waiting for approval", "%1$@ is waiting for approval (%2$@)",
-            "Release %1$@ published", "Security alert: %1$@", "%1$@"
+            "Release %1$@ published", "Security alert: %1$@", "%1$@",
+            "New star", "%1$@ starred it · ⭐ %2$@",
+            "New stars: %1$@", "%1$@ and others starred it · ⭐ %2$@"
         ]
         let missing = "__missing__"
         for key in keys {

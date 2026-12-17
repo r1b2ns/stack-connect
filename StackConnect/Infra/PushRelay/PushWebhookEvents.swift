@@ -20,7 +20,7 @@ enum PushWebhookEvents {
     /// contract"), in the order the lists are sent.
     static let all = base + [
         "pull_request", "pull_request_review", "pull_request_review_comment", "issue_comment",
-        "deployment_status", "release"
+        "deployment_status", "release", "star"
     ] + security
 
     /// The events `category` needs on top of `base`.
@@ -38,6 +38,8 @@ enum PushWebhookEvents {
             return ["release"]
         case .securityAlert:
             return security
+        case .star:
+            return ["star"]
         case .prCheckFailed, .ciFailedDefault, .deploymentApproval:
             return []
         case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
@@ -105,6 +107,9 @@ enum PushWebhookEvents {
             case .securityAlert:
                 // Not sent for GitLab (vulnerability hooks are Ultimate only).
                 return []
+            case .star:
+                // GitLab project hooks have no star event.
+                return []
             case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
                  .revenue, .revenueRenewals, .backgroundSync:
                 return []
@@ -166,8 +171,8 @@ enum PushWebhookEvents {
             case .prCheckFailed, .ciFailedDefault, .deploymentApproval:
                 // Carried by `base`.
                 return []
-            case .deployment, .securityAlert:
-                // Not sent for Azure DevOps.
+            case .deployment, .securityAlert, .star:
+                // Not sent for Azure DevOps (no service hook for stars).
                 return []
             case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
                  .revenue, .revenueRenewals, .backgroundSync:

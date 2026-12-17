@@ -7,16 +7,46 @@ final class PushWebhookEventsTests: XCTestCase {
 
     private let base = ["workflow_run", "workflow_job"]
 
-    func testEveryCategoryOnIsTheElevenEventsOfTheContract() {
+    func testEveryCategoryOnIsTheTwelveEventsOfTheContract() {
         XCTAssertEqual(PushWebhookEvents.events(for: .all(true)), [
             "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
-            "issue_comment", "deployment_status", "release", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
+            "issue_comment", "deployment_status", "release", "star", "dependabot_alert", "code_scanning_alert", "secret_scanning_alert"
         ])
         XCTAssertEqual(PushWebhookEvents.events(for: .all(true)), PushWebhookEvents.all)
     }
 
-    func testNothingKnownCountsAsEveryCategoryOn() {
-        XCTAssertEqual(PushWebhookEvents.events(for: PushAlertPreferences()), PushWebhookEvents.all)
+    /// Nothing known: the relay's defaults, every category on but "New
+    /// stars" (off by default), so `star` is left out.
+    func testNothingKnownCountsAsTheRelayDefaults() {
+        XCTAssertEqual(PushWebhookEvents.events(for: PushAlertPreferences()), PushWebhookEvents.all.filter { $0 != "star" })
+    }
+
+    // MARK: - Stars
+
+    func testStarIsSubscribedOnlyWhenTheCategoryIsOn() {
+        XCTAssertEqual(PushWebhookEvents.events(for: .star), ["star"])
+        XCTAssertTrue(PushWebhookEvents.events(for: PushAlertPreferences(categories: [.star: true])).contains("star"))
+        XCTAssertFalse(PushWebhookEvents.events(for: PushAlertPreferences(categories: [.star: false])).contains("star"))
+        XCTAssertFalse(PushWebhookEvents.events(for: .all(true, except: [.star: false])).contains("star"))
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [.star: true])), base + ["star"])
+    }
+
+    func testStarIsAGitHubOnlyEvent() {
+        let starOn = PushAlertPreferences.all(true)
+        XCTAssertTrue(PushWebhookEvents.events(for: starOn, host: .github).contains("star"))
+        XCTAssertFalse(PushWebhookEvents.events(for: starOn, host: .gitlab).contains("star"))
+        XCTAssertFalse(PushWebhookEvents.events(for: starOn, host: .azureDevOps).contains("star"))
+        XCTAssertEqual(PushWebhookEvents.GitLab.events(for: .star), [])
+        XCTAssertEqual(PushWebhookEvents.AzureDevOps.events(for: .star), [])
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [.star: true]), host: .gitlab), PushWebhookEvents.GitLab.base)
+        XCTAssertEqual(PushWebhookEvents.events(for: .all(false, except: [.star: true]), host: .azureDevOps),
+                       PushWebhookEvents.AzureDevOps.base)
+    }
+
+    func testStarIsNeverASecurityEvent() {
+        XCTAssertFalse(PushWebhookEvents.containsSecurity(["star"]))
+        XCTAssertTrue(PushWebhookEvents.withoutSecurity(PushWebhookEvents.all).contains("star"),
+                      "A repository that refused the security events keeps its stars")
     }
 
     func testEveryCategoryOffKeepsOnlyTheLiveActivityEvents() {
@@ -35,6 +65,7 @@ final class PushWebhookEventsTests: XCTestCase {
             .deployment: base + ["deployment_status"],
             .release: base + ["release"],
             .securityAlert: base + ["dependabot_alert", "code_scanning_alert", "secret_scanning_alert"],
+            .star: base + ["star"],
             // App Store Connect's categories add nothing to a GitHub webhook.
             .appVersionStatus: base,
             .buildProcessing: base,
@@ -64,7 +95,7 @@ final class PushWebhookEventsTests: XCTestCase {
         XCTAssertEqual(base, ["pipeline_events", "job_events"])
         XCTAssertEqual(PushWebhookEvents.events(for: .all(true), host: .gitlab), PushWebhookEvents.GitLab.all)
         XCTAssertEqual(PushWebhookEvents.events(for: PushAlertPreferences(), host: .gitlab), PushWebhookEvents.GitLab.all,
-                       "Nothing known yet: every category counts as on")
+                       "Nothing known yet: the relay's defaults (stars, off by default, add no GitLab flag)")
         XCTAssertEqual(PushWebhookEvents.events(for: .all(false), host: .gitlab), base)
         let expected: [PushAlertCategory: [String]] = [
             .reviewRequested: base + ["merge_requests_events"],
@@ -138,7 +169,7 @@ final class PushWebhookEventsTests: XCTestCase {
     func testWithoutSecurity() {
         XCTAssertEqual(PushWebhookEvents.withoutSecurity(PushWebhookEvents.all), [
             "workflow_run", "workflow_job", "pull_request", "pull_request_review", "pull_request_review_comment",
-            "issue_comment", "deployment_status", "release"
+            "issue_comment", "deployment_status", "release", "star"
         ])
         XCTAssertTrue(PushWebhookEvents.containsSecurity(PushWebhookEvents.all))
         XCTAssertFalse(PushWebhookEvents.containsSecurity(base))
