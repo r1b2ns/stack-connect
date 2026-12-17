@@ -12,6 +12,22 @@ enum CodeMergePalette {
     })
 }
 
+// MARK: - Diagram
+
+extension CodeMergeMethod {
+    /// The merge sheet's diagram for the method. Azure DevOps' "rebase and
+    /// fast-forward" draws as a rebase (the replayed commits are what moves).
+    var diagramKind: StackMergeDiagramKind {
+        switch self {
+        case .merge:       return .mergeCommit
+        case .squash:      return .squash
+        case .rebase:      return .rebase
+        case .rebaseMerge: return .semiLinear
+        case .fastForward: return .fastForward
+        }
+    }
+}
+
 // MARK: - Presentation
 
 extension View {
@@ -161,6 +177,15 @@ struct CodePullRequestMergeSheet<ViewModel: CodePullRequestMergeViewModelProtoco
             }
         } header: {
             Text(CodeMergeCopy.methodHeader)
+        }
+        .listSectionSpacing(8)
+        // Its own card under the picker: what the method does to the
+        // history, drawn; the help below says it in words (the diagram is
+        // hidden from VoiceOver).
+        Section {
+            StackMergeMethodDiagram(kind: sheet.method.diagramKind, targetBranch: detail.targetBranch,
+                                    sourceBranch: detail.sourceBranch)
+                .accessibilityIdentifier("codeMerge.sheet.methodDiagram")
         } footer: {
             Text(CodeMergeCopy.methodHelp(sheet.method, host: host, target: detail.targetBranch))
                 .accessibilityIdentifier("codeMerge.sheet.methodHelp")

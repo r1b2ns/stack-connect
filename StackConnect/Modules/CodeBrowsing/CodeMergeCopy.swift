@@ -72,7 +72,10 @@ enum CodeMergeCopy {
                 return String(localized: "code.merge.method.mergeCommit", defaultValue: "Merge Commit",
                               comment: "Pull request merge sheet, GitHub: the merge method adding a merge commit.")
             }
-            return mergeButton
+            // Its own key, not the button's: the picker's segment is the
+            // method's short name ("Merge"), the button an action.
+            return String(localized: "code.merge.method.merge", defaultValue: "Merge",
+                          comment: "Pull request merge sheet, GitLab and Azure DevOps: the merge method adding a merge commit, as a short segment of the method picker.")
         case .squash:
             return String(localized: "code.merge.method.squash", defaultValue: "Squash",
                           comment: "Pull request merge sheet: the merge method combining the commits into one.")
