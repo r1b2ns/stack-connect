@@ -106,7 +106,7 @@ struct ProjectsIntroSheet: View {
         let isActive = index == intro.page
         switch index {
         case 0: ProjectsIntroGroupStage(isActive: isActive)
-        case 1: ProjectsIntroDashboardStage(isActive: isActive)
+        case 1: ProjectsIntroProjectScreenStage(isActive: isActive)
         case 2: ProjectsIntroLinksStage(isActive: isActive)
         default: ProjectsIntroProjectGroupsStage(isActive: isActive)
         }
@@ -192,7 +192,7 @@ enum ProjectsIntroCopy {
         case 0:
             return String(localized: "Group what belongs to the same product", comment: "Projects intro sheet, page 1 title: a project groups the pieces of one product.")
         case 1:
-            return String(localized: "One dashboard per project", comment: "Projects intro sheet, page 2 title: each project has its own dashboard.")
+            return String(localized: "One screen per project", comment: "Projects intro sheet, page 2 title: each project opens its own screen, a list of its linked items.")
         case 2:
             return String(localized: "It links, it doesn't copy", comment: "Projects intro sheet, page 3 title: a project only links items, nothing is copied or moved.")
         default:
@@ -205,7 +205,7 @@ enum ProjectsIntroCopy {
         case 0:
             return String(localized: "Mobile apps, Firebase projects and repositories, even when they live in different accounts.", comment: "Projects intro sheet, page 1 message: what a project can group.")
         case 1:
-            return String(localized: "Each project has its own screen with widgets from the services you linked. Pick and arrange the widgets the way you like.", comment: "Projects intro sheet, page 2 message: the project dashboard and its widgets.")
+            return String(localized: "Open a project to see its apps, Firebase projects and repositories in one list. Favorite the ones you use most to keep them on top.", comment: "Projects intro sheet, page 2 message: what a project's screen shows (its linked items in one list, favorites on top).")
         case 2:
             return String(localized: "An item can be in more than one project. Removing an item from a project deletes nothing in the service.", comment: "Projects intro sheet, page 3 message: items can be shared by projects; removing one deletes nothing remotely.")
         default:
@@ -227,24 +227,14 @@ enum ProjectsIntroCopy {
         String(localized: "Repository", comment: "Projects intro sheet, page 1 animation: example item chip (a code repository).")
     }
 
-    static var downloads: String {
-        String(localized: "Downloads", comment: "Widget name (project dashboard): App Store first-time downloads of the project's apps.")
+    static var favorites: String {
+        String(localized: "Favorites", comment: "A label for a section of a list of apps that are marked as favorites.")
     }
 
-    static var crashes: String {
-        String(localized: "Crashes", comment: "Projects intro sheet, page 2 animation: title of an example widget (app crashes).")
-    }
-
-    static var ratings: String {
-        String(localized: "Ratings", comment: "Projects intro sheet, page 2 animation: title of an example widget (average App Store rating).")
-    }
-
-    static var pipeline: String {
-        String(localized: "Pipeline", comment: "Projects intro sheet, page 2 animation: title of an example widget (the latest CI pipeline run).")
-    }
-
-    static var passed: String {
-        String(localized: "Passed", comment: "CI run status: succeeded.")
+    /// Page 2 animation: the example section header above a Firebase
+    /// project and a repository. Shares the app's generic "Services" key.
+    static var services: String {
+        String(localized: "Services")
     }
 
     static var clientX: String {

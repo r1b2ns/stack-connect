@@ -69,28 +69,14 @@ struct ProjectsIntroGroupStage: View {
 
     let isActive: Bool
 
-    private struct Pill {
-        let title: String
-        let systemImage: String
-        let background: Color
-        let foreground: Color
-    }
-
-    private var pills: [Pill] {
-        [
-            Pill(title: ProjectsIntroCopy.iOSApp, systemImage: "apple.logo", background: .blue, foreground: .white),
-            Pill(title: ProjectsIntroCopy.firebase, systemImage: "flame.fill", background: .yellow, foreground: .black),
-            Pill(title: ProjectsIntroCopy.repository, systemImage: "chevron.left.forwardslash.chevron.right",
-                 background: Color(uiColor: .systemGray), foreground: .white)
-        ]
-    }
+    private var items: [ProjectsIntroItem] { [.iOSApp, .firebase, .repository] }
 
     var body: some View {
         ProjectsIntroStage(isActive: isActive) { isShown, _ in
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(pills.enumerated()), id: \.offset) { index, pill in
-                        buildPill(pill)
+                    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                        buildPill(item)
                             .offset(x: isShown ? 0 : -180)
                             .opacity(isShown ? 1 : 0)
                             .animation(.spring(duration: 0.7, bounce: 0.2).delay(isShown ? Double(index) * 0.25 : 0),
@@ -106,78 +92,90 @@ struct ProjectsIntroGroupStage: View {
         }
     }
 
-    private func buildPill(_ pill: Pill) -> some View {
+    private func buildPill(_ item: ProjectsIntroItem) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: pill.systemImage)
+            Image(systemName: item.systemImage)
                 .font(.system(size: 11, weight: .semibold))
-            Text(pill.title)
+            Text(item.title)
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(pill.foreground)
+        .foregroundStyle(item.foreground)
         .padding(.horizontal, 10)
         .frame(width: 128, height: 30)
-        .background(pill.background, in: .rect(cornerRadius: 8, style: .continuous))
+        .background(item.background, in: .rect(cornerRadius: 8, style: .continuous))
     }
 }
 
-// MARK: - Page 2: dashboard
+// MARK: - Page 2: project screen
 
-/// A 2×2 grid of mini widgets popping in one after the other.
-struct ProjectsIntroDashboardStage: View {
+/// A mini project screen, like `StackProjectView`: a "Favorites" section with
+/// the iOS app, then a section with a Firebase project and a repository. The
+/// rows slide in one after the other, the favorite's star pops in last.
+struct ProjectsIntroProjectScreenStage: View {
 
     let isActive: Bool
 
     var body: some View {
         ProjectsIntroStage(isActive: isActive) { isShown, _ in
-            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-                GridRow {
-                    buildTile(index: 0, isShown: isShown, title: ProjectsIntroCopy.downloads) {
-                        Text(1_284, format: .number)
-                            .font(.system(size: 20, weight: .bold))
-                    }
-                    buildTile(index: 1, isShown: isShown, title: ProjectsIntroCopy.crashes) {
-                        Text(3, format: .number)
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(.orange)
-                    }
-                }
-                GridRow {
-                    buildTile(index: 2, isShown: isShown, title: ProjectsIntroCopy.ratings) {
-                        Text(4.8, format: .number.precision(.fractionLength(1)))
-                            .font(.system(size: 20, weight: .bold))
-                    }
-                    buildTile(index: 3, isShown: isShown, title: ProjectsIntroCopy.pipeline) {
-                        Text(ProjectsIntroCopy.passed)
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.green)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                ProjectsIntroSectionHeader(title: ProjectsIntroCopy.favorites)
+                    .modifier(SlideIn(isShown: isShown, delay: 0))
+                buildRow(.iOSApp, isFavorite: true, isShown: isShown)
+                    .modifier(SlideIn(isShown: isShown, delay: 0))
+
+                ProjectsIntroSectionHeader(title: ProjectsIntroCopy.services)
+                    .padding(.top, 10)
+                    .modifier(SlideIn(isShown: isShown, delay: 0.25))
+                buildRow(.firebase, isFavorite: false, isShown: isShown)
+                    .modifier(SlideIn(isShown: isShown, delay: 0.25))
+                buildRow(.repository, isFavorite: false, isShown: isShown)
+                    .modifier(SlideIn(isShown: isShown, delay: 0.5))
             }
-            .padding(18)
+            .frame(maxWidth: 260)
+            .padding(.horizontal, 24)
         }
     }
 
-    private func buildTile<Value: View>(index: Int, isShown: Bool, title: String,
-                                        @ViewBuilder value: () -> Value) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            value()
+    /// A mini item row: the item's icon, its name, a chevron (rows open
+    /// the item's screen) and, for a favorite, a star that pops in last.
+    private func buildRow(_ item: ProjectsIntroItem, isFavorite: Bool, isShown: Bool) -> some View {
+        ProjectsIntroMiniRow(title: item.title) {
+            Image(systemName: item.systemImage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(item.foreground)
+                .frame(width: 18, height: 18)
+                .background(item.background, in: .rect(cornerRadius: 5, style: .continuous))
+        } trailing: {
+            HStack(spacing: 6) {
+                if isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.yellow)
+                        .scaleEffect(isShown ? 1 : 0.2)
+                        .opacity(isShown ? 1 : 0)
+                        .animation(.spring(duration: 0.5, bounce: 0.5).delay(isShown ? 1.05 : 0), value: isShown)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(10)
-        .background(ProjectsIntroPalette.tile, in: .rect(cornerRadius: 14, style: .continuous))
-        .scaleEffect(isShown ? 1 : 0.4)
-        .opacity(isShown ? 1 : 0)
-        .animation(.spring(duration: 0.55, bounce: 0.35).delay(isShown ? Double(index) * 0.2 : 0), value: isShown)
+    }
+
+    /// Slides in from the left and fades in after `delay`; out at once.
+    private struct SlideIn: ViewModifier {
+        let isShown: Bool
+        let delay: Double
+
+        func body(content: Content) -> some View {
+            content
+                .offset(x: isShown ? 0 : -40)
+                .opacity(isShown ? 1 : 0)
+                .animation(.spring(duration: 0.6, bounce: 0.2).delay(isShown ? delay : 0), value: isShown)
+        }
     }
 }
 
@@ -322,7 +320,6 @@ private struct ProjectsIntroProjectGroupsScene: View {
         static let secondHeader: CGFloat = 108
         static let atlas: CGFloat = 132
         static let pocketDestination: CGFloat = 164
-        static let rowHeight: CGFloat = 26
     }
 
     init(isShown: Bool, isLooping: Bool) {
@@ -388,8 +385,70 @@ private struct ProjectsIntroProjectGroupsScene: View {
         }
     }
 
-    /// Like the projects list's section headers: caption, uppercase.
     private func buildHeader(_ title: String, width: CGFloat) -> some View {
+        ProjectsIntroSectionHeader(title: title)
+            .frame(width: width)
+    }
+
+    /// A mini project row: the orange project icon and a name. Product
+    /// names are sample data, not translated.
+    private func buildRow(_ name: String, width: CGFloat) -> some View {
+        ProjectsIntroMiniRow(title: name) {
+            Image(systemName: StackProjectCopy.systemImage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 18, height: 18)
+                .background(StackProjectCopy.color, in: .rect(cornerRadius: 5, style: .continuous))
+        } trailing: {
+            EmptyView()
+        }
+        .frame(width: width)
+    }
+}
+
+// MARK: - Shared pieces
+
+/// The example items of the stages, with the colors of their chips.
+enum ProjectsIntroItem {
+    case iOSApp
+    case firebase
+    case repository
+
+    var title: String {
+        switch self {
+        case .iOSApp:     return ProjectsIntroCopy.iOSApp
+        case .firebase:   return ProjectsIntroCopy.firebase
+        case .repository: return ProjectsIntroCopy.repository
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .iOSApp:     return "apple.logo"
+        case .firebase:   return "flame.fill"
+        case .repository: return "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    var background: Color {
+        switch self {
+        case .iOSApp:     return .blue
+        case .firebase:   return .yellow
+        case .repository: return Color(uiColor: .systemGray)
+        }
+    }
+
+    var foreground: Color {
+        self == .firebase ? .black : .white
+    }
+}
+
+/// Like the lists' section headers: caption, uppercase, leading.
+struct ProjectsIntroSectionHeader: View {
+
+    let title: String
+
+    var body: some View {
         Text(title)
             .font(.system(size: 11, weight: .semibold))
             .textCase(.uppercase)
@@ -397,25 +456,32 @@ private struct ProjectsIntroProjectGroupsScene: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 4)
-            .frame(width: width, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    /// A mini project row: the orange project icon and a name. Product
-    /// names are sample data, not translated.
-    private func buildRow(_ name: String, width: CGFloat) -> some View {
+/// A mini list row on a tile: an icon, a title (sample data is passed
+/// already resolved) and trailing accessories.
+struct ProjectsIntroMiniRow<Icon: View, Trailing: View>: View {
+
+    static var height: CGFloat { 26 }
+
+    let title: String
+    @ViewBuilder let icon: () -> Icon
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: StackProjectCopy.systemImage)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 18, height: 18)
-                .background(StackProjectCopy.color, in: .rect(cornerRadius: 5, style: .continuous))
-            Text(verbatim: name)
+            icon()
+            Text(verbatim: title)
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
             Spacer(minLength: 0)
+            trailing()
         }
         .padding(.horizontal, 8)
-        .frame(width: width, height: Layout.rowHeight)
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.height)
         .background(ProjectsIntroPalette.tile, in: .rect(cornerRadius: 8, style: .continuous))
     }
 }

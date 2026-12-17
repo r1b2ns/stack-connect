@@ -241,6 +241,22 @@ final class ProjectsListIntroViewModelTests: XCTestCase {
         XCTAssertEqual(ProjectsIntroCopy.title(page: 2), "It links, it doesn't copy", "page 3 keeps its copy")
     }
 
+    /// Regression: page 2 promised a dashboard of widgets a project's
+    /// screen does not have. It describes the real screen: a list of the
+    /// project's items with favorites on top.
+    func testTheSecondPageDescribesTheProjectScreenWithoutWidgets() {
+        let title = ProjectsIntroCopy.title(page: 1)
+        let message = ProjectsIntroCopy.message(page: 1)
+
+        XCTAssertEqual(title, "One screen per project")
+        XCTAssertEqual(message,
+                       "Open a project to see its apps, Firebase projects and repositories in one list. Favorite the ones you use most to keep them on top.")
+        for text in [title, message] {
+            XCTAssertFalse(text.localizedCaseInsensitiveContains("widget"), text)
+            XCTAssertFalse(text.localizedCaseInsensitiveContains("dashboard"), text)
+        }
+    }
+
     func testThePrimaryButtonsReportTheirAnalyticsButton() {
         XCTAssertEqual(ProjectsIntroPrimaryButton.continue.analyticsButton, .continue)
         XCTAssertEqual(ProjectsIntroPrimaryButton.createFirstProject.analyticsButton, .createProject)
