@@ -18,6 +18,9 @@ enum NowEditModeSource: String, Sendable {
     case voiceOver = "voiceover"
     /// "Edit Widgets" in the Widgets gallery.
     case gallery
+    /// "Edit Widgets" in a Live or Needs attention card's context menu
+    /// (press and hold on those cards shows the menu).
+    case contextMenu = "context_menu"
 }
 
 // MARK: - Removal

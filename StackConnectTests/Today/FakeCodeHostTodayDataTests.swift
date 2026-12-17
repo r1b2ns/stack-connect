@@ -67,9 +67,9 @@ final class FakeCodeHostTodayDataTests: XCTestCase {
         for card in cards {
             XCTAssertNotEqual(card.destination, .none, "\(card.content.analyticsKind) (\(card.section)) opens nothing")
         }
-        let accountIds = Set(snapshots.map(\.accountId))
         XCTAssertEqual(cards.first { $0.content.analyticsKind == "metric_open_pull_requests" }?.destination,
-                       .codeRepositories(accountIds: accountIds))
+                       .nowWidgetList(.pullRequests, newSince: nil))
+        XCTAssertEqual(cards.first { $0.content.analyticsKind == "metric_pipelines_24h" }?.destination, .nowPipelineRuns)
     }
 
     /// The fake Home's Running Pipelines widget (seeded by

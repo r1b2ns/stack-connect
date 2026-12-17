@@ -30,6 +30,7 @@ enum NowPipelinesHealthReader {
             rows.append((rank, NowWidgetRow(
                 id: "pipelines.\(snapshot.accountId).\(snapshot.repository.id)",
                 date: item.latestDate,
+                accountId: snapshot.accountId,
                 content: .pipelineHealth(item),
                 destination: .codeRuns(snapshot.repository, accountId: snapshot.accountId)
             )))

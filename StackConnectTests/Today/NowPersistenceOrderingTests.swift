@@ -112,7 +112,7 @@ final class NowPersistenceOrderingTests: XCTestCase {
         store.loadDelays = [.milliseconds(150)]
 
         sut.open(try card("l0", in: sut))
-        sut.dismiss(try card("att", in: sut), method: .button)
+        sut.dismiss(try card("att", in: sut), method: .contextMenu)
         await sut.pendingReadStateWrite?.value
 
         let stored = await TodayReadStateStore(storage: storage).load()
@@ -127,7 +127,7 @@ final class NowPersistenceOrderingTests: XCTestCase {
         await sut.pendingReadStateWrite?.value
         store.loadDelays = [.milliseconds(150)]
 
-        sut.dismiss(try card("att", in: sut), method: .fullSwipe)
+        sut.dismiss(try card("att", in: sut), method: .contextMenu)
         await sut.reappeared()
 
         XCTAssertNil(sut.uiState.feed.section(.attention), "The dismissed card stays gone")
@@ -146,7 +146,7 @@ final class NowPersistenceOrderingTests: XCTestCase {
         await list.load()
         store.loadDelays = [.milliseconds(150)]
 
-        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .button)
+        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .swipe)
         // Back on Now right away: it waits for the list's write.
         await sut.reappeared()
 
@@ -162,7 +162,7 @@ final class NowPersistenceOrderingTests: XCTestCase {
         await list.load()
         store.loadDelays = [.milliseconds(150)]
 
-        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .button)
+        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .swipe)
         await list.load()
 
         XCTAssertTrue(list.uiState.items.isEmpty)

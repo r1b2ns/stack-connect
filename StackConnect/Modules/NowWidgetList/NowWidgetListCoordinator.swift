@@ -11,4 +11,9 @@ extension HomeCoordinator {
     func navigateToNowWidgetList(kind: NowWidgetKind, newSince: Date?) {
         push(HomeRoute.nowWidgetList(kind: kind, newSince: newSince))
     }
+
+    /// The runs Numbers' Pipelines tile counts, in the full list's style.
+    func navigateToNowPipelineRuns() {
+        push(HomeRoute.nowPipelineRuns)
+    }
 }

@@ -82,6 +82,7 @@ final class NowReleaseRadarReaderTests: XCTestCase {
         XCTAssertEqual(version.versionString, "2.6.1")
         XCTAssertEqual(version.platform, .ios)
         XCTAssertEqual(accountId, "asc")
+        XCTAssertEqual(rows.map(\.accountId), ["asc", "asc", "asc"], "The row's account (grouping by account)")
     }
 
     func testAStoredVersionIsOpenedAsStored() {
@@ -152,6 +153,7 @@ final class NowReleaseRadarReaderTests: XCTestCase {
         let inReview = rows.first { stage($0) == .inReview }
         XCTAssertEqual(inReview?.destination, .googlePlayTracks(app: source.app, accountId: "play"),
                        "Not in the tracks cache: the app's tracks")
+        XCTAssertEqual(rolloutRow?.accountId, "play", "The row's account (grouping by account)")
     }
 
     // MARK: Every row opens a screen

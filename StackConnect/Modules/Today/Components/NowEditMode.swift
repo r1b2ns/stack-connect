@@ -264,7 +264,7 @@ enum NowEditCopy {
     /// mode (a long press does it otherwise).
     static var editWidgets: String {
         String(localized: "now.edit.enter", defaultValue: "Edit Widgets",
-               comment: "Now: VoiceOver action on the Now screen and button of the Widgets gallery; both enter edit mode, where widgets are moved and removed.")
+               comment: "Now: VoiceOver action on the Now screen, item of the press-and-hold menu of a Live or Needs Attention card, and button of the Widgets gallery; all enter edit mode, where widgets are moved and removed.")
     }
 
     static var moveUp: String {

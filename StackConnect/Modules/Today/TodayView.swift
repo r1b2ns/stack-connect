@@ -54,8 +54,6 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// Today appeared once already: later appearances (back from a pushed
     /// screen, another tab) only re-read what was opened meanwhile.
     @State private var hasAppeared = false
-    /// The open swipes: while one is open, nothing navigates.
-    @StateObject private var swipeTracker = NowSwipeTracker()
     /// Edit mode: the widget being dragged and the one it hovers (the
     /// insertion marker).
     @State private var draggedWidgetId: UUID?
@@ -66,7 +64,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
     private var isEditing: Bool { viewModel.uiState.isEditing }
-    /// Swipe to dismiss on Live and Needs attention; off in edit mode.
+    /// Dismiss (context menu) on Live and Needs attention; off in edit mode.
     private var isSwipeEnabled: Bool { !isEditing }
     /// A long press enters edit mode once Now shows the user's widgets and
     /// their stored layout was read.
@@ -99,6 +97,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                     NowEditHint()
                 } else {
                     buildHeader()
+                        .simultaneousGesture(editModeLongPress, including: canEnterEditMode ? .all : .subviews)
                     if viewModel.uiState.hasLoaded {
                         TodayAllAppsRow { navigate(viewModel.openAllApps()) }
                     }
@@ -106,15 +105,6 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                 }
                 buildContent()
             }
-            // A long press anywhere enters edit mode; taps and scrolling
-            // still reach the content.
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.5).onEnded { _ in
-                    guard canEnterEditMode else { return }
-                    withAnimation(.snappy) { viewModel.enterEditMode(source: .longPress) }
-                },
-                including: canEnterEditMode ? .all : .subviews
-            )
             .padding(.horizontal, isRegularWidth ? 24 : 16)
             .padding(.bottom, 24)
             // Very wide windows: the columns stay readable, centered.
@@ -199,7 +189,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .onChange(of: scenePhase) { _, phase in
             viewModel.setVisible(isOnScreen && phase == .active)
         }
-        .environment(\.nowSwipeTracker, swipeTracker)
+        .environment(\.nowEnterEditMode, canEnterEditMode ? { source in
+            withAnimation(.snappy) { viewModel.enterEditMode(source: source) }
+        } : nil)
         .nowUndoToast(viewModel.uiState.undo) {
             viewModel.undoDismiss()
         } onExpire: { undo in
@@ -299,6 +291,17 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         .accessibilityElement(children: .contain)
     }
 
+    /// A long press enters edit mode (taps and scrolling still reach the
+    /// content): on the header and on every widget, except on Live and Needs
+    /// attention, whose cards show their context menu instead (with "Edit
+    /// Widgets"); their header still enters edit mode (`NowWidgetView`).
+    private var editModeLongPress: some Gesture {
+        LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            guard canEnterEditMode else { return }
+            withAnimation(.snappy) { viewModel.enterEditMode(source: .longPress) }
+        }
+    }
+
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let layoutWidgets = viewModel.uiState.layout.widgets
         let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
@@ -311,6 +314,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             subtitle: widget.subtitle,
             isTwoColumns: isTwoColumns,
             isSwipeEnabled: isSwipeEnabled,
+            accounts: viewModel.uiState.accountDirectory,
             onHeaderTap: { navigate(viewModel.openHeader(widget)) },
             onOpen: { open($0) },
             onOpenRow: { navigate(viewModel.open($0, in: widget.kind)) },
@@ -318,6 +322,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             onDismiss: { viewModel.dismiss($0, method: $1) },
             onSeeAll: { navigate(viewModel.seeAll(widget.kind)) }
         )
+        .simultaneousGesture(editModeLongPress, including: canEnterEditMode && !widget.kind.hasDismissibleCards ? .all : .subviews)
         .nowEditableWidget(
             kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
             onMoveUp: shownIndex > 0 ? { moveWidget(widget.id, by: -1) } : nil,

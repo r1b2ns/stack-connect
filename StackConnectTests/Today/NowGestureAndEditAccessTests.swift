@@ -2,8 +2,8 @@ import UniformTypeIdentifiers
 import XCTest
 @testable import StackConnect
 
-/// Code review fixes, group 2: a cancelled swipe no longer blocks taps,
-/// edit mode is reachable without a long press (VoiceOver, the gallery),
+/// Code review fixes, group 2: dismissal uses the system's context menu and
+/// swipe actions, edit mode is reachable without a long press (VoiceOver, the gallery),
 /// nothing reacts to taps in edit mode, and a dragged widget carries a
 /// private type.
 @MainActor
@@ -11,62 +11,21 @@ final class NowGestureAndEditAccessTests: XCTestCase {
 
     private typealias F = TodayFixtures
 
-    // MARK: Swipe gate
+    // MARK: Native dismissal
 
-    private final class Clock {
-        var now = F.now
+    /// The hand-built swipe (and its tap gate) gave way to the system's
+    /// context menu (Now) and swipe actions (full lists).
+    func testOnlyLiveAndNeedsAttentionCardsHaveTheDismissContextMenu() {
+        for kind in NowWidgetKind.allCases {
+            XCTAssertEqual(kind.hasDismissibleCards, kind == .live || kind == .attention, "\(kind)")
+        }
     }
 
-    func testACancelledSwipeFreesTapsOnceSettled() {
-        let clock = Clock()
-        let gate = NowSwipeTapGate(now: { clock.now })
-        XCTAssertTrue(gate.dragChanged(CGSize(width: -40, height: 2)))
-        XCTAssertFalse(gate.allowsTap, "Dragging")
-
-        // The system cancelled the drag: `onEnded` never runs.
-        XCTAssertTrue(gate.dragInterrupted())
-        XCTAssertFalse(gate.isDragging)
-        XCTAssertNil(gate.isHorizontal)
-        clock.now = clock.now.addingTimeInterval(NowSwipeTapGate.settleInterval + 0.01)
-
-        XCTAssertTrue(gate.allowsTap, "Taps work again after a cancelled drag")
-    }
-
-    func testAnInterruptionWithoutADragChangesNothing() {
-        let gate = NowSwipeTapGate(now: { F.now })
-
-        XCTAssertFalse(gate.dragInterrupted())
-        XCTAssertTrue(gate.allowsTap)
-    }
-
-    func testAVerticalDragDoesNotSwipeAndEndsClean() {
-        let gate = NowSwipeTapGate(now: { F.now })
-
-        XCTAssertFalse(gate.dragChanged(CGSize(width: 3, height: 60)))
-        XCTAssertFalse(gate.dragEnded(), "Not a swipe")
-        XCTAssertNil(gate.isHorizontal)
-        XCTAssertTrue(gate.allowsTap)
-    }
-
-    func testAnEndedSwipeHoldsTapsOnlyForTheSettleInterval() {
-        let clock = Clock()
-        let gate = NowSwipeTapGate(now: { clock.now })
-        _ = gate.dragChanged(CGSize(width: -40, height: 0))
-
-        XCTAssertTrue(gate.dragEnded())
-        XCTAssertFalse(gate.allowsTap)
-        clock.now = clock.now.addingTimeInterval(NowSwipeTapGate.settleInterval + 0.01)
-        XCTAssertTrue(gate.allowsTap)
-    }
-
-    func testResetClearsADragUnderWay() {
-        let gate = NowSwipeTapGate(now: { F.now })
-        _ = gate.dragChanged(CGSize(width: -40, height: 0))
-
-        gate.reset()
-
-        XCTAssertFalse(gate.isDragging)
-        XCTAssertFalse(gate.isOpen)
+    func testTheDismissAndEditModeSourcesAreTracked() {
+        XCTAssertEqual(NowDismissMethod.swipe.rawValue, "swipe")
+        XCTAssertEqual(NowDismissMethod.contextMenu.rawValue, "context_menu")
+        XCTAssertEqual(NowDismissMethod.voiceover.rawValue, "voiceover")
+        XCTAssertEqual(NowEditModeSource.contextMenu.rawValue, "context_menu")
     }
 
     // MARK: Edit mode access

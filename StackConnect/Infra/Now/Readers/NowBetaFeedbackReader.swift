@@ -48,6 +48,7 @@ struct NowBetaFeedbackReader {
                 rows.append(NowWidgetRow(
                     id: "feedback.\(app.accountId).\(app.id).\(item.id)",
                     date: date,
+                    accountId: app.accountId,
                     content: .betaFeedback(NowBetaFeedbackItem(
                         feedback: item,
                         appName: app.name,

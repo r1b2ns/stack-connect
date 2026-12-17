@@ -128,7 +128,7 @@ final class NowReaderPerformanceTests: XCTestCase {
         XCTAssertEqual(refresher.starts, 1)
 
         let card = try XCTUnwrap(sut.uiState.feed.section(.live)?.cards.first)
-        sut.dismiss(card, method: .button)
+        sut.dismiss(card, method: .contextMenu)
         XCTAssertEqual(refresher.stops, 1, "Nothing live left on Now")
 
         await sut.load()

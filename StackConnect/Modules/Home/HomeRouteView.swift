@@ -171,6 +171,8 @@ struct HomeRouteView: View {
             NowWidgetListViewFactory.build(kind: kind, newSince: newSince)
         case .pullRequestComments(let target, let account):
             PullRequestCommentsViewFactory.build(target: target, account: account)
+        case .nowPipelineRuns:
+            NowWidgetListViewFactory.buildPipelineRuns()
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):

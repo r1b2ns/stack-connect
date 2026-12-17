@@ -63,6 +63,7 @@ final class NowExpirationsTests: XCTestCase {
         XCTAssertEqual(rows[2].destination, .profile(profile("Orbit AppStore", expiresInDays: 21.2), accountId: "asc"))
         for row in rows {
             XCTAssertNotEqual(row.destination, .none, row.id)
+            XCTAssertEqual(row.accountId, "asc", row.id)
         }
     }
 

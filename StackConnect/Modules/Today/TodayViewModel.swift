@@ -150,6 +150,9 @@ struct TodayUiState {
     var isLayoutLoaded = false
     /// What the Phase D widgets show (Release radar…), read with the feed.
     var widgetData = NowWidgetData.empty
+    /// The stored accounts' names: a widget with items of two accounts or
+    /// more groups them under one header per account.
+    var accountDirectory = NowAccountDirectory.empty
     /// The Undo toast after a dismissal; `nil` when none shows.
     var undo: NowDismissUndo?
     /// Browsing, or editing the widgets (long press, OK).
@@ -401,6 +404,7 @@ final class TodayViewModel: TodayViewModelProtocol {
         uiState.date = date
         uiState.feed = await Self.buildFeed(input)
         uiState.widgetData = widgetData
+        uiState.accountDirectory = NowAccountDirectory(accounts: accounts)
         buildCount += 1
         uiState.hasLoaded = true
         updateLiveRefresh()

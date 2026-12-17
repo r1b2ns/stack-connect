@@ -70,6 +70,10 @@ struct NowWidgetRowView: View {
         case .expiration(let item):
             NowWidgetLineView(title: NowExpirationCopy.title(item), trailing: NowExpirationCopy.date(item),
                               trailingTint: NowExpirationCopy.tint(item), subtitle: NowExpirationCopy.subtitle(item))
+        case .pipelineRun(let item):
+            NowWidgetLineView(title: item.repository.name, isPrivate: item.repository.visibility != .public,
+                              trailing: NowRunStatusCopy.status(item.run.status), trailingTint: NowRunStatusCopy.tint(item.run.status),
+                              subtitle: NowPipelineRunCopy.subtitle(item))
         }
     }
 
@@ -399,6 +403,19 @@ enum NowPipelinesHealthCopy {
                                 comment: "Now, CI/CD Health widget: the share of a repository's latest runs that passed. The argument is a percentage such as 90%."))
         }
         parts.append(item.repository.host.displayName)
+        return parts.joined(separator: " · ")
+    }
+}
+
+enum NowPipelineRunCopy {
+
+    /// "Build · main · 2 hr ago": the workflow, the branch and when it
+    /// started, each left out when unknown.
+    static func subtitle(_ item: NowPipelineRunItem) -> String {
+        var parts: [String] = []
+        if let name = item.run.name, !name.isEmpty { parts.append(name) }
+        if let branch = item.run.branch, !branch.isEmpty { parts.append(branch) }
+        parts.append(item.date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated).locale(.app)))
         return parts.joined(separator: " · ")
     }
 }

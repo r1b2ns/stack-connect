@@ -65,7 +65,7 @@ struct NowProjectSpotlightReader {
                   appKeys.contains("\(item.entry.provider.rawValue).\(item.entry.appId)") else { return nil }
             return item
         }
-        return NowWidgetRow(id: "project.\(project.id.uuidString).version", date: nil,
+        return NowWidgetRow(id: "project.\(project.id.uuidString).version", date: nil, accountId: nil,
                             content: .projectFact(.version(releases: releases)), destination: .project(id: project.id))
     }
 
@@ -91,6 +91,7 @@ struct NowProjectSpotlightReader {
         return NowWidgetRow(
             id: "project.\(project.id.uuidString).pipelines",
             date: nil,
+            accountId: nil,
             content: .projectFact(.pipelines(running: running, failed: failed, passed: passed, repositories: snapshots.count)),
             destination: .codeRuns(opened.repository, accountId: opened.accountId)
         )
@@ -105,6 +106,7 @@ struct NowProjectSpotlightReader {
         return NowWidgetRow(
             id: "project.\(project.id.uuidString).reviews",
             date: nil,
+            accountId: nil,
             content: .projectFact(.reviews(average: average, count: own.count, unreplied: unreplied)),
             destination: reviewsDestination(items: items, apps: apps)
         )

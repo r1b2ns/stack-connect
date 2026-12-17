@@ -79,6 +79,9 @@ struct StackAccountGroupHeader: View {
     var isExpanded = true
     /// Expands or collapses the section; `nil` keeps a plain header.
     var onToggle: (() -> Void)?
+    /// `false`: the title alone, without "· N accounts" (one account's
+    /// section, e.g. on Now).
+    var showsCount = true
 
     var body: some View {
         HStack(spacing: 6) {
@@ -112,7 +115,7 @@ struct StackAccountGroupHeader: View {
 
     /// "App Store Connect · 2 accounts".
     private var fullTitle: String {
-        "\(title) · \(countText ?? Self.countTitle(count))"
+        showsCount ? "\(title) · \(countText ?? Self.countTitle(count))" : title
     }
 
     private func buildTitle() -> some View {
@@ -145,6 +148,13 @@ extension StackAccountGroupHeader {
     init(provider: ProviderType, count: Int, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(title: provider.displayName, iconName: provider.iconName, color: provider.color, identifier: provider.rawValue,
                   count: count, isExpanded: isExpanded, onToggle: onToggle)
+    }
+
+    /// The header of one account's section: its name after its provider's
+    /// icon, no count.
+    init(accountName: String, provider: ProviderType) {
+        self.init(title: accountName, iconName: provider.iconName, color: provider.color, identifier: provider.rawValue,
+                  count: 1, showsCount: false)
     }
 
     /// The header of `group` (a store, or the Code section).

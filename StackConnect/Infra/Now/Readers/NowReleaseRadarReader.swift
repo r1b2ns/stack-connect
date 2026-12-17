@@ -138,6 +138,7 @@ struct NowReleaseRadarReader {
         NowWidgetRow(
             id: "release.\(entry.id).\(stage)",
             date: entry.recency,
+            accountId: entry.accountId,
             content: .release(NowReleaseRadarItem(entry: entry, stage: stage)),
             destination: appStoreDestination(entry, stage: stage, storedVersions: storedVersions)
         )
@@ -262,6 +263,7 @@ struct NowReleaseRadarReader {
         NowWidgetRow(
             id: "release.\(entry.id).\(stage)",
             date: entry.recency,
+            accountId: entry.accountId,
             content: .release(NowReleaseRadarItem(entry: entry, stage: stage)),
             destination: googlePlayDestination(key: key, source: source)
         )

@@ -410,6 +410,9 @@ enum TodayDestination: Hashable {
     /// A Now widget's full list. `newSince`: what happened after it is new
     /// (Now's previous opening), as on Now.
     case nowWidgetList(NowWidgetKind, newSince: Date?)
+    /// The CI runs Numbers' Pipelines tile counts (last 24 hours, every
+    /// watched repository), newest first.
+    case nowPipelineRuns
     /// Every app and account (`HomeRoute.allAppsAndAccounts`): Numbers'
     /// title and Downloads, until a per-app numbers screen exists (Q14).
     case allApps
@@ -462,6 +465,7 @@ enum TodayDestination: Hashable {
         case .allReviews:                return "all_reviews"
         case .accountsList:              return "accounts_list"
         case .nowWidgetList:             return "now_widget_list"
+        case .nowPipelineRuns:           return "now_pipeline_runs"
         case .allApps:                   return "all_apps_and_accounts"
         case .growthMetrics:             return "growth_metrics"
         case .codeRepositories(let ids): return ids.count == 1 ? "code_repository_list" : "accounts_list"

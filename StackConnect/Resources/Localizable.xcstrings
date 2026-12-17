@@ -410407,7 +410407,7 @@
       }
     },
     "now.card.dismiss" : {
-      "comment" : "Now: button revealed by swiping a Live or Needs Attention card to the left, and its VoiceOver action. It hides the card from Now; nothing changes in the store or the code host.",
+      "comment" : "Now: action on a Live or Needs Attention card (its press-and-hold menu, its swipe action in the full list, and its VoiceOver action). It hides the card from Now; nothing changes in the store or the code host.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -410669,95 +410669,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "復原"
-          }
-        }
-      }
-    },
-    "now.widgetList.swipeHelp" : {
-      "comment" : "Now: one line of help under the title of the Live and Needs Attention full lists.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wische nach links, um ein Element auszublenden."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swipe left on an item to dismiss it."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desliza un elemento a la izquierda para descartarlo."
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desliza un elemento a la izquierda para descartarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balayez un élément vers la gauche pour le masquer."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scorri un elemento verso sinistra per ignorarlo."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "項目を左にスワイプすると非表示にできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "항목을 왼쪽으로 쓸어 넘기면 닫을 수 있습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veeg een item naar links om het te verbergen."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deslize um item para a esquerda para dispensá-lo."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deslize um item para a esquerda para o dispensar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Смахните элемент влево, чтобы скрыть его."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Svep åt vänster på ett objekt för att avfärda det."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將項目向左滑動即可略過。"
           }
         }
       }
@@ -413344,7 +413255,7 @@
       }
     },
     "now.edit.enter" : {
-      "comment" : "Now: VoiceOver action on the Now screen and button of the Widgets gallery; both enter edit mode, where widgets are moved and removed.",
+      "comment" : "Now: VoiceOver action on the Now screen, item of the press-and-hold menu of a Live or Needs Attention card, and button of the Widgets gallery; all enter edit mode, where widgets are moved and removed.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

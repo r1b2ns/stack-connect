@@ -70,6 +70,7 @@ final class NowPipelinesHealthTests: XCTestCase {
                        "No row without runs; the same repository through two accounts once")
         let red = CodeHostFixtures.repository(.github, path: "acme/red")
         XCTAssertEqual(rows.first?.destination, .codeRuns(red, accountId: "gh"))
+        XCTAssertEqual(rows.first?.accountId, "gh", "The row's account (grouping by account)")
         for row in rows {
             XCTAssertNotEqual(row.destination, .none, row.id)
         }

@@ -149,7 +149,7 @@ final class NowWidgetNavigationTests: XCTestCase {
     func testElementsAndRoutesAreFixedSnakeCaseValues() {
         let target = HomeWidgetFirebaseTarget(accountId: "fb", projectId: "p", displayName: "P")
         let destinations: [TodayDestination] = [
-            .allReviews, .accountsList, .allApps, .allActivity(newSince: nil), .nowWidgetList(.live, newSince: nil),
+            .allReviews, .accountsList, .allApps, .allActivity(newSince: nil), .nowWidgetList(.live, newSince: nil), .nowPipelineRuns,
             .analytics(target), .remoteConfig(target), .growthMetrics(target),
             .codeRepositories(accountIds: ["a"]), .codeRepositories(accountIds: ["a", "b"]),
             .testFlight(appId: "1", accountId: "a"), .project(id: UUID()),
@@ -175,6 +175,12 @@ final class NowWidgetNavigationTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(10))
         }
         return routes
+    }
+
+    func testThePipelinesNumberPushesItsRunsList() async {
+        let routes = await routes(for: .nowPipelineRuns)
+        XCTAssertEqual(routes, [.nowPipelineRuns])
+        XCTAssertEqual(TodayDestination.nowPipelineRuns.analyticsRoute, "now_pipeline_runs")
     }
 
     func testAllAppsPushesAllAppsAndAccounts() async {

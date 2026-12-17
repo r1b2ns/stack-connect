@@ -10,6 +10,10 @@ struct NowWidgetRow: Identifiable, Hashable {
     let id: String
     /// When the thing happened (sorting); `nil` when the source has no date.
     let date: Date?
+    /// The account the row comes from (the widget groups its rows by account
+    /// when they come from more than one); `nil` when it has none (Project
+    /// spotlight).
+    let accountId: String?
     let content: NowWidgetRowContent
     /// Every row opens a screen (plan `now-tab.md` §4.2).
     var destination: TodayDestination
@@ -29,6 +33,18 @@ enum NowWidgetRowContent: Hashable {
     case pullRequest(NowPullRequestItem)
     /// A certificate or provisioning profile that expires soon (Expirations).
     case expiration(NowExpirationItem)
+    /// One CI run counted by Numbers' Pipelines (its runs list).
+    case pipelineRun(NowPipelineRunItem)
+}
+
+// MARK: - Pipeline runs
+
+/// One CI run of a watched repository (the runs Numbers' Pipelines counts).
+struct NowPipelineRunItem: Hashable {
+    let run: CodePipelineRun
+    let repository: CodeRepository
+    /// When it started (its snapshot's fetch when the host gave no start).
+    let date: Date
 }
 
 // MARK: - Expirations
@@ -327,10 +343,13 @@ struct NowWidgetData: Hashable {
     var betaFeedback: [NowWidgetRow] = []
     /// CI/CD health's rows: failing repositories first.
     var pipelinesHealth: [NowWidgetRow] = []
-    /// Pull requests' rows: awaiting the user's review first.
+    /// Pull requests' rows: newest first.
     var pullRequests: [NowWidgetRow] = []
     /// Expirations' rows: soonest first.
     var expirations: [NowWidgetRow] = []
+    /// The runs Numbers' Pipelines counts, newest first (its list; read
+    /// with the code hosts).
+    var pipelineRuns: [NowWidgetRow] = []
     /// Ratings: the synced reviews of both stores in short.
     var ratings = NowRatingsSummary(ratings: [])
     /// The account types the user has connected (the gallery's "Connect …"
@@ -472,6 +491,7 @@ struct NowWidgetDataReader: NowWidgetDataReading {
         data.ratings = NowRatingsSummary(ratings: reviews.map(\.review.rating))
         data.pipelinesHealth = NowPipelinesHealthReader.rows(codeHost)
         data.pullRequests = NowPullRequestsReader.rows(codeHost)
+        data.pipelineRuns = NowPipelineRunsReader.rows(codeHost, now: context.now)
         if needs.projects {
             data.projects = await NowProjectSpotlightReader(storage: storage, featureFlags: featureFlags)
                 .spotlights(context: context, releaseRadar: data.releaseRadar, codeHost: codeHost, reviews: reviews, allApps: allApps)

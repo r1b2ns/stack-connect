@@ -42,7 +42,7 @@ struct NowExpirationsReader {
                     isExpired: expiresAt <= now
                 )
                 rows.append(NowWidgetRow(id: "expiration.certificate.\(snapshot.accountId).\(certificate.id)", date: expiresAt,
-                                         content: .expiration(item), destination: .certificate(certificate, accountId: snapshot.accountId)))
+                                         accountId: snapshot.accountId, content: .expiration(item), destination: .certificate(certificate, accountId: snapshot.accountId)))
             }
             for profile in snapshot.profiles {
                 guard let expiresAt = profile.expirationDate, isInWindow(expiresAt, now: now),
@@ -54,7 +54,7 @@ struct NowExpirationsReader {
                     isExpired: expiresAt <= now
                 )
                 rows.append(NowWidgetRow(id: "expiration.profile.\(snapshot.accountId).\(profile.id)", date: expiresAt,
-                                         content: .expiration(item), destination: .profile(profile, accountId: snapshot.accountId)))
+                                         accountId: snapshot.accountId, content: .expiration(item), destination: .profile(profile, accountId: snapshot.accountId)))
             }
         }
         return rows.sorted { ($0.date ?? .distantFuture, $0.id) < ($1.date ?? .distantFuture, $1.id) }

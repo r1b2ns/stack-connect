@@ -31,6 +31,23 @@ final class TodayCodeHostUITests: XCTestCase {
         XCTAssertTrue(scrollTo(element("today.metric.metric_open_pull_requests")), "Open pull requests in Numbers")
     }
 
+    /// Numbers' Open PRs and Pipelines open the items they count.
+    func testTheCodeNumbersOpenTheirLists() {
+        app = launch()
+
+        let pulls = element("today.metric.metric_open_pull_requests")
+        XCTAssertTrue(pulls.waitForExistence(timeout: 60) || scrollTo(pulls), "Open PRs in Numbers")
+        XCTAssertTrue(scrollTo(pulls))
+        pulls.tap()
+        XCTAssertTrue(element("nowWidgetList.pull_requests").waitForExistence(timeout: 15), "The open pull requests list")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let pipelines = element("today.metric.metric_pipelines_24h")
+        XCTAssertTrue(scrollTo(pipelines), "Pipelines in Numbers")
+        pipelines.tap()
+        XCTAssertTrue(element("nowWidgetList.pipeline_runs").waitForExistence(timeout: 15), "The runs list")
+    }
+
     func testOpeningTheFailedPipelineShowsItsJobsAndTheExcerpt() {
         app = launch()
 

@@ -250,7 +250,7 @@ final class NowEditModeTests: XCTestCase {
         let card = try XCTUnwrap(sut.uiState.feed.section(.live)?.cards.first)
         sut.enterEditMode()
 
-        sut.dismiss(card, method: .fullSwipe)
+        sut.dismiss(card, method: .contextMenu)
 
         XCTAssertNil(sut.uiState.undo)
         XCTAssertNotNil(sut.uiState.feed.section(.live)?.cards.first { $0.id == card.id })

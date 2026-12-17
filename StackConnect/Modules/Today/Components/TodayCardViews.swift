@@ -106,10 +106,6 @@ struct TodayEventCardView: View {
 
     let item: TodayFeedCard
     let action: () -> Void
-    /// The swipe the card sits in (Live, Needs attention): a tap ending a
-    /// swipe, or on an open one, does not open the card.
-    @Environment(\.nowSwipeTapGate) private var tapGate
-    @Environment(\.nowSwipeTracker) private var swipeTracker
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var presentation: TodayCardPresentation { TodayCardPresentation(card: item.card) }
@@ -117,9 +113,9 @@ struct TodayEventCardView: View {
     private var isLarge: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        Button { tapGate.perform(action, tracker: swipeTracker) } label: {
+        Button(action: action) {
             buildContent()
-                .stackSurface()
+                .nowCardSurface()
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
@@ -289,7 +285,7 @@ struct TodayMetricTileView: View {
                 .lineLimit(isLarge ? nil : 2)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .stackSurface(padding: 12)
+        .nowCardSurface(padding: 12)
         // "Active users, 1,284, last 7 days": the title, then the number
         // with its caption as one value.
         .accessibilityElement(children: .ignore)
@@ -354,7 +350,7 @@ struct TodayReviewCardView: View {
             .frame(width: fillsWidth ? nil : (dynamicTypeSize.isAccessibilitySize ? 300 : 250),
                    height: fillsWidth || dynamicTypeSize.isAccessibilitySize ? nil : 150, alignment: .topLeading)
             .frame(maxWidth: fillsWidth ? .infinity : nil, alignment: .topLeading)
-            .stackSurface(padding: 12)
+            .nowCardSurface(padding: 12)
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)

@@ -2,8 +2,8 @@ import XCTest
 @testable import StackConnect
 
 /// Pull requests (plan `now-tab.md` §6.2, D8): the open pull / merge
-/// requests of the watched repositories, those awaiting the user's review
-/// first, then the user's own; each row opens the pull request.
+/// requests of the watched repositories, newest first; each row opens the
+/// pull request.
 @MainActor
 final class NowPullRequestsTests: XCTestCase {
 
@@ -42,7 +42,10 @@ final class NowPullRequestsTests: XCTestCase {
 
     // MARK: Reader
 
-    func testReviewRequestsComeFirstThenTheUsersOwnThenTheNewest() {
+    /// Regression: the widget listed review requests first, then the user's
+    /// own; it is newest first now, whatever the role (the role stays on the
+    /// row for its marker).
+    func testPullRequestsAreNewestFirstWhateverTheirRole() {
         let data = NowCodeHostData(snapshots: [snapshot(pulls: [
             pull(1, hoursAgo: 1),
             pull(2, reviewers: ["ANA"], hoursAgo: 30),
@@ -54,14 +57,33 @@ final class NowPullRequestsTests: XCTestCase {
 
         let rows = NowPullRequestsReader.rows(data)
 
-        XCTAssertEqual(numbers(rows), [2, 5, 3, 6, 1, 4])
-        guard case .pullRequest(let first)? = rows.first?.content else { return XCTFail("Expected a pull request") }
-        XCTAssertEqual(first.role, .reviewRequested)
-        XCTAssertEqual(rows.first?.destination, .pullRequestComments(TodayPullRequestTarget(
+        // Same age (1, 5, 6): by row id.
+        XCTAssertEqual(numbers(rows), [1, 5, 6, 4, 3, 2])
+        let roles = rows.compactMap { row -> NowPullRequestItem.Role? in
+            guard case .pullRequest(let item) = row.content else { return nil }
+            return item.role
+        }
+        XCTAssertEqual(roles, [.other, .reviewRequested, .mine, .other, .mine, .reviewRequested])
+        XCTAssertEqual(rows.last?.destination, .pullRequestComments(TodayPullRequestTarget(
             repository: repository, accountId: "gh", number: 2, title: "PR 2")))
         for row in rows {
             XCTAssertNotEqual(row.destination, .none, row.id)
+            XCTAssertEqual(row.accountId, "gh", row.id)
         }
+    }
+
+    func testPullRequestsOfTwoAccountsAreMergedNewestFirst() {
+        let other = CodeHostFixtures.repository(.github, path: "acme/orbit-android", id: "2")
+        let data = NowCodeHostData(snapshots: [
+            snapshot(accountId: "gh", pulls: [pull(1, reviewers: ["ana"], hoursAgo: 10), pull(2, hoursAgo: 1)]),
+            CodeHostRepositorySnapshot(accountId: "gh2", repository: other, runs: [], pullRequests: [pull(3, hoursAgo: 5)], tags: [],
+                                       tagsFirstSeenAt: [:], fetchedAt: F.now)
+        ], users: ["gh": user])
+
+        let rows = NowPullRequestsReader.rows(data)
+
+        XCTAssertEqual(numbers(rows), [2, 3, 1])
+        XCTAssertEqual(rows.map(\.accountId), ["gh", "gh2", "gh"])
     }
 
     func testWithoutTheTokenOwnerEveryPullRequestIsOthers() {

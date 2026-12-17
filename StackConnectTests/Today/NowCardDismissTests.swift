@@ -47,7 +47,7 @@ final class NowCardDismissTests: XCTestCase {
         let sut = makeNow()
         await sut.appeared()
 
-        sut.dismiss(try card("att", in: sut), method: .fullSwipe)
+        sut.dismiss(try card("att", in: sut), method: .contextMenu)
         await sut.pendingReadStateWrite?.value
 
         XCTAssertNil(sut.uiState.feed.section(.attention), "The card left Now")
@@ -58,7 +58,7 @@ final class NowCardDismissTests: XCTestCase {
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.widget], .string("attention"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.kind], .string("metric_downloads"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.provider], .string("github"))
-        XCTAssertEqual(event.parameters[AnalyticsParameterKey.method], .string("full_swipe"))
+        XCTAssertEqual(event.parameters[AnalyticsParameterKey.method], .string("context_menu"))
         XCTAssertEqual(event.parameters[AnalyticsParameterKey.screenName], .string("today"))
     }
 
@@ -67,7 +67,7 @@ final class NowCardDismissTests: XCTestCase {
         await sut.appeared()
         XCTAssertEqual(sut.uiState.feed.section(.live)?.ids, ["l0", "l1", "l2", "l3"])
 
-        sut.dismiss(try card("l1", in: sut), method: .button)
+        sut.dismiss(try card("l1", in: sut), method: .contextMenu)
 
         XCTAssertEqual(sut.uiState.feed.section(.live)?.ids, ["l0", "l2", "l3", "l4"])
     }
@@ -89,9 +89,9 @@ final class NowCardDismissTests: XCTestCase {
     func testTheToastExpiresOnlyForItsOwnDismissal() async throws {
         let sut = makeNow()
         await sut.appeared()
-        sut.dismiss(try card("l0", in: sut), method: .button)
+        sut.dismiss(try card("l0", in: sut), method: .contextMenu)
         let first = try XCTUnwrap(sut.uiState.undo)
-        sut.dismiss(try card("l1", in: sut), method: .button)
+        sut.dismiss(try card("l1", in: sut), method: .contextMenu)
 
         sut.expireUndo(first)
         XCTAssertEqual(sut.uiState.undo?.cardId, "l1", "A later dismissal keeps its toast")
@@ -104,7 +104,7 @@ final class NowCardDismissTests: XCTestCase {
         let sut = makeNow()
         await sut.appeared()
 
-        sut.dismiss(try card("act", in: sut), method: .button)
+        sut.dismiss(try card("act", in: sut), method: .contextMenu)
 
         XCTAssertEqual(sut.uiState.feed.section(.activity)?.ids, ["act"])
         XCTAssertNil(sut.uiState.undo)
@@ -119,7 +119,7 @@ final class NowCardDismissTests: XCTestCase {
         XCTAssertTrue(list.uiState.isDismissible)
 
         let item = try XCTUnwrap(list.uiState.items.first { $0.id == "l4" })
-        list.dismiss(item, method: .fullSwipe)
+        list.dismiss(item, method: .swipe)
         await list.pendingReadStateWrite?.value
 
         XCTAssertFalse(list.uiState.items.contains { $0.id == "l4" })
@@ -136,7 +136,7 @@ final class NowCardDismissTests: XCTestCase {
     func testUndoOnTheFullListRestoresTheItem() async throws {
         let list = makeList(.attention)
         await list.load()
-        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .button)
+        list.dismiss(try XCTUnwrap(list.uiState.items.first), method: .swipe)
         XCTAssertTrue(list.uiState.isEmpty)
 
         list.undoDismiss()

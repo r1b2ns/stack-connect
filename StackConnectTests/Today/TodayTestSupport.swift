@@ -81,13 +81,13 @@ final class StubNowWidgetDataReader: NowWidgetDataReading, @unchecked Sendable {
 extension TodayFixtures {
 
     /// A Release radar row of an App Store version in review.
-    static func releaseRow(_ id: String = "r1", destination: TodayDestination = .allReviews) -> NowWidgetRow {
-        let app = AppModel(id: id, name: "Orbit", bundleId: "com.northwind.\(id)", platform: "IOS", accountId: "acc",
+    static func releaseRow(_ id: String = "r1", accountId: String = "acc", destination: TodayDestination = .allReviews) -> NowWidgetRow {
+        let app = AppModel(id: id, name: "Orbit", bundleId: "com.northwind.\(id)", platform: "IOS", accountId: accountId,
                            appStoreState: .inReview, versionString: "2.6.1")
-        let entry = DashboardEntry(id: "asc.acc.\(id)", provider: .apple, accountId: "acc", appId: id, name: "Orbit", iconUrl: nil,
+        let entry = DashboardEntry(id: "asc.acc.\(id)", provider: .apple, accountId: accountId, appId: id, name: "Orbit", iconUrl: nil,
                                    platform: .iOS, statusText: "In Review", statusColor: .orange, versionText: "2.6.1",
                                    progress: nil, recency: now, target: .appStore(app), account: nil)
-        return NowWidgetRow(id: "release.\(id)", date: now, content: .release(NowReleaseRadarItem(entry: entry, stage: .inReview)),
+        return NowWidgetRow(id: "release.\(id)", date: now, accountId: accountId, content: .release(NowReleaseRadarItem(entry: entry, stage: .inReview)),
                             destination: destination)
     }
 }

@@ -172,6 +172,8 @@ enum HomeRoute: Hashable {
     /// A pull / merge request's comments, read only (Today, flag `today`).
     case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
+    /// The CI runs Now's Pipelines number counts (flag `today`).
+    case nowPipelineRuns
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
     case googlePlayTracks(app: GooglePlayAppItem, account: AccountModel)

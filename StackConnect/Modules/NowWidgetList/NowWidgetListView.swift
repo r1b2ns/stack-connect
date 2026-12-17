@@ -5,7 +5,12 @@ import SwiftUI
 @MainActor
 struct NowWidgetListViewFactory {
     static func build(kind: NowWidgetKind, newSince: Date?) -> some View {
-        NowWidgetListEntry(kind: kind, newSince: newSince)
+        NowWidgetListEntry(content: .widget(kind), newSince: newSince)
+    }
+
+    /// The runs Numbers' Pipelines tile counts.
+    static func buildPipelineRuns() -> some View {
+        NowWidgetListEntry(content: .pipelineRuns, newSince: nil)
     }
 }
 
@@ -14,8 +19,8 @@ struct NowWidgetListViewFactory {
 private struct NowWidgetListEntry: View {
     @StateObject private var viewModel: NowWidgetListViewModel
 
-    init(kind: NowWidgetKind, newSince: Date?) {
-        _viewModel = StateObject(wrappedValue: NowWidgetListViewModel(kind: kind, newSince: newSince))
+    init(content: NowWidgetListContent, newSince: Date?) {
+        _viewModel = StateObject(wrappedValue: NowWidgetListViewModel(kind: content.kind, newSince: newSince, content: content))
     }
 
     var body: some View {
@@ -33,77 +38,104 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
     @ObservedObject var viewModel: ViewModel
     @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    /// The open swipes: while one is open, nothing navigates.
-    @StateObject private var swipeTracker = NowSwipeTracker()
 
     private var state: NowWidgetListUiState { viewModel.uiState }
 
     var body: some View {
-        ScrollView {
-            buildContent()
-                .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 16)
-                .padding(.vertical, 12)
-                // Very wide windows: the list stays readable, centered.
-                .frame(maxWidth: horizontalSizeClass == .regular ? 760 : .infinity)
-                .frame(maxWidth: .infinity)
+        List {
+            if state.hasLoaded {
+                if !state.rows.isEmpty {
+                    buildRowSections()
+                } else {
+                    buildItemSections()
+                }
+            }
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(NowWidgetCopy.title(state.kind))
+        .listStyle(.insetGrouped)
+        // The cards draw as plain rows: the list's rows are their surface.
+        .environment(\.nowCardsArePlain, true)
+        .overlay {
+            buildPlaceholder()
+        }
+        .navigationTitle(state.content.title)
         .navigationBarTitleDisplayMode(.large)
         .environment(\.analyticsScreen, .nowWidgetList)
         .onAppear { viewModel.appeared() }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
-        .environment(\.nowSwipeTracker, swipeTracker)
         .nowUndoToast(state.undo) {
             viewModel.undoDismiss()
         } onExpire: { undo in
             viewModel.expireUndo(undo)
         }
-        .accessibilityIdentifier("nowWidgetList.\(state.kind.analyticsValue)")
+        .accessibilityIdentifier("nowWidgetList.\(state.content.analyticsValue)")
     }
 
     // MARK: - Content
 
+    /// Loading, or the empty state with a way back.
     @ViewBuilder
-    private func buildContent() -> some View {
+    private func buildPlaceholder() -> some View {
         if !state.hasLoaded {
             ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 40)
         } else if state.isEmpty {
-            StackEmptyStateView(
-                systemImage: NowWidgetCopy.systemImage(state.kind),
-                title: NowWidgetListCopy.emptyTitle,
-                message: NowWidgetListCopy.emptyMessage(state.kind),
-                actionTitle: NowWidgetListCopy.backToNow,
-                identifier: "nowWidgetList.empty",
-                buttonIdentifier: "nowWidgetList.empty.back"
-            ) {
-                dismiss()
-            }
-            .padding(.top, 40)
-        } else if !state.rows.isEmpty {
-            NowWidgetRowsView(rows: state.rows) { row in
-                homeCoordinator.open(viewModel.open(row))
-            }
-        } else {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                if state.isDismissible {
-                    Text(NowSwipeCopy.help)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 4)
-                        .accessibilityIdentifier("nowWidgetList.swipeHelp")
+            ScrollView {
+                StackEmptyStateView(
+                    systemImage: NowWidgetCopy.systemImage(state.kind),
+                    title: NowWidgetListCopy.emptyTitle,
+                    message: NowWidgetListCopy.emptyMessage(state.kind),
+                    actionTitle: NowWidgetListCopy.backToNow,
+                    identifier: "nowWidgetList.empty",
+                    buttonIdentifier: "nowWidgetList.empty.back"
+                ) {
+                    dismiss()
                 }
-                ForEach(state.items) { item in
+                .padding(.horizontal, 16)
+                .padding(.top, 40)
+            }
+            .background(Color(.systemGroupedBackground))
+        }
+    }
+
+    /// A Phase D list (Release radar…): one row per item, one section per
+    /// account when they come from two accounts or more.
+    private func buildRowSections() -> some View {
+        ForEach(state.rowSections) { section in
+            Section {
+                ForEach(section.items) { row in
+                    // The row brings its own padding.
+                    NowWidgetRowView(row: row) { homeCoordinator.open(viewModel.open(row)) }
+                        .listRowInsets(EdgeInsets())
+                }
+            } header: {
+                buildHeader(section)
+            }
+        }
+    }
+
+    /// A Today section's items; Live and Needs attention swipe left to
+    /// dismiss.
+    private func buildItemSections() -> some View {
+        ForEach(state.itemSections) { section in
+            Section {
+                ForEach(section.items) { item in
                     buildCard(item)
-                        .nowSwipeToDismiss(isEnabled: item.card.section.isDismissible) { method in
+                        .nowDismissSwipeAction(isEnabled: item.card.section.isDismissible) { method in
                             viewModel.dismiss(item, method: method)
                         }
                 }
+            } header: {
+                buildHeader(section)
             }
+        }
+    }
+
+    /// An account's header, when the list mixes two accounts or more.
+    @ViewBuilder
+    private func buildHeader<Item>(_ section: NowAccountSection<Item>) -> some View {
+        if let label = section.label, let accountId = section.accountId {
+            NowAccountSectionHeader(kind: state.kind, accountId: accountId, label: label)
+                .textCase(nil)
         }
     }
 
@@ -111,9 +143,9 @@ struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
     private func buildCard(_ item: TodayFeedCard) -> some View {
         switch item.card.content {
         case .review(let review):
-            TodayReviewCardView(item: item, review: review, fillsWidth: true) { swipeTracker.perform { open(item) } }
+            TodayReviewCardView(item: item, review: review, fillsWidth: true) { open(item) }
         case .metric(let metric):
-            TodayMetricTileView(metric: metric) { swipeTracker.perform { open(item) } }
+            TodayMetricTileView(metric: metric) { open(item) }
         default:
             TodayFeedCardView(item: item) { open(item) }
         }

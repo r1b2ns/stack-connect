@@ -117,6 +117,8 @@ extension HomeCoordinator {
             navigateToAccountsList()
         case .nowWidgetList(let kind, let newSince):
             navigateToNowWidgetList(kind: kind, newSince: newSince)
+        case .nowPipelineRuns:
+            navigateToNowPipelineRuns()
         case .allApps:
             navigateToAllAppsAndAccounts()
         case .growthMetrics(let target):

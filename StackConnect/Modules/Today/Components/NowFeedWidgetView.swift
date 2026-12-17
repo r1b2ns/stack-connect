@@ -3,7 +3,7 @@ import SwiftUI
 /// One of the five section widgets of Now, with its content (cards, metric
 /// tiles or the review carousel) and its "See all" footer. Now and the
 /// Widgets gallery render the same view; the gallery passes `isPreview`
-/// (2 items, no swipe; the gallery also turns off interaction).
+/// (2 items, no context menu; the gallery also turns off interaction).
 struct NowFeedWidgetView: View {
 
     let kind: NowWidgetKind
@@ -11,9 +11,12 @@ struct NowFeedWidgetView: View {
     var isTwoColumns = false
     /// The gallery's preview: the first 2 items and the "See all" footer.
     var isPreview = false
-    /// Swipe to dismiss on Live and Needs attention (off in edit mode and in
-    /// previews).
+    /// Dismiss (press and hold) on Live and Needs attention (off in edit
+    /// mode and in previews).
     var isSwipeEnabled = true
+    /// The accounts' names: items of two accounts or more show under one
+    /// header per account. Empty (previews): never grouped.
+    var accounts: NowAccountDirectory = .empty
     var onHeaderTap: (() -> Void)?
     var onOpen: (TodayFeedCard) -> Void = { _ in }
     var onDismiss: (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }
@@ -24,14 +27,20 @@ struct NowFeedWidgetView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.nowSwipeTracker) private var swipeTracker
 
     private var cards: [TodayFeedCard] {
         isPreview ? Array(section.cards.prefix(Self.previewItemCount)) : section.cards
     }
 
+    /// The shown cards by account (after the cap, so the widget shows the
+    /// same cards grouped or not).
+    private var accountSections: [NowAccountSection<TodayFeedCard>] {
+        let directory = isPreview || !kind.groupsByAccount ? NowAccountDirectory.empty : accounts
+        return directory.sections(cards) { $0.card.source.accountId }
+    }
+
     var body: some View {
-        NowWidgetView(kind: kind, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
+        NowWidgetView(kind: kind, onHeaderTap: onHeaderTap) {
             if cards.isEmpty {
                 NowWidgetEmptyView(kind: kind)
             } else {
@@ -39,9 +48,7 @@ struct NowFeedWidgetView: View {
             }
         } footer: {
             if section.canSeeAll {
-                NowWidgetSeeAllButton(kind: kind, total: section.total) {
-                    perform(onSeeAll)
-                }
+                NowWidgetSeeAllButton(kind: kind, total: section.total) { onSeeAll() }
             }
         }
     }
@@ -52,19 +59,19 @@ struct NowFeedWidgetView: View {
         case .numbers:
             buildMetrics()
         case .reviews:
-            buildReviewCarousel()
+            NowAccountSectionsView(kind: kind, sections: accountSections) { items in
+                buildReviewCarousel(items)
+            }
         case .live, .attention, .activity:
-            ForEach(cards) { item in
-                TodayFeedCardView(item: item) { onOpen(item) }
-                    .nowSwipeToDismiss(isEnabled: isSwipeEnabled && !isPreview && item.card.section.isDismissible) { method in
-                        onDismiss(item, method)
-                    }
+            NowAccountSectionsView(kind: kind, sections: accountSections) { items in
+                ForEach(items) { item in
+                    TodayFeedCardView(item: item) { onOpen(item) }
+                        .nowDismissContextMenu(isEnabled: isSwipeEnabled && !isPreview && item.card.section.isDismissible) { method in
+                            onDismiss(item, method)
+                        }
+                }
             }
         }
-    }
-
-    private func perform(_ action: () -> Void) {
-        swipeTracker.perform(action)
     }
 
     private func buildMetrics() -> some View {
@@ -73,18 +80,18 @@ struct NowFeedWidgetView: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
             ForEach(cards) { item in
                 if case .metric(let metric) = item.card.content {
-                    TodayMetricTileView(metric: metric) { perform { onOpen(item) } }
+                    TodayMetricTileView(metric: metric) { onOpen(item) }
                 }
             }
         }
     }
 
-    private func buildReviewCarousel() -> some View {
+    private func buildReviewCarousel(_ items: [TodayFeedCard]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
-                ForEach(cards) { item in
+                ForEach(items) { item in
                     if case .review(let review) = item.card.content {
-                        TodayReviewCardView(item: item, review: review) { perform { onOpen(item) } }
+                        TodayReviewCardView(item: item, review: review) { onOpen(item) }
                     }
                 }
             }
@@ -101,7 +108,7 @@ struct NowFeedWidgetView: View {
 
 /// A widget of Now whatever its kind: one of the five section widgets, or a
 /// Phase D widget (rows…). Now and the Widgets gallery render it; the
-/// gallery passes `isPreview` (2 items, no swipe, no interaction).
+/// gallery passes `isPreview` (2 items, no context menu, no interaction).
 struct NowBoardWidgetView: View {
 
     let kind: NowWidgetKind
@@ -111,6 +118,8 @@ struct NowBoardWidgetView: View {
     var isTwoColumns = false
     var isPreview = false
     var isSwipeEnabled = true
+    /// The accounts' names, to group a widget's items by account.
+    var accounts: NowAccountDirectory = .empty
     var onHeaderTap: (() -> Void)?
     var onOpen: (TodayFeedCard) -> Void = { _ in }
     var onOpenRow: (NowWidgetRow) -> Void = { _ in }
@@ -119,7 +128,8 @@ struct NowBoardWidgetView: View {
     var onSeeAll: () -> Void = {}
 
     init(kind: NowWidgetKind, content: NowWidgetBody, subtitle: String? = nil, isTwoColumns: Bool = false,
-         isPreview: Bool = false, isSwipeEnabled: Bool = true, onHeaderTap: (() -> Void)? = nil,
+         isPreview: Bool = false, isSwipeEnabled: Bool = true, accounts: NowAccountDirectory = .empty,
+         onHeaderTap: (() -> Void)? = nil,
          onOpen: @escaping (TodayFeedCard) -> Void = { _ in }, onOpenRow: @escaping (NowWidgetRow) -> Void = { _ in },
          onOpenSummary: @escaping (NowWidgetElement) -> Void = { _ in },
          onDismiss: @escaping (TodayFeedCard, NowDismissMethod) -> Void = { _, _ in }, onSeeAll: @escaping () -> Void = {}) {
@@ -129,6 +139,7 @@ struct NowBoardWidgetView: View {
         self.isTwoColumns = isTwoColumns
         self.isPreview = isPreview
         self.isSwipeEnabled = isSwipeEnabled
+        self.accounts = accounts
         self.onHeaderTap = onHeaderTap
         self.onOpen = onOpen
         self.onOpenRow = onOpenRow
@@ -141,10 +152,10 @@ struct NowBoardWidgetView: View {
         switch content {
         case .section(let section):
             NowFeedWidgetView(kind: kind, section: section, isTwoColumns: isTwoColumns, isPreview: isPreview,
-                              isSwipeEnabled: isSwipeEnabled, onHeaderTap: onHeaderTap, onOpen: onOpen,
+                              isSwipeEnabled: isSwipeEnabled, accounts: accounts, onHeaderTap: onHeaderTap, onOpen: onOpen,
                               onDismiss: onDismiss, onSeeAll: onSeeAll)
         case .rows(let rows):
-            NowRowsWidgetView(kind: kind, rows: rows, subtitle: subtitle, isPreview: isPreview,
+            NowRowsWidgetView(kind: kind, rows: rows, subtitle: subtitle, isPreview: isPreview, accounts: accounts,
                               onHeaderTap: onHeaderTap, onOpen: onOpenRow, onSeeAll: onSeeAll)
         case .realtime(let project):
             NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? project.name, isEmpty: content.isEmpty,
@@ -192,34 +203,38 @@ struct NowRowsWidgetView: View {
     let rows: [NowWidgetRow]
     var subtitle: String?
     var isPreview = false
+    /// The accounts' names: rows of two accounts or more show under one
+    /// header per account. Empty (previews): never grouped.
+    var accounts: NowAccountDirectory = .empty
     var onHeaderTap: (() -> Void)?
     var onOpen: (NowWidgetRow) -> Void = { _ in }
     var onSeeAll: () -> Void = {}
 
-    @Environment(\.nowSwipeTracker) private var swipeTracker
+
+    /// The shown rows by account (after the cap).
+    private var accountSections: [NowAccountSection<NowWidgetRow>] {
+        let directory = isPreview || !kind.groupsByAccount ? NowAccountDirectory.empty : accounts
+        return directory.sections(shown, accountId: \.accountId)
+    }
 
     private var shown: [NowWidgetRow] {
         Array(rows.prefix(isPreview ? NowFeedWidgetView.previewItemCount : NowWidgetLayout.listItemLimit))
     }
 
     var body: some View {
-        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
+        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap) {
             if shown.isEmpty {
                 NowWidgetEmptyView(kind: kind)
             } else {
-                NowWidgetRowsView(rows: shown) { row in perform { onOpen(row) } }
+                NowAccountSectionsView(kind: kind, sections: accountSections) { rows in
+                    NowWidgetRowsView(rows: rows, onOpen: onOpen)
+                }
             }
         } footer: {
             if kind.isList, !rows.isEmpty {
-                NowWidgetSeeAllButton(kind: kind, total: rows.count) {
-                    perform(onSeeAll)
-                }
+                NowWidgetSeeAllButton(kind: kind, total: rows.count) { onSeeAll() }
             }
         }
-    }
-
-    private func perform(_ action: () -> Void) {
-        swipeTracker.perform(action)
     }
 }
 
@@ -235,19 +250,14 @@ struct NowSummaryWidgetFrame<Content: View>: View {
     var onHeaderTap: (() -> Void)?
     @ViewBuilder let content: () -> Content
 
-    @Environment(\.nowSwipeTracker) private var swipeTracker
 
     var body: some View {
-        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap.map { tap in { perform(tap) } }) {
+        NowWidgetView(kind: kind, subtitle: subtitle, onHeaderTap: onHeaderTap) {
             if isEmpty {
                 NowWidgetEmptyView(kind: kind)
             } else {
                 content()
             }
         }
-    }
-
-    private func perform(_ action: () -> Void) {
-        swipeTracker.perform(action)
     }
 }

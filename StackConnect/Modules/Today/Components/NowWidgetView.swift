@@ -11,6 +11,7 @@ struct NowWidgetView<Content: View, Footer: View>: View {
     private let onHeaderTap: (() -> Void)?
     private let content: Content
     private let footer: Footer
+    @Environment(\.nowEnterEditMode) private var enterEditMode
 
     init(
         kind: NowWidgetKind,
@@ -29,6 +30,13 @@ struct NowWidgetView<Content: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             NowWidgetHeader(kind: kind, subtitle: subtitle, onTap: onHeaderTap)
+                // Live and Needs attention: a long press on a card shows its
+                // context menu, so the header is where it enters edit mode
+                // (Now adds that to every other widget as a whole).
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.5).onEnded { _ in enterEditMode?(.longPress) },
+                    including: kind.hasDismissibleCards && enterEditMode != nil ? .all : .subviews
+                )
             content
             footer
         }

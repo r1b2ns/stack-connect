@@ -160,18 +160,6 @@ final class NowBehaviourFixesTests: XCTestCase {
         XCTAssertNotNil(coordinator.missingAccountNotice)
         XCTAssertTrue(routes.isEmpty)
     }
-
-    // MARK: Swipe-aware taps
-
-    func testATapRunsWithoutATrackerOrAnOpenSwipe() {
-        var runs = 0
-        let none: NowSwipeTracker? = nil
-        none.perform { runs += 1 }
-        let tracker: NowSwipeTracker? = NowSwipeTracker()
-        tracker.perform { runs += 1 }
-
-        XCTAssertEqual(runs, 2)
-    }
 }
 
 // MARK: - Fakes

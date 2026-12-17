@@ -2,10 +2,11 @@ import Foundation
 
 /// Pull requests' rows (plan `now-tab.md` §6.2, D8): the open pull / merge
 /// requests of the watched repositories, from the code host snapshots
-/// (`NowCodeHostData`). Those that ask the token owner's review come first,
-/// then the owner's own, then the others; newest first inside each (drafts
-/// after the rest). The same pull request reached through two accounts shows
-/// once, as the account that sees it awaiting review when there is one.
+/// (`NowCodeHostData`), newest first (by creation date, ties by row id). Each
+/// row keeps its role (awaiting the token owner's review, the owner's own,
+/// other), which the row marks. The same pull request reached through two
+/// accounts shows once, as the account that sees it awaiting review when
+/// there is one (the role rank only picks that copy).
 /// Each row opens the pull request (§4.2: its detail with code navigation,
 /// its comments otherwise).
 enum NowPullRequestsReader {
@@ -30,6 +31,7 @@ enum NowPullRequestsReader {
                 best[key] = (rank, NowWidgetRow(
                     id: "pull.\(snapshot.accountId).\(snapshot.repository.id).\(pull.number)",
                     date: pull.createdAt,
+                    accountId: snapshot.accountId,
                     content: .pullRequest(item),
                     destination: .pullRequestComments(TodayPullRequestTarget(
                         repository: snapshot.repository, accountId: snapshot.accountId, number: pull.number, title: pull.title
@@ -38,15 +40,14 @@ enum NowPullRequestsReader {
             }
         }
         return best.values.sorted { lhs, rhs in
-            if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
             if lhs.row.date != rhs.row.date { return (lhs.row.date ?? .distantPast) > (rhs.row.date ?? .distantPast) }
             return lhs.row.id < rhs.row.id
         }
         .map(\.row)
     }
 
-    /// Review requested, mine, others; a draft after the ready ones of its
-    /// group.
+    /// Which copy of a pull request seen through two accounts survives:
+    /// review requested, mine, others; a draft after a ready one.
     private static func rank(_ item: NowPullRequestItem) -> Int {
         let base: Int
         switch item.role {

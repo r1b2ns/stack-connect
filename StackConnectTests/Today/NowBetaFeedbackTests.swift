@@ -44,6 +44,7 @@ final class NowBetaFeedbackTests: XCTestCase {
 
         XCTAssertEqual(rows.map(\.id), ["feedback.asc.1.s1", "feedback.asc.2.c2", "feedback.asc.1.c1"])
         XCTAssertEqual(rows.first?.destination, .betaFeedback(shot, appId: "1", accountId: "asc"))
+        XCTAssertEqual(rows.map(\.accountId), ["asc", "asc", "asc"], "The row's account (grouping by account)")
         guard case .betaFeedback(let item)? = rows.first?.content else { return XCTFail("Expected a feedback row") }
         XCTAssertEqual(item.appName, "Orbit")
         XCTAssertEqual(item.platform, .iOS)

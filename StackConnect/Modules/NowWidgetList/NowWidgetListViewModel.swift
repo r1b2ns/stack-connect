@@ -27,16 +27,55 @@ protocol NowWidgetListViewModelProtocol: ObservableObject {
     func expireUndo(_ undo: NowDismissUndo)
 }
 
+// MARK: - Content
+
+/// What a full list shows: a widget's items, or the runs Numbers' Pipelines
+/// tile counts (no widget of its own).
+enum NowWidgetListContent: Hashable {
+    case widget(NowWidgetKind)
+    case pipelineRuns
+
+    /// The widget kind the list reads and words its empty state as (CI/CD
+    /// health for the runs: same repositories, same window).
+    var kind: NowWidgetKind {
+        switch self {
+        case .widget(let kind): return kind
+        case .pipelineRuns:     return .pipelinesHealth
+        }
+    }
+
+    /// `kind` of the screen view and the screen's identifier suffix.
+    var analyticsValue: String {
+        switch self {
+        case .widget(let kind): return kind.analyticsValue
+        case .pipelineRuns:     return "pipeline_runs"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .widget(let kind):
+            return NowWidgetCopy.title(kind)
+        case .pipelineRuns:
+            return TodayMetricPresentation(metric: TodayMetric(kind: .pipelines, value: 0, scope: nil, sampleCount: nil)).title
+        }
+    }
+}
+
 // MARK: - UiState
 
 struct NowWidgetListUiState {
-    let kind: NowWidgetKind
+    let content: NowWidgetListContent
+    var kind: NowWidgetKind { content.kind }
     /// Every item of the widget, in Now's order, not limited.
     var items: [TodayFeedCard] = []
     /// Every row of a Phase D list widget (Release radar…), in the widget's
     /// order.
     var rows: [NowWidgetRow] = []
     var hasLoaded = false
+    /// The stored accounts' names: items of two accounts or more show under
+    /// one header per account.
+    var accountDirectory = NowAccountDirectory.empty
     /// The Undo toast after a dismissal; `nil` when none shows.
     var undo: NowDismissUndo?
 
@@ -44,6 +83,17 @@ struct NowWidgetListUiState {
     /// Live and Needs attention items can be swiped away (the help line
     /// under the title says so).
     var isDismissible: Bool { kind.section?.isDismissible ?? false }
+
+    /// The rows by account (one header-less section with one account, or
+    /// for a kind that isn't grouped).
+    var rowSections: [NowAccountSection<NowWidgetRow>] {
+        (kind.groupsByAccount ? accountDirectory : .empty).sections(rows, accountId: \.accountId)
+    }
+
+    /// The items by account (Numbers stays one grid of totals).
+    var itemSections: [NowAccountSection<TodayFeedCard>] {
+        (kind.groupsByAccount ? accountDirectory : .empty).sections(items) { $0.card.source.accountId }
+    }
 }
 
 // MARK: - Implementation
@@ -78,6 +128,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     init(
         kind: NowWidgetKind,
         newSince: Date?,
+        content: NowWidgetListContent? = nil,
         storage: PersistentStorable? = nil,
         readStateStore: TodayReadStateStoring? = nil,
         readStateQueue: TodayReadStateQueue? = nil,
@@ -87,7 +138,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
-        self.uiState = NowWidgetListUiState(kind: kind)
+        self.uiState = NowWidgetListUiState(content: content ?? .widget(kind))
         self.newSince = newSince
         self.storage = storage
         self.readStateStore = readStateStore ?? TodayReadStateStore(storage: storage)
@@ -101,7 +152,7 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
 
     func appeared() {
         analytics.track(.screenView(.nowWidgetList, parameters: [
-            AnalyticsParameterKey.kind: .string(uiState.kind.analyticsValue)
+            AnalyticsParameterKey.kind: .string(uiState.content.analyticsValue)
         ]))
     }
 
@@ -109,12 +160,14 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         let context = TodayContext(now: date, accounts: accounts)
+        uiState.accountDirectory = NowAccountDirectory(accounts: accounts)
         if uiState.kind.section != nil {
             cards = await TodayProviders.cards(from: providers, context: context)
         } else {
             cards = []
             // Only this list's kind is read.
-            uiState.rows = await widgetDataReader.read(context: context, kinds: [uiState.kind]).rows(of: uiState.kind)
+            let data = await widgetDataReader.read(context: context, kinds: [uiState.kind])
+            uiState.rows = uiState.content == .pipelineRuns ? data.pipelineRuns : data.rows(of: uiState.kind)
         }
         // After every pending write (this screen's and Now's), so a card
         // just dismissed doesn't flash back.

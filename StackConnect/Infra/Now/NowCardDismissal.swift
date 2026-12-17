@@ -3,10 +3,11 @@ import StackProtocols
 
 /// How a card was dismissed (`now_card_dismissed`'s `method`).
 enum NowDismissMethod: String, Sendable {
-    /// Swiped all the way.
-    case fullSwipe = "full_swipe"
-    /// Swiped open, then the red Dismiss button.
-    case button
+    /// A full list's swipe action (swiped open then tapped, or swiped all
+    /// the way).
+    case swipe
+    /// Now's board: press and hold, then Dismiss in the context menu.
+    case contextMenu = "context_menu"
     /// The VoiceOver "Dismiss" custom action.
     case voiceover
 }
