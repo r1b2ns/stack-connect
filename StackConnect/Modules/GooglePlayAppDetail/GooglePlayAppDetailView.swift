@@ -60,7 +60,15 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                         identifierPrefix: "googlePlayAppDetail",
                         onTogglePin: { Task { await viewModel.toggleFavorite() } },
                         onToggleHide: { Task { await viewModel.toggleArchive() } }
-                    )
+                    ) {
+                        // The push settings of this app only, through the
+                        // push gate (stored accounts are never gated by
+                        // `googlePlayAccounts`).
+                        StackAppPushMenuItem(screen: .googlePlayAppDetail, identifier: "googlePlayAppDetail.push") {
+                            homeCoordinator.navigateToScopedPushSettings(.googlePlayApp(packageName: app.packageName, name: app.displayName,
+                                                                                        accountId: account.id))
+                        }
+                    }
                 }
                 if viewModel.uiState.isAppInScope && writes.canPerform(.add) {
                     ToolbarItem(placement: .topBarTrailing) {

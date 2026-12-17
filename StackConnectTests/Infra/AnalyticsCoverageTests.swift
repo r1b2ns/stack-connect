@@ -459,9 +459,10 @@ final class AnalyticsCoverageTests: XCTestCase {
     /// screens and row taps that fit Firebase's limits.
     func testPushScreensAndButtonsAreTrackable() {
         let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
-                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay]
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .projectPushSettings]
         let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
-                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .accountPushSettings]
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .accountPushSettings,
+                                          .projectPush, .repositoryPush, .appPush]
         let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest, .recreateAppStorePush,
                                           .enableRevenueAlerts, .disableRevenueAlerts]
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
@@ -476,6 +477,10 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(AnalyticsButton.pushSettingsGitLab.rawValue, "push_settings_gitlab")
         XCTAssertEqual(AnalyticsScreen.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
         XCTAssertEqual(AnalyticsButton.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
+        XCTAssertEqual(AnalyticsScreen.projectPushSettings.rawValue, "project_push_settings")
+        XCTAssertEqual(AnalyticsButton.projectPush.rawValue, "project_push")
+        XCTAssertEqual(AnalyticsButton.repositoryPush.rawValue, "repository_push")
+        XCTAssertEqual(AnalyticsButton.appPush.rawValue, "app_push")
         XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
         XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
     }

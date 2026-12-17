@@ -31,9 +31,15 @@ private struct StackProjectEditorEntry: View {
                     switch route {
                     case .linkItems:
                         StackProjectItemPickerViewFactory.build(makeViewModel: viewModel.makePickerViewModel)
+                    case .pushSettings(let scope):
+                        ProjectPushSettingsViewFactory.build(scope: scope, navigator: coordinator)
+                    case .scopedPushSettings(let destination):
+                        ScopedPushSettingsView(destination: destination)
                     }
                 }
         }
+        // "Push" without a subscription: the subscription flow over the sheet.
+        .pushSubscriptionGate(coordinator.pushGate)
         .environmentObject(coordinator)
         .stackFormSheet()
     }
@@ -64,6 +70,9 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
             buildLinkSection()
             ForEach(state.groups) { group in
                 buildGroupSection(group)
+            }
+            if state.showsPush {
+                buildPushSection()
             }
             if let error = state.errorMessage {
                 Section {
@@ -202,6 +211,22 @@ struct StackProjectEditorView<ViewModel: StackProjectEditorViewModelProtocol>: V
         } footer: {
             Text("Apps, Firebase projects and repositories from any of your accounts. An item can belong to more than one project.",
                  comment: "Projects: footer of the Link Items row of the project editor.")
+        }
+    }
+
+    /// "Push": the push settings of the project's items only, once the
+    /// subscription is verified.
+    private func buildPushSection() -> some View {
+        Section {
+            StackTrackedButton(.projectPush, on: .projectEditor) {
+                isNameFocused = false
+                isDescriptionFocused = false
+                coordinator.showPushSettings(state.pushScope)
+            } label: {
+                PushScopeEntryRowLabel()
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("projectEditor.push")
         }
     }
 

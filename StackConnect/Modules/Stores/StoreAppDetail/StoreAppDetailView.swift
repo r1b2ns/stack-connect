@@ -188,6 +188,13 @@ struct StoreAppDetailView<ViewModel: StoreAppDetailViewModelProtocol>: View {
             identifierPrefix: "storeAppDetail",
             onTogglePin: { Task { await viewModel.toggleFavorite() } },
             onToggleHide: { Task { await viewModel.toggleArchive() } }
-        )
+        ) {
+            // The push settings of this app only, through the push gate.
+            if let destination = ScopedPushSettingsDestination.storeApp(app) {
+                StackAppPushMenuItem(screen: .storeAppDetail, identifier: "storeAppDetail.push") {
+                    homeCoordinator.navigateToScopedPushSettings(destination)
+                }
+            }
+        }
     }
 }

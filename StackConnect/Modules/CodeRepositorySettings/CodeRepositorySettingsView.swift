@@ -66,6 +66,7 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
     @ObservedObject var viewModel: ViewModel
     @Environment(\.openURL) private var openURL
     @Environment(\.analytics) private var analytics
+    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var sheet: CodeRepositorySettingsSheet?
 
     private var state: CodeRepositorySettingsUiState { viewModel.uiState }
@@ -127,6 +128,7 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
         List {
             buildHeaderSection(settings)
             buildBanners(settings)
+            buildPushSection()
             switch settings.host {
             case .github:
                 CodeRepositorySettingsGitHubSections(viewModel: viewModel, settings: settings) { sheet = $0 }
@@ -202,6 +204,27 @@ struct CodeRepositorySettingsView<ViewModel: CodeRepositorySettingsViewModelProt
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("codeRepositorySettings.archived")
+            }
+        }
+    }
+
+    // MARK: - Push
+
+    /// "Push": the push settings of this repository only, once the
+    /// subscription is verified (the push settings gate). Shown whatever the
+    /// role: turning push on needs the hooks permission, which the push
+    /// screen checks and explains.
+    @ViewBuilder
+    private func buildPushSection() -> some View {
+        if CodeHostCIWebhookRegistrar.supportedHosts.contains(host) {
+            Section {
+                StackTrackedButton(.repositoryPush, on: .codeRepositorySettings) {
+                    homeCoordinator.navigateToScopedPushSettings(.repository(state.repository, accountId: state.account.id))
+                } label: {
+                    PushScopeEntryRowLabel()
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("codeRepositorySettings.push")
             }
         }
     }

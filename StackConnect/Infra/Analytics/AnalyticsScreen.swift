@@ -132,6 +132,9 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Settings › Push › Google Play: the Google Play revenue alerts per
     /// account.
     case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Edit Project › Push: one row per provider of the project's items,
+    /// each opening its push settings limited to those items.
+    case projectPushSettings = "project_push_settings"
 
     // MARK: Apps
     case appList = "app_list"

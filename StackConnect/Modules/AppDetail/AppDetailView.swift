@@ -702,7 +702,13 @@ struct AppDetailView<ViewModel: AppDetailViewModelProtocol>: View {
             identifierPrefix: "appDetail",
             onTogglePin: { Task { await viewModel.toggleFavorite() } },
             onToggleHide: { Task { await viewModel.toggleArchive() } }
-        )
+        ) {
+            // The push settings of this app only, through the push gate.
+            StackAppPushMenuItem(screen: .appDetail, identifier: "appDetail.push") {
+                homeCoordinator.navigateToScopedPushSettings(.appStoreApp(id: viewModel.uiState.app.id, name: viewModel.uiState.app.name,
+                                                                          accountId: account.id))
+            }
+        }
     }
 }
 

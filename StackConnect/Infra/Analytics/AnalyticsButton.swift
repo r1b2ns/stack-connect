@@ -109,6 +109,12 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
     /// Settings › Push › Google Play row.
     case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Edit Project › Push: the push settings of the project's items.
+    case projectPush = "project_push"
+    /// Repository Settings › Push: the push settings of the repository.
+    case repositoryPush = "repository_push"
+    /// An app detail's "…" menu › Push: the push settings of the app.
+    case appPush = "app_push"
     /// Settings › Push › Subscription: "Manage Subscription", Apple's
     /// manage subscriptions sheet.
     case pushSubscriptionManage = "push_subscription_manage"

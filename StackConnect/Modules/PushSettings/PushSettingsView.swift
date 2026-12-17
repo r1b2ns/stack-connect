@@ -68,7 +68,45 @@ struct PushSettingsView<ViewModel: PushSettingsHubViewModelProtocol>: View {
     }
 }
 
+// MARK: - Scoped destination view
+
+/// The screen of a `ScopedPushSettingsDestination`: the provider's push
+/// settings limited to the destination's items, on the grouped gray in
+/// every state (like the hub's destinations). Shared by the Home stack
+/// (`HomeRoute.scopedPushSettings`) and the project editor's own stack.
+struct ScopedPushSettingsView: View {
+
+    let destination: ScopedPushSettingsDestination
+
+    var body: some View {
+        buildScreen()
+            .stackGroupedBackground()
+    }
+
+    @ViewBuilder
+    private func buildScreen() -> some View {
+        switch destination.provider {
+        case .codeHost(let host):
+            GitHubPushSettingsViewFactory.build(host: host, itemScope: destination.scope)
+        case .appStoreConnect:
+            AppStorePushSettingsViewFactory.build(itemScope: destination.scope)
+        case .googlePlay:
+            GooglePlayPushSettingsViewFactory.build(itemScope: destination.scope)
+        }
+    }
+}
+
 // MARK: - Navigation
+
+extension HomeCoordinator: ScopedPushSettingsNavigating {
+    /// A project's push settings row, or an item's "Push": through the push
+    /// settings gate, on the Home stack.
+    @MainActor
+    @discardableResult
+    func openScopedPushSettings(_ destination: ScopedPushSettingsDestination) -> Task<Void, Never>? {
+        navigateToScopedPushSettings(destination)
+    }
+}
 
 extension HomeCoordinator: PushSettingsHubNavigating {
     /// Settings › Push's rows: through the push settings gate, on the Home

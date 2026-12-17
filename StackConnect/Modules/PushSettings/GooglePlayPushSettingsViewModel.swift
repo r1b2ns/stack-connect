@@ -123,6 +123,10 @@ struct GooglePlayPushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account shows; `nil`
     /// (Settings › Push) for every Google Play account.
     var accountScope: String?
+    /// Opened from an app or a project: only the accounts of its apps show
+    /// (Google Play's alerts are set per account, never per app); `nil` for
+    /// every Google Play account.
+    var itemScope: PushSettingsItemScope?
     /// The first load is done (the empty state waits for it, so it never
     /// flashes before the accounts are read).
     var hasLoaded = false
@@ -137,7 +141,14 @@ struct GooglePlayPushSettingsUiState: Equatable {
 
     /// No Google Play account once loaded (Settings › Push, not one
     /// account's screen): the whole screen is the empty state.
-    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && !isScoped }
+
+    /// Limited to one account or to some apps' accounts (not Settings › Push).
+    var isScoped: Bool { accountScope != nil || itemScope != nil }
+
+    /// The screen's title: the scope's (an app), the scoped account's, else
+    /// Google Play.
+    var title: String { itemScope?.title ?? scopedAccountName ?? String(localized: "Google Play") }
 
     /// The scoped account's name (the screen's title) once loaded.
     var scopedAccountName: String? {
@@ -205,6 +216,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
         accountScope: String? = nil,
+        itemScope: PushSettingsItemScope? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
         self.featureFlags = featureFlags
@@ -217,6 +229,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
         self.notificationAuthorization = notificationAuthorization
         uiState.showsOwnerId = showsOwnerId
         uiState.accountScope = accountScope
+        uiState.itemScope = itemScope
     }
 
     // MARK: - Load
@@ -293,6 +306,7 @@ final class GooglePlayPushSettingsViewModel: GooglePlayPushSettingsViewModelProt
             accounts = try await storage.fetchAll(AccountModel.self)
                 .filter { $0.providerType == .googlePlay }
                 .scoped(to: uiState.accountScope)
+                .scoped(toItems: uiState.itemScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[GooglePlayPushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")

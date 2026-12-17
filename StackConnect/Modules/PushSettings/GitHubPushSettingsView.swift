@@ -9,8 +9,11 @@ struct GitHubPushSettingsViewFactory {
     /// - Parameter accountScope: the only account to show, with its
     ///   repositories (opened from the account's settings); `nil` for every
     ///   account of `host`.
-    static func build(host: CodeHostKind = .github, accountScope: String? = nil) -> some View {
-        GitHubPushSettingsEntry(host: host, accountScope: accountScope)
+    /// - Parameter itemScope: the only repositories to show (opened from a
+    ///   repository or a project); `nil` for every repository.
+    static func build(host: CodeHostKind = .github, accountScope: String? = nil,
+                      itemScope: PushSettingsItemScope? = nil) -> some View {
+        GitHubPushSettingsEntry(host: host, accountScope: accountScope, itemScope: itemScope)
     }
 }
 
@@ -20,8 +23,8 @@ private struct GitHubPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel: PushSettingsViewModel
 
-    init(host: CodeHostKind, accountScope: String?) {
-        _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host, accountScope: accountScope))
+    init(host: CodeHostKind, accountScope: String?, itemScope: PushSettingsItemScope?) {
+        _viewModel = StateObject(wrappedValue: PushSettingsViewModel(host: host, accountScope: accountScope, itemScope: itemScope))
     }
 
     var body: some View {
@@ -63,7 +66,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
         }
         // A toggle that went through moves its row between the groups.
         .animation(.default, value: viewModel.uiState.receivingRepositoryIds)
-        .navigationTitle(viewModel.uiState.scopedAccountName ?? viewModel.uiState.host.displayName)
+        .navigationTitle(viewModel.uiState.title)
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
             text: $viewModel.uiState.searchQuery,
@@ -184,7 +187,7 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
             StackReceivingAlertsSection {
                 ForEach(groups.receiving) { item in
                     buildRepositoryRow(item.row, accountId: item.section.id,
-                                       ownerName: viewModel.uiState.accountScope == nil ? item.section.account.name : nil)
+                                       ownerName: viewModel.uiState.isScoped ? nil : item.section.account.name)
                 }
             }
         }
@@ -195,8 +198,13 @@ struct GitHubPushSettingsView<ViewModel: PushSettingsViewModelProtocol>: View {
                         .font(.footnote)
                         .foregroundStyle(.orange)
                 } else if section.repositories.isEmpty && !viewModel.uiState.isSearching {
-                    StackNoticeRow(text: String(localized: "No repositories in this account yet.",
-                                                comment: "Settings › Push › GitHub, GitLab or Azure DevOps: an account whose repository list is empty."))
+                    if viewModel.uiState.itemScope != nil {
+                        StackNoticeRow(text: String(localized: "This repository isn't in the account's repository list right now.",
+                                                    comment: "Push settings opened from a repository or a project: the repository wasn't found in its account's list."))
+                    } else {
+                        StackNoticeRow(text: String(localized: "No repositories in this account yet.",
+                                                    comment: "Settings › Push › GitHub, GitLab or Azure DevOps: an account whose repository list is empty."))
+                    }
                 }
                 ForEach(section.repositories) { row in
                     buildRepositoryRow(row, accountId: section.id, ownerName: nil)

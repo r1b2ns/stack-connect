@@ -6,8 +6,10 @@ import SwiftUI
 struct AppStorePushSettingsViewFactory {
     /// - Parameter accountScope: the only account to show (opened from the
     ///   account's settings); `nil` for every App Store Connect account.
-    static func build(accountScope: String? = nil) -> some View {
-        AppStorePushSettingsEntry(accountScope: accountScope)
+    /// - Parameter itemScope: the only apps to show (opened from an app or
+    ///   a project); `nil` for every app.
+    static func build(accountScope: String? = nil, itemScope: PushSettingsItemScope? = nil) -> some View {
+        AppStorePushSettingsEntry(accountScope: accountScope, itemScope: itemScope)
     }
 }
 
@@ -17,8 +19,8 @@ private struct AppStorePushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel: AppStorePushSettingsViewModel
 
-    init(accountScope: String?) {
-        _viewModel = StateObject(wrappedValue: AppStorePushSettingsViewModel(accountScope: accountScope))
+    init(accountScope: String?, itemScope: PushSettingsItemScope?) {
+        _viewModel = StateObject(wrappedValue: AppStorePushSettingsViewModel(accountScope: accountScope, itemScope: itemScope))
     }
 
     var body: some View {
@@ -57,7 +59,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
         }
         // A toggle that went through moves its row between the groups.
         .animation(.default, value: viewModel.uiState.receivingAppIds)
-        .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "App Store Connect"))
+        .navigationTitle(viewModel.uiState.title)
         .navigationBarTitleDisplayMode(.inline)
         .stackSearchable(
             text: $viewModel.uiState.searchQuery,
@@ -167,7 +169,7 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
             StackReceivingAlertsSection {
                 ForEach(groups.receiving) { item in
                     buildAppRow(item.row, section: item.section,
-                                ownerName: viewModel.uiState.accountScope == nil ? item.section.account.name : nil)
+                                ownerName: viewModel.uiState.isScoped ? nil : item.section.account.name)
                 }
             }
         }
@@ -178,8 +180,13 @@ struct AppStorePushSettingsView<ViewModel: AppStorePushSettingsViewModelProtocol
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 }
                 if section.apps.isEmpty && !viewModel.uiState.isSearching {
-                    StackNoticeRow(text: String(localized: "No apps yet. They show here after the next sync.",
-                                                comment: "Settings › Push › App Store Connect: an account with no stored app."))
+                    if viewModel.uiState.itemScope != nil {
+                        StackNoticeRow(text: String(localized: "This app isn't in the account's app list right now.",
+                                                    comment: "Push settings opened from an app or a project: the app wasn't found in its account's list."))
+                    } else {
+                        StackNoticeRow(text: String(localized: "No apps yet. They show here after the next sync.",
+                                                    comment: "Settings › Push › App Store Connect: an account with no stored app."))
+                    }
                 }
                 ForEach(section.apps) { row in
                     buildAppRow(row, section: section, ownerName: nil)

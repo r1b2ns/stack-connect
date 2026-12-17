@@ -122,6 +122,9 @@ struct PushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account and its
     /// repositories show; `nil` (Settings › Push) for every account of `host`.
     var accountScope: String?
+    /// Opened from a repository or a project: only its repositories show
+    /// (`PushSettingsItemScope`); `nil` for every repository.
+    var itemScope: PushSettingsItemScope?
     /// The first load is done (the empty state waits for it, so it never
     /// flashes before the accounts are read).
     var hasLoaded = false
@@ -132,6 +135,13 @@ struct PushSettingsUiState: Equatable {
         return accounts.first { $0.id == accountScope }?.account.name
     }
 
+    /// Limited to one account or to some repositories (not Settings › Push).
+    var isScoped: Bool { accountScope != nil || itemScope != nil }
+
+    /// The screen's title: the scope's (a repository), the scoped
+    /// account's, else the host's.
+    var title: String { itemScope?.title ?? scopedAccountName ?? host.displayName }
+
     /// At least one account of `host` is connected.
     var hasAccounts: Bool { !accounts.isEmpty }
 
@@ -140,10 +150,11 @@ struct PushSettingsUiState: Equatable {
 
     /// No account of `host` once loaded (Settings › Push, not one account's
     /// screen): the whole screen is the empty state, without the search.
-    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && !isScoped }
 
-    /// The repository search: hidden once loaded without any account.
-    var showsSearch: Bool { !hasLoaded || hasAccounts }
+    /// The repository search: hidden once loaded without any account, and
+    /// on an item's screen (its few repositories all show).
+    var showsSearch: Bool { itemScope == nil && (!hasLoaded || hasAccounts) }
     var hasGitHubAccounts: Bool { hasAccounts }
 
     /// A query is typed: only the matching repositories show; the status,
@@ -272,7 +283,8 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
-        accountScope: String? = nil
+        accountScope: String? = nil,
+        itemScope: PushSettingsItemScope? = nil
     ) {
         self.notificationAuthorization = notificationAuthorization
         self.host = host
@@ -286,6 +298,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         uiState.host = host
         uiState.showsOwnerId = showsOwnerId
         uiState.accountScope = accountScope
+        uiState.itemScope = itemScope
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
 
@@ -412,6 +425,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             // Scoped first: the other accounts' repositories aren't fetched.
             accounts = try await storage.fetchAll(AccountModel.self)
                 .scoped(to: uiState.accountScope)
+                .scoped(toItems: uiState.itemScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
@@ -465,6 +479,10 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         for subscription in subscriptions where !listed.contains(subscription.repositoryId) {
             rows.insert(PushSettingsRepositoryRow(repository: CodeHostCIWebhookRegistrar.repository(of: subscription), isWatched: false,
                                                   subscription: subscription, scope: subscription.scope), at: 0)
+        }
+        // An item's screen: only its repositories.
+        if let itemScope = uiState.itemScope {
+            rows = rows.filter { itemScope.contains(accountId: account.id, key: $0.repository.fullPath) }
         }
         section.repositories = rows
         return section

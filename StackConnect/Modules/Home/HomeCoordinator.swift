@@ -32,6 +32,10 @@ enum HomeRoute: Hashable {
     /// Settings › Accounts › an account › Push Notifications: its provider's
     /// push settings, scrolled to the account.
     case accountPushSettings(AccountPushSettingsDestination, accountId: String)
+    /// A provider's push settings limited to some items: Repository
+    /// Settings › Push, an app detail's "…" › Push, or a row of a project's
+    /// push settings.
+    case scopedPushSettings(ScopedPushSettingsDestination)
     /// An Authenticator code's detail.
     case authenticatorAccount(id: UUID)
     /// Settings › Authenticator.
@@ -437,6 +441,14 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     func navigateToPushSettings(for account: AccountModel) -> Task<Void, Never>? {
         guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return nil }
         return openPushDestination(HomeRoute.accountPushSettings(destination, accountId: account.id))
+    }
+
+    /// The push settings of some items only (a repository, an app), through
+    /// the push settings gate.
+    @MainActor
+    @discardableResult
+    func navigateToScopedPushSettings(_ destination: ScopedPushSettingsDestination) -> Task<Void, Never> {
+        openPushDestination(HomeRoute.scopedPushSettings(destination))
     }
 
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {

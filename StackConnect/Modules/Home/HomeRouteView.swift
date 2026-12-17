@@ -51,6 +51,8 @@ struct HomeRouteView: View {
                 }
             }
             .stackGroupedBackground()
+        case .scopedPushSettings(let destination):
+            ScopedPushSettingsView(destination: destination)
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:

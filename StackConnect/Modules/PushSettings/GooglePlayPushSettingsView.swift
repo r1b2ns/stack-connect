@@ -6,8 +6,10 @@ import SwiftUI
 struct GooglePlayPushSettingsViewFactory {
     /// - Parameter accountScope: the only account to show (opened from the
     ///   account's settings); `nil` for every Google Play account.
-    static func build(accountScope: String? = nil) -> some View {
-        GooglePlayPushSettingsEntry(accountScope: accountScope)
+    /// - Parameter itemScope: the apps it was opened from (an app or a
+    ///   project): their accounts show; `nil` for every Google Play account.
+    static func build(accountScope: String? = nil, itemScope: PushSettingsItemScope? = nil) -> some View {
+        GooglePlayPushSettingsEntry(accountScope: accountScope, itemScope: itemScope)
     }
 }
 
@@ -17,8 +19,8 @@ private struct GooglePlayPushSettingsEntry: View {
     @StateObject private var coordinator = PushSettingsCoordinator()
     @StateObject private var viewModel: GooglePlayPushSettingsViewModel
 
-    init(accountScope: String?) {
-        _viewModel = StateObject(wrappedValue: GooglePlayPushSettingsViewModel(accountScope: accountScope))
+    init(accountScope: String?, itemScope: PushSettingsItemScope?) {
+        _viewModel = StateObject(wrappedValue: GooglePlayPushSettingsViewModel(accountScope: accountScope, itemScope: itemScope))
     }
 
     var body: some View {
@@ -56,7 +58,7 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
         }
         // A toggle that went through moves its account between the groups.
         .animation(.default, value: viewModel.uiState.receivingAccounts.map(\.id))
-        .navigationTitle(viewModel.uiState.scopedAccountName ?? String(localized: "Google Play"))
+        .navigationTitle(viewModel.uiState.title)
         .navigationBarTitleDisplayMode(.inline)
         .trackScreen(.pushSettingsGooglePlay)
         .overlay {
@@ -103,6 +105,12 @@ struct GooglePlayPushSettingsView<ViewModel: GooglePlayPushSettingsViewModelProt
         Section {
             StackNoticeRow(text: String(localized: "Get a notification for Google Play purchases, subscriptions, refunds and billing problems. StackConnect sets up Real-time developer notifications in the Google Cloud project of the account's key.",
                                         comment: "Settings › Push › Google Play: what the screen does. 'Real-time developer notifications' is Google's feature name."))
+            if viewModel.uiState.itemScope != nil {
+                StackNoteBox(text: String(localized: "Google Play alerts are set per account: they cover every app of the account below, this one included.",
+                                          comment: "Push settings opened from a Google Play app or a project: the toggles below apply to the whole account, not only to this app."))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .accessibilityIdentifier("pushSettings.googlePlay.perAccountNote")
+            }
         }
     }
 

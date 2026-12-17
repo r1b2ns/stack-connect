@@ -86,6 +86,23 @@ struct StackProjectEditorUiState {
     }
 
     var selectedCount: Int { groups.reduce(0) { $0 + $1.items.count } }
+
+    /// "Push" shows while editing a saved project (a new one has nothing
+    /// set up yet).
+    var showsPush: Bool { !isNew }
+
+    /// What "Push" opens: the linked items that resolve (the draft's, so an
+    /// item just linked is there too), by provider.
+    var pushScope: ProjectPushSettingsScope {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let projectName: String
+        if case .edit(let project) = mode, trimmed.isEmpty {
+            projectName = project.name
+        } else {
+            projectName = trimmed
+        }
+        return ProjectPushSettingsScope(projectName: projectName, items: groups.flatMap { $0.items.map(\.item) })
+    }
 }
 
 // MARK: - Implementation

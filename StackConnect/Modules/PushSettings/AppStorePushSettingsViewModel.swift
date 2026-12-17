@@ -184,6 +184,9 @@ struct AppStorePushSettingsUiState: Equatable {
     /// Opened from an account's settings: only that account shows; `nil`
     /// (Settings › Push) for every App Store Connect account.
     var accountScope: String?
+    /// Opened from an app or a project: only its apps show
+    /// (`PushSettingsItemScope`); `nil` for every app.
+    var itemScope: PushSettingsItemScope?
     /// The first load is done (the empty state waits for it, so it never
     /// flashes before the accounts are read).
     var hasLoaded = false
@@ -196,13 +199,21 @@ struct AppStorePushSettingsUiState: Equatable {
     /// The empty state's tile and wizard.
     var provider: ProviderType { .apple }
 
+    /// Limited to one account or to some apps (not Settings › Push).
+    var isScoped: Bool { accountScope != nil || itemScope != nil }
+
+    /// The screen's title: the scope's (an app), the scoped account's, else
+    /// App Store Connect.
+    var title: String { itemScope?.title ?? scopedAccountName ?? String(localized: "App Store Connect") }
+
     /// No App Store Connect account once loaded (Settings › Push, not one
     /// account's screen): the whole screen is the empty state, without the
     /// search.
-    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && accountScope == nil }
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && !isScoped }
 
-    /// The app search: hidden once loaded without any account.
-    var showsSearch: Bool { !hasLoaded || hasAccounts }
+    /// The app search: hidden once loaded without any account, and on an
+    /// item's screen (its few apps all show).
+    var showsSearch: Bool { itemScope == nil && (!hasLoaded || hasAccounts) }
 
     /// The scoped account's name (the screen's title) once loaded.
     var scopedAccountName: String? {
@@ -297,6 +308,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         revenue: AppStoreRevenueAlertManaging? = nil,
         showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
         accountScope: String? = nil,
+        itemScope: PushSettingsItemScope? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
         self.featureFlags = featureFlags
@@ -309,6 +321,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
         self.notificationAuthorization = notificationAuthorization
         uiState.showsOwnerId = showsOwnerId
         uiState.accountScope = accountScope
+        uiState.itemScope = itemScope
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
 
@@ -379,6 +392,7 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             accounts = try await storage.fetchAll(AccountModel.self)
                 .filter { $0.providerType == .apple }
                 .scoped(to: uiState.accountScope)
+                .scoped(toItems: uiState.itemScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             apps = try await storage.fetchAll(AppModel.self)
         } catch {
@@ -390,7 +404,13 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             let entriesByApp = Dictionary(entries.filter { $0.accountId == account.id }.map { ($0.appId, $0) },
                                           uniquingKeysWith: { first, _ in first })
             var listed = apps
-                .filter { $0.accountId == account.id && !$0.isArchived && account.allowsApp(bundleId: $0.bundleId) }
+                .filter { app in
+                    guard app.accountId == account.id else { return false }
+                    // An item's screen shows its app even when hidden (the
+                    // detail it was opened from can be a hidden app's).
+                    if let itemScope = uiState.itemScope { return itemScope.contains(accountId: account.id, key: app.id) }
+                    return !app.isArchived && account.allowsApp(bundleId: app.bundleId)
+                }
                 .sorted { lhs, rhs in
                     if lhs.isFavorite != rhs.isFavorite { return lhs.isFavorite }
                     return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
@@ -399,6 +419,10 @@ final class AppStorePushSettingsViewModel: AppStorePushSettingsViewModelProtocol
             for entry in entriesByApp.values where !listedIds.contains(entry.appId) {
                 listed.insert(AppModel(id: entry.appId, name: entry.appName, bundleId: entry.bundleId, accountId: account.id,
                                        iconUrl: entry.iconUrl), at: 0)
+            }
+            // An item's screen: only its apps.
+            if let itemScope = uiState.itemScope {
+                listed = listed.filter { itemScope.contains(accountId: account.id, key: $0.id) }
             }
             let reason = Self.eligibilityError(for: account)?.message
             return AppStorePushAccountSection(

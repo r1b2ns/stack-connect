@@ -14306,6 +14306,89 @@
         }
       }
     },
+    "%lld of %lld on" : {
+      "comment" : "Edit Project › Push: a provider row's summary, how many of the project's items of that provider send push notifications.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld aktiv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld activados"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld activados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur %2$lld activés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld di %2$lld attivi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld件中%1$lld件がオン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld개 중 %1$lld개 켜짐"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld van %2$lld aan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld ativados"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld ativados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено: %1$lld из %2$lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld av %2$lld på"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟 %1$lld／%2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld selected" : {
       "comment" : "Onboarding Link Items step: a store row, how many of its items are checked, e.g. “3 of 42 selected”.",
       "localizations" : {
@@ -33330,6 +33413,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "酒精、菸草或藥物使用"
+          }
+        }
+      }
+    },
+    "Alerts on your devices" : {
+      "comment" : "Edit Project and Repository Settings: subtitle of the Push row, which opens the push notification settings of the project's or the repository's items.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen auf deinen Geräten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas en tus dispositivos"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas en tus dispositivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertes sur vos appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvisi sui tuoi dispositivi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスへのアラート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기로 받는 알림"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen op je apparaten"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas nos seus dispositivos"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas nos seus dispositivos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления на ваших устройствах"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviseringar på dina enheter"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的裝置上接收提醒"
           }
         }
       }
@@ -159623,6 +159789,89 @@
         }
       }
     },
+    "Firebase projects have no push notifications." : {
+      "comment" : "Edit Project › Push: footer when the project also links Firebase projects, which can't be turned on here.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase-Projekte haben keine Push-Mitteilungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los proyectos de Firebase no tienen notificaciones push."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los proyectos de Firebase no tienen notificaciones push."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les projets Firebase n’ont pas de notifications push."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I progetti Firebase non hanno notifiche push."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebaseプロジェクトにはプッシュ通知はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase 프로젝트에는 푸시 알림이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase-projecten hebben geen pushmeldingen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projetos do Firebase não têm notificações push."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os projetos do Firebase não têm notificações push."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У проектов Firebase нет push-уведомлений."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase-projekt har inga pushnotiser."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase 專案沒有推播通知。"
+          }
+        }
+      }
+    },
     "First Name" : {
       "comment" : "A label for the first name field in the app review information view.",
       "isCommentAutoGenerated" : true,
@@ -166790,6 +167039,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google Play API 配額"
+          }
+        }
+      }
+    },
+    "Google Play alerts are set per account: they cover every app of the account below, this one included." : {
+      "comment" : "Push settings opened from a Google Play app or a project: the toggles below apply to the whole account, not only to this app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play-Mitteilungen werden pro Account eingestellt: Sie gelten für jede App des Accounts unten, auch für diese."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de Google Play se configuran por cuenta: cubren todas las apps de la cuenta de abajo, incluida esta."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alertas de Google Play se configuran por cuenta: cubren todas las apps de la cuenta de abajo, incluida esta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les alertes Google Play se règlent par compte : elles couvrent toutes les apps du compte ci-dessous, celle-ci comprise."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli avvisi di Google Play si impostano per account: valgono per ogni app dell’account qui sotto, compresa questa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Playのアラートはアカウント単位で設定されます。このアプリを含め、下のアカウントのすべてのアプリが対象です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play 알림은 계정별로 설정됩니다. 이 앱을 포함해 아래 계정의 모든 앱에 적용됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play-meldingen stel je per account in: ze gelden voor elke app van het account hieronder, deze ook."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas do Google Play são definidos por conta: valem para todos os apps da conta abaixo, incluindo este."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alertas do Google Play são definidos por conta: abrangem todas as apps da conta abaixo, incluindo esta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления Google Play настраиваются для аккаунта: они действуют для всех приложений аккаунта ниже, включая это."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aviseringar för Google Play ställs in per konto: de gäller alla appar i kontot nedan, även den här."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Play 提醒是依帳號設定的：會套用到下方帳號的每個 App，包括這一個。"
           }
         }
       }
@@ -223923,6 +224255,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所選裝置都與此描述檔類型不相容。請確認裝置與描述檔的平台相符（iOS 描述檔使用 iOS 裝置，macOS 使用 Mac 裝置）。"
+          }
+        }
+      }
+    },
+    "None of this project's items can send push notifications yet. Link a mobile app or a repository to turn them on here." : {
+      "comment" : "Edit Project › Push: the project has no app or repository (only Firebase projects, or nothing linked).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keines der Elemente dieses Projekts kann bisher Push-Mitteilungen senden. Verknüpfe eine Mobile-App oder ein Repository, um sie hier zu aktivieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún elemento de este proyecto puede enviar notificaciones push todavía. Vincula una app móvil o un repositorio para activarlas aquí."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún elemento de este proyecto puede enviar notificaciones push todavía. Vincula una app móvil o un repositorio para activarlas aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément de ce projet ne peut encore envoyer de notifications push. Liez une app mobile ou un dépôt pour les activer ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun elemento di questo progetto può ancora inviare notifiche push. Collega un’app mobile o un repository per attivarle qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロジェクトの項目には、まだプッシュ通知を送れるものがありません。モバイルアプリかリポジトリをリンクすると、ここでオンにできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로젝트의 항목 중 아직 푸시 알림을 보낼 수 있는 것이 없습니다. 모바일 앱이나 저장소를 연결하면 여기서 켤 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen enkel item van dit project kan al pushmeldingen sturen. Koppel een mobiele app of een repository om ze hier aan te zetten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum item deste projeto pode enviar notificações push ainda. Vincule um app mobile ou um repositório para ativá-las aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum item deste projeto pode enviar notificações push ainda. Associe uma app móvel ou um repositório para as ativar aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ни один элемент этого проекта пока не может отправлять push-уведомления. Привяжите мобильное приложение или репозиторий, чтобы включить их здесь."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga objekt i det här projektet kan skicka pushnotiser än. Länka en mobilapp eller ett repo för att slå på dem här."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案的項目目前都無法傳送推播通知。連結一個行動 App 或儲存庫，即可在這裡開啟。"
           }
         }
       }
@@ -348111,6 +348526,89 @@
         }
       }
     },
+    "This app isn't in the account's app list right now." : {
+      "comment" : "Push settings opened from an app or a project: the app wasn't found in its account's list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese App ist gerade nicht in der App-Liste des Accounts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app no está en la lista de apps de la cuenta ahora mismo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app no está en la lista de apps de la cuenta en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette app n’est pas dans la liste d’apps du compte pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa app al momento non è nell’elenco delle app dell’account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリは現在アカウントのアプリ一覧にありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱은 현재 계정의 앱 목록에 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze app staat nu niet in de applijst van het account."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este app não está na lista de apps da conta no momento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app não está na lista de apps da conta neste momento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этого приложения сейчас нет в списке приложений аккаунта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här appen finns inte i kontots applista just nu."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 App 目前不在帳號的 App 列表中。"
+          }
+        }
+      }
+    },
     "This app isn't included in the apps shared with this account." : {
       "comment" : "Error shown when manually adding a Google Play app that is outside the per-app scope of an imported account.",
       "localizations" : {
@@ -353691,6 +354189,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此報告沒有可繪製圖表的數值指標。"
+          }
+        }
+      }
+    },
+    "This repository isn't in the account's repository list right now." : {
+      "comment" : "Push settings opened from a repository or a project: the repository wasn't found in its account's list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Repository ist gerade nicht in der Repository-Liste des Accounts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositorio no está en la lista de repositorios de la cuenta ahora mismo."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositorio no está en la lista de repositorios de la cuenta en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dépôt n’est pas dans la liste des dépôts du compte pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo repository al momento non è nell’elenco dei repository dell’account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリは現在アカウントのリポジトリ一覧にありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소는 현재 계정의 저장소 목록에 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze repository staat nu niet in de repositorylijst van het account."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório não está na lista de repositórios da conta no momento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este repositório não está na lista de repositórios da conta neste momento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этого репозитория сейчас нет в списке репозиториев аккаунта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här repot finns inte i kontots repolista just nu."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此儲存庫目前不在帳號的儲存庫列表中。"
           }
         }
       }
@@ -372761,6 +373342,89 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟營收通知"
+          }
+        }
+      }
+    },
+    "Turn on push notifications for the apps and repositories of %@. Each row shows only this project's items." : {
+      "comment" : "Edit Project › Push: what the screen does. The argument is the project's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere Push-Mitteilungen für die Apps und Repositorys von %@. Jede Zeile zeigt nur die Elemente dieses Projekts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa las notificaciones push para las apps y los repositorios de %@. Cada fila muestra solo los elementos de este proyecto."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa las notificaciones push para las apps y los repositorios de %@. Cada fila muestra solo los elementos de este proyecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez les notifications push pour les apps et les dépôts de %@. Chaque ligne n’affiche que les éléments de ce projet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva le notifiche push per le app e i repository di %@. Ogni riga mostra solo gli elementi di questo progetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のアプリとリポジトリのプッシュ通知をオンにします。各行にはこのプロジェクトの項目だけが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 앱과 저장소에 대한 푸시 알림을 켭니다. 각 행에는 이 프로젝트의 항목만 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet pushmeldingen aan voor de apps en repository's van %@. Elke rij toont alleen de items van dit project."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative as notificações push dos apps e repositórios de %@. Cada linha mostra apenas os itens deste projeto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative as notificações push das apps e repositórios de %@. Cada linha mostra apenas os itens deste projeto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите push-уведомления для приложений и репозиториев %@. В каждой строке показаны только элементы этого проекта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå på pushnotiser för apparna och repona i %@. Varje rad visar bara det här projektets objekt."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為「%@」的 App 與儲存庫開啟推播通知。每一列只會顯示此專案的項目。"
           }
         }
       }
