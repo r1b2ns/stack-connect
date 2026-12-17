@@ -69,8 +69,27 @@ struct NowFirebaseProject: Identifiable, Hashable {
     let target: HomeWidgetFirebaseTarget
     /// `nil` until the app fetched the project's numbers once.
     var metrics: FirebaseAnalyticsWidgetMetrics?
+    /// Crash-free users per app version (last 7 days); `nil` until fetched.
+    var versionStability: FirebaseVersionStability? = nil
 
     var id: String { target.id }
+
+    /// Versions with fewer users than this are left out of Stability's rows
+    /// (a handful of users makes any rate look alarming).
+    static let minimumVersionUsers = 50
+    /// Stability's version rows.
+    static let stabilityRowLimit = 3
+
+    /// The versions that crash the most (lowest crash-free users first), at
+    /// most `stabilityRowLimit`.
+    var worstVersions: [FirebaseVersionStabilityRow] {
+        let rows = (versionStability?.current ?? []).filter { $0.crashFreeRate != nil && $0.activeUsers >= Self.minimumVersionUsers }
+        return Array(rows.sorted { lhs, rhs in
+            if lhs.crashFreeRate != rhs.crashFreeRate { return (lhs.crashFreeRate ?? 1) < (rhs.crashFreeRate ?? 1) }
+            if lhs.activeUsers != rhs.activeUsers { return lhs.activeUsers > rhs.activeUsers }
+            return (lhs.platform, lhs.appVersion) < (rhs.platform, rhs.appVersion)
+        }.prefix(Self.stabilityRowLimit))
+    }
     var name: String { target.displayName }
 
     /// What the widget configuration stores.
@@ -89,13 +108,17 @@ enum NowWidgetBody: Hashable {
     case rows([NowWidgetRow])
     /// Realtime: the pinned project's users of the last 30 minutes.
     case realtime(NowFirebaseProject)
+    /// Stability: the pinned project's crash-free users and its worst
+    /// versions.
+    case stability(NowFirebaseProject)
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
         switch self {
         case .section(let section):  return section.cards.isEmpty
         case .rows(let rows):        return rows.isEmpty
-        case .realtime(let project): return project.metrics?.realtimeTotal == nil
+        case .realtime(let project):  return project.metrics?.realtimeTotal == nil
+        case .stability(let project): return project.metrics?.crashFreeRate == nil && project.worstVersions.isEmpty
         }
     }
 
@@ -104,15 +127,15 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
-        case .realtime:             return 0
+        case .realtime, .stability: return 0
         }
     }
 
     /// The pinned target's name, shown after the widget's title.
     var targetName: String? {
         switch self {
-        case .realtime(let project): return project.name
-        case .section, .rows:        return nil
+        case .realtime(let project), .stability(let project): return project.name
+        case .section, .rows:                                 return nil
         }
     }
 
@@ -120,8 +143,8 @@ enum NowWidgetBody: Hashable {
     /// widgets (their full list, `NowWidgetTap.headerDestination`).
     var mainDestination: TodayDestination? {
         switch self {
-        case .realtime(let project): return .analytics(project.target)
-        case .section, .rows:        return nil
+        case .realtime(let project), .stability(let project): return .analytics(project.target)
+        case .section, .rows:                                 return nil
         }
     }
 
@@ -165,6 +188,8 @@ struct NowWidgetData: Hashable {
         case .betaFeedback: return .rows(betaFeedback)
         case .realtime:
             return project(for: configuration.target) { $0.metrics?.realtimeTotal != nil }.map(NowWidgetBody.realtime)
+        case .stability:
+            return project(for: configuration.target) { !NowWidgetBody.stability($0).isEmpty }.map(NowWidgetBody.stability)
         default:            return nil
         }
     }
@@ -244,7 +269,7 @@ struct NowFirebaseProjectsReader {
               let snapshot = snapshot() else { return [] }
         return snapshot.projects
             .filter { context.accounts[$0.accountId]?.providerType == .firebase }
-            .map { NowFirebaseProject(target: HomeWidgetFirebaseTarget($0), metrics: $0.metrics) }
+            .map { NowFirebaseProject(target: HomeWidgetFirebaseTarget($0), metrics: $0.metrics, versionStability: $0.versionStability) }
             .sorted { lhs, rhs in
                 let order = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
                 return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending

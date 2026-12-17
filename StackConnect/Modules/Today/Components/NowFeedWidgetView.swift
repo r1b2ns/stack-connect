@@ -156,6 +156,12 @@ struct NowBoardWidgetView: View {
                                   onHeaderTap: onHeaderTap) {
                 NowRealtimeView(project: project) { onOpenSummary(.heroValue) }
             }
+        case .stability(let project):
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle ?? project.name, isEmpty: content.isEmpty,
+                                  onHeaderTap: onHeaderTap) {
+                NowStabilityView(project: project, rowLimit: isPreview ? 2 : NowFirebaseProject.stabilityRowLimit,
+                                 onValue: { onOpenSummary(.heroValue) }, onRow: { onOpenSummary(.heroRow) })
+            }
         }
     }
 }

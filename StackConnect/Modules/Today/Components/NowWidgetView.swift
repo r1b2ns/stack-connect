@@ -120,6 +120,7 @@ enum NowWidgetCopy {
         case .releaseRadar: return "airplane.departure"
         case .betaFeedback: return "bubble.left.and.text.bubble.right.fill"
         case .realtime:     return "person.2.wave.2.fill"
+        case .stability:    return "checkmark.shield.fill"
         default:            return "square.grid.2x2"
         }
     }
@@ -131,6 +132,7 @@ enum NowWidgetCopy {
         case .releaseRadar: return .blue
         case .betaFeedback: return .purple
         case .realtime:     return .teal
+        case .stability:    return .green
         default:            return .accentColor
         }
     }
@@ -154,6 +156,9 @@ enum NowWidgetCopy {
         case .realtime:
             return String(localized: "now.widget.title.realtime", defaultValue: "Realtime",
                           comment: "Now: title of the widget that shows a Firebase project's users of the last 30 minutes. The project's name follows it.")
+        case .stability:
+            return String(localized: "now.widget.title.stability", defaultValue: "Stability",
+                          comment: "Now: title of the widget that shows a Firebase project's crash-free users and its versions that crash the most. The project's name follows it.")
         default:
             return TodayCopy.title
         }

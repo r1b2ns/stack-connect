@@ -2738,6 +2738,184 @@
         }
       }
     },
+    "now.stability.caption" : {
+      "comment" : "Now, Stability widget: what the big percentage measures (Firebase crash-free users over the last 30 days).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absturzfreie Nutzer · letzte 30 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash-free users · last 30 days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios sin fallos · últimos 30 días"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios sin fallos · últimos 30 días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateurs sans plantage · 30 derniers jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utenti senza arresti anomali · ultimi 30 giorni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラッシュのないユーザー · 過去30日間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비정상 종료 없는 사용자 · 최근 30일"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crashvrije gebruikers · afgelopen 30 dagen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuários sem crash · últimos 30 dias"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizadores sem falhas · últimos 30 dias"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пользователи без сбоев · последние 30 дней"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraschfria användare · senaste 30 dagarna"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無當機使用者 · 過去 30 天"
+          }
+        }
+      }
+    },
+    "now.stability.versions" : {
+      "comment" : "Now, Stability widget: heading of the app versions with the lowest crash-free users over the last 7 days.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionen mit den meisten Abstürzen · 7 Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions that crash the most · 7 days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones con más fallos · 7 días"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones con más fallos · 7 días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions qui plantent le plus · 7 jours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioni con più arresti anomali · 7 giorni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クラッシュの多いバージョン · 7日間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "충돌이 가장 많은 버전 · 7일"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versies die het vaakst crashen · 7 dagen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões que mais travam · 7 dias"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões com mais falhas · 7 dias"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии с наибольшим числом сбоев · 7 дней"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioner som kraschar mest · 7 dagar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當機最多的版本 · 7 天"
+          }
+        }
+      }
+    },
     "now.summary.updated" : {
       "comment" : "Now, a Growth widget: when its numbers were fetched. The argument is a relative time such as \"5 min ago\".",
       "localizations" : {
@@ -3895,6 +4073,95 @@
         }
       }
     },
+    "now.widget.title.stability" : {
+      "comment" : "Now: title of the widget that shows a Firebase project's crash-free users and its versions that crash the most. The project's name follows it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilität"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stability"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estabilidad"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estabilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilità"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安定性"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "안정성"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabiliteit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estabilidade"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estabilidade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стабильность"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilitet"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "穩定性"
+          }
+        }
+      }
+    },
     "now.widgetList.empty.attention" : {
       "comment" : "Now, Needs Attention full list with no item.",
       "localizations" : {
@@ -4514,6 +4781,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有新評論。"
+          }
+        }
+      }
+    },
+    "now.widgetList.empty.stability" : {
+      "comment" : "Now, Stability widget whose Firebase project has no crash-free numbers yet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Absturzzahlen für dieses Projekt. Öffne einmal sein Analytics-Dashboard, um sie zu laden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No crash numbers for this project yet. Open its Analytics dashboard once to load them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cifras de fallos de este proyecto. Abre su panel de Analytics una vez para cargarlas."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cifras de fallos de este proyecto. Abre su panel de Analytics una vez para cargarlas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore de chiffres de plantages pour ce projet. Ouvrez une fois son tableau de bord Analytics pour les charger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessun dato sugli arresti anomali per questo progetto. Apri una volta la sua dashboard di Analytics per caricarli."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロジェクトのクラッシュの数値はまだありません。Analytics ダッシュボードを一度開くと読み込まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로젝트의 충돌 수치가 아직 없습니다. Analytics 대시보드를 한 번 열면 불러옵니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nog geen crashcijfers voor dit project. Open het Analytics-dashboard één keer om ze te laden."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há números de crash deste projeto. Abra o painel de Analytics dele uma vez para carregá-los."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há números de falhas deste projeto. Abra o painel de Analytics uma vez para os carregar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого проекта пока нет данных о сбоях. Откройте его панель Analytics, чтобы загрузить их."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga kraschsiffror för det här projektet än. Öppna dess Analytics-panel en gång för att läsa in dem."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此專案尚無當機數據。開啟一次其 Analytics 儀表板即可載入。"
           }
         }
       }
@@ -5315,6 +5671,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "依 App 與平台顯示各版本的進度：審查中、遭拒、分階段發布中或已上架。"
+          }
+        }
+      }
+    },
+    "now.widgets.description.stability" : {
+      "comment" : "Now: Widgets gallery description of the Stability widget.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absturzfreie Nutzer eines Firebase-Projekts und seine Versionen mit den meisten Abstürzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash-free users of one Firebase project, and its versions that crash the most."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios sin fallos de un proyecto de Firebase y sus versiones con más fallos."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuarios sin fallos de un proyecto de Firebase y sus versiones con más fallos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisateurs sans plantage d’un projet Firebase, et ses versions qui plantent le plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utenti senza arresti anomali di un progetto Firebase e le versioni con più arresti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つの Firebase プロジェクトのクラッシュのないユーザーの割合と、最もクラッシュの多いバージョン。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firebase 프로젝트 하나의 비정상 종료 없는 사용자와 충돌이 가장 많은 버전."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crashvrije gebruikers van één Firebase-project en de versies die het vaakst crashen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuários sem crash de um projeto do Firebase e as versões que mais travam."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizadores sem falhas de um projeto do Firebase e as versões com mais falhas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доля пользователей без сбоев в одном проекте Firebase и версии с наибольшим числом сбоев."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kraschfria användare i ett Firebase-projekt och de versioner som kraschar mest."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單一 Firebase 專案的無當機使用者比例，以及當機最多的版本。"
           }
         }
       }

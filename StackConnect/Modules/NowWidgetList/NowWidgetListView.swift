@@ -164,6 +164,10 @@ enum NowWidgetListCopy {
             return String(localized: "now.widgetList.empty.realtime",
                           defaultValue: "No numbers for this project yet. Open its Analytics dashboard once to load them.",
                           comment: "Now, Realtime widget whose Firebase project has no numbers yet.")
+        case .stability:
+            return String(localized: "now.widgetList.empty.stability",
+                          defaultValue: "No crash numbers for this project yet. Open its Analytics dashboard once to load them.",
+                          comment: "Now, Stability widget whose Firebase project has no crash-free numbers yet.")
         default:
             return TodayActivityCopy.empty
         }

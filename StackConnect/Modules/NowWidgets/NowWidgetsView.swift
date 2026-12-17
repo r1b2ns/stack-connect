@@ -345,8 +345,12 @@ enum NowWidgetsCopy {
             return String(localized: "now.widgets.description.realtime",
                           defaultValue: "Users of the last 30 minutes in one Firebase project.",
                           comment: "Now: Widgets gallery description of the Realtime widget.")
+        case .stability:
+            return String(localized: "now.widgets.description.stability",
+                          defaultValue: "Crash-free users of one Firebase project, and its versions that crash the most.",
+                          comment: "Now: Widgets gallery description of the Stability widget.")
         case .ratings, .expirations, .pipelinesHealth, .pullRequests,
-             .stability, .remoteConfig, .projectSpotlight:
+             .remoteConfig, .projectSpotlight:
             return ""
         }
     }

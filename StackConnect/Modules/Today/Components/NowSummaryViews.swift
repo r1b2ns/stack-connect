@@ -92,3 +92,124 @@ enum NowSummaryCopy {
                       comment: "Now, a Growth widget: when its numbers were fetched. The argument is a relative time such as \"5 min ago\".")
     }
 }
+
+// MARK: - Stability
+
+/// Stability: the pinned project's crash-free users (last 30 days), big and
+/// coloured by level, then its versions that crash the most. The number and
+/// each version row open the Analytics dashboard (no crashes-by-version
+/// screen yet, Q13).
+struct NowStabilityView: View {
+
+    let project: NowFirebaseProject
+    var rowLimit = NowFirebaseProject.stabilityRowLimit
+    let onValue: () -> Void
+    let onRow: () -> Void
+
+    private var versions: [FirebaseVersionStabilityRow] { Array(project.worstVersions.prefix(rowLimit)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let rate = project.metrics?.crashFreeRate {
+                Button(action: onValue) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(NowStabilityCopy.percent(rate))
+                            .font(.largeTitle.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(NowStabilityCopy.tint(rate))
+                            .lineLimit(1)
+                        Text(NowStabilityCopy.caption)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        if let updatedAt = project.metrics?.updatedAt {
+                            Text(NowSummaryCopy.updated(updatedAt))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(NowStabilityCopy.caption))
+                .accessibilityValue(Text(NowStabilityCopy.percent(rate)))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("now.widget.stability.value")
+            }
+            if !versions.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(NowStabilityCopy.versionsTitle)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                    ForEach(versions, id: \.self) { version in
+                        buildRow(version)
+                    }
+                }
+            }
+        }
+        .stackSurface()
+    }
+
+    private func buildRow(_ version: FirebaseVersionStabilityRow) -> some View {
+        let rate = version.crashFreeRate ?? 1
+        return Button(action: onRow) {
+            HStack(spacing: 10) {
+                Text(NowStabilityCopy.versionLabel(version))
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .frame(minWidth: 90, alignment: .leading)
+                ProgressView(value: rate)
+                    .tint(NowStabilityCopy.tint(rate))
+                    .accessibilityHidden(true)
+                Text(NowStabilityCopy.percent(rate))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(NowStabilityCopy.tint(rate))
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(NowStabilityCopy.versionLabel(version)))
+        .accessibilityValue(Text(NowStabilityCopy.percent(rate)))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("now.widget.stability.version")
+    }
+}
+
+enum NowStabilityCopy {
+
+    static func percent(_ rate: Double) -> String {
+        rate.formatted(.percent.precision(.fractionLength(1)))
+    }
+
+    /// Green at 99.5 % and above, orange from 98 %, red below.
+    static func tint(_ rate: Double) -> Color {
+        switch CrashFreeLevel(rate: rate) {
+        case .good:     return .green
+        case .warning:  return .orange
+        case .critical: return .red
+        }
+    }
+
+    static var caption: String {
+        String(localized: "now.stability.caption", defaultValue: "Crash-free users · last 30 days",
+               comment: "Now, Stability widget: what the big percentage measures (Firebase crash-free users over the last 30 days).")
+    }
+
+    static var versionsTitle: String {
+        String(localized: "now.stability.versions", defaultValue: "Versions that crash the most · 7 days",
+               comment: "Now, Stability widget: heading of the app versions with the lowest crash-free users over the last 7 days.")
+    }
+
+    /// "iOS 2.6.1".
+    static func versionLabel(_ version: FirebaseVersionStabilityRow) -> String {
+        let platform = DashboardPlatform(raw: version.platform)?.displayName ?? version.platform
+        return "\(platform) \(version.appVersion)"
+    }
+}
