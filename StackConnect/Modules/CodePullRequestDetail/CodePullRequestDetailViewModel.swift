@@ -24,6 +24,26 @@ protocol CodePullRequestDetailViewModelProtocol: ObservableObject {
     /// its checks and reviewers; `nil` until the detail is read. Its
     /// changes are this view model's (the Merge button and sheet).
     var merge: CodePullRequestMergeViewModel? { get }
+    /// The conversation was scrolled to the focused comment
+    /// (`uiState.focusedItemId`): it isn't scrolled to again.
+    func focusDidScroll()
+    /// The review sheet opened on arrival (`uiState.opensReviewOnArrival`):
+    /// it doesn't open again.
+    func reviewDidOpenOnArrival()
+}
+
+// MARK: - Focus
+
+/// How the detail opens from the Feed (plan `code-repositories-and-feed.md`,
+/// tap map): on the Conversation tab scrolled to a comment (a comment, a
+/// mention), or with the review sheet open (review requested).
+struct CodePullRequestDetailFocus: Hashable, Sendable {
+    /// The comment to scroll to (`CodeReviewComment.id`).
+    var commentId: String?
+    /// The review sheet opens once the pull request can be reviewed.
+    var opensReview = false
+
+    static let none = CodePullRequestDetailFocus()
 }
 
 // MARK: - Tabs
@@ -129,11 +149,26 @@ struct CodePullRequestDetailUiState {
     var hasLoaded = false
     /// The pull request itself couldn't be read.
     var error: String?
+    /// The comment to scroll to once the conversation is read (Feed); `nil`
+    /// once scrolled.
+    var focusCommentId: String?
+    /// The review sheet opens once the pull request can be reviewed (Feed:
+    /// review requested); `false` once opened.
+    var opensReviewOnArrival = false
 
-    init(repository: CodeRepository, account: AccountModel, pull: CodePullRequest) {
+    init(repository: CodeRepository, account: AccountModel, pull: CodePullRequest, focus: CodePullRequestDetailFocus = .none) {
         self.repository = repository
         self.account = account
         self.pull = pull
+        self.focusCommentId = focus.commentId
+        self.opensReviewOnArrival = focus.opensReview
+        if focus.commentId != nil { tab = .conversation }
+    }
+
+    /// The conversation item of the focused comment, once read.
+    var focusedItemId: String? {
+        guard let focusCommentId else { return nil }
+        return conversation.first { $0.comment.id == focusCommentId }?.id
     }
 
     var number: Int { pull.number }
@@ -222,6 +257,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         pull: CodePullRequest,
         repository: CodeRepository,
         account: AccountModel,
+        focus: CodePullRequestDetailFocus = .none,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -233,7 +269,7 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
         now: @escaping () -> Date = Date.init
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
-        self.uiState = CodePullRequestDetailUiState(repository: repository, account: account, pull: pull)
+        self.uiState = CodePullRequestDetailUiState(repository: repository, account: account, pull: pull, focus: focus)
         self.storage = storage
         self.keychain = keychain
         self.analytics = analytics
@@ -253,6 +289,14 @@ final class CodePullRequestDetailViewModel: CodePullRequestDetailViewModelProtoc
     func refresh() async {
         await performLoad()
         analytics.track(.action(.refresh, on: .codePullRequestDetail, result: uiState.error == nil ? .success : .failure))
+    }
+
+    func focusDidScroll() {
+        uiState.focusCommentId = nil
+    }
+
+    func reviewDidOpenOnArrival() {
+        uiState.opensReviewOnArrival = false
     }
 
     func selectTab(_ tab: CodePullRequestDetailTab) {

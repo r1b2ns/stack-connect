@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import StackProtocols
 
-// CI write actions (plan `code-navigation.md`, phase 5, flag
-// `codeHostCIWrites`): restart the failed jobs or a whole run, cancel a live
+// CI write actions (plan `code-navigation.md`, phase 5): restart the failed jobs or a whole run, cancel a live
 // run, run a workflow by hand. Shared by the run detail, the repository home
 // and the Runs screen:
 //
@@ -30,6 +29,25 @@ final class CodeHostWriteAccessCache {
     /// token may write one and not the other (GitHub fine-grained
     /// permissions Actions / Pull requests).
     static let pullRequests = CodeHostWriteAccessCache()
+    /// Star, watch and fork (plan `code-repositories-and-feed.md`, phase
+    /// 4): the user's own permissions (GitHub Starring / Watching /
+    /// Administration), apart from CI's and pull requests'.
+    static let discovery = CodeHostWriteAccessCache()
+    /// Create, edit, close and comment on issues / work items (plan phase
+    /// 5): apart from the others, as a token may write issues and nothing
+    /// else (GitHub fine-grained "Issues", Azure DevOps "Work Items").
+    static let issues = CodeHostWriteAccessCache()
+    /// Mark read / done in the Feed's inbox (plan phase 6): account-wide
+    /// (the inbox isn't per repository: `markReadOnly(accountId:)` only).
+    static let inbox = CodeHostWriteAccessCache()
+    /// Create tags and releases (Code › Tags / Releases "+"): the
+    /// repository's contents (GitHub "Contents", GitLab `api` + Developer,
+    /// Azure DevOps "Code" + "Create tag"), apart from the others.
+    static let releases = CodeHostWriteAccessCache()
+    /// Repository settings (repository home "…" › Repository Settings):
+    /// admin-level writes (GitHub "Administration", GitLab `api` +
+    /// Maintainer, Azure DevOps "Code (manage)"), apart from the others.
+    static let settings = CodeHostWriteAccessCache()
 
     private var byRepository: [String: CodeHostWriteAccess] = [:]
     private var readOnlyAccounts: Set<String> = []
@@ -112,11 +130,6 @@ final class CodeCIActionRunner {
 
     let account: AccountModel
     let repository: CodeRepository
-    /// The flag (`FeatureFlags.allowsCodeHostCIWrites`), read live: `false`
-    /// hides every write button and makes every action a no-op.
-    var isEnabled: Bool { featureFlags.allowsCodeHostCIWrites }
-
-    private let featureFlags: FeatureFlags
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
@@ -126,7 +139,6 @@ final class CodeCIActionRunner {
     init(
         account: AccountModel,
         repository: CodeRepository,
-        featureFlags: FeatureFlags = .shared,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
@@ -134,7 +146,6 @@ final class CodeCIActionRunner {
     ) {
         self.account = account
         self.repository = repository
-        self.featureFlags = featureFlags
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
@@ -145,7 +156,7 @@ final class CodeCIActionRunner {
     /// writer.
     func writeAccess() async -> CodeHostWriteAccess {
         if let known = accessCache.access(accountId: account.id, repositoryId: repository.id) { return known }
-        guard isEnabled, let writer = makeWriter() else { return .unknown }
+        guard let writer = makeWriter() else { return .unknown }
         let access = await writer.writeAccess(to: repository)
         accessCache.store(access, accountId: account.id, repositoryId: repository.id)
         return access
@@ -166,7 +177,6 @@ final class CodeCIActionRunner {
     func perform(_ action: CodeCIAction, screen: AnalyticsScreen, extraParameters: [String: AnalyticsValue] = [:]) async -> CodeCIActionOutcome {
         var parameters = extraParameters
         parameters[AnalyticsParameterKey.kind] = .string(repository.host.providerType.rawValue)
-        guard isEnabled else { return .failed(.actionRejected) }
         if isKnownReadOnly {
             track(action, screen: screen, failure: AnalyticsFailure(category: .forbidden, errorCode: "read_only"), parameters: parameters)
             return .needsWriteAccess
@@ -243,8 +253,6 @@ struct CodeCIConfirmation: Identifiable, Equatable {
 }
 
 struct CodeCIActionState: Equatable {
-    /// The flag is ON: write buttons show.
-    var isEnabled = false
     var writeAccess: CodeHostWriteAccess = .unknown
     /// The confirmation on screen.
     var confirmation: CodeCIConfirmation?
@@ -336,31 +344,10 @@ final class CodeCIActionCenter: ObservableObject {
     private var pending: (action: CodeCIAction, onSuccess: @MainActor (CodePipelineRun?) async -> Void)?
     /// The action in flight (tests await it).
     private(set) var actionTask: Task<Void, Never>?
-    private var flagCancellable: AnyCancellable?
 
-    init(runner: CodeCIActionRunner, screen: AnalyticsScreen, flagChanges: AnyPublisher<Void, Never>? = nil) {
+    init(runner: CodeCIActionRunner, screen: AnalyticsScreen) {
         self.runner = runner
         self.screen = screen
-        state.isEnabled = runner.isEnabled
-        // Remote Config changed `codeBrowsing` / `codeHostCIWrites`: the
-        // write buttons appear or disappear on the open screen.
-        flagCancellable = (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.applyFeatureFlags() }
-    }
-
-    /// Follows a flag change. Turned OFF: the buttons and a pending
-    /// confirmation go (an action already sent finishes). Turned ON: the
-    /// buttons show and write access is probed.
-    func applyFeatureFlags() {
-        let isEnabled = runner.isEnabled
-        guard isEnabled != state.isEnabled else { return }
-        state.isEnabled = isEnabled
-        if isEnabled {
-            Task { await loadWriteAccess() }
-        } else {
-            state.confirmation = nil
-            pending = nil
-        }
     }
 
     var account: AccountModel { runner.account }
@@ -368,7 +355,6 @@ final class CodeCIActionCenter: ObservableObject {
 
     /// Probes the token once (the buttons don't wait for it).
     func loadWriteAccess() async {
-        guard state.isEnabled else { return }
         state.writeAccess = await runner.writeAccess()
     }
 
@@ -377,7 +363,7 @@ final class CodeCIActionCenter: ObservableObject {
     /// and `onSuccess` after it worked.
     func request(_ action: CodeCIAction, confirmation: CodeCIConfirmation,
                  onSuccess: @escaping @MainActor (CodePipelineRun?) async -> Void) {
-        guard state.isEnabled, !state.isPerforming else { return }
+        guard !state.isPerforming else { return }
         if runner.isKnownReadOnly || state.writeAccess == .readOnly {
             Log.print.info("[CodeCIActions] Read-only token: sheet before the call")
             state.tokenFlow.showSheet()

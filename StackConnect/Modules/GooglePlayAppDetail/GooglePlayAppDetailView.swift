@@ -52,6 +52,24 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 }
             }
             .toolbar {
+                // Pin and Show / Hide, like the App Store Connect app detail.
+                if viewModel.uiState.isAppInScope {
+                    StackPinHideToolbar(
+                        isPinned: app.isFavorite,
+                        isHidden: app.isArchived,
+                        identifierPrefix: "googlePlayAppDetail",
+                        onTogglePin: { Task { await viewModel.toggleFavorite() } },
+                        onToggleHide: { Task { await viewModel.toggleArchive() } }
+                    ) {
+                        // The push settings of this app only, through the
+                        // push gate (stored accounts are never gated by
+                        // `googlePlayAccounts`).
+                        StackAppPushMenuItem(screen: .googlePlayAppDetail, identifier: "googlePlayAppDetail.push") {
+                            homeCoordinator.navigateToScopedPushSettings(.googlePlayApp(packageName: app.packageName, name: app.displayName,
+                                                                                        accountId: account.id))
+                        }
+                    }
+                }
                 if viewModel.uiState.isAppInScope && writes.canPerform(.add) {
                     ToolbarItem(placement: .topBarTrailing) {
                         StackTrackedButton(.newRelease, on: .googlePlayAppDetail) {
@@ -64,6 +82,7 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 }
             }
             .googlePlayReleaseWrites(writes)
+            .toast(message: $viewModel.uiState.toastMessage)
             .trackScreen(.googlePlayAppDetail)
             .alert(
                 String(localized: "Permission Denied"),
@@ -92,6 +111,7 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
                 buildReleaseSections()
                 buildStoreSection()
                 buildReviewsSection()
+                buildRevenueSection()
                 buildPlayConsoleSection()
             }
         } else {
@@ -145,6 +165,23 @@ struct GooglePlayAppDetailView<ViewModel: GooglePlayAppDetailViewModelProtocol, 
         guard let language = viewModel.uiState.defaultLanguage else { return String(localized: "Android") }
         return String(localized: "Android · Default language: \(GooglePlayLanguage.displayName(for: language))",
                       comment: "Google Play app detail header: platform, then the default store listing language.")
+    }
+
+    // MARK: - Revenue
+
+    /// The revenue alerts this device received.
+    @ViewBuilder
+    private func buildRevenueSection() -> some View {
+        if viewModel.uiState.showsRevenue {
+            Section {
+                StackTrackedButton(.revenue, on: .googlePlayAppDetail) {
+                    homeCoordinator.navigateToRevenue(.googlePlay(app, account: account))
+                } label: {
+                    StackListRow(icon: "dollarsign", iconColor: .green, title: String(localized: "Revenue"))
+                }
+                .accessibilityIdentifier("googlePlayAppDetail.revenue")
+            }
+        }
     }
 
     // MARK: - Menu

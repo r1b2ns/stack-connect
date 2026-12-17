@@ -20,6 +20,21 @@ struct StackListRow: View {
         case exclamation
     }
 
+    /// The trailing indicator of an enabled row.
+    enum Accessory {
+        /// `›`: pushes a screen in the app.
+        case chevron
+        /// `↗`: opens a page outside the app.
+        case external
+        /// Presents something over the app (e.g. the StackAudit inspector).
+        case presents
+        /// No indicator (e.g. a destructive action row).
+        case none
+        /// A lock: the value can't be changed here (e.g. Repository
+        /// Settings without the admin role). Shown even when disabled.
+        case locked
+    }
+
     let icon: String
     let iconColor: Color
     let title: String
@@ -34,30 +49,71 @@ struct StackListRow: View {
     var opensExternally = false
     /// Shows `StackNewBadge` right after the title.
     var isNew = false
+    /// A custom capsule after the title (e.g. Settings' Audit "NEW").
+    var titleBadge: String? = nil
+    /// The color of `titleBadge` (blue unless set).
+    var titleBadgeColor: Color = .blue
+    /// The title's color while enabled (e.g. `.red` for a destructive row).
+    var titleColor: Color = .primary
+    /// Overrides the trailing indicator; `nil` derives it from
+    /// `opensExternally` (chevron or `↗`).
+    var accessory: Accessory? = nil
+    /// Where `value` goes when the title leaves no room for it.
+    var valueLayout: ValueLayout = .trailing
+
+    /// How the row places `value`.
+    enum ValueLayout {
+        /// Always after the title; a long value truncates.
+        case trailing
+        /// After the title when both fit on one line, else under the title
+        /// (as the subtitle's next line), so the value is always readable,
+        /// at large Dynamic Type sizes too. For rows whose value matters
+        /// (e.g. Repository Settings' read-only values).
+        case adaptive
+    }
+
+    private var resolvedAccessory: Accessory {
+        accessory ?? (opensExternally ? .external : .chevron)
+    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            StackIconTile(systemName: icon, color: iconColor)
-                .opacity(isEnabled ? 1 : 0.4)
-
-            if let subtitle {
-                VStack(alignment: .leading, spacing: 2) {
-                    buildTitle()
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } else {
-                buildTitle()
+        if let value, valueLayout == .adaptive {
+            // The first layout that fits without truncating: side by side,
+            // then the value under the title.
+            ViewThatFits(in: .horizontal) {
+                buildRow(subtitle: subtitle, value: value, isValueFixed: true)
+                buildRow(subtitle: [subtitle, value].compactMap { $0 }.joined(separator: "\n"), value: nil, isValueFixed: false)
             }
+        } else {
+            buildRow(subtitle: subtitle, value: value, isValueFixed: false)
+        }
+    }
 
-            Spacer()
+    private func buildRow(subtitle: String?, value: String?, isValueFixed: Bool) -> some View {
+        HStack(spacing: 12) {
+            StackRowLabel(
+                icon: icon,
+                iconColor: iconColor,
+                title: title,
+                subtitle: subtitle,
+                titleColor: titleColor,
+                isNew: isNew,
+                titleBadge: titleBadge,
+                titleBadgeColor: titleBadgeColor
+            )
+            // The title (and its badge) takes its width before the value:
+            // a long value truncates instead of breaking a one-word title
+            // mid-word ("Issu-es" next to "New" and "0 open").
+            .layoutPriority(1)
+
+            Spacer(minLength: 8)
 
             if let value {
                 Text(value)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: isValueFixed, vertical: false)
             }
 
             if case .exclamation = badge {
@@ -66,28 +122,36 @@ struct StackListRow: View {
                     .font(.body)
             }
 
-            if isEnabled {
-                Image(systemName: opensExternally ? "arrow.up.right.square" : "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(opensExternally)
+            if isEnabled || resolvedAccessory == .locked {
+                buildAccessory()
             }
         }
     }
 
-    /// The title, followed by `StackNewBadge` when `isNew`.
     @ViewBuilder
-    private func buildTitle() -> some View {
-        let text = Text(title)
-            .font(.body)
-            .foregroundStyle(isEnabled ? .primary : .secondary)
-        if isNew {
-            HStack(spacing: 8) {
-                text
-                StackNewBadge()
-            }
-        } else {
-            text
+    private func buildAccessory() -> some View {
+        switch resolvedAccessory {
+        case .chevron:
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        case .external:
+            Image(systemName: "arrow.up.right.square")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        case .presents:
+            Image(systemName: "arrow.up.forward.app")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        case .locked:
+            Image(systemName: "lock.fill")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        case .none:
+            EmptyView()
         }
     }
 }

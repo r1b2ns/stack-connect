@@ -9,7 +9,7 @@ private struct HomeViewModelKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// The app's Home view model (owned by `AppRootViewFactory`), handed to
-    /// the stacks that push "All apps and accounts" (Today, flag `today`),
+    /// the stacks that push "All apps and accounts" (Today),
     /// so the pushed Home shares its widgets, accounts and sync state.
     var homeViewModel: (any HomeViewModelProtocol)? {
         get { self[HomeViewModelKey.self] }
@@ -68,7 +68,7 @@ struct AllAppsAndAccountsView<ViewModel: HomeViewModelProtocol>: View {
     @State private var isCustomizingWidgets = false
 
     var body: some View {
-        HomeContentList(viewModel: viewModel, showsBanners: false, isCustomizingWidgets: $isCustomizingWidgets)
+        HomeContentList(viewModel: viewModel, isCustomizingWidgets: $isCustomizingWidgets)
             .navigationTitle(TodayCopy.allAppsAndAccounts)
             .navigationBarTitleDisplayMode(.inline)
             .trackScreen(.home)

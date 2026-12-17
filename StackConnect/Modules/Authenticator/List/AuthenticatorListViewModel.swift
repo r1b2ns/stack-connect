@@ -114,6 +114,29 @@ struct AuthenticatorListUiState {
         }
     }
 
+    /// The period of the list's single shared countdown: the one most visible
+    /// codes use (a tie goes to the shorter period, so 30 s over 60 s), or
+    /// `nil` when no code is visible. Every code with the same period changes
+    /// at the same instant (the countdown comes from the clock), so one timer
+    /// for all of them says the same as a ring on each row.
+    var sharedCountdownPeriod: TimeInterval? {
+        Self.sharedCountdownPeriod(for: filteredAccounts)
+    }
+
+    /// Whether `account`'s row draws its own countdown ring: only when its
+    /// period differs from the shared countdown's.
+    func showsOwnCountdown(_ account: AuthenticatorAccount) -> Bool {
+        account.period != sharedCountdownPeriod
+    }
+
+    /// The most common period of `accounts`; ties go to the shorter period.
+    static func sharedCountdownPeriod(for accounts: [AuthenticatorAccount]) -> TimeInterval? {
+        let counts = Dictionary(accounts.map { ($0.period, 1) }, uniquingKeysWith: +)
+        return counts.max { lhs, rhs in
+            lhs.value != rhs.value ? lhs.value < rhs.value : lhs.key > rhs.key
+        }?.key
+    }
+
     /// The sections shown, empty ones left out.
     var sections: [AuthenticatorListSection] {
         let visible = filteredAccounts

@@ -117,6 +117,34 @@ enum UserFacingErrorMapper {
         case .Decode:
             // A serde message about the payload's shape: not for users.
             return UserFacingError(title: Copy.unexpectedResponse)
+
+        case .Webhook(let reason, let status, _):
+            return mapWebhook(reason: reason, status: status)
+        }
+    }
+
+    /// An App Store Connect webhook endpoint's refusal (`/v1/webhooks`,
+    /// pings, deliveries, build uploads). The copy matches what Settings ›
+    /// Push › App Store Connect shows for the same answer
+    /// (`AppStorePushError`). Apple's own words are never shown: they may
+    /// echo the webhook's URL, which must not reach the screen.
+    private static func mapWebhook(reason: WebhookErrorReason, status: UInt16) -> UserFacingError {
+        switch reason {
+        case .tooManyWebhooks:
+            return UserFacingError(title: AppStorePushError.tooManyWebhooks.message)
+        case .invalidAttribute:
+            return UserFacingError(title: Copy.webhookAttributeRejected)
+        case .forbidden:
+            return UserFacingError(title: AppStorePushError.missingRole.message)
+        case .unauthorized:
+            return UserFacingError(title: Copy.invalidCredentials)
+        case .notFound:
+            return UserFacingError(title: Copy.httpStatus(404))
+        case .rateLimited:
+            return UserFacingError(title: Copy.httpStatus(429))
+        case .serverError:
+            // The core only reports 5xx here; keep the 5xx copy whatever the status.
+            return UserFacingError(title: Copy.httpStatus((500...599).contains(Int(status)) ? Int(status) : 500))
         }
     }
 
@@ -230,6 +258,11 @@ enum UserFacingErrorMapper {
         static var submissionNotRemovable: String {
             String(localized: "This review submission can't be removed through the App Store Connect API.",
                    comment: "Error shown when an empty App Store review submission can't be deleted through Apple's API (only on the App Store Connect website).")
+        }
+
+        static var webhookAttributeRejected: String {
+            String(localized: "App Store Connect refused the webhook's settings.",
+                   comment: "Error shown when App Store Connect rejects a webhook attribute (e.g. a URL that isn't HTTPS).")
         }
 
         static var releaseNotFound: String {

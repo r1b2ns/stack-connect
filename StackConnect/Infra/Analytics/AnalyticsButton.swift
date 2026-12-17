@@ -35,6 +35,10 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case loadMore = "load_more"
     /// "Share Error" on a full-screen / inline error or an error alert.
     case shareError = "share_error"
+    /// "Ask an Admin" on a code host permission error: shares a message
+    /// asking a manager or admin to grant the permission (never sent to
+    /// analytics; `kind` and `permission` only).
+    case sharePermissionRequest = "share_permission_request"
     /// Skips the rest of a paged guide (the connection guide).
     case skip = "skip"
     /// Adds a rule ("and") to a condition being built (Remote Config).
@@ -42,7 +46,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Home
     case customizeWidgets = "customize_widgets"
-    /// Today (flag `today`): the "All apps and accounts" row or toolbar
+    /// Today: the "All apps and accounts" row or toolbar
     /// button, opening the Apps Home.
     case allAppsAndAccounts = "all_apps_and_accounts"
     case dismissAgreementsBanner = "dismiss_agreements_banner"
@@ -52,19 +56,9 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case openTipCard = "open_tip_card"
     /// The Home "support the project" card was closed.
     case dismissTipCard = "dismiss_tip_card"
-    /// The Home empty state (no accounts yet): "Add Account", which opens
-    /// the account wizard at its Type step.
+    /// The Home empty state (no accounts yet): "Connect an Account", which
+    /// opens the account wizard at its Type step.
     case homeEmptyAddAccount = "home_empty_add_account"
-    /// The Home empty state with flag `appleIdSignIn` ON: "Use Email and
-    /// Password", which opens the account wizard on App Store Connect's email
-    /// and password Credentials step.
-    case homeEmptyEmailPassword = "home_empty_email_password"
-    /// The Home empty state with flag `appleIdSignIn` ON: "Use an API Key
-    /// Instead", App Store Connect's Method step.
-    case homeEmptyApiKey = "home_empty_api_key"
-    /// The Home empty state with flag `appleIdSignIn` ON: "Firebase and Other
-    /// Accounts", the wizard's Type step.
-    case homeEmptyOtherAccount = "home_empty_other_account"
     /// The Home "sign in again" banner, with several expired sign-ins: open
     /// the list to choose one. (With one, its button tracks `signInAgain`.)
     case chooseSignInAgain = "choose_sign_in_again"
@@ -80,10 +74,6 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The Running Pipelines widget: a running or queued CI run, opening
     /// its run detail.
     case widgetPipelineRun = "widget_pipeline_run"
-    /// A project's Releases: a version chip of the timeline's picker.
-    case releaseVersion = "release_version"
-    /// A project's Releases: a timeline row, opening its item's screen.
-    case releaseEvent = "release_event"
     case appleProvider = "apple_provider"
     case firebaseProvider = "firebase_provider"
     case googlePlayProvider = "google_play_provider"
@@ -98,21 +88,51 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case license = "license"
     case supportProject = "support_project"
     case deleteAllAccounts = "delete_all_accounts"
-    /// Settings › Accounts with no account and flag `appleIdSignIn` ON: the
-    /// call to action's "Use Email and Password", "Use an API Key Instead"
-    /// and "Firebase and Other Accounts" (same entries as the Home's
-    /// `home_empty_*`).
-    case accountsEmptyEmailPassword = "accounts_empty_email_password"
-    case accountsEmptyApiKey = "accounts_empty_api_key"
-    case accountsEmptyOtherAccount = "accounts_empty_other_account"
     case confirmDeleteAllAccounts = "confirm_delete_all_accounts"
+    /// The account deletion screen: the link to a repository's webhook
+    /// settings, for a webhook that couldn't be removed (`kind`: provider).
+    case openWebhookSettings = "open_webhook_settings"
     /// Settings › Privacy › Audit row, and the entry points inside the Audit.
     case networkAudit = "network_audit"
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
-    /// Settings › Push row (flag `ciLiveActivity`).
+    /// Settings › Push row.
     case pushSettings = "push_settings"
+    /// Settings › Push › GitHub row.
+    case pushSettingsGitHub = "push_settings_github"
+    /// Settings › Push › GitLab row.
+    case pushSettingsGitLab = "push_settings_gitlab"
+    /// Settings › Push › Azure DevOps row.
+    case pushSettingsAzureDevOps = "push_settings_azure_devops"
+    /// Settings › Push › App Store Connect row.
+    case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
+    /// Settings › Push › Google Play row.
+    case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Edit Project › Push: the push settings of the project's items.
+    case projectPush = "project_push"
+    /// Repository Settings › Push: the push settings of the repository.
+    case repositoryPush = "repository_push"
+    /// An app detail's "…" menu › Push: the push settings of the app.
+    case appPush = "app_push"
+    /// Settings › Push › Subscription: "Manage Subscription", Apple's
+    /// manage subscriptions sheet.
+    case pushSubscriptionManage = "push_subscription_manage"
+    /// Settings › Push › Subscription, no subscription found: "Restore
+    /// Purchases".
+    case pushSubscriptionRestore = "push_subscription_restore"
+    /// Settings › Push › a store or code host without an account: the empty
+    /// state's "Connect … Account" (`kind`: the provider), tracked on that
+    /// screen; it opens the account wizard on the provider.
+    case pushSettingsConnectAccount = "push_settings_connect_account"
+    /// Settings › Open iOS Settings: the app's page in the iOS Settings app.
+    case openSystemSettings = "open_system_settings"
+    /// The usage analytics opt-out sheet (`AnalyticsScreen.analyticsOptOut`):
+    /// analytics stay on, the sheet closes.
+    case keepAnalyticsOn = "keep_analytics_on"
+    /// The usage analytics opt-out sheet: analytics turned off. Tracked
+    /// before turning them off, so it is still sent.
+    case turnOffAnalytics = "turn_off_analytics"
 
     // MARK: Tip jar
     case purchaseTip = "purchase_tip"
@@ -216,14 +236,50 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// The account wizard's code host Credentials step: copies the address of
     /// the host's token page (never sent).
     case copyTokenPage = "copy_token_page"
+    // MARK: Key file tutorials (account wizard Credentials step)
+    // Each console link of the "how to create the key" tutorials, and its
+    // "Copy Link" (the address is never sent).
+    /// Firebase: Settings › Service accounts (through the project picker).
+    case tutorialFirebaseServiceAccounts = "tutorial_firebase_service_accounts"
+    case copyTutorialFirebaseServiceAccounts = "copy_tutorial_firebase_service_accounts"
+    /// Firebase caption: the Google Analytics Data API in Google Cloud.
+    case tutorialAnalyticsDataAPI = "tutorial_analytics_data_api"
+    case copyTutorialAnalyticsDataAPI = "copy_tutorial_analytics_data_api"
+    /// Google Play: the Play Developer Reporting API in Google Cloud.
+    case tutorialPlayReportingAPI = "tutorial_play_reporting_api"
+    case copyTutorialPlayReportingAPI = "copy_tutorial_play_reporting_api"
+    /// Google Play: IAM & Admin › Service Accounts in Google Cloud.
+    case tutorialGCPServiceAccounts = "tutorial_gcp_service_accounts"
+    case copyTutorialGCPServiceAccounts = "copy_tutorial_gcp_service_accounts"
+    /// Google Play: Play Console › Users and permissions.
+    case tutorialPlayUsersPermissions = "tutorial_play_users_permissions"
+    case copyTutorialPlayUsersPermissions = "copy_tutorial_play_users_permissions"
+    /// App Store Connect (team keys): Integrations › App Store Connect API.
+    case tutorialASCAPIKeys = "tutorial_asc_api_keys"
+    case copyTutorialASCAPIKeys = "copy_tutorial_asc_api_keys"
+    /// App Store Connect (individual keys): Users and Access › People.
+    case tutorialASCPeople = "tutorial_asc_people"
+    case copyTutorialASCPeople = "copy_tutorial_asc_people"
+    /// A tutorial's own "Import .json file" / "Import .p8 file" step button,
+    /// apart from the key field's `.importFile`.
+    case tutorialImportFile = "tutorial_import_file"
+    /// "How to import?" opened from the account wizard: "Choose File" on its
+    /// last step (closes the guide, then opens the `.scexport` picker).
+    case importTutorialChooseFile = "import_tutorial_choose_file"
+    /// The code host token steps: "Paste the token" on the last step (the
+    /// token is never sent).
+    case tutorialPasteToken = "tutorial_paste_token"
+    /// The code host token field: its paste icon (the token is never sent).
+    case pasteToken = "paste_token"
+    /// The code host token field: the eye that shows or hides the token.
+    case revealToken = "reveal_token"
 
     // MARK: Code hosts
     /// A repository row of a code host account.
     case repository = "repository"
     /// The latest pipeline run of a repository (opens it on the host).
     case pipelineRun = "pipeline_run"
-    /// An open pull / merge request: opens it on the host, or its detail
-    /// with pull request reviews (`codeBrowsing`).
+    /// An open pull / merge request: opens its detail.
     case pullRequest = "pull_request"
     /// "Open on GitHub / GitLab / Azure DevOps" of a repository.
     case openRepository = "open_repository"
@@ -283,6 +339,108 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Pull request reviews: the pull request detail's segment, with `tab`
     /// (`overview`, `conversation`).
     case pullRequestTab = "pull_request_tab"
+    /// Repository home extras (plan `code-repositories-and-feed.md`): the
+    /// Releases row (opens Releases).
+    case codeReleases = "code_releases"
+    /// Repository home extras: a release row of Releases (its detail).
+    case codeRelease = "code_release"
+    /// Repository home extras: the release detail's tag row (the tag's
+    /// commits).
+    case codeReleaseTag = "code_release_tag"
+    /// Repository home extras: "Read All" / "Show Less" of a release's
+    /// notes.
+    case releaseNotesToggle = "release_notes_toggle"
+    /// Repository home extras: a release asset (its download, in the
+    /// browser).
+    case releaseAsset = "release_asset"
+    /// Repository home extras: the Contributors row (opens Contributors).
+    case codeContributors = "code_contributors"
+    /// Repository home: the branch card's Code row (the code browser).
+    case codeFiles = "code_files"
+    /// Repository home: "Fork of owner/name" (opens the original repository).
+    case codeForkParent = "code_fork_parent"
+    /// Code browser: a folder or file row.
+    case codeFileEntry = "code_file_entry"
+    /// Code browser: "Open on GitHub / GitLab / Azure DevOps" of a file
+    /// that can't be previewed, or of the folder.
+    case openFileOnHost = "open_file_on_host"
+    /// Repository home extras: a contributor row (their host profile).
+    case codeContributor = "code_contributor"
+    /// Repository home extras: "Read Full README" (the README screen).
+    case readFullReadme = "read_full_readme"
+    /// Repository discovery writes: the repository
+    /// home's Star / Watch / Fork / Project action buttons.
+    case starRepository = "star_repository"
+    case watchRepository = "watch_repository"
+    case forkRepository = "fork_repository"
+    case repositoryProject = "repository_project"
+    /// The fork sheet's destination row (account, organization, group or
+    /// project), with `kind` (`CodeForkDestination.Kind`).
+    case forkDestination = "fork_destination"
+    /// The fork sheet's "Default Branch Only" switch, with `enabled`.
+    case forkDefaultBranchOnly = "fork_default_branch_only"
+    /// The fork sheet's Create Fork (and Try Again after a failure).
+    case createFork = "create_fork"
+    /// The fork sheet's "Open Fork" (the fork's repository home).
+    case openFork = "open_fork"
+    /// The Add to Project sheet's project row (links or unlinks).
+    case repositoryProjectRow = "repository_project_row"
+    /// Issues: the repository home's Issues / Work
+    /// items row.
+    case codeIssues = "code_issues"
+    /// Issues: a row of the list, or a sub-issue of the detail (the issue).
+    case codeIssue = "code_issue"
+    /// Issues: the list's "+" (the New Issue sheet).
+    case newIssue = "new_issue"
+    /// New Issue: the Markdown toolbar's Bold, Code and Task List.
+    case issueMarkdownBold = "issue_markdown_bold"
+    case issueMarkdownCode = "issue_markdown_code"
+    case issueMarkdownTaskList = "issue_markdown_task_list"
+    /// New Issue: "Open Issue" on the created state.
+    case openCreatedIssue = "open_created_issue"
+    /// Tags: the list's "+" (the New Tag sheet; on Azure DevOps its menu's
+    /// New Tag).
+    case codeNewTag = "code_new_tag"
+    /// Releases: the list's "+" (the New Release wizard; on Azure DevOps the
+    /// Tags menu's New Release, its empty state).
+    case codeNewRelease = "code_new_release"
+    /// Repository home: "Repository Settings" in the "…" menu.
+    case codeRepositorySettings = "code_repository_settings"
+    /// Repository Settings: a row that opens a sheet (name, description,
+    /// merge methods, protection, visibility…).
+    case repositorySettingRow = "repository_setting_row"
+    /// Repository Settings: "Open Settings on …", a ruleset row, "Ask for
+    /// Access".
+    case openRepositorySettingsOnWeb = "open_repository_settings_on_web"
+    /// Repository Settings: "Try Again" on a load or save error.
+    case retryRepositorySetting = "retry_repository_setting"
+    /// New Tag / New Release: a version chip (Patch, Minor, Major), with
+    /// `kind` (the bump).
+    case tagVersionSuggestion = "tag_version_suggestion"
+    /// New Tag: "Create Release with This Tag" on the created state.
+    case createReleaseWithTag = "create_release_with_tag"
+    /// New Release, Azure DevOps: "Create Annotated Tag" on the empty state.
+    case createAnnotatedTag = "create_annotated_tag"
+    /// New Release, GitLab: "Add Link" (the file link sheet).
+    case addReleaseLink = "add_release_link"
+    /// New Release, GitHub: "Attach Binaries on GitHub".
+    case attachReleaseBinaries = "attach_release_binaries"
+    /// New Release: "Open Release" on the published state.
+    case openCreatedRelease = "open_created_release"
+    /// Feed (flag `codeFeed`): the bell of the account repository list.
+    case codeFeedBell = "code_feed_bell"
+    /// Feed: the Activity / Notifications segment, with `tab`.
+    case codeFeedTab = "code_feed_tab"
+    /// Feed: a chip, with `filter` (its raw value).
+    case codeFeedFilter = "code_feed_filter"
+    /// Feed: an Activity row, with `kind` (the event kind).
+    case codeFeedEvent = "code_feed_event"
+    /// Feed: an inbox row, with `kind` (the reason).
+    case codeInboxItem = "code_inbox_item"
+    /// Push: "Compare" (the range on the host).
+    case pushCompare = "push_compare"
+    /// Repository home extras: the header's website link.
+    case repositoryWebsite = "repository_website"
     /// Pull request reviews: the pull request detail's "Files Changed" row.
     case pullRequestFiles = "pull_request_files"
     /// Pull request reviews: a diff line tapped (opens the comment
@@ -351,7 +509,7 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// Code navigation: the Runs filter chip, with `kind` (`all`, `failed`,
     /// `running`, `mine`).
     case runFilter = "run_filter"
-    /// Code navigation, flag `codeHostCIWrites`: "Restart Failed" (run
+    /// Code navigation: "Restart Failed" (run
     /// detail, repository home's latest run): opens its confirmation, or
     /// the "This token only reads" sheet.
     case restartFailedJobs = "restart_failed_jobs"
@@ -373,6 +531,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case togglePasswordVisibility = "toggle_password_visibility"
     case generatePassword = "generate_password"
     case copyPassword = "copy_password"
+    /// Settings › Accounts › an account: opens Credentials (the Keychain item).
+    case accountCredentials = "account_credentials"
+    /// Settings › Accounts › an account: opens its provider's push settings,
+    /// scrolled to the account.
+    case accountPushSettings = "account_push_settings"
+    /// Credentials: shows a masked secret (`kind`: the field, never the value).
+    case revealSecret = "reveal_secret"
+    /// Credentials: copies a secret (`kind`: the field, never the value).
+    case copySecret = "copy_secret"
 
     // MARK: Apps
     case app = "app"
@@ -386,6 +553,13 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case unarchive = "unarchive"
     case favorite = "favorite"
     case archivedApps = "archived_apps"
+    /// A code host account's "Not Imported Repositories" row.
+    case notImportedRepositories = "not_imported_repositories"
+    /// "Import" on a repository not in the account's scope.
+    case importRepository = "import_repository"
+    /// "Stop Importing" on one of the account's repositories (opens the
+    /// confirmation).
+    case stopImportingRepository = "stop_importing_repository"
 
     // MARK: App Detail
     case appInformation = "app_information"
@@ -402,6 +576,21 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case testFlight = "test_flight"
     case resolutionCenter = "resolution_center"
     case createPlatform = "create_platform"
+
+    // MARK: Revenue
+    /// App Detail / Google Play App Detail: the Revenue row.
+    case revenue = "revenue"
+    /// Revenue screen: Today / 7 Days.
+    case revenueRange = "revenue_range"
+    /// Revenue screen: a kind's tile (filters the list).
+    case revenueTile = "revenue_tile"
+    /// Revenue screen: "Show All" (clears the tile filter).
+    case revenueShowAll = "revenue_show_all"
+    /// Revenue screen: a row (opens its detail).
+    case revenueEvent = "revenue_event"
+    /// Revenue screen, alerts off: "Turn On Revenue Alerts" (the account's
+    /// push settings).
+    case turnOnRevenueAlerts = "turn_on_revenue_alerts"
 
     // MARK: App Information / Privacy / Accessibility
     case localizations = "localizations"
@@ -509,6 +698,15 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
 
     // MARK: Analytics reports
     case enableApi = "enable_api"
+    /// A Firebase permission error: opens the project's IAM page in the
+    /// Google Cloud console.
+    case openIam = "open_iam"
+    /// A Google Analytics permission error: opens Google Analytics.
+    case openGoogleAnalytics = "open_google_analytics"
+    /// The Share button next to a Google console link (Enable API, IAM, …):
+    /// shares the link with a teammate (`kind`: `ConsoleLink.Kind`; never
+    /// the URL).
+    case shareLink = "share_link"
     case report = "report"
     case hide = "hide"
     case hiddenSection = "hidden_section"
@@ -524,6 +722,32 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     case send = "send"
     case replyTemplates = "reply_templates"
     case template = "template"
+
+    // MARK: Projects
+    /// Home's Projects card.
+    case projects = "projects"
+    /// The project editor's "Link Items" row.
+    case linkItems = "link_items"
+    /// An item of a project, opening its own screen.
+    case projectItem = "project_item"
+    /// Unfavorites a project's item (favoriting reuses `favorite`).
+    case unfavorite = "unfavorite"
+    /// "Keep Editing" in a "Discard Changes?" alert (the Link Items picker).
+    case keepEditing = "keep_editing"
+    /// The projects list's empty state button.
+    case createProject = "create_project"
+    /// An empty group's "Move Existing Project…" (projects list): the picker
+    /// of the projects in other groups.
+    case moveExistingProjects = "move_existing_projects"
+    /// The project editor's "Change Icon" (or its icon preview): opens the
+    /// Project Icon sheet.
+    case changeProjectIcon = "change_project_icon"
+    /// A segment of the Project Icon sheet (`tab`: `symbol`, `photo`, `app`).
+    case projectIconTab = "project_icon_tab"
+    /// The Project Icon sheet's "Choose from Library".
+    case choosePhoto = "choose_photo"
+    /// The Project Icon sheet's "Take Photo".
+    case takePhoto = "take_photo"
 
     // MARK: Firebase / Google Play
     case project = "project"
@@ -583,6 +807,58 @@ enum AnalyticsButton: String, CaseIterable, Sendable {
     /// A Play app's website / email / phone link (App Details).
     case contact = "contact"
     case promoVideo = "promo_video"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// Next / Get started on a welcome page (`page`).
+    case onboardingNext = "onboarding_next"
+    /// Skip, on any onboarding screen (`scope`: intro / step / project).
+    case onboardingSkip = "onboarding_skip"
+    case onboardingBack = "onboarding_back"
+    /// A profile tile (`kind`: developer / marketing / manager / support / admin / other).
+    case onboardingProfile = "onboarding_profile"
+    /// A provider of a connect loop (`kind`, `category`).
+    case onboardingConnectProvider = "onboarding_connect_provider"
+    /// The account wizard closed without an account (`kind`).
+    case onboardingWizardCancel = "onboarding_wizard_cancel"
+    /// Continue / Not now / Next of a step (`kind`, `category` + `count`, or `step`).
+    case onboardingContinue = "onboarding_continue"
+    case onboardingCreateProject = "onboarding_create_project"
+    case onboardingProjectsLater = "onboarding_projects_later"
+    /// "Connect an account" on the Projects step without accounts.
+    case onboardingConnectFirst = "onboarding_connect_first"
+    case onboardingGoHome = "onboarding_go_home"
+    /// The app lock step's "Turn On Face ID" (`kind`).
+    case onboardingAppLockEnable = "onboarding_app_lock_enable"
+    /// The app lock step's "Not now" (`kind`).
+    case onboardingAppLockLater = "onboarding_app_lock_later"
+    /// A product suggestion (`count` items).
+    case onboardingProjectSuggestion = "onboarding_project_suggestion"
+    /// "Build one myself".
+    case onboardingProjectScratch = "onboarding_project_scratch"
+    /// An item checked or unchecked (`kind`, `selected`, `suggested`,
+    /// `section`: suggested / manual / provider, where the row was).
+    case onboardingProjectItem = "onboarding_project_item"
+    /// A store (or Code) row of Link Items, opening its items (`kind`, `count` items).
+    case onboardingProjectProvider = "onboarding_project_provider"
+    /// Select all / Deselect all of a company on a store's items (`kind`, `selected`).
+    case onboardingProjectSelectAll = "onboarding_project_select_all"
+    case onboardingProjectCreate = "onboarding_project_create"
+    case onboardingProjectAnother = "onboarding_project_another"
+    /// Retry on an account row whose first sync failed (`kind`, `attempts`:
+    /// the retries of that account so far, bucketed `1`, `2`, `3+`).
+    case onboardingSyncRetry = "onboarding_sync_retry"
+
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`)
+    /// A plan of the paywall (`kind`: monthly / yearly).
+    case onboardingPushPlan = "onboarding_push_plan"
+    /// Start the free trial / Subscribe (`kind`, `trial`).
+    case onboardingPushSubscribe = "onboarding_push_subscribe"
+    case onboardingPushRestore = "onboarding_push_restore"
+    /// The paywall's "Not now": push is left out, the onboarding goes on.
+    case onboardingPushNotNow = "onboarding_push_not_now"
+    /// "Redeem Code": the App Store's offer code sheet.
+    case onboardingPushRedeem = "onboarding_push_redeem"
+    case onboardingPushAllow = "onboarding_push_allow"
 }
 
 extension AnalyticsButton {

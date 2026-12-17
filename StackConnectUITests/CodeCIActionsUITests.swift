@@ -1,11 +1,10 @@
 import XCTest
 
-/// CI write actions (flag `codeHostCIWrites`, plan `code-navigation.md`
-/// phase 5) on fake data, with `codeBrowsing` ON: OFF, no Restart / Run
-/// anywhere; ON with the GitHub account (can write), restarting the failed
+/// CI write actions (plan `code-navigation.md` phase 5) on fake data: with
+/// the GitHub account (can write), restarting the failed
 /// jobs of UI Tests #811 moves it queued → running → passed and the Runs list
 /// shows it when coming back, and running Release TestFlight adds #78 on top;
-/// ON with the GitLab account (read-only token), Restart Failed opens "This
+/// with the GitLab account (read-only token), Restart Failed opens "This
 /// Token Only Reads" and "Update Token" opens the reconnect wizard.
 final class CodeCIActionsUITests: XCTestCase {
 
@@ -22,37 +21,13 @@ final class CodeCIActionsUITests: XCTestCase {
 
     // MARK: - Flag OFF
 
-    func testWithTheWritesFlagOffThereIsNoRestartOrRun() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-
-        // The home card: a failed run, View Run only.
-        let viewRun = app.buttons["codeRepositoryHome.viewRun"].firstMatch
-        XCTAssertTrue(viewRun.waitForExistence(timeout: 15), "The latest run card")
-        XCTAssertTrue(waitForLabel(of: app.element("codeRepositoryHome.latestRun"), containing: "Failed", timeout: 10))
-        XCTAssertFalse(app.buttons["codeRepositoryHome.restartFailed"].exists, "No Restart Failed on the card")
-
-        // Runs: no Run in the toolbar.
-        app.openRuns()
-        XCTAssertTrue(app.runRow(CodeNavigationUITest.githubFailedRun).waitForExistence(timeout: 15))
-        XCTAssertFalse(app.buttons["codeRuns.runWorkflow"].exists, "No Run button")
-
-        // The failed run's detail: no Restart Failed / Restart All.
-        app.runRow(CodeNavigationUITest.githubFailedRun).tap()
-        XCTAssertTrue(waitForLabel(of: app.element("pipelineRunDetail.status"), containing: "Failed", timeout: 15))
-        XCTAssertTrue(app.element("pipelineRunDetail.stage.Build").waitForExistence(timeout: 15), "The jobs are loaded")
-        XCTAssertFalse(app.buttons["pipelineRunDetail.restartFailed"].exists, "No Restart Failed")
-        XCTAssertFalse(app.buttons["pipelineRunDetail.restartAll"].exists, "No Restart All")
-        XCTAssertFalse(app.buttons["pipelineRunDetail.cancel"].exists, "No Cancel")
-    }
-
     // MARK: - GitHub (can write)
 
     /// Restart Failed › confirmation › toast › queued, running, passed; back
     /// on Runs the row says Passed without a pull to refresh (regression:
     /// the list kept "Failed" until refreshed by hand).
     func testRestartingTheFailedJobsRunsThemAgainUntilTheRunPasses() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openRuns()
         let row = app.runRow(CodeNavigationUITest.githubFailedRun)
@@ -80,7 +55,7 @@ final class CodeCIActionsUITests: XCTestCase {
     /// tapped Restart Failed, not to the run's header card at the top of
     /// the screen. On iOS 17–18 it is an action sheet at the bottom.
     func testTheRestartFailedConfirmationIsAnchoredToTheTappedButton() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openRuns()
         let row = app.runRow(CodeNavigationUITest.githubFailedRun)
@@ -111,7 +86,7 @@ final class CodeCIActionsUITests: XCTestCase {
     }
 
     func testRunningReleaseTestFlightOnTheWhiteLabelBranchAddsTheRunOnTop() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openRuns()
         XCTAssertTrue(app.runRow(CodeNavigationUITest.githubLiveRun).waitForExistence(timeout: 15))
@@ -159,7 +134,7 @@ final class CodeCIActionsUITests: XCTestCase {
     // MARK: - GitLab (read-only token)
 
     func testAReadOnlyTokenOpensTheUpdateTokenSheetAndTheWizard() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, ciWrites: true, gitlab: true)
+        app = CodeNavigationUITest.launch(gitlab: true)
         app.openCodeRepository(CodeNavigationUITest.gitlabRepository)
         app.openRuns()
         app.runsFilter("Failed").tap()

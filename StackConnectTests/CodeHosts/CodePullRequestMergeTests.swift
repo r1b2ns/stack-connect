@@ -428,8 +428,7 @@ final class CodePullRequestMergeTests: XCTestCase {
         let factory = MockCodePullRequestProviderFactory(provider: provider, browser: MockCodeHostBrowser(), reader: reader, writer: writer)
         provider.pullRequests[repository().id] = .success([CodePullRequestFixtures.pull(48), CodePullRequestFixtures.pull(47)])
         let list = CodePullRequestListViewModel(repository: repository(), account: account, storage: MockPersistentStorable(),
-                                                keychain: keychain, analytics: analytics, providers: factory,
-                                                featureFlags: .testing([.codeBrowsing: true]), notificationCenter: center)
+                                                keychain: keychain, analytics: analytics, providers: factory, notificationCenter: center)
         let home = CodeRepositoryHomeViewModel(repository: repository(), account: account, storage: MockPersistentStorable(),
                                                keychain: keychain, analytics: analytics, providers: factory, notificationCenter: center)
         await list.load()

@@ -1,12 +1,11 @@
 import Foundation
 
 /// The sync's delivery step (plan `today.md` §7, phase 4), after every
-/// account leg, while flag `today` is ON: reads the store builds the
+/// account leg,: reads the store builds the
 /// delivery correlator needs, kept light.
 ///
 /// **Scope.** Only the apps a watched repository delivers to
-/// (`DeliveryLinkResolver`: the store apps of the repository's project, or
-/// the apps its name strongly matches when it is in no project), plus the
+/// (`DeliveryLinkResolver`: the apps its name strongly matches), plus the
 /// App Store apps whose builds were matched before (`DeliveryMemory`), at
 /// most `maxTestFlightApps` App Store apps and `maxAppDistributionApps`
 /// Firebase apps per run. No watched repository, no call.
@@ -42,7 +41,6 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
     private let builds: any DeliveryBuildsFetching
     private let appDistribution: any AppDistributionReleasesFetching
     private let featureFlags: FeatureFlags
-    private let projects: (any ProjectStoring)?
     private let now: () -> Date
     /// Records deliveries once the builds are stored (memory, notifications).
     private let recorder: (any DeliveryRecording)?
@@ -53,7 +51,6 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
         builds: (any DeliveryBuildsFetching)? = nil,
         appDistribution: (any AppDistributionReleasesFetching)? = nil,
         featureFlags: FeatureFlags = .shared,
-        projects: (any ProjectStoring)? = nil,
         recorder: (any DeliveryRecording)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
@@ -61,14 +58,12 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
         self.builds = builds ?? DeliveryBuildsService(keychain: keychain)
         self.appDistribution = appDistribution ?? AppDistributionReleasesService(keychain: keychain)
         self.featureFlags = featureFlags
-        self.projects = projects
         self.recorder = recorder
         self.now = now
     }
 
     func run(failedAccountIds: Set<String>, notifies: Bool) async {
-        guard featureFlags.isEnabled(.today) else { return }
-        let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags, projects: projects)
+        let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags)
         let context = await loader.loadContext()
         let scope = Self.scope(context)
         for app in scope.testFlight where !failedAccountIds.contains(app.accountId) {
@@ -141,7 +136,7 @@ final class DeliveryTargetsSync: DeliveryTargetsSyncing {
             )
             guard ((try? await storage.fetch(AccountModel.self, id: app.accountId)) ?? nil) != nil else { return }
             try? await storage.save(entry, id: entry.storageId)
-        } catch ProjectWidgetServiceError.needsGoogleAccess {
+        } catch ServiceSnapshotError.needsGoogleAccess {
             Log.print.info("[Today][Delivery] App Distribution skipped: Google Cloud access not granted")
         } catch {
             Log.print.error("[Today][Delivery] App Distribution releases not read: \(String(describing: type(of: error)), privacy: .public)")

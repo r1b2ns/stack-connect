@@ -6,7 +6,9 @@ import Security
 struct GoogleJWTHeader: Encodable {
     let alg = "RS256"
     let typ = "JWT"
-    let kid: String
+    /// The key's `private_key_id`; left out of the header when the file has
+    /// none (Google then tries the account's keys).
+    let kid: String?
 }
 
 // MARK: - Google JWT Claims

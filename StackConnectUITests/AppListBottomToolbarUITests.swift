@@ -38,7 +38,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
 
-        let gear = app.navigationBars.buttons["Manage Account"].firstMatch
+        let gear = app.navigationBars.buttons["accountSettingsButton"].firstMatch
         XCTAssertTrue(gear.waitForExistence(timeout: 15), "The gear is in the navigation bar")
         XCTAssertTrue(gear.isHittable)
         XCTAssertFalse(app.navigationBars.buttons["googlePlayAppList.addApp"].exists,
@@ -56,7 +56,7 @@ final class AppListBottomToolbarUITests: XCTestCase {
     func testGooglePlayAppListEmptyStateHasNoAddButton() {
         app = .launchedOnFakeDataWithGooglePlay()
         app.openAccount("Northwind Labs, Service Account Key")
-        XCTAssertTrue(app.navigationBars.buttons["Manage Account"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars.buttons["accountSettingsButton"].firstMatch.waitForExistence(timeout: 15))
 
         for name in ["Trailhead", "Ledger Pocket", "Mosaic Notes", "Harbor Transit"] {
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
@@ -84,14 +84,14 @@ final class AppListBottomToolbarUITests: XCTestCase {
         trailhead.tap()
 
         let favorite = app.navigationBars.buttons["appDetail.favorite"].firstMatch
-        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "The favorite star is in the navigation bar")
+        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "The pin is in the navigation bar")
         XCTAssertTrue(favorite.isHittable)
-        let toggled = favorite.label == "Favorite" ? "Unfavorite" : "Favorite"
+        let toggled = favorite.label == "Pin" ? "Unpin" : "Pin"
         favorite.tap()
         let toggledStar = app.navigationBars.buttons.matching(
             NSPredicate(format: "identifier == %@ AND label == %@", "appDetail.favorite", toggled)
         ).firstMatch
-        XCTAssertTrue(toggledStar.waitForExistence(timeout: 10), "Tapping the star toggles the favorite")
+        XCTAssertTrue(toggledStar.waitForExistence(timeout: 10), "Tapping the pin toggles it")
 
         let actions = app.navigationBars.buttons["appDetail.actions"].firstMatch
         XCTAssertTrue(actions.exists, "The actions menu is in the navigation bar")
@@ -118,15 +118,13 @@ private extension XCUIApplication {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 
-    /// Home › Accounts › the account row labelled exactly `label`.
+    /// Now › All apps and accounts › the account row labelled exactly `label`.
     func openAccount(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let accounts = buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row", file: file, line: line)
-        accounts.tap()
+        openAccountsList(file: file, line: line)
         let row = buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 15), "The \"\(label)\" account", file: file, line: line)
         row.tap()
@@ -136,8 +134,8 @@ private extension XCUIApplication {
     /// the list rows, which scroll under it) sits in the bottom strip where
     /// the tab bar was.
     func assertNoBottomToolbar(file: StaticString = #filePath, line: UInt = #line) {
-        let appsTab = tabBars.buttons["Apps"].firstMatch
-        let hidden = NSPredicate { _, _ in !appsTab.exists || !appsTab.isHittable }
+        let nowTab = tabBars.buttons[Self.firstTabLabel].firstMatch
+        let hidden = NSPredicate { _, _ in !nowTab.exists || !nowTab.isHittable }
         let expectation = XCTNSPredicateExpectation(predicate: hidden, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 10), .completed,
                        "The tab bar is hidden on a pushed screen", file: file, line: line)

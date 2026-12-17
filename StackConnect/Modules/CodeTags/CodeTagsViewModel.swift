@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import StackProtocols
 
@@ -71,6 +72,9 @@ final class CodeTagsViewModel: CodeTagsViewModelProtocol {
     private let keychain: KeyStorable
     private let analytics: AnalyticsTracking
     private let providers: any CodeHostProviderMaking
+    private var cancellables = Set<AnyCancellable>()
+    /// The reload after a tag or release was created (tests await it).
+    private(set) var reloadTask: Task<Void, Never>?
 
     init(
         repository: CodeRepository,
@@ -78,13 +82,25 @@ final class CodeTagsViewModel: CodeTagsViewModelProtocol {
         selection: CodeRefSelection,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
-        providers: (any CodeHostProviderMaking)? = nil
+        providers: (any CodeHostProviderMaking)? = nil,
+        notificationCenter: NotificationCenter = .default
     ) {
         self.selection = selection
         self.keychain = keychain
         self.analytics = analytics
         self.providers = providers ?? BackendEnvironment.codeHostProviders
         self.uiState = CodeTagsUiState(repository: repository, account: account, selectedTag: selection.tag)
+        notificationCenter.publisher(for: .codeReleasesDidChange)
+            .compactMap { $0.object as? String }
+            .filter { $0 == repository.id }
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, self.uiState.hasLoaded else { return }
+                    self.reloadTask = Task { await self.performLoad() }
+                }
+            }
+            .store(in: &cancellables)
     }
 
     func load() async {

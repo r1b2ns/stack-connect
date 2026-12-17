@@ -38,15 +38,52 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addWidget = "add_widget"
     case removeWidget = "remove_widget"
     case reorderWidgets = "reorder_widgets"
-    /// A project dashboard widget switched between compact and expanded.
-    case resizeWidget = "resize_widget"
 
-    // MARK: Today (flag `today`)
+    // MARK: Today
     /// A Today card was opened, with `kind` (the card kind, a fixed value),
     /// `section` and `provider` (the account type). Never names or ids.
     case todayCardOpened = "today_card_opened"
-    /// "See all" of a Today section, with `section`.
-    case todaySectionSeeAll = "today_section_see_all"
+    /// "See all · N" of a Now list widget, with `kind` (the widget kind) and
+    /// `total` (`NowWidgetTotalBucket`: `1-4`, `5-20`, `21+`). Replaces
+    /// `today_section_see_all`.
+    case nowWidgetSeeAll = "now_widget_see_all"
+    /// "All apps and accounts" at the top of Now (opens the Accounts list).
+    /// No parameters.
+    case nowAllAppsOpened = "now_all_apps_opened"
+    /// A Live or Needs attention card was dismissed, with `widget`
+    /// (`live`, `attention`), `kind` (the card kind, as `today_card_opened`),
+    /// `provider` and `method` (`context_menu` on Now, `swipe` in a full
+    /// list, `voiceover`); the
+    /// screen (`today` or `now_widget_list`) is `screen_name`.
+    case nowCardDismissed = "now_card_dismissed"
+    /// A tap on a Now widget element, with `widget` (the widget kind),
+    /// `element` (`NowWidgetElement`: `header`, `item`, `metric`, `review`,
+    /// `see_all`) and `destination` (the route it opens, a fixed value:
+    /// `TodayDestination.analyticsRoute`); the screen (`today` or
+    /// `now_widget_list`) is `screen_name`.
+    case nowWidgetTap = "now_widget_tap"
+    /// Edit mode was entered, with `source` (`long_press`, `voiceover`,
+    /// `gallery`).
+    case nowEditModeEntered = "now_edit_mode_entered"
+    /// OK left Now's edit mode, with `changes` (the widgets added, removed
+    /// and moved while it was on).
+    case nowEditModeExited = "now_edit_mode_exited"
+    /// A widget left Now after the user confirmed, with `kind` (the widget
+    /// kind) and `source` (`edit_mode`, `gallery`).
+    case nowWidgetRemoved = "now_widget_removed"
+    /// The removal of a widget was cancelled, with `kind` and `source`
+    /// (`edit_mode`, `gallery`).
+    case nowWidgetRemoveCancelled = "now_widget_remove_cancelled"
+    /// A widget was dragged (or moved with VoiceOver) to another place on
+    /// Now, with `kind`, `from_index` and `to_index` (positions in the
+    /// layout, from 0).
+    case nowWidgetMoved = "now_widget_moved"
+    /// The Widgets gallery opened, with `source` (`toolbar`, `edit_mode`,
+    /// `empty_state`).
+    case nowWidgetsOpened = "now_widgets_opened"
+    /// A widget was added to Now from the gallery, with `kind` and `source`
+    /// (how the gallery was opened: `toolbar`, `edit_mode`, `empty_state`).
+    case nowWidgetAdded = "now_widget_added"
     /// The delivery tracker was opened, with `kind` (the store of its builds,
     /// or of its apps before a build matched: `testflight`, `google_play`,
     /// `app_distribution`, or `mixed`) and `state` (`running`, `waiting`, `processing`, `ready`,
@@ -73,7 +110,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// Settings › Security › Lock After, with `kind` (`AppLockInterval.analyticsValue`).
     case setAppLockInterval = "set_app_lock_interval"
 
-    // MARK: Push (flag `ciLiveActivity`)
+    // MARK: Push
     /// Settings › Push: a repository turned on for live CI runs (its
     /// webhook created on the host and the relay), or its scope changed.
     /// `success`, or `failure` with
@@ -87,12 +124,40 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// on or off (`/v1/alert-prefs`), with `kind` (`PushAlertCategory` raw
     /// value) and `enabled`; `success`, or `failure` with `error_category`.
     case toggleAlertCategory = "toggle_alert_category"
+    /// Settings › Push › App Store Connect: an app turned on (its webhook
+    /// and relay hook created); `success`, or `failure` with
+    /// `error_category`. Never an app id or name.
+    case enableAppStorePush = "enable_asc_push"
+    /// Settings › Push › App Store Connect: an app turned off, same
+    /// parameters.
+    case disableAppStorePush = "disable_asc_push"
+    /// Settings › Push › App Store Connect: "Send test" (a webhook ping);
+    /// `success`, or `failure` with `error_category`.
+    case sendAppStorePushTest = "send_asc_push_test"
+    /// Settings › Push › App Store Connect: "Recreate" on an app whose
+    /// webhook was deleted in App Store Connect (a new webhook and relay
+    /// hook); `success`, or `failure` with `error_category`. Never an app id
+    /// or name.
+    case recreateAppStorePush = "recreate_asc_push"
+    /// Settings › Push › App Store Connect: an app's "Revenue alerts" turned
+    /// on (a relay revenue hook set as its App Store Server Notifications
+    /// URL); `success`, or `failure` with `error_category` (`duplicate`: the
+    /// app already sends them to another URL, left as it is). Never an app
+    /// id, name or URL.
+    case enableRevenueAlerts = "enable_revenue_alerts"
+    /// Settings › Push › App Store Connect: an app's "Revenue alerts" turned
+    /// off, same parameters.
+    case disableRevenueAlerts = "disable_revenue_alerts"
     /// The Approve / Reject action of a "Deploy waiting for approval" push,
-    /// with `verdict` (`approved` / `rejected`); `success`, or `failure`
+    /// or the Approve / Reject button of the CI run Live Activity, with
+    /// `verdict` (`approved` / `rejected`) and `source`
+    /// (`AnalyticsDeploymentReviewSource`: `notification`,
+    /// `live_activity`); `success`, or `failure`
     /// with `error_category` (`forbidden`: the user can't review it,
     /// `duplicate`: already reviewed, `network`, `server`,
-    /// `invalid_credentials`: account or token gone). Never a repository,
-    /// run or environment.
+    /// `invalid_credentials`: account or token gone, `validation`: a GitLab
+    /// job waiting to be run, not approved). Never a repository, run or
+    /// environment.
     case reviewDeployment = "review_deployment"
 
     // MARK: Tip jar
@@ -106,6 +171,14 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case updateToken = "update_token"
     case saveAccount = "save_account"
     case deleteAccount = "delete_account"
+    /// Projects: a project saved as new, saved after an
+    /// edit, or deleted, with `result` and the item count bucket.
+    case createProject = "create_project"
+    case updateProject = "update_project"
+    case deleteProject = "delete_project"
+    /// The Project Icon sheet's OK: the icon picked for the editor's draft
+    /// (`kind`: `initials`, `symbol`, `photo` or `app`; never a name or file).
+    case setProjectIcon = "set_project_icon"
     case exportAccount = "export_account"
     case importAccount = "import_account"
     case reimportAccount = "reimport_account"
@@ -189,6 +262,10 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case syncApps = "sync_apps"
     case toggleArchive = "toggle_archive"
     case toggleFavorite = "toggle_favorite"
+    /// A repository added to a code host account's scope.
+    case importRepository = "import_repository"
+    /// A repository taken out of a code host account's scope.
+    case stopImportingRepository = "stop_importing_repository"
 
     // MARK: App Information / Privacy / Accessibility
     case updateContentRights = "update_content_rights"
@@ -321,7 +398,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case addGooglePlayApp = "add_google_play_app"
     case removeGooglePlayApp = "remove_google_play_app"
 
-    // MARK: Authenticator (flag `authenticator`)
+    // MARK: Authenticator
     /// An import file was read (Add › Import from Bitwarden): `success`, or
     /// `failure` with `error_category` (`validation`: encrypted export or no
     /// code in it; `invalid_file`: not a Bitwarden export or unreadable).
@@ -333,7 +410,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// `error_category` `storage`. Never an issuer, account or secret.
     case importAuthenticatorCodes = "import_authenticator_codes"
 
-    // MARK: Code host CI writes (flag `codeHostCIWrites`)
+    // MARK: Code host CI writes
     /// Restart the failed jobs (GitHub, GitLab) or failed stages (Azure
     /// DevOps) of a CI run, after its confirmation. `success`, or `failure`
     /// with `error_category` (`forbidden` when the token only reads, with
@@ -349,7 +426,7 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// input name or value.
     case runWorkflow = "run_workflow"
 
-    // MARK: Pull request reviews (on with `codeBrowsing`)
+    // MARK: Pull request reviews
     /// A single line comment sent at once ("Send Now, Without a Review").
     /// `success`, or `failure` with `error_category` (`forbidden` when the
     /// token only reads, `error_code` `read_only` when known before the
@@ -375,6 +452,76 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     /// name or the commit message.
     case mergePullRequest = "merge_pull_request"
 
+    // MARK: Repository discovery writes
+    /// Star or unstar a repository on GitHub / GitLab from its home, with
+    /// `enabled` (starred after it). `success`, or `failure` with
+    /// `error_category` (`forbidden` when the token only reads, `error_code`
+    /// `read_only` when known before the call). Always with `kind` (the
+    /// host). Never a repository name.
+    case starRepository = "star_repository"
+    /// Watch or stop watching a repository (same parameters).
+    case watchRepository = "watch_repository"
+    /// Fork a repository from the fork sheet, until it's ready (same
+    /// parameters, plus `default_branch_only` on GitHub / GitLab). Never the
+    /// destination or the fork's name.
+    case forkRepository = "fork_repository"
+    /// Link or unlink the repository to a StackConnect project from its
+    /// home, with `enabled` (linked after it). Never a project name.
+    case linkRepositoryProject = "link_repository_project"
+
+    // MARK: Issue writes
+    /// Create an issue / work item from the New Issue sheet, with `kind`
+    /// (the host). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads, `error_code` `read_only` when
+    /// known before the call). Never a title or a body.
+    case createIssue = "create_issue"
+    /// Check or uncheck a task of an issue's body (same parameters, plus
+    /// `enabled`: checked after it).
+    case toggleIssueTask = "toggle_issue_task"
+    /// Close an issue / work item (same parameters, plus
+    /// `close_reason`: `completed` or `not_planned`).
+    case closeIssue = "close_issue"
+    /// Reopen an issue / work item (same parameters).
+    case reopenIssue = "reopen_issue"
+    /// Comment on an issue / work item (same parameters). Never the text.
+    case commentIssue = "comment_issue"
+
+    // MARK: Tag and release creation (Code › Tags / Releases "+")
+    /// Create a tag from New Tag, with `kind` (the host) and `mode`
+    /// (`annotated` / `lightweight`). `success`, or `failure` with
+    /// `error_category` (`forbidden` when the token only reads, `blocked`
+    /// for a ruleset / protected tag / missing Create tag permission).
+    /// Never the tag name or message.
+    case createTag = "create_tag"
+    /// Create a release from New Release (same parameters, `mode` `draft` /
+    /// `prerelease` / `scheduled` / `published`). Never a title or notes.
+    case createRelease = "create_release"
+    /// Generate the notes of New Release (GitHub generate-notes, GitLab
+    /// commits since the compared tag), with `kind`.
+    case generateReleaseNotes = "generate_release_notes"
+
+    // MARK: Repository settings
+    /// A repository setting saved (a toggle, a picker, a sheet), with `kind`
+    /// (the host) and `setting` (a fixed name: `wiki`, `merge_methods`,
+    /// `visibility`…). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads or the role can't). Never a
+    /// value typed by the person.
+    case changeRepositorySetting = "change_repository_setting"
+    /// A branch's protection / policies saved (`kind`).
+    case saveBranchProtection = "save_branch_protection"
+    /// A branch's protection / policies removed (`kind`).
+    case removeBranchProtection = "remove_branch_protection"
+
+    // MARK: Inbox writes (flag `codeFeed`)
+    /// Mark an inbox item read / a To-Do done (a tap or the swipe), with
+    /// `kind` (the host). `success`, or `failure` with `error_category`
+    /// (`forbidden` when the token only reads). Never a title.
+    case markInboxRead = "mark_inbox_read"
+    /// "Read All" / "Mark All Done" (same parameters).
+    case markAllInboxRead = "mark_all_inbox_read"
+    /// Mute a GitHub thread from the swipe (same parameters).
+    case muteInboxThread = "mute_inbox_thread"
+
     // MARK: Google Play releases
     /// A committed Google Play release change (`GooglePlayReleaseWriteViewModel`),
     /// with `kind` (`AnalyticsReleaseWriteKind`), `track` (`AnalyticsTrackKind`),
@@ -383,6 +530,52 @@ enum AnalyticsAction: String, CaseIterable, Sendable {
     case releaseWrite = "release_write"
     /// Listing the bundles uploaded to Google Play (New Release sheet).
     case fetchBundles = "fetch_bundles"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// The profile's Home widgets were written (`kind`: profile or `none`, `count` widgets).
+    case onboardingHomePreset = "onboarding_home_preset"
+    /// The account wizard added an account (`kind`, `category`, `result`,
+    /// `count`: the n-th account of that provider).
+    case onboardingAccountConnected = "onboarding_account_connected"
+    /// The first sync after a connection finished (`kind`, `result`,
+    /// `duration_bucket`; on failure `error_category`, `failed_count`).
+    case onboardingAccountSynced = "onboarding_account_synced"
+    /// A project was saved (`count`, `section_count`, `from_suggestion`, `suggested_kept`,
+    /// `has_description`, `name_edited_in_review`). Never the name or description text.
+    case onboardingProjectCreated = "onboarding_project_created"
+    /// The onboarding's app lock was turned on, or not (`result`: success /
+    /// cancelled / failure, `kind`).
+    case onboardingAppLockEnabled = "onboarding_app_lock_enabled"
+    /// The onboarding closed (`result`: finished / skipped_projects /
+    /// no_accounts, `profile`, `count` accounts, `project_count`, `app_lock`).
+    case onboardingCompleted = "onboarding_completed"
+    /// A purchase, restore or offer code of StackConnect Push ended
+    /// (`result`, `kind`: monthly / yearly / offer_code / restore; on failure
+    /// `error_category` and `error_code`, the store's error code). Never the code.
+    case onboardingPushPurchase = "onboarding_push_purchase"
+    /// The notification prompt was answered (`outcome`: allowed / denied).
+    case onboardingPushPermission = "onboarding_push_permission"
+    /// The onboarding started, once per presentation (`entry`: first_launch /
+    /// reset / resumed, `offers_push`, `offers_app_lock`,
+    /// `connect_steps`).
+    case onboardingStarted = "onboarding_started"
+    /// A step of the onboarding (or of its push pages) was left (`step`: the
+    /// left step's screen name, `step_index`, `exit`: next / back / skip /
+    /// swipe / wizard / completed, `step_duration_s`, `duration_bucket`, and
+    /// the step's `page` / `category` / `kind`).
+    case onboardingStepExit = "onboarding_step_exit"
+    /// The app went to the background during the onboarding (`step`,
+    /// `step_duration_s`, `total_duration_s`, `in_wizard`).
+    case onboardingBackgrounded = "onboarding_backgrounded"
+    /// The app came back to the onboarding (`step`, `away_bucket`).
+    case onboardingResumed = "onboarding_resumed"
+    /// Sent on the next launch: the previous onboarding never ended
+    /// (`last_step`, `last_step_duration_bucket`, `total_duration_bucket`,
+    /// `was_backgrounded`, `since_bucket`).
+    case onboardingAbandoned = "onboarding_abandoned"
+    /// The push paywall's plans were read from the App Store (`result`;
+    /// on failure `error_category`, and the catalog's prices show).
+    case onboardingPushProducts = "onboarding_push_products"
 }
 
 /// Result of an `AnalyticsAction`. Never carries error text: send an error

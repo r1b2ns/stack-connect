@@ -8,7 +8,7 @@ import UserNotifications
 @MainActor
 protocol PushSettingsViewModelProtocol: ObservableObject {
     var uiState: PushSettingsUiState { get set }
-    /// The relay status, the GitHub accounts' repositories and which ones
+    /// The relay status, the host's accounts' repositories and which ones
     /// are on.
     func load() async
     /// Reads again whether Live Activities are allowed (back from iOS
@@ -23,6 +23,17 @@ protocol PushSettingsViewModelProtocol: ObservableObject {
     func refreshNotificationAuthorization() async
     /// Turns a code host alert category on or off (`PUT /v1/alert-prefs`).
     func setAlertCategory(_ category: PushAlertCategory, isOn: Bool) async
+    /// Azure DevOps: the "missing scopes" sheet's buttons, "Update Token"
+    /// (`updateToken`) or "Not Now".
+    func closeTokenSheet(updateToken: Bool)
+    /// The sheet is gone: the account's token wizard opens when asked.
+    func tokenSheetDidDismiss()
+    /// The token wizard closed: the scopes are checked again and, when they
+    /// are there now, the repository waiting for them is turned on.
+    func tokenUpdateDidFinish() async
+    /// The no-account empty state's "Connect … Account": tracked, then the
+    /// account wizard's entry on the host (the coordinator presents it).
+    func connectAccount() -> AccountWizardEntry
 }
 
 // MARK: - UiState
@@ -58,9 +69,16 @@ struct PushSettingsRepositoryRow: Identifiable, Equatable {
     var inFlight: PushSettingsRowAction?
     var failedAction: PushSettingsRowAction?
     var errorMessage: String?
+    /// The error is a missing permission an admin grants: the row offers
+    /// "Ask an Admin" with this request. `nil` for any other error (token
+    /// scopes included: the person fixes their own token).
+    var permissionRequest: CodeHostPermissionRequest?
 
     var id: String { repository.id }
     var isOn: Bool { subscription != nil }
+    /// Azure DevOps: on although the user can't delete service hook
+    /// subscriptions in the project (a note, never an error).
+    var showsDeletePermissionWarning: Bool { subscription?.lacksDeletePermission ?? false }
     var isBusy: Bool { inFlight != nil }
 }
 
@@ -74,13 +92,13 @@ struct PushSettingsAccountSection: Identifiable, Equatable {
 }
 
 struct PushSettingsUiState: Equatable {
+    /// The code host the screen is about (Settings › Push › GitHub or
+    /// GitLab).
+    var host: CodeHostKind = .github
     var areActivitiesEnabled = true
     var status: PushSettingsStatus = .loading
     var isLoading = false
     var accounts: [PushSettingsAccountSection] = []
-    /// Code hosts of the user's other accounts, not supported yet ("coming
-    /// soon").
-    var comingSoonHosts: [CodeHostKind] = []
     /// DEBUG builds: the owner id is shown (with a copy button) to add it
     /// to the relay's allowlist by hand.
     var showsOwnerId = false
@@ -94,19 +112,142 @@ struct PushSettingsUiState: Equatable {
     /// Notifications are denied for the app in iOS Settings: alerts can't
     /// show (Open Settings).
     var areNotificationsDenied = false
+    /// The repository search (`StackSearch`): owner/name and the short name.
+    var searchQuery = ""
+    /// Azure DevOps: the token lacks the push scopes. The sheet says which,
+    /// then "Update Token" opens the account's token wizard.
+    var tokenFlow = CodeReadOnlyTokenFlow()
+    /// The account whose token the sheet and the wizard are about.
+    var tokenAccount: AccountModel?
+    /// Opened from an account's settings: only that account and its
+    /// repositories show; `nil` (Settings › Push) for every account of `host`.
+    var accountScope: String?
+    /// Opened from a repository or a project: only its repositories show
+    /// (`PushSettingsItemScope`); `nil` for every repository.
+    var itemScope: PushSettingsItemScope?
+    /// The first load is done (the empty state waits for it, so it never
+    /// flashes before the accounts are read).
+    var hasLoaded = false
 
-    var hasGitHubAccounts: Bool { !accounts.isEmpty }
+    /// The scoped account's name (the screen's title) once loaded.
+    var scopedAccountName: String? {
+        guard let accountScope else { return nil }
+        return accounts.first { $0.id == accountScope }?.account.name
+    }
+
+    /// Limited to one account or to some repositories (not Settings › Push).
+    var isScoped: Bool { accountScope != nil || itemScope != nil }
+
+    /// The screen's title: the scope's (a repository), the scoped
+    /// account's, else the host's.
+    var title: String { itemScope?.title ?? scopedAccountName ?? host.displayName }
+
+    /// At least one account of `host` is connected.
+    var hasAccounts: Bool { !accounts.isEmpty }
+
+    /// The account provider of `host` (the empty state's tile and wizard).
+    var provider: ProviderType { host.providerType }
+
+    /// No account of `host` once loaded (Settings › Push, not one account's
+    /// screen): the whole screen is the empty state, without the search.
+    var showsEmptyState: Bool { hasLoaded && !isLoading && !hasAccounts && !isScoped }
+
+    /// The repository search: hidden once loaded without any account, and
+    /// on an item's screen (its few repositories all show).
+    var showsSearch: Bool { itemScope == nil && (!hasLoaded || hasAccounts) }
+    var hasGitHubAccounts: Bool { hasAccounts }
+
+    /// A query is typed: only the matching repositories show; the status,
+    /// notifications and Live Activities sections step aside.
+    var isSearching: Bool { StackSearch.isActive(searchQuery) }
+
+    /// The account sections shown: every section when not searching, else
+    /// only the sections with a matching repository, each with its matches in
+    /// the original order. Rows keep their ids, so actions on a filtered row
+    /// still reach the right repository in `accounts`.
+    var visibleAccounts: [PushSettingsAccountSection] {
+        guard isSearching else { return accounts }
+        return accounts.compactMap { section in
+            let matches = StackSearch.filter(section.repositories, query: searchQuery) { row in
+                [row.repository.fullPath, row.repository.name]
+            }
+            guard !matches.isEmpty else { return nil }
+            var filtered = section
+            filtered.repositories = matches
+            return filtered
+        }
+    }
+
+    /// The repositories shown (the search's result count).
+    var visibleRepositoryCount: Int {
+        visibleAccounts.reduce(0) { $0 + $1.repositories.count }
+    }
+
+    /// The list: the repositories receiving alerts first ("Receiving
+    /// alerts"), then the others by account; both follow the search.
+    var groupedRepositories: PushReceivingGroups<PushSettingsAccountSection, PushSettingsRepositoryRow> {
+        Self.grouped(visibleAccounts)
+    }
+
+    /// The repositories receiving alerts, search aside: the list animates
+    /// when one changes group (a toggle went through), not while typing.
+    var receivingRepositoryIds: [String] {
+        Self.grouped(accounts).receiving.map(\.id)
+    }
+
+    /// A repository receives alerts once its hook is on, after the change
+    /// went through: a pending or failed toggle keeps the row where it was.
+    static func grouped(_ sections: [PushSettingsAccountSection])
+        -> PushReceivingGroups<PushSettingsAccountSection, PushSettingsRepositoryRow> {
+        .split(sections, rows: \.repositories, isReceiving: \.isOn)
+    }
+
+    /// Searching and no repository matches.
+    var showsNoResults: Bool { isSearching && visibleRepositoryCount == 0 }
 
     /// The Notifications section shows once the device is on the relay.
     var showsNotifications: Bool { alertPreferences != nil || alertPreferencesError != nil }
 
+    /// The toggles of `group` on this host's screen: GitLab sends no
+    /// security alerts, Azure DevOps neither security nor deployment alerts
+    /// (the relay leaves them out), and only GitHub has a star webhook, so
+    /// those toggles hide.
+    func shownCategories(of group: PushAlertCategoryGroup) -> [PushAlertCategory] {
+        group.categories.filter { category in
+            switch host {
+            case .github:      return true
+            case .gitlab:      return category != .securityAlert && category != .star
+            case .azureDevOps: return category != .securityAlert && category != .deployment && category != .star
+            }
+        }
+    }
+
+    /// The code host groups with at least one toggle on this host's screen
+    /// (GitLab and Azure DevOps have no "Community" section).
+    var shownGroups: [PushAlertCategoryGroup] {
+        PushAlertCategoryGroup.codeHost.filter { !shownCategories(of: $0).isEmpty }
+    }
+
+    /// Before the relay answers, a category shows its default (a default-off
+    /// toggle such as "New stars" never flashes on).
     func isAlertCategoryOn(_ category: PushAlertCategory) -> Bool {
-        alertPreferences?.isOn(category) ?? true
+        alertPreferences?.isOn(category) ?? category.isOnByDefault
     }
 }
 
 // MARK: - Implementation
 
+/// Settings › Push › GitHub, GitLab or Azure DevOps (`GitHubPushSettingsView`,
+/// built for `host`): the relay status, the code host alert categories and
+/// the host's accounts' repositories.
+///
+/// Azure DevOps personal access tokens carry scopes reading doesn't need:
+/// turning a repository on first checks, once per account and screen, that
+/// the token can manage service hooks (`CodeHostPushScopeChecking`). When it
+/// can't, nothing is turned on: a sheet names the scopes to add and offers
+/// the account's token wizard ("Update Token", which replaces the token in
+/// the Keychain); once it closes the scopes are checked again and the
+/// repository is turned on. Account setup and reading are unchanged.
 @MainActor
 final class PushSettingsViewModel: PushSettingsViewModelProtocol {
 
@@ -125,8 +266,14 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let areActivitiesEnabled: () -> Bool
     private let notificationAuthorization: NotificationAuthorizationCenter
+    private let host: CodeHostKind
+    /// Azure DevOps accounts whose token passed the push scope check.
+    private var accountsWithPushScopes: Set<String> = []
+    /// The repository turned on once the token has the push scopes.
+    private var pendingEnable: (repositoryId: String, accountId: String, scope: CIPushScope)?
 
     init(
+        host: CodeHostKind = .github,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         service: CIPushSubscriptionManaging? = nil,
@@ -135,9 +282,12 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         areActivitiesEnabled: @escaping () -> Bool = { ActivityAuthorizationInfo().areActivitiesEnabled },
         notificationAuthorization: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
-        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild
+        showsOwnerId: Bool = PushSettingsViewModel.isDebugBuild,
+        accountScope: String? = nil,
+        itemScope: PushSettingsItemScope? = nil
     ) {
         self.notificationAuthorization = notificationAuthorization
+        self.host = host
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.service = service ?? CIPushSubscriptionService.shared
@@ -145,9 +295,15 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         self.providers = providers
         self.analytics = analytics
         self.areActivitiesEnabled = areActivitiesEnabled
+        uiState.host = host
         uiState.showsOwnerId = showsOwnerId
+        uiState.accountScope = accountScope
+        uiState.itemScope = itemScope
         uiState.areActivitiesEnabled = areActivitiesEnabled()
     }
+
+    /// The analytics screen of `host`'s settings.
+    private var screen: AnalyticsScreen { host.pushSettingsScreen }
 
     static var isDebugBuild: Bool {
         #if DEBUG
@@ -166,11 +322,21 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         async let sections = loadAccounts()
         let (loadedStatus, loadedSections) = await (status, sections)
         uiState.status = loadedStatus
-        uiState.accounts = loadedSections.sections
-        uiState.comingSoonHosts = loadedSections.comingSoon
+        uiState.accounts = loadedSections
         await loadAlertPreferences()
         await refreshNotificationAuthorization()
+        uiState.hasLoaded = true
         uiState.isLoading = false
+    }
+
+    // MARK: - No account
+
+    func connectAccount() -> AccountWizardEntry {
+        let provider = host.providerType
+        Log.print.info("[PushSettings] Connect \(provider.rawValue, privacy: .public) Account tapped from the empty state")
+        analytics.track(.buttonTap(.pushSettingsConnectAccount, on: screen,
+                                   parameters: [AnalyticsParameterKey.kind: .string(provider.rawValue)]))
+        return .kind(.provider(provider))
     }
 
     func refreshActivitiesAuthorization() {
@@ -217,14 +383,14 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             let saved = try await relay.updateAlertPreferences([category: isOn])
             uiState.alertPreferences = saved
             applyToWebhooks(saved)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .success, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: screen, result: .success, parameters: parameters))
         } catch {
             let relayError = PushRelayError.from(error)
             Log.print.error("[PushSettings] Alert preference not saved: \(relayError.category, privacy: .public)")
             uiState.alertPreferences?.categories[category] = !isOn
             uiState.alertPreferencesError = CIWebhookError.relay(relayError).message
             parameters[AnalyticsParameterKey.errorCategory] = .string(CIWebhookError.relay(relayError).analyticsCategory.rawValue)
-            analytics.track(.action(.toggleAlertCategory, on: .pushSettings, result: .failure, parameters: parameters))
+            analytics.track(.action(.toggleAlertCategory, on: screen, result: .failure, parameters: parameters))
         }
         uiState.updatingCategories.remove(category)
     }
@@ -241,6 +407,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
     }
 
     private func loadStatus() async -> PushSettingsStatus {
+        guard relay.isConfigured else { return .unavailable(message: PushRelayError.notConfiguredMessage) }
         guard relay.isRegistered else { return .notRegistered }
         do {
             let status = try await relay.deviceStatus()
@@ -252,22 +419,24 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
     }
 
-    private func loadAccounts() async -> (sections: [PushSettingsAccountSection], comingSoon: [CodeHostKind]) {
+    private func loadAccounts() async -> [PushSettingsAccountSection] {
         let accounts: [AccountModel]
         do {
+            // Scoped first: the other accounts' repositories aren't fetched.
             accounts = try await storage.fetchAll(AccountModel.self)
+                .scoped(to: uiState.accountScope)
+                .scoped(toItems: uiState.itemScope)
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         } catch {
             Log.print.error("[PushSettings] Accounts not read: \(error.localizedDescription, privacy: .public)")
-            return ([], [])
+            return []
         }
         let subscriptions = await service.subscriptions()
         var sections: [PushSettingsAccountSection] = []
-        for account in accounts where account.providerType.codeHost == .github {
+        for account in accounts where account.providerType.codeHost == host {
             sections.append(await section(for: account, subscriptions: subscriptions.filter { $0.accountId == account.id }))
         }
-        let comingSoon = Set(accounts.compactMap(\.providerType.codeHost)).subtracting([.github])
-        return (sections, CodeHostKind.allCases.filter { comingSoon.contains($0) })
+        return sections
     }
 
     /// Watched repositories first (in Today's order), then the others, the
@@ -281,7 +450,7 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[PushSettings] Repositories not read: \(codeHostError.category, privacy: .public)")
-            section.errorMessage = codeHostError.message(host: .github)
+            section.errorMessage = codeHostError.message(host: host)
             repositories = []
         }
         let snapshot = (try? await storage.fetch(CodeHostAccountSnapshot.self, id: CodeHostAccountSnapshot.storageId(accountId: account.id))) ?? nil
@@ -308,8 +477,12 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         let listed = Set(repositories.map(\.id))
         for subscription in subscriptions where !listed.contains(subscription.repositoryId) {
-            rows.insert(PushSettingsRepositoryRow(repository: GitHubCIWebhookRegistrar.repository(of: subscription), isWatched: false,
+            rows.insert(PushSettingsRepositoryRow(repository: CodeHostCIWebhookRegistrar.repository(of: subscription), isWatched: false,
                                                   subscription: subscription, scope: subscription.scope), at: 0)
+        }
+        // An item's screen: only its repositories.
+        if let itemScope = uiState.itemScope {
+            rows = rows.filter { itemScope.contains(accountId: account.id, key: $0.repository.fullPath) }
         }
         section.repositories = rows
         return section
@@ -356,6 +529,11 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             $0.inFlight = action
             $0.errorMessage = nil
             $0.failedAction = nil
+            $0.permissionRequest = nil
+        }
+        if case .enable(let scope) = action, !(await hasPushScopes(account, repositoryId: repositoryId, scope: scope)) {
+            update(repositoryId: repositoryId, accountId: accountId) { $0.inFlight = nil }
+            return
         }
         do {
             switch action {
@@ -374,9 +552,17 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
             track(action, host: row.repository.host, failure: nil)
         } catch {
             let webhookError = CIWebhookError.from(error, host: row.repository.host)
+            // Turned off, but some subscriptions stayed on the host (no
+            // permission to delete them): the row is off, the message says
+            // what's left and who can remove it. Retrying can't help.
+            let isOffWithLeftovers = action == .disable && webhookError.leavesSubscriptionsOnHost
             update(repositoryId: repositoryId, accountId: accountId) {
+                if isOffWithLeftovers {
+                    $0.subscription = nil
+                }
                 $0.errorMessage = webhookError.message
-                $0.failedAction = action
+                $0.failedAction = isOffWithLeftovers ? nil : action
+                $0.permissionRequest = webhookError.permissionRequest(for: row.repository)
                 // The scope picked stays the one in effect.
                 $0.scope = $0.subscription?.scope ?? $0.scope
             }
@@ -406,9 +592,92 @@ final class PushSettingsViewModel: PushSettingsViewModelProtocol {
         }
         if let failure {
             parameters[AnalyticsParameterKey.errorCategory] = .string(failure.analyticsCategory.rawValue)
-            analytics.track(.action(name, on: .pushSettings, result: .failure, parameters: parameters))
+            analytics.track(.action(name, on: screen, result: .failure, parameters: parameters))
         } else {
-            analytics.track(.action(name, on: .pushSettings, result: .success, parameters: parameters))
+            analytics.track(.action(name, on: screen, result: .success, parameters: parameters))
+        }
+    }
+
+    // MARK: - Push scopes (Azure DevOps)
+
+    /// `true` when the account's token may manage the webhooks, or its host
+    /// has no scopes to check. Missing scopes: the sheet, with the
+    /// repository kept for after the token update. A probe that fails for
+    /// another reason shows on the row (Retry).
+    private func hasPushScopes(_ account: AccountModel, repositoryId: String, scope: CIPushScope) async -> Bool {
+        guard host == .azureDevOps, !accountsWithPushScopes.contains(account.id) else { return true }
+        guard let checker = (providers ?? BackendEnvironment.codeHostProviders).makePushScopeChecker(for: account, keychain: keychain) else {
+            return true
+        }
+        do {
+            switch try await checker.checkPushScopes() {
+            case .granted:
+                accountsWithPushScopes.insert(account.id)
+                return true
+            case .missing:
+                Log.print.notice("[PushSettings] Azure DevOps token lacks the push scopes: asking for a new one")
+                pendingEnable = (repositoryId, account.id, scope)
+                uiState.tokenAccount = account
+                uiState.tokenFlow.showSheet()
+                analytics.track(.action(.enableCIPush, on: screen, result: .failure, parameters: [
+                    AnalyticsParameterKey.kind: .string(host.providerType.rawValue),
+                    AnalyticsParameterKey.scope: .string(scope.rawValue),
+                    AnalyticsParameterKey.errorCategory: .string(AnalyticsErrorCategory.forbidden.rawValue)
+                ]))
+                return false
+            }
+        } catch {
+            let codeHostError = CodeHostError.from(error)
+            Log.print.error("[PushSettings] Push scopes not checked: \(codeHostError.category, privacy: .public)")
+            update(repositoryId: repositoryId, accountId: account.id) {
+                $0.errorMessage = codeHostError.message(host: host)
+                $0.failedAction = .enable(scope)
+            }
+            return false
+        }
+    }
+
+    func closeTokenSheet(updateToken: Bool) {
+        // SwiftUI also writes `false` through the sheet's binding once a
+        // button closed it: that late call changes nothing.
+        guard uiState.tokenFlow.isShowingSheet else { return }
+        uiState.tokenFlow.closeSheet(updateToken: updateToken)
+        if !updateToken {
+            showMissingScopes()
+        }
+    }
+
+    func tokenSheetDidDismiss() {
+        uiState.tokenFlow.sheetDidDismiss()
+    }
+
+    func tokenUpdateDidFinish() async {
+        guard uiState.tokenFlow.isShowingTokenUpdate else { return }
+        uiState.tokenFlow.tokenUpdateDidFinish()
+        guard let pending = pendingEnable else { return }
+        // Checked again with the token the wizard left in the Keychain.
+        accountsWithPushScopes.remove(pending.accountId)
+        guard let account = uiState.accounts.first(where: { $0.id == pending.accountId })?.account,
+              let checker = (providers ?? BackendEnvironment.codeHostProviders).makePushScopeChecker(for: account, keychain: keychain),
+              (try? await checker.checkPushScopes()) == .granted else {
+            Log.print.notice("[PushSettings] Azure DevOps token still lacks the push scopes")
+            showMissingScopes()
+            return
+        }
+        accountsWithPushScopes.insert(account.id)
+        pendingEnable = nil
+        uiState.tokenAccount = nil
+        await perform(.enable(pending.scope), repositoryId: pending.repositoryId, accountId: pending.accountId)
+    }
+
+    /// The repository waiting for the scopes says why it stays off (Retry
+    /// checks again).
+    private func showMissingScopes() {
+        guard let pending = pendingEnable else { return }
+        pendingEnable = nil
+        update(repositoryId: pending.repositoryId, accountId: pending.accountId) {
+            $0.errorMessage = PushSettingsCopy.missingPushScopes(host)
+            $0.failedAction = .enable(pending.scope)
         }
     }
 

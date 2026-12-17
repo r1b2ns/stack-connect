@@ -30,6 +30,29 @@ final class SwiftDataStorableTests: XCTestCase {
         XCTAssertEqual(fetched?.providerType, .apple)
     }
 
+    // MARK: - Delete Everything
+
+    /// Settings › "Delete All Accounts": every row goes, whatever its type.
+    func testDeleteEverythingEmptiesTheStore() async throws {
+        let account = AccountModel(name: "Test", providerType: .apple)
+        try await sut.save(account, id: account.id)
+        let template = ReplyTemplateModel(id: "t-1", accountId: account.id, title: "T", body: "B")
+        try await sut.save(template, id: template.id)
+        try await sut.saveRecords([PersistedRecord(identifier: "r-1", payload: Data(), accountId: account.id, schemaVersion: 1)],
+                                  typeName: "growth.flag")
+
+        try await sut.deleteEverything()
+
+        let accounts = try await sut.fetchAll(AccountModel.self)
+        let templates = try await sut.fetchAll(ReplyTemplateModel.self)
+        let records = try await sut.fetchRecords(typeName: "growth.flag", accountId: account.id)
+        XCTAssertTrue(accounts.isEmpty)
+        XCTAssertTrue(templates.isEmpty)
+        XCTAssertTrue(records.isEmpty)
+        let items = try ModelContext(container).fetch(FetchDescriptor<PersistedItem>())
+        XCTAssertTrue(items.isEmpty)
+    }
+
     // MARK: - Fetch All
 
     func testFetchAll() async throws {

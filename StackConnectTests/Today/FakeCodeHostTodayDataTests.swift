@@ -45,13 +45,40 @@ final class FakeCodeHostTodayDataTests: XCTestCase {
         XCTAssertGreaterThan(cards.count, TodaySection.activity.limit, "enough for See All")
     }
 
+    /// Every code host card (live, failed and finished runs, tags, comments,
+    /// activity, both numbers) opens a screen (now-tab.md §4.2).
+    func testNoCodeHostCardOpensNothing() {
+        let seeded = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github, .gitlab, .azureDevOps])
+        let snapshots = seeded.flatMap(\.1)
+        let users = Dictionary(seeded.compactMap { account, _ in account.user.map { (account.accountId, $0) } },
+                               uniquingKeysWith: { first, _ in first })
+        let cards = snapshots.flatMap { snapshot in
+            CodeHostTodayProvider.runCards(snapshot: snapshot, now: clock.now)
+                + CodeHostTodayProvider.tagCards(snapshot: snapshot, now: clock.now)
+                + CodeHostTodayProvider.commentCards(snapshot: snapshot, now: clock.now)
+                + CodeHostTodayProvider.activityCards(snapshot: snapshot, now: clock.now)
+        } + CodeHostTodayProvider.metricCards(snapshots: snapshots, users: users, now: clock.now)
+
+        let kinds = Set(cards.map(\.content.analyticsKind))
+        for kind in ["pipeline_running", "pipeline_failed", "code_tag", "pull_request_comments", "code_merge",
+                     "metric_open_pull_requests", "metric_pipelines_24h"] {
+            XCTAssertTrue(kinds.contains(kind), "The walk covers \(kind)")
+        }
+        for card in cards {
+            XCTAssertNotEqual(card.destination, .none, "\(card.content.analyticsKind) (\(card.section)) opens nothing")
+        }
+        XCTAssertEqual(cards.first { $0.content.analyticsKind == "metric_open_pull_requests" }?.destination,
+                       .nowWidgetList(.pullRequests, newSince: nil))
+        XCTAssertEqual(cards.first { $0.content.analyticsKind == "metric_pipelines_24h" }?.destination, .nowPipelineRuns)
+    }
+
     /// The fake Home's Running Pipelines widget (seeded by
     /// `FakeDataBootstrap`): a live run with stages on each host, read from
     /// what the code host sync stores.
     func testTheRunningPipelinesWidgetListsALiveRunWithStagesOnEveryHost() throws {
         let seeded = FakeDataSeeder.codeHostTodaySnapshots(clock: clock, codeHosts: [.github, .gitlab, .azureDevOps])
         let content = RunningPipelinesContent.build(snapshots: seeded.flatMap(\.1),
-                                                    syncedAccountIds: Set(seeded.map(\.0.accountId)), scope: .everything)
+                                                    syncedAccountIds: Set(seeded.map(\.0.accountId)))
         let runs = content.runs
 
         XCTAssertGreaterThanOrEqual(runs.count, 3)

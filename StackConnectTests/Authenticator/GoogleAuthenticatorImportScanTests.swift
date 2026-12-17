@@ -207,8 +207,6 @@ final class GoogleAuthenticatorImportScanTests: XCTestCase {
 
     func testAddPhotoWithASingleExportCodeOpensThePreview() async {
         let sut = AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(),
             imageDecoder: StubQRImageDecoder(payloads: [link("A", size: 1, index: 0, id: 0)]),
             analytics: MockAnalyticsTracker()
         )
@@ -221,8 +219,6 @@ final class GoogleAuthenticatorImportScanTests: XCTestCase {
 
     func testAddPhotoWithAMultiCodeExportOpensTheImportScanner() async {
         let sut = AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(),
             imageDecoder: StubQRImageDecoder(payloads: [link("A", size: 3, index: 0, id: 4)]),
             analytics: MockAnalyticsTracker()
         )

@@ -124,13 +124,14 @@ extension GitLabCodeHostProvider: CodePullRequestReading, CodePullRequestWriting
             if let summary = submission.trimmedSummary {
                 _ = try await client.pullRequestWrite(.post, try url("\(base)/notes"), body: GitLabNoteBody(body: summary))
             }
-        case .approve:
+        case .approve, .approveWithSuggestions:
+            // Azure DevOps' votes never reach GitLab's sheet; closest one.
             if let summary = submission.trimmedSummary {
                 _ = try await client.pullRequestWrite(.post, try url("\(base)/notes"), body: GitLabNoteBody(body: summary))
             }
             _ = try await client.pullRequestWrite(.post, try url("\(base)/approve"), body: GitLabApproveBody(sha: pullRequest.headSHA),
                                                   rules: writeRules)
-        case .requestChanges:
+        case .requestChanges, .waitForAuthor:
             if await approvalState(number: pullRequest.number, in: repository)?.userHasApproved == true {
                 _ = try await client.pullRequestWrite(.post, try url("\(base)/unapprove"), rules: writeRules)
             }

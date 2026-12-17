@@ -12,6 +12,7 @@ final class HomeViewModelTipCardTests: XCTestCase {
 
     private var analytics: MockAnalyticsTracker!
     private var tipCard: TipJarPromptService!
+    private var supporter: StubSupporterStatus!
 
     override func setUp() async throws {
         try await super.setUp()
@@ -21,12 +22,14 @@ final class HomeViewModelTipCardTests: XCTestCase {
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suiteName)
         tipCard = nil
+        supporter = nil
         analytics = nil
         try await super.tearDown()
     }
 
-    private func makeSUT(isForced: Bool = false) -> HomeViewModel {
-        tipCard = TipJarPromptService(defaults: defaults, isEnabled: true, isForced: isForced)
+    private func makeSUT(isForced: Bool = false, supporterState: SupporterState = .notSupporter) -> HomeViewModel {
+        supporter = StubSupporterStatus(supporterState)
+        tipCard = TipJarPromptService(defaults: defaults, isEnabled: true, isForced: isForced, supporterStatus: supporter)
         return HomeViewModel(
             storage: MockPersistentStorable(),
             keychain: MockKeyStorable(),
@@ -113,5 +116,58 @@ final class HomeViewModelTipCardTests: XCTestCase {
         makeCardEligible()
 
         XCTAssertFalse(sut.uiState.showTipCard)
+    }
+
+    // MARK: - Active subscription
+
+    func testSubscriberDoesNotSeeTheCard() {
+        let sut = makeSUT(supporterState: .supporter)
+
+        makeCardEligible()
+
+        XCTAssertFalse(sut.uiState.showTipCard)
+        XCTAssertTrue(analytics.actions(of: .tipCardShown).isEmpty)
+    }
+
+    func testCardIsHiddenWhileTheSubscriptionIsUnknown() {
+        let sut = makeSUT(supporterState: .unknown)
+
+        makeCardEligible()
+
+        XCTAssertFalse(sut.uiState.showTipCard)
+    }
+
+    func testNonSubscriberSeesTheCardAndItIsTrackedOnce() {
+        let sut = makeSUT(supporterState: .notSupporter)
+
+        makeCardEligible()
+
+        XCTAssertTrue(sut.uiState.showTipCard)
+        XCTAssertEqual(analytics.actions(of: .tipCardShown).count, 1)
+    }
+
+    func testCardShowsAgainWhenTheSubscriptionEnds() {
+        let sut = makeSUT(supporterState: .supporter)
+        makeCardEligible()
+        XCTAssertFalse(sut.uiState.showTipCard)
+
+        supporter.state = .notSupporter
+
+        XCTAssertTrue(sut.uiState.showTipCard)
+    }
+
+    func testSubscribingHidesTheCard() {
+        let sut = makeSUT(supporterState: .notSupporter)
+        makeCardEligible()
+
+        supporter.state = .supporter
+
+        XCTAssertFalse(sut.uiState.showTipCard)
+        XCTAssertFalse(tipCard.hasRetiredCard)
+    }
+
+    func testForcedCardShowsToASubscriber() {
+        let sut = makeSUT(isForced: true, supporterState: .supporter)
+        XCTAssertTrue(sut.uiState.showTipCard)
     }
 }

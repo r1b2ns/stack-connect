@@ -1,32 +1,30 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Novedades",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Autenticador",
-      "description": "Genera los códigos de verificación en dos pasos de tus cuentas directamente en StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Nuevos widgets",
-      "description": "Fija cifras de Firebase Analytics —usuarios en tiempo real, usuarios activos y estabilidad— en tu Inicio y en la pantalla de inicio de iOS, y sigue los pipelines en ejecución."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "Seguimiento de CI/CD",
-      "description": "Sigue los pipelines de GitHub, GitLab y Azure DevOps mientras se ejecutan, con etapas, tiempo transcurrido y rama.",
-      "featureFlag": "githubAccounts"
+      "title": "CI en vivo",
+      "description": "Sigue tus ejecuciones de CI de GitHub y GitLab en vivo en la pantalla bloqueada y en la Dynamic Island, y aprueba o rechaza un despliegue pendiente desde ahí mismo."
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Búsqueda en todas las listas",
-      "description": "Encuentra lo que necesitas más rápido con un campo de búsqueda en cada lista: builds, testers, reseñas, versiones y más."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Alertas de código",
+      "description": "Recibe avisos de revisiones de pull requests, ejecuciones fallidas, versiones y despliegues de GitHub y GitLab, y aprueba o rechaza un despliegue pendiente desde la misma notificación."
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "Revisión de la app en vivo",
+      "description": "Sigue la revisión de tu app en la pantalla bloqueada y recibe una alerta en cuanto cambie su estado."
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Alertas de ingresos",
+      "description": "Recibe avisos de compras, nuevas suscripciones, renovaciones, reembolsos, cancelaciones y problemas de facturación en cuanto ocurren."
     },
     {
       "icon": "ladybug.fill",

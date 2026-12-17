@@ -170,6 +170,33 @@ final class CodePullRequestReviewSubmitTests: XCTestCase {
         }
     }
 
+    /// Prototype `PullRequestDetail.dc.html`: Azure DevOps votes Approve,
+    /// Approve with Suggestions, Wait for Author and Reject (Comment kept);
+    /// GitHub and GitLab keep Comment / Approve / Request Changes; the
+    /// detail's Merge reads Complete on Azure DevOps.
+    func testAzureDevOpsOffersItsFourVotesAndComplete() {
+        XCTAssertEqual(CodeReviewSubmissionVerdict.sheetOrder(for: .azureDevOps),
+                       [.comment, .approve, .approveWithSuggestions, .waitForAuthor, .requestChanges])
+        XCTAssertEqual(CodeReviewSubmissionVerdict.sheetOrder(for: .github), [.comment, .approve, .requestChanges])
+        XCTAssertEqual(CodeReviewSubmissionVerdict.sheetOrder(for: .gitlab), [.comment, .approve, .requestChanges])
+        XCTAssertEqual(CodeReviewSubmissionVerdict.sheetOrder(for: .azureDevOps).map(\.azureVote), [nil, 10, 5, -5, -10])
+        XCTAssertEqual(CodeReviewCopy.verdictTitle(.approveWithSuggestions, host: .azureDevOps), "Approve with Suggestions")
+        XCTAssertEqual(CodeReviewCopy.verdictTitle(.waitForAuthor, host: .azureDevOps), "Wait for Author")
+        XCTAssertEqual(CodeReviewSubmissionVerdict.waitForAuthor.resultingVerdict, .waitingForAuthor)
+        XCTAssertEqual(CodeReviewSubmissionVerdict.approveWithSuggestions.resultingVerdict, .approvedWithSuggestions)
+        XCTAssertTrue(CodeReviewSubmissionVerdict.waitForAuthor.needsAnotherAuthor, "Not on your own pull request")
+        XCTAssertEqual(CodeReviewCopy.sentMessage(CodeReviewSubmitResult(verdict: .waitForAuthor, commentCount: 0, host: .azureDevOps)),
+                       "You voted Wait for Author.")
+        XCTAssertTrue(CodeReviewCopy.hostNote(.azureDevOps, verdict: .approve)?.contains("Wait for Author (\u{2212}5)") == true)
+        XCTAssertEqual(CodeMergeCopy.mergeButton(.azureDevOps), "Complete")
+        XCTAssertEqual(CodeMergeCopy.mergeButton(.github), "Merge")
+        XCTAssertEqual(CodeMergeCopy.sheetTitle("!48", host: .azureDevOps), "Complete · !48")
+        XCTAssertEqual(CodeMergeCopy.confirmTitle(.squash, host: .azureDevOps), "Complete")
+        XCTAssertEqual(CodeMergeCopy.confirmTitle(.squash, host: .github), "Squash and Merge")
+        XCTAssertEqual([CodeReviewSubmissionVerdict.approveWithSuggestions, .waitForAuthor].map(\.analyticsValue),
+                       ["approve_with_suggestions", "wait_for_author"])
+    }
+
     func testCommentNeedsASummaryOrAPendingComment() async {
         let sut = makeSUT()
         sut.presentReview(from: presenter, on: .codePullRequestDetail)

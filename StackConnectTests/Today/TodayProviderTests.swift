@@ -135,10 +135,10 @@ final class TodayProviderTests: XCTestCase {
         let ledger = app("2", "Ledger", state: .readyForSale, minutesAgo: 9000)
         try await save(trailhead)
         try await save(ledger)
-        let cache = ProjectWidgetCache<AppStoreDownloadsResult>(storage: storage)
-        await cache.save(.units(120, processingDate: nil), key: DownloadsWidget.cacheKey(trailhead, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-3600))
-        await cache.save(.units(30, processingDate: nil), key: DownloadsWidget.cacheKey(ledger, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-7200))
-        await cache.save(.units(9999, processingDate: nil), key: DownloadsWidget.cacheKey(ledger, period: .month), accountId: "asc", at: F.now)
+        let cache = ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+        await cache.save(.units(120, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: trailhead.accountId, appId: trailhead.id, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-3600))
+        await cache.save(.units(30, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: ledger.accountId, appId: ledger.id, period: .week), accountId: "asc", at: F.now.addingTimeInterval(-7200))
+        await cache.save(.units(9999, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: ledger.accountId, appId: ledger.id, period: .month), accountId: "asc", at: F.now)
 
         let cards = await AppStoreTodayProvider(storage: storage).cards(context: context([apple]))
 
@@ -147,13 +147,14 @@ final class TodayProviderTests: XCTestCase {
         XCTAssertEqual(value.kind, .downloads)
         XCTAssertEqual(value.value, 150, "Weekly reports only")
         XCTAssertEqual(value.sampleCount, 2)
+        XCTAssertEqual(metric.destination, .allApps, "No per-app numbers screen yet (Q14)")
     }
 
     func testDownloadsWithoutAReportAddNoTile() async throws {
         let trailhead = app("1", "Trailhead", state: .readyForSale, minutesAgo: 9000)
         try await save(trailhead)
-        await ProjectWidgetCache<AppStoreDownloadsResult>(storage: storage)
-            .save(.reportsNotEnabled, key: DownloadsWidget.cacheKey(trailhead, period: .week), accountId: "asc", at: F.now)
+        await ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+            .save(.reportsNotEnabled, key: ServiceSnapshotKey.downloads(accountId: trailhead.accountId, appId: trailhead.id, period: .week), accountId: "asc", at: F.now)
 
         let cards = await AppStoreTodayProvider(storage: storage).cards(context: context([apple]))
 
@@ -190,6 +191,47 @@ final class TodayProviderTests: XCTestCase {
 
         XCTAssertEqual(Set(cards.map(\.section)), [.live, .attention])
         XCTAssertEqual(cards.first { $0.section == .attention }?.content.analyticsKind, "version_rejected")
+    }
+
+    // MARK: - Card ids (plan now-tab.md §3.2)
+
+    func testAnAppStoreVersionGetsANewIdWhenItsStateChangesAndKeepsItOtherwise() async throws {
+        let provider = AppStoreTodayProvider(storage: storage)
+        try await save(app("1", "Trailhead", state: .inReview, minutesAgo: 30))
+        let inReviewCards = await provider.cards(context: context([apple]))
+        let inReview = try XCTUnwrap(inReviewCards.first)
+        XCTAssertTrue(inReview.id.hasSuffix(".inReview"), inReview.id)
+
+        try await save(app("1", "Trailhead", state: .inReview, minutesAgo: 10))
+        let stillInReviewCards = await provider.cards(context: context([apple]))
+        let stillInReview = try XCTUnwrap(stillInReviewCards.first)
+        XCTAssertEqual(stillInReview.id, inReview.id, "Same state: same id")
+
+        try await save(app("1", "Trailhead", state: .rejected, minutesAgo: 5))
+        let rejectedCards = await provider.cards(context: context([apple]))
+        let rejected = try XCTUnwrap(rejectedCards.first)
+        XCTAssertTrue(rejected.id.hasSuffix(".rejected"), rejected.id)
+        XCTAssertNotEqual(rejected.id, inReview.id, "In review → rejected: a new occurrence")
+        XCTAssertEqual(rejected.dedupeKey, inReview.dedupeKey, "Dedupe still names the release")
+    }
+
+    func testAGooglePlayRolloutGetsANewIdWhenItsPercentageChanges() async throws {
+        try await savePlayApp()
+        let provider = GooglePlayTodayProvider(storage: storage)
+        func rollout(_ fraction: Double) async throws -> TodayCard {
+            try await savePlay(summaries: [summary("production", "4.2.0 (420)", .published, "420")],
+                               tracks: [GooglePlayTrackModel(track: "production", releases: [release("4.2.0 (420)", .inProgress, "420", fraction: fraction)])])
+            let cards = await provider.cards(context: context([play]))
+            return try XCTUnwrap(cards.first)
+        }
+
+        let twenty = try await rollout(0.2)
+        XCTAssertTrue(twenty.id.hasSuffix(".rollout.20"), twenty.id)
+        let twentyAgain = try await rollout(0.2)
+        XCTAssertEqual(twentyAgain.id, twenty.id, "Same percentage: same id")
+        let fifty = try await rollout(0.5)
+        XCTAssertTrue(fifty.id.hasSuffix(".rollout.50"), fifty.id)
+        XCTAssertNotEqual(fifty.id, twenty.id, "20 % → 50 %: a new occurrence")
     }
 
     // MARK: - Reviews
@@ -258,7 +300,9 @@ final class TodayProviderTests: XCTestCase {
         }
         XCTAssertEqual(kinds, [.activeNow, .users, .crashFreeUsers])
         XCTAssertTrue(cards.allSatisfy { $0.section == .numbers })
-        XCTAssertEqual(cards.first?.destination, .analytics(HomeWidgetFirebaseTarget(project)))
+        let target = HomeWidgetFirebaseTarget(project)
+        XCTAssertEqual(cards.map(\.destination), [.analytics(target), .growthMetrics(target), .analytics(target)],
+                       "Active now and crash-free open the dashboard, users Growth metrics (now-tab.md §4.2)")
     }
 
     func testAProjectWithoutNumbersOrWithOldNumbersAddsNoTile() {
@@ -281,17 +325,17 @@ final class TodayProviderTests: XCTestCase {
     func testARecentRemoteConfigPublishIsActivityAndLeavesAfterThreeDays() async {
         let project = firebaseProject()
         let target = HomeWidgetFirebaseTarget(project)
-        let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
+        let cache = ServiceSnapshotCache<RemoteConfigSummary>(storage: storage)
         let stored = Self.snapshot([project])
         let provider = FirebaseTodayProvider(storage: storage, snapshot: { stored })
 
-        await cache.save(remoteConfig(publishedMinutesAgo: 90), key: RemoteConfigWidget.cacheKey(target), accountId: "fb")
+        await cache.save(remoteConfig(publishedMinutesAgo: 90), key: ServiceSnapshotKey.remoteConfig(accountId: target.accountId, projectId: target.projectId), accountId: "fb")
         let recent = await provider.cards(context: context([firebase]))
         XCTAssertEqual(recent.map(\.section), [.activity])
         XCTAssertEqual(recent.first?.content.analyticsKind, "remote_config_published")
         XCTAssertEqual(recent.first?.destination, .remoteConfig(target))
 
-        await cache.save(remoteConfig(publishedMinutesAgo: 60 * 24 * 4), key: RemoteConfigWidget.cacheKey(target), accountId: "fb")
+        await cache.save(remoteConfig(publishedMinutesAgo: 60 * 24 * 4), key: ServiceSnapshotKey.remoteConfig(accountId: target.accountId, projectId: target.projectId), accountId: "fb")
         let old = await provider.cards(context: context([firebase]))
         XCTAssertTrue(old.isEmpty)
     }
@@ -303,6 +347,45 @@ final class TodayProviderTests: XCTestCase {
         let cards = await TodayProviders.cards(from: TodayProviders.live(storage: storage), context: context([]))
 
         XCTAssertTrue(cards.isEmpty)
+    }
+
+    // MARK: - Every element navigates (now-tab.md §4.2)
+
+    /// Walks the cards of every store and Firebase source (releases of both
+    /// stores, TestFlight builds, reviews, every metric) and fails on one
+    /// that opens nothing.
+    func testNoCardOfTheStoresOrFirebaseOpensNothing() async throws {
+        let trailhead = app("1", "Trailhead", state: .readyForSale, minutesAgo: 9000)
+        try await save(trailhead)
+        try await save(app("2", "Ledger", state: .inReview, minutesAgo: 30))
+        try await save(app("3", "Compass", state: .rejected, minutesAgo: 60))
+        try await save(app("4", "Atlas", state: .pendingDeveloperRelease, minutesAgo: 90))
+        try await saveTestFlight(build(state: "FAILED", minutesAgo: 20), for: trailhead)
+        try await save(review("good", rating: 5, hoursAgo: 2))
+        try await save(review("bad", rating: 1, hoursAgo: 3))
+        await ServiceSnapshotCache<AppStoreDownloadsResult>(storage: storage)
+            .save(.units(10, processingDate: nil), key: ServiceSnapshotKey.downloads(accountId: "asc", appId: "1", period: .week), accountId: "asc", at: F.now)
+        try await savePlayApp()
+        try await savePlay(summaries: [summary("beta", "2.0 (20)", .inReview, "20"), summary("alpha", "1.9 (19)", .notApproved, "19"),
+                                       summary("production", "4.2.0 (420)", .published, "420")],
+                           tracks: [GooglePlayTrackModel(track: "production", releases: [release("4.2.0 (420)", .inProgress, "420", fraction: 0.2)])])
+        let stored = Self.snapshot([firebaseProject(realtime: 42, wau: 1200, crashFree: 0.995, updatedMinutesAgo: 10)])
+        let accounts = context([apple, play, firebase])
+
+        var cards = await AppStoreTodayProvider(storage: storage).cards(context: accounts)
+        cards += await GooglePlayTodayProvider(storage: storage).cards(context: accounts)
+        cards += await StoreReviewsTodayProvider(storage: storage).cards(context: accounts)
+        cards += await FirebaseTodayProvider(storage: storage, snapshot: { stored }).cards(context: accounts)
+
+        let kinds = Set(cards.map(\.content.analyticsKind))
+        for kind in ["version_in_review", "version_rejected", "awaiting_release", "rollout", "testflight_failed",
+                     "review", "low_rating_review", "metric_downloads", "metric_average_rating",
+                     "metric_active_now", "metric_users", "metric_crash_free_users"] {
+            XCTAssertTrue(kinds.contains(kind), "The walk covers \(kind)")
+        }
+        for card in cards {
+            XCTAssertNotEqual(card.destination, .none, "\(card.content.analyticsKind) (\(card.section)) opens nothing")
+        }
     }
 
     // MARK: - Fixtures
@@ -323,7 +406,7 @@ final class TodayProviderTests: XCTestCase {
 
     private func saveTestFlight(_ build: BuildModel, for app: AppModel) async throws {
         let summary = TestFlightSummary(latestBuild: build, groupCount: 1, externalGroupCount: 0, testerCount: 3)
-        await ProjectWidgetCache<TestFlightSummary>(storage: storage).save(summary, key: TestFlightWidget.cacheKey(app), accountId: app.accountId, at: F.now)
+        await ServiceSnapshotCache<TestFlightSummary>(storage: storage).save(summary, key: ServiceSnapshotKey.testFlight(accountId: app.accountId, appId: app.id), accountId: app.accountId, at: F.now)
     }
 
     private func review(_ id: String, rating: Int, hoursAgo: Double, appId: String = "1") -> CustomerReviewModel {

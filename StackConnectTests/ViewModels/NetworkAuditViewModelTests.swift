@@ -77,6 +77,45 @@ final class NetworkAuditViewModelTests: XCTestCase {
         XCTAssertTrue(sut.uiState.groups.isEmpty)
     }
 
+    // MARK: - Initial filter
+
+    func testOpensOnAllByDefault() async {
+        let sut = await makeList([
+            event("https://api.appstoreconnect.apple.com/v1/apps"),
+            event("https://app-measurement.com/a")
+        ])
+
+        XCTAssertEqual(sut.uiState.filter, .all)
+        XCTAssertEqual(sut.uiState.visibleCount, 2)
+    }
+
+    /// The analytics opt-out sheet's "Open Audit": the list shows only
+    /// telemetry from the first load, and the filter can still be changed.
+    func testInitialFilterIsSelectedAndAppliedOnLoad() async {
+        let deps = NetworkAuditFixtures.dependencies(store: MockNetworkAuditStore(events: [
+            event("https://api.appstoreconnect.apple.com/v1/apps"),
+            event("https://app-measurement.com/a"),
+            event("https://androidpublisher.googleapis.com/androidpublisher/v3/applications")
+        ]))
+        let sut = NetworkAuditViewModel(dependencies: deps, calendar: NetworkAuditFixtures.utcCalendar, initialFilter: .telemetry)
+        XCTAssertEqual(sut.uiState.filter, .telemetry, "Selected before the first load")
+
+        await sut.load()
+        XCTAssertEqual(sut.uiState.filter, .telemetry)
+        XCTAssertEqual(sut.uiState.visibleCount, 1)
+        XCTAssertEqual(sut.filteredSummaries.map(\.host), ["app-measurement.com"])
+        XCTAssertEqual(sut.uiState.totalCount, 3)
+
+        sut.selectFilter(.all)
+        XCTAssertEqual(sut.uiState.visibleCount, 3)
+    }
+
+    func testAuditRouteDefaultsToAllAndCarriesTheInitialFilter() {
+        XCTAssertEqual(HomeRoute.networkAudit(), .networkAudit(initialFilter: .all))
+        XCTAssertNotEqual(HomeRoute.networkAudit(initialFilter: .telemetry), .networkAudit())
+        XCTAssertTrue(RootSplitCoordinator.usesFullWidth(.networkAudit(initialFilter: .telemetry)))
+    }
+
     func testDestinationsAggregatePerHost() async {
         let sut = await makeList([
             event("https://api.appstoreconnect.apple.com/v1/apps"),
@@ -447,13 +486,13 @@ final class NetworkAuditViewModelTests: XCTestCase {
         let split = RootSplitCoordinator(analytics: MockAnalyticsTracker())
         split.select(.settings, origin: .sidebar)
 
-        split.showInDetail(.networkAudit)
+        split.showInDetail(.networkAudit())
         XCTAssertEqual(split.columnVisibility, .detailOnly)
 
         split.showInDetail(.license)
         XCTAssertEqual(split.columnVisibility, .automatic)
 
-        split.showInDetail(.networkAudit)
+        split.showInDetail(.networkAudit())
         split.select(.dashboard, origin: .sidebar)
         XCTAssertEqual(split.columnVisibility, .automatic)
     }

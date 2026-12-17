@@ -19,17 +19,16 @@ final class AppLockUITests: XCTestCase {
         super.tearDown()
     }
 
-    private func launch(locked: Bool = true, authenticator: Bool = false, language: String = "en", locale: String = "en_US") -> XCUIApplication {
+    private func launch(locked: Bool = true, language: String = "en", locale: String = "en_US") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
             "-StackFakeAppLock", locked ? "YES" : "NO",
-            "-featureFlag.authenticator", authenticator ? "YES" : "NO",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", locale
         ]
-        app.launch()
+        app.launchForUITests()
         self.app = app
         return app
     }
@@ -68,7 +67,7 @@ final class AppLockUITests: XCTestCase {
     /// The lock covers what is presented over the root too (a sheet), and
     /// leaves it as it was: unlocking shows the same sheet again.
     func testLockCoversAPresentedSheet() {
-        let app = launch(authenticator: true)
+        let app = launch()
         unlock(app)
 
         let tab = app.tabBars.buttons["Authenticator"]
@@ -103,14 +102,14 @@ final class AppLockUITests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
 
         let toggle = app.switches["settings.appLock"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "Settings › Security › Require Face ID")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "Settings › Security & Privacy › Require Face ID")
         XCTAssertEqual(toggle.value as? String, "1", "On")
         XCTAssertTrue(app.staticTexts["Require Face ID"].exists)
         XCTAssertTrue(app.buttons["settings.appLockInterval"].exists || app.otherElements["settings.appLockInterval"].exists
                       || app.staticTexts["Lock After"].exists, "Lock After")
     }
 
-    /// Screenshots for review (pt-BR): the lock screen and Settings › Security.
+    /// Screenshots for review (pt-BR): the lock screen and Settings › Security & Privacy.
     func testScreenshotsInBrazilianPortuguese() {
         let app = launch(language: "pt-BR", locale: "pt_BR")
 

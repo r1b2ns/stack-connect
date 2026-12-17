@@ -1,26 +1,22 @@
 import SwiftUI
 
 /// The split view sidebar: Dashboard, the release queues, the accounts of each
-/// store (the selected account expands into its team tools), the projects
-/// (flag `projects`), the Authenticator (flag `authenticator`) and Settings.
+/// store (the selected account expands into its team tools), the
+/// Authenticator and Settings.
 /// A `List(selection:)` with `.sidebar` style, so it gets the native selection
 /// highlight, keyboard navigation and pointer hover on iPad and Mac.
 struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
     @Binding var selection: RootSidebarItem?
-    /// The Projects section's "+": the new project wizard.
-    var onCreateProject: () -> Void = {}
 
     var body: some View {
         List(selection: $selection) {
             buildDashboardRow()
+            buildProjectsRow()
             buildReleasesSection()
             ForEach(viewModel.uiState.providerSections) { section in
                 buildProviderSection(section)
-            }
-            if viewModel.uiState.showsProjects {
-                buildProjectsSection()
             }
             buildSettingsSection()
         }
@@ -30,19 +26,16 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
 
     // MARK: - Rows
 
-    /// "Dashboard", or "Today" while flag `today` is ON (its detail is Today).
+    /// "Now" (its detail is the Now board).
     private func buildDashboardRow() -> some View {
-        Group {
-            if viewModel.uiState.showsToday {
-                Label(TodayCopy.title, systemImage: "sun.max")
-            } else {
-                Label(
-                    String(localized: "Dashboard", comment: "Split view sidebar item and title of the iPad Home."),
-                    systemImage: "square.grid.2x2"
-                )
-            }
-        }
-        .tag(RootSidebarItem.dashboard)
+        Label(TodayCopy.title, systemImage: "dot.radiowaves.left.and.right")
+            .tag(RootSidebarItem.dashboard)
+    }
+
+    /// "Projects", under Now.
+    private func buildProjectsRow() -> some View {
+        Label(StackProjectCopy.title, systemImage: StackProjectCopy.systemImage)
+            .tag(RootSidebarItem.projects)
     }
 
     private func buildReleasesSection() -> some View {
@@ -127,57 +120,10 @@ struct RootSidebarView<ViewModel: RootSidebarViewModelProtocol>: View {
         }
     }
 
-    // MARK: - Projects
-
-    /// "All Projects" (the list, in the middle column), then one row per
-    /// project (its home, in the detail column).
-    private func buildProjectsSection() -> some View {
-        Section {
-            Label(
-                String(localized: "All Projects", comment: "Split view sidebar: the item that lists every project."),
-                systemImage: RootTab.projects.systemImage
-            )
-            .tag(RootSidebarItem.projects)
-            .accessibilityIdentifier("sidebar.projects")
-            ForEach(viewModel.uiState.projects) { project in
-                buildProjectRow(project)
-            }
-        } header: {
-            buildProjectsHeader()
-        }
-    }
-
-    private func buildProjectsHeader() -> some View {
-        HStack {
-            Label(RootTab.projects.title, systemImage: RootTab.projects.systemImage)
-            Spacer()
-            Button(action: onCreateProject) {
-                Image(systemName: "plus")
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(String(localized: "Create Project", comment: "Projects: button that opens the new project wizard."))
-            .help(String(localized: "Create Project", comment: "Projects: button that opens the new project wizard."))
-            .accessibilityIdentifier("sidebar.createProject")
-        }
-    }
-
-    private func buildProjectRow(_ project: RootSidebarProject) -> some View {
-        Label {
-            Text(project.name)
-                .lineLimit(1)
-        } icon: {
-            ProjectIconView(name: project.name, color: project.color, size: 22)
-        }
-        .tag(RootSidebarItem.project(id: project.id))
-        .accessibilityIdentifier("sidebar.project")
-    }
-
     private func buildSettingsSection() -> some View {
         Section {
-            if viewModel.uiState.showsAuthenticator {
-                Label(RootTab.authenticator.title, systemImage: RootTab.authenticator.systemImage)
-                    .tag(RootSidebarItem.authenticator)
-            }
+            Label(RootTab.authenticator.title, systemImage: RootTab.authenticator.systemImage)
+                .tag(RootSidebarItem.authenticator)
             Label(String(localized: "Settings"), systemImage: "gearshape")
                 .tag(RootSidebarItem.settings)
         }

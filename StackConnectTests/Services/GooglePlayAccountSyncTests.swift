@@ -129,9 +129,11 @@ final class GooglePlayAccountSyncTests: XCTestCase {
         XCTAssertEqual(connection.reviewsPageRequests.count, 1)
     }
 
-    // MARK: - Status changes (H8)
+    // MARK: - Release alerts (default mode `.on`)
 
-    func testLifecycleChangesBecomeNeutralStatusChangesAfterTheFirstSync() async {
+    /// Lifecycle changes are release alerts, never status changes (the
+    /// former `legacy` mode went with the `ciLiveActivity` flag).
+    func testLifecycleChangesBecomeReleaseAlertsAfterTheFirstSync() async {
         connection.fetchAppsHandler = { [playApp("com.a", name: "Alpha")] }
         let state = LockedValue<GooglePlayReleaseLifecycleState>(.inReview)
         connection.fetchReleaseSummariesHandler = { _, track in
@@ -139,23 +141,18 @@ final class GooglePlayAccountSyncTests: XCTestCase {
         }
 
         let first = await sync()
-        XCTAssertTrue(first.statusChanges.isEmpty, "The first sync has nothing to compare with")
+        XCTAssertTrue(first.releaseAlerts.isEmpty, "The first sync has nothing to compare with")
 
         // Each run past the automatic refresh interval.
         clock.value += GooglePlayReleaseSummariesRefresher.minimumAutomaticInterval + 60
         let unchanged = await sync()
-        XCTAssertTrue(unchanged.statusChanges.isEmpty)
+        XCTAssertTrue(unchanged.releaseAlerts.isEmpty)
 
         state.value = .approvedNotPublished
         clock.value += GooglePlayReleaseSummariesRefresher.minimumAutomaticInterval + 60
         let changed = await sync()
-        XCTAssertEqual(changed.statusChanges.count, 1)
-        XCTAssertEqual(changed.statusChanges.first?.appId, "com.a")
-        XCTAssertEqual(changed.statusChanges.first?.appName, "Alpha")
-        // Same localized status line as `SyncChange.StatusLabel(googlePlay:)`, so it holds in any locale.
-        let line = String(localized: "\(GooglePlayTrackKind(track: "production").displayName) · \(GooglePlayReleaseLifecycleState.approvedNotPublished.displayName)")
-        XCTAssertEqual(changed.statusChanges.first?.status.text, "\(line) (2.8.1)")
-        XCTAssertEqual(changed.statusChanges.first?.status.color, .yellow)
+        XCTAssertTrue(changed.statusChanges.isEmpty, "Play changes never go to the status notification")
+        XCTAssertEqual(changed.releaseAlerts.count, 1)
     }
 
     // MARK: - First-seen versionCodes (Today deliveries)
@@ -279,7 +276,7 @@ final class GooglePlayAccountSyncTests: XCTestCase {
         _ = await sync(mode: .lightweight)
         let firstRun = connection.reviewsPageRequests.map(\.packageName)
         XCTAssertEqual(Set(firstRun), Set(packages.prefix(20)))
-        XCTAssertEqual(connection.reviewsPageRequests.first?.limit, 3)
+        XCTAssertEqual(connection.reviewsPageRequests.first?.limit, 10, "The newest page of 10, as in a full run")
 
         _ = await sync(mode: .lightweight)
         let secondRun = connection.reviewsPageRequests.dropFirst(20).map(\.packageName)

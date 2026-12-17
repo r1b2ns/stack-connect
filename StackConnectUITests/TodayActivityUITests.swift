@@ -1,9 +1,9 @@
 import XCTest
 
-/// Today's activity (flag `today`, plan `today.md` §10 phase 3) on fake data
+/// Today's activity (plan `today.md` §10 phase 3) on fake data
 /// with the GitHub and GitLab accounts ON: a pull request comments card in
-/// Activity, See All opening All activity with its host filter, and the
-/// comment card opening the pull request's comments.
+/// Activity that opens the pull request detail, and See All opening All
+/// activity with its host filter.
 final class TodayActivityUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -32,7 +32,7 @@ final class TodayActivityUITests: XCTestCase {
         app = launch()
 
         XCTAssertTrue(element("today.section.activity").waitForExistence(timeout: 60), "Today")
-        let seeAll = app.buttons["today.section.activity.seeAll"].firstMatch
+        let seeAll = app.buttons["now.widget.activity.seeAll"].firstMatch
         XCTAssertTrue(scrollTo(seeAll), "See All of Activity")
         seeAll.tap()
 
@@ -52,25 +52,20 @@ final class TodayActivityUITests: XCTestCase {
         XCTAssertTrue(element("todayActivity.row.pull_request_comments").waitForExistence(timeout: 10), "Everything again")
     }
 
-    func testOpeningTheCommentCardShowsThePullRequestsComments() {
+    /// The comment card opens the pull request detail (the read-only
+    /// comments screen is gone).
+    func testOpeningTheCommentCardShowsThePullRequestDetail() {
         app = launch()
 
-        let activity = element("today.section.activity")
-        XCTAssertTrue(activity.waitForExistence(timeout: 60), "Today")
+        XCTAssertTrue(element("today.section.activity").waitForExistence(timeout: 60), "Today")
         let card = app.buttons["today.card.pull_request_comments"].firstMatch
         XCTAssertTrue(scrollTo(card), "The comments card")
         card.tap()
 
-        XCTAssertTrue(element("pullRequestComments.header").waitForExistence(timeout: 15), "The PR comments screen")
-        let title = element("pullRequestComments.title")
-        XCTAssertTrue(title.exists)
-        XCTAssertEqual(title.label, "Bump version to 3.2.0")
-        let review = element("pullRequestComments.comment.review.9001")
-        XCTAssertTrue(review.waitForExistence(timeout: 10), "The review comment")
-        XCTAssertTrue(review.label.contains("Info.plist:22"), "Its file and line: \(review.label)")
-        XCTAssertTrue(element("pullRequestComments.checks").exists, "The source branch's latest run")
-        XCTAssertTrue(scrollTo(element("pullRequestComments.open")), "Open in GitHub")
-        XCTAssertFalse(app.textFields.firstMatch.exists, "Read only: no reply field")
+        let title = element("codePullRequestDetail.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 15), "The pull request detail")
+        XCTAssertTrue(waitForLabel(of: title, containing: "Bump version", timeout: 10), "Pull request #42: \(title.label)")
+        XCTAssertFalse(element("pullRequestComments.header").exists, "Not the old comments screen")
     }
 
     // MARK: - Helpers
@@ -80,15 +75,7 @@ final class TodayActivityUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
-            "-featureFlag.githubAccounts", "YES",
-            "-featureFlag.gitlabAccounts", "YES",
-            "-featureFlag.azureDevOpsAccounts", "NO",
-            // Code navigation OFF: the comment card opens the read-only
-            // comments screen (ON it opens the pull request detail).
-            "-featureFlag.codeBrowsing", "NO",
-            "-featureFlag.projects", "NO",
-            "-featureFlag.authenticator", "NO",
+            "-StackFakeCodeHosts", "github,gitlab",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",
@@ -96,7 +83,7 @@ final class TodayActivityUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

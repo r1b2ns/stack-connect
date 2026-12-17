@@ -31,18 +31,9 @@ final class WidgetGalleryTests: XCTestCase {
             .inReview: .stores,
             .awaitingRelease: .stores,
             .recentReviews: .stores,
-            .currentRelease: .stores,
-            .ratingAllStores: .stores,
-            .downloads: .stores,
-            .playTracks: .stores,
-            .testFlight: .stores,
-            .projectApps: .stores,
             .firebaseRealtime: .growth,
             .firebaseActiveUsers: .growth,
             .firebaseStability: .growth,
-            .crashesByRelease: .growth,
-            .remoteConfig: .growth,
-            .codeCI: .code,
             .runningPipelines: .code
         ]
         XCTAssertEqual(Set(expected.keys), Set(HomeWidgetKind.allCases), "Every kind is mapped")
@@ -60,26 +51,29 @@ final class WidgetGalleryTests: XCTestCase {
     // MARK: - Grouping
 
     func testSectionsFollowTheCategoryOrderAndKeepTheKindsOrder() {
-        let sections = WidgetGallery.sections(for: [.runningPipelines, .firebaseRealtime, .recentReviews, .inReview, .codeCI, .remoteConfig])
+        let sections = WidgetGallery.sections(for: [.runningPipelines, .firebaseStability, .recentReviews, .inReview, .firebaseRealtime])
 
         XCTAssertEqual(sections.map(\.category), [.stores, .growth, .code])
         XCTAssertEqual(sections[0].kinds, [.recentReviews, .inReview])
-        XCTAssertEqual(sections[1].kinds, [.firebaseRealtime, .remoteConfig])
-        XCTAssertEqual(sections[2].kinds, [.runningPipelines, .codeCI])
+        XCTAssertEqual(sections[1].kinds, [.firebaseStability, .firebaseRealtime])
+        XCTAssertEqual(sections[2].kinds, [.runningPipelines])
     }
 
     func testEmptyCategoriesAreHidden() {
-        XCTAssertEqual(WidgetGallery.sections(for: [.codeCI]).map(\.category), [.code])
+        XCTAssertEqual(WidgetGallery.sections(for: [.runningPipelines]).map(\.category), [.code])
         XCTAssertEqual(WidgetGallery.sections(for: [.inReview, .firebaseStability]).map(\.category), [.stores, .growth])
         XCTAssertTrue(WidgetGallery.sections(for: []).isEmpty)
     }
 
     func testTheAnalyticsSectionSplitsTheFirebaseProjectKinds() {
-        let analytics = WidgetGallery.sections(for: [.firebaseRealtime, .remoteConfig, .firebaseStability, .crashesByRelease])[0]
+        let analytics = WidgetGallery.sections(for: [.firebaseRealtime, .firebaseStability])[0]
+        let stores = WidgetGallery.sections(for: [.inReview])[0]
 
         XCTAssertEqual(analytics.category, .growth)
-        XCTAssertEqual(analytics.simpleKinds, [.remoteConfig, .crashesByRelease])
+        XCTAssertEqual(analytics.simpleKinds, [])
         XCTAssertEqual(analytics.firebaseProjectKinds, [.firebaseRealtime, .firebaseStability])
+        XCTAssertEqual(stores.simpleKinds, [.inReview])
+        XCTAssertEqual(stores.firebaseProjectKinds, [])
     }
 
     func testSectionTitlesAreNotEmpty() {
@@ -91,7 +85,7 @@ final class WidgetGalleryTests: XCTestCase {
     // MARK: - Home gallery and flags
 
     /// Regression: the Code section (Running Pipelines) was hidden unless
-    /// flag `today` and a code host flag were ON.
+    /// two flags (both removed since) were ON.
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithNoFlag() {
         let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
@@ -102,11 +96,11 @@ final class WidgetGalleryTests: XCTestCase {
 
         XCTAssertEqual(sections.map(\.category), [.stores, .growth, .code])
         XCTAssertEqual(sections.last?.kinds, [.runningPipelines])
-        XCTAssertFalse(sections.flatMap(\.kinds).contains(where: \.isProjectOnly), "Project-only kinds stay off the global Home")
+        XCTAssertEqual(Set(sections.flatMap(\.kinds)), Set(HomeWidgetKind.allCases))
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTheFlagsOn() {
-        let sut = makeHome(.testing([.today: true, .githubAccounts: true]))
+        let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }
@@ -118,7 +112,7 @@ final class WidgetGalleryTests: XCTestCase {
     }
 
     func testTheHomeGalleryOffersRunningPipelinesUnderCodeWithTodayOff() {
-        let sut = makeHome(.testing([.today: false, .azureDevOpsAccounts: true]))
+        let sut = makeHome(.testing([:]))
         for widget in sut.uiState.widgets {
             sut.removeWidget(id: widget.id)
         }

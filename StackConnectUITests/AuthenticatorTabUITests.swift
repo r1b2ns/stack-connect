@@ -9,21 +9,20 @@ final class AuthenticatorTabUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(authenticator: Bool, extraArguments: [String] = []) -> XCUIApplication {
+    private func launch(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = extraArguments + [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.authenticator", authenticator ? "YES" : "NO",
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 
     func testAuthenticatorTabShowsTheSeededCodes() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -37,7 +36,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     }
 
     func testAuthenticatorListHasNoSettingsButton() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -53,7 +52,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     }
 
     func testSettingsOpensTheAuthenticatorSettings() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 30), "The Settings tab")
@@ -79,7 +78,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     /// below the "Key" label (a taller row). It must lay out like the Account
     /// row: field beside the label, same row height and same field x.
     func testSetupKeyFieldSitsBesideItsLabel() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -126,7 +125,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     /// one opens the scanner in import mode. The Simulator has no camera: its
     /// no-camera state still shows the import title and Choose Photo.
     func testAddCodeOffersTheImportsAndOpensTheGoogleImportScanner() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -155,7 +154,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     /// the row opens the detail, and the trailing swipe offers Rename and
     /// Delete; Rename changes the service shown in the list.
     func testRowCopyButtonTapToOpenAndSwipeRename() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -219,7 +218,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     /// the swiped row, not to the whole list (it showed at the top of the
     /// screen). On iOS 17–18 it is an action sheet at the bottom.
     func testSwipeDeleteConfirmationIsAnchoredToTheRow() {
-        let app = launch(authenticator: true)
+        let app = launch()
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -228,6 +227,15 @@ final class AuthenticatorTabUITests: XCTestCase {
 
         let cell = app.cells.containing(.any, identifier: "authenticator.row.Driftwood Deploy").firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10), "The Driftwood Deploy cell")
+        // The last row sits under the floating tab bar (iOS 26): a swipe there
+        // lands on the tab bar and switches tabs. Scroll it clear first.
+        let tabBar = app.tabBars.firstMatch
+        let window = app.windows.firstMatch
+        for _ in 0..<5 where cell.frame.maxY > tabBar.frame.minY {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
+        XCTAssertLessThanOrEqual(cell.frame.maxY, tabBar.frame.minY, "The row is clear of the tab bar")
         let cellFrame = cell.frame
         cell.swipeLeft()
         let delete = app.buttons["Delete"].firstMatch
@@ -258,7 +266,7 @@ final class AuthenticatorTabUITests: XCTestCase {
     /// pushed step: Back only. The sample export replaces the file picker
     /// (`-StackFakeBitwardenExport`, DEBUG only).
     func testBitwardenImportPreviewHasBackButNoCancel() {
-        let app = launch(authenticator: true, extraArguments: ["-StackFakeBitwardenExport", "YES"])
+        let app = launch(extraArguments: ["-StackFakeBitwardenExport", "YES"])
 
         let tab = app.tabBars.buttons["Authenticator"]
         XCTAssertTrue(tab.waitForExistence(timeout: 30), "The Authenticator tab")
@@ -286,11 +294,12 @@ final class AuthenticatorTabUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Add Code"].waitForExistence(timeout: 10), "Back returns to the options")
     }
 
-    func testAuthenticatorTabIsAbsentWithoutTheFlag() {
-        let app = launch(authenticator: false)
+    /// The Authenticator is always on: its tab is there without any flag.
+    func testAuthenticatorTabIsAlwaysPresent() {
+        let app = launch()
 
         let settingsTab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 30), "The tab bar is up")
-        XCTAssertFalse(app.tabBars.buttons["Authenticator"].exists)
+        XCTAssertTrue(app.tabBars.buttons["Authenticator"].exists)
     }
 }

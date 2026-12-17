@@ -7,7 +7,9 @@ import UserNotifications
 /// registered categories.
 final class CodeHostAlertNotificationTests: XCTestCase {
 
-    private let link = "stackconnect://pull-request/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect/42"
+    /// As the relay builds it (`appLink`): each segment percent-encoded,
+    /// alphanumerics only, then every "%" encoded again.
+    private let link = "stackconnect://pull-request/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect/42"
 
     private func alertPush(category: String = "CODE_HOST_ALERT", approval: [String: Any]? = nil) -> [AnyHashable: Any] {
         var sc: [String: Any] = ["v": 1, "kind": "review_requested", "host": "github", "accountId": "code.1",
@@ -32,6 +34,38 @@ final class CodeHostAlertNotificationTests: XCTestCase {
         let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: alertPush(approval: ["runId": 456])))
 
         XCTAssertEqual(payload.approval, .init(runId: "456", environment: nil))
+    }
+
+    /// A star push (`sc.kind == "star"`): parsed like any alert, and the tap
+    /// opens the repository link.
+    func testAStarPushOpensItsRepository() throws {
+        let repositoryLink = "stackconnect://repository/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect"
+        let push: [AnyHashable: Any] = [
+            "aps": ["category": "CODE_HOST_ALERT", "thread-id": "star:github:r1b2ns/stack-connect",
+                    "interruption-level": "passive"],
+            "sc": ["v": 1, "kind": "star", "host": "github", "accountId": "code.1",
+                   "repositoryId": "github:r1b2ns/stack-connect", "deepLink": repositoryLink]
+        ]
+
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+        XCTAssertEqual(payload.kind, PushAlertCategory.star.rawValue)
+        XCTAssertNil(payload.approval)
+
+        let outcome = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: UNNotificationDefaultActionIdentifier)
+        XCTAssertEqual(outcome, .open(URL(string: repositoryLink)!))
+        guard case .open(let url) = outcome else { return }
+        XCTAssertEqual(DeepLink(url: url), .repository(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect"))
+    }
+
+    /// A kind this app doesn't know (a newer relay) still opens its link.
+    func testAnUnknownKindStillOpensItsDeepLink() {
+        var push = alertPush()
+        var sc = push["sc"] as! [String: Any]
+        sc["kind"] = "some_future_kind"
+        push["sc"] = sc
+
+        XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: UNNotificationDefaultActionIdentifier),
+                       .open(URL(string: link)!))
     }
 
     func testALocalNotificationHasNoScPayload() {
@@ -75,6 +109,80 @@ final class CodeHostAlertNotificationTests: XCTestCase {
                                                                  runId: "123", environment: nil, state: .rejected)))
     }
 
+    // MARK: - GitLab approval
+
+    private func gitLabApprovalPush(_ approval: [String: Any], host: String? = "gitlab") -> [AnyHashable: Any] {
+        var sc: [String: Any] = ["v": 1, "kind": "deployment_approval", "accountId": "gl.1",
+                                 "repositoryId": "gitlab:gitlab-org/gitlab-test",
+                                 "deepLink": "stackconnect://repository/gl%2E1/gitlab%3Agitlab%2Dorg%2Fgitlab%2Dtest",
+                                 "approval": approval]
+        if let host { sc["host"] = host }
+        return ["aps": ["category": "DEPLOY_APPROVAL"], "sc": sc]
+    }
+
+    func testParsesTheGitLabApproval() throws {
+        let push = gitLabApprovalPush(["deploymentId": "15", "jobId": "380", "environment": "production", "projectId": "1"])
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+
+        XCTAssertEqual(payload.host, "gitlab")
+        XCTAssertEqual(payload.approval?.gitLab, GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380"))
+        XCTAssertEqual(payload.approval?.environment, "production")
+    }
+
+    func testGitLabApprovalIdsMayBeNumbersAndTheHostMayBeMissing() throws {
+        let push = gitLabApprovalPush(["deploymentId": 15, "jobId": 380, "projectId": 1], host: nil)
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: push))
+
+        XCTAssertEqual(payload.approval?.gitLab, GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380"),
+                       "Told apart by deploymentId without sc.host")
+        XCTAssertNil(payload.approval?.environment)
+    }
+
+    func testAGitLabApprovalWithoutItsProjectIsIgnored() throws {
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: gitLabApprovalPush(["deploymentId": "15", "jobId": "380"])))
+
+        XCTAssertNil(payload.approval)
+        XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: gitLabApprovalPush(["deploymentId": "15"]),
+                                                          actionIdentifier: PushNotificationCategory.approveAction), .none)
+    }
+
+    func testGitLabApproveAndRejectBecomeGitLabReviews() {
+        let push = gitLabApprovalPush(["deploymentId": "15", "jobId": "380", "environment": "production", "projectId": "1"])
+        let target = GitLabDeploymentTarget(projectId: "1", deploymentId: "15", jobId: "380")
+
+        let approve = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: PushNotificationCategory.approveAction)
+        let reject = NotificationResponseRouter.outcome(userInfo: push, actionIdentifier: PushNotificationCategory.rejectAction)
+
+        XCTAssertEqual(approve, .reviewDeployment(DeploymentReviewRequest(accountId: "gl.1", repositoryId: "gitlab:gitlab-org/gitlab-test",
+                                                                          runId: "380", environment: "production", state: .approved,
+                                                                          gitLab: target)))
+        XCTAssertEqual(reject, .reviewDeployment(DeploymentReviewRequest(accountId: "gl.1", repositoryId: "gitlab:gitlab-org/gitlab-test",
+                                                                         runId: "380", environment: "production", state: .rejected,
+                                                                         gitLab: target)))
+        guard case .reviewDeployment(let request) = approve else { return }
+        XCTAssertEqual(request.host, .gitlab)
+    }
+
+    func testAGitHubApprovalHasNoGitLabTarget() throws {
+        let payload = try XCTUnwrap(CodeHostAlertPayload(userInfo: alertPush(category: "DEPLOY_APPROVAL", approval: ["runId": "123"])))
+
+        XCTAssertNil(payload.approval?.gitLab)
+    }
+
+    @MainActor
+    func testGitLabRepositoryIdsResolveByPath() throws {
+        let repository = try XCTUnwrap(CodeHostDeepLinkResolver.repository(fromId: "gitlab:group/sub/app"))
+
+        XCTAssertEqual(repository.host, .gitlab)
+        XCTAssertEqual(repository.fullPath, "group/sub/app")
+        XCTAssertEqual(repository.name, "app")
+        XCTAssertEqual(repository.externalId, "group%2Fsub%2Fapp", "GitLab's API takes the encoded path for the id")
+        XCTAssertEqual(repository.id, "gitlab:group/sub/app")
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "gitlab:app"))
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "azureDevOps:org/app"))
+        XCTAssertNil(CodeHostDeepLinkResolver.repository(fromId: "github:a/b/c"))
+    }
+
     func testAnActionWithoutApprovalDoesNothing() {
         XCTAssertEqual(NotificationResponseRouter.outcome(userInfo: alertPush(), actionIdentifier: PushNotificationCategory.approveAction), .none)
     }
@@ -112,7 +220,9 @@ final class CodeHostAlertNotificationTests: XCTestCase {
             "CI failed on %1$@", "%1$@ #%2$@ failed",
             "Deployed to %1$@", "%1$@ by %2$@", "Deployment to %1$@ failed",
             "Deploy waiting for approval", "%1$@ is waiting for approval (%2$@)",
-            "Release %1$@ published", "Security alert: %1$@", "%1$@"
+            "Release %1$@ published", "Security alert: %1$@", "%1$@",
+            "New star", "%1$@ starred it · ⭐ %2$@",
+            "New stars: %1$@", "%1$@ and others starred it · ⭐ %2$@"
         ]
         let missing = "__missing__"
         for key in keys {
@@ -141,8 +251,6 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         func showNetworkAudit() {}
         func show(_ route: HomeRoute) { calls.append(.route(route)) }
         func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {}
-        func showProject(id: UUID) {}
-        func showProjects() {}
     }
 
     private var storage: MockPersistentStorable!
@@ -156,12 +264,12 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         try await storage.save(account, id: account.id)
     }
 
-    private func flags(alerts: Bool = true, browsing: Bool = true) -> FeatureFlags {
-        .testing([.ciLiveActivity: alerts, .codeBrowsing: browsing])
+    private func flags(browsing: Bool = true) -> FeatureFlags {
+        .testing([:])
     }
 
     private func resolver(_ flags: FeatureFlags) -> CodeHostDeepLinkResolver {
-        CodeHostDeepLinkResolver(storage: storage, featureFlags: flags)
+        CodeHostDeepLinkResolver(storage: storage)
     }
 
     private var expectedAccount: AccountModel {
@@ -184,11 +292,14 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
     }
 
     func testParsesLinksAsTheRelayBuildsThem() {
-        // Each segment percent-encoded, alphanumerics only.
-        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect/42")!),
-                       .pullRequest(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect", number: 42))
-        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://repository/code%2E1/github%3Ar1b2ns%2Fstack%2Dconnect")!),
+        // The relay's `appLink`: each segment percent-encoded, alphanumerics
+        // only, then "%" → "%25" (its tests' expectations, verbatim).
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/A%252D1/github%253Ar1b2ns%252Fstack%252Dconnect/42")!),
+                       .pullRequest(accountId: "A-1", repositoryId: "github:r1b2ns/stack-connect", number: 42))
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://repository/code%252E1/github%253Ar1b2ns%252Fstack%252Dconnect")!),
                        .repository(accountId: "code.1", repositoryId: "github:r1b2ns/stack-connect"))
+        XCTAssertEqual(DeepLink(url: URL(string: "stackconnect://pull-request/0B6F4C2E%252D1A7D%252D4E39%252D9C51%252D2D8E4F6A7B90/gitlab%253Agitlab%252Dorg%252Fgitlab%252Dtest/1")!),
+                       .pullRequest(accountId: "0B6F4C2E-1A7D-4E39-9C51-2D8E4F6A7B90", repositoryId: "gitlab:gitlab-org/gitlab-test", number: 1))
     }
 
     func testRejectsIncompleteOrNonNumericPullRequestLinks() {
@@ -207,7 +318,7 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
     func testPullRequestOpensItsDetailFromTheRepositoryIdAlone() async {
         let route = await resolver(flags()).route(for: .pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 42))
 
-        guard case let .codePullRequestDetail(pull, repository, routedAccount)? = route else {
+        guard case let .codePullRequestDetail(pull, repository, routedAccount, _)? = route else {
             return XCTFail("Expected the pull request detail, got \(String(describing: route))")
         }
         XCTAssertEqual(pull.number, 42)
@@ -228,15 +339,6 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         let route = await resolver(flags()).route(for: .pullRequest(accountId: "code.1", repositoryId: stored.id, number: 42))
 
         XCTAssertEqual(route, .codePullRequestDetail(pull: pull, repository: stored, account: expectedAccount))
-    }
-
-    func testPullRequestOpensTheRepositoryWhilePullRequestReviewsAreOff() async {
-        let route = await resolver(flags(browsing: false)).route(for: .pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 42))
-
-        guard case let .codeRepositoryDetail(repository, _)? = route else {
-            return XCTFail("Expected the repository, got \(String(describing: route))")
-        }
-        XCTAssertEqual(repository.id, "github:octo/hello")
     }
 
     func testRepositoryLinkOpensTheRepositoryFromTheStoredList() async throws {
@@ -276,12 +378,13 @@ final class CodeHostAlertDeepLinkTests: XCTestCase {
         XCTAssertEqual(navigator.calls, [.home])
     }
 
-    func testFlagOffOpensTheHome() {
-        let handler = HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: flags(alerts: false))
+    /// Regression: the alert links are no longer behind a feature flag.
+    /// With no flag set, a repository link opens the repository.
+    func testLinksOpenWithNoFlagSet() async {
+        let handler = HomeDeepLinkHandler(navigator: navigator, storage: storage, featureFlags: .testing([:]))
 
-        handler.handle(DeepLink.pullRequest(accountId: "code.1", repositoryId: "github:octo/hello", number: 1).url)
-        handler.handle(DeepLink.repository(accountId: "code.1", repositoryId: "github:octo/hello").url)
+        await handler.openCodeHost(.repository(accountId: "code.1", repositoryId: "github:octo/hello"))
 
-        XCTAssertEqual(navigator.calls, [.home, .home])
+        guard case .route(.codeRepositoryDetail)? = navigator.calls.first else { return XCTFail("\(navigator.calls)") }
     }
 }

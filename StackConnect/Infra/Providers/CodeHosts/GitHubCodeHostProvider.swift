@@ -15,6 +15,9 @@ struct GitHubCodeHostProvider: CodeHostProviding {
     /// Waits before each look for a dispatched run when the host didn't
     /// return its id (`findDispatchedRun`); tests shorten them.
     var dispatchLookupDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(3)]
+    /// The feed's conditional reads (`ETag`, `X-Poll-Interval`): received
+    /// events and notifications (`+Feed`); tests pass their own.
+    var pollingCache: CodeHostPollingCache = .shared
 
     init(token: String, baseURL: URL = GitHubCodeHostProvider.defaultBaseURL, transport: CodeHostHTTPTransport = URLSessionCodeHostTransport(),
          workflowCache: GitHubWorkflowJobsCache = .shared) {
@@ -462,6 +465,7 @@ struct GitHubCodeHostProvider: CodeHostProviding {
         )
         // `waiting`: an environment's protection rule waits for a reviewer.
         if job.status == "waiting" { mapped.hold = .manualApproval }
+        mapped.attempt = job.runAttempt
         return mapped
     }
 
@@ -618,12 +622,15 @@ struct GitHubJob: Decodable {
     let completedAt: String?
     let htmlURL: String?
     let steps: [Step]?
+    /// The attempt of the run the job belongs to.
+    var runAttempt: Int? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, status, conclusion, steps
         case startedAt = "started_at"
         case completedAt = "completed_at"
         case htmlURL = "html_url"
+        case runAttempt = "run_attempt"
     }
 }
 
@@ -644,12 +651,17 @@ struct GitHubPullRequest: Decodable {
     let base: Ref?
     /// Users asked to review who haven't yet (teams are left out).
     var requestedReviewers: [User]? = nil
+    /// Closed ones (the Closed chip): merged when `merged_at` is set.
+    var mergedAt: String? = nil
+    var closedAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case number, title, user, draft, head, base
         case createdAt = "created_at"
         case htmlURL = "html_url"
         case requestedReviewers = "requested_reviewers"
+        case mergedAt = "merged_at"
+        case closedAt = "closed_at"
     }
 }
 

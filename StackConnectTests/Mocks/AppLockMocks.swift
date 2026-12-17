@@ -15,10 +15,19 @@ final class MockDeviceOwnerAuthenticator: DeviceOwnerAuthenticating, @unchecked 
         self.biometry = biometry
     }
 
+    /// `false`: no passcode on the device (the lock can't be turned on).
+    var canAuthenticate = true
+    /// What a declined prompt reports through `authenticateWithOutcome`.
+    var declinedOutcome: DeviceOwnerAuthenticationOutcome = .cancelled
+
     func authenticate(reason: String) async -> Bool {
         reasons.append(reason)
         await onAuthenticate?()
         return succeeds
+    }
+
+    func authenticateWithOutcome(reason: String) async -> DeviceOwnerAuthenticationOutcome {
+        await authenticate(reason: reason) ? .success : declinedOutcome
     }
 }
 

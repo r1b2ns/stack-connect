@@ -6,7 +6,7 @@ import Foundation
 /// Values are stored as `Data` exactly like `KeychainStorable` encodes them, so
 /// every typed read (`string`, `int`, `bool`, `object`) behaves the same. Nothing
 /// is persisted: the seeded credentials are written again on every launch.
-final class FakeKeyStorable: KeyStorable, @unchecked Sendable {
+final class FakeKeyStorable: KeyStorable, AllItemsRemoving, @unchecked Sendable {
 
     private let lock = NSLock()
     private var values: [String: Data] = [:]
@@ -67,6 +67,10 @@ final class FakeKeyStorable: KeyStorable, @unchecked Sendable {
 
     func removeObject(forKey key: String) {
         _ = lock.withLock { values.removeValue(forKey: key) }
+    }
+
+    func removeAllItems(except kept: Set<String>) {
+        lock.withLock { values = values.filter { kept.contains($0.key) } }
     }
 }
 #endif

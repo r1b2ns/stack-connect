@@ -1,73 +1,50 @@
-import Combine
 import SwiftUI
 import StackProtocols
 
 // MARK: - Tabs
 
-/// The tabs of the compact-width root (`RootTabView`).
+/// The tabs of the compact-width root (`RootTabView`): Now | Projects |
+/// Authenticator | Settings.
 enum RootTab: String, CaseIterable, Hashable {
-    /// The Home stack: banners, the provider mosaic and the widgets; the
-    /// Today feed while flag `today` is ON (the Home is then pushed from it
-    /// as "All apps and accounts").
+    /// The Now board (the Apps Home is pushed from it as "All apps and
+    /// accounts"). The raw value never changes (saved selection, analytics).
     case accounts
-    /// The projects list (flag `projects`).
+    /// The projects list as a tab root.
     case projects
-    /// The Authenticator's codes list (flag `authenticator`).
+    /// The Authenticator's codes list.
     case authenticator
     /// The Settings screen as a tab root.
     case settings
 
-    /// The tab's title. The first tab is "Today" while flag `today` is ON
-    /// (its root is the Today feed), "Apps" otherwise; its raw value never
-    /// changes (saved selection, analytics).
-    func title(featureFlags: FeatureFlags) -> String {
+    /// The tab's title.
+    var title: String {
         switch self {
         case .accounts:
-            return featureFlags.isEnabled(.today)
-                ? String(localized: "today.tab.title", defaultValue: "Today", comment: "Today tab title and screen title (flag today): the feed of what is live, what needs attention and the numbers of every account. Kept as \"Today\" in every language (product name).")
-                : String(localized: "Apps")
+            return String(localized: "today.tab.title", defaultValue: "Now", comment: "Now tab title and screen title: the board of widgets with what is live, what needs attention and the numbers of every account. Kept as \"Now\" in every language (product name).")
+        case .projects:      return StackProjectCopy.title
         case .authenticator: return String(localized: "Authenticator", comment: "Authenticator tab title and screen title.")
-        case .projects:      return String(localized: "Projects", comment: "Projects tab title and screen title.")
         case .settings:      return String(localized: "Settings")
         }
     }
 
-    /// The tab's SF Symbol: `sun.max` for Today (flag `today` ON),
-    /// `apps.iphone` for Apps.
-    func systemImage(featureFlags: FeatureFlags) -> String {
+    /// The tab's SF Symbol.
+    var systemImage: String {
         switch self {
-        case .accounts:      return featureFlags.isEnabled(.today) ? "sun.max" : "apps.iphone"
+        case .accounts:      return "dot.radiowaves.left.and.right"
+        case .projects:      return "square.stack.3d.up"
         case .authenticator: return "lock.shield"
-        case .projects:      return "square.grid.2x2"
         case .settings:      return "gearshape"
         }
     }
 
-    /// `title(featureFlags:)` with the app's flags.
-    var title: String { title(featureFlags: .shared) }
-
-    /// `systemImage(featureFlags:)` with the app's flags.
-    var systemImage: String { systemImage(featureFlags: .shared) }
-
-    /// The tabs shown, in `allCases` order (Apps, Projects, Authenticator,
-    /// Settings): Projects and the Authenticator only while their flags are ON.
-    static func available(featureFlags: FeatureFlags = .shared) -> [RootTab] {
-        allCases.filter { tab in
-            switch tab {
-            case .authenticator: return featureFlags.isEnabled(.authenticator)
-            case .projects:      return featureFlags.isEnabled(.projects)
-            case .accounts, .settings: return true
-            }
-        }
-    }
-
-    /// `destination` of the `navigate` action. The Apps tab is the
-    /// iPhone Home, the compact counterpart of the split view's dashboard.
+    /// `destination` of the `navigate` action. The Now tab is the compact
+    /// counterpart of the split view's dashboard; the Projects tab, of its
+    /// Projects item.
     var analyticsDestination: AnalyticsSidebarDestination {
         switch self {
         case .accounts:      return .dashboard
-        case .authenticator: return .authenticator
         case .projects:      return .projects
+        case .authenticator: return .authenticator
         case .settings:      return .settings
         }
     }
@@ -81,7 +58,7 @@ enum RootTab: String, CaseIterable, Hashable {
 /// environment, so screens reached from Settings (account management, tip
 /// jar, license…) push on the Settings stack without knowing about tabs.
 ///
-/// Owned by `AppRootViewFactory`, so the tab and both stacks survive
+/// Owned by `AppRootViewFactory`, so the tab and the stacks survive
 /// size-class changes.
 @MainActor
 final class RootTabCoordinator: ObservableObject {
@@ -89,87 +66,30 @@ final class RootTabCoordinator: ObservableObject {
     @Published private(set) var selection: RootTab = .accounts
 
     let accountsCoordinator: HomeCoordinator
-    let authenticatorCoordinator: HomeCoordinator
     let projectsCoordinator: HomeCoordinator
+    let authenticatorCoordinator: HomeCoordinator
     let settingsCoordinator: HomeCoordinator
-    /// The tabs shown (`RootTab.available`), recomputed on every flag change
-    /// (`FeatureFlagsStore.changes`).
-    @Published private(set) var tabs: [RootTab]
-    /// The first tab is Today (flag `today`), recomputed like `tabs`.
-    @Published private(set) var showsToday: Bool
-    private let featureFlags: FeatureFlags
-
     private let analytics: AnalyticsTracking
-    private var cancellables = Set<AnyCancellable>()
 
     init(
         accountsCoordinator: HomeCoordinator = HomeCoordinator(),
-        authenticatorCoordinator: HomeCoordinator = HomeCoordinator(),
         projectsCoordinator: HomeCoordinator = HomeCoordinator(),
+        authenticatorCoordinator: HomeCoordinator = HomeCoordinator(),
         settingsCoordinator: HomeCoordinator = HomeCoordinator(),
-        analytics: AnalyticsTracking = AnalyticsService.shared,
-        featureFlags: FeatureFlags = .shared,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        analytics: AnalyticsTracking = AnalyticsService.shared
     ) {
         self.accountsCoordinator = accountsCoordinator
-        self.authenticatorCoordinator = authenticatorCoordinator
         self.projectsCoordinator = projectsCoordinator
+        self.authenticatorCoordinator = authenticatorCoordinator
         self.settingsCoordinator = settingsCoordinator
-        self.tabs = RootTab.available(featureFlags: featureFlags)
-        self.showsToday = featureFlags.isEnabled(.today)
-        self.featureFlags = featureFlags
         self.analytics = analytics
-        // Deleting an account (Manage Account) or every account (Settings)
-        // asks to pop to the root: unwind both stacks, so neither tab keeps
+        // Deleting an account (its settings) or every account (Settings)
+        // asks to pop to the root: unwind every stack, so no tab keeps
         // showing screens of an account that is gone.
-        accountsCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        settingsCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        authenticatorCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        projectsCoordinator.popToRootHandler = { [weak self] in
-            self?.resetStacks()
-        }
-        // Remote Config changed a flag: the tab bar follows in place.
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in self?.applyFeatureFlags() }
-            .store(in: &cancellables)
-    }
-
-    /// Recomputes the tabs and the first tab's root after a flag change.
-    /// A tab that disappears while selected falls back to the first tab and
-    /// its stack unwinds (it can be shown again later, from its root). The
-    /// first tab's stack unwinds only when its root switches between Today
-    /// and Apps; unrelated changes leave every stack as it is.
-    func applyFeatureFlags() {
-        let newTabs = RootTab.available(featureFlags: featureFlags)
-        let newShowsToday = featureFlags.isEnabled(.today)
-        if newTabs != tabs {
-            for removed in tabs where !newTabs.contains(removed) {
-                coordinator(for: removed)?.path = NavigationPath()
+        for coordinator in [accountsCoordinator, projectsCoordinator, authenticatorCoordinator, settingsCoordinator] {
+            coordinator.popToRootHandler = { [weak self] in
+                self?.resetStacks()
             }
-            tabs = newTabs
-            if !newTabs.contains(selection) {
-                Log.print.info("[RootTabs] Tab \(self.selection.rawValue) turned off: back to the first tab")
-                selection = newTabs.first ?? .accounts
-            }
-        }
-        if newShowsToday != showsToday {
-            accountsCoordinator.path = NavigationPath()
-            showsToday = newShowsToday
-        }
-    }
-
-    private func coordinator(for tab: RootTab) -> HomeCoordinator? {
-        switch tab {
-        case .accounts:      return accountsCoordinator
-        case .projects:      return projectsCoordinator
-        case .authenticator: return authenticatorCoordinator
-        case .settings:      return settingsCoordinator
         }
     }
 
@@ -177,35 +97,25 @@ final class RootTabCoordinator: ObservableObject {
     /// actual change; reselecting the current tab sends nothing. Programmatic
     /// moves (deep links) don't come through here and are not tracked.
     func select(_ tab: RootTab, origin: AnalyticsNavigationOrigin = .tabBar) {
-        guard tab != selection, tabs.contains(tab) else { return }
+        guard tab != selection else { return }
         selection = tab
         analytics.track(.navigate(to: tab.analyticsDestination, from: origin))
     }
 
-    /// The tab bar label's title of `tab`, with the current flags.
-    func title(for tab: RootTab) -> String {
-        tab.title(featureFlags: featureFlags)
-    }
-
-    /// The tab bar label's SF Symbol of `tab`, with the current flags.
-    func systemImage(for tab: RootTab) -> String {
-        tab.systemImage(featureFlags: featureFlags)
-    }
-
     private func resetStacks() {
         accountsCoordinator.path = NavigationPath()
-        authenticatorCoordinator.path = NavigationPath()
         projectsCoordinator.path = NavigationPath()
+        authenticatorCoordinator.path = NavigationPath()
         settingsCoordinator.path = NavigationPath()
     }
 }
 
 // MARK: - Deep Links
 
-/// Every deep link opens in the Apps tab, on top of the Home, as before
-/// the tab bar existed — except the network audit, which lives in Settings
-/// and opens on the Settings stack (Back returns to Settings), and project
-/// links, which open in the Projects tab (Back returns to the list).
+/// Every deep link opens in the Now tab — except the network audit, which
+/// lives in Settings and opens on the Settings stack (Back returns to
+/// Settings), and the projects list / a project, which open in the Projects
+/// tab (Back returns to the list).
 extension RootTabCoordinator: HomeRootNavigating {
     func showHome() {
         selection = .accounts
@@ -223,6 +133,18 @@ extension RootTabCoordinator: HomeRootNavigating {
     }
 
     func show(_ route: HomeRoute) {
+        switch route {
+        case .projectsList:
+            selection = .projects
+            projectsCoordinator.showHome()
+            return
+        case .stackProject:
+            selection = .projects
+            projectsCoordinator.show(route)
+            return
+        default:
+            break
+        }
         selection = .accounts
         accountsCoordinator.show(route)
     }
@@ -230,25 +152,5 @@ extension RootTabCoordinator: HomeRootNavigating {
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) {
         selection = .accounts
         accountsCoordinator.showAccount(account, section: section, routes: routes)
-    }
-
-    /// The project on the Projects tab's stack, over the list. Without the
-    /// tab (flag OFF), the Home.
-    func showProject(id: UUID) {
-        guard tabs.contains(.projects) else {
-            showHome()
-            return
-        }
-        selection = .projects
-        projectsCoordinator.show(.project(id: id))
-    }
-
-    func showProjects() {
-        guard tabs.contains(.projects) else {
-            showHome()
-            return
-        }
-        selection = .projects
-        projectsCoordinator.showHome()
     }
 }

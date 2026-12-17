@@ -45,7 +45,7 @@ enum AuthenticatorStore {
 /// synchronizable: the codes never leave this device through iCloud Keychain
 /// nor a backup restored to another device. (App-wide iCloud sync is a
 /// separate, future feature.)
-final class KeychainAuthenticatorStore: AuthenticatorStoring, @unchecked Sendable {
+final class KeychainAuthenticatorStore: AuthenticatorStoring, AllItemsRemoving, @unchecked Sendable {
 
     static let itemPrefix = "otp."
 
@@ -103,6 +103,29 @@ final class KeychainAuthenticatorStore: AuthenticatorStoring, @unchecked Sendabl
             }
         }
         Log.print.info("[Authenticator] Deleted an account")
+        notificationCenter.post(name: .authenticatorAccountsDidChange, object: nil)
+    }
+
+    /// Every item of the Authenticator's service goes, unreadable ones
+    /// included (Settings › "Delete All Accounts").
+    func removeAllItems(except kept: Set<String>) {
+        let keptValues = lock.withLock { kept.compactMap { key in (try? readData(forKey: key)).flatMap { $0 }.map { (key, $0) } } }
+        let status = lock.withLock {
+            backend.delete([
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service
+            ])
+        }
+        lock.withLock {
+            for (key, value) in keptValues {
+                try? write(value, forKey: key)
+            }
+        }
+        if status == errSecSuccess || status == errSecItemNotFound {
+            Log.print.info("[Authenticator] Removed every account")
+        } else {
+            Log.print.error("[Authenticator] Removing every account failed: OSStatus \(status)")
+        }
         notificationCenter.post(name: .authenticatorAccountsDidChange, object: nil)
     }
 

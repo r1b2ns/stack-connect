@@ -19,20 +19,23 @@ enum TodaySection: Int, CaseIterable, Hashable, Sendable {
     /// New customer reviews of both stores (a carousel).
     case reviews
 
-    /// The most cards the section shows (§9 rule 2).
+    /// The most cards the section's widget shows on Now: 4 for every list
+    /// widget (plan `now-tab.md` §1, decided 2026-12-17); the numbers grid
+    /// keeps its 6 tiles.
     var limit: Int {
         switch self {
-        case .live:      return 4
-        case .attention: return 4
-        case .numbers:   return 6
-        case .activity:  return 4
-        case .reviews:   return 5
+        case .live, .attention, .activity, .reviews: return NowWidgetLayout.listItemLimit
+        case .numbers:                               return 6
         }
     }
 
-    /// Only Activity offers "See all" past its limit (§9 rule 2); the other
-    /// sections are cut silently.
-    var allowsSeeAll: Bool { self == .activity }
+    /// List widgets end with "See all · N" (the total), whatever the count;
+    /// Numbers is a summary and has none.
+    var allowsSeeAll: Bool { NowWidgetKind(section: self).isList }
+
+    /// Cards of Live and Needs attention can be swiped away (plan
+    /// `now-tab.md` §3); the others can't.
+    var isDismissible: Bool { self == .live || self == .attention }
 
     /// Whether a card of the section can be marked "new" (§9 rule 7). Numbers
     /// are always current, never new.
@@ -113,7 +116,8 @@ enum TodayCardContent: Hashable {
     /// A store release row of either store (`DashboardEntry`, the same rows
     /// as the Home In Review / Awaiting Release widgets).
     case release(TodayReleaseKind, DashboardEntry)
-    /// The latest TestFlight build of an App Store app (project widget cache).
+    /// The latest TestFlight build of an App Store app (service snapshot
+    /// cache, `TodayServiceSnapshotRefresher`).
     case testFlightBuild(TodayTestFlightBuild)
     /// A customer review of either store without a reply.
     case review(DashboardReview)
@@ -141,8 +145,6 @@ enum TodayCardContent: Hashable {
     /// An app version whose users crash clearly more than the version
     /// before it (Needs attention, phase 5).
     case crashSpike(TodayCrashSpike)
-    /// A project's release in motion across its stores (Live, phase 5).
-    case currentRelease(TodayCurrentRelease)
 
     /// The `kind` analytics parameter (fixed values, never user data).
     var analyticsKind: String {
@@ -173,7 +175,6 @@ enum TodayCardContent: Hashable {
         case .delivery(let delivery):    return "delivery_\(delivery.state.analyticsValue)"
         case .certificateExpiry(let item): return item.isExpired ? "certificate_expired" : "certificate_expiring"
         case .crashSpike:                return "crash_spike"
-        case .currentRelease:            return "current_release"
         }
     }
 }
@@ -190,8 +191,8 @@ enum TodayReleaseKind: String, Hashable, Sendable {
     case rollout = "rollout"
 }
 
-/// The latest TestFlight build of one app, as cached by the TestFlight
-/// project widget.
+/// The latest TestFlight build of one app, as Today's service snapshots
+/// cache it.
 struct TodayTestFlightBuild: Hashable {
     enum State: Hashable {
         case processing
@@ -275,10 +276,10 @@ struct TodayPullRequestTarget: Hashable {
 }
 
 extension CodeHostKind {
-    /// "#42" (GitHub, Azure DevOps) or "!42" (GitLab), as each host writes a
+    /// "#42" (GitHub) or "!42" (GitLab, Azure DevOps), as each host writes a
     /// pull / merge request's number.
     func pullRequestReference(_ number: Int) -> String {
-        self == .gitlab ? "!\(number)" : "#\(number)"
+        self == .github ? "#\(number)" : "!\(number)"
     }
 }
 
@@ -311,23 +312,8 @@ struct TodayCrashSpike: Hashable {
     var platform: DashboardPlatform? { DashboardPlatform(raw: spike.platform) }
 }
 
-/// A project's release across its stores (`CurrentReleaseTodayProvider`):
-/// the Current Release widget's rows and the latest repository tag.
-struct TodayCurrentRelease: Hashable {
-    let projectId: UUID
-    let projectName: String
-    /// The newest version any platform shows.
-    let latestVersion: String?
-    /// Each platform's state: App Store platforms, then Google Play apps.
-    let rows: [ProjectReleaseStatusRow]
-    /// The phased release or staged rollout of the release in motion.
-    let progress: DashboardProgress?
-    /// The newest tag of the project's repositories.
-    let tag: String?
-}
-
-/// The store apps one Firebase project reaches, per store: through the
-/// projects linking it and by bundle ID / package name.
+/// The store apps one Firebase project reaches, per store: by bundle ID /
+/// package name.
 struct TodayStoreAppLinks: Hashable {
     /// App Store app ids.
     var appStore: Set<String> = []
@@ -413,13 +399,115 @@ enum TodayDestination: Hashable {
     case delivery(Delivery)
     /// A certificate's detail (download, revoke).
     case certificate(CertificateModel, accountId: String)
-    /// A project's home (dashboard and releases).
-    case project(UUID)
     /// Every Activity card, grouped by day ("See all"). `newSince`: what
     /// happened after it is new (Today's previous opening).
     case allActivity(newSince: Date?)
     /// Every review of both stores.
     case allReviews
-    /// Nothing to open (a total across accounts).
+    /// The unified accounts list (the screen of Settings › Accounts): Now's
+    /// "All apps and accounts".
+    case accountsList
+    /// A Now widget's full list. `newSince`: what happened after it is new
+    /// (Now's previous opening), as on Now.
+    case nowWidgetList(NowWidgetKind, newSince: Date?)
+    /// The CI runs Numbers' Pipelines tile counts (last 24 hours, every
+    /// watched repository), newest first.
+    case nowPipelineRuns
+    /// Every app and account (`HomeRoute.allAppsAndAccounts`): Numbers'
+    /// title and Downloads, until a per-app numbers screen exists (Q14).
+    case allApps
+    /// A Firebase project's Growth metrics (active users); the Analytics
+    /// dashboard when the project has no Growth record yet.
+    case growthMetrics(HomeWidgetFirebaseTarget)
+    /// The repositories of the code host accounts a number covers: the
+    /// account's repository list when there is one account, the Accounts
+    /// list otherwise (open pull requests, pipelines of the last 24 hours).
+    case codeRepositories(accountIds: Set<String>)
+    /// An App Store version's detail (Release radar).
+    case appStoreVersion(AppStoreVersionModel, accountId: String)
+    /// An App Store app's review submissions: a rejected version (its review
+    /// submission is not stored, so the list it is in).
+    case submissions(appId: String, appName: String, accountId: String)
+    /// A Google Play release's detail on its track (Release radar).
+    case googlePlayRelease(app: GooglePlayAppItem, track: String, release: GooglePlayReleaseModel, accountId: String)
+    /// A Google Play app's tracks: a release the tracks cache doesn't hold.
+    case googlePlayTracks(app: GooglePlayAppItem, accountId: String)
+    /// A TestFlight feedback's detail (Beta feedback).
+    case betaFeedback(BetaFeedbackModel, appId: String, accountId: String)
+    /// A provisioning profile's detail (Expirations).
+    case profile(ProvisioningProfileModel, accountId: String)
+    /// A StackConnect project's screen (Project spotlight).
+    case project(id: UUID)
+    /// A repository's CI runs (Project spotlight, CI/CD health).
+    case codeRuns(CodeRepository, accountId: String)
+    /// An App Store app's ratings and reviews (Project spotlight).
+    case ratingsReviews(appId: String, bundleId: String, appName: String, accountId: String)
+    /// Nothing to open. Never used by a Now widget element (plan
+    /// `now-tab.md` §4.2: every tap navigates; a test walks them).
     case none
+
+    /// The `destination` analytics parameter of `now_widget_tap`: the
+    /// `HomeRoute` case it resolves to, a fixed snake_case value.
+    var analyticsRoute: String {
+        switch self {
+        case .app(.appStore, _, _):      return "app_detail"
+        case .app(.googlePlay, _, _):    return "google_play_app_detail"
+        case .review:                    return "review_detail"
+        case .testFlight:                return "test_flight"
+        case .analytics:                 return "analytics_dashboard"
+        case .remoteConfig:              return "remote_config"
+        case .pipelineRun:               return "pipeline_run_detail"
+        case .codeRepository:            return "code_repository_detail"
+        case .pullRequestComments:       return "pull_request"
+        case .delivery:                  return "delivery_tracker"
+        case .certificate:               return "certificate_detail"
+        case .allActivity:               return "today_activity"
+        case .allReviews:                return "all_reviews"
+        case .accountsList:              return "accounts_list"
+        case .nowWidgetList:             return "now_widget_list"
+        case .nowPipelineRuns:           return "now_pipeline_runs"
+        case .allApps:                   return "all_apps_and_accounts"
+        case .growthMetrics:             return "growth_metrics"
+        case .codeRepositories(let ids): return ids.count == 1 ? "code_repository_list" : "accounts_list"
+        case .appStoreVersion:           return "version_detail"
+        case .submissions:               return "submissions"
+        case .googlePlayRelease:         return "google_play_release_detail"
+        case .googlePlayTracks:          return "google_play_tracks"
+        case .betaFeedback:              return "test_flight_feedback_detail"
+        case .profile:                   return "profile_detail"
+        case .project:                   return "stack_project"
+        case .codeRuns:                  return "code_runs"
+        case .ratingsReviews:            return "ratings_reviews"
+        case .none:                      return "none"
+        }
+    }
+}
+
+/// What part of a Now widget was tapped (`now_widget_tap`'s `element`).
+enum NowWidgetElement: String, CaseIterable, Sendable {
+    /// The widget's title.
+    case header
+    /// A Live, Needs attention or Activity card.
+    case item
+    /// A tile of the numbers grid.
+    case metric
+    /// A New reviews card.
+    case review
+    /// A row of a Phase D list widget (Release radar, Beta feedback…).
+    case row
+    /// A summary widget's big number (Realtime, Stability).
+    case heroValue = "hero_value"
+    /// A row under a summary widget's number (a version of Stability).
+    case heroRow = "hero_row"
+    /// "See all · N".
+    case seeAll = "see_all"
+
+    /// The element a card is.
+    init(card: TodayCard) {
+        switch card.content {
+        case .metric: self = .metric
+        case .review where card.section == .reviews: self = .review
+        default: self = .item
+        }
+    }
 }

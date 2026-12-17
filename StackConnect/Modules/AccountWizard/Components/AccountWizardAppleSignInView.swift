@@ -4,7 +4,7 @@ import SwiftUI
 /// the existing email and password sign-in of App Store Connect
 /// (`AppleIdSignInViewModel`, rendered by `AppleIdSignInSections`). Applied
 /// to the step's `Form`, so it runs once whatever the number of sections.
-/// "Save password on this device" is off by default and nothing here looks
+/// "Save password on this device" is on by default and nothing here looks
 /// like "Sign in with Apple" (no Apple logo, neutral wording).
 struct AccountWizardAppleSignInLifecycle<ViewModel: AppleIdSignInViewModelProtocol>: ViewModifier {
 

@@ -439,6 +439,26 @@ final class FakeDataBackendsTests: XCTestCase {
         XCTAssertNotNil(headers["ETag"])
     }
 
+    /// `-StackFakeFirebaseAnalyticsDenied YES`: the Analytics link answers
+    /// Google's real 403 body; the other endpoints still answer.
+    func testFirebaseServerCanDenyTheAnalyticsLink() async throws {
+        let keys = FakeKeyStorable()
+        FakeDataSeeder.writeCredentials(into: keys)
+        let credentials: FirebaseCredentials = try XCTUnwrap(keys.object(forKey: "credentials.\(FakeDataSeeder.AccountID.northwindFirebase)"))
+        let factory = FakeFirebaseProviderFactory(server: FakeFirebaseServer(clock: clock, deniesAnalyticsDetails: true))
+        let provider = try XCTUnwrap(factory.makeProvider(serviceAccountJSON: credentials.serviceAccountJSON))
+
+        do {
+            _ = try await provider.request(FirebaseAPI.v1beta1.projects.id("trailhead-prod-4f2a1").analyticsDetails())
+            XCTFail("expected a 403")
+        } catch {
+            let request = FirebaseAccessRequest.denied(error, projectId: "trailhead-prod-4f2a1", feature: .analytics, member: nil)
+            XCTAssertEqual(request?.resource, .firebaseProject)
+        }
+        let apps = try await provider.request(FirebaseAPI.v1beta1.projects.id("trailhead-prod-4f2a1").androidApps.get())
+        XCTAssertEqual(apps.apps?.count, 2)
+    }
+
     private func firebaseProvider() throws -> APIProviderFirebase {
         let keys = FakeKeyStorable()
         FakeDataSeeder.writeCredentials(into: keys)

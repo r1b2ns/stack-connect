@@ -76,7 +76,7 @@ struct GooglePlayAppListUiState {
         }
     }
 
-    /// Favorites first section, like the App Store list.
+    /// The Pinned section on top, like the App Store list.
     var favoriteApps: [GooglePlayAppItem] {
         filteredApps.filter { $0.isFavorite }
     }
@@ -211,6 +211,16 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
 
         self.statusProvider.changes
             .sink { [weak self] in self?.reloadAccountStatus() }
+            .store(in: &cancellables)
+        // The app detail pinned or hid an app: show it, and never save the
+        // stale flags over it.
+        notificationCenter.publisher(for: .googlePlayAppFlagsDidChange)
+            .compactMap { $0.object as? String }
+            .filter { $0 == account.id }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadFlags() }
+            }
             .store(in: &cancellables)
         // A re-import in place posts `accountsDidChange` (new expiry).
         notificationCenter.publisher(for: .accountsDidChange)
@@ -387,7 +397,7 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         }
     }
 
-    /// Pins an app to the "Favorites" section (or unpins it). Optimistic,
+    /// Pins an app to the "Pinned" section (or unpins it). Optimistic,
     /// reverted when the save fails. Mirrors `AppListViewModel.toggleFavorite`.
     func toggleFavorite(app: GooglePlayAppItem) async {
         analytics.track(.buttonTap(.favorite, on: .googlePlayAppList))
@@ -397,10 +407,8 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
         let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(updated.isFavorite)]
 
         if await saveToStorage() {
-            let text = updated.isFavorite
-                ? String(localized: "Added to favorites")
-                : String(localized: "Removed from favorites")
-            uiState.toastMessage = ToastMessage(text, icon: updated.isFavorite ? "star.fill" : "star")
+            let text = StackPinAction.toast(isPinned: updated.isFavorite)
+            uiState.toastMessage = ToastMessage(text, icon: StackPinAction.toastSystemImage(isPinned: updated.isFavorite))
             Log.print.info("[GooglePlayAppList] Toggled favorite for \(updated.packageName): \(updated.isFavorite)")
             analytics.track(.action(.toggleFavorite, on: .googlePlayAppList, result: .success, parameters: parameters))
         } else {
@@ -409,6 +417,19 @@ final class GooglePlayAppListViewModel: GooglePlayAppListViewModelProtocol {
             }
             Log.print.error("[GooglePlayAppList] Toggle favorite failed for \(updated.packageName)")
             analytics.track(.action(.toggleFavorite, on: .googlePlayAppList, result: .failure, parameters: parameters))
+        }
+    }
+
+    /// Re-reads the pin / hidden flags from the stored list (written by the
+    /// app detail's toolbar); kept as they are when the read fails.
+    func reloadFlags() async {
+        guard let stored = await loadFromStorage() else { return }
+        let flags = Dictionary(stored.map { ($0.packageName, (isFavorite: $0.isFavorite, isArchived: $0.isArchived)) },
+                               uniquingKeysWith: { first, _ in first })
+        for index in uiState.apps.indices {
+            guard let flag = flags[uiState.apps[index].packageName] else { continue }
+            uiState.apps[index].isFavorite = flag.isFavorite
+            uiState.apps[index].isArchived = flag.isArchived
         }
     }
 

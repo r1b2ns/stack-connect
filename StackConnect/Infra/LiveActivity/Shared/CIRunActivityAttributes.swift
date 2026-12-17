@@ -12,7 +12,7 @@ import Foundation
 
 /// A Live Activity that follows one CI/CD run (a GitHub Actions workflow
 /// run, a GitLab pipeline, an Azure DevOps build) on the lock screen and in
-/// the Dynamic Island (flag `ciLiveActivity`). Started (push-to-start, iOS
+/// the Dynamic Island. Started (push-to-start, iOS
 /// 17.2+), updated and ended only by APNs push from the StackConnect relay,
 /// fed by the webhooks of the repositories turned on in Settings › Push; the
 /// app never starts or updates one itself (`LiveActivityTokenObserver`
@@ -101,11 +101,76 @@ struct CIRunActivityAttributes: ActivityAttributes {
         /// VoiceOver's reading of the strip ("build, stage 2 of 3"), written
         /// by the relay (English for now).
         var stagesLabel: String?
+        /// The job waiting while `phase` is `waitingForApproval` (GitLab: the
+        /// manual / blocked deploy job; GitHub: the job waiting on its
+        /// environment), what the lock screen's Approve / Reject buttons
+        /// review (`ApproveCIRunDeploymentIntent`). `nil` when unknown, and in
+        /// states written by relays before it existed.
+        var approvalJobId: String?
+        /// Set only by the app, never by the relay: the user tapped Approve
+        /// or Reject and the review is being sent (`CIRunApprovalPerformer`).
+        /// The buttons give way to "Approving…" / "Rejecting…" until the
+        /// relay's next push, which carries no such key (it decodes as
+        /// `nil`) and so replaces it; a failed review restores the state
+        /// from before the tap.
+        var submittingVerdict: CIRunApprovalVerdict?
 
         var isFinal: Bool { phase.isFinal }
 
+        /// Approve / Reject are drawn only while a stage waits for an
+        /// approval, the state is current and no review is being sent: a
+        /// stale activity (not updated for a while) may show a decision
+        /// already taken, and a final one has nothing left to approve.
+        func showsApprovalActions(isStale: Bool) -> Bool {
+            phase == .waitingForApproval && !isStale && submittingVerdict == nil
+        }
+
+        /// "Approving…" / "Rejecting…" in the buttons' place.
+        var showsSubmission: Bool {
+            phase == .waitingForApproval && submittingVerdict != nil
+        }
+
+        /// This state while the review `verdict` is being sent.
+        func submitting(_ verdict: CIRunApprovalVerdict) -> Self {
+            var state = self
+            state.submittingVerdict = verdict
+            return state
+        }
+
         /// The stages to draw; empty when unknown.
         var knownStages: [StackStageStrip.Stage] { stages ?? [] }
+
+        /// The stage strip is drawn (else the progress bar): it already
+        /// names the current stage.
+        var showsStageStrip: Bool { !knownStages.isEmpty }
+
+        /// The names before the time in the status line ("build_app · 4:03"):
+        /// empty once final. Next to the stage strip (`showsStageStrip`),
+        /// which already names the stage, only the job, when it says more
+        /// than the stage (Azure DevOps stages and jobs often share a name;
+        /// the lock screen drew "✈️ Preflight App Store C…" twice). Without
+        /// the strip: stage · job, else `currentStep`. A job named like its
+        /// stage is never repeated.
+        func statusLineNames(showsStageStrip: Bool) -> [String] {
+            guard !isFinal else { return [] }
+            let stage = Self.nonEmpty(currentStage)
+            let highlighted = Self.nonEmpty(knownStages.first(where: \.isHighlighted)?.title)
+            var job = Self.nonEmpty(currentJob)
+            if let name = job, name == stage || (showsStageStrip && name == highlighted) {
+                job = nil
+            }
+            if showsStageStrip {
+                return job.map { [$0] } ?? []
+            }
+            let names = [stage, job].compactMap { $0 }
+            return names.isEmpty ? [Self.nonEmpty(currentStep)].compactMap { $0 } : names
+        }
+
+        /// `value` without surrounding spaces, or `nil` when nothing is left.
+        private static func nonEmpty(_ value: String?) -> String? {
+            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+            return trimmed
+        }
 
         /// The final duration, when both ends are known.
         var duration: TimeInterval? {

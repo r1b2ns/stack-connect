@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct PipelineRunDetailViewFactory {
-    static func build(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) -> some View {
-        PipelineRunDetailEntry(run: run, repository: repository, account: account)
+    /// `jobId`: the job opened first (the Feed's failing job); else the
+    /// first failing one.
+    static func build(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil) -> some View {
+        PipelineRunDetailEntry(run: run, repository: repository, account: account, jobId: jobId)
     }
 }
 
@@ -14,8 +16,9 @@ struct PipelineRunDetailViewFactory {
 private struct PipelineRunDetailEntry: View {
     @StateObject private var viewModel: PipelineRunDetailViewModel
 
-    init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel) {
-        _viewModel = StateObject(wrappedValue: PipelineRunDetailViewModel(run: run, repository: repository, account: account))
+    init(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String?) {
+        _viewModel = StateObject(wrappedValue: PipelineRunDetailViewModel(run: run, repository: repository, account: account,
+                                                                          initialJobId: jobId))
     }
 
     var body: some View {
@@ -33,7 +36,7 @@ private struct PipelineRunDetailEntry: View {
 /// what it waits for. A live run is read again while on screen. The run on
 /// its host.
 ///
-/// With `codeHostCIWrites` (code navigation phase 5): Restart Failed /
+/// CI actions (code navigation phase 5): Restart Failed /
 /// Restart All / Cancel Run between the header and the stages, each after a
 /// confirmation anchored to its own button (a popover on iOS 26); the run
 /// then reloads and is polled again.
@@ -140,12 +143,12 @@ struct PipelineRunDetailView<ViewModel: PipelineRunDetailViewModelProtocol>: Vie
     // MARK: - Actions
 
     /// Restart Failed (a failed run) and Restart All (a finished run), or
-    /// Cancel Run (a live run); only with `codeHostCIWrites`. Always shown
-    /// then: a read-only token gets the "This token only reads" sheet.
+    /// Cancel Run (a live run). Always shown: a read-only token gets the
+    /// "This token only reads" sheet.
     @ViewBuilder
     private func buildActionsSection() -> some View {
         let actions = viewModel.ciActions.state
-        if actions.isEnabled, state.canRestartFailed || state.canRestartAll || state.canCancel {
+        if state.canRestartFailed || state.canRestartAll || state.canCancel {
             Section {
                 HStack(spacing: 10) {
                     if state.canRestartFailed {

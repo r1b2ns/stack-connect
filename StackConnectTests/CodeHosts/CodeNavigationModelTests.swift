@@ -1,46 +1,8 @@
 import XCTest
 @testable import StackConnect
 
-/// Code navigation flags (`codeBrowsing`, `codeHostCIWrites` and the rule
-/// that writes need browsing) and the browsing models: combined commit
-/// status, run filters, workflow inputs, branch order, cached runs.
+/// Code navigation's browsing models: combined commit status, run filters, workflow inputs, branch order, cached runs.
 final class CodeNavigationModelTests: XCTestCase {
-
-    // MARK: - Flags
-
-    func testBothFlagsAreRemoteAndOffByDefault() {
-        XCTAssertFalse(FeatureFlag.codeBrowsing.defaultValue)
-        XCTAssertEqual(FeatureFlag.codeBrowsing.rawValue, "featureFlag.codeBrowsing")
-        XCTAssertEqual(FeatureFlag.codeBrowsing.remoteConfigKey, "code_browsing_enabled")
-        XCTAssertFalse(FeatureFlag.codeHostCIWrites.defaultValue)
-        XCTAssertEqual(FeatureFlag.codeHostCIWrites.rawValue, "featureFlag.codeHostCIWrites")
-        XCTAssertEqual(FeatureFlag.codeHostCIWrites.remoteConfigKey, "code_host_ci_writes_enabled")
-        XCTAssertTrue(FeatureFlag.allCases.contains(.codeBrowsing))
-        XCTAssertTrue(FeatureFlag.allCases.contains(.codeHostCIWrites))
-
-        let flags = FeatureFlags.testing([:])
-        XCTAssertFalse(flags.allowsCodeBrowsing)
-        XCTAssertFalse(flags.allowsCodeHostCIWrites)
-    }
-
-    func testRemoteValuesTurnThemOn() {
-        let suite = "CodeNavigationModelTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        let remote = StubRemoteFeatureValues(values: ["code_browsing_enabled": true, "code_host_ci_writes_enabled": true])
-
-        let flags = FeatureFlags(defaults: defaults, remoteValues: remote)
-
-        XCTAssertTrue(flags.allowsCodeBrowsing)
-        XCTAssertTrue(flags.allowsCodeHostCIWrites)
-    }
-
-    func testWritesNeedBrowsing() {
-        XCTAssertFalse(FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: true]).allowsCodeHostCIWrites)
-        XCTAssertFalse(FeatureFlags.testing([.codeBrowsing: true, .codeHostCIWrites: false]).allowsCodeHostCIWrites)
-        XCTAssertTrue(FeatureFlags.testing([.codeBrowsing: true, .codeHostCIWrites: true]).allowsCodeHostCIWrites)
-        XCTAssertTrue(FeatureFlags.testing([.codeBrowsing: true]).allowsCodeBrowsing)
-    }
 
     // MARK: - Commit status
 

@@ -10,9 +10,28 @@ import Foundation
 
 enum PushRelayConfiguration {
 
-    /// The relay's base URL. Tests and the DEBUG fake data mode never reach
-    /// it (`BackendEnvironment.pushRelay`).
-    static let baseURL = URL(string: "https://relay.example.com")!
+    /// The Info.plist key carrying the relay's host (`PUSH_RELAY_HOST`, from
+    /// the git-ignored `Configs/Relay.xcconfig`).
+    static let infoPlistKey = "StackPushRelayHost"
+
+    /// The relay's base URL (`https://<host>`); `nil` when the build carries
+    /// no host: push is unavailable and no request is made. Tests and the
+    /// DEBUG fake data mode never reach it (`BackendEnvironment.pushRelay`).
+    static let baseURL: URL? = baseURL(infoDictionary: Bundle.main.infoDictionary)
+
+    /// The build has a relay.
+    static var isConfigured: Bool { baseURL != nil }
+
+    /// `https://<host>` from `infoDictionary`, `nil` when the key is missing,
+    /// empty, unexpanded (`$(...)`) or not a plain host.
+    static func baseURL(infoDictionary: [String: Any]?) -> URL? {
+        guard let host = (infoDictionary?[infoPlistKey] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !host.isEmpty, !host.contains("$("), !host.contains("/"), !host.contains(":") else { return nil }
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host
+        return components.url
+    }
 }
 
 /// The APNs environment the device's tokens belong to: a DEBUG build
@@ -55,11 +74,14 @@ struct PushRelayDeviceStatus: Codable, Equatable, Sendable {
     /// The relay holds this device's APNs token for alert pushes (code host
     /// notifications, Phase 3). `false` when an older relay leaves it out.
     var hasAlertToken = false
+    /// The relay holds the app review Live Activity's push-to-start token
+    /// (Phase 4). `false` when an older relay leaves it out.
+    var hasReviewPushToStartToken = false
 }
 
 extension PushRelayDeviceStatus {
     private enum CodingKeys: String, CodingKey {
-        case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken
+        case ownerId, deviceId, environment, canPush, hasPushToStartToken, hasAlertToken, hasReviewPushToStartToken
     }
 
     init(from decoder: Decoder) throws {
@@ -69,7 +91,56 @@ extension PushRelayDeviceStatus {
                   environment: try container.decode(PushRelayEnvironment.self, forKey: .environment),
                   canPush: try container.decode(Bool.self, forKey: .canPush),
                   hasPushToStartToken: try container.decode(Bool.self, forKey: .hasPushToStartToken),
-                  hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false)
+                  hasAlertToken: try container.decodeIfPresent(Bool.self, forKey: .hasAlertToken) ?? false,
+                  hasReviewPushToStartToken: try container.decodeIfPresent(Bool.self, forKey: .hasReviewPushToStartToken) ?? false)
+    }
+}
+
+/// The tokens the app remembers sending to the relay (Keychain, so they're
+/// sent only when they change). The relay can lose one (two concurrent
+/// `PUT /v1/devices/me` overwrote each other): the app then forgets it and
+/// sends it again (`PushRelayClienting.reconcileSentTokens()`).
+struct PushRelaySentTokens: OptionSet, Sendable {
+    let rawValue: Int
+
+    /// The CI Live Activity's push-to-start token.
+    static let pushToStart = PushRelaySentTokens(rawValue: 1 << 0)
+    /// The APNs device token for alert pushes.
+    static let alert = PushRelaySentTokens(rawValue: 1 << 1)
+    /// The app review Live Activity's push-to-start token.
+    static let reviewPushToStart = PushRelaySentTokens(rawValue: 1 << 2)
+
+    /// Which of the cached tokens (`nil`: never sent) are set.
+    init(lastPushToStartToken: String?, lastAlertToken: String?, lastReviewPushToStartToken: String?) {
+        self = []
+        if lastPushToStartToken != nil { insert(.pushToStart) }
+        if lastAlertToken != nil { insert(.alert) }
+        if lastReviewPushToStartToken != nil { insert(.reviewPushToStart) }
+    }
+
+    init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    /// For logs: never the tokens themselves.
+    var logDescription: String {
+        var names: [String] = []
+        if contains(.pushToStart) { names.append("CI push-to-start") }
+        if contains(.alert) { names.append("alert") }
+        if contains(.reviewPushToStart) { names.append("review push-to-start") }
+        return names.joined(separator: ", ")
+    }
+}
+
+extension PushRelayDeviceStatus {
+    /// The tokens in `sent` (cached as accepted) the relay reports it no
+    /// longer holds.
+    func missing(_ sent: PushRelaySentTokens) -> PushRelaySentTokens {
+        var missing: PushRelaySentTokens = []
+        if sent.contains(.pushToStart), !hasPushToStartToken { missing.insert(.pushToStart) }
+        if sent.contains(.alert), !hasAlertToken { missing.insert(.alert) }
+        if sent.contains(.reviewPushToStart), !hasReviewPushToStartToken { missing.insert(.reviewPushToStart) }
+        return missing
     }
 }
 
@@ -85,18 +156,38 @@ enum CIPushScope: String, Codable, Sendable, CaseIterable, Hashable {
 
 /// `POST /v1/hooks`.
 struct PushRelayHookRequest: Encodable, Equatable, Sendable {
-    /// `CodeHostKind.rawValue`: "github" (GitLab and Azure DevOps answer 501
-    /// for now).
+    /// `CodeHostKind.rawValue`: "github", "gitlab" or "azureDevOps".
     let host: String
     /// The app's local account id.
     let accountId: String
-    /// `CodeRepository.id` ("github:owner/name").
+    /// `CodeRepository.id` ("github:owner/name", "gitlab:group/app").
     let repositoryId: String
     /// `CodeRepository.fullPath` ("owner/name").
     let repositoryName: String
     let scope: CIPushScope
     /// The user's logins on the host, lowercased (scope `mine`).
     let actorLogins: [String]
+    /// The user's ids on the host. GitLab: the numeric user id (`GET /user`
+    /// → `id`), sent as a string of digits; merge request and note
+    /// deliveries name the author only by id: without it the relay never
+    /// raises `pr_review`, `pr_merged` nor `pr_comment`. Azure DevOps: the
+    /// identity GUID (`_apis/connectionData` → `authenticatedUser.id`),
+    /// what pull request payloads name `createdBy` / `reviewers` by. Left
+    /// out (`nil`) for GitHub.
+    var actorIds: [String]? = nil
+    /// GitLab: the numeric project id; Azure DevOps: the Git repository
+    /// GUID (`CodeRepository.externalId`). What the relay matches
+    /// deliveries on (it survives renames and moves). Left out (`nil`) for
+    /// GitHub.
+    var externalRepositoryId: String? = nil
+    /// Azure DevOps: the project GUID (deliveries from another project are
+    /// ignored). Left out (`nil`) for the other hosts.
+    var externalProjectId: String? = nil
+    /// Azure DevOps: the repository's default branch, without
+    /// `refs/heads/` (pipeline payloads don't carry it: without it the
+    /// relay never raises `ci_failed_default`). Left out for the other
+    /// hosts.
+    var defaultBranch: String? = nil
 }
 
 /// The answer of `POST /v1/hooks`: what the webhook on the host must carry.
@@ -123,11 +214,175 @@ struct PushRelayHookSummary: Decodable, Equatable, Sendable {
     let repositoryName: String
     let scope: CIPushScope
     let url: String
+    /// The app account the hook was created for, when the relay lists it
+    /// (`nil` from a relay that doesn't).
+    var accountId: String? = nil
+}
+
+// MARK: - Azure DevOps project hooks
+
+/// `POST /v1/azure-project-hooks`: the hook an Azure DevOps project's
+/// pipeline service hook subscriptions deliver to, once per project (they
+/// can only filter by project). The relay fans each delivery out to the
+/// owner's repository hooks of that project. Idempotent per owner and
+/// project: a repeat gives the same id, URL and secret.
+struct PushRelayAzureProjectHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+    /// The Basic auth password the subscriptions carry.
+    let secret: String
+    /// `true` when the relay created it now (201), `false` for a repeat (200).
+    var isNew = false
+
+    enum CodingKeys: String, CodingKey {
+        case hookId, url, secret
+    }
+}
+
+/// One entry of `GET /v1/azure-project-hooks`.
+struct PushRelayAzureProjectHookSummary: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+    /// The project GUID.
+    let externalProjectId: String
+}
+
+// MARK: - App Store Connect hooks
+
+/// `POST /v1/asc-hooks` (plan `push-subscription.md`, "Phase 4 contract"):
+/// one hook per App Store Connect app, created by the device. The relay
+/// knows nothing else about the app (D3): no app id, no name.
+struct PushRelayAppStoreHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The webhook URL (`<origin>/asc/<hookId>`).
+    let url: String
+    /// The HMAC secret App Store Connect signs every delivery with.
+    let secret: String
+}
+
+/// One entry of `GET /v1/asc-hooks`.
+struct PushRelayAppStoreHookSummary: Decodable, Equatable, Sendable {
+    let hookId: String
+    let url: String
+}
+
+// MARK: - Revenue hooks
+
+/// `POST /v1/revenue-hooks` (and each entry of `GET /v1/revenue-hooks`): a
+/// relay endpoint for one app's App Store Server Notifications V2. Like the
+/// App Store Connect hooks, the relay knows no app id or name: the device
+/// maps the hook id back (`AppStoreRevenueHookDirectory`). At most 20 per
+/// owner (409).
+struct PushRelayRevenueHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The URL set as the app's server notification URL. Never logged nor
+    /// shown.
+    let url: String
+}
+
+// MARK: - Google Play revenue hooks
+
+/// One app of a Google Play revenue hook on the wire (`apps` of
+/// `/v1/revenue-hooks`). `appId` defaults to the package name on the relay
+/// (the deep link's app id).
+struct PushRelayGooglePlayHookApp: Codable, Equatable, Sendable {
+    let packageName: String
+    var appId: String?
+
+    init(packageName: String, appId: String? = nil) {
+        self.packageName = packageName
+        self.appId = appId
+    }
+}
+
+/// `POST /v1/revenue-hooks` for Google Play: an upsert per `accountId` (a
+/// second call keeps the hook id and its URL secret, and replaces the apps
+/// and categories). No `oidcServiceAccount`: StackConnect authenticates the
+/// push with the URL secret only (OIDC needs Service Account User, which
+/// Pub/Sub Admin does not grant).
+struct PushRelayGooglePlayHookRequest: Encodable, Equatable, Sendable {
+    let store = "googlePlay"
+    let accountId: String
+    let apps: [PushRelayGooglePlayHookApp]
+    /// Raw `GooglePlayRevenueCategory` values, merged on the relay's
+    /// defaults.
+    let categories: [String: Bool]?
+
+    private enum CodingKeys: String, CodingKey { case store, accountId, apps, categories }
+}
+
+/// `PATCH /v1/revenue-hooks/{id}`: only the fields sent change; categories
+/// merge.
+struct PushRelayGooglePlayHookChanges: Encodable, Equatable, Sendable {
+    var apps: [PushRelayGooglePlayHookApp]?
+    var categories: [String: Bool]?
+}
+
+/// A Google Play revenue hook: the answer of the registration, of `PATCH`
+/// and of the status read (`GET /v1/revenue-hooks/{id}`).
+struct PushRelayGooglePlayHook: Decodable, Equatable, Sendable {
+    let hookId: String
+    /// The Pub/Sub push endpoint, **with its `?token=` secret**: used once,
+    /// for the subscription, then dropped. Never stored, logged nor shown.
+    /// Absent from a status read that leaves it out.
+    let url: String?
+    let accountId: String?
+    let apps: [PushRelayGooglePlayHookApp]
+    let categories: [String: Bool]
+    /// The relay recorded a Play Console test notification for one of
+    /// `apps`.
+    let testReceived: Bool
+    /// Seconds since 1970, relay clock.
+    let lastTestAt: Double?
+    let lastNotificationAt: Double?
+    /// `true` when the registration created the hook (201), `false` when it
+    /// found the account's (200). Not on the wire.
+    var isNew = false
+
+    init(hookId: String, url: String?, accountId: String? = nil, apps: [PushRelayGooglePlayHookApp] = [],
+         categories: [String: Bool] = [:], testReceived: Bool = false, lastTestAt: Double? = nil,
+         lastNotificationAt: Double? = nil, isNew: Bool = false) {
+        self.hookId = hookId
+        self.url = url
+        self.accountId = accountId
+        self.apps = apps
+        self.categories = categories
+        self.testReceived = testReceived
+        self.lastTestAt = lastTestAt
+        self.lastNotificationAt = lastNotificationAt
+        self.isNew = isNew
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hookId, url, accountId, apps, categories, testReceived, lastTestAt, lastNotificationAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        hookId = try container.decode(String.self, forKey: .hookId)
+        url = try container.decodeIfPresent(String.self, forKey: .url)
+        accountId = try container.decodeIfPresent(String.self, forKey: .accountId)
+        apps = try container.decodeIfPresent([PushRelayGooglePlayHookApp].self, forKey: .apps) ?? []
+        categories = try container.decodeIfPresent([String: Bool].self, forKey: .categories) ?? [:]
+        testReceived = try container.decodeIfPresent(Bool.self, forKey: .testReceived) ?? false
+        lastTestAt = Self.seconds(container, .lastTestAt)
+        lastNotificationAt = Self.seconds(container, .lastNotificationAt)
+    }
+
+    /// A number, or a numeric string.
+    private static func seconds(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Double? {
+        if let value = try? container.decodeIfPresent(Double.self, forKey: key) { return value }
+        if let text = try? container.decodeIfPresent(String.self, forKey: key) { return Double(text) }
+        return nil
+    }
 }
 
 // MARK: - Errors
 
 enum PushRelayError: Error, Equatable, Sendable {
+    /// The build carries no relay host (`PushRelayConfiguration`): push is
+    /// unavailable, nothing was sent.
+    case notConfigured
     /// No identity in the Keychain: the device never registered (or the
     /// Keychain can't be read now).
     case notRegistered
@@ -151,13 +406,14 @@ enum PushRelayError: Error, Equatable, Sendable {
     var isRetryable: Bool {
         switch self {
         case .rateLimited, .server, .offline, .network: return true
-        case .notRegistered, .unauthorized, .notFound, .notSupported, .rejected, .invalidResponse: return false
+        case .notConfigured, .notRegistered, .unauthorized, .notFound, .notSupported, .rejected, .invalidResponse: return false
         }
     }
 
     /// Fixed, non-identifying value for logs.
     var category: String {
         switch self {
+        case .notConfigured:   return "not_configured"
         case .notRegistered:   return "not_registered"
         case .unauthorized:    return "unauthorized"
         case .notFound:        return "not_found"
@@ -197,6 +453,14 @@ enum PushRelayError: Error, Equatable, Sendable {
     }
 }
 
+extension PushRelayError {
+    /// Shown wherever push would start while the build has no relay host.
+    static var notConfiguredMessage: String {
+        String(localized: "Push isn't configured in this build of StackConnect.",
+               comment: "Settings › Push: the build has no push relay address, so push can't be turned on.")
+    }
+}
+
 // MARK: - Hex
 
 extension Data {
@@ -213,4 +477,59 @@ extension String {
     var logPrefix: String {
         "\(prefix(8))…"
     }
+}
+
+// MARK: - Run jobs
+
+/// `POST /v1/run-jobs`: the full job list of a GitHub run as the app read it
+/// from the GitHub API, so the relay's CI Live Activity knows the jobs whose
+/// webhook events it missed (a webhook created after the run started).
+/// GitHub only. The relay answers 404 (`unknown run`, `no hook for this
+/// repository`) when it doesn't follow the run: harmless.
+struct PushRelayRunJobs: Encodable, Equatable, Sendable {
+
+    /// The relay's job states (its `JobState`).
+    enum State: String, Encodable, Equatable, Sendable {
+        case queued, waiting, manual, running, succeeded, failed, cancelled, skipped, neutral
+    }
+
+    struct Job: Encodable, Equatable, Sendable {
+        /// The GitHub job id (1–64 characters).
+        let id: String
+        /// Non-blank, at most `maxNameLength` characters.
+        let name: String
+        let state: State
+        /// Unix seconds; `nil` before the job started (sent as `null`).
+        let startedAt: Int?
+
+        enum CodingKeys: String, CodingKey { case id, name, state, startedAt }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(id, forKey: .id)
+            try container.encode(name, forKey: .name)
+            try container.encode(state, forKey: .state)
+            try container.encode(startedAt, forKey: .startedAt)
+        }
+    }
+
+    /// The relay's limits.
+    static let maxJobs = 100
+    static let maxNameLength = 256
+    static let maxIdLength = 64
+    static let attemptRange = 1...10_000
+
+    /// `CIRunActivityAttributes.runKey`.
+    let runKey: String
+    let attempt: Int
+    let jobs: [Job]
+}
+
+/// The relay's answer to `POST /v1/run-jobs`.
+struct PushRelayRunJobsResult: Decodable, Equatable, Sendable {
+    var ok: Bool?
+    /// Jobs the relay added to its run.
+    var merged: Int?
+    /// Jobs whose state it changed.
+    var updated: Int?
 }

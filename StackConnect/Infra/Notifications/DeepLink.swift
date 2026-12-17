@@ -21,25 +21,22 @@ import Foundation
 /// - `reimport`     → `stackconnect://reimport/{accountId}`
 /// - `analyticsDashboard` → `stackconnect://analytics/{accountId}/{projectId}`
 ///   (a Firebase project's Analytics dashboard; the Firebase Analytics widgets)
-/// - `project`      → `stackconnect://project/{uuid}` (a project's home, flag
-///   `projects`; Spotlight and the project home-screen widget. Ignored, the
-///   Home opens, while the flag is OFF)
-/// - `today`        → `stackconnect://today` (Today, flag `today`: the first
-///   tab's root, the split view's dashboard. The Home while the flag is OFF,
-///   which is the same root)
+/// - `today`        → `stackconnect://today` (Now: the first tab's root,
+///   the split view's dashboard)
 /// - `delivery`     → `stackconnect://delivery/{accountId}/{repositoryId}/{runId}`
-///   (a delivery's tracker, flag `today`; the delivery notification. Today
-///   when the delivery left the stored data, the Home while the flag is OFF)
+///   (a delivery's tracker; the delivery notification. Now when the
+///   delivery left the stored data)
 /// - `pipelineRun`  → `stackconnect://run/{accountId}/{repositoryId}/{runId}`
-///   (a CI run's detail, flag `today`. Today when the run is no longer
-///   stored, the Home while the flag is OFF)
+///   (a CI run's detail. Now when the run is no longer stored)
 /// - `pullRequest`  → `stackconnect://pull-request/{accountId}/{repositoryId}/{number}`
-///   (a pull request's detail; the code host alert pushes, flag
-///   `ciLiveActivity`. The repository while pull request reviews are OFF,
-///   the Home while the flag is OFF or the account is gone)
+///   (a pull request's detail; the code host alert pushes. The repository
+///   while pull request reviews are OFF, the Home when the account is gone)
 /// - `repository`   → `stackconnect://repository/{accountId}/{repositoryId}`
-///   (a repository's home; the code host alert pushes, flag
-///   `ciLiveActivity`. The Home while the flag is OFF or the account is gone)
+///   (a repository's home; the code host alert pushes. The Home when the
+///   account is gone)
+/// - `revenue`      → `stackconnect://revenue/{accountId}/{appId}` (an
+///   app's Revenue screen; the revenue alert pushes. The Home when the app
+///   is gone)
 ///
 /// Every segment is percent-encoded, alphanumerics only (the relay builds
 /// the push links the same way).
@@ -54,12 +51,12 @@ enum DeepLink: Equatable {
     case review(accountId: String, appId: String, reviewId: String)
     case reimport(accountId: String)
     case analyticsDashboard(accountId: String, projectId: String)
-    case project(id: UUID)
     case today
     case delivery(accountId: String, repositoryId: String, runId: String)
     case pipelineRun(accountId: String, repositoryId: String, runId: String)
     case pullRequest(accountId: String, repositoryId: String, number: Int)
     case repository(accountId: String, repositoryId: String)
+    case revenue(accountId: String, appId: String)
 
     static let scheme = "stackconnect"
 
@@ -91,9 +88,6 @@ enum DeepLink: Equatable {
         case let .analyticsDashboard(accountId, projectId):
             components.host = "analytics"
             components.path = "/" + [accountId, projectId].map(Self.encode).joined(separator: "/")
-        case let .project(id):
-            components.host = "project"
-            components.path = "/" + id.uuidString
         case .today:
             components.host = "today"
         case let .delivery(accountId, repositoryId, runId):
@@ -108,6 +102,9 @@ enum DeepLink: Equatable {
         case let .repository(accountId, repositoryId):
             components.host = "repository"
             components.path = "/" + [accountId, repositoryId].map(Self.encode).joined(separator: "/")
+        case let .revenue(accountId, appId):
+            components.host = "revenue"
+            components.path = "/" + [accountId, appId].map(Self.encode).joined(separator: "/")
         }
         // Fallback should never trigger; host strings above are always valid.
         return components.url ?? URL(string: "\(Self.scheme)://home")!
@@ -138,9 +135,6 @@ enum DeepLink: Equatable {
             self = .reimport(accountId: segments[0])
         case "analytics" where segments.count >= 2:
             self = .analyticsDashboard(accountId: segments[0], projectId: segments[1])
-        case "project" where segments.count >= 1:
-            guard let id = UUID(uuidString: segments[0]) else { return nil }
-            self = .project(id: id)
         case "today":
             self = .today
         case "delivery" where segments.count >= 3:
@@ -152,6 +146,8 @@ enum DeepLink: Equatable {
             self = .pullRequest(accountId: segments[0], repositoryId: segments[1], number: number)
         case "repository" where segments.count >= 2:
             self = .repository(accountId: segments[0], repositoryId: segments[1])
+        case "revenue" where segments.count >= 2:
+            self = .revenue(accountId: segments[0], appId: segments[1])
         default:
             return nil
         }

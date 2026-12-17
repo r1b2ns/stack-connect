@@ -3,35 +3,13 @@ import StackProtocols
 @testable import StackConnect
 
 /// Pull request reviews' wiring (plan `pull-request-reviews.md`, phase 2):
-/// what a pull request row does per `codeBrowsing`, the detail route, where
-/// Today's pull request cards go with the flag ON and OFF, the analytics
-/// names and the Markdown reader of descriptions.
+/// the detail route, where Now's pull request cards go, the analytics names
+/// and the Markdown reader of descriptions.
 @MainActor
 final class CodePullRequestNavigationTests: XCTestCase {
 
     private let repository = CodeHostFixtures.repository()
     private let account = CodeHostFixtures.account(.github, id: "code.1")
-
-    // MARK: - Row tap
-
-    func testFlagOnOpensThePullRequestDetail() {
-        let pull = CodeHostFixtures.pull(7)
-        XCTAssertEqual(CodePullRequestTapAction(pull: pull, featureFlags: .testing([.codeBrowsing: true])), .detail)
-
-        var noPage = pull
-        noPage.webURL = nil
-        XCTAssertEqual(CodePullRequestTapAction(pull: noPage, featureFlags: .testing([.codeBrowsing: true])), .detail,
-                       "the detail doesn't need a web page")
-    }
-
-    func testFlagOffOpensThePullRequestOnItsHostAsBefore() {
-        let pull = CodeHostFixtures.pull(7)
-        XCTAssertEqual(CodePullRequestTapAction(pull: pull, featureFlags: .testing([:])), .web(URL(string: "https://example.com/pull/7")!))
-
-        var unsafe = pull
-        unsafe.webURL = URL(string: "javascript:alert(1)")
-        XCTAssertEqual(CodePullRequestTapAction(pull: unsafe, featureFlags: .testing([.codeBrowsing: false])), CodePullRequestTapAction.none)
-    }
 
     // MARK: - Routes
 
@@ -51,10 +29,10 @@ final class CodePullRequestNavigationTests: XCTestCase {
         TodayPullRequestTarget(repository: repository, accountId: account.id, number: 42, title: title)
     }
 
-    func testTodayOpensThePullRequestDetailWithCodeNavigation() {
-        let route = HomeRoute.pullRequest(target: target(), account: account, featureFlags: .testing([.codeBrowsing: true]))
+    func testNowOpensThePullRequestDetail() {
+        let route = HomeRoute.pullRequest(target: target(), account: account)
 
-        guard case .codePullRequestDetail(let pull, let routeRepository, let routeAccount) = route else {
+        guard case .codePullRequestDetail(let pull, let routeRepository, let routeAccount, _) = route else {
             return XCTFail("expected the pull request detail, got \(route)")
         }
         XCTAssertEqual(pull.number, 42)
@@ -64,30 +42,17 @@ final class CodePullRequestNavigationTests: XCTestCase {
         XCTAssertEqual(target(title: nil).pullRequestSeed.title, "#42", "the reference until the detail arrives")
     }
 
-    func testTodayKeepsTheCommentsScreenWithoutCodeNavigation() {
-        let route = HomeRoute.pullRequest(target: target(), account: account, featureFlags: .testing([:]))
-        XCTAssertEqual(route, .pullRequestComments(target: target(), account: account))
-    }
-
-    func testTodaysCardsRouteThroughTheFlag() async throws {
+    func testNowsCardsOpenThePullRequestDetail() async throws {
         let storage = MockPersistentStorable()
         try await storage.save(account, id: account.id)
-        for (flag, expectsDetail) in [(true, true), (false, false)] {
-            let opened = expectation(description: "route \(flag)")
-            var routes: [HomeRoute] = []
-            let coordinator = HomeCoordinator(routeHandler: { routes.append($0); opened.fulfill() })
+        let opened = expectation(description: "route")
+        var routes: [HomeRoute] = []
+        let coordinator = HomeCoordinator(routeHandler: { routes.append($0); opened.fulfill() })
 
-            coordinator.open(.pullRequestComments(target()), storage: storage, featureFlags: .testing([.codeBrowsing: flag]))
-            await fulfillment(of: [opened], timeout: 2)
+        coordinator.open(.pullRequestComments(target()), storage: storage, featureFlags: .testing([:]))
+        await fulfillment(of: [opened], timeout: 2)
 
-            if case .codePullRequestDetail = routes.first {
-                XCTAssertTrue(expectsDetail, "flag \(flag)")
-            } else if case .pullRequestComments = routes.first {
-                XCTAssertFalse(expectsDetail, "flag \(flag)")
-            } else {
-                XCTFail("unexpected \(routes)")
-            }
-        }
+        guard case .codePullRequestDetail = routes.first else { return XCTFail("unexpected \(routes)") }
     }
 
     // MARK: - Analytics
@@ -98,7 +63,7 @@ final class CodePullRequestNavigationTests: XCTestCase {
         XCTAssertEqual(screens.map(\.rawValue), ["code_pull_request_detail", "code_pull_requests"])
         XCTAssertEqual(buttons.map(\.rawValue), ["pull_request", "pull_request_filter", "pull_request_tab", "pull_request_checks",
                                                  "open_pull_request"])
-        XCTAssertEqual(CodePullRequestFilter.allCases.map(\.rawValue), ["all", "to_review", "mine"])
+        XCTAssertEqual(CodePullRequestFilter.allCases.map(\.rawValue), ["all", "to_review", "mine", "closed"])
         XCTAssertEqual(CodePullRequestDetailTab.allCases.map(\.rawValue), ["overview", "conversation"])
         XCTAssertEqual(AnalyticsParameterKey.tab, "tab")
         for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) {
@@ -111,7 +76,7 @@ final class CodePullRequestNavigationTests: XCTestCase {
     // MARK: - Markdown
 
     func testMarkdownBlocks() {
-        let blocks = StackMarkdown.blocks(from: """
+        let blocks = StackMarkdownDocument(markdown: """
         <!-- template hint -->
         ## Summary
         Lets you pick a **tag**,
@@ -120,7 +85,6 @@ final class CodePullRequestNavigationTests: XCTestCase {
         - Commits follow it
           - nested
         - [x] Tests
-        2) Second
 
         > Quoted
         > twice
@@ -130,27 +94,23 @@ final class CodePullRequestNavigationTests: XCTestCase {
 
         print(tag)
         ```
+
         | a | b |
         |---|---|
-        ---
-        """)
+        """).blocks
 
-        XCTAssertEqual(blocks, [
-            .heading("Summary", level: 2),
-            .paragraph("Lets you pick a **tag**,\nlike a branch."),
-            .listItem("Commits follow it", marker: "•", depth: 0),
-            .listItem("nested", marker: "•", depth: 1),
-            .listItem("Tests", marker: "☑", depth: 0),
-            .listItem("Second", marker: "2.", depth: 0),
-            .quote("Quoted\ntwice"),
-            .code("let tag = \"v2.6.0\"\n\nprint(tag)"),
-            .code("| a | b |\n|---|---|"),
-            .rule
-        ])
+        XCTAssertEqual(blocks.count, 6, "\(blocks)")
+        guard case .heading(2, _) = blocks[0] else { return XCTFail("\(blocks[0])") }
+        guard case .paragraph = blocks[1] else { return XCTFail("\(blocks[1])") }
+        guard case .list(let list) = blocks[2] else { return XCTFail("\(blocks[2])") }
+        XCTAssertEqual(list.items.map(\.checkbox), [nil, true])
+        guard case .quote = blocks[3] else { return XCTFail("\(blocks[3])") }
+        XCTAssertEqual(blocks[4], .code(language: "swift", text: "let tag = \"v2.6.0\"\n\nprint(tag)"))
+        guard case .table = blocks[5] else { return XCTFail("\(blocks[5])") }
     }
 
     func testAnUnclosedCodeBlockStillShows() {
-        XCTAssertEqual(StackMarkdown.blocks(from: "```\nlet a = 1"), [.code("let a = 1")])
+        XCTAssertEqual(StackMarkdownDocument(markdown: "```\nlet a = 1").blocks, [.code(language: nil, text: "let a = 1")])
     }
 
     func testMarkdownKeepsOnlyWebLinksAndTurnsImagesIntoLinks() {

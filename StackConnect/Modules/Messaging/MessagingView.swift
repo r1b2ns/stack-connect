@@ -236,23 +236,22 @@ struct MessagingView<ViewModel: MessagingViewModelProtocol>: View {
     }
 
     private func buildReportError(_ message: String) -> some View {
-        ContentUnavailableView {
-            Label(String(localized: "Unavailable"), systemImage: "chart.bar.xaxis")
-        } description: {
-            Text(message)
-        } actions: {
-            if let urlString = viewModel.uiState.reportApiActivationURL,
-               let url = URL(string: urlString) {
-                Link(destination: url) {
-                    Label(String(localized: "Enable API"), systemImage: "arrow.up.forward.app")
-                }
-                .buttonStyle(.borderedProminent)
-                .trackOpenURL(.enableApi, on: .messaging)
-            }
-
-            StackTrackedButton(String(localized: "Retry"), button: .tryAgain, on: .messaging) {
-                Task { await viewModel.loadReports() }
-            }
+        StackErrorContentView(
+            message: message,
+            reportContext: ErrorReportContext(
+                screen: String(localized: "Messaging"),
+                account: viewModel.uiState.account,
+                appName: viewModel.uiState.project.displayName,
+                appIdentifier: viewModel.uiState.project.projectId,
+                technicalDetails: viewModel.uiState.reportErrorDetails
+            ),
+            onRetry: { Task { await viewModel.loadReports() } }
+        ) {
+            StackFirebaseErrorActions(
+                activationURL: viewModel.uiState.reportApiActivationURL,
+                accessRequest: viewModel.uiState.reportAccessRequest,
+                screen: .messaging
+            )
         }
     }
 

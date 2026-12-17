@@ -1,7 +1,7 @@
 import XCTest
 @testable import StackConnect
 
-/// `GitHubCIWebhookRegistrar`: the relay's hook first, then the GitHub
+/// `CodeHostCIWebhookRegistrar`: the relay's hook first, then the GitHub
 /// webhook (created, or reconciled by URL), removal by URL, and the error
 /// mapping (403 / 404 → missing permission, 401 → bad token, 5xx → retry).
 @MainActor
@@ -31,8 +31,8 @@ final class CIWebhookRegistrarTests: XCTestCase {
                                id: CodeHostAccountSnapshot.storageId(accountId: account.id))
     }
 
-    private func makeRegistrar() -> GitHubCIWebhookRegistrar {
-        GitHubCIWebhookRegistrar(relay: relay, providers: LiveCodeHostProviderFactory(transport: transport),
+    private func makeRegistrar() -> CodeHostCIWebhookRegistrar {
+        CodeHostCIWebhookRegistrar(relay: relay, providers: LiveCodeHostProviderFactory(transport: transport),
                                  keychain: keychain, storage: storage, now: { Date(timeIntervalSince1970: 1_800_000_000) })
     }
 
@@ -96,6 +96,8 @@ final class CIWebhookRegistrarTests: XCTestCase {
         for status in [403, 404] {
             setUpTransport()
             transport.on(hooksPath, method: "GET", status: status, body: #"{"message":"Not Found"}"#)
+            // A refused list falls back to creating, refused too.
+            transport.on(hooksPath, method: "POST", status: status, body: #"{"message":"Not Found"}"#)
             do {
                 _ = try await makeRegistrar().register(repository: repository, account: account, scope: .mine, events: allEvents)
                 XCTFail("Expected missingPermission for \(status)")
@@ -153,16 +155,8 @@ final class CIWebhookRegistrarTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty, "GitHub is not touched")
     }
 
-    func testOtherHostsAreNotSupportedYet() async {
-        let gitlab = CodeHostFixtures.repository(.gitlab, path: "group/app")
-
-        do {
-            _ = try await makeRegistrar().register(repository: gitlab, account: CodeHostFixtures.account(.gitlab), scope: .mine, events: allEvents)
-            XCTFail("Expected hostNotSupported")
-        } catch {
-            XCTAssertEqual(error as? CIWebhookError, .hostNotSupported(.gitlab))
-        }
-        XCTAssertTrue(relay.createdHooks.isEmpty)
+    func testEveryCodeHostIsSupported() {
+        XCTAssertEqual(CodeHostCIWebhookRegistrar.supportedHosts, Set(CodeHostKind.allCases))
     }
 
     func testMissingTokenIsMissingCredentials() async {

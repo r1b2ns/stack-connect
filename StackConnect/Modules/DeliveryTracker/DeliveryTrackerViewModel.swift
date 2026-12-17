@@ -108,6 +108,8 @@ final class DeliveryTrackerViewModel: DeliveryTrackerViewModelProtocol {
     private let featureFlags: FeatureFlags
     private let now: () -> Date
     private var trackedOpening = false
+    /// Sends a live GitHub run's jobs to the relay for its CI Live Activity.
+    private let jobsReporter: (any CIRunJobsReporting)?
 
     init(
         delivery: Delivery,
@@ -117,9 +119,11 @@ final class DeliveryTrackerViewModel: DeliveryTrackerViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         featureFlags: FeatureFlags = .shared,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        jobsReporter: (any CIRunJobsReporting)? = nil
     ) {
         uiState = DeliveryTrackerUiState(delivery: delivery, account: account)
+        self.jobsReporter = jobsReporter
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
@@ -175,8 +179,8 @@ final class DeliveryTrackerViewModel: DeliveryTrackerViewModelProtocol {
         }
         uiState.targetAccounts = accounts
         if let target = uiState.delivery.targets.first(where: { $0.store == .testFlight }) {
-            let key = "testflight.\(target.app.accountId).\(target.app.appId)"
-            uiState.testers = await ProjectWidgetCache<TestFlightSummary>(storage: storage).load(key: key)?.value
+            let key = ServiceSnapshotKey.testFlight(accountId: target.app.accountId, appId: target.app.appId)
+            uiState.testers = await ServiceSnapshotCache<TestFlightSummary>(storage: storage).load(key: key)?.value
         }
     }
 
@@ -188,7 +192,10 @@ final class DeliveryTrackerViewModel: DeliveryTrackerViewModelProtocol {
         }
         if case .loaded = uiState.jobs {} else { uiState.jobs = .loading }
         do {
-            uiState.jobs = .loaded(try await provider.pipelineJobs(of: uiState.delivery.run, in: uiState.delivery.repository))
+            let jobs = try await provider.pipelineJobs(of: uiState.delivery.run, in: uiState.delivery.repository)
+            uiState.jobs = .loaded(jobs)
+            (jobsReporter ?? CIRunJobsReporter.shared).report(jobs: jobs, of: uiState.delivery.run, in: uiState.delivery.repository,
+                                                              accountId: uiState.account.id)
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[DeliveryTracker] Jobs failed: \(codeHostError.category, privacy: .public)")

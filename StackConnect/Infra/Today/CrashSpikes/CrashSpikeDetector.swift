@@ -113,7 +113,7 @@ enum CrashSpikeDetector {
     /// The newest version older than `version` with `minimumUsers` users.
     private static func previousVersion(of version: String, in rows: [FirebaseVersionStabilityRow]) -> FirebaseVersionStabilityRow? {
         rows
-            .filter { $0.activeUsers >= minimumUsers && ProjectVersionString.compare($0.appVersion, version) == .orderedAscending }
-            .max { ProjectVersionString.compare($0.appVersion, $1.appVersion) == .orderedAscending }
+            .filter { $0.activeUsers >= minimumUsers && VersionString.compare($0.appVersion, version) == .orderedAscending }
+            .max { VersionString.compare($0.appVersion, $1.appVersion) == .orderedAscending }
     }
 }

@@ -11,14 +11,12 @@ final class CodeHostRunProgressSyncTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var provider: MockCodeHostProvider!
-    private var projects: ProjectStore!
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let account = CodeHostFixtures.account(.azureDevOps, id: "code.az")
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
         provider = MockCodeHostProvider(host: .azureDevOps, user: .success(CodeHostUser(login: "northwind")))
-        projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
     }
 
     // MARK: - Helpers
@@ -52,7 +50,7 @@ final class CodeHostRunProgressSyncTests: XCTestCase {
 
     private func makeSUT() -> CodeHostAccountSync {
         let clock = now
-        return CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects, now: { clock })
+        return CodeHostAccountSync(account: account, provider: provider, storage: storage, now: { clock })
     }
 
     private func seed(_ repositories: [CodeRepository]) async throws {

@@ -38,6 +38,9 @@ final class AnalyticsCoverageTests: XCTestCase {
             + AnalyticsSidebarDestination.allCases.map(\.rawValue)
             + AnalyticsUILayout.allCases.map(\.rawValue)
             + AnalyticsReviewsFilter.allCases.map(\.rawValue)
+            + AnalyticsDeploymentReviewSource.allCases.map(\.rawValue)
+            + AnalyticsErrorField.allCases.map(\.rawValue)
+            + FirebaseServiceAccountKeyIssue.Code.allCases.map(\.rawValue)
         for raw in raws {
             XCTAssertNotNil(raw.range(of: "^[a-z0-9][a-z0-9_]*$", options: .regularExpression), raw)
         }
@@ -130,11 +133,33 @@ final class AnalyticsCoverageTests: XCTestCase {
     func testShareErrorTapNeedsATrackedScreen() {
         let analytics = MockAnalyticsTracker()
 
-        StackTrackShareErrorTapModifier.trackTap(on: nil, with: analytics)
+        StackTrackShareTapModifier.trackTap(on: nil, with: analytics)
         XCTAssertTrue(analytics.trackedEvents.isEmpty)
 
-        StackTrackShareErrorTapModifier.trackTap(on: .appList, with: analytics)
+        StackTrackShareTapModifier.trackTap(on: .appList, with: analytics)
         XCTAssertEqual(analytics.taps(of: .shareError).first?.parameters["screen_name"], .string("app_list"))
+    }
+
+    /// "Ask an Admin" on a code host permission error: its own button, with
+    /// the host and the permission only (never the message or the
+    /// repository), and only on a tracked screen.
+    func testSharePermissionRequestTapNeedsATrackedScreenAndCarriesNoMessage() throws {
+        let analytics = MockAnalyticsTracker()
+        let request = CodeHostPermissionRequest(kind: .runPipelines, host: .github, repositoryPath: "octo/secret-repo")
+        let parameters = StackPermissionRequestShareLink.analyticsParameters(request)
+
+        StackTrackShareTapModifier.trackTap(.sharePermissionRequest, parameters: parameters, on: nil, with: analytics)
+        XCTAssertTrue(analytics.trackedEvents.isEmpty)
+
+        StackTrackShareTapModifier.trackTap(.sharePermissionRequest, parameters: parameters, on: .codeReadOnlyToken, with: analytics)
+        let event = try XCTUnwrap(analytics.taps(of: .sharePermissionRequest).first)
+        XCTAssertEqual(event.parameters["screen_name"], .string("code_read_only_token"))
+        XCTAssertEqual(event.parameters["permission"], .string("run_pipelines"))
+        let values = event.parameters.values.map { "\($0)" }.joined()
+        XCTAssertFalse(values.contains("octo"), "Never the repository")
+        XCTAssertFalse(values.contains("apps.apple.com"), "Never the message")
+        XCTAssertTrue(AnalyticsButton.allCases.contains(.sharePermissionRequest))
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
     }
 
     func testErrorCategoryParametersForAnyError() {
@@ -321,6 +346,33 @@ final class AnalyticsCoverageTests: XCTestCase {
         XCTAssertEqual(Set(screens.map(\.rawValue)).count, screens.count)
     }
 
+    /// Projects: screens, buttons, actions and the sidebar
+    /// destination are stable snake_case values that fit Firebase's limits
+    /// and collide with nothing.
+    func testProjectsAreTrackable() {
+        let screens: [AnalyticsScreen] = [.projects, .projectDetail, .projectEditor, .projectItemPicker, .projectMoveToGroup,
+                                          .projectMoveIntoGroup, .projectsIntro]
+        let buttons: [AnalyticsButton] = [.projects, .linkItems, .projectItem, .createProject, .moveExistingProjects,
+                                          .favorite, .unfavorite, .remove, .done, .back, .discard, .keepEditing]
+        let actions: [AnalyticsAction] = [.createProject, .updateProject, .deleteProject]
+        let raws = screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue)
+            + [AnalyticsSidebarDestination.projects.rawValue]
+        for raw in raws {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
+        XCTAssertEqual(Set(AnalyticsAction.allCases.map(\.rawValue)).count, AnalyticsAction.allCases.count)
+        XCTAssertEqual(AnalyticsSidebarDestination(.projects), .projects)
+        XCTAssertEqual(AnalyticsButton.unfavorite.rawValue, "unfavorite")
+        XCTAssertEqual(AnalyticsButton.keepEditing.rawValue, "keep_editing")
+        XCTAssertEqual(AnalyticsScreen.projectMoveToGroup.rawValue, "project_move_to_group")
+        XCTAssertEqual(AnalyticsScreen.projectMoveIntoGroup.rawValue, "project_move_into_group")
+        XCTAssertEqual(AnalyticsButton.moveExistingProjects.rawValue, "move_existing_projects")
+        XCTAssertEqual(AnalyticsScreen.projectsIntro.rawValue, "projects_intro")
+    }
+
     /// The Remote Config rule builder: its new button and action are stable
     /// snake_case values that fit Firebase's limits, and the action carries
     /// the condition count only.
@@ -399,6 +451,38 @@ final class AnalyticsCoverageTests: XCTestCase {
 
         XCTAssertEqual(Set(buttons).count, StoreMenuSection.allCases.count)
         XCTAssertFalse(buttons.contains(.select), "No generic fallback")
+    }
+
+    // MARK: - Push
+
+    /// Settings › Push and Settings › Push › GitHub: stable snake_case
+    /// screens and row taps that fit Firebase's limits.
+    func testPushScreensAndButtonsAreTrackable() {
+        let screens: [AnalyticsScreen] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .projectPushSettings]
+        let buttons: [AnalyticsButton] = [.pushSettings, .pushSettingsGitHub, .pushSettingsGitLab, .pushSettingsAzureDevOps,
+                                          .pushSettingsAppStoreConnect, .pushSettingsGooglePlay, .accountPushSettings,
+                                          .projectPush, .repositoryPush, .appPush]
+        let actions: [AnalyticsAction] = [.enableAppStorePush, .disableAppStorePush, .sendAppStorePushTest, .recreateAppStorePush,
+                                          .enableRevenueAlerts, .disableRevenueAlerts]
+        for raw in screens.map(\.rawValue) + buttons.map(\.rawValue) + actions.map(\.rawValue) {
+            XCTAssertNotNil(raw.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), raw)
+            XCTAssertLessThanOrEqual(raw.count, FirebaseAnalyticsPayload.maxStringValueLength, raw)
+        }
+        XCTAssertTrue(screens.allSatisfy(AnalyticsScreen.allCases.contains))
+        XCTAssertTrue(buttons.allSatisfy(AnalyticsButton.allCases.contains))
+        XCTAssertEqual(AnalyticsScreen.pushSettingsGitHub.rawValue, "push_settings_github")
+        XCTAssertEqual(AnalyticsButton.pushSettingsGitHub.rawValue, "push_settings_github")
+        XCTAssertEqual(AnalyticsScreen.pushSettingsGitLab.rawValue, "push_settings_gitlab")
+        XCTAssertEqual(AnalyticsButton.pushSettingsGitLab.rawValue, "push_settings_gitlab")
+        XCTAssertEqual(AnalyticsScreen.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
+        XCTAssertEqual(AnalyticsButton.pushSettingsAzureDevOps.rawValue, "push_settings_azure_devops")
+        XCTAssertEqual(AnalyticsScreen.projectPushSettings.rawValue, "project_push_settings")
+        XCTAssertEqual(AnalyticsButton.projectPush.rawValue, "project_push")
+        XCTAssertEqual(AnalyticsButton.repositoryPush.rawValue, "repository_push")
+        XCTAssertEqual(AnalyticsButton.appPush.rawValue, "app_push")
+        XCTAssertEqual(Set(AnalyticsScreen.allCases.map(\.rawValue)).count, AnalyticsScreen.allCases.count)
+        XCTAssertEqual(Set(AnalyticsButton.allCases.map(\.rawValue)).count, AnalyticsButton.allCases.count)
     }
 
     // MARK: - Tip jar
@@ -618,5 +702,17 @@ private final class MockNotificationAuthorizationCenter: NotificationAuthorizati
         let granted = try grant.get()
         status = granted ? .authorized : .denied
         return granted
+    }
+
+    // MARK: - Accounts (one list, one account settings screen)
+
+    /// The merged screens report on one screen each: the accounts list and
+    /// the account settings; the removed screens' names are gone.
+    func testAccountScreensAreMerged() {
+        XCTAssertEqual(AnalyticsScreen.accountsList.rawValue, "accounts_list")
+        XCTAssertEqual(AnalyticsScreen.accountDetail.rawValue, "account_detail")
+        XCTAssertNil(AnalyticsScreen(rawValue: "settings_accounts"))
+        XCTAssertNil(AnalyticsScreen(rawValue: "account_management"))
+        XCTAssertEqual(AnalyticsButton.accountSettings.rawValue, "account_settings")
     }
 }

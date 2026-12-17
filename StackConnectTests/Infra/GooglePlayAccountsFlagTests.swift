@@ -107,15 +107,15 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
 
     func testFlagOffClosesGooglePlayToNewAccountsOnly() {
         let flags = FeatureFlags.googlePlayOff
-        XCTAssertEqual(flags.providersForNewAccounts, [.apple, .firebase])
+        XCTAssertEqual(flags.providersForNewAccounts, [.apple, .firebase, .github, .gitlab, .azureDevOps])
         XCTAssertFalse(flags.canAddAccounts(of: .googlePlay))
         XCTAssertTrue(flags.canAddAccounts(of: .apple))
         XCTAssertTrue(flags.canAddAccounts(of: .firebase))
     }
 
     func testFlagOnOffersEveryProvider() {
-        // Code hosts have flags of their own (OFF here).
-        XCTAssertEqual(FeatureFlags.googlePlayOn.providersForNewAccounts, [.apple, .firebase, .googlePlay])
+        XCTAssertEqual(FeatureFlags.googlePlayOn.providersForNewAccounts,
+                       [.apple, .firebase, .googlePlay, .github, .gitlab, .azureDevOps])
     }
 
     /// Regression: with the flag OFF a stored Google Play account keeps its
@@ -139,12 +139,14 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
     // MARK: - Surfaces
 
     func testRootSidebarSectionsFollowTheFlagAndTheStoredAccounts() {
-        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOff).map(\.provider), [.apple, .firebase])
-        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOn).map(\.provider), [.apple, .googlePlay, .firebase])
+        let codeHosts: [ProviderType] = [.github, .gitlab, .azureDevOps]
+        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOff).map(\.provider), [.apple, .firebase] + codeHosts)
+        XCTAssertEqual(RootSidebarViewModel.sections(from: [], featureFlags: .googlePlayOn).map(\.provider),
+                       [.apple, .googlePlay, .firebase] + codeHosts)
 
         let withPlay = RootSidebarViewModel.sections(from: [play], featureFlags: .googlePlayOff)
-        XCTAssertEqual(withPlay.map(\.provider), [.apple, .googlePlay, .firebase])
-        XCTAssertEqual(withPlay.map(\.canAddAccounts), [true, false, true])
+        XCTAssertEqual(withPlay.map(\.provider), [.apple, .googlePlay, .firebase] + codeHosts)
+        XCTAssertEqual(withPlay.map(\.canAddAccounts), [true, false, true, true, true, true])
     }
 
     func testWizardTypeStepOffersGooglePlayOnlyWhileTheFlagIsOn() {
@@ -152,7 +154,7 @@ final class GooglePlayAccountsFlagTests: XCTestCase {
         let on = AccountWizardConfig.make(entry: .chooseKind, featureFlags: .googlePlayOn, isGoogleSignInConfigured: false)
 
         XCTAssertNil(off.kindConfig(for: .provider(.googlePlay)))
-        XCTAssertEqual(off.providerKinds.map(\.kind), [.provider(.apple), .provider(.firebase)])
+        XCTAssertEqual(off.providerKinds.map(\.kind), [.provider(.apple), .provider(.firebase), .provider(.github), .provider(.gitlab), .provider(.azureDevOps)])
         XCTAssertNotNil(on.kindConfig(for: .provider(.googlePlay)))
         XCTAssertNotNil(off.importKind, "Import stays: it only rejects new Google Play files")
     }

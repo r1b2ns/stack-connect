@@ -272,10 +272,8 @@ final class AppListViewModel: AppListViewModelProtocol {
 
         do {
             try await storage.save(updated, id: "\(uiState.account.id).\(updated.id)")
-            let text = updated.isFavorite
-                ? String(localized: "Added to favorites")
-                : String(localized: "Removed from favorites")
-            uiState.toastMessage = ToastMessage(text, icon: updated.isFavorite ? "star.fill" : "star")
+            let text = StackPinAction.toast(isPinned: updated.isFavorite)
+            uiState.toastMessage = ToastMessage(text, icon: StackPinAction.toastSystemImage(isPinned: updated.isFavorite))
             Log.print.info("[AppList] Toggled favorite for \(updated.name): \(updated.isFavorite)")
             analytics.track(.action(.toggleFavorite, on: .appList, result: .success, parameters: parameters))
         } catch {

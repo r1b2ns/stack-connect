@@ -2,8 +2,9 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Settings › Accounts › an account: status and "Sign in again", Export (off
-/// with why) and Delete.
+/// An account's settings (the gear of its content screen): status and "Sign
+/// in again", the App Store Connect provisioning tools, Export (off with
+/// why), Delete, and reloading edits made elsewhere.
 @MainActor
 final class SettingsAccountDetailViewModelTests: XCTestCase {
 
@@ -11,6 +12,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
     private var keychain: MockKeyStorable!
     private var analytics: MockAnalyticsTracker!
     private var statuses: MockAccountStatusProvider!
+    private var deletion: AccountDeletionSession!
 
     private let password = "aVeryStrongPass123"
 
@@ -20,6 +22,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         keychain = MockKeyStorable()
         analytics = MockAnalyticsTracker()
         statuses = MockAccountStatusProvider()
+        deletion = AccountDeletionTestSupport.makeSession(analytics: analytics)
     }
 
     override func tearDown() async throws {
@@ -27,6 +30,7 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         keychain = nil
         analytics = nil
         statuses = nil
+        deletion = nil
         try await super.tearDown()
     }
 
@@ -37,7 +41,8 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
             keychain: keychain,
             analytics: analytics,
             statusProvider: statuses,
-            notificationCenter: NotificationCenter()
+            notificationCenter: NotificationCenter(),
+            deletion: deletion
         )
     }
 
@@ -198,33 +203,25 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         ])
     }
 
-    /// A scoped export carries the project links of the scoped apps even when
-    /// the sheet never loaded the app list (`appsForExport()` not called).
-    func testAScopedExportLoadsProjectsAndAppsItself() async throws {
+    /// The removed Projects feature: an export never carries a `projects`
+    /// key, even with the flag ON.
+    func testAScopedExportCarriesNoProjects() async throws {
         let account = makeGooglePlayAccount()
         try await storage.save(
-            [GooglePlayAppItem(id: "com.example.one", packageName: "com.example.one", title: "One", isManuallyAdded: false),
-             GooglePlayAppItem(id: "com.example.two", packageName: "com.example.two", title: "Two", isManuallyAdded: false)],
+            [GooglePlayAppItem(id: "com.example.one", packageName: "com.example.one", title: "One", isManuallyAdded: false)],
             id: GooglePlayAppItem.cacheKey(accountId: account.id)
         )
-        let project = ProjectModel(name: "Suite", links: [
-            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.one")),
-            ProjectLink(item: .googlePlayApp(accountId: account.id, packageName: "com.example.two"))
-        ])
-        try await storage.save(project, id: project.storageId)
         let sut = SettingsAccountDetailViewModel(
-            account: account, storage: storage, keychain: keychain, analytics: analytics,
-            featureFlags: .testing([.projects: true]), statusProvider: statuses, notificationCenter: NotificationCenter()
+            account: account, storage: storage, keychain: keychain, analytics: analytics, statusProvider: statuses, notificationCenter: NotificationCenter()
         )
 
         let exported = await sut.exportAccountWithRules(exportName: "Play", rules: AccountRules(apps: [.view]), password: password,
                                                         expirationDate: nil, appsBundles: ["com.example.one"])
 
         let url = try XCTUnwrap(exported)
-        let projects = AccountProjectsTransfer.projects(fromJSONObject: try decryptPayload(at: url)[AccountProjectsTransfer.payloadKey])
-        XCTAssertEqual(projects.map(\.name), ["Suite"], "the project isn't dropped")
-        XCTAssertEqual(projects.first?.links.map(\.item), [.googlePlayApp(accountId: account.id, packageName: "com.example.one")],
-                       "only the scoped app's link travels")
+        let payload = try decryptPayload(at: url)
+        XCTAssertNil(payload["projects"])
+        XCTAssertEqual(payload["appsBundles"] as? [String], ["com.example.one"])
     }
 
     func testAppsForExportOfAGooglePlayAccountReadsItsCachedAppList() async throws {
@@ -286,10 +283,139 @@ final class SettingsAccountDetailViewModelTests: XCTestCase {
         let account = makeAppleAccount()
         try await storage.save(account, id: account.id)
         await storage.failDelete(AccountModel.self, id: account.id)
+        let closer = AccountDeletionTestSupport.closeOnFailure(deletion)
+        defer { closer.cancel() }
 
         let isGone = await makeSUT(account).deleteAccount()
 
         XCTAssertFalse(isGone)
         XCTAssertEqual(analytics.results(of: .deleteAccount), [.failure])
+    }
+
+    func testDeleteTracksWarningCountAndDuration() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+
+        _ = await makeSUT(account).deleteAccount()
+
+        XCTAssertEqual(analytics.actions(of: .deleteAccount), [
+            .action(.deleteAccount, on: .accountDetail, result: .success, parameters: [
+                AnalyticsParameterKey.kind: .string(ProviderType.apple.rawValue),
+                AnalyticsParameterKey.warningCount: .int(0),
+                AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket.under5s.rawValue)
+            ])
+        ])
+    }
+
+    /// Regression: a deletion ignored because another one runs is not a
+    /// failure: no `delete_account` event, the screen stays.
+    func testAnIgnoredDeletionIsNotTracked() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let busy = BusyAccountDeletionPresenter()
+        let sut = SettingsAccountDetailViewModel(account: account, storage: storage, keychain: keychain, analytics: analytics,
+                                                 statusProvider: statuses, notificationCenter: NotificationCenter(), deletion: busy)
+
+        let isGone = await sut.deleteAccount()
+
+        XCTAssertFalse(isGone)
+        XCTAssertEqual(busy.deleteCalls, 1)
+        XCTAssertTrue(analytics.actions(of: .deleteAccount).isEmpty)
+    }
+
+    // MARK: - Delete confirmation
+
+    /// "Delete Account" opens the confirmation (the View sets the flag);
+    /// Cancel closes it: nothing is deleted and no cover shows.
+    func testCancelingTheConfirmationDeletesNothingAndShowsNoCover() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let sut = makeSUT(account)
+
+        sut.uiState.showDeleteConfirmation = true
+        sut.uiState.showDeleteConfirmation = false
+
+        XCTAssertFalse(deletion.uiState.isPresented)
+        XCTAssertEqual(deletion.uiState.phase, .idle)
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertEqual(accounts.map(\.id), [account.id])
+        let credentials: AppleCredentials? = keychain.object(forKey: "credentials.\(account.id)")
+        XCTAssertNotNil(credentials)
+        XCTAssertTrue(analytics.taps(of: .confirmDelete).isEmpty)
+        XCTAssertTrue(analytics.actions(of: .deleteAccount).isEmpty)
+    }
+
+    func testConfirmingShowsTheCoverAndDeletes() async throws {
+        let account = makeAppleAccount()
+        try await storage.save(account, id: account.id)
+        let sut = makeSUT(account)
+        sut.uiState.showDeleteConfirmation = true
+
+        let isGone = await sut.deleteAccount()
+
+        XCTAssertTrue(isGone)
+        XCTAssertTrue(deletion.uiState.isPresented, "The cover stays until Done")
+        XCTAssertEqual(deletion.uiState.phase, .finished(.success))
+        let accounts = try await storage.fetchAll(AccountModel.self)
+        XCTAssertTrue(accounts.isEmpty)
+    }
+
+    // MARK: - Provisioning tools (Certificates, Identifiers, Devices, Profiles)
+
+    func testAnAppStoreConnectAccountWithProvisioningShowsTheTools() {
+        let account = AccountModel(name: "Team", providerType: .apple)
+
+        XCTAssertTrue(makeSUT(account).uiState.showsProvisioningTools)
+    }
+
+    func testAnAppStoreConnectAccountWithoutProvisioningHidesTheTools() {
+        let limited = AccountModel(name: "Limited", providerType: .apple, rules: AccountRules(apps: [.view], version: [.view]))
+
+        XCTAssertFalse(makeSUT(limited).uiState.showsProvisioningTools)
+    }
+
+    func testOtherProvidersNeverShowTheTools() {
+        for provider in [ProviderType.googlePlay, .firebase, .github, .gitlab, .azureDevOps] {
+            let account = AccountModel(name: provider.rawValue, providerType: provider)
+            XCTAssertFalse(makeSUT(account).uiState.showsProvisioningTools, provider.rawValue)
+        }
+    }
+
+    /// Same rule as the split view sidebar's provisioning items.
+    func testProvisioningToolsFollowTheSidebarRule() {
+        let accounts = [
+            AccountModel(name: "Team", providerType: .apple),
+            AccountModel(name: "Limited", providerType: .apple, rules: AccountRules(apps: [.view], version: [.view])),
+            AccountModel(name: "Play", providerType: .googlePlay)
+        ]
+        for account in accounts {
+            XCTAssertEqual(SettingsAccountDetailUiState.showsProvisioningTools(for: account),
+                           RootAccountSection.sections(for: account).contains(.certificates), account.name)
+        }
+    }
+
+    // MARK: - Reload
+
+    func testLoadPicksUpADeveloperIdEditedElsewhere() async throws {
+        let play = AccountModel(name: "Play", providerType: .googlePlay)
+        try await storage.save(play, id: play.id)
+        let sut = makeSUT(play)
+        XCTAssertNil(sut.uiState.account.googlePlayDeveloperId)
+
+        let edited = play.updating(googlePlayDeveloperId: .some("1234567890"))
+        try await storage.save(edited, id: edited.id)
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.account.googlePlayDeveloperId, "1234567890")
+    }
+
+    func testLoadKeepsTheCurrentAccountWhenItIsNotStored() async {
+        let missing = AccountModel(name: "Missing", providerType: .googlePlay, googlePlayDeveloperId: "42")
+        let sut = makeSUT(missing)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.account.googlePlayDeveloperId, "42")
+        XCTAssertEqual(sut.uiState.account.name, "Missing")
     }
 }

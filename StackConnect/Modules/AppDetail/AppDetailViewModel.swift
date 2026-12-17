@@ -38,6 +38,9 @@ struct AppDetailUiState {
     /// several targets). Empty until builds are fetched.
     var platformIcons: [AppPlatform: String] = [:]
 
+    /// The Revenue row (`RevenueAvailability`).
+    var showsRevenue = false
+
     // Version actions
     var isPerformingAction = false
     var actionError: String?
@@ -157,12 +160,14 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
         account: AccountModel,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
-        analytics: AnalyticsTracking = AnalyticsService.shared
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        featureFlags: FeatureFlags = .shared
     ) {
         self.uiState = AppDetailUiState(app: app, account: account)
         self.storage = storage ?? SwiftDataStorable.shared
         self.keychain = keychain
         self.analytics = analytics
+        self.uiState.showsRevenue = RevenueAvailability.isAvailable(for: account, featureFlags: featureFlags)
     }
 
     func refresh() async {
@@ -538,10 +543,10 @@ final class AppDetailViewModel: AppDetailViewModelProtocol {
         uiState.app.isFavorite.toggle()
         do {
             try await storage.save(uiState.app, id: "\(uiState.account.id).\(uiState.app.id)")
-            let text = uiState.app.isFavorite
-                ? String(localized: "Added to favorites")
-                : String(localized: "Removed from favorites")
-            uiState.toastMessage = ToastMessage(text, icon: uiState.app.isFavorite ? "star.fill" : "star")
+            uiState.toastMessage = ToastMessage(
+                StackPinAction.toast(isPinned: uiState.app.isFavorite),
+                icon: StackPinAction.toastSystemImage(isPinned: uiState.app.isFavorite)
+            )
             Log.print.info("[AppDetail] Toggled favorite for \(self.uiState.app.name): \(self.uiState.app.isFavorite)")
             track(.toggleFavorite, .success, parameters: [AnalyticsParameterKey.enabled: .bool(uiState.app.isFavorite)])
         } catch {

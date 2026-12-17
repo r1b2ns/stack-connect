@@ -18,8 +18,8 @@ protocol AppleIdSignInViewModelProtocol: ObservableObject {
     /// to type. Runs once per screen.
     func signInWithSavedPasswordIfAvailable() async
     /// The Apple ID field changed (Add Account): offers the password saved for
-    /// that Apple ID, if any. Unless the user chose, "Save password on this
-    /// device" follows it: on when a password is saved, off otherwise.
+    /// that Apple ID, if any. "Save password on this device" isn't changed:
+    /// on by default, or the user's choice.
     func emailDidChange()
     /// "Use a different password": back to the password field, without the
     /// saved password (which stays saved until a sign-in replaces it).
@@ -106,15 +106,13 @@ struct AppleIdSignInUiState: Equatable {
     /// A password is saved on this device for `email`, and this sign-in uses
     /// it: the password field is hidden ("Use a different password" shows it).
     var usesSavedPassword = false
-    /// "Save password on this device". Off by default, so a password is never
-    /// stored unless the user asks for it (App Review). When a password is
-    /// already saved for the Apple ID, the default is on instead, so signing
-    /// in never silently removes it. The default follows the Apple ID until
-    /// the user toggles it; their choice is then kept (never reset when the
-    /// email or the saved-password row changes). Applied only once the
-    /// sign-in finished, also when the saved password is used: off then
-    /// removes it.
-    var savesPassword = false
+    /// "Save password on this device". On by default, so the next sign-in
+    /// only needs the verification code (and a password already saved is
+    /// refreshed, never silently removed). Once the user toggles it their
+    /// choice is kept (never reset when the email or the saved-password row
+    /// changes). Applied only once the sign-in finished, also when the saved
+    /// password is used: off then removes it.
+    var savesPassword = true
 
     var code = ""
     var codeLength = AppleIdSignInUiState.defaultCodeLength
@@ -243,9 +241,6 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
     /// `flow` is an automatic sign-in's pending challenge (resumed at the
     /// code step, the password not asked).
     private var resumedChallenge = false
-    /// The user toggled "Save password on this device": the default (whether
-    /// the Apple ID has a saved password) no longer applies.
-    private var savesPasswordExplicitlySet = false
     /// This sign-in holds the automatic sign-in's manual mark
     /// (`beginManualSignIn`) for `heldAppleId`.
     private var heldAppleId: String?
@@ -277,7 +272,6 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         self.analytics = analytics
         self.autoReauth = autoReauth
         self.featureFlags = featureFlags
-        updateSavesPasswordDefault()
         // Remote Config changed `accountConnectionGuide`: the trust panel
         // (and its "How Your Password Is Used" link) follows in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
@@ -304,9 +298,9 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         // Saved again (refreshed) once the sign-in finished, as when the
         // saved password is used by hand.
         pendingPassword = passwordStore.password(for: challenge.appleId)
-        // The toggle isn't shown at the code step: on, as a password is
-        // saved, so it is refreshed rather than removed.
-        updateSavesPasswordDefault()
+        // The toggle isn't shown at the code step: on (the default, never
+        // toggled before this), so the saved password is refreshed rather
+        // than removed.
         resumedChallenge = true
         hasStarted = true
         hasTriedSavedPassword = true
@@ -341,8 +335,8 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         }
         Log.print.info("[AppleIdSignIn] Signing in again with the saved password")
         uiState.usesSavedPassword = true
-        // The toggle is never shown on this path: keep (refresh) the password.
-        updateSavesPasswordDefault()
+        // The toggle is never shown on this path: on by default, so the
+        // password is kept (refreshed).
         await performSignIn()
     }
 
@@ -368,16 +362,6 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
         uiState.usesSavedPassword = !id.isEmpty
             && !declinedSavedPassword.contains(id)
             && passwordStore.hasPassword(for: id)
-        updateSavesPasswordDefault()
-    }
-
-    /// Unless the user toggled it, "Save password on this device" is on only
-    /// when a password is already saved for the Apple ID (also after "Use a
-    /// different password", so the saved one is replaced, not removed).
-    private func updateSavesPasswordDefault() {
-        guard !savesPasswordExplicitlySet else { return }
-        let id = appleId
-        uiState.savesPassword = !id.isEmpty && passwordStore.hasPassword(for: id)
     }
 
     func useDifferentPassword() {
@@ -394,9 +378,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
 
     func setSavesPassword(_ savesPassword: Bool) {
         guard uiState.step == .credentials, !uiState.isWorking else { return }
-        // Even a value equal to the default is a choice: it stops following
-        // the Apple ID. Only a change is tracked.
-        savesPasswordExplicitlySet = true
+        // Only a change is tracked.
         guard uiState.savesPassword != savesPassword else { return }
         analytics.track(.buttonTap(savesPassword ? .savePasswordOn : .savePasswordOff, on: .appleIdSignIn))
         uiState.savesPassword = savesPassword
@@ -972,7 +954,7 @@ final class AppleIdSignInViewModel: AppleIdSignInViewModelProtocol {
             return String(localized: "App Store Connect didn't accept the new sign-in. Try again.")
         case .Decode:
             return String(localized: "Apple returned an unexpected response. Try again later.")
-        case .Unsupported, .PendingAgreements, .SubmissionNotRemovable, .ReleaseNotFound:
+        case .Unsupported, .PendingAgreements, .SubmissionNotRemovable, .ReleaseNotFound, .Webhook:
             return stackError.userFacingMessage
         }
     }

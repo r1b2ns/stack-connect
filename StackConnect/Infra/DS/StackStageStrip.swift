@@ -23,7 +23,15 @@ struct StackStageStrip: View {
         var isHighlighted: Bool = false
         /// Something is happening in it now: outlined.
         var isActive: Bool = false
+        /// Fills on its own over this interval (a timer-driven
+        /// `ProgressView`, which a Live Activity animates without updates),
+        /// never all the way (`fillCap`): the stage is still going. `nil`:
+        /// a solid segment.
+        var progressInterval: ClosedRange<Date>? = nil
     }
+
+    /// The share of a timed segment its fill reaches at the interval's end.
+    static let fillCap: CGFloat = 0.85
 
     /// A stage as plain values: what a segment draws, without SwiftUI types,
     /// so it can travel in a Live Activity's state (`Codable`, small).
@@ -79,8 +87,7 @@ struct StackStageStrip: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 3) {
                 ForEach(segments) { segment in
-                    Capsule()
-                        .fill(segment.color)
+                    buildBar(segment)
                         .frame(height: segment.isHighlighted ? 6 : 4)
                         .overlay {
                             if segment.isActive {
@@ -114,6 +121,39 @@ struct StackStageStrip: View {
         .accessibilityLabel(Text(progressLabel))
         .accessibilityIdentifier(identifier)
     }
+
+    /// A solid capsule, or the segment's colour as a tinted track with a
+    /// solid fill growing on it over its `progressInterval` (up to
+    /// `fillCap`) and an outline in that colour: it reads as the current
+    /// stage in its colour from the first second.
+    @ViewBuilder
+    private func buildBar(_ segment: Segment) -> some View {
+        if let interval = segment.progressInterval {
+            let height: CGFloat = segment.isHighlighted ? 6 : 4
+            ZStack(alignment: .leading) {
+                // A timer-driven ProgressView is the only fill a Live
+                // Activity animates without updates. Linear style + tint
+                // (a custom style would freeze); 4 pt tall: scaled to the
+                // segment's height, its width to the cap.
+                ProgressView(timerInterval: interval, countsDown: false,
+                             label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                    .progressViewStyle(.linear)
+                    .tint(segment.color)
+                    .scaleEffect(x: Self.fillCap, y: height / 4, anchor: .leading)
+                // The tint on top: it colours the ProgressView's own grey
+                // track (and the tail past the cap) and leaves the solid
+                // fill as it is.
+                Capsule()
+                    .fill(segment.color.opacity(0.35))
+            }
+            .clipShape(Capsule())
+            .overlay {
+                Capsule().strokeBorder(segment.color, lineWidth: 0.5)
+            }
+        } else {
+            Capsule().fill(segment.color)
+        }
+    }
 }
 
 #Preview {
@@ -125,6 +165,13 @@ struct StackStageStrip: View {
         ], progressLabel: "Test, stage 2 of 3")
         StackStageStrip(segments: [.init(id: "run", title: nil, color: .blue, isHighlighted: true, isActive: true)],
                         progressLabel: "Running")
+        StackStageStrip(segments: [
+            .init(id: "submitted", title: "Submitted", color: .green),
+            .init(id: "review", title: "In Review", color: .blue, isHighlighted: true, isActive: true,
+                  progressInterval: Date.now.addingTimeInterval(-600)...Date.now.addingTimeInterval(3000)),
+            .init(id: "approved", title: "Approved", color: Color(.systemFill)),
+            .init(id: "live", title: "Live", color: Color(.systemFill))
+        ], progressLabel: "In Review, step 2 of 4")
     }
     .padding()
 }

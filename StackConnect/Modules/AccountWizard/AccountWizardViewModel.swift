@@ -73,7 +73,8 @@ protocol AccountWizardViewModelProtocol: ObservableObject {
     /// Rescue prompt dismissed without an answer: reports `rescue_dismissed`
     /// once, and nothing if the prompt was already closed by an answer.
     func dismissCancelRescue()
-    /// Done screen: "Add Another Account", back to the Type step.
+    /// Done screen: "Add Another Account", back to the Type step. Does
+    /// nothing when the screen doesn't offer it (reconnect, onboarding).
     func addAnotherAccount()
     /// The wizard is going away: an unfinished sign-in is dropped.
     func discard() async
@@ -121,6 +122,8 @@ struct AccountWizardResult: Equatable {
 
 struct AccountWizardUiState {
     var config: AccountWizardConfig
+    /// Who opened the wizard: the onboarding ends it with a single "OK".
+    var origin: AccountWizardOrigin = .standard
     /// The kind chosen on Type, or named by the entry.
     var kind: AccountWizardKindConfig?
     /// The method chosen on Method, or the kind's only one.
@@ -193,6 +196,20 @@ struct AccountWizardUiState {
 
     var isFinished: Bool { result != nil }
 
+    /// The done screen's closing button: "OK" in the onboarding, else
+    /// "Done" after a reconnect and "View in List" after adding.
+    var doneCloseAction: AccountWizardDoneCloseAction {
+        if origin == .onboarding { return .ok }
+        return result?.isReconnect == true ? .done : .viewInList
+    }
+
+    /// "Add Another Account" on the done screen: after adding, outside the
+    /// onboarding (there it would restart the wizard instead of going back).
+    var offersAddAnother: Bool {
+        guard let result, !result.isReconnect else { return false }
+        return origin != .onboarding
+    }
+
     /// The store being connected (the import's store is read from its file).
     var provider: ProviderType? {
         reconnectAccount?.providerType ?? kind?.kind.provider
@@ -251,7 +268,12 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     private let storage: PersistentStorable
     private let keychain: KeyStorable
+    /// The injected tracker wrapped in `AccountWizardAnalyticsTracker`
+    /// (`source`, `provider` on the wizard's events).
     private let analytics: AnalyticsTracking
+    /// The same tracker, for the view's `\.analytics` (the steps'
+    /// `.trackScreen`).
+    let wizardAnalytics: AccountWizardAnalyticsTracker
     private let googleAuth: any GoogleAuthServicing
     private let connectionGuide: any ConnectionGuideStoring
     private let makeConnection: ConnectionFactory
@@ -277,6 +299,8 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
 
     init(
         entry: AccountWizardEntry,
+        origin: AccountWizardOrigin = .standard,
+        source: AccountWizardSource? = nil,
         storage: PersistentStorable? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
@@ -292,19 +316,23 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
         let googleAuth = googleAuth ?? GoogleAuthService.shared
+        let wizardAnalytics = AccountWizardAnalyticsTracker(base: analytics,
+                                                            source: AccountWizardSource.resolve(source, origin: origin))
         let config = AccountWizardConfig.make(
             entry: entry,
             featureFlags: featureFlags,
             isGoogleSignInConfigured: googleAuth.isConfigured
         )
         var state = AccountWizardUiState(config: config)
+        state.origin = origin
         state.isConnectionGuideEnabled = featureFlags.isEnabled(.accountConnectionGuide)
         state.isNetworkAuditEnabled = featureFlags.isEnabled(.networkAudit)
         self.uiState = state
         self.openingEntry = entry
         self.storage = storage
         self.keychain = keychain
-        self.analytics = analytics
+        self.analytics = wizardAnalytics
+        self.wizardAnalytics = wizardAnalytics
         self.googleAuth = googleAuth
         self.connectionGuide = connectionGuide
         self.featureFlags = featureFlags
@@ -314,7 +342,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 providerType: provider,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics,
+                analytics: wizardAnalytics,
                 featureFlags: featureFlags,
                 googleAuth: googleAuth,
                 credentialMode: mode
@@ -326,7 +354,7 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 mode: mode,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics,
+                analytics: wizardAnalytics,
                 autoReauth: AppleSessionAutoReauthenticator.shared,
                 featureFlags: featureFlags
             )
@@ -337,13 +365,14 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
                 reconnectAccount: account,
                 storage: storage,
                 keychain: keychain,
-                analytics: analytics
+                analytics: wizardAnalytics
             )
         }
         self.previewImport = previewImport ?? Self.previewImportFile
         self.requestSync = requestSync ?? { _ = SyncService.shared.syncAll(trigger: .foreground, screen: nil) }
 
-        Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public)")
+        wizardAnalytics.currentProvider = { [weak self] in self?.uiState.kind?.kind.provider }
+        Log.print.info("[AccountWizard] Opened: \(entry.id, privacy: .public), origin: \(String(describing: origin), privacy: .public), source: \(wizardAnalytics.source.rawValue, privacy: .public)")
         session.note(uiState)
         if uiState.step == .credentials { prepareCredentials() }
 
@@ -995,11 +1024,12 @@ final class AccountWizardViewModel: AccountWizardViewModelProtocol {
     // MARK: - Done and closing
 
     func addAnotherAccount() {
-        guard uiState.isFinished else { return }
+        guard uiState.offersAddAnother else { return }
         analytics.track(.buttonTap(.addAnotherAccount, on: .accountWizardDone))
         resetEngines()
         let config = AccountWizardConfig(entry: .chooseKind, kinds: uiState.config.kinds)
         var state = AccountWizardUiState(config: config)
+        state.origin = uiState.origin
         state.isConnectionGuideEnabled = uiState.isConnectionGuideEnabled
         state.isNetworkAuditEnabled = uiState.isNetworkAuditEnabled
         uiState = state

@@ -30,10 +30,7 @@ struct StackCardSection<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title.uppercased())
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.isHeader)
+                    StackSectionTitle(title: title)
                     Spacer(minLength: 8)
                     trailing()
                         .font(.footnote.weight(.semibold))
@@ -59,6 +56,20 @@ struct StackCardSection<Content: View, Trailing: View>: View {
 extension StackCardSection where Trailing == EmptyView {
     init(title: String? = nil, footer: String? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, footer: footer, trailing: { EmptyView() }, content: content)
+    }
+}
+
+/// A section's `HEADER` (uppercased footnote, secondary), as above a
+/// `StackCardSection`, for a list of cards laid out by hand.
+struct StackSectionTitle: View {
+
+    let title: String
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -160,9 +171,11 @@ struct StackBigButtonStyle: ButtonStyle {
     }
 
     var kind: Kind = .filled
+    /// The filled background (and the plain kind's text) when enabled.
+    var tint: Color = .accentColor
 
     func makeBody(configuration: Configuration) -> some View {
-        StackBigButtonBody(configuration: configuration, kind: kind)
+        StackBigButtonBody(configuration: configuration, kind: kind, tint: tint)
     }
 }
 
@@ -172,6 +185,7 @@ private struct StackBigButtonBody: View {
 
     let configuration: ButtonStyleConfiguration
     let kind: StackBigButtonStyle.Kind
+    let tint: Color
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -187,12 +201,12 @@ private struct StackBigButtonBody: View {
 
     private var foreground: Color {
         guard isEnabled else { return Color(.secondaryLabel) }
-        return kind == .filled ? .white : .accentColor
+        return kind == .filled ? .white : tint
     }
 
     private var background: Color {
         switch kind {
-        case .filled: return isEnabled ? .accentColor : Color(.systemGray5)
+        case .filled: return isEnabled ? tint : Color(.systemGray5)
         case .plain: return Color(.secondarySystemGroupedBackground)
         }
     }

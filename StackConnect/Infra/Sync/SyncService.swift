@@ -24,10 +24,42 @@ struct SyncState: Equatable {
     /// Accounts whose leg failed in the last finished sync. `lastError` only
     /// reports run-level failures (e.g. the accounts can't be loaded).
     var lastRunFailedAccountCount = 0
+    /// Why the last finished run failed: the run as a whole (`storage` when
+    /// the accounts can't be loaded) or its most frequent account failure
+    /// (`SyncChange.dominantFailureCategory`). `nil` when nothing failed.
+    /// Analytics only (the onboarding's `onboarding_account_synced`).
+    var lastRunErrorCategory: AnalyticsErrorCategory?
+    /// The last run hit its deadline (`syncAll(deadline:)`) and stopped
+    /// waiting for some legs: its result covers the legs that finished.
+    var lastRunTimedOut = false
+    /// Store accounts whose leg hadn't finished when the deadline hit.
+    var lastRunUnfinishedAccountCount = 0
+    /// Accounts of every provider the running (or last) sync covers, for
+    /// the Home sync card's progress. `0` until the run has loaded its
+    /// accounts (and for a run without any).
+    var runAccountCount = 0
+    /// Accounts of the running (or last) sync whose leg finished, synced or
+    /// failed: a failed account is done for this run (its error shows on the
+    /// account), so the progress still reaches the end. A leg cut off by the
+    /// deadline never counts.
+    var runCompletedAccountCount = 0
+
+    /// Share of the running sync's accounts that finished, `0...1`; `0`
+    /// until the accounts are loaded.
+    var runProgress: Double {
+        guard runAccountCount > 0 else { return 0 }
+        return min(1, Double(runCompletedAccountCount) / Double(runAccountCount))
+    }
 
     /// The last run finished with every account synced and no error at all.
     var lastRunSucceeded: Bool {
-        !isSyncing && lastError == nil && lastRunFailedAccountCount == 0
+        !isSyncing && lastError == nil && lastRunFailedAccountCount == 0 && !lastRunTimedOut
+    }
+
+    /// Store accounts of the last finished run whose leg finished without
+    /// failing (a timed-out run's partial result).
+    var lastRunSyncedAccountCount: Int {
+        max(0, lastRunAccountCount - lastRunFailedAccountCount - lastRunUnfinishedAccountCount)
     }
 
     /// Accounts still syncing, per provider.
@@ -46,8 +78,11 @@ struct SyncState: Equatable {
 
 enum SyncMode: Sendable {
     /// Apps, enrichment, reviews, phased. Used at foreground launch + pull-to-refresh.
+    /// Reviews: the newest page of 10 per app.
     case full
-    /// Apps + enrichment + phased only — skips reviews to fit in BG refresh budgets.
+    /// Apps + enrichment + phased, and the newest page of 10 reviews per app
+    /// (one paged call, `links.next` never followed), to fit in background
+    /// refresh and silent push budgets.
     case lightweight
 }
 
@@ -76,7 +111,7 @@ protocol SyncFollowUpRequesting: AnyObject {
 final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     typealias AppleConnectionFactory = (AppleCredentials) -> any AppleAccountSyncing
-    typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlaySyncConnecting
+    typealias GooglePlayConnectionFactory = (GooglePlayCredentials) -> any GooglePlayReleaseAlertsSyncConnecting
     /// The Growth adapter of an account (`nil` when its credentials are
     /// missing) and what its sync may fetch.
     typealias GrowthAdapterFactory = @MainActor (AccountModel) -> (adapter: (any GrowthServiceAdapter)?, options: GrowthSyncOptions)
@@ -102,7 +137,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private let widgetSnapshotWriter: WidgetSnapshotWriting
     private let firstAppsLoaded: FirstAppsLoadedTracker
     private let analytics: AnalyticsTracking
-    private let notificationPermission: NotificationPermissionRequesting
     /// Decides which stores sync (`isSynced(_:featureFlags:)`). Stored
     /// Google Play accounts sync whatever `googlePlayAccounts` says: that flag
     /// only gates adding new ones.
@@ -110,10 +144,26 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// Which Apple ID sessions expired: their accounts are skipped by the
     /// background refresh (plan `apple-id-sign-in.md` D7).
     private let appleSessionStatus: AppleSessionStatusTracking
-    /// Today's delivery step, after every leg (flag `today`).
+    /// Now's delivery step, after every leg.
     private let deliveryTargets: any DeliveryTargetsSyncing
+    /// App Store Connect alerts: D9 (no local status
+    /// notification for an app with a hook) and D12 (failed deliveries
+    /// resent). `nil` in a unit-test host unless injected.
+    private let appStorePush: (any AppStorePushSyncing)?
+    /// The background run's status and review notifications.
+    private let notificationScheduler: any SyncNotificationScheduling
+    /// Each Google Play account's "Release and rollout alerts".
+    private let releaseAlertsSettings: any GooglePlayReleaseAlertsSettingsStoring
     private let clock = ContinuousClock()
     private var rootTask: Task<Void, Never>?
+    /// The deadline `rootTask` runs under (`nil`: none).
+    private var rootTaskDeadline: ContinuousClock.Instant?
+    /// A lightweight call with a deadline joined `rootTask` (a run without
+    /// one): it schedules the background notifications at its end too.
+    private var inFlightRunSchedulesNotifications = false
+    /// Bumped by every run and by a run that stopped at its deadline, so a
+    /// leg left running past it never marks its account in progress again.
+    private var runGeneration = 0
     /// The run scheduled by `requestFollowUpSync` after `rootTask`.
     private var followUpTask: Task<Void, Never>?
 
@@ -128,12 +178,17 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         widgetSnapshotWriter: WidgetSnapshotWriting? = nil,
         firstAppsLoaded: FirstAppsLoadedTracker? = nil,
         analytics: AnalyticsTracking? = nil,
-        notificationPermission: NotificationPermissionRequesting? = nil,
         appleSessionStatus: AppleSessionStatusTracking? = nil,
         deliveryTargets: (any DeliveryTargetsSyncing)? = nil,
+        appStorePush: (any AppStorePushSyncing)? = AppStorePushService.forSync,
+        notificationScheduler: (any SyncNotificationScheduling)? = nil,
+        releaseAlertsSettings: (any GooglePlayReleaseAlertsSettingsStoring)? = nil,
         featureFlags: FeatureFlags = .shared
     ) {
+        self.appStorePush = appStorePush
+        self.notificationScheduler = notificationScheduler ?? LocalSyncNotificationScheduler()
         self.storage = storage ?? SwiftDataStorable.shared
+        self.releaseAlertsSettings = releaseAlertsSettings ?? GooglePlayReleaseAlertsSettingsStore(storage: self.storage)
         self.keychain = keychain
         self.appleConnectionFactory = appleConnectionFactory ?? { AppleAccountConnection(credentials: $0) }
         self.googlePlayConnectionFactory = googlePlayConnectionFactory ?? { GooglePlayAccountConnection(credentials: $0) }
@@ -148,7 +203,6 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         self.widgetSnapshotWriter = widgetSnapshotWriter ?? { await WidgetDashboardSnapshotWriter.write(storage: $0) }
         self.firstAppsLoaded = firstAppsLoaded ?? .shared
         self.analytics = analytics ?? AnalyticsService.shared
-        self.notificationPermission = notificationPermission ?? NotificationPermissionService.shared
         self.featureFlags = featureFlags
         self.appleSessionStatus = appleSessionStatus ?? AppleSessionStatusStore.shared
         self.deliveryTargets = deliveryTargets ?? DeliveryTargetsSync(
@@ -161,16 +215,16 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     /// its credentials are missing).
     private enum PreparedAccount: @unchecked Sendable {
         case apple(AccountModel, (any AppleAccountSyncing)?)
-        case googlePlay(AccountModel, (any GooglePlaySyncConnecting)?)
+        case googlePlay(AccountModel, (any GooglePlayReleaseAlertsSyncConnecting)?, GooglePlayReleaseAlertsMode)
         /// A Growth (Firebase) account, synced only while `accountCategories` is ON.
         case growth(AccountModel, (any GrowthServiceAdapter)?, GrowthSyncOptions)
         /// A code host account, synced only while its host's flag is ON
         /// (`isSynced`).
-        case codeHost(AccountModel, (any CodeHostProviding)?, any ProjectStoring)
+        case codeHost(AccountModel, (any CodeHostProviding)?)
 
         var account: AccountModel {
             switch self {
-            case .apple(let account, _), .googlePlay(let account, _), .growth(let account, _, _), .codeHost(let account, _, _):
+            case .apple(let account, _), .googlePlay(let account, _, _), .growth(let account, _, _), .codeHost(let account, _):
                 return account
             }
         }
@@ -186,19 +240,78 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     ///   - trigger: what asked for the run. Defaults to `background` for a
     ///     lightweight run, `foreground` otherwise.
     ///   - screen: the screen that asked for it, if any.
+    ///   - deadline: when the run must be over (a silent push's background
+    ///     time). Past it the run stops waiting for the legs still running
+    ///     (and cancels them), keeps what the finished ones brought, always
+    ///     schedules their notifications (lightweight) and skips the
+    ///     network post-steps. `nil` (the default): no limit, as before. A
+    ///     call coalesced into a run in flight doesn't change that run's
+    ///     legs; a call with a deadline joining a run without one waits for
+    ///     it only until its deadline (see `syncAll(...deadline:)`).
     @discardableResult
     func syncAll(mode: SyncMode = .full, trigger: SyncTrigger? = nil, screen: AnalyticsScreen? = .home) -> Task<Void, Never> {
+        syncAll(mode: mode, trigger: trigger, screen: screen, deadline: nil)
+    }
+
+    /// `syncAll(mode:trigger:screen:)`, bounded by `deadline` (see above).
+    ///
+    /// A call with a deadline (a silent push) that finds a run without one
+    /// in flight (e.g. a foreground sync still running when the app went to
+    /// the background) doesn't start a second run and doesn't wait for that
+    /// one blindly: its task waits for the run only until `deadline`, then
+    /// returns while the run goes on (`state.isSyncing` still `true`). A
+    /// lightweight caller also makes that run schedule the background
+    /// notifications when it finishes, as its own run would have.
+    @discardableResult
+    func syncAll(mode: SyncMode, trigger: SyncTrigger?, screen: AnalyticsScreen?,
+                 deadline: ContinuousClock.Instant?) -> Task<Void, Never> {
         if let rootTask {
-            Log.print.info("[Sync] syncAll coalesced into in-flight sync")
-            return rootTask
+            guard let deadline, rootTaskDeadline == nil else {
+                Log.print.info("[Sync] syncAll coalesced into in-flight sync")
+                return rootTask
+            }
+            if mode == .lightweight { inFlightRunSchedulesNotifications = true }
+            Log.print.notice("[Sync] syncAll with a deadline joined an in-flight sync without one: waiting for it until the deadline")
+            return Task {
+                let finished = await Self.wait(for: rootTask, until: deadline)
+                if !finished {
+                    Log.print.notice("[Sync] Deadline reached while the joined sync is still running: returning without it")
+                }
+            }
         }
         let trigger = trigger ?? (mode == .lightweight ? .background : .foreground)
+        inFlightRunSchedulesNotifications = false
         let task = Task { [weak self] in
-            await self?.performSyncAll(mode: mode, trigger: trigger, screen: screen)
+            await self?.performSyncAll(mode: mode, trigger: trigger, screen: screen, deadline: deadline)
             self?.rootTask = nil
+            self?.rootTaskDeadline = nil
         }
         rootTask = task
+        rootTaskDeadline = deadline
         return task
+    }
+
+    /// Waits for `task` until `deadline`: `true` when it finished first.
+    /// Never cancels `task`; cancelling the caller ends the wait.
+    private nonisolated static func wait(for task: Task<Void, Never>, until deadline: ContinuousClock.Instant) async -> Bool {
+        let (events, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let waiter = Task.detached {
+            await task.value
+            continuation.yield(true)
+        }
+        let timer = Task.detached {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            continuation.yield(false)
+        }
+        var finished = false
+        for await event in events {
+            finished = event
+            break
+        }
+        timer.cancel()
+        waiter.cancel()
+        continuation.finish()
+        return finished
     }
 
     /// Unlike `syncAll`, never joins the run in flight (which started before
@@ -227,9 +340,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
 
     // MARK: - Private (MainActor)
 
-    private func performSyncAll(mode: SyncMode, trigger: SyncTrigger, screen: AnalyticsScreen?) async {
+    private func performSyncAll(mode: SyncMode, trigger: SyncTrigger, screen: AnalyticsScreen?,
+                                deadline: ContinuousClock.Instant?) async {
         let startedAt = clock.now
-        let outcome = await runSyncAll(mode: mode)
+        let outcome = await runSyncAll(mode: mode, deadline: deadline)
         trackSync(outcome, trigger: trigger, screen: screen, duration: clock.now - startedAt)
     }
 
@@ -266,13 +380,20 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         analytics.track(Self.syncEvent(outcome, trigger: trigger, screen: screen, duration: duration))
     }
 
-    private func runSyncAll(mode: SyncMode) async -> RunOutcome {
+    private func runSyncAll(mode: SyncMode, deadline: ContinuousClock.Instant? = nil) async -> RunOutcome {
+        runGeneration += 1
+        let generation = runGeneration
         var started = state
         started.isSyncing = true
         started.lastError = nil
         started.lastRunMode = mode
         started.lastRunAccountCount = 0
         started.lastRunFailedAccountCount = 0
+        started.lastRunErrorCategory = nil
+        started.lastRunTimedOut = false
+        started.lastRunUnfinishedAccountCount = 0
+        started.runAccountCount = 0
+        started.runCompletedAccountCount = 0
         state = started
 
         let accounts: [AccountModel]
@@ -282,6 +403,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                 .filter { mode != .lightweight || !isAppleSessionExpired($0) }
         } catch {
             state.lastError = error.userFacingMessage
+            state.lastRunErrorCategory = .storage
             state.isSyncing = false
             Log.print.error("[Sync] Failed to load accounts: \(error.localizedDescription)")
             return RunOutcome(errorCategory: .storage)
@@ -299,15 +421,19 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         // Code host accounts sync what Today and the Running Pipelines widget
         // show (`CodeHostAccountSync`).
         let codeHostProviders = self.codeHostProviders ?? BackendEnvironment.codeHostProviders
-        let projects = ProjectStore.store(for: self.storage)
+        // Google Play release and rollout alerts follow Settings › Push ›
+        // Google Play ("Release and rollout alerts", ON by default).
+        let releaseAlertsOff = accounts.contains { $0.providerType == .googlePlay }
+            ? await releaseAlertsSettings.offAccountIds() : []
         let prepared: [PreparedAccount] = accounts.compactMap { account -> PreparedAccount? in
             let key = "credentials.\(account.id)"
             switch account.providerType {
             case .github, .gitlab, .azureDevOps:
-                return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain), projects)
+                return .codeHost(account, codeHostProviders.makeProvider(for: account, keychain: keychain))
             case .googlePlay:
                 let creds: GooglePlayCredentials? = keychain.object(forKey: key)
-                return .googlePlay(account, creds.map(googlePlayConnectionFactory))
+                let releaseAlerts = GooglePlayReleaseAlertsMode.resolve(isToggleOn: !releaseAlertsOff.contains(account.id))
+                return .googlePlay(account, creds.map(googlePlayConnectionFactory), releaseAlerts)
             case .firebase:
                 let growth = growthAdapterFactory(account)
                 return .growth(account, growth.adapter, growth.options)
@@ -327,6 +453,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let storeAccountIds = Set(accounts.filter { $0.providerType.category == .stores }.map(\.id))
         state.lastRunAccountCount = storeAccountIds.count
         state.providerByAccountId = Dictionary(accounts.map { ($0.id, $0.providerType) }, uniquingKeysWith: { first, _ in first })
+        state.runAccountCount = prepared.count
 
         let playCount = accounts.filter { $0.providerType == .googlePlay }.count
         let growthCount = accounts.filter { $0.providerType == .firebase }.count
@@ -336,62 +463,85 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         await postDebugSyncStartedNotification(mode: mode, accountCount: accounts.count)
         #endif
         let storage = self.storage
-        // Today's signing step (certificates and profiles) runs with each
-        // App Store Connect leg while `today` is ON.
-        let syncsSigningAssets = featureFlags.isEnabled(.today)
+        // Now's signing step (certificates and profiles) runs with each
+        // App Store Connect leg.
+        let syncsSigningAssets = true
+        // Timing logs (public: provider and index only, never the account's
+        // name or id) for the background runs, whose time is bounded.
+        let logsTimings = mode == .lightweight
+        #if DEBUG
+        let fakeLegDelay = Self.fakeSyncLegDelay
+        let legCount = Double(prepared.count)
+        #endif
 
-        let changes = await withTaskGroup(of: SyncChange.self) { group -> SyncChange in
-            for item in prepared {
-                let accountId = item.account.id
-                group.addTask { [weak self] in
-                    await self?.markInProgress(accountId, started: true)
-                    let change: SyncChange
-                    switch item {
-                    case let .apple(account, connection):
-                        change = await SyncService.runAccountSync(
-                            account: account,
-                            connection: connection,
-                            storage: storage,
-                            mode: mode,
-                            syncsSigningAssets: syncsSigningAssets
-                        )
-                    case let .googlePlay(account, connection):
-                        change = await SyncService.runGooglePlaySync(
-                            account: account,
-                            connection: connection,
-                            storage: storage,
-                            mode: mode
-                        )
-                    case let .growth(account, adapter, options):
-                        change = await GrowthAccountSync(
-                            account: account,
-                            adapter: adapter,
-                            options: options,
-                            storage: storage,
-                            mode: mode
-                        ).run()
-                    case let .codeHost(account, provider, projects):
-                        change = await SyncService.runCodeHostSync(account: account, provider: provider, storage: storage, projects: projects)
-                    }
-                    // Not after a leg that failed on credentials: the
-                    // Stores call would fail the same way (and, for an Apple
-                    // ID session, ask again for what was just refused).
-                    if let stores = storesSyncs[accountId], !change.failedOnCredentials(accountId: accountId) {
-                        await SyncService.runStoresAppsSync(stores, accountId: accountId)
-                    }
-                    await self?.markInProgress(accountId, started: false)
-                    return change
+        let legs: [Leg] = prepared.enumerated().map { index, item in
+            let account = item.account
+            let accountId = account.id
+            let label = "\(index + 1)/\(prepared.count) \(account.providerType.rawValue)"
+            let stores = storesSyncs[accountId]
+            return Leg(accountId: accountId, label: label) { [weak self] in
+                await self?.markInProgress(accountId, started: true, generation: generation)
+                #if DEBUG
+                // Fake data mode only: spreads the legs' ends over the delay
+                // so the Home sync card can be looked at mid-run.
+                if fakeLegDelay > 0 {
+                    try? await Task.sleep(for: .seconds(fakeLegDelay * Double(index + 1) / legCount))
                 }
+                #endif
+                let legStart = ContinuousClock.now
+                let change = await SyncService.runLeg(item, storage: storage, mode: mode,
+                                                      syncsSigningAssets: syncsSigningAssets)
+                // Not after a leg that failed on credentials: the
+                // Stores call would fail the same way (and, for an Apple
+                // ID session, ask again for what was just refused).
+                if let stores, !change.failedOnCredentials(accountId: accountId), !Task.isCancelled {
+                    let storesStart = ContinuousClock.now
+                    await SyncService.runStoresAppsSync(stores, accountId: accountId)
+                    if logsTimings {
+                        Log.print.notice("[Sync] Leg \(label, privacy: .public) stores apps in \((ContinuousClock.now - storesStart).seconds, format: .fixed(precision: 1), privacy: .public) s")
+                    }
+                }
+                if logsTimings {
+                    let outcome = change.failedAccountIds.contains(accountId) ? "failed" : "ok"
+                    Log.print.notice("[Sync] Leg \(label, privacy: .public) \(outcome, privacy: .public) in \((ContinuousClock.now - legStart).seconds, format: .fixed(precision: 1), privacy: .public) s (\(account.name, privacy: .private))")
+                }
+                await self?.markInProgress(accountId, started: false, generation: generation)
+                return change
             }
-            var aggregate = SyncChange()
-            for await change in group { aggregate = aggregate + change }
-            return aggregate
+        }
+
+        let changes: SyncChange
+        let unfinished: [Leg]
+        if let deadline {
+            (changes, unfinished) = await Self.collect(legs, until: deadline)
+        } else {
+            changes = await withTaskGroup(of: SyncChange.self) { group -> SyncChange in
+                for leg in legs {
+                    group.addTask { await leg.run() }
+                }
+                var aggregate = SyncChange()
+                for await change in group { aggregate = aggregate + change }
+                return aggregate
+            }
+            unfinished = []
+        }
+        let timedOut = !unfinished.isEmpty
+        if timedOut {
+            // Legs left running never touch this run's state again.
+            runGeneration += 1
+            let labels = unfinished.map(\.label).joined(separator: ", ")
+            Log.print.warning("[Sync] Deadline reached: \(unfinished.count, privacy: .public) leg(s) unfinished (\(labels, privacy: .public)); keeping the finished ones")
         }
 
         // One mutation, so observers see the failure count together with the
         // end of the run (the review prompt reacts to this transition).
+        let unfinishedIds = Set(unfinished.map(\.accountId))
         var finished = state
         finished.lastRunFailedAccountCount = changes.failedAccountIds.intersection(storeAccountIds).count
+        finished.lastRunErrorCategory = changes.dominantFailureCategory
+        finished.lastRunTimedOut = timedOut
+        finished.lastRunUnfinishedAccountCount = unfinishedIds.intersection(storeAccountIds).count
+        finished.accountsInProgress.subtract(unfinishedIds)
         finished.lastSyncedAt = .now
         finished.isSyncing = false
         state = finished
@@ -399,41 +549,245 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         if let first = changes.loadedApps.first(where: { $0.count > 0 }) {
             await firstAppsLoaded.recordAppsLoaded(count: first.count, provider: first.provider, on: .home)
         }
-        await preloadWidgetIcons()
-        await widgetSnapshotWriter(storage)
+
+        let outcome = RunOutcome(
+            accountCount: accounts.count,
+            failedCount: changes.failedAccountIds.count + unfinishedIds.count,
+            errorCategory: changes.dominantFailureCategory
+        )
+        if let deadline {
+            await finishBoundedRun(changes, mode: mode, deadline: deadline, timedOut: timedOut, logsTimings: logsTimings)
+            Log.print.notice("[Sync] syncAll completed\(timedOut ? " (partial)" : "", privacy: .public)")
+            return outcome
+        }
+
+        await timed("widget icons", logs: logsTimings) { await self.preloadWidgetIcons() }
+        await timed("widget snapshot", logs: logsTimings) { await self.widgetSnapshotWriter(storage) }
         // Today's deliveries: the store builds of the apps a watched
         // repository delivers to (`DeliveryTargetsSync`).
-        await deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
+        await timed("delivery targets", logs: logsTimings) {
+            await self.deliveryTargets.run(failedAccountIds: changes.failedAccountIds, notifies: mode == .lightweight)
+        }
 
         // "Fake push": surface status changes and new reviews as local
         // notifications, but only for background (lightweight) syncs — in the
         // foreground the user already sees these updates on screen.
-        if mode == .lightweight {
-            await LocalNotificationService.scheduleStatusChanges(changes.statusChanges)
-            await LocalNotificationService.scheduleNewReviews(changes.newReviews)
+        // App Store Connect alerts: an app with a
+        // webhook already got its status change pushed in real time (D9), and
+        // the deliveries the relay missed are resent (D12).
+        var statusChanges = changes.statusChanges
+        if let appStorePush {
+            statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
+            await timed("app store push", logs: logsTimings) { await appStorePush.syncDidFinish() }
+        }
+        // A silent push that joined this (foreground) run while the app was
+        // in the background wanted its notifications too.
+        if mode == .lightweight || inFlightRunSchedulesNotifications {
+            if mode != .lightweight {
+                Log.print.notice("[Sync] Scheduling the background notifications a joined silent push asked for")
+            }
+            inFlightRunSchedulesNotifications = false
+            await notificationScheduler.scheduleStatusChanges(statusChanges)
+            await notificationScheduler.scheduleNewReviews(changes.newReviews)
+            await notificationScheduler.scheduleReleaseAlerts(changes.releaseAlerts)
         }
 
         Log.print.notice("[Sync] syncAll completed")
-        return RunOutcome(
-            accountCount: accounts.count,
-            failedCount: changes.failedAccountIds.count,
-            errorCategory: changes.dominantFailureCategory
-        )
+        return outcome
+    }
+
+    /// The end of a run with a deadline: the notifications first (they are
+    /// what a background wake is for), then the post-steps while time is
+    /// left. Each post-step is skipped when no time is left and otherwise
+    /// runs only until the deadline, where it is cancelled and the run ends
+    /// normally: the notifications are already scheduled and the next run
+    /// does the rest. A step past the run's deadline would push the whole
+    /// background wake past the time iOS gives it.
+    ///
+    /// Order: the widget snapshot first (local, what the widgets show); then
+    /// Today's deliveries (they post notifications) and the App Store push
+    /// recovery (D12: alerts the relay missed), before the widget icons,
+    /// which are cosmetic (the widget shows a placeholder until the
+    /// next run caches them).
+    private func finishBoundedRun(_ changes: SyncChange, mode: SyncMode, deadline: ContinuousClock.Instant,
+                                  timedOut: Bool, logsTimings: Bool) async {
+        var statusChanges = changes.statusChanges
+        if let appStorePush {
+            statusChanges = AppStorePushSyncRules.statusChangesToNotify(statusChanges, hookedAppKeys: await appStorePush.hookedAppKeys())
+        }
+        if mode == .lightweight {
+            await notificationScheduler.scheduleStatusChanges(statusChanges)
+            await notificationScheduler.scheduleNewReviews(changes.newReviews)
+            await notificationScheduler.scheduleReleaseAlerts(changes.releaseAlerts)
+            Log.print.notice("[Sync] Scheduled \(statusChanges.count, privacy: .public) status change(s), \(changes.newReviews.count, privacy: .public) new review(s) and \(changes.releaseAlerts.count, privacy: .public) release alert(s)")
+        }
+
+        func hasTime(_ step: String) -> Bool {
+            guard !timedOut, clock.now < deadline, !Task.isCancelled else {
+                Log.print.notice("[Sync] Post-step \(step, privacy: .public) skipped: no time left")
+                return false
+            }
+            return true
+        }
+        // First among the post-steps (it is local and what the widgets
+        // show), but bounded like the others: a snapshot that overruns
+        // the deadline is no longer waited for. Its files are written
+        // atomically (`WidgetDashboardSnapshotStore.save`), so an abandoned
+        // write leaves the previous snapshot or the new one, never a torn file.
+        if hasTime("widget snapshot") {
+            await timed("widget snapshot", until: deadline, logs: logsTimings) { [weak self] in
+                guard let self else { return }
+                await self.widgetSnapshotWriter(self.storage)
+            }
+        }
+        let failedAccountIds = changes.failedAccountIds
+        if hasTime("delivery targets") {
+            await timed("delivery targets", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.deliveryTargets.run(failedAccountIds: failedAccountIds, notifies: mode == .lightweight)
+            }
+        }
+        if appStorePush != nil, hasTime("app store push") {
+            await timed("app store push", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.appStorePush?.syncDidFinish()
+            }
+        }
+        if hasTime("widget icons") {
+            await timed("widget icons", until: deadline, logs: logsTimings) { [weak self] in
+                await self?.preloadWidgetIcons()
+            }
+        }
+    }
+
+    /// Runs `body` until `deadline` at most: then it is cancelled and no
+    /// longer waited for (a step that ignores cancellation finishes on its
+    /// own, unobserved). Cancelling the calling task stops it the same way.
+    private func timed(_ step: String, until deadline: ContinuousClock.Instant, logs: Bool,
+                       _ body: @escaping @MainActor @Sendable () async -> Void) async {
+        let start = clock.now
+        let finished = await Self.race(body, until: deadline)
+        guard finished else {
+            Log.print.notice("[Sync] Post-step \(step, privacy: .public) stopped at the deadline after \((self.clock.now - start).seconds, format: .fixed(precision: 1), privacy: .public) s")
+            return
+        }
+        if logs {
+            Log.print.notice("[Sync] Post-step \(step, privacy: .public) in \((self.clock.now - start).seconds, format: .fixed(precision: 1), privacy: .public) s")
+        }
+    }
+
+    /// `true` when `body` finished before `deadline`; otherwise (or when the
+    /// calling task is cancelled) `body` is cancelled and `false` returned
+    /// right away, without waiting for it to stop.
+    private static func race(_ body: @escaping @MainActor @Sendable () async -> Void,
+                             until deadline: ContinuousClock.Instant) async -> Bool {
+        enum Event: Sendable { case finished, deadline }
+        let (events, continuation) = AsyncStream.makeStream(of: Event.self)
+        let work = Task { @MainActor in
+            await body()
+            continuation.yield(.finished)
+        }
+        let timer = Task.detached {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            continuation.yield(.deadline)
+        }
+        // `nil`: the calling task was cancelled.
+        var first: Event?
+        for await event in events {
+            first = event
+            break
+        }
+        timer.cancel()
+        continuation.finish()
+        guard first == .finished else {
+            work.cancel()
+            return false
+        }
+        return true
+    }
+
+    /// Runs `body`, logging how long it took when `logs`.
+    private func timed(_ step: String, logs: Bool, _ body: () async -> Void) async {
+        let start = clock.now
+        await body()
+        if logs {
+            Log.print.notice("[Sync] Post-step \(step, privacy: .public) in \((self.clock.now - start).seconds, format: .fixed(precision: 1), privacy: .public) s")
+        }
+    }
+
+    /// One account leg of a run: the provider's sync, then its Stores apps.
+    private struct Leg: Sendable {
+        let accountId: String
+        /// "3/12 apple": index and provider, never the account's name.
+        let label: String
+        let run: @Sendable () async -> SyncChange
+    }
+
+    /// Runs every leg and waits for them until `deadline`: then the legs
+    /// still running are cancelled and no longer waited for (a Rust core
+    /// call doesn't stop on cancellation; the leg checks it before writing).
+    /// Returns what the finished legs brought and the unfinished legs.
+    /// Cancelling the calling task ends the wait the same way.
+    private nonisolated static func collect(_ legs: [Leg], until deadline: ContinuousClock.Instant) async -> (SyncChange, [Leg]) {
+        enum Event: Sendable {
+            case finished(Int, SyncChange)
+            case deadline
+        }
+        guard !legs.isEmpty else { return (SyncChange(), []) }
+        let (events, continuation) = AsyncStream.makeStream(of: Event.self)
+        let tasks = legs.enumerated().map { index, leg in
+            Task.detached {
+                let change = await leg.run()
+                continuation.yield(.finished(index, change))
+            }
+        }
+        let timer = Task.detached {
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            continuation.yield(.deadline)
+        }
+        var aggregate = SyncChange()
+        var pending = Set(legs.indices)
+        loop: for await event in events {
+            switch event {
+            case let .finished(index, change):
+                aggregate = aggregate + change
+                pending.remove(index)
+                if pending.isEmpty { break loop }
+            case .deadline:
+                break loop
+            }
+        }
+        timer.cancel()
+        continuation.finish()
+        for index in pending { tasks[index].cancel() }
+        return (aggregate, pending.sorted().map { legs[$0] })
+    }
+
+    /// The provider's sync of one account.
+    private nonisolated static func runLeg(_ item: PreparedAccount, storage: PersistentStorable, mode: SyncMode,
+                                           syncsSigningAssets: Bool) async -> SyncChange {
+        switch item {
+        case let .apple(account, connection):
+            return await runAccountSync(account: account, connection: connection, storage: storage, mode: mode,
+                                        syncsSigningAssets: syncsSigningAssets)
+        case let .googlePlay(account, connection, releaseAlerts):
+            return await runGooglePlaySync(account: account, connection: connection, storage: storage, mode: mode,
+                                           releaseAlerts: releaseAlerts)
+        case let .growth(account, adapter, options):
+            return await GrowthAccountSync(account: account, adapter: adapter, options: options, storage: storage,
+                                           mode: mode).run()
+        case let .codeHost(account, provider):
+            return await runCodeHostSync(account: account, provider: provider, storage: storage)
+        }
     }
 
     /// Which accounts the app sync covers: the stores always, Growth
     /// (Firebase) accounts only while `accountCategories` is ON (their screens
-    /// read the cache then; with the flag OFF they load everything live), code
-    /// host accounts only while their host's flag (`githubAccounts`,
-    /// `gitlabAccounts`, `azureDevOpsAccounts`) is ON, whatever `today` says:
-    /// Today and the Running Pipelines widget read what their leg stores.
-    /// Today's own steps (deliveries, signing assets) check `today` themselves.
+    /// read the cache then; with the flag OFF they load everything live) and the
+    /// code host accounts always: Now and the Running Pipelines widget read
+    /// what their leg stores.
     nonisolated static func isSynced(_ account: AccountModel, featureFlags: FeatureFlags) -> Bool {
         switch account.providerType {
-        case .apple, .googlePlay: return true
+        case .apple, .googlePlay, .github, .gitlab, .azureDevOps: return true
         case .firebase: return featureFlags.isEnabled(.accountCategories)
-        case .github, .gitlab, .azureDevOps:
-            return featureFlags.canAddAccounts(of: account.providerType)
         }
     }
 
@@ -483,10 +837,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let settings = await center.notificationSettings()
         let allowed: Bool
         switch settings.authorizationStatus {
-        case .notDetermined:
-            // Through the tracked prompt: its answer and `notifications_enabled`.
-            allowed = await notificationPermission.requestAuthorization(options: [.alert, .sound])
-        case .denied:
+        case .notDetermined, .denied:
+            // Never asks: the permission is asked only in the push
+            // onboarding's permission step.
             allowed = false
         case .authorized, .provisional, .ephemeral:
             allowed = true
@@ -509,13 +862,24 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     }
     #endif
 
-    private func markInProgress(_ accountId: String, started: Bool) {
+    private func markInProgress(_ accountId: String, started: Bool, generation: Int) {
+        guard generation == runGeneration else { return }
         if started {
             state.accountsInProgress.insert(accountId)
         } else {
             state.accountsInProgress.remove(accountId)
+            state.runCompletedAccountCount += 1
         }
     }
+
+    #if DEBUG
+    /// `-StackFakeSyncLegDelay <seconds>` (fake data mode only): the run's
+    /// legs end one after another over that many seconds. `0` otherwise.
+    static var fakeSyncLegDelay: Double {
+        guard FakeDataMode.current.isEnabled else { return 0 }
+        return max(0, UserDefaults.standard.double(forKey: "StackFakeSyncLegDelay"))
+    }
+    #endif
 
     // MARK: - Private (off MainActor)
 
@@ -533,8 +897,7 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     private nonisolated static func runCodeHostSync(
         account: AccountModel,
         provider: (any CodeHostProviding)?,
-        storage: PersistentStorable,
-        projects: any ProjectStoring
+        storage: PersistentStorable
     ) async -> SyncChange {
         guard let provider else {
             Log.print.error("[Sync] No credentials for a \(account.providerType.rawValue, privacy: .public) account")
@@ -542,21 +905,25 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                                error: String(localized: "No credentials found for this account."))
             return .failed(accountId: account.id, category: .invalidCredentials)
         }
-        return await CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects).run()
+        return await CodeHostAccountSync(account: account, provider: provider, storage: storage).run()
     }
 
     private nonisolated static func runGooglePlaySync(
         account: AccountModel,
-        connection: (any GooglePlaySyncConnecting)?,
+        connection: (any GooglePlayReleaseAlertsSyncConnecting)?,
         storage: PersistentStorable,
-        mode: SyncMode
+        mode: SyncMode,
+        releaseAlerts: GooglePlayReleaseAlertsMode
     ) async -> SyncChange {
         guard let connection else {
             Log.print.error("[Sync] No credentials for \(account.name)")
             await saveMetadata(storage: storage, accountId: account.id, appsSynced: 0, error: "Missing credentials")
             return .failed(accountId: account.id, category: .invalidCredentials)
         }
-        return await GooglePlayAccountSync(account: account, connection: connection, storage: storage, mode: mode).run()
+        // The edit-based rollout read only for an account with its alerts ON.
+        return await GooglePlayAccountSync(account: account, connection: connection, storage: storage, mode: mode,
+                                           releaseAlerts: releaseAlerts,
+                                           rolloutReader: releaseAlerts == .on ? connection : nil).run()
     }
 
     private nonisolated static func runAccountSync(
@@ -617,13 +984,24 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                 )
             }
 
+            // Lightweight: a multi-platform app whose per-platform icons are
+            // all cached reuses them instead of reading its builds (the Rust
+            // core's builds call pages through every build of the app).
+            let cachedPlatformIcons: [String: [AppPlatform: String]] = mode == .lightweight
+                ? cachedMap.mapValues(Self.cachedPlatformIcons(of:))
+                : [:]
             let (enriched, versionIdByAppId) = await enrichApps(
                 baseApps.filter { !$0.isArchived },
-                connection: connection
+                connection: connection,
+                cachedPlatformIcons: cachedPlatformIcons
             )
             let enrichedMap = Dictionary(uniqueKeysWithValues: enriched.map { ($0.id, $0) })
             let finalApps = baseApps.map { enrichedMap[$0.id] ?? $0 }
 
+            // A leg cancelled at the run's deadline writes nothing more: the
+            // next run still sees the status changes (and new reviews) this
+            // one can no longer notify.
+            try Task.checkCancellation()
             var change = SyncChange()
 
             for app in finalApps {
@@ -661,11 +1039,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             )
 
             // Reviews are synced in both modes so the widget's Recent Reviews
-            // stays fresh; lightweight (background) fetches fewer per app to stay
-            // within the background budget.
+            // stays fresh: the newest page of 10 per app, one request each. A
+            // smaller background page missed the new-review notifications of
+            // busier apps between two silent pushes.
             let reviewResult = await syncReviews(
                 for: activeApps,
-                limit: mode == .lightweight ? 3 : 10,
+                limit: 10,
                 connection: connection,
                 storage: storage
             )
@@ -691,6 +1070,10 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             let modeLabel = mode == .lightweight ? "lightweight" : "full"
             Log.print.notice("[Sync] \(account.name): \(finalApps.count) apps, \(reviewResult.saved) reviews, \(phasedSaved) phased (\(modeLabel))")
             return change
+        } catch is CancellationError {
+            // Cancelled at the run's deadline: not an account error.
+            Log.print.notice("[Sync] An App Store Connect leg was cancelled before saving")
+            return .failed(accountId: account.id, category: .unknown)
         } catch {
             await saveMetadata(
                 storage: storage,
@@ -788,14 +1171,30 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
         let awaitingVersions: [AppPlatformVersion]
     }
 
+    /// The per-platform icons an app's cached row already has.
+    private nonisolated static func cachedPlatformIcons(of app: AppModel) -> [AppPlatform: String] {
+        var icons: [AppPlatform: String] = [:]
+        for version in (app.platformVersions ?? []) + (app.awaitingVersions ?? []) {
+            guard let icon = version.iconUrl, !icon.isEmpty, let platform = AppPlatform.from(version.platform),
+                  icons[platform] == nil else { continue }
+            icons[platform] = icon
+        }
+        return icons
+    }
+
+    /// - Parameter cachedPlatformIcons: per app id, the per-platform icons
+    ///   to reuse instead of reading the builds when they cover every
+    ///   platform of the app (empty: always read them).
     private nonisolated static func enrichApps(
         _ apps: [AppModel],
-        connection: any AppleAccountSyncing
+        connection: any AppleAccountSyncing,
+        cachedPlatformIcons: [String: [AppPlatform: String]] = [:]
     ) async -> (enriched: [AppModel], versionIdByAppId: [String: String]) {
         let enrichments = await withTaskGroup(of: AppEnrichment.self) { group in
             for app in apps {
                 let appId = app.id
                 let needsIcon = app.iconUrl == nil
+                let cachedIcons = cachedPlatformIcons[appId] ?? [:]
                 group.addTask {
                     async let iconUrl: String? = needsIcon ? connection.fetchIconUrl(appId: appId) : nil
                     let versions = (try? await connection.fetchAppStoreVersions(appId: appId, limit: 20)) ?? []
@@ -812,8 +1211,12 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
                     let distinctPlatforms = Set(sorted.compactMap { $0.platform })
                     var platformIcons: [AppPlatform: String] = [:]
                     if distinctPlatforms.count > 1 {
-                        let builds = (try? await connection.fetchBuilds(appId: appId, limit: 50)) ?? []
-                        platformIcons = PlatformIconResolver.icons(from: builds)
+                        if distinctPlatforms.isSubset(of: cachedIcons.keys) {
+                            platformIcons = cachedIcons
+                        } else {
+                            let builds = (try? await connection.fetchBuilds(appId: appId, limit: 50)) ?? []
+                            platformIcons = PlatformIconResolver.icons(from: builds)
+                        }
                     }
 
                     var platformVersions: [AppPlatformVersion] = []
@@ -939,6 +1342,9 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
     ) async -> (saved: Int, new: [SyncChange.NewReview]) {
         do {
             let reviews = try await connection.fetchRecentReviews(appId: app.id, limit: limit)
+            // Cancelled at the run's deadline: left for the next run to save
+            // (and notify as new).
+            guard !Task.isCancelled else { return (0, []) }
             var saved = 0
             var newReviews: [SyncChange.NewReview] = []
             for var review in reviews {
@@ -1055,5 +1461,13 @@ final class SyncService: ObservableObject, SyncFollowUpRequesting {
             appsSynced: appsSynced
         )
         try? await storage.save(metadata, id: "sync.account.\(accountId)")
+    }
+}
+
+private extension Duration {
+    /// Seconds, for the timing logs.
+    var seconds: Double {
+        let (seconds, attoseconds) = components
+        return Double(seconds) + Double(attoseconds) / 1e18
     }
 }

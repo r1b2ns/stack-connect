@@ -44,30 +44,6 @@ final class TodayCrashSpikeReviewLinkTests: XCTestCase {
 
     // MARK: Which apps a Firebase project reaches
 
-    func testAProjectLinkingTheFirebaseProjectReachesItsStoreApps() {
-        let project = ProjectModel(name: "Trailhead", colorKey: .green, links: [
-            .firebaseProject(accountId: "fb", projectId: "trailhead"),
-            .appStoreApp(accountId: "asc", appId: "6479201101"),
-            .googlePlayApp(accountId: "play", packageName: "com.northwind.trailhead")
-        ].map { ProjectLink(item: $0) })
-        let viaApp = ProjectModel(name: "Mosaic", colorKey: .blue, links: [
-            .firebaseApp(accountId: "fb", projectId: "mosaic", appId: "1:2:ios:3"),
-            .appStoreApp(accountId: "asc", appId: "6479201103")
-        ].map { ProjectLink(item: $0) })
-        let unrelated = ProjectModel(name: "Ledger", colorKey: .red, links: [.appStoreApp(accountId: "asc", appId: "999")].map { ProjectLink(item: $0) })
-
-        let links = FirebaseTodayProvider.storeAppLinks(projects: [project, viaApp, unrelated], growthProjects: [], appStoreApps: [])
-
-        let trailhead = links[FirebaseAnalyticsWidgetProject.id(accountId: "fb", projectId: "trailhead")]
-        XCTAssertEqual(trailhead?.appStore, ["6479201101"])
-        XCTAssertEqual(trailhead?.googlePlay, ["com.northwind.trailhead"])
-        XCTAssertEqual(trailhead?.appIds(forPlatform: "iOS"), ["6479201101"])
-        XCTAssertEqual(trailhead?.appIds(forPlatform: "Android"), ["com.northwind.trailhead"])
-        XCTAssertEqual(trailhead?.appIds(forPlatform: "web"), [])
-        XCTAssertEqual(links[FirebaseAnalyticsWidgetProject.id(accountId: "fb", projectId: "mosaic")]?.appStore, ["6479201103"])
-        XCTAssertEqual(links.count, 2, "A project without Firebase links nothing")
-    }
-
     func testFirebaseAppsReachTheStoreAppsWithTheirBundleIdOrPackageName() {
         let growth = GrowthProject(
             origin: RecordOrigin(accountId: "fb", provider: .firebase, externalId: "trailhead"), name: "Trailhead",
@@ -78,13 +54,16 @@ final class TodayCrashSpikeReviewLinkTests: XCTestCase {
         )
 
         let links = FirebaseTodayProvider.storeAppLinks(
-            projects: [], growthProjects: [growth],
+            growthProjects: [growth],
             appStoreApps: [app("6479201101", bundleId: "com.northwind.trailhead"), app("777", bundleId: "com.northwind.ledger")]
         )
 
         let trailhead = links[FirebaseAnalyticsWidgetProject.id(accountId: "fb", projectId: "trailhead")]
         XCTAssertEqual(trailhead?.appStore, ["6479201101"])
         XCTAssertEqual(trailhead?.googlePlay, ["com.northwind.trailhead"])
+        XCTAssertEqual(trailhead?.appIds(forPlatform: "iOS"), ["6479201101"])
+        XCTAssertEqual(trailhead?.appIds(forPlatform: "Android"), ["com.northwind.trailhead"])
+        XCTAssertEqual(trailhead?.appIds(forPlatform: "web"), [])
     }
 
     // MARK: Linking
@@ -144,13 +123,17 @@ final class TodayCrashSpikeReviewLinkTests: XCTestCase {
 
     // MARK: The Firebase provider fills the links
 
-    func testTheFirebaseProviderFillsTheSpikesLinkedAppsFromProjects() async throws {
+    func testTheFirebaseProviderFillsTheSpikesLinkedAppsFromTheFirebaseAppsBundleIds() async throws {
         let storage = MockPersistentStorable()
-        let projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
-        try await projects.create(name: "Trailhead", color: .green, items: [
-            .firebaseProject(accountId: "fb", projectId: "trailhead"),
-            .appStoreApp(accountId: "asc", appId: "6479201101")
-        ], dashboard: [])
+        let firebase = AccountModel(id: "fb", name: "Northwind", providerType: .firebase)
+        let growth = GrowthProject(
+            origin: RecordOrigin(accountId: "fb", provider: .firebase, externalId: "trailhead"), name: "Trailhead",
+            apps: [GrowthApp(externalId: "1:1:ios:1", name: "Trailhead iOS", platform: .ios, identifier: "com.northwind.trailhead")],
+            region: nil, details: nil
+        )
+        try await GrowthRepository(storage: storage).saveProjects([growth], scope: GrowthScope(account: firebase))
+        let trailhead = app("6479201101", bundleId: "com.northwind.trailhead")
+        try await storage.save(trailhead, id: "\(trailhead.accountId).\(trailhead.id)")
         let stability = FirebaseVersionStability(fetchedAt: now, current: [
             FirebaseVersionStabilityRow(appVersion: "2.5.9", platform: "iOS", activeUsers: 400, crashFreeRate: 0.97),
             FirebaseVersionStabilityRow(appVersion: "2.5.8", platform: "iOS", activeUsers: 900, crashFreeRate: 0.99)
@@ -158,8 +141,7 @@ final class TodayCrashSpikeReviewLinkTests: XCTestCase {
         let snapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: now, firebaseAccountCount: 1, projects: [
             FirebaseAnalyticsWidgetProject(accountId: "fb", projectId: "trailhead", displayName: "Trailhead", versionStability: stability)
         ])
-        let firebase = AccountModel(id: "fb", name: "Northwind", providerType: .firebase)
-        let provider = FirebaseTodayProvider(storage: storage, snapshot: { snapshot }, projects: projects)
+        let provider = FirebaseTodayProvider(storage: storage, snapshot: { snapshot })
 
         let cards = await provider.cards(context: TodayContext(now: now, accounts: [firebase.id: firebase]))
 

@@ -50,6 +50,7 @@ private struct CodeCIActionsModifier: ViewModifier {
         content
             .codeReadOnlyTokenFlow(
                 state.tokenFlow, host: center.host, purpose: .ci, account: center.account,
+                repository: center.runner.repository,
                 onCloseSheet: { center.closeReadOnlySheet(updateToken: $0) },
                 onSheetDismiss: { center.readOnlySheetDidDismiss() },
                 onTokenUpdateFinished: { Task { await center.tokenUpdateDidFinish() } }
@@ -88,6 +89,27 @@ enum CodeWritePurpose: Equatable {
     /// Merge a pull request (the merge sheet): the merge's permissions,
     /// and that nothing was merged.
     case merge
+    /// Turn push on for a repository (Settings › Push, Azure DevOps): the
+    /// service hook and approval scopes.
+    case push
+    /// Star, watch or fork a repository (plan
+    /// `code-repositories-and-feed.md`, phase 4): the user's own scopes.
+    case discovery
+    /// Create, edit, close or comment on issues / work items (plan phase
+    /// 5). Its own purpose rather than `.discovery`: the permission differs
+    /// (GitHub "Issues", Azure DevOps "Work Items"). No "Ask an Admin"
+    /// (no permission request kind for issues yet).
+    case issues
+    /// Mark notifications read / To-Do items done (plan phase 6): GitHub's
+    /// classic `notifications` scope, GitLab's `api`.
+    case inbox
+    /// Create a tag (Code › Tags "+"): the repository's contents.
+    case tags
+    /// Create a release (Code › Releases "+"): the repository's contents.
+    case releases
+    /// Change repository settings (repository home "…" › Repository
+    /// Settings): admin-level permissions.
+    case settings
 
     /// The read-only sheet's message for `host`.
     func readOnlyMessage(_ host: CodeHostKind) -> String {
@@ -96,7 +118,37 @@ enum CodeWritePurpose: Equatable {
         case .pullRequests: return CodeReviewCopy.readOnlyMessage(host)
         case .review:       return CodeReviewCopy.readOnlyMessage(host) + "\n\n" + CodeReviewCopy.reviewNotSent
         case .merge:        return CodeMergeCopy.readOnlyMessage(host)
+        case .push:         return PushSettingsCopy.pushScopesMessage(host)
+        case .discovery:    return CodeRepositoryActionsCopy.readOnlyMessage(host)
+        case .issues:       return CodeIssuesCopy.readOnlyMessage(host)
+        case .inbox:        return CodeFeedCopy.readOnlyMessage(host)
+        case .tags:         return CodeReleaseCreationCopy.readOnlyTags(host)
+        case .releases:     return CodeReleaseCreationCopy.readOnlyReleases(host)
+        case .settings:     return CodeRepositorySettingsCopy.readOnlyMessage(host)
         }
+    }
+
+    /// The role an admin grants for this write ("Ask an Admin" on the
+    /// read-only sheet). A 403 on a write may be the token or the person's
+    /// role in the repository, so both fixes are offered. `nil` for `.push`:
+    /// that sheet is only about the token's own scopes, which the person
+    /// changes themselves (an admin can't). `nil` for `.discovery` too:
+    /// stars, watching and forks are the person's own; and for `.issues`
+    /// (the token's scope is what's usually missing).
+    var permissionKind: CodeHostPermissionKind? {
+        switch self {
+        case .ci:                    return .runPipelines
+        case .pullRequests, .review: return .reviewPullRequests
+        case .merge:                 return .mergePullRequests
+        case .push, .discovery, .issues, .inbox, .tags, .releases, .settings: return nil
+        }
+    }
+
+    /// The request "Ask an Admin" shares for `repository`; `nil` without a
+    /// repository or for `.push`.
+    func permissionRequest(for repository: CodeRepository?) -> CodeHostPermissionRequest? {
+        guard let repository, let kind = permissionKind else { return nil }
+        return CodeHostPermissionRequest(kind: kind, repository: repository)
     }
 
     /// The permission's own name on `host`.
@@ -105,19 +157,28 @@ enum CodeWritePurpose: Equatable {
         case .ci:                    return CodeCIActionsCopy.writePermission(host)
         case .pullRequests, .review: return CodeReviewCopy.writePermission(host)
         case .merge:                 return CodeMergeCopy.writePermission(host)
+        case .push:                  return PushSettingsCopy.pushScopes(host)
+        case .discovery:             return CodeRepositoryActionsCopy.writePermission(host)
+        case .issues:                return CodeIssuesCopy.writePermission(host)
+        case .inbox:                 return CodeFeedCopy.writePermission(host)
+        case .tags, .releases:       return CodeReleaseCreationCopy.writePermission(host)
+        case .settings:              return CodeRepositorySettingsCopy.writePermission(host)
         }
     }
 }
 
 extension View {
     /// Presents `flow`: the "This token only reads" sheet (for `purpose`),
-    /// then, after "Update Token", the account's reconnect wizard. The
-    /// callbacks feed the owner's `CodeReadOnlyTokenFlow`.
+    /// then, after "Update Token", the account's reconnect wizard (none
+    /// without `account`). The callbacks feed the owner's
+    /// `CodeReadOnlyTokenFlow`. With `repository`, the sheet also offers
+    /// "Ask an Admin" (`CodeWritePurpose.permissionRequest(for:)`).
     func codeReadOnlyTokenFlow(
         _ flow: CodeReadOnlyTokenFlow,
         host: CodeHostKind,
         purpose: CodeWritePurpose,
-        account: AccountModel,
+        account: AccountModel?,
+        repository: CodeRepository? = nil,
         onCloseSheet: @escaping (Bool) -> Void,
         onSheetDismiss: @escaping () -> Void,
         onTokenUpdateFinished: @escaping () -> Void
@@ -130,7 +191,7 @@ extension View {
                 ),
                 onDismiss: onSheetDismiss
             ) {
-                CodeReadOnlyTokenSheet(host: host, purpose: purpose, onClose: onCloseSheet)
+                CodeReadOnlyTokenSheet(host: host, purpose: purpose, repository: repository, onClose: onCloseSheet)
                     .presentationDetents([.medium, .large])
                     .stackFormSheet()
             }
@@ -138,8 +199,10 @@ extension View {
                 get: { flow.isShowingTokenUpdate },
                 set: { if !$0, flow.isShowingTokenUpdate { onTokenUpdateFinished() } }
             )) {
-                AccountWizardViewFactory.build(entry: .reconnect(account)) {
-                    onTokenUpdateFinished()
+                if let account {
+                    AccountWizardViewFactory.build(entry: .reconnect(account), source: .code) {
+                        onTokenUpdateFinished()
+                    }
                 }
             }
     }
@@ -154,6 +217,8 @@ struct CodeReadOnlyTokenSheet: View {
 
     let host: CodeHostKind
     var purpose: CodeWritePurpose = .ci
+    /// The repository written to: "Ask an Admin" names it.
+    var repository: CodeRepository? = nil
     /// `true`: "Update Token"; `false`: "Not Now".
     let onClose: (Bool) -> Void
 
@@ -170,7 +235,8 @@ struct CodeReadOnlyTokenSheet: View {
             secondaryButton: .notNow,
             screen: .codeReadOnlyToken,
             onPrimary: { onClose(true) },
-            onSecondary: { onClose(false) }
+            onSecondary: { onClose(false) },
+            permissionRequest: purpose.permissionRequest(for: repository)
         )
         .accessibilityIdentifier("codeCI.readOnlySheet")
     }

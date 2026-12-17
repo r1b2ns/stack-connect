@@ -25,7 +25,7 @@ protocol PipelineRunDetailViewModelProtocol: ObservableObject {
     /// it shows "Copied" for a moment.
     func copySHA()
 
-    // MARK: CI write actions (flag `codeHostCIWrites`)
+    // MARK: CI write actions
 
     /// Confirmation, read-only sheet, token update, errors and toasts of the
     /// write actions (`.codeCIActions(_:)`; the confirmation is anchored to
@@ -197,9 +197,14 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
     private(set) var shaCopiedResetTask: Task<Void, Never>?
     /// Excerpts already read, by job id (this screen's life only).
     private var excerpts: [String: PipelineRunExcerptState] = [:]
+    /// The job to open first instead of `defaultJob(in:)` (the Feed's "CI
+    /// failed" names the failing job), when the run has it.
+    private let initialJobId: String?
     /// How often a live run is read again (`pollWhileLive`).
     private let pollInterval: Duration
     private var provider: (any CodeHostProviding)?
+    /// Sends a live GitHub run's jobs to the relay for its CI Live Activity.
+    private let jobsReporter: (any CIRunJobsReporting)?
     /// The excerpt being read, if any (tests await it).
     private(set) var excerptTask: Task<Void, Never>?
     private var cancellables = Set<AnyCancellable>()
@@ -208,16 +213,19 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         run: CodePipelineRun,
         repository: CodeRepository,
         account: AccountModel,
+        initialJobId: String? = nil,
         keychain: KeyStorable = KeychainStorable.shared,
         analytics: AnalyticsTracking = AnalyticsService.shared,
         providers: (any CodeHostProviderMaking)? = nil,
         pollInterval: Duration = TodayLiveRefresher.interval,
-        featureFlags: FeatureFlags = .shared,
         accessCache: CodeHostWriteAccessCache? = nil,
         pasteboard: CodePasteboardWriting = SystemCodePasteboard(),
-        copiedDuration: Duration = .seconds(1.5)
+        copiedDuration: Duration = .seconds(1.5),
+        jobsReporter: (any CIRunJobsReporting)? = nil
     ) {
         self.uiState = PipelineRunDetailUiState(run: run, repository: repository, account: account)
+        self.jobsReporter = jobsReporter
+        self.initialJobId = initialJobId
         self.pasteboard = pasteboard
         self.copiedDuration = copiedDuration
         self.pollInterval = pollInterval
@@ -225,7 +233,7 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         self.analytics = analytics
         let providers = providers ?? BackendEnvironment.codeHostProviders
         self.providers = providers
-        let runner = CodeCIActionRunner(account: account, repository: repository, featureFlags: featureFlags, keychain: keychain,
+        let runner = CodeCIActionRunner(account: account, repository: repository, keychain: keychain,
                                         analytics: analytics, providers: providers, accessCache: accessCache)
         self.ciActions = CodeCIActionCenter(runner: runner, screen: .pipelineRunDetail)
         // The buttons read the center's state: re-render with it.
@@ -411,13 +419,16 @@ final class PipelineRunDetailViewModel: PipelineRunDetailViewModelProtocol {
         do {
             uiState.jobs = try await provider.pipelineJobs(of: uiState.run, in: repository)
             uiState.jobsError = nil
+            (jobsReporter ?? CIRunJobsReporter.shared).report(jobs: uiState.jobs, of: uiState.run, in: repository,
+                                                              accountId: uiState.account.id)
         } catch {
             let codeHostError = CodeHostError.from(error)
             Log.print.error("[PipelineRunDetail] Jobs failed: \(codeHostError.category, privacy: .public)")
             uiState.jobsError = codeHostError.message(host: repository.host)
             return
         }
-        let selected = uiState.hasSelected ? uiState.selectedJob : Self.defaultJob(in: uiState.jobs)
+        let preferred = initialJobId.flatMap { id in uiState.jobs.first { $0.id == id } }
+        let selected = uiState.hasSelected ? uiState.selectedJob : (preferred ?? Self.defaultJob(in: uiState.jobs))
         uiState.selectedJobId = selected?.id
         uiState.hasSelected = true
         if let selected {

@@ -1,318 +1,158 @@
 import XCTest
 @testable import StackConnect
 
+/// `ProjectSuggestionEngine` (plan `projects.md` §6): the same product found
+/// across accounts by bundle ID / package name, then name; variants unchecked.
 final class ProjectSuggestionEngineTests: XCTestCase {
 
-    // MARK: - Fixtures
+    // MARK: Fixtures
 
-    private func ascApp(_ id: String, _ name: String, bundleId: String, account: String = "asc") -> AppModel {
-        AppModel(id: id, name: name, bundleId: bundleId, accountId: account)
+    private let iosCheckout = ProjectSuggestionCandidate(
+        item: .appStoreApp(accountId: "asc", appId: "1"), title: "Checkout", detail: "com.example.checkout",
+        identifiers: ["com.example.checkout"])
+    private let androidCheckout = ProjectSuggestionCandidate(
+        item: .googlePlayApp(accountId: "play", packageName: "com.example.checkout"), title: "Checkout",
+        detail: "com.example.checkout", identifiers: ["com.example.checkout"])
+    private let firebaseCheckout = ProjectSuggestionCandidate(
+        item: .firebaseProject(accountId: "fb", projectId: "checkout-prod"), title: "checkout-prod", detail: "checkout-prod",
+        identifiers: ["com.example.checkout"])
+    private let firebaseCheckoutHml = ProjectSuggestionCandidate(
+        item: .firebaseProject(accountId: "fb", projectId: "checkout-hml"), title: "checkout-hml", detail: "checkout-hml",
+        identifiers: ["com.example.checkout.hml"])
+    private let repoCheckoutIOS = ProjectSuggestionCandidate(
+        item: .repository(accountId: "gh", host: .github, path: "acme/checkout-ios"), title: "checkout-ios", detail: "acme/checkout-ios")
+    private let iosLoyalty = ProjectSuggestionCandidate(
+        item: .appStoreApp(accountId: "asc", appId: "2"), title: "Loyalty", detail: "com.example.loyalty",
+        identifiers: ["com.example.loyalty"])
+    private let androidLoyalty = ProjectSuggestionCandidate(
+        item: .googlePlayApp(accountId: "play", packageName: "com.example.loyalty"), title: "Loyalty Club",
+        detail: "com.example.loyalty", identifiers: ["com.example.loyalty"])
+    private let repoUnrelated = ProjectSuggestionCandidate(
+        item: .repository(accountId: "gh", host: .github, path: "acme/infra"), title: "infra", detail: "acme/infra")
+
+    private var everything: [ProjectSuggestionCandidate] {
+        [iosCheckout, androidCheckout, firebaseCheckout, firebaseCheckoutHml, repoCheckoutIOS, iosLoyalty, androidLoyalty, repoUnrelated]
     }
 
-    private func playApp(_ packageName: String, _ title: String?, account: String = "play") -> ProjectSuggestionInventory.GooglePlayApp {
-        ProjectSuggestionInventory.GooglePlayApp(
-            accountId: account,
-            app: GooglePlayAppItem(id: packageName, packageName: packageName, title: title, isManuallyAdded: false)
-        )
+    private func suggestion(named name: String, in suggestions: [ProjectSuggestion]) throws -> ProjectSuggestion {
+        try XCTUnwrap(suggestions.first { $0.name == name }, "No suggestion named \(name)")
     }
 
-    private func firebaseProject(_ projectId: String, _ name: String, identifiers: [String], account: String = "fb") -> FirebaseCatalogProject {
-        FirebaseCatalogProject(
-            accountId: account,
-            projectId: projectId,
-            displayName: name,
-            apps: identifiers.enumerated().map { index, identifier in
-                FirebaseCatalogApp(appId: "1:\(projectId):\(index)", displayName: identifier, identifier: identifier)
-            }
-        )
+    // MARK: Matching
+
+    func testSameBundleIdAndPackageAreOneProduct() throws {
+        let suggestions = ProjectSuggestionEngine.suggestions(from: [iosCheckout, androidCheckout, repoUnrelated])
+
+        XCTAssertEqual(suggestions.count, 1)
+        let checkout = try suggestion(named: "Checkout", in: suggestions)
+        XCTAssertEqual(checkout.reason(for: iosCheckout.item), .sameBundleId)
+        XCTAssertEqual(checkout.reason(for: androidCheckout.item), .samePackage)
+        XCTAssertEqual(checkout.preselectedItems, [iosCheckout.item, androidCheckout.item])
+        XCTAssertNil(checkout.reason(for: repoUnrelated.item), "An unrelated repository is left out")
     }
 
-    private func reasons(_ links: [SuggestedLink]) -> [LinkedItemRef: ProjectSuggestionReason] {
-        Dictionary(links.map { ($0.item, $0.reason) }, uniquingKeysWith: { first, _ in first })
+    func testAFirebaseProjectJoinsByItsRegisteredBundleId() throws {
+        let checkout = try suggestion(named: "Checkout", in: ProjectSuggestionEngine.suggestions(from: everything))
+
+        XCTAssertEqual(checkout.reason(for: firebaseCheckout.item), .bundleIdRegistered)
+        XCTAssertTrue(checkout.preselectedItems.contains(firebaseCheckout.item))
     }
 
-    private func preselected(_ links: [SuggestedLink]) -> Set<LinkedItemRef> {
-        Set(links.filter(\.isPreselected).map(\.item))
+    func testASimilarNameJoinsChecked() throws {
+        let checkout = try suggestion(named: "Checkout", in: ProjectSuggestionEngine.suggestions(from: everything))
+
+        XCTAssertEqual(checkout.reason(for: repoCheckoutIOS.item), .similarName, "checkout-ios is Checkout's repository")
+        XCTAssertTrue(checkout.preselectedItems.contains(repoCheckoutIOS.item))
     }
 
-    // MARK: - Normalization
+    func testAVariantIsSuggestedUnchecked() throws {
+        let checkout = try suggestion(named: "Checkout", in: ProjectSuggestionEngine.suggestions(from: everything))
 
-    func testIdentifiersAreTrimmedAndLowercased() {
-        XCTAssertEqual(ProjectSuggestionEngine.normalizedIdentifier("  Com.Acme.App \n"), "com.acme.app")
+        XCTAssertEqual(checkout.reason(for: firebaseCheckoutHml.item), .variant)
+        XCTAssertTrue(checkout.items.contains(firebaseCheckoutHml.item))
+        XCTAssertFalse(checkout.preselectedItems.contains(firebaseCheckoutHml.item))
+        XCTAssertTrue(ProjectSuggestionReason.variant.isWeak)
     }
 
-    func testVariantSuffixesStripToTheBase() {
-        XCTAssertEqual(ProjectSuggestionEngine.baseIdentifier("com.acme.app.hml"), "com.acme.app")
-        XCTAssertEqual(ProjectSuggestionEngine.baseIdentifier("com.acme.app.HOMOLOG"), "com.acme.app")
-        XCTAssertEqual(ProjectSuggestionEngine.baseIdentifier("com.acme.app.dev.debug"), "com.acme.app", "Stacked suffixes")
-        XCTAssertEqual(ProjectSuggestionEngine.baseIdentifier("com.acme.app.wear"), "com.acme.app.wear", "Not a variant suffix")
-        XCTAssertEqual(ProjectSuggestionEngine.baseIdentifier("com.test"), "com.test", "At least two components stay")
+    func testProductsStayApartAndAreSortedByName() {
+        let suggestions = ProjectSuggestionEngine.suggestions(from: everything)
+
+        XCTAssertEqual(suggestions.map(\.name), ["Checkout", "Loyalty"])
+        XCTAssertEqual(suggestions[1].items, [iosLoyalty.item, androidLoyalty.item])
     }
 
-    func testNameSimilarity() {
-        XCTAssertTrue(ProjectSuggestionEngine.namesAreSimilar("Clínica Vida", "clinica vida"), "Case and accents")
-        XCTAssertTrue(ProjectSuggestionEngine.namesAreSimilar("Trailhead", "Trailhead iOS"), "Contained at word boundaries")
-        XCTAssertFalse(ProjectSuggestionEngine.namesAreSimilar("Vida", "Clínica Vidal"), "Not a whole word")
-        XCTAssertFalse(ProjectSuggestionEngine.namesAreSimilar("Go", "Go Fast"), "Shorter than 4 characters")
-        XCTAssertFalse(ProjectSuggestionEngine.namesAreSimilar("Clínica Vida", "Clínica Sorriso"))
-        XCTAssertFalse(ProjectSuggestionEngine.namesAreSimilar("", "Anything"))
+    func testMembersAreOrderedByStoreSection() throws {
+        let checkout = try suggestion(named: "Checkout", in: ProjectSuggestionEngine.suggestions(from: everything.reversed()))
+
+        XCTAssertEqual(checkout.members.map { $0.candidate.provider }, [.apple, .googlePlay, .firebase, .firebase, .github])
     }
 
-    // MARK: - Wizard suggestions
+    func testAGroupOfVariantsOnlyIsTheProductItself() throws {
+        let iosHml = ProjectSuggestionCandidate(item: .appStoreApp(accountId: "asc", appId: "9"), title: "Checkout HML",
+                                                detail: "com.example.checkout.hml", identifiers: ["com.example.checkout.hml"])
+        let suggestions = ProjectSuggestionEngine.suggestions(from: [iosHml, firebaseCheckoutHml])
 
-    func testSameBundleIdAcrossStoresIsAnExactPreselectedMatch() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Acme", bundleId: "com.acme.app"), ascApp("2", "Other", bundleId: "com.other")]
-        inventory.googlePlayApps = [playApp("COM.ACME.APP ", "Acme for Android")]
-
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
-
-        XCTAssertEqual(links.map(\.item), [
-            .appStoreApp(accountId: "asc", appId: "1"),
-            .googlePlayApp(accountId: "play", packageName: "COM.ACME.APP ")
-        ])
-        XCTAssertEqual(links.map(\.reason), [.origin, .samePackage])
-        XCTAssertTrue(links.allSatisfy(\.isPreselected))
+        let only = try XCTUnwrap(suggestions.first)
+        XCTAssertEqual(only.preselectedItems.count, 2, "Nothing to tell apart: both checked")
     }
 
-    func testSameBundleIdInAnotherAppStoreAccountMatches() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [
-            ascApp("1", "Acme", bundleId: "com.acme.app", account: "asc"),
-            ascApp("9", "Acme", bundleId: "com.acme.app", account: "asc-client")
-        ]
+    // MARK: Exclusions
 
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
+    func testItemsAlreadyInAProjectAreLeftOut() throws {
+        let used: Set<StackProjectItem> = [iosCheckout.item, androidCheckout.item]
 
-        XCTAssertEqual(reasons(links)[.appStoreApp(accountId: "asc-client", appId: "9")], .samePackage)
+        let suggestions = ProjectSuggestionEngine.suggestions(from: everything, excluding: used)
+
+        let checkout = try XCTUnwrap(suggestions.first { $0.items.contains(firebaseCheckout.item) })
+        XCTAssertFalse(checkout.items.contains(iosCheckout.item))
+        XCTAssertFalse(checkout.items.contains(androidCheckout.item))
+        XCTAssertTrue(checkout.items.contains(repoCheckoutIOS.item), "The rest still match by name")
     }
 
-    func testFirebaseProjectRegisteringTheBundleIdMatchesAndBringsItsOtherApps() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Acme", bundleId: "com.acme.ios")]
-        inventory.googlePlayApps = [playApp("com.acme.android", "Acme")]
-        inventory.firebaseProjects = [
-            firebaseProject("acme-prod", "Acme Production", identifiers: ["com.acme.ios", "com.acme.android"]),
-            firebaseProject("unrelated", "Unrelated", identifiers: ["com.unrelated"])
-        ]
+    func testASuggestionNeedsTwoItemsLeft() {
+        let used: Set<StackProjectItem> = [iosLoyalty.item]
 
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
-        let byItem = reasons(links)
+        let suggestions = ProjectSuggestionEngine.suggestions(from: [iosLoyalty, androidLoyalty], excluding: used)
 
-        XCTAssertEqual(byItem[.firebaseProject(accountId: "fb", projectId: "acme-prod")], .bundleRegisteredInFirebase)
-        XCTAssertEqual(byItem[.googlePlayApp(accountId: "play", packageName: "com.acme.android")], .bundleRegisteredInFirebase,
-                       "The Android app is registered in the same Firebase project")
-        XCTAssertNil(byItem[.firebaseProject(accountId: "fb", projectId: "unrelated")])
-        XCTAssertEqual(preselected(links).count, 3)
-        XCTAssertEqual(links.map(\.item.service), [.appStore, .googlePlay, .firebase], "Origin, then by service")
+        XCTAssertTrue(suggestions.isEmpty)
     }
 
-    func testVariantsAreGroupedButNotPreselected() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [
-            ascApp("1", "Acme", bundleId: "com.acme.app"),
-            ascApp("2", "Acme HML", bundleId: "com.acme.app.hml")
-        ]
-        inventory.googlePlayApps = [playApp("com.acme.app.staging", "Acme Staging")]
-        // One Firebase project registers prod and homologation: the project
-        // is exact, but it must not pull the homologation app in as exact.
-        inventory.firebaseProjects = [firebaseProject("acme", "Acme", identifiers: ["com.acme.app", "com.acme.app.hml"])]
-
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
-        let byItem = reasons(links)
-
-        XCTAssertEqual(byItem[.appStoreApp(accountId: "asc", appId: "2")], .variantOfSameApp)
-        XCTAssertEqual(byItem[.googlePlayApp(accountId: "play", packageName: "com.acme.app.staging")], .variantOfSameApp)
-        XCTAssertEqual(byItem[.firebaseProject(accountId: "fb", projectId: "acme")], .bundleRegisteredInFirebase)
-        XCTAssertEqual(preselected(links), [
-            .appStoreApp(accountId: "asc", appId: "1"),
-            .firebaseProject(accountId: "fb", projectId: "acme")
-        ])
-        XCTAssertEqual(links.last?.reason, .variantOfSameApp, "Variants after the exact matches")
+    func testNothingMatchingMeansNoSuggestion() {
+        XCTAssertTrue(ProjectSuggestionEngine.suggestions(from: [iosLoyalty, repoUnrelated, firebaseCheckoutHml]).isEmpty,
+                      "From scratch: the user builds the project")
+        XCTAssertTrue(ProjectSuggestionEngine.suggestions(from: []).isEmpty)
     }
 
-    func testStartingFromAVariantPreselectsTheSameVariantOnly() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [
-            ascApp("1", "Acme", bundleId: "com.acme.app"),
-            ascApp("2", "Acme HML", bundleId: "com.acme.app.hml")
-        ]
-        inventory.googlePlayApps = [playApp("com.acme.app.hml", "Acme HML")]
+    // MARK: Keys
 
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "2"), in: inventory)
-
-        XCTAssertEqual(preselected(links), [
-            .appStoreApp(accountId: "asc", appId: "2"),
-            .googlePlayApp(accountId: "play", packageName: "com.acme.app.hml")
-        ])
-        XCTAssertEqual(reasons(links)[.appStoreApp(accountId: "asc", appId: "1")], .variantOfSameApp)
+    func testIdentifierBaseStripsVariantsAndPlatforms() {
+        XCTAssertEqual(ProjectSuggestionEngine.identifierBase("com.Example.Checkout.hml")?.base, "com.example.checkout")
+        XCTAssertEqual(ProjectSuggestionEngine.identifierBase("com.example.checkout.hml")?.isVariant, true)
+        XCTAssertEqual(ProjectSuggestionEngine.identifierBase("com.example.checkout-staging")?.base, "com.example.checkout")
+        XCTAssertEqual(ProjectSuggestionEngine.identifierBase("com.example.checkout.ios")?.base, "com.example.checkout")
+        XCTAssertEqual(ProjectSuggestionEngine.identifierBase("com.example.checkout.ios")?.isVariant, false)
     }
 
-    func testNameOnlyMatchIsWeakAndNotPreselected() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Clínica Vida", bundleId: "br.com.agency.clinicavida")]
-        inventory.googlePlayApps = [playApp("com.clinicavida.android", "Clinica Vida")]
-        inventory.firebaseProjects = [firebaseProject("clinica-vida", "Clínica Vida App", identifiers: [])]
-        inventory.repositories = [ProjectSuggestionInventory.Repository(accountId: "gh", host: .github, path: "agency/clinica-vida")]
-
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
-
-        XCTAssertEqual(links.count, 4)
-        XCTAssertEqual(links.dropFirst().map(\.reason), [.repositoryName, .similarName, .similarName],
-                       "The repository's name is the app's: its own reason, with the checked matches")
-        XCTAssertEqual(preselected(links), [
-            .appStoreApp(accountId: "asc", appId: "1"),
-            .repository(accountId: "gh", host: .github, path: "agency/clinica-vida")
-        ], "A repository named exactly like the app is checked; the other name matches aren't")
+    func testNameKeyFoldsCaseAccentsPlatformsAndVariants() {
+        XCTAssertEqual(ProjectSuggestionEngine.nameKey("Checkout iOS")?.key, "checkout")
+        XCTAssertEqual(ProjectSuggestionEngine.nameKey("checkout-prod")?.key, "checkout")
+        XCTAssertEqual(ProjectSuggestionEngine.nameKey("Promoção App")?.key, "promocao")
+        XCTAssertEqual(ProjectSuggestionEngine.nameKey("checkout-hml")?.isVariant, true)
+        XCTAssertNil(ProjectSuggestionEngine.nameKey("App"), "Nothing meaningful left")
     }
 
-    func testUnknownOriginHasNoSuggestions() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Acme", bundleId: "com.acme")]
+    // MARK: Candidates
 
-        XCTAssertTrue(ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "missing"), in: inventory).isEmpty)
-        XCTAssertTrue(ProjectSuggestionEngine.suggestions(startingFrom: .unknown(raw: Data()), in: inventory).isEmpty)
-    }
+    func testCandidatesComeFromTheInventoryWithTheirIdentifiers() {
+        let inventory = StackProjectFixtures.inventory()
+        let registered: [StackProjectItem: [String]] = [StackProjectFixtures.firebaseItem: ["com.contoso.app"]]
 
-    func testAnAppWithoutMatchesSuggestsItselfOnly() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Acme", bundleId: "com.acme"), ascApp("2", "Zeta", bundleId: "com.zeta")]
+        let candidates = ProjectSuggestionEngine.candidates(from: inventory, firebaseIdentifiers: registered)
 
-        let links = ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "asc", appId: "1"), in: inventory)
-
-        XCTAssertEqual(links.map(\.reason), [.origin])
-    }
-
-    // MARK: - Unlinked groups
-
-    func testWhiteLabelAppsWithDifferentBundleIdsStaySeparateGroups() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [
-            ascApp("1", "Clínica Vida", bundleId: "br.agency.clinicavida"),
-            ascApp("2", "Dental Plus", bundleId: "br.agency.dentalplus"),
-            ascApp("3", "Pet Care", bundleId: "br.agency.petcare")
-        ]
-        inventory.googlePlayApps = [
-            playApp("br.agency.clinicavida", "Clínica Vida"),
-            playApp("br.agency.dentalplus", "Dental Plus")
-        ]
-
-        let groups = ProjectSuggestionEngine.unlinkedGroups(in: inventory, existingProjects: [])
-
-        XCTAssertEqual(groups.map(\.name), ["Clínica Vida", "Dental Plus"], "Pet Care has no match in another service")
-        XCTAssertEqual(groups.map { $0.links.count }, [2, 2])
-        XCTAssertEqual(groups[0].services, [.appStore, .googlePlay])
-        XCTAssertEqual(groups[0].origin.item, .appStoreApp(accountId: "asc", appId: "1"), "Anchored on the App Store app")
-    }
-
-    func testWhiteLabelAppsWithMatchingNamesShareAGroup() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Clínica Vida", bundleId: "br.agency.app1")]
-        inventory.googlePlayApps = [playApp("br.agency.app2", "Clinica Vida")]
-
-        let groups = ProjectSuggestionEngine.unlinkedGroups(in: inventory, existingProjects: [])
-
-        XCTAssertEqual(groups.count, 1)
-        XCTAssertEqual(groups[0].links.last?.reason, .similarName)
-        XCTAssertEqual(groups[0].preselectedItems, [.appStoreApp(accountId: "asc", appId: "1")])
-    }
-
-    func testItemsInAProjectAreLeftOutOfTheGroups() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Acme", bundleId: "com.acme"), ascApp("2", "Zeta", bundleId: "com.zeta")]
-        inventory.googlePlayApps = [playApp("com.acme", "Acme"), playApp("com.zeta", "Zeta")]
-        inventory.firebaseProjects = [firebaseProject("zeta", "Zeta", identifiers: ["com.zeta"])]
-        let project = ProjectModel(name: "Acme", links: [
-            ProjectLink(item: .appStoreApp(accountId: "asc", appId: "1")),
-            ProjectLink(item: .firebaseApp(accountId: "fb", projectId: "zeta", appId: "x"))
-        ])
-
-        let groups = ProjectSuggestionEngine.unlinkedGroups(in: inventory, existingProjects: [project])
-
-        XCTAssertEqual(groups.map(\.name), ["Zeta"], "Acme's App Store app is linked: its Play app alone has no match")
-        XCTAssertEqual(Set(groups[0].links.map(\.item)), [
-            .appStoreApp(accountId: "asc", appId: "2"),
-            .googlePlayApp(accountId: "play", packageName: "com.zeta")
-        ], "A Firebase project with a linked app counts as linked")
-    }
-
-    func testAnItemBelongsToOneGroupAtMost() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [
-            ascApp("1", "Acme", bundleId: "com.acme", account: "a"),
-            ascApp("2", "Acme", bundleId: "com.acme", account: "b")
-        ]
-        inventory.googlePlayApps = [playApp("com.acme", "Acme")]
-
-        let groups = ProjectSuggestionEngine.unlinkedGroups(in: inventory, existingProjects: [])
-
-        XCTAssertEqual(groups.count, 1)
-        XCTAssertEqual(groups[0].links.count, 3)
-    }
-
-    func testFirebaseOnlyMatchFormsAGroup() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.appStoreApps = [ascApp("1", "Trailhead", bundleId: "com.northwind.trailhead")]
-        inventory.firebaseProjects = [firebaseProject("trailhead-prod", "Trailhead", identifiers: ["com.northwind.trailhead"])]
-
-        let groups = ProjectSuggestionEngine.unlinkedGroups(in: inventory, existingProjects: [])
-
-        XCTAssertEqual(groups.count, 1)
-        XCTAssertEqual(groups[0].services, [.appStore, .firebase])
-        XCTAssertEqual(groups[0].links.last?.reason, .bundleRegisteredInFirebase)
-    }
-
-    func testEmptyInputs() {
-        XCTAssertTrue(ProjectSuggestionEngine.unlinkedGroups(in: .empty, existingProjects: []).isEmpty)
-        XCTAssertTrue(ProjectSuggestionEngine.suggestions(startingFrom: .appStoreApp(accountId: "a", appId: "1"), in: .empty).isEmpty)
-    }
-
-    // MARK: - Inventory
-
-    func testLiveFirebaseProjectsKeepTheKnownApps() {
-        var inventory = ProjectSuggestionInventory()
-        inventory.firebaseProjects = [
-            firebaseProject("acme", "Acme", identifiers: ["com.acme"]),
-            firebaseProject("gone", "Gone", identifiers: []),
-            firebaseProject("other", "Other", identifiers: [], account: "fb2")
-        ]
-
-        inventory.setFirebaseProjects([
-            FirebaseCatalogProject(accountId: "fb", projectId: "acme", displayName: "Acme"),
-            FirebaseCatalogProject(accountId: "fb", projectId: "new", displayName: "New")
-        ], accountId: "fb")
-
-        XCTAssertEqual(inventory.firebaseProjects.map(\.projectId), ["other", "acme", "new"])
-        XCTAssertEqual(inventory.firebaseProjects[1].apps.compactMap(\.identifier), ["com.acme"])
-    }
-
-    // MARK: - Link summary
-
-    private func link(_ item: LinkedItemRef, _ title: String, reason: ProjectSuggestionReason = .samePackage) -> SuggestedLink {
-        SuggestedLink(item: item, title: title, detail: nil, iconURL: nil, reason: reason, isPreselected: true)
-    }
-
-    /// Regression: the suggestions sheet read "Mosaic Notes · Mosaic Notes ·
-    /// Mosaic Notes" for the same app on both stores and in Firebase.
-    func testTheLinkSummaryShowsEachDistinctNameOnce() {
-        let origin = link(.appStoreApp(accountId: "asc", appId: "1"), "Mosaic Notes", reason: .origin)
-        let group = SuggestionGroup(origin: origin, links: [
-            origin,
-            link(.googlePlayApp(accountId: "play", packageName: "com.mosaic.notes"), "Mosaic Notes"),
-            link(.firebaseProject(accountId: "fb", projectId: "mosaic"), "mosaic notes ")
-        ])
-
-        XCTAssertEqual(group.linkSummary, "Mosaic Notes")
-    }
-
-    func testTheLinkSummaryKeepsDifferentNamesInOrder() {
-        let origin = link(.appStoreApp(accountId: "asc", appId: "1"), "Ledger Pocket", reason: .origin)
-        let group = SuggestionGroup(origin: origin, links: [
-            origin,
-            link(.googlePlayApp(accountId: "play", packageName: "com.ledger"), "Ledger Pocket"),
-            link(.firebaseProject(accountId: "fb", projectId: "ledger-pocket"), "ledger-pocket")
-        ])
-
-        XCTAssertEqual(group.linkSummary, "Ledger Pocket · ledger-pocket")
+        XCTAssertEqual(candidates.first { $0.item == StackProjectFixtures.iosItem }?.identifiers, ["com.contoso.app"])
+        XCTAssertEqual(candidates.first { $0.item == StackProjectFixtures.androidItem }?.identifiers, ["com.contoso.android"])
+        XCTAssertEqual(candidates.first { $0.item == StackProjectFixtures.firebaseItem }?.identifiers, ["com.contoso.app"])
+        XCTAssertEqual(candidates.first { $0.item == StackProjectFixtures.azureItem }?.identifiers, [])
+        XCTAssertFalse(candidates.contains { $0.title == "Old Contoso" }, "Archived apps are left out")
     }
 }

@@ -17,14 +17,15 @@ final class PushedScreensHideTabBarUITests: XCTestCase {
         app = nil
     }
 
-    /// Apps tab: Home › Accounts › an account's app list › App Detail, then
-    /// back to the root one level at a time.
-    func testAppsTabHidesTheTabBarOnPushedScreensAndShowsItAgainAtTheRoot() {
+    /// Now tab: Now › All apps and accounts (the accounts list) › an
+    /// account's app list › App Detail, then back to the root one level at a
+    /// time.
+    func testNowTabHidesTheTabBarOnPushedScreensAndShowsItAgainAtTheRoot() {
         app = .launchedOnFakeData()
 
-        let accounts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
-        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "The Accounts row of Home")
-        assertTabBarVisible("Home (root)")
+        let accounts = app.nowAllAppsRow
+        XCTAssertTrue(accounts.waitForExistence(timeout: 30), "All apps and accounts on Now")
+        assertTabBarVisible("Now (root)")
 
         accounts.tap()
         let account = app.buttons.matching(NSPredicate(format: "label == %@", "Northwind Labs, API Key · Admin")).firstMatch
@@ -49,8 +50,8 @@ final class PushedScreensHideTabBarUITests: XCTestCase {
         assertTabBarHidden("Accounts after popping the app list")
 
         goBack()
-        XCTAssertTrue(accounts.waitForExistence(timeout: 10), "Back on Home")
-        assertTabBarVisible("Home after popping to the root")
+        XCTAssertTrue(accounts.waitForExistence(timeout: 10), "Back on Now")
+        assertTabBarVisible("Now after popping to the root")
     }
 
     /// Settings tab: Settings › Accounts, then back.
@@ -84,17 +85,17 @@ final class PushedScreensHideTabBarUITests: XCTestCase {
     }
 
     private func assertTabBarVisible(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        let appsTab = app.tabBars.buttons["Apps"].firstMatch
-        XCTAssertTrue(appsTab.waitForExistence(timeout: 10), "\(screen): the tab bar shows", file: file, line: line)
-        XCTAssertTrue(waitUntil { appsTab.isHittable }, "\(screen): the Apps tab can be tapped", file: file, line: line)
+        let nowTab = app.tabBars.buttons[XCUIApplication.firstTabLabel].firstMatch
+        XCTAssertTrue(nowTab.waitForExistence(timeout: 10), "\(screen): the tab bar shows", file: file, line: line)
+        XCTAssertTrue(waitUntil { nowTab.isHittable }, "\(screen): the Now tab can be tapped", file: file, line: line)
         XCTAssertTrue(app.tabBars.buttons["Settings"].firstMatch.isHittable, "\(screen): the Settings tab can be tapped", file: file, line: line)
     }
 
     /// A hidden `UITabBar` leaves the accessibility tree (or at least stops
     /// being hittable), depending on the OS version: accept either.
     private func assertTabBarHidden(_ screen: String, file: StaticString = #filePath, line: UInt = #line) {
-        let appsTab = app.tabBars.buttons["Apps"].firstMatch
-        let hidden = waitUntil { !appsTab.exists || !appsTab.isHittable }
+        let nowTab = app.tabBars.buttons[XCUIApplication.firstTabLabel].firstMatch
+        let hidden = waitUntil { !nowTab.exists || !nowTab.isHittable }
         XCTAssertTrue(hidden, "\(screen): the tab bar is hidden", file: file, line: line)
     }
 
@@ -123,7 +124,7 @@ private extension XCUIApplication {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 }

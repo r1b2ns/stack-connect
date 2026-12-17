@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @ModelActor
-public final actor SwiftDataStorable: PersistentStorable {
+public final actor SwiftDataStorable: PersistentStorable, PersistentStoreWiping {
 
     // MARK: - Helpers
 
@@ -248,6 +248,19 @@ public final actor SwiftDataStorable: PersistentStorable {
             $0.accountId == account
         }
         try deleteItems(matching: predicate)
+    }
+
+    // MARK: - Wipe
+
+    /// Every `PersistedItem` goes, in one save: the store is then empty, as
+    /// on a fresh install. Fetch-and-delete (not a batch delete) so objects
+    /// already loaded in this context go too.
+    public func deleteEverything() throws {
+        let items = try modelContext.fetch(FetchDescriptor<PersistedItem>())
+        for item in items {
+            modelContext.delete(item)
+        }
+        try modelContext.save()
     }
 
     private func deleteItems(matching predicate: Predicate<PersistedItem>) throws {

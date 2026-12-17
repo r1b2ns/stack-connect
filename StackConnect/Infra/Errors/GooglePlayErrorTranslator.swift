@@ -145,7 +145,7 @@ enum GooglePlayErrorTranslator {
             // or removed since the track was read. Nothing was changed.
             return String(localized: "This release changed on Google Play since it was loaded. Refresh and try again.")
 
-        case .PendingAgreements, .SubmissionNotRemovable, .SessionExpired:
+        case .PendingAgreements, .SubmissionNotRemovable, .SessionExpired, .Webhook:
             // App Store Connect–only cases; never expected from the Play provider.
             return genericMessage
         }

@@ -25,11 +25,11 @@ protocol HomeViewModelProtocol: WidgetCustomizing {
     /// The user closed the "support the project" card: tracks it and retires the
     /// card for good.
     func dismissTipCard()
-    /// A button of the no-accounts call to action: tracks it and returns the
-    /// account wizard entry to open. Presenting the wizard is the View's job
-    /// (via `HomeCoordinator`).
+    /// The no-accounts call to action's button: tracks it and returns the
+    /// account wizard entry to open (`FirstAccountPrompt.entry`). Presenting
+    /// the wizard is the View's job (via `HomeCoordinator`).
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry
+    func addFirstAccount() -> AccountWizardEntry
     /// The "sign in again" banner's button: with one expired sign-in, starts
     /// it right away (`signInAgain(_:)`); with several, opens the list.
     func startSignInAgain() async
@@ -51,11 +51,20 @@ protocol HomeViewModelProtocol: WidgetCustomizing {
 // MARK: - UiState
 
 struct HomeUiState {
-    /// The Accounts card (Summary style), which opens the unified accounts list.
+    /// The Accounts card (Summary style), which opens the unified accounts
+    /// list (Home shows it only in the tab bar layout), and the source of
+    /// the no-accounts empty state.
     var accountsSummary: AccountsSummary = .empty
     /// The accounts were read from storage at least once (keeps the
     /// no-accounts empty state from flashing before the first load).
     var hasLoadedAccounts = false
+    /// The compact tab bar is the root layout (iPhone, a narrow window),
+    /// which has a Projects tab; `false` in the split view (iPad, Mac),
+    /// which has a Projects sidebar item instead. Set by `AppRootView` on
+    /// every size-class change.
+    var usesTabBarLayout = true
+    /// How many projects are stored (the Projects card's count).
+    var projectCount = 0
     var widgets: [any HomeWidget] = []
     /// The Firebase projects a Firebase Analytics widget can pin (Customize
     /// Widgets), sorted by name.
@@ -105,13 +114,39 @@ struct HomeUiState {
     /// "Apple account reconnected", once an automatic sign-in succeeded.
     var toastMessage: ToastMessage?
 
-    /// What the no-accounts call to action offers: email and password first
-    /// only while flag `appleIdSignIn` is ON. Set by the ViewModel.
-    var firstAccountPrompt = FirstAccountPrompt(offersEmailAndPassword: false)
-
-    /// No account yet: the Home shows the "Connect your first account" empty
+    /// No account yet: the Home shows the "Connect Your Accounts" empty
     /// state instead of the Accounts card.
     var showsAddAccountEmptyState: Bool { hasLoadedAccounts && accountsSummary.total == 0 }
+
+    /// The "Connect Your Accounts" card is the Home's only content (no
+    /// sync line, reconnecting tip, sign-in-again or agreements banner, tip
+    /// card or configured widget): the Home centers it in the visible area
+    /// (the List's overlay) instead of a row right under the large title.
+    var showsCenteredFirstAccountPrompt: Bool {
+        showsAddAccountEmptyState
+            && !syncState.isSyncing
+            && reconnectingAppleIds.isEmpty
+            && !(showSignInAgainBanner && !expiredSignIns.isEmpty)
+            && pendingAgreementsAccounts.isEmpty
+            && !showTipCard
+            && widgets.isEmpty
+    }
+
+    /// The tab bar has a Projects tab (compact layout only): the tab
+    /// replaces the Home's Projects card, and the Accounts card is on the
+    /// Home (the tab's list shows none).
+    var hasProjectsTab: Bool { usesTabBarLayout }
+
+    /// The Accounts card (Summary style) on the Home: while the Projects tab
+    /// exists. In the split view it lives at the top of the projects list
+    /// (Home's Projects card) instead. Never in place of the "Connect Your
+    /// Accounts" empty state.
+    var showsAccountsCard: Bool { hasProjectsTab && !showsAddAccountEmptyState }
+
+    /// The Projects card (split view only: the tab replaces it in the tab
+    /// bar), with at least one account stored (a project only groups items
+    /// of stored accounts). The Accounts card is reached through it.
+    var showsProjects: Bool { !hasProjectsTab && hasLoadedAccounts && !showsAddAccountEmptyState }
 
     /// The "No widgets yet / Add Widgets" card: shown when no widget is
     /// configured, except while the no-accounts empty state is up (widgets
@@ -173,6 +208,12 @@ final class HomeViewModel: HomeViewModelProtocol {
     private let statusResolver: AccountStatusResolving
     /// The Firebase Analytics widgets' snapshot (read and refreshed).
     private let firebaseWidgets: FirebaseAnalyticsWidgetRefreshing
+    /// Holds the screen-start sync while the app is in the background (a
+    /// silent push launch builds the scene there): it runs once the app
+    /// becomes active, so the push's bounded run isn't replaced by it.
+    private let foregroundGate: ForegroundWorkGating
+    /// The projects, for the Projects card's count.
+    private let projectStore: StackProjectStoring
     private var cancellables = Set<AnyCancellable>()
 
     /// Preferences key of the dashboard layout (also seeded by the DEBUG fake data mode).
@@ -207,8 +248,11 @@ final class HomeViewModel: HomeViewModelProtocol {
         autoReauth: (any AppleSessionAutoReauthenticating)? = nil,
         statusResolver: AccountStatusResolving? = nil,
         firebaseWidgets: FirebaseAnalyticsWidgetRefreshing? = nil,
-        flagChanges: AnyPublisher<Void, Never>? = nil
+        flagChanges: AnyPublisher<Void, Never>? = nil,
+        foregroundGate: ForegroundWorkGating? = nil,
+        projectStore: StackProjectStoring? = nil
     ) {
+        self.foregroundGate = foregroundGate ?? ForegroundWorkGate(notificationCenter: notificationCenter)
         self.autoReauth = autoReauth
         self.storage = storage ?? SwiftDataStorable.shared
         self.featureFlags = featureFlags
@@ -234,7 +278,7 @@ final class HomeViewModel: HomeViewModelProtocol {
             return AppleAccountConnection(credentials: credentials)
         }
 
-        uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: featureFlags)
+        self.projectStore = projectStore ?? StackProjectStore.store(for: storage ?? SwiftDataStorable.shared, notificationCenter: notificationCenter)
         loadWidgetConfigurations()
 
         syncService.$state
@@ -287,6 +331,27 @@ final class HomeViewModel: HomeViewModelProtocol {
             .sink { [weak self] event in self?.autoReauthEvent(event) }
             .store(in: &cancellables)
 
+        // A project was created or deleted: the Projects card's count.
+        notificationCenter.publisher(for: .stackProjectsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                Task { await self?.reloadProjectCount() }
+            }
+            .store(in: &cancellables)
+
+        // The onboarding's profile replaced the widget layout.
+        notificationCenter.publisher(for: .homeWidgetsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.loadWidgetConfigurations()
+                Task {
+                    await self.reloadWidgets()
+                    await self.refreshFirebaseWidgets()
+                }
+            }
+            .store(in: &cancellables)
+
         // The wizard or Settings added, imported or deleted accounts.
         notificationCenter.publisher(for: .accountsDidChange)
             .receive(on: DispatchQueue.main)
@@ -295,20 +360,30 @@ final class HomeViewModel: HomeViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // Remote Config changed a flag: the first account prompt's methods
-        // and the widgets that read a flag when loading (Running Pipelines'
-        // code hosts) follow in place.
+        // Remote Config changed a flag: the widgets that read a flag when
+        // loading follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                self.uiState.firstAccountPrompt = FirstAccountPrompt(featureFlags: self.featureFlags)
                 Task { await self.reloadWidgets() }
             }
             .store(in: &cancellables)
     }
 
+    /// The root layout changed (size class): the compact tab bar or the
+    /// split view. The Projects tab only exists in the tab bar, so the
+    /// Projects / Accounts cards follow (`HomeUiState.hasProjectsTab`).
+    func setUsesTabBarLayout(_ usesTabBar: Bool) {
+        guard uiState.usesTabBarLayout != usesTabBar else { return }
+        uiState.usesTabBarLayout = usesTabBar
+    }
+
+    /// The screen-start sync (Home, Today, the split dashboard). Deferred
+    /// until the app is active when it is in the background.
     func triggerSync() {
-        syncService.syncAll(trigger: .foreground, screen: .home)
+        foregroundGate.runInForeground("Home foreground sync") { [weak self] in
+            self?.syncService.syncAll(trigger: .foreground, screen: .home)
+        }
     }
 
     /// Pull-to-refresh. Tracked as a `refresh` action with the sync outcome.
@@ -322,6 +397,7 @@ final class HomeViewModel: HomeViewModelProtocol {
         uiState.isLoading = true
         await reloadWidgets()
         await checkExpiredAccounts()
+        await reloadProjectCount()
         uiState.isLoading = false
 
         // Network, throttled per project: after the local content is up.
@@ -354,11 +430,26 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     // MARK: - Accounts summary
 
+    /// The Projects card's count.
+    func reloadProjectCount() async {
+        do {
+            uiState.projectCount = try await projectStore.projects().count
+        } catch {
+            Log.print.error("[Home] Failed to count projects: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     private func reloadAccountsSummary() async {
         let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
         updateAccountsSummary(with: accounts)
         // A Firebase account added or deleted changes the projects to pin.
-        await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+        let snapshot = await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+        // Widgets saved without a project (the onboarding's preset) pin the
+        // first project as soon as one is known, without waiting for the
+        // next dashboard load.
+        if hasUnpinnedFirebaseWidgets && !snapshot.projects.isEmpty {
+            await refreshFirebaseWidgets()
+        }
     }
 
     private func updateAccountsSummary(with accounts: [AccountModel]) {
@@ -621,19 +712,10 @@ final class HomeViewModel: HomeViewModelProtocol {
     // MARK: - Empty State
 
     @discardableResult
-    func addFirstAccount(_ action: FirstAccountAction) -> AccountWizardEntry {
-        Log.print.info("[Home] \(action.rawValue, privacy: .public) tapped from the no-accounts empty state")
-        analytics.track(.buttonTap(Self.emptyStateButton(for: action), on: .home))
-        return action.entry
-    }
-
-    private static func emptyStateButton(for action: FirstAccountAction) -> AnalyticsButton {
-        switch action {
-        case .addAccount:       return .homeEmptyAddAccount
-        case .emailAndPassword: return .homeEmptyEmailPassword
-        case .apiKey:           return .homeEmptyApiKey
-        case .otherAccount:     return .homeEmptyOtherAccount
-        }
+    func addFirstAccount() -> AccountWizardEntry {
+        Log.print.info("[Home] Connect an Account tapped from the no-accounts empty state")
+        analytics.track(.buttonTap(.homeEmptyAddAccount, on: .home))
+        return FirstAccountPrompt.entry
     }
 
     private func retireTipCard() {
@@ -645,7 +727,6 @@ final class HomeViewModel: HomeViewModelProtocol {
 
     func addWidget(_ kind: HomeWidgetKind) {
         guard !kind.requiresFirebaseProject,
-              !kind.isProjectOnly,
               !uiState.widgets.contains(where: { $0.kind == kind }) else { return }
         analytics.track(.action(.addWidget, on: .customizeWidgets, parameters: [AnalyticsParameterKey.kind: .string(kind.rawValue)]))
         let config = HomeWidgetConfiguration(kind: kind)
@@ -686,33 +767,47 @@ final class HomeViewModel: HomeViewModelProtocol {
     /// Refreshes the pinned projects' numbers (throttled), then redraws the
     /// Firebase Analytics widgets from the snapshot.
     func refreshFirebaseWidgets() async {
+        if hasUnpinnedFirebaseWidgets {
+            let snapshot = await firebaseWidgets.syncProjects(pinned: pinnedFirebaseProjects)
+            pinUnpinnedFirebaseWidgets(to: snapshot.projects.first)
+        }
         await firebaseWidgets.refresh(pinned: pinnedFirebaseProjects)
         for widget in uiState.widgets where widget.kind.requiresFirebaseProject {
             await widget.load()
         }
     }
 
-    /// The Home lists widgets one under the other: sizes aren't offered.
+    /// Firebase widgets saved without a project (the onboarding's preset).
+    private var hasUnpinnedFirebaseWidgets: Bool {
+        uiState.widgets.contains { $0.kind.requiresFirebaseProject && $0.configuration.firebaseProject == nil }
+    }
+
+    /// Pins `project` (the first Firebase project known) to every Firebase
+    /// widget saved without one; nothing while no project is known.
+    private func pinUnpinnedFirebaseWidgets(to project: FirebaseAnalyticsWidgetProject?) {
+        guard let project else { return }
+        var pinned = 0
+        for index in uiState.widgets.indices {
+            let widget = uiState.widgets[index]
+            guard widget.kind.requiresFirebaseProject, widget.configuration.firebaseProject == nil else { continue }
+            var configuration = widget.configuration
+            configuration.firebaseProject = HomeWidgetFirebaseTarget(project)
+            uiState.widgets[index] = HomeWidgetRegistry.make(for: configuration, storage: storage,
+                                                             firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
+            pinned += 1
+        }
+        guard pinned > 0 else { return }
+        saveWidgetConfigurations()
+        Log.print.info("[Home] Pinned the first Firebase project to \(pinned) widgets")
+    }
+
     var widgetCustomization: WidgetCustomizationState {
         WidgetCustomizationState(
             widgets: uiState.widgets.map(\.configuration),
             firebaseProjects: uiState.firebaseWidgetProjects,
             hasFirebaseAccounts: uiState.hasFirebaseAccounts,
-            supportsSizes: false,
             screen: .customizeWidgets
         )
-    }
-
-    /// Saves the size with the layout (the Home doesn't draw it yet).
-    func setWidgetSize(id: UUID, to size: HomeWidgetSize) {
-        guard let index = uiState.widgets.firstIndex(where: { $0.id == id }),
-              uiState.widgets[index].configuration.size != size else { return }
-        var configuration = uiState.widgets[index].configuration
-        configuration.size = size
-        let widget = HomeWidgetRegistry.make(for: configuration, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
-        uiState.widgets[index] = widget
-        saveWidgetConfigurations()
-        Task { await widget.load() }
     }
 
     func removeWidget(id: UUID) {
@@ -730,20 +825,18 @@ final class HomeViewModel: HomeViewModelProtocol {
     }
 
     /// Kinds not on the Home yet; the Firebase Analytics kinds always (one
-    /// widget per project). Project-only kinds are never offered.
+    /// widget per project).
     func availableWidgetKinds() -> [HomeWidgetKind] {
         let active = Set(uiState.widgets.map { $0.kind })
         return HomeWidgetKind.allCases.filter {
-            WidgetScope.everything.canFeed($0)
-                && ($0.requiresFirebaseProject || !active.contains($0))
+            $0.requiresFirebaseProject || !active.contains($0)
         }
     }
 
     private func loadWidgetConfigurations() {
         let configurations: [HomeWidgetConfiguration] = preferences.object(forKey: Self.widgetsStorageKey)
             ?? HomeWidgetRegistry.defaultConfigurations
-        // Project-only kinds never show on the global Home.
-        uiState.widgets = configurations.filter { !$0.kind.isProjectOnly }.map { config in
+        uiState.widgets = configurations.map { config in
             HomeWidgetRegistry.make(for: config, storage: storage, firebaseWidgets: firebaseWidgets, featureFlags: featureFlags)
         }
     }

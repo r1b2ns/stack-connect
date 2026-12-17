@@ -58,10 +58,10 @@ struct StackAccountRow: View {
 
 // MARK: - Group header
 
-/// The header of one store's section: its name, the account count and, in
-/// Settings › Accounts, an "Add" button that opens the wizard for that store.
-/// With `onToggle` the name is a button with a chevron that expands or
-/// collapses the section, as in Files and Mail.
+/// The header of one store's section: its name and the account count (or,
+/// with `countText`, any count: a project's sections count items). With
+/// `onToggle` the name is a button with a chevron that expands or collapses
+/// the section, as in Files and Mail.
 struct StackAccountGroupHeader: View {
 
     /// The section's name ("App Store Connect", "Code").
@@ -71,11 +71,17 @@ struct StackAccountGroupHeader: View {
     /// `accountGroup.header.{id}` (UI tests): the store's raw value or "code".
     let identifier: String
     let count: Int
-    var onAdd: (() -> Void)?
+    /// Replaces "N accounts" ("2 items" in a project); `nil`: the account count.
+    var countText: String? = nil
+    /// Prefix of the toggle's accessibility identifier (UI tests).
+    var identifierPrefix = "accountGroup.header"
     /// Whether the section shows its accounts (only used with `onToggle`).
     var isExpanded = true
     /// Expands or collapses the section; `nil` keeps a plain header.
     var onToggle: (() -> Void)?
+    /// `false`: the title alone, without "· N accounts" (one account's
+    /// section, e.g. on Now).
+    var showsCount = true
 
     var body: some View {
         HStack(spacing: 6) {
@@ -99,33 +105,17 @@ struct StackAccountGroupHeader: View {
                     ? Text("Expanded", comment: "VoiceOver value of a store section header of the accounts lists: the section shows its accounts.")
                     : Text(String(localized: "Collapsed")))
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("accountGroup.header.\(identifier)")
+                .accessibilityIdentifier("\(identifierPrefix).\(identifier)")
             } else {
                 buildTitle()
                 Spacer(minLength: 8)
-            }
-            if let onAdd {
-                // Icon-only, like the "+" of iOS lists: a titled button took
-                // the width the store name needs.
-                Button(action: onAdd) {
-                    Label(String(localized: "Add", comment: "Settings › Accounts: button in a store's section header that adds an account of that store."),
-                          systemImage: "plus.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .frame(minWidth: 32, minHeight: 32)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .textCase(nil)
-                .accessibilityLabel(Text("Add \(title) account",
-                                         comment: "VoiceOver label of the Add button of a store's section. The placeholder is the store, e.g. Firebase."))
             }
         }
     }
 
     /// "App Store Connect · 2 accounts".
     private var fullTitle: String {
-        "\(title) · \(Self.countTitle(count))"
+        showsCount ? "\(title) · \(countText ?? Self.countTitle(count))" : title
     }
 
     private func buildTitle() -> some View {
@@ -155,34 +145,43 @@ struct StackAccountGroupHeader: View {
 
 extension StackAccountGroupHeader {
     /// The header of one store's section.
-    init(provider: ProviderType, count: Int, onAdd: (() -> Void)? = nil, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+    init(provider: ProviderType, count: Int, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(title: provider.displayName, iconName: provider.iconName, color: provider.color, identifier: provider.rawValue,
-                  count: count, onAdd: onAdd, isExpanded: isExpanded, onToggle: onToggle)
+                  count: count, isExpanded: isExpanded, onToggle: onToggle)
+    }
+
+    /// The header of one account's section: its name after its provider's
+    /// icon, no count.
+    init(accountName: String, provider: ProviderType) {
+        self.init(title: accountName, iconName: provider.iconName, color: provider.color, identifier: provider.rawValue,
+                  count: 1, showsCount: false)
     }
 
     /// The header of `group` (a store, or the Code section).
-    init(group: AccountProviderGroup, onAdd: (() -> Void)? = nil, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+    init(group: AccountProviderGroup, isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
         self.init(title: group.title, iconName: group.iconName, color: group.color, identifier: group.id,
-                  count: group.accounts.count, onAdd: onAdd, isExpanded: isExpanded, onToggle: onToggle)
+                  count: group.accounts.count, isExpanded: isExpanded, onToggle: onToggle)
+    }
+
+    /// The header of a section of `kind` counting something else than
+    /// accounts (`countText`), e.g. a project's items.
+    init(kind: AccountProviderGroup.Kind, count: Int, countText: String, identifierPrefix: String,
+         isExpanded: Bool = true, onToggle: (() -> Void)? = nil) {
+        self.init(title: kind.title, iconName: kind.iconName, color: kind.color, identifier: kind.id,
+                  count: count, countText: countText, identifierPrefix: identifierPrefix,
+                  isExpanded: isExpanded, onToggle: onToggle)
     }
 }
 
 // MARK: - Groups
 
 /// The store sections of the unified accounts lists: one `Section` per group,
-/// with its header (and, in Settings › Accounts, its "Add" button). With
+/// with its header. With
 /// `onSetExpanded` each section collapses from a tap on its header
 /// (`Section(isExpanded:)`); the state belongs to the caller's ViewModel.
 struct StackAccountGroupsSections<Row: View>: View {
 
     let groups: [AccountProviderGroup]
-    /// Shows an "Add" button in each header, for that store; `nil` when the
-    /// section offers several stores (Code): the caller lets the person
-    /// choose.
-    var onAdd: ((ProviderType?) -> Void)?
-    /// The stores whose header gets the "Add" button (new accounts allowed,
-    /// `FeatureFlags.canAddAccounts(of:)`); `nil`: every store.
-    var addableProviders: Set<ProviderType>?
     /// Whether a group's section shows its accounts.
     var isExpanded: (AccountProviderGroup) -> Bool = { _ in true }
     /// Expands (`true`) or collapses a group; `nil`: sections can't collapse.
@@ -228,32 +227,27 @@ struct StackAccountGroupsSections<Row: View>: View {
     private func buildHeader(_ group: AccountProviderGroup, onToggle: (() -> Void)?) -> some View {
         StackAccountGroupHeader(
             group: group,
-            onAdd: addAction(for: group),
             isExpanded: isExpanded(group),
             onToggle: onToggle
         )
     }
-
-    /// The section's "Add": its store, or the choice when several of its
-    /// stores take new accounts; `nil` when none does.
-    private func addAction(for group: AccountProviderGroup) -> (() -> Void)? {
-        guard let onAdd else { return nil }
-        let addable = group.providers.filter { addableProviders?.contains($0) ?? true }
-        switch addable.count {
-        case 0:  return nil
-        case 1:  return { onAdd(addable[0]) }
-        default: return { onAdd(nil) }
-        }
-    }
 }
 
-// MARK: - Summary
+// MARK: - Summary row
 
-/// The "Summary" style of the Accounts rows (Settings root, Home): the total,
-/// how many need attention (orange) and one chip per store with its count.
-struct StackAccountsSummaryView: View {
+/// A Home card row in the "Summary" style: `{tile} {title  count / details} ——— {chevron}`
+/// (the Accounts and Projects cards). At the accessibility sizes the tile
+/// goes above the text and the count below the title. Render it as the
+/// `label` of a button; the tap belongs to the caller.
+struct StackSummaryRow<Details: View>: View {
 
-    let summary: AccountsSummary
+    let systemName: String
+    let color: Color
+    let title: String
+    /// "3 accounts", "No projects".
+    let countText: String
+    /// Extra lines under the title (chips, warnings); may be empty.
+    @ViewBuilder var details: () -> Details
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -267,9 +261,12 @@ struct StackAccountsSummaryView: View {
             // The details take the row's whole width (not a share split with
             // a Spacer), so the chips wrap against the real width.
             layout {
-                StackIconTile(systemName: "person.2.fill", color: .blue)
+                StackIconTile(systemName: systemName, color: color)
                     .accessibilityHidden(true)
-                buildDetails()
+                VStack(alignment: .leading, spacing: 6) {
+                    buildTitle()
+                    details()
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -282,16 +279,48 @@ struct StackAccountsSummaryView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The tile above the text, and the count below "Accounts", at the
-    /// accessibility sizes.
     static func stacksVertically(at size: DynamicTypeSize) -> Bool {
         size.isAccessibilitySize
     }
 
-    private func buildDetails() -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            buildTitle()
+    /// "Accounts 3 accounts": side by side, stacked at the accessibility sizes.
+    private func buildTitle() -> some View {
+        let layout = Self.stacksVertically(at: dynamicTypeSize)
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            Text(title)
+                .font(.body)
+                .foregroundStyle(.primary)
+            Text(countText)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
 
+extension StackSummaryRow where Details == EmptyView {
+    /// A summary row without extra lines.
+    init(systemName: String, color: Color, title: String, countText: String) {
+        self.init(systemName: systemName, color: color, title: title, countText: countText) { EmptyView() }
+    }
+}
+
+// MARK: - Summary
+
+/// The "Summary" style of the Accounts rows (Settings root, Home): the total,
+/// how many need attention (orange) and one chip per store with its count.
+struct StackAccountsSummaryView: View {
+
+    let summary: AccountsSummary
+
+    var body: some View {
+        StackSummaryRow(
+            systemName: "person.2.fill",
+            color: .blue,
+            title: String(localized: "Accounts"),
+            countText: StackAccountGroupHeader.countTitle(summary.total)
+        ) {
             if summary.needsAttention > 0 {
                 Label {
                     Text("\(summary.needsAttention) need attention",
@@ -309,19 +338,10 @@ struct StackAccountsSummaryView: View {
         }
     }
 
-    /// "Accounts 3 accounts": side by side, stacked at the accessibility sizes.
-    private func buildTitle() -> some View {
-        let layout = Self.stacksVertically(at: dynamicTypeSize)
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(spacing: 6))
-        return layout {
-            Text(String(localized: "Accounts"))
-                .font(.body)
-                .foregroundStyle(.primary)
-            Text(StackAccountGroupHeader.countTitle(summary.total))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
+    /// The tile above the text, and the count below "Accounts", at the
+    /// accessibility sizes.
+    static func stacksVertically(at size: DynamicTypeSize) -> Bool {
+        StackSummaryRow<EmptyView>.stacksVertically(at: size)
     }
 
     /// One chip per store, each at its full size (the count is never cut),
@@ -329,17 +349,7 @@ struct StackAccountsSummaryView: View {
     /// "+N" chip.
     private func buildChips() -> some View {
         StackOverflowFlow(data: summary.providers, id: \.id, maxLines: 2) { item in
-            HStack(spacing: 4) {
-                Image(systemName: item.provider.iconName)
-                    .foregroundStyle(item.provider.color)
-                Text(verbatim: "\(item.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.primary)
-            }
-            .font(.caption)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(item.provider.color.opacity(0.12), in: Capsule())
+            StackCountChip(iconName: item.provider.iconName, color: item.provider.color, count: item.count)
         } overflow: { hidden in
             StackOverflowCountChip(hiddenCount: hidden)
         }
@@ -372,7 +382,7 @@ struct StackAccountsSummaryView: View {
             StackAccountRow(account: AccountModel(name: "Personal", providerType: .apple, authMethod: .appleIdSignIn),
                             status: AccountStatus(issues: [.signInExpired]))
         } header: {
-            StackAccountGroupHeader(provider: .apple, count: 2, onAdd: {})
+            StackAccountGroupHeader(provider: .apple, count: 2)
         }
     }
 }

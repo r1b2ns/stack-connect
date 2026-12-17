@@ -104,6 +104,16 @@ struct CodeHostTodayProvider: TodayCardProviding {
         return cards
     }
 
+    /// A run card's id names one occurrence (plan `now-tab.md` §3.2): the
+    /// run's own id, and `.failed` for its failure in Needs attention, so
+    /// dismissing the failure never hides another run's. The stored run has
+    /// no attempt number (only its jobs do, and only on GitHub), so a re-run
+    /// reusing the id keeps it. Internal for tests.
+    static func cardId(_ run: CodePipelineRun, accountId: String, repositoryId: String, section: TodaySection) -> String {
+        let base = "today.run.\(accountId).\(repositoryId).\(run.id)"
+        return section == .attention ? "\(base).failed" : base
+    }
+
     private static func finished(_ run: CodePipelineRun) -> Date? {
         run.finishedAt ?? run.startedAt
     }
@@ -112,7 +122,7 @@ struct CodeHostTodayProvider: TodayCardProviding {
                              priority: Int, date: Date, dedupeKey: String) -> TodayCard {
         let repository = snapshot.repository
         return TodayCard(
-            id: "today.run.\(snapshot.accountId).\(repository.id).\(run.id)",
+            id: cardId(run, accountId: snapshot.accountId, repositoryId: repository.id, section: section),
             section: section,
             priority: priority,
             date: date,
@@ -244,19 +254,20 @@ struct CodeHostTodayProvider: TodayCardProviding {
             let repositoryId = snapshot.repository.id
             // Review requests are per user: every account's own counts.
             if let user = users[snapshot.accountId] {
-                for pull in snapshot.pullRequests where pull.awaitsReview(from: user) {
+                for pull in snapshot.pullRequests where pull.closure == nil && pull.awaitsReview(from: user) {
                     if countedReviews.insert("\(repositoryId)#\(pull.number)").inserted { awaiting += 1 }
                 }
             }
             guard seenRepositories.insert(repositoryId).inserted else { continue }
-            openPulls += snapshot.pullRequests.count
-            for run in snapshot.runs where now.timeIntervalSince(run.startedAt ?? snapshot.fetchedAt) < runWindow {
-                switch run.status {
-                case .running, .queued: running += 1
-                case .succeeded:        succeeded += 1
-                case .failed:           failed += 1
-                case .cancelled, .skipped, .neutral: break
-                }
+            // Open ones only, as the Pull requests list shows them.
+            openPulls += snapshot.pullRequests.filter { $0.closure == nil }.count
+        }
+        for counted in countedRuns(snapshots: snapshots, now: now) {
+            switch counted.run.status {
+            case .running, .queued: running += 1
+            case .succeeded:        succeeded += 1
+            case .failed:           failed += 1
+            case .cancelled, .skipped, .neutral: break
             }
         }
         let date = snapshots.map(\.fetchedAt).max() ?? now
@@ -270,7 +281,8 @@ struct CodeHostTodayProvider: TodayCardProviding {
             dedupeKey: nil,
             content: .metric(TodayMetric(kind: .openPullRequests, value: Double(openPulls), scope: nil,
                                          sampleCount: seenRepositories.count, breakdown: .awaitingReview(awaiting))),
-            destination: .none
+            // The open pull requests themselves (Now's Pull requests list).
+            destination: .nowWidgetList(.pullRequests, newSince: nil)
         )]
         let total = succeeded + failed + running
         if total > 0 {
@@ -283,9 +295,29 @@ struct CodeHostTodayProvider: TodayCardProviding {
                 dedupeKey: nil,
                 content: .metric(TodayMetric(kind: .pipelines, value: Double(total), scope: nil, sampleCount: nil,
                                              breakdown: .pipelines(succeeded: succeeded, failed: failed, running: running))),
-                destination: .none
+                // The runs it counts (Now's runs list).
+                destination: .nowPipelineRuns
             ))
         }
         return cards
+    }
+
+    /// The runs the Pipelines number counts: those started in the last
+    /// `runWindow` that are running, queued, passed or failed, of every
+    /// watched repository once (the first account's snapshot of it). Shared
+    /// with the runs list (`NowPipelineRunsReader`), so both agree.
+    static func countedRuns(snapshots: [CodeHostRepositorySnapshot], now: Date)
+        -> [(snapshot: CodeHostRepositorySnapshot, run: CodePipelineRun)] {
+        var seenRepositories = Set<String>()
+        var counted: [(snapshot: CodeHostRepositorySnapshot, run: CodePipelineRun)] = []
+        for snapshot in snapshots where seenRepositories.insert(snapshot.repository.id).inserted {
+            for run in snapshot.runs where now.timeIntervalSince(run.startedAt ?? snapshot.fetchedAt) < runWindow {
+                switch run.status {
+                case .running, .queued, .succeeded, .failed: counted.append((snapshot, run))
+                case .cancelled, .skipped, .neutral:         break
+                }
+            }
+        }
+        return counted
     }
 }

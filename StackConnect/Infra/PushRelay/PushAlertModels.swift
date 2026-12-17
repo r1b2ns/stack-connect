@@ -19,8 +19,39 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
     case deploymentApproval = "deployment_approval"
     case release = "release"
     case securityAlert = "security_alert"
+    /// Someone starred a repository turned on (GitHub only: GitLab and
+    /// Azure DevOps have no star webhook). Off by default: a popular
+    /// repository can send many, and every delivery is a relay request.
+    case star = "star"
+    // App Store Connect (Phase 4): fed by the apps' webhooks.
+    case appVersionStatus = "app_version_status"
+    case buildProcessing = "build_processing"
+    case testFlightReview = "testflight_review"
+    case testFlightFeedback = "testflight_feedback"
+    /// App Store Server Notifications of the apps with "Revenue alerts" on
+    /// (`/v1/revenue-hooks`): purchases, new subscriptions, refunds,
+    /// cancellations, billing problems. On by default.
+    case revenue = "revenue"
+    /// Subscription renewals of the same apps. Off by default: there can
+    /// be many.
+    case revenueRenewals = "revenue_renewals"
+    /// The relay's silent pushes (`sc.kind == "sync"`): the app runs its
+    /// background refresh when iOS lets it (`SilentPushSyncHandler`).
+    case backgroundSync = "background_sync"
 
     var id: String { rawValue }
+
+    /// What the relay assumes when the device never set the category.
+    var isOnByDefault: Bool {
+        self != .revenueRenewals && self != .star
+    }
+
+    /// The code host categories (Settings › Push › GitHub).
+    static var codeHost: [PushAlertCategory] { allCases.filter { $0.group.isCodeHost } }
+
+    /// The App Store Connect categories (Settings › Push › App Store
+    /// Connect).
+    static var appStoreConnect: [PushAlertCategory] { allCases.filter { $0.group == .appStoreConnect } }
 
     var group: PushAlertCategoryGroup {
         switch self {
@@ -28,6 +59,12 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
         case .prCheckFailed, .ciFailedDefault:                    return .ci
         case .deployment, .deploymentApproval:                    return .deployments
         case .release, .securityAlert:                            return .releasesAndSecurity
+        case .star:                                               return .community
+        case .appVersionStatus, .buildProcessing, .testFlightReview, .testFlightFeedback,
+             .revenue, .revenueRenewals:
+            return .appStoreConnect
+        case .backgroundSync:
+            return .background
         }
     }
 
@@ -53,6 +90,22 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
             return String(localized: "Release published", comment: "Settings › Push › Notifications: toggle for pushes when a release is published.")
         case .securityAlert:
             return String(localized: "Security alerts", comment: "Settings › Push › Notifications: toggle for pushes on Dependabot, code scanning and secret scanning alerts.")
+        case .star:
+            return String(localized: "New stars", comment: "Settings › Push › Notifications: toggle for pushes when someone stars one of the user's GitHub repositories.")
+        case .appVersionStatus:
+            return String(localized: "App version status", comment: "Settings › Push › App Store Connect: toggle for pushes when an app version changes status (Waiting for Review, In Review, Ready for Distribution).")
+        case .buildProcessing:
+            return String(localized: "Build processing", comment: "Settings › Push › App Store Connect: toggle for pushes when an uploaded build finishes or fails processing.")
+        case .testFlightReview:
+            return String(localized: "TestFlight review", comment: "Settings › Push › App Store Connect: toggle for pushes when the TestFlight beta review of a build changes.")
+        case .testFlightFeedback:
+            return String(localized: "TestFlight feedback", comment: "Settings › Push › App Store Connect: toggle for pushes when a tester sends feedback or a crash report.")
+        case .revenue:
+            return String(localized: "Revenue", comment: "Settings › Push › App Store Connect: toggle for pushes on purchases, new subscriptions, refunds, cancellations and billing problems (App Store Server Notifications).")
+        case .revenueRenewals:
+            return String(localized: "Subscription renewals", comment: "Settings › Push › App Store Connect: toggle for pushes on every auto-renewable subscription renewal.")
+        case .backgroundSync:
+            return String(localized: "Background checks", comment: "Settings › Push: toggle that lets the push service wake the app now and then to check for changes in the background.")
         }
     }
 
@@ -78,6 +131,22 @@ enum PushAlertCategory: String, CaseIterable, Codable, Sendable, Hashable, Ident
             return String(localized: "A new release is published.", comment: "Settings › Push › Notifications: description of the 'Release published' toggle.")
         case .securityAlert:
             return String(localized: "Dependabot, code scanning or secret scanning finds something.", comment: "Settings › Push › Notifications: description of the 'Security alerts' toggle. Dependabot is a GitHub name: keep it as is.")
+        case .star:
+            return String(localized: "When someone stars a repository you turned on. Several stars in a short time come as one notification.", comment: "Settings › Push › Notifications: description of the 'New stars' toggle.")
+        case .appVersionStatus:
+            return String(localized: "A version moves through App Review, gets approved, rejected or goes live. Also follows the review live on the Lock Screen.", comment: "Settings › Push › App Store Connect: description of the 'App version status' toggle.")
+        case .buildProcessing:
+            return String(localized: "An uploaded build is ready, or failed processing.", comment: "Settings › Push › App Store Connect: description of the 'Build processing' toggle.")
+        case .testFlightReview:
+            return String(localized: "A build is approved or rejected for external testing.", comment: "Settings › Push › App Store Connect: description of the 'TestFlight review' toggle.")
+        case .testFlightFeedback:
+            return String(localized: "A tester sends screenshot feedback or a crash report.", comment: "Settings › Push › App Store Connect: description of the 'TestFlight feedback' toggle.")
+        case .revenue:
+            return String(localized: "Purchases, new subscriptions, refunds, cancellations and billing problems of the apps with Revenue alerts on.", comment: "Settings › Push › App Store Connect: description of the 'Revenue' toggle. 'Revenue alerts' is the per-app toggle's name.")
+        case .revenueRenewals:
+            return String(localized: "Every subscription renewal. Off by default: there can be many.", comment: "Settings › Push › App Store Connect: description of the 'Subscription renewals' toggle.")
+        case .backgroundSync:
+            return String(localized: "Checks your other sources more often.", comment: "Settings › Push: description of the 'Background checks' toggle.")
         }
     }
 }
@@ -88,8 +157,24 @@ enum PushAlertCategoryGroup: String, CaseIterable, Sendable, Identifiable {
     case ci
     case deployments
     case releasesAndSecurity
+    /// Stars (GitHub only).
+    case community
+    /// App Store Connect's categories (their own screen).
+    case appStoreConnect
+    /// The silent background checks (Settings › Push).
+    case background
 
     var id: String { rawValue }
+
+    /// The groups of Settings › Push › GitHub.
+    static var codeHost: [PushAlertCategoryGroup] { allCases.filter(\.isCodeHost) }
+
+    var isCodeHost: Bool {
+        switch self {
+        case .pullRequests, .ci, .deployments, .releasesAndSecurity, .community: return true
+        case .appStoreConnect, .background:                                     return false
+        }
+    }
 
     var title: String {
         switch self {
@@ -101,6 +186,12 @@ enum PushAlertCategoryGroup: String, CaseIterable, Sendable, Identifiable {
             return String(localized: "Deployments", comment: "Settings › Push › Notifications: group of the deployment alert toggles.")
         case .releasesAndSecurity:
             return String(localized: "Releases & security", comment: "Settings › Push › Notifications: group of the release and security alert toggles.")
+        case .community:
+            return String(localized: "Community", comment: "Settings › Push › Notifications: group of the community alert toggles (new stars on a repository).")
+        case .appStoreConnect:
+            return String(localized: "App Store Connect")
+        case .background:
+            return String(localized: "Background checks", comment: "Settings › Push: toggle that lets the push service wake the app now and then to check for changes in the background.")
         }
     }
 
@@ -110,7 +201,8 @@ enum PushAlertCategoryGroup: String, CaseIterable, Sendable, Identifiable {
 }
 
 /// Which categories alert this device's owner (`/v1/alert-prefs`). A
-/// category the relay doesn't list counts as on (the relay's default).
+/// category the relay doesn't list takes the relay's default
+/// (`PushAlertCategory.isOnByDefault`).
 struct PushAlertPreferences: Equatable, Sendable {
     var categories: [PushAlertCategory: Bool]
 
@@ -119,7 +211,7 @@ struct PushAlertPreferences: Equatable, Sendable {
     }
 
     func isOn(_ category: PushAlertCategory) -> Bool {
-        categories[category] ?? true
+        categories[category] ?? category.isOnByDefault
     }
 
     /// The relay's map; unknown keys (a newer relay) are left out.

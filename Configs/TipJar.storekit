@@ -59,7 +59,103 @@
     ]
   },
   "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [
 
+      ],
+      "name" : "StackConnect Push",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+            {
+              "displayPrice" : "0",
+              "eligibility" : [
+                "expired",
+                "existing",
+                "new"
+              ],
+              "internalID" : "6740100031",
+              "isStackable" : false,
+              "paymentMode" : "free",
+              "referenceName" : "Push - Yearly - 3 months free code",
+              "subscriptionPeriod" : "P3M"
+            }
+          ],
+          "displayPrice" : "9.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740100011",
+          "introductoryOffer" : {
+            "internalID" : "6740100021",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Live Activities and real-time alerts, billed yearly.",
+              "displayName" : "StackConnect Push Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "zeroSixteen.stackconnect.push.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Push - Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+            {
+              "displayPrice" : "0",
+              "eligibility" : [
+                "expired",
+                "existing",
+                "new"
+              ],
+              "internalID" : "6740100032",
+              "isStackable" : false,
+              "paymentMode" : "free",
+              "referenceName" : "Push - Monthly - 3 months free code",
+              "subscriptionPeriod" : "P3M"
+            }
+          ],
+          "displayPrice" : "0.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740100012",
+          "introductoryOffer" : {
+            "internalID" : "6740100022",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Live Activities and real-time alerts, billed monthly.",
+              "displayName" : "StackConnect Push Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "zeroSixteen.stackconnect.push.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Push - Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 4,

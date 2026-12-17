@@ -71,6 +71,8 @@ final class AccountWizardViewModelTests: XCTestCase {
 
     private func makeSUT(
         _ entry: AccountWizardEntry = .chooseKind,
+        origin: AccountWizardOrigin = .standard,
+        source: AccountWizardSource? = nil,
         signIn: Bool = true,
         guide: Bool = true,
         networkAudit: Bool = true,
@@ -81,6 +83,8 @@ final class AccountWizardViewModelTests: XCTestCase {
         if guideAlreadyShown { guideStore.markGuideShown() }
         return AccountWizardViewModel(
             entry: entry,
+            origin: origin,
+            source: source,
             storage: storage,
             keychain: keychain,
             analytics: analytics,
@@ -444,7 +448,7 @@ final class AccountWizardViewModelTests: XCTestCase {
         let sut = makeSUT(.kind(.provider(.apple)))
         sut.chooseMethod(.appleIdSignIn)
         XCTAssertEqual(appleModes, [.addAccounts])
-        XCTAssertFalse(sut.appleSignIn?.uiState.savesPassword ?? true, "Save password is off by default")
+        XCTAssertTrue(sut.appleSignIn?.uiState.savesPassword ?? false, "Save password is on by default")
 
         sut.appleSignIn?.uiState.email = "dev@example.com"
         sut.appleSignIn?.uiState.password = "secret"
@@ -682,6 +686,34 @@ final class AccountWizardViewModelTests: XCTestCase {
         analytics.actions(of: .accountWizardFinished)
     }
 
+    /// E13 / E14: where the wizard was opened from, and the store's catalog
+    /// name next to `kind`.
+    func testTheFinishedSessionCarriesItsSourceAndProvider() async {
+        let onboarding = makeSUT(.kind(.provider(.firebase)), origin: .onboarding)
+        await onboarding.discard()
+        let settings = makeSUT(.kind(.provider(.apple)), source: .settings, signIn: false)
+        await settings.discard()
+
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.source] },
+                       [.string("onboarding"), .string("settings")])
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.provider] },
+                       [.string("firebase"), .string("app_store_connect")])
+        XCTAssertEqual(finishedEvents().map { $0.parameters[AnalyticsParameterKey.kind] },
+                       [.string("firebase"), .string("apple")], "kind keeps its old spelling")
+    }
+
+    func testTheWizardsOwnTrackerIsTheViewsToo() {
+        let sut = makeSUT(.kind(.provider(.googlePlay)), source: .accountsList)
+
+        sut.wizardAnalytics.track(.screenView(.accountWizardCredentials))
+
+        XCTAssertEqual(analytics.trackedEvents.last?.parameters, [
+            AnalyticsParameterKey.screenName: .string("account_wizard_credentials"),
+            AnalyticsParameterKey.source: .string("accounts_list"),
+            AnalyticsParameterKey.provider: .string("google_play")
+        ])
+    }
+
     func testClosingOnTheTypeStepIsACancelledSessionWithoutAttempts() async {
         let sut = makeSUT()
 
@@ -690,7 +722,8 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertEqual(finishedEvents(), [
             .action(.accountWizardFinished, on: nil, result: .cancelled, parameters: [
                 AnalyticsParameterKey.attempts: .int(0),
-                AnalyticsParameterKey.lastStep: .string("account_wizard_type")
+                AnalyticsParameterKey.lastStep: .string("account_wizard_type"),
+                AnalyticsParameterKey.source: .string("other")
             ])
         ])
     }
@@ -713,7 +746,9 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
                 AnalyticsParameterKey.attempts: .int(1),
                 AnalyticsParameterKey.errorCategory: .string("validation"),
-                AnalyticsParameterKey.errorField: .string("private_key")
+                AnalyticsParameterKey.errorField: .string("private_key"),
+                AnalyticsParameterKey.source: .string("other"),
+                AnalyticsParameterKey.provider: .string("app_store_connect")
             ])
         ])
     }
@@ -737,7 +772,9 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.kind: .string("googlePlay"),
                 AnalyticsParameterKey.authMethod: .string("key_file"),
                 AnalyticsParameterKey.lastStep: .string("account_wizard_done"),
-                AnalyticsParameterKey.attempts: .int(2)
+                AnalyticsParameterKey.attempts: .int(2),
+                AnalyticsParameterKey.source: .string("other"),
+                AnalyticsParameterKey.provider: .string("google_play")
             ])
         ])
     }
@@ -793,7 +830,8 @@ final class AccountWizardViewModelTests: XCTestCase {
                 AnalyticsParameterKey.authMethod: .string("import"),
                 AnalyticsParameterKey.lastStep: .string("account_wizard_credentials"),
                 AnalyticsParameterKey.attempts: .int(1),
-                AnalyticsParameterKey.errorCategory: .string("wrong_password")
+                AnalyticsParameterKey.errorCategory: .string("wrong_password"),
+                AnalyticsParameterKey.source: .string("other")
             ])
         ])
     }
@@ -969,6 +1007,74 @@ final class AccountWizardViewModelTests: XCTestCase {
         XCTAssertNil(sut.uiState.kind)
         XCTAssertNil(sut.uiState.importFile.fileURL)
         XCTAssertEqual(analytics.trackedEvents.last, .buttonTap(.addAnotherAccount, on: .accountWizardDone))
+    }
+
+    /// Imports one `.scexport` file to reach the done screen.
+    private func finishImport(_ sut: AccountWizardViewModel) async throws {
+        sut.selectImportFile(try makeImportFile())
+        sut.uiState.importFile.password = password
+        await sut.primaryAction()
+        await sut.primaryAction()
+    }
+
+    func testDoneOutsideTheOnboardingOffersViewInListAndAddAnother() async throws {
+        let sut = makeSUT(.kind(.importFile))
+        try await finishImport(sut)
+
+        let result = try XCTUnwrap(sut.uiState.result)
+        XCTAssertEqual(sut.uiState.origin, .standard)
+        XCTAssertEqual(sut.uiState.doneCloseAction, .viewInList)
+        XCTAssertTrue(sut.uiState.offersAddAnother)
+        XCTAssertEqual(AccountWizardCopy.doneCloseTitle(for: sut.uiState.doneCloseAction), "View in List")
+        XCTAssertEqual(AccountWizardCopy.doneMessage(for: result, origin: sut.uiState.origin),
+                       AccountWizardCopy.doneMessage(for: result),
+                       "the accounts list copy stays outside the onboarding")
+    }
+
+    /// Regression: "Add Another Account" restarted the wizard at the Type
+    /// step instead of going back to the onboarding.
+    func testDoneInTheOnboardingOffersOnlyOK() async throws {
+        let sut = makeSUT(.kind(.importFile), origin: .onboarding)
+        try await finishImport(sut)
+
+        let result = try XCTUnwrap(sut.uiState.result)
+        XCTAssertEqual(sut.uiState.doneCloseAction, .ok)
+        XCTAssertFalse(sut.uiState.offersAddAnother, "no way to restart the wizard from the onboarding")
+        XCTAssertEqual(AccountWizardCopy.doneCloseTitle(for: .ok), "OK")
+        let message = AccountWizardCopy.doneMessage(for: result, origin: .onboarding)
+        XCTAssertFalse(message.contains("accounts list"), "the onboarding shows no accounts list")
+        XCTAssertEqual(message, "It's ready to use. Tap OK to continue the setup.")
+    }
+
+    func testAddAnotherAccountDoesNothingInTheOnboarding() async throws {
+        let sut = makeSUT(.kind(.importFile), origin: .onboarding)
+        try await finishImport(sut)
+        let result = sut.uiState.result
+        let tracked = analytics.trackedEvents.count
+
+        sut.addAnotherAccount()
+
+        XCTAssertEqual(sut.uiState.result, result, "stays on the done screen, OK closes back to the onboarding")
+        XCTAssertEqual(sut.uiState.entry, .kind(.importFile))
+        XCTAssertEqual(analytics.trackedEvents.count, tracked)
+    }
+
+    func testDoneInTheOnboardingSaysOKEvenAfterAReconnect() {
+        var state = AccountWizardUiState(config: AccountWizardConfig(entry: .chooseKind, kinds: []))
+        state.result = AccountWizardResult(provider: .apple, names: ["Acme"], isReconnect: true)
+        XCTAssertEqual(state.doneCloseAction, .done)
+        XCTAssertFalse(state.offersAddAnother)
+
+        state.origin = .onboarding
+        XCTAssertEqual(state.doneCloseAction, .ok)
+        XCTAssertFalse(state.offersAddAnother)
+    }
+
+    func testDoneOnboardingMessageForSeveralAccounts() {
+        let result = AccountWizardResult(provider: .firebase, names: ["A", "B"], isReconnect: false)
+        XCTAssertEqual(AccountWizardCopy.doneMessage(for: result, origin: .onboarding),
+                       "They're ready to use. Tap OK to continue the setup.")
+        XCTAssertTrue(AccountWizardCopy.doneMessage(for: result).contains("accounts list"))
     }
 
     func testClosingSignsOutAnUnusedNewGoogleLogin() async {

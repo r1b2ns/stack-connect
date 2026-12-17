@@ -24,7 +24,10 @@ extension View {
     /// `isPresented` should read the owner's live state: SwiftUI writes
     /// `false` through it once any button closed the dialog, so its setter
     /// must ignore that write after `onConfirm` already cleared the state.
-    /// Dismissing (Cancel, tap outside) goes through the same setter.
+    /// Dismissing (Cancel, tap outside) goes through the same setter. The
+    /// write can also come *before* the confirming action runs: `onConfirm`
+    /// must not read state that setter clears (capture what it needs, or use
+    /// `stackConfirmationAlert(presenting:confirmation:isPresented:onConfirm:)`).
     func stackConfirmationDialog(
         _ confirmation: StackConfirmation?,
         isPresented: Binding<Bool>,
@@ -48,6 +51,62 @@ extension View {
             }
         } message: { confirmation in
             Text(confirmation.message)
+        }
+    }
+}
+
+extension View {
+    /// The same confirmation as a centered alert, for a confirmation asked by
+    /// a **list row** (swipe action). Attach it to the `List` (or the screen),
+    /// never to the row: a row-anchored dialog dies with the row's cell when
+    /// the swipe closes or the list redraws, before the user can confirm.
+    ///
+    /// `isPresented` follows the same rules as `stackConfirmationDialog`.
+    func stackConfirmationAlert(
+        _ confirmation: StackConfirmation?,
+        isPresented: Binding<Bool>,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
+        stackConfirmationAlert(
+            presenting: confirmation,
+            confirmation: { $0 },
+            isPresented: isPresented,
+            onConfirm: { _ in onConfirm() }
+        )
+    }
+
+    /// The alert confirmation for one `item` (the row being deleted, ...).
+    /// `onConfirm` receives the item the alert **presented**.
+    ///
+    /// Use it whenever the owner clears its pending item when the binding is
+    /// set to `false`: SwiftUI writes `false` through `isPresented` *before*
+    /// the tapped button's action runs, so the action can no longer read the
+    /// pending item from the owner's state (it is already `nil`). The item
+    /// SwiftUI hands to the actions is the one captured at presentation.
+    func stackConfirmationAlert<Item>(
+        presenting item: Item?,
+        confirmation: @escaping (Item) -> StackConfirmation,
+        isPresented: Binding<Bool>,
+        onConfirm: @escaping (Item) -> Void
+    ) -> some View {
+        alert(
+            item.map(confirmation)?.title ?? "",
+            isPresented: Binding(
+                get: { isPresented.wrappedValue && item != nil },
+                set: { isPresented.wrappedValue = $0 }
+            ),
+            presenting: item
+        ) { item in
+            let confirmation = confirmation(item)
+            Button(confirmation.confirmTitle, role: confirmation.isDestructive ? .destructive : nil) {
+                onConfirm(item)
+            }
+            .accessibilityIdentifier(confirmation.confirmIdentifier ?? "stackConfirmation.confirm")
+            Button(confirmation.cancelTitle, role: .cancel) {
+                isPresented.wrappedValue = false
+            }
+        } message: { item in
+            Text(confirmation(item).message)
         }
     }
 }

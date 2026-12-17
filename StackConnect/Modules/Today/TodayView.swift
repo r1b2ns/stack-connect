@@ -5,14 +5,15 @@ import SwiftUI
 @MainActor
 struct TodayViewFactory {
 
-    /// The first tab's root while flag `today` is ON: Today in its own
+    /// The first tab's root: Today in its own
     /// `NavigationStack`, driven by the tab's `HomeCoordinator`.
     static func build<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM, coordinator: HomeCoordinator) -> some View {
         TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: true)
+            .pushSubscriptionGate(coordinator)
             .environmentObject(coordinator)
     }
 
-    /// The split view's Dashboard while flag `today` is ON: Today as the
+    /// The split view's Dashboard: Today as the
     /// root of the detail column's stack (which brings the coordinator).
     static func buildDetailRoot<HomeVM: HomeViewModelProtocol>(homeViewModel: HomeVM) -> some View {
         TodayEntry(homeViewModel: homeViewModel, embedsNavigationStack: false)
@@ -36,9 +37,9 @@ private struct TodayEntry<HomeVM: HomeViewModelProtocol>: View {
 
 // MARK: - View
 
-/// Today (plan `today.md` §8, prototype board 1): banners, the date and a
-/// summary, then Live, Needs attention, Numbers, Activity and New reviews,
-/// built from stored data, and "All apps and accounts" at the end.
+/// Now (plan `now-tab.md`, formerly Today): the date and a summary, "All
+/// apps and accounts" (the Accounts list), banners, then Live, Needs
+/// attention, Numbers, Activity and New reviews, built from stored data.
 struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -47,25 +48,43 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     @EnvironmentObject private var coordinator: HomeCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Today's root is on screen (not covered by a pushed screen or another
     /// tab): live runs are polled only then.
     @State private var isOnScreen = false
     /// Today appeared once already: later appearances (back from a pushed
     /// screen, another tab) only re-read what was opened meanwhile.
     @State private var hasAppeared = false
+    /// Edit mode: the widget being dragged and the one it hovers (the
+    /// insertion marker).
+    @State private var draggedWidgetId: UUID?
+    @State private var dropTargetId: UUID?
+    /// "Connect …" in the Widgets gallery: the account wizard opens once the
+    /// gallery is gone.
+    @State private var pendingConnect: AccountWizardEntry?
 
     private var isRegularWidth: Bool { horizontalSizeClass == .regular }
+    private var isEditing: Bool { viewModel.uiState.isEditing }
+    /// Dismiss (context menu) on Live and Needs attention; off in edit mode.
+    private var isSwipeEnabled: Bool { !isEditing }
+    /// A long press enters edit mode once Now shows the user's widgets and
+    /// their stored layout was read.
+    private var canEnterEditMode: Bool {
+        !isEditing && viewModel.uiState.hasLoaded && viewModel.uiState.canEditLayout
+            && !viewModel.uiState.feed.showsNoAccountsCard
+    }
 
     var body: some View {
+        // The alert sits above the stack, so a pushed full list shows it too.
         if embedsNavigationStack {
             NavigationStack(path: $coordinator.path) {
                 buildScreen()
                     .homeNavigationDestinations()
             }
             .environment(\.homeViewModel, homeViewModel)
+            .todayMissingAccountAlert(coordinator)
         } else {
             buildScreen()
+                .todayMissingAccountAlert(coordinator)
         }
     }
 
@@ -74,12 +93,17 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     private func buildScreen() -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                buildHeader()
-                buildBanners()
-                buildContent()
-                if viewModel.uiState.hasLoaded {
-                    TodayAllAppsRow { coordinator.navigateToAllAppsAndAccounts() }
+                if isEditing {
+                    NowEditHint()
+                } else {
+                    buildHeader()
+                        .simultaneousGesture(editModeLongPress, including: canEnterEditMode ? .all : .subviews)
+                    if viewModel.uiState.hasLoaded {
+                        TodayAllAppsRow { navigate(viewModel.openAllApps()) }
+                    }
+                    buildBanners()
                 }
+                buildContent()
             }
             .padding(.horizontal, isRegularWidth ? 24 : 16)
             .padding(.bottom, 24)
@@ -88,9 +112,53 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
             .frame(maxWidth: .infinity)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle(TodayCopy.title)
+        // The long press has no VoiceOver equivalent: an "Edit Widgets"
+        // action on the screen.
+        .accessibilityActions {
+            if canEnterEditMode {
+                Button(NowEditCopy.editWidgets) {
+                    withAnimation(.snappy) { viewModel.enterEditMode(source: .voiceOver) }
+                }
+            }
+        }
+        .onChange(of: isEditing) { _, editing in
+            // A drag cut short by leaving edit mode leaves no marker behind.
+            if !editing { clearDrag() }
+        }
+        .navigationTitle(isEditing ? NowEditCopy.title : TodayCopy.title)
+        .navigationBarTitleDisplayMode(isEditing ? .inline : .automatic)
+        .toolbar(isEditing ? .hidden : .automatic, for: .tabBar)
         .trackScreen(.today)
         .toolbar { buildToolbar() }
+        .sensoryFeedback(.impact(weight: .medium), trigger: isEditing) { wasEditing, editing in
+            !wasEditing && editing
+        }
+        .nowWidgetRemovalAlert(viewModel.uiState.pendingRemoval) { removal in
+            withAnimation(.snappy) { viewModel.confirmRemoval(removal) }
+        } onCancel: { removal in
+            viewModel.cancelRemoval(removal)
+        } onClose: {
+            viewModel.clearPendingRemoval()
+        }
+        .sheet(item: $coordinator.nowWidgetsRequest, onDismiss: {
+            guard let entry = pendingConnect else { return }
+            pendingConnect = nil
+            coordinator.presentAddAccount(entry)
+        }) { request in
+            NowWidgetsViewFactory.build(
+                request: request, editor: viewModel,
+                onClose: { coordinator.dismissNowWidgets() },
+                onConnect: { entry in
+                    pendingConnect = entry
+                    coordinator.dismissNowWidgets()
+                },
+                // Not from edit mode's + (already editing).
+                onEditWidgets: (request.source == .editMode || !canEnterEditMode) ? nil : {
+                    coordinator.dismissNowWidgets()
+                    withAnimation(.snappy) { viewModel.enterEditMode(source: .gallery) }
+                }
+            )
+        }
         .refreshable { await viewModel.refresh() }
         .onAppear {
             isOnScreen = true
@@ -108,6 +176,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
                     // then the feed again with whatever that refreshed.
                     await homeViewModel.loadDashboard()
                     await viewModel.load()
+                    // The projects Now's Growth widgets pin (the Home's
+                    // refresh above only covers the Home's own).
+                    await viewModel.refreshPinnedFirebaseProjects()
                 }
             }
         }
@@ -117,6 +188,14 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         }
         .onChange(of: scenePhase) { _, phase in
             viewModel.setVisible(isOnScreen && phase == .active)
+        }
+        .environment(\.nowEnterEditMode, canEnterEditMode ? { source in
+            withAnimation(.snappy) { viewModel.enterEditMode(source: source) }
+        } : nil)
+        .nowUndoToast(viewModel.uiState.undo) {
+            viewModel.undoDismiss()
+        } onExpire: { undo in
+            viewModel.expireUndo(undo)
         }
         .homePresentations(viewModel: homeViewModel)
         .homeAddAccountPresentation(coordinator: coordinator)
@@ -148,11 +227,7 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
 
     @ViewBuilder
     private func buildBanners() -> some View {
-        HomeReconnectingTip(appleIds: homeViewModel.uiState.reconnectingAppleIds)
-        HomeSyncBanner(syncState: homeViewModel.uiState.syncState)
-        HomeSignInAgainBanner(viewModel: homeViewModel)
-        HomeAgreementsBanners(viewModel: homeViewModel)
-        HomeTipCard(viewModel: homeViewModel) {
+        HomeBanners(viewModel: homeViewModel) {
             coordinator.navigateToTipJar()
         }
     }
@@ -164,15 +239,20 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         let feed = viewModel.uiState.feed
         if feed.showsNoAccountsCard {
             TodayNoAccountsCard { coordinator.presentAddAccount() }
+                .disabled(isEditing)
         } else if viewModel.uiState.hasLoaded {
             ForEach(feed.failedAccounts) { account in
+                // Nothing reacts to taps in edit mode.
                 TodayFailedAccountRow(account: account) { viewModel.retry() }
+                    .disabled(isEditing)
             }
             ForEach(feed.loadingAccounts) { account in
                 TodaySkeletonCard(account: account)
             }
-            buildSections(TodayLayout.columns(feed.sections, isRegularWidth: isRegularWidth))
-            if feed.isQuiet {
+            buildWidgets(TodayLayout.columns(viewModel.uiState.widgets, isRegularWidth: isRegularWidth))
+            if viewModel.uiState.showsEmptyLayout {
+                NowEmptyLayoutCard { coordinator.presentNowWidgets(source: .emptyState) }
+            } else if viewModel.uiState.isQuiet {
                 TodayQuietCard()
             }
         } else {
@@ -186,103 +266,162 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     /// own accessibility container, so VoiceOver reads the leading column to
     /// its end before the trailing one (not row by row across both).
     @ViewBuilder
-    private func buildSections(_ columns: TodayLayout.Columns) -> some View {
+    private func buildWidgets(_ columns: TodayLayout.Columns<NowFeedWidget>) -> some View {
         if columns.isTwoColumns {
             HStack(alignment: .top, spacing: 20) {
-                buildColumn(columns.leading, columns: columns)
+                buildColumn(columns.leading, isTwoColumns: true)
                     .accessibilityIdentifier("today.column.leading")
-                buildColumn(columns.trailing, columns: columns)
+                buildColumn(columns.trailing, isTwoColumns: true)
                     .accessibilityIdentifier("today.column.trailing")
             }
         } else {
-            ForEach(columns.leading) { section in
-                buildSection(section, columns: columns)
+            ForEach(columns.leading) { widget in
+                buildWidget(widget, isTwoColumns: false)
             }
         }
     }
 
-    private func buildColumn(_ sections: [TodayFeedSection], columns: TodayLayout.Columns) -> some View {
+    private func buildColumn(_ widgets: [NowFeedWidget], isTwoColumns: Bool) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            ForEach(sections) { section in
-                buildSection(section, columns: columns)
+            ForEach(widgets) { widget in
+                buildWidget(widget, isTwoColumns: isTwoColumns)
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)
     }
 
-    private func buildSection(_ section: TodayFeedSection, columns: TodayLayout.Columns) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TodaySectionHeader(
-                section: section.section,
-                onSeeAll: section.canSeeAll ? { coordinator.open(viewModel.seeAll(section.section)) } : nil
+    /// A long press enters edit mode (taps and scrolling still reach the
+    /// content): on the header and on every widget, except on Live and Needs
+    /// attention, whose cards show their context menu instead (with "Edit
+    /// Widgets"); their header still enters edit mode (`NowWidgetView`).
+    private var editModeLongPress: some Gesture {
+        LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            guard canEnterEditMode else { return }
+            withAnimation(.snappy) { viewModel.enterEditMode(source: .longPress) }
+        }
+    }
+
+    private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
+        let layoutWidgets = viewModel.uiState.layout.widgets
+        let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
+        // Move up / down follow the order on screen.
+        let shown = viewModel.uiState.widgets
+        let shownIndex = shown.firstIndex { $0.id == widget.id } ?? 0
+        return NowBoardWidgetView(
+            kind: widget.kind,
+            content: widget.body,
+            subtitle: widget.subtitle,
+            isTwoColumns: isTwoColumns,
+            isSwipeEnabled: isSwipeEnabled,
+            accounts: viewModel.uiState.accountDirectory,
+            onHeaderTap: { navigate(viewModel.openHeader(widget)) },
+            onOpen: { open($0) },
+            onOpenRow: { navigate(viewModel.open($0, in: widget.kind)) },
+            onOpenSummary: { navigate(viewModel.openSummary(widget, element: $0)) },
+            onDismiss: { viewModel.dismiss($0, method: $1) },
+            onSeeAll: { navigate(viewModel.seeAll(widget.kind)) }
+        )
+        .simultaneousGesture(editModeLongPress, including: canEnterEditMode && !widget.kind.hasDismissibleCards ? .all : .subviews)
+        .nowEditableWidget(
+            kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
+            onMoveUp: shownIndex > 0 ? { moveWidget(widget.id, by: -1) } : nil,
+            onMoveDown: shownIndex < shown.count - 1 ? { moveWidget(widget.id, by: 1) } : nil,
+            reorder: NowWidgetReorder(
+                id: widget.id,
+                marker: dropMarker(for: widget.id, at: index),
+                onDragStart: { draggedWidgetId = widget.id },
+                onDragEnd: { clearDrag() },
+                onTargeted: { targeted in
+                    if targeted {
+                        dropTargetId = widget.id
+                    } else if dropTargetId == widget.id {
+                        dropTargetId = nil
+                    }
+                },
+                onDrop: { dragged in
+                    clearDrag()
+                    var moved = false
+                    withAnimation(.snappy) { moved = viewModel.moveWidget(id: dragged, onto: widget.id) }
+                    return moved
+                }
             )
-            switch section.section {
-            case .numbers:
-                buildMetrics(section.cards, columns: columns)
-            case .reviews:
-                buildReviewCarousel(section.cards, columns: columns)
-            case .live, .attention, .activity:
-                ForEach(section.cards) { item in
-                    if case .delivery(let delivery) = item.card.content {
-                        TodayDeliveryCardView(item: item, delivery: delivery) { open(item) }
-                    } else if case .pipelineRun(let pipeline) = item.card.content, pipeline.run.isLive {
-                        TodayRunCardView(item: item, pipeline: pipeline) { open(item) }
-                    } else {
-                        TodayEventCardView(item: item) { open(item) }
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(section.section.identifier)
-    }
-
-    private func buildMetrics(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
-        let count = TodayLayout.metricColumnCount(isRegularWidth: isRegularWidth, isTwoColumns: columns.isTwoColumns,
-                                                  isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
-            ForEach(cards) { item in
-                if case .metric(let metric) = item.card.content {
-                    TodayMetricTileView(metric: metric, action: item.card.destination == .none ? nil : { open(item) })
-                }
-            }
+        ) {
+            viewModel.askToRemoveWidget(id: widget.id)
         }
     }
 
-    private func buildReviewCarousel(_ cards: [TodayFeedCard], columns: TodayLayout.Columns) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(cards) { item in
-                    if case .review(let review) = item.card.content {
-                        TodayReviewCardView(item: item, review: review) { open(item) }
-                    }
-                }
-            }
-            .padding(.vertical, 2)
+    private func clearDrag() {
+        draggedWidgetId = nil
+        dropTargetId = nil
+    }
+
+    /// The insertion bar on the hovered widget: the dragged widget takes its
+    /// place, so the bar is below it when dragging down, above otherwise.
+    private func dropMarker(for id: UUID, at index: Int) -> NowDropMarker? {
+        guard isEditing, dropTargetId == id, draggedWidgetId != id else { return nil }
+        let widgets = viewModel.uiState.layout.widgets
+        if let dragged = draggedWidgetId, let from = widgets.firstIndex(where: { $0.id == dragged }), from < index {
+            return .below
         }
-        // Bleeds past the margins in one column; clipped to its own column
-        // beside another one (it would scroll over the leading column).
-        .scrollClipDisabled(!columns.isTwoColumns)
+        return .above
+    }
+
+    private func moveWidget(_ id: UUID, by offset: Int) {
+        withAnimation(.snappy) { _ = viewModel.moveWidget(id: id, by: offset) }
     }
 
     // MARK: - Toolbar
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            StackTrackedButton(.allAppsAndAccounts, on: .today) {
-                coordinator.navigateToAllAppsAndAccounts()
-            } label: {
-                Label(TodayCopy.allAppsAndAccounts, systemImage: "square.grid.2x2")
+        if isEditing {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    withAnimation(.snappy) { viewModel.exitEditMode() }
+                } label: {
+                    Text(NowEditCopy.done).fontWeight(.semibold)
+                }
+                .accessibilityIdentifier("now.edit.done")
             }
-            .accessibilityIdentifier("today.toolbar.allApps")
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    coordinator.presentNowWidgets(source: .editMode)
+                } label: {
+                    Label(NowEditCopy.addWidget, systemImage: "plus")
+                }
+                .accessibilityIdentifier("now.edit.add")
+            }
+        } else {
+            buildBrowsingToolbar()
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func buildBrowsingToolbar() -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            // Tracked by the gallery (`now_widgets_opened`, source toolbar).
+            Button {
+                coordinator.presentNowWidgets(source: .toolbar)
+            } label: {
+                Label(NowWidgetsCopy.title, systemImage: "rectangle.stack")
+            }
+            // Until the stored layout was read, an edit could overwrite it.
+            .disabled(!viewModel.uiState.canEditLayout)
+            .accessibilityIdentifier("today.toolbar.widgets")
         }
     }
 
     // MARK: - Actions
 
     private func open(_ item: TodayFeedCard) {
-        coordinator.open(viewModel.open(item))
+        navigate(viewModel.open(item))
+    }
+
+    /// Opens a destination; nothing for `.none` (edit mode: nothing
+    /// navigates).
+    private func navigate(_ destination: TodayDestination) {
+        guard destination != .none else { return }
+        coordinator.open(destination)
     }
 }

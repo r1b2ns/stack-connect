@@ -28,13 +28,17 @@ struct CodeHostRunLookup {
     }
 
     /// From Today's snapshot of the repository, else the account's
-    /// repository list.
+    /// repository list, else (GitHub, GitLab) the id itself, else (Azure
+    /// DevOps) the repository turned on in Settings › Push.
     private func repository(id repositoryId: String, accountId: String) async -> CodeRepository? {
         let snapshotId = CodeHostRepositorySnapshot.storageId(accountId: accountId, repositoryId: repositoryId)
         if let snapshot = (try? await storage.fetch(CodeHostRepositorySnapshot.self, id: snapshotId)) ?? nil {
             return snapshot.repository
         }
         let cache = (try? await storage.fetch(CodeRepositoryListCache.self, id: CodeRepositoryListCache.storageId(accountId: accountId))) ?? nil
-        return cache?.repositories.first { $0.id == repositoryId }
+        if let repository = cache?.repositories.first(where: { CodeRepository.isSameId($0.id, repositoryId) }) ?? CodeHostDeepLinkResolver.repository(fromId: repositoryId) {
+            return repository
+        }
+        return await CodeHostDeepLinkResolver.pushRepository(id: repositoryId, accountId: accountId, storage: storage)
     }
 }

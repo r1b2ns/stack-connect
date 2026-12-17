@@ -28,7 +28,11 @@ typealias FirebaseStabilityHomeWidget = FirebaseAnalyticsHomeWidget<FirebaseStab
 
 enum FirebaseAnalyticsHomeWidgetState: Equatable {
     case loading
-    /// No project pinned, or its Firebase account was deleted.
+    /// Saved without a project (the onboarding's preset): pinned to the
+    /// first Firebase project once one is synced. `hasFirebaseAccount`:
+    /// whether a Firebase account is stored yet.
+    case notPinned(hasFirebaseAccount: Bool)
+    /// Its Firebase account was deleted.
     case unavailable
     /// The account's Google sign-in must grant Analytics (or sign in again):
     /// only the dashboard asks.
@@ -39,7 +43,7 @@ enum FirebaseAnalyticsHomeWidgetState: Equatable {
 
     var project: FirebaseAnalyticsWidgetProject? {
         switch self {
-        case .loading, .unavailable: return nil
+        case .loading, .unavailable, .notPinned: return nil
         case .needsAccess(let project), .noData(let project), .ready(let project, _): return project
         }
     }
@@ -61,29 +65,22 @@ final class FirebaseAnalyticsHomeWidget<Flavor: FirebaseAnalyticsHomeWidgetFlavo
     @Published private(set) var state: FirebaseAnalyticsHomeWidgetState = .loading
     @Published private(set) var isLoading = false
 
-    /// What the widget reads: on a project dashboard it shows the project's
-    /// Firebase project (`WidgetScope.firebaseTarget(for:knownNames:)`).
-    let scope: WidgetScope
-
     private let storage: PersistentStorable
     private let refresher: FirebaseAnalyticsWidgetRefreshing
 
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
-        scope: WidgetScope = .everything,
         refresher: FirebaseAnalyticsWidgetRefreshing
     ) {
         self.configuration = configuration
         self.storage = storage
-        self.scope = scope
         self.refresher = refresher
     }
 
-    /// The project shown (the pinned one, or the project dashboard's
-    /// default), with the name the snapshot knows.
+    /// The pinned project, with the name the snapshot knows.
     var target: HomeWidgetFirebaseTarget? {
-        guard var target = scope.firebaseTarget(for: configuration) else { return nil }
+        guard var target = configuration.firebaseProject else { return nil }
         if let name = state.project?.displayName { target.displayName = name }
         return target
     }
@@ -93,8 +90,9 @@ final class FirebaseAnalyticsHomeWidget<Flavor: FirebaseAnalyticsHomeWidgetFlavo
         defer { isLoading = false }
 
         let snapshot = refresher.currentSnapshot()
-        guard let target = scope.firebaseTarget(for: configuration, knownNames: snapshot?.projectNames ?? [:]) else {
-            state = .unavailable
+        guard let target = configuration.firebaseProject else {
+            let accounts = (try? await storage.fetchAll(AccountModel.self)) ?? []
+            state = .notPinned(hasFirebaseAccount: accounts.contains { $0.providerType == .firebase })
             return
         }
         guard let account = try? await storage.fetch(AccountModel.self, id: target.accountId),
@@ -176,6 +174,13 @@ private struct FirebaseAnalyticsHomeWidgetView<Flavor: FirebaseAnalyticsHomeWidg
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: 60)
+        case .notPinned(let hasFirebaseAccount):
+            HomeWidgetEmptyRow(
+                icon: hasFirebaseAccount ? "clock" : "link.badge.plus",
+                text: hasFirebaseAccount
+                    ? String(localized: "Shows your first Firebase project once it syncs", comment: "Firebase Analytics Home widget added by the onboarding: a Firebase account exists, its first project is pinned once synced.")
+                    : String(localized: "Connect a Firebase account to fill it", comment: "Firebase Analytics Home widget added by the onboarding: no Firebase account yet.")
+            )
         case .unavailable:
             HomeWidgetEmptyRow(
                 icon: "questionmark.folder",

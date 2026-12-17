@@ -130,8 +130,9 @@ extension GitHubCodeHostProvider: CodePullRequestReading, CodePullRequestWriting
     static func event(_ verdict: CodeReviewSubmissionVerdict) -> String {
         switch verdict {
         case .comment:        return "COMMENT"
-        case .approve:        return "APPROVE"
-        case .requestChanges: return "REQUEST_CHANGES"
+        // The Azure DevOps votes never reach GitHub's sheet; closest event.
+        case .approve, .approveWithSuggestions: return "APPROVE"
+        case .requestChanges, .waitForAuthor:   return "REQUEST_CHANGES"
         }
     }
 

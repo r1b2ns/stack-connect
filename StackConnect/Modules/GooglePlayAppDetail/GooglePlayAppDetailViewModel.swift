@@ -1,4 +1,5 @@
 import Foundation
+import StackProtocols
 
 // MARK: - Protocol
 
@@ -15,6 +16,12 @@ protocol GooglePlayAppDetailViewModelProtocol: ObservableObject {
     /// detail's bottom bar (plan R8). Empty when writes aren't allowed or the
     /// tracks cache doesn't hold the release.
     func releaseActions(for row: GooglePlayAppDetailReleaseRow, in section: GooglePlayAppDetailTrackSection) -> [GooglePlayReleaseAction]
+    /// The toolbar's pin: pins the app to the top of the Google Play app
+    /// list (or unpins it). Optimistic, reverted when the save fails.
+    func toggleFavorite() async
+    /// The "…" menu's Show / Hide: hides the app from the list (it moves to
+    /// Hidden Apps) or brings it back. Optimistic, reverted when the save fails.
+    func toggleArchive() async
 }
 
 // MARK: - Sections
@@ -160,8 +167,11 @@ struct GooglePlayAppDetailUiState {
     /// Default store-listing language from the cached App Details, if any.
     var defaultLanguage: String?
     var permissionDeniedMessage: String?
+    var toastMessage: ToastMessage?
     /// One section per track with a release, from the caches only.
     var releaseSections: [GooglePlayAppDetailTrackSection] = []
+    /// The Revenue row (`RevenueAvailability`).
+    var showsRevenue = false
 
     /// Release sections and "See all tracks" need the `version` rule (R5).
     var canViewReleases: Bool {
@@ -211,20 +221,35 @@ final class GooglePlayAppDetailViewModel: GooglePlayAppDetailViewModelProtocol {
 
     private let storage: PersistentStorable
     private let featureFlags: FeatureFlags
+    private let analytics: AnalyticsTracking
+    private let notificationCenter: NotificationCenter
+    private let flagStore: GooglePlayAppFlagStore
+    /// Refreshes the widgets' dashboard snapshot (a hidden app's data leaves it).
+    private let dashboardDidChange: @MainActor (PersistentStorable) async -> Void
 
     init(
         app: GooglePlayAppItem,
         account: AccountModel,
         storage: PersistentStorable? = nil,
-        featureFlags: FeatureFlags = .shared
+        featureFlags: FeatureFlags = .shared,
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        notificationCenter: NotificationCenter = .default,
+        dashboardDidChange: @escaping @MainActor (PersistentStorable) async -> Void = { await WidgetDashboardSnapshotWriter.write(storage: $0) }
     ) {
         self.uiState = GooglePlayAppDetailUiState(account: account, app: app)
-        self.storage = storage ?? SwiftDataStorable.shared
+        let resolvedStorage: PersistentStorable = storage ?? SwiftDataStorable.shared
+        self.storage = resolvedStorage
         self.featureFlags = featureFlags
+        self.analytics = analytics
+        self.notificationCenter = notificationCenter
+        self.flagStore = GooglePlayAppFlagStore(storage: resolvedStorage)
+        self.dashboardDidChange = dashboardDidChange
+        self.uiState.showsRevenue = RevenueAvailability.isAvailable(for: account, featureFlags: featureFlags)
     }
 
     func load() async {
         guard uiState.isAppInScope else { return }
+        await loadFlags()
         let detailsCache = GooglePlayAppCacheStore<GooglePlayAppDetailsCache>(
             storage: storage,
             accountId: uiState.account.id,
@@ -263,5 +288,56 @@ final class GooglePlayAppDetailViewModel: GooglePlayAppDetailViewModelProtocol {
         let app = uiState.app
         return GooglePlayReleaseActions.actions(for: release, on: section.kind, lifecycleState: row.lifecycleState)
             .filter { GooglePlayReleaseWriteAccess.isAllowed($0.writeKind, account: account, app: app, featureFlags: featureFlags) }
+    }
+
+    // MARK: - Pin / Hide
+
+    func toggleFavorite() async {
+        analytics.track(.buttonTap(.favorite, on: .googlePlayAppDetail))
+        let value = !uiState.app.isFavorite
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        uiState.app.isFavorite = value
+        do {
+            try await flagStore.write(packageName: uiState.app.packageName, accountId: uiState.account.id, isFavorite: value)
+            notificationCenter.post(name: .googlePlayAppFlagsDidChange, object: uiState.account.id)
+            uiState.toastMessage = ToastMessage(StackPinAction.toast(isPinned: value),
+                                                icon: StackPinAction.toastSystemImage(isPinned: value))
+            Log.print.info("[GooglePlayAppDetail] Toggled favorite for \(self.uiState.app.packageName): \(value)")
+            analytics.track(.action(.toggleFavorite, on: .googlePlayAppDetail, result: .success, parameters: parameters))
+        } catch {
+            uiState.app.isFavorite = !value
+            Log.print.error("[GooglePlayAppDetail] Toggle favorite failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleFavorite, on: .googlePlayAppDetail, result: .failure, parameters: parameters))
+        }
+    }
+
+    func toggleArchive() async {
+        analytics.track(.buttonTap(uiState.app.isArchived ? .unarchive : .archive, on: .googlePlayAppDetail))
+        let value = !uiState.app.isArchived
+        let parameters = [AnalyticsParameterKey.enabled: AnalyticsValue.bool(value)]
+        uiState.app.isArchived = value
+        do {
+            try await flagStore.write(packageName: uiState.app.packageName, accountId: uiState.account.id, isArchived: value)
+            notificationCenter.post(name: .googlePlayAppFlagsDidChange, object: uiState.account.id)
+            await dashboardDidChange(storage)
+            uiState.toastMessage = ToastMessage(StackHideAction.stateToast(isHidden: value),
+                                                icon: StackHideAction.toastSystemImage(isHidden: value))
+            Log.print.info("[GooglePlayAppDetail] Toggled archive for \(self.uiState.app.packageName): \(value)")
+            analytics.track(.action(.toggleArchive, on: .googlePlayAppDetail, result: .success, parameters: parameters))
+        } catch {
+            uiState.app.isArchived = !value
+            Log.print.error("[GooglePlayAppDetail] Toggle archive failed: \(error.localizedDescription, privacy: .public)")
+            analytics.track(.action(.toggleArchive, on: .googlePlayAppDetail, result: .failure, parameters: parameters))
+        }
+    }
+
+    /// The stored pin / hidden flags: the item this screen was opened with
+    /// may be older than the list's (e.g. a deep link or a project row).
+    private func loadFlags() async {
+        let key = GooglePlayAppItem.cacheKey(accountId: uiState.account.id)
+        guard let items = try? await storage.fetch([GooglePlayAppItem].self, id: key),
+              let stored = items.first(where: { $0.packageName == uiState.app.packageName }) else { return }
+        uiState.app.isFavorite = stored.isFavorite
+        uiState.app.isArchived = stored.isArchived
     }
 }

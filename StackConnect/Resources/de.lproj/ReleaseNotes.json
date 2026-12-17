@@ -1,32 +1,30 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Neuigkeiten",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Authenticator",
-      "description": "Erzeuge die Codes für die Zwei-Faktor-Authentifizierung deiner Konten direkt in StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Neue Widgets",
-      "description": "Hefte Firebase-Analytics-Zahlen – Echtzeitnutzer, aktive Nutzer und Stabilität – an deine Startseite und den iOS-Home-Bildschirm und verfolge laufende Pipelines."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD im Blick",
-      "description": "Verfolge GitHub-, GitLab- und Azure-DevOps-Pipelines, während sie laufen – mit Phasen, Laufzeit und Branch.",
-      "featureFlag": "githubAccounts"
+      "title": "CI-Läufe live",
+      "description": "Verfolge deine CI-Läufe auf GitHub und GitLab live auf dem Sperrbildschirm und in der Dynamic Island und genehmige oder lehne ein wartendes Deployment direkt dort ab."
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Suche in jeder Liste",
-      "description": "Finde schneller, was du brauchst, mit einem Suchfeld in jeder Liste: Builds, Tester, Bewertungen, Versionen und mehr."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Code-Mitteilungen",
+      "description": "Erhalte Mitteilungen zu Pull-Request-Reviews, fehlgeschlagenen Läufen, Releases und Deployments von GitHub und GitLab und genehmige oder lehne ein wartendes Deployment direkt in der Mitteilung ab."
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "App-Prüfung live",
+      "description": "Verfolge die Prüfung deiner App auf dem Sperrbildschirm und erhalte eine Mitteilung, sobald sich ihr Status ändert."
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Umsatzmitteilungen",
+      "description": "Erhalte Mitteilungen zu Käufen, neuen Abos, Abo-Verlängerungen, Rückerstattungen, Kündigungen und Zahlungsproblemen, sobald sie passieren."
     },
     {
       "icon": "ladybug.fill",

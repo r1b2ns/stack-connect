@@ -4,8 +4,8 @@ import Foundation
 
 /// What the setup key form is used for.
 enum AuthenticatorEntryMode: Hashable {
-    /// Typing a setup key; `link` preselects a connected account (Suggested).
-    case manual(link: AuthenticatorLinkSuggestion?)
+    /// Typing a setup key.
+    case manual
     /// Confirming a scanned / picked QR code before saving it.
     case scanned(AuthenticatorDraft)
     /// Renaming / relinking a saved code (the key can't change).
@@ -109,10 +109,8 @@ struct AuthenticatorEntryUiState {
     init(mode: AuthenticatorEntryMode) {
         self.mode = mode
         switch mode {
-        case .manual(let link):
-            issuer = link?.issuer ?? ""
-            accountName = link?.accountName ?? ""
-            linkedAccountId = link?.accountId
+        case .manual:
+            break
         case .scanned(let draft):
             issuer = draft.issuer
             accountName = draft.accountName

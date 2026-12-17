@@ -1,7 +1,7 @@
 import Foundation
 @testable import StackConnect
 
-final class MockKeyStorable: KeyStorable {
+final class MockKeyStorable: KeyStorable, AllItemsRemoving {
 
     private var store: [String: Any] = [:]
 
@@ -61,5 +61,9 @@ final class MockKeyStorable: KeyStorable {
 
     func removeObject(forKey key: String) {
         store.removeValue(forKey: key)
+    }
+
+    func removeAllItems(except kept: Set<String>) {
+        store = store.filter { kept.contains($0.key) }
     }
 }

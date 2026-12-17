@@ -37,11 +37,13 @@ final class AccountWizardFlowTests: XCTestCase {
 
     // MARK: - Type step
 
-    func testTypeStepListsTheStoresInOrderThenTheImport() {
+    func testTypeStepListsTheStoresInOrderThenTheCodeHostsThenTheImport() {
         let debug = config(signIn: true)
 
-        XCTAssertEqual(debug.kinds.map(\.kind), [.provider(.apple), .provider(.googlePlay), .provider(.firebase), .importFile])
-        XCTAssertEqual(debug.providerKinds.map(\.kind), [.provider(.apple), .provider(.googlePlay), .provider(.firebase)])
+        XCTAssertEqual(debug.kinds.map(\.kind), [.provider(.apple), .provider(.googlePlay), .provider(.firebase),
+                                                 .provider(.github), .provider(.gitlab), .provider(.azureDevOps), .importFile])
+        XCTAssertEqual(debug.providerKinds.map(\.kind), [.provider(.apple), .provider(.googlePlay), .provider(.firebase),
+                                                         .provider(.github), .provider(.gitlab), .provider(.azureDevOps)])
         XCTAssertEqual(debug.importKind?.kind, .importFile)
     }
 
@@ -115,7 +117,7 @@ final class AccountWizardFlowTests: XCTestCase {
         let hidden = config(signIn: true, googlePlay: false)
 
         XCTAssertNil(hidden.kindConfig(for: .provider(.googlePlay)))
-        XCTAssertEqual(hidden.kinds.map(\.kind), [.provider(.apple), .provider(.firebase), .importFile])
+        XCTAssertEqual(hidden.kinds.map(\.kind), [.provider(.apple), .provider(.firebase), .provider(.github), .provider(.gitlab), .provider(.azureDevOps), .importFile])
         XCTAssertNil(AccountWizardConfig.make(entry: .kind(.provider(.googlePlay)), featureFlags: flags(signIn: true, googlePlay: false), isGoogleSignInConfigured: true).initialKind)
     }
 

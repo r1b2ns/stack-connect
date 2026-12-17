@@ -51,7 +51,7 @@ struct DeliveryAppDistributionReleases: Codable, Equatable, Sendable {
 @MainActor
 protocol AppDistributionReleasesFetching {
     /// The latest releases of `firebaseAppId`, newest first. Throws
-    /// `ProjectWidgetServiceError.needsGoogleAccess`, without calling
+    /// `ServiceSnapshotError.needsGoogleAccess`, without calling
     /// Google, for a Google sign-in that has not granted `cloud-platform`.
     func releases(firebaseAppId: String, account: AccountModel) async throws -> [AppDistributionRelease]
 }
@@ -80,14 +80,14 @@ struct AppDistributionReleasesService: AppDistributionReleasesFetching {
     func releases(firebaseAppId: String, account: AccountModel) async throws -> [AppDistributionRelease] {
         guard let projectNumber = Self.projectNumber(firebaseAppId: firebaseAppId) else { throw AppDistributionError.invalidAppId }
         guard let credentials: FirebaseCredentials = keychain.object(forKey: "credentials.\(account.id)") else {
-            throw ProjectWidgetServiceError.noCredentials
+            throw ServiceSnapshotError.noCredentials
         }
         let auth: any GoogleAuthServicing = googleAuth ?? GoogleAuthService.shared
         if let loginId = credentials.googleLoginId, !auth.hasGranted([GoogleOAuthScope.cloudPlatform], for: loginId) {
-            throw ProjectWidgetServiceError.needsGoogleAccess
+            throw ServiceSnapshotError.needsGoogleAccess
         }
         guard let provider = (providers ?? BackendEnvironment.firebaseProviders).makeProvider(credentials: credentials, tokens: auth) else {
-            throw ProjectWidgetServiceError.noCredentials
+            throw ServiceSnapshotError.noCredentials
         }
         let response = try await Self.fetch(provider: provider, projectNumber: projectNumber, appId: firebaseAppId)
         return Self.releases(from: response)

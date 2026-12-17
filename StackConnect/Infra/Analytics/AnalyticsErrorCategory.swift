@@ -41,6 +41,9 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     /// "Sign in with Google" completed, but a scope the step needs was left
     /// unticked on the consent page (or the token lacks it).
     case scopeDenied = "scope_denied"
+    /// Settings › Push › App Store Connect: the app's webhook was deleted
+    /// directly in App Store Connect (a 404 on a call scoped to its id).
+    case webhookRemoved = "webhook_removed"
     /// Anything not classified above (e.g. a rate limit or an HTTP 404).
     case unknown = "unknown"
 
@@ -50,15 +53,21 @@ enum AnalyticsErrorCategory: String, CaseIterable, Sendable {
     }
 }
 
-/// The field a local format check of the App Store Connect API key form
-/// rejected, sent as `error_field` next to `error_category=validation` on
-/// `create_account`. Fixed values only: never what the user typed.
+/// The field a local format check of the App Store Connect API key form or
+/// of a Firebase service account key rejected, sent as `error_field` next to
+/// `error_category=validation` on `create_account`. Fixed values only: never
+/// what the user typed.
 enum AnalyticsErrorField: String, CaseIterable, Sendable {
     case issuerId = "issuer_id"
     case keyId = "key_id"
+    /// The `.p8` body, or a service account key's `private_key`.
     case privateKey = "private_key"
     /// The Issuer ID and Key ID look typed into each other's field.
     case swappedIds = "swapped_ids"
+    /// A service account key's `project_id` (Firebase).
+    case projectId = "project_id"
+    /// A service account key's `client_email` (Firebase).
+    case clientEmail = "client_email"
 
     init(_ field: AppStoreConnectKeyField) {
         switch field {
@@ -114,6 +123,9 @@ extension AnalyticsErrorCategory {
         case is GooglePlayServiceAccount.ParseError:
             // The offline format check of the pasted Play key.
             self = .validation
+        case is FirebaseServiceAccountKeyIssue:
+            // The offline format check of the pasted Firebase key.
+            self = .validation
         case is DecodingError:
             // `FirebaseConfiguration(serviceAccountJSON:)` decoding the pasted
             // JSON; response decoding is wrapped in `.decodingError` instead.
@@ -167,6 +179,16 @@ extension AnalyticsErrorCategory {
             self = .server
         case .Unsupported, .SubmissionNotRemovable, .ReleaseNotFound:
             self = .unknown
+        case .Webhook(let reason, _, _):
+            // An App Store Connect webhook endpoint refused the request: the
+            // server checked the attributes, so an invalid one isn't
+            // `.validation` (local only).
+            switch reason {
+            case .unauthorized:                                      self = .invalidCredentials
+            case .forbidden:                                         self = .forbidden
+            case .serverError:                                       self = .server
+            case .tooManyWebhooks, .invalidAttribute, .notFound, .rateLimited: self = .unknown
+            }
         }
     }
 

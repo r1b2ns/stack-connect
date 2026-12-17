@@ -18,7 +18,7 @@ struct TodayDeliveryCardView: View {
     var body: some View {
         Button(action: action) {
             buildContent()
-                .stackSurface()
+                .nowCardSurface()
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)

@@ -24,6 +24,13 @@ struct AnalyticsDashboardUiState {
 
     /// When the Analytics Data API is disabled, this contains the activation URL.
     var apiActivationURL: String?
+    /// Google's 403 `PERMISSION_DENIED`: where access is granted and what to
+    /// ask an admin for (`StackFirebaseErrorActions`).
+    var accessRequest: FirebaseAccessRequest?
+    /// Technical lines of the last failed call, for the Share Error report.
+    var errorDetails: [String] = []
+    /// The last failure's category, for `error_shown`.
+    var errorCategory: AnalyticsErrorCategory?
 
     /// Points for the "User activity over time" chart
     var chartPoints: [ActiveUsersPoint] = []
@@ -116,6 +123,9 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         uiState.isLoading = true
         uiState.error = nil
         uiState.apiActivationURL = nil
+        uiState.accessRequest = nil
+        uiState.errorDetails = []
+        uiState.errorCategory = nil
 
         // Google sign-in without the Analytics scope: explain and ask first,
         // never call the API for a certain 403 (plan G3).
@@ -140,6 +150,8 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
         } catch AnalyticsDashboardServiceError.noPropertyLinked {
             uiState.error = String(localized: "No Google Analytics property linked to this project.")
         } catch {
+            uiState.errorCategory = AnalyticsErrorCategory(connectionError: error)
+            uiState.errorDetails = FirebaseErrorDetails.lines(for: error)
             if let prompt = googleAccess.prompt(for: error, feature: .analytics) {
                 uiState.googleAccessPrompt = prompt
                 Log.print.error("[Analytics] Load failed: \(error.localizedDescription)")
@@ -161,6 +173,19 @@ final class AnalyticsDashboardViewModel: AnalyticsDashboardViewModelProtocol {
             // StackConnect's own project: no activation link (logged by the recovery).
             uiState.apiActivationURL = nil
             uiState.error = message
+            return
+        }
+        if let request = FirebaseAccessRequest.denied(
+            apiError,
+            projectId: uiState.project.projectId,
+            feature: .analytics,
+            member: FirebaseAccessRequest.member(of: uiState.account, keychain: keychain, auth: googleAuth)
+        ) {
+            // Retry can't fix it: the screen offers IAM / Google Analytics
+            // and an "Ask an Admin" request instead of Google's raw text.
+            uiState.accessRequest = request
+            uiState.error = request.screenMessage
+            Log.print.error("[Analytics] Permission denied: \(apiError.localizedDescription)")
             return
         }
         switch apiError {

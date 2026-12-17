@@ -256,3 +256,30 @@ final class NetworkAuditSecretMaskerTests: XCTestCase {
         XCTAssertEqual(unknown.withCurrentCategory().category, .other)
     }
 }
+
+/// `NetworkAuditRelayMasker`: the relay's URL and path, redacted.
+final class NetworkAuditRelayMaskerTests: XCTestCase {
+
+    private let masker = NetworkAuditRelayMasker(relayHost: "Relay.Example.test")
+
+    func testRecognizesTheRelayHostCaseInsensitively() {
+        XCTAssertTrue(masker.isRelay(host: "relay.example.test"))
+        XCTAssertFalse(masker.isRelay(host: "api.github.com"))
+        XCTAssertFalse(NetworkAuditRelayMasker(relayHost: "").isRelay(host: ""))
+    }
+
+    func testRedactedPathKeepsTwoSegments() {
+        XCTAssertEqual(NetworkAuditRelayMasker.redactedPath("/v1/hooks/abc"), "/v1/hooks/…")
+        XCTAssertEqual(NetworkAuditRelayMasker.redactedPath("/v1/alert-prefs"), "/v1/alert-prefs")
+        XCTAssertEqual(NetworkAuditRelayMasker.redactedPath("/asc/h-1"), "/asc/h-1")
+        XCTAssertEqual(NetworkAuditRelayMasker.redactedPath("/v1/devices/me"), "/v1/devices/…")
+    }
+
+    func testMasksPlainAndEscapedURLs() {
+        XCTAssertEqual(masker.maskRelayURLs(in: #"{"url":"https://relay.example.test/asc/h-1"}"#),
+                       #"{"url":"[StackConnect push service]"}"#)
+        XCTAssertEqual(masker.maskRelayURLs(in: #"{"url":"https:\/\/relay.example.test\/ci\/github\/h-1"}"#),
+                       #"{"url":"[StackConnect push service]"}"#)
+        XCTAssertEqual(masker.maskRelayURLs(in: "https://other.example/x"), "https://other.example/x")
+    }
+}

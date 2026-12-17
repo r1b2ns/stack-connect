@@ -1,6 +1,6 @@
 import XCTest
 
-/// Today's code host cards (flag `today`, plan `today.md` §10 phase 2) on
+/// Today's code host cards (plan `today.md` §10 phase 2) on
 /// fake data with the GitHub and GitLab accounts ON: a running pipeline in
 /// Live, a failed one in Needs attention, and the failed run's detail with
 /// its jobs and the failing step's last lines.
@@ -31,6 +31,23 @@ final class TodayCodeHostUITests: XCTestCase {
         XCTAssertTrue(scrollTo(element("today.metric.metric_open_pull_requests")), "Open pull requests in Numbers")
     }
 
+    /// Numbers' Open PRs and Pipelines open the items they count.
+    func testTheCodeNumbersOpenTheirLists() {
+        app = launch()
+
+        let pulls = element("today.metric.metric_open_pull_requests")
+        XCTAssertTrue(pulls.waitForExistence(timeout: 60) || scrollTo(pulls), "Open PRs in Numbers")
+        XCTAssertTrue(scrollTo(pulls))
+        pulls.tap()
+        XCTAssertTrue(element("nowWidgetList.pull_requests").waitForExistence(timeout: 15), "The open pull requests list")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let pipelines = element("today.metric.metric_pipelines_24h")
+        XCTAssertTrue(scrollTo(pipelines), "Pipelines in Numbers")
+        pipelines.tap()
+        XCTAssertTrue(element("nowWidgetList.pipeline_runs").waitForExistence(timeout: 15), "The runs list")
+    }
+
     func testOpeningTheFailedPipelineShowsItsJobsAndTheExcerpt() {
         app = launch()
 
@@ -52,7 +69,7 @@ final class TodayCodeHostUITests: XCTestCase {
         let lint = app.buttons["pipelineRunDetail.job.810002-job-lint"].firstMatch
         XCTAssertTrue(scrollTo(lint))
         lint.tap()
-        XCTAssertFalse(element("pipelineRunDetail.excerpt").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("pipelineRunDetail.excerpt").waitForNonExistence(timeout: 10), "The passed job has no excerpt")
     }
 
     // MARK: - Helpers
@@ -62,11 +79,7 @@ final class TodayCodeHostUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
-            "-featureFlag.githubAccounts", "YES",
-            "-featureFlag.gitlabAccounts", "YES",
-            "-featureFlag.azureDevOpsAccounts", "NO",
-            "-featureFlag.projects", "NO",
+            "-StackFakeCodeHosts", "github,gitlab",
             "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
@@ -75,7 +88,7 @@ final class TodayCodeHostUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

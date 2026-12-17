@@ -56,6 +56,10 @@ class FakeCoreProvider: StackCoreRust.Provider, @unchecked Sendable {
     override func storeListings() -> StoreListings? { nil }
     override func tracks() -> Tracks? { nil }
     override func users() -> Users? { nil }
+    /// App Store Connect webhooks: the fake data mode installs
+    /// `InMemoryAppStoreWebhookManager` (`BackendEnvironment.appStoreWebhooks`)
+    /// instead, so nothing reaches this capability.
+    override func webhooks() -> Webhooks? { nil }
     /// The Stores facet is never read by the app (it syncs through
     /// `SyncService.syncStore*`, faked by `FakeStoresSync`).
     override func stores() -> Stores? { nil }

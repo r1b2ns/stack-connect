@@ -21,52 +21,49 @@ final class TodayFeedBuilderTests: XCTestCase {
 
     // MARK: Rule 2 — limits
 
-    func testEachSectionIsCutAtItsLimit() {
+    func testEachWidgetShowsAtMostFourItemsAndKeepsTheFullList() {
         var cards: [TodayCard] = []
         for section in TodaySection.allCases {
-            for index in 0..<10 { cards.append(F.card("\(section).\(index)", section: section)) }
+            for index in 0..<10 { cards.append(F.card("\(section).\(index)", section: section, minutesAgo: Double(index))) }
         }
 
         let feed = TodayFeedBuilder.build(F.input(cards))
 
-        XCTAssertEqual(feed.section(.live)?.cards.count, 4)
-        XCTAssertEqual(feed.section(.attention)?.cards.count, 4)
-        XCTAssertEqual(feed.section(.numbers)?.cards.count, 6)
-        XCTAssertEqual(feed.section(.activity)?.cards.count, 4)
-        XCTAssertEqual(feed.section(.reviews)?.cards.count, 5)
-        XCTAssertEqual(feed.section(.live)?.hiddenCount, 6)
+        for section in [TodaySection.live, .attention, .activity, .reviews] {
+            XCTAssertEqual(feed.section(section)?.cards.count, 4, "\(section): the widget shows 4")
+            XCTAssertEqual(feed.section(section)?.allCards.count, 10, "\(section): the builder keeps the full list")
+            XCTAssertEqual(feed.section(section)?.total, 10, "\(section): See all · 10")
+            XCTAssertEqual(feed.section(section)?.hiddenCount, 6)
+        }
+        XCTAssertEqual(feed.section(.numbers)?.cards.count, 6, "The numbers grid keeps its 6 tiles")
     }
 
-    func testOnlyActivityOffersSeeAll() {
-        let cards = (0..<6).map { F.card("a\($0)", section: .activity) } + (0..<6).map { F.card("l\($0)", section: .live) }
+    func testTheWidgetShowsTheFirstItemsOfTheFullListInTheSameOrder() throws {
+        let cards = (0..<7).map { F.card("l\($0)", section: .live, minutesAgo: Double($0)) }
+
+        let live = try XCTUnwrap(TodayFeedBuilder.build(F.input(cards)).section(.live))
+
+        XCTAssertEqual(live.allCards.map(\.id), ["l0", "l1", "l2", "l3", "l4", "l5", "l6"], "Newest first")
+        XCTAssertEqual(live.ids, Array(live.allCards.map(\.id).prefix(4)))
+    }
+
+    func testEveryListWidgetOffersSeeAllAndNumbersDoesNot() {
+        let cards = TodaySection.allCases.flatMap { section in (0..<6).map { F.card("\(section).\($0)", section: section) } }
 
         let feed = TodayFeedBuilder.build(F.input(cards))
 
+        for section in [TodaySection.live, .attention, .activity, .reviews] {
+            XCTAssertEqual(feed.section(section)?.canSeeAll, true, "\(section)")
+        }
+        XCTAssertEqual(feed.section(.numbers)?.canSeeAll, false, "A summary widget has no See all")
+    }
+
+    func testSeeAllShowsTheTotalEvenWhenEverythingFits() {
+        let feed = TodayFeedBuilder.build(F.input((0..<3).map { F.card("a\($0)", section: .activity) }))
+
         XCTAssertEqual(feed.section(.activity)?.canSeeAll, true)
-        XCTAssertEqual(feed.section(.live)?.canSeeAll, false, "Live is cut silently")
-    }
-
-    func testSeeAllIsHiddenWhenEverythingFits() {
-        let feed = TodayFeedBuilder.build(F.input((0..<4).map { F.card("a\($0)", section: .activity) }))
-
-        XCTAssertEqual(feed.section(.activity)?.canSeeAll, false)
-    }
-
-    func testAnExpandedActivityShowsEveryCard() {
-        let cards = (0..<9).map { F.card("a\($0)", section: .activity) }
-
-        let feed = TodayFeedBuilder.build(F.input(cards, expanded: [.activity]))
-
-        XCTAssertEqual(feed.section(.activity)?.cards.count, 9)
-        XCTAssertEqual(feed.section(.activity)?.canSeeAll, false)
-    }
-
-    func testExpandingASectionWithoutSeeAllKeepsItsLimit() {
-        let cards = (0..<9).map { F.card("l\($0)", section: .live) }
-
-        let feed = TodayFeedBuilder.build(F.input(cards, expanded: [.live]))
-
-        XCTAssertEqual(feed.section(.live)?.cards.count, 4)
+        XCTAssertEqual(feed.section(.activity)?.total, 3)
+        XCTAssertEqual(feed.section(.activity)?.hiddenCount, 0)
     }
 
     // MARK: Rule 3 — priority, then newest
@@ -283,7 +280,7 @@ final class TodayFeedBuilderTests: XCTestCase {
         var readState = TodayReadState(lastOpenedAt: F.now.addingTimeInterval(-3600))
         for index in stride(from: 0, to: 400, by: 3) { readState.markSeen("acc1.\(index)") }
         let input = TodayFeedBuilder.Input(cards: cards, readState: readState, accounts: accounts, isOffline: false,
-                                           lastUpdatedAt: nil, expandedSections: [], now: F.now)
+                                           lastUpdatedAt: nil, now: F.now)
 
         let clock = ContinuousClock()
         var feed: TodayFeed?

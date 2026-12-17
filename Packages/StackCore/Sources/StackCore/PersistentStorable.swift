@@ -65,6 +65,15 @@ public protocol PersistentStorable: Sendable {
     func deleteAllRecords(accountId: String) async throws
 }
 
+/// A store that can drop every row it holds, whatever its type or account:
+/// Settings › "Delete All Accounts" (a factory reset) leaves the store as a
+/// fresh install has it. Kept out of `PersistentStorable` so test doubles
+/// that never need it stay small.
+public protocol PersistentStoreWiping: Sendable {
+    /// Deletes every stored row (legacy items and account-scoped records).
+    func deleteEverything() async throws
+}
+
 // NOTE: The explicit-`typeName` reads (used by the widget extension to decode
 // the app's payloads into focused DTOs) are intentionally NOT protocol
 // requirements. They live as concrete methods on `SwiftDataStorable`. Declaring

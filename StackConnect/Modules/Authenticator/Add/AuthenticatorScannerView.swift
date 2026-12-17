@@ -39,7 +39,6 @@ struct AuthenticatorScannerView<ViewModel: AuthenticatorScannerViewModelProtocol
     @ObservedObject var viewModel: ViewModel
     let showsCancel: Bool
     @EnvironmentObject private var coordinator: AuthenticatorAddCoordinator
-    @Environment(\.openURL) private var openURL
     @State private var pickedPhoto: PhotosPickerItem?
 
     var body: some View {
@@ -167,9 +166,7 @@ struct AuthenticatorScannerView<ViewModel: AuthenticatorScannerViewModelProtocol
         } actions: {
             if showsSettings {
                 Button(String(localized: "Open Settings", comment: "Opens the app's page in the Settings app.")) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
+                    coordinator.openSystemSettings()
                 }
                 .buttonStyle(.borderedProminent)
             }

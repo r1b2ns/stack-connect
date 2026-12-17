@@ -20,7 +20,12 @@ enum ImportTutorial {
                 title: String(localized: "On the source device"),
                 steps: [
                     TutorialStep(text: String(localized: "Open StackConnect on the source device")),
-                    TutorialStep(text: String(localized: "Go to Settings → select the account → Export and set a password")),
+                    TutorialStep(
+                        text: String(localized: "In Settings › Accounts, open the account and tap Export Account, then set a password.",
+                                     comment: "How to import? tutorial, source device: where the export is. Settings, Accounts and Export Account are this app's own labels: use their translations."),
+                        detail: String(localized: "Accounts added with Sign in with Google, or imported from a file, can't be exported.",
+                                       comment: "How to import? tutorial, source device: which accounts have no export. Sign in with Google is this app's own sign-in option: use its translation.")
+                    ),
                     TutorialStep(text: String(localized: "Share the generated .scexport file (AirDrop, Files, email, etc.)"))
                 ]
             ),
@@ -28,9 +33,16 @@ enum ImportTutorial {
                 icon: "square.and.arrow.down",
                 title: String(localized: "On the target device"),
                 steps: [
-                    TutorialStep(text: String(localized: "Open StackConnect on the target device (iPhone, iPad, or the Windows app)")),
-                    TutorialStep(text: String(localized: "Tap Add Account → Import")),
-                    TutorialStep(text: String(localized: "Select the .scexport file and enter the password you set"))
+                    TutorialStep(text: String(localized: "Open StackConnect on the target device (iPhone or iPad).",
+                                              comment: "How to import? tutorial, target device: first step.")),
+                    TutorialStep(text: String(localized: "Go to Settings › Accounts and tap Import StackConnect Export File (or Add Account › Import from Another Device).",
+                                              comment: "How to import? tutorial, target device: where the import is. Settings, Accounts, Import StackConnect Export File, Add Account and Import from Another Device are this app's own labels: use their translations.")),
+                    TutorialStep(
+                        text: String(localized: "Select the .scexport file and enter the password you set"),
+                        // Shown only when the guide has an import handler
+                        // (opened from the account wizard); never shared.
+                        action: .importFile(title: String(localized: "Choose File"), button: .importTutorialChooseFile)
+                    )
                 ]
             )
         ]

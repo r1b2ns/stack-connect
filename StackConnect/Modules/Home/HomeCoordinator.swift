@@ -2,29 +2,47 @@ import SwiftUI
 
 enum HomeRoute: Hashable {
     /// The Apps Home (accounts and customizable widgets) pushed from Today
-    /// (flag `today`): "All apps and accounts".
+    ///: "All apps and accounts".
     case allAppsAndAccounts
-    case settingsAccounts
-    /// Settings › Accounts › an account (status, info, export, delete).
+    /// An account's settings (status, info, provisioning tools, Account
+    /// Settings, Credentials, Push Notifications, export, delete): from
+    /// the gear of its content screen, the `manage` deep link and the split
+    /// view's account item.
     case accountDetail(AccountModel)
     case license
     case tipJar
-    /// Settings › Privacy › Audit (flag `networkAudit`).
-    case networkAudit
+    /// Settings › Privacy › Audit (flag `networkAudit`), opening on
+    /// `initialFilter` (`.all` from the Settings row and deep links).
+    case networkAudit(initialFilter: NetworkAuditFilter = .all)
     case networkAuditEvent(NetworkAuditEventSummary)
     case networkAuditRetention
-    /// Settings › Push: live CI runs per repository (flag `ciLiveActivity`).
+    /// Settings › Push: live CI runs per repository.
     case pushSettings
-    /// An Authenticator code's detail (flag `authenticator`).
+    /// Settings › Push › GitHub: the GitHub push settings.
+    case pushSettingsGitHub
+    /// Settings › Push › GitLab: the GitLab push settings.
+    case pushSettingsGitLab
+    /// Settings › Push › Azure DevOps: the Azure DevOps push settings.
+    case pushSettingsAzureDevOps
+    /// Settings › Push › App Store Connect: the App Store Connect alerts and
+    /// apps.
+    case pushSettingsAppStoreConnect
+    /// Settings › Push › Google Play: the Google Play revenue alerts.
+    case pushSettingsGooglePlay
+    /// Settings › Accounts › an account › Push Notifications: its provider's
+    /// push settings, scrolled to the account.
+    case accountPushSettings(AccountPushSettingsDestination, accountId: String)
+    /// A provider's push settings limited to some items: Repository
+    /// Settings › Push, an app detail's "…" › Push, or a row of a project's
+    /// push settings.
+    case scopedPushSettings(ScopedPushSettingsDestination)
+    /// An Authenticator code's detail.
     case authenticatorAccount(id: UUID)
-    /// Settings › Authenticator (flag `authenticator`).
+    /// Settings › Authenticator.
     case authenticatorSettings
-    /// A project's home: dashboard and releases (flag `projects`).
-    case project(id: UUID)
-    /// A project's linked services: rename, color, links, delete.
-    case projectServices(id: UUID)
     case accountSettings(AccountModel)
-    case accountManagement(AccountModel)
+    /// Settings › Accounts › an account › Credentials: the Keychain item.
+    case accountCredentials(AccountModel)
     case certificatesList(AccountModel)
     case createCertificate(AccountModel)
     case certificateDetail(certificate: CertificateModel, account: AccountModel)
@@ -37,7 +55,12 @@ enum HomeRoute: Hashable {
     case deviceDetail(device: DeviceModel, account: AccountModel)
     case importDevices(AccountModel)
     /// The unified accounts list (every store, grouped, searchable).
+    /// From Home's accounts card and from Settings › Accounts.
     case accountsList
+    /// The projects list: Home's Projects card.
+    case projectsList
+    /// One project, by id: its items grouped by store.
+    case stackProject(id: UUID)
     case appList(AccountModel)
     case firebaseProjectList(AccountModel)
     case firebaseProjectDetail(project: FirebaseProjectModel, account: AccountModel)
@@ -68,25 +91,51 @@ enum HomeRoute: Hashable {
     case googlePlayAppList(AccountModel)
     /// A code host account's repositories (GitHub, GitLab, Azure DevOps).
     case codeRepositoryList(AccountModel)
-    /// One repository: latest pipeline run, open pull / merge requests. The
-    /// repository home (branch, run card, menu, recent commits) while
-    /// `codeBrowsing` is ON (`CodeRepositoryDetailViewFactory`).
+    /// One repository: the repository home (branch, run card, menu, recent
+    /// commits; `CodeRepositoryDetailViewFactory`).
     case codeRepositoryDetail(repository: CodeRepository, account: AccountModel)
-    /// Code navigation (flag `codeBrowsing`): a repository's branches;
+    /// Code navigation: a repository's branches;
     /// picking one sets `selection`, the home's ref, and pops back.
     case codeBranches(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
     /// Code navigation: a repository's tags; picking one sets `selection`,
     /// the home's ref, and pops back.
     case codeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection)
+    /// Repository home extras (plan `code-repositories-and-feed.md`): a
+    /// repository's releases, newest first, paged (GitHub, GitLab).
+    case codeReleases(repository: CodeRepository, account: AccountModel)
+    /// Repository home extras: one release (notes, files, tag).
+    case codeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel)
+    /// Repository home extras: a repository's contributors (GitHub, GitLab).
+    case codeContributors(repository: CodeRepository, account: AccountModel)
+    /// Repository home "…" › Repository Settings (GitHub, GitLab, Azure
+    /// DevOps): the repository's settings, saved as they change.
+    case codeRepositorySettings(repository: CodeRepository, account: AccountModel)
+    /// Code browser: the directory at `path` ("" for the root) of `ref`.
+    case codeFiles(repository: CodeRepository, account: AccountModel, ref: CodeRef, path: String)
+    /// Code browser: the file at `path` of `ref`.
+    case codeFile(repository: CodeRepository, account: AccountModel, ref: CodeRef, path: String)
+    /// Repository home extras: a repository's README in full.
+    /// `account` and `ref` load its relative images (`docs/shot.png`) at
+    /// the branch or tag shown; without them only absolute images load.
+    case codeReadme(readme: CodeReadme, repository: CodeRepository, account: AccountModel? = nil, ref: CodeRef? = nil)
+    /// Issues (plan `code-repositories-and-feed.md`
+    /// phase 5): a repository's issues / work items, by chip, paged.
+    case codeIssues(repository: CodeRepository, account: AccountModel)
+    /// Issues: one issue / work item by `number`; `issue` is the row it was
+    /// opened from (shown until the detail answers), `nil` for a sub-issue.
+    case codeIssueDetail(number: Int, issue: CodeIssue?, repository: CodeRepository, account: AccountModel)
     /// Code navigation: the commits of one branch or tag, grouped by day,
     /// paged.
     case codeCommits(repository: CodeRepository, account: AccountModel, ref: CodeRef)
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests(repository: CodeRepository, account: AccountModel)
-    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// Pull request reviews: one pull / merge
     /// request (header, checks, reviewers, description, conversation);
     /// `pull` is the row (or Today card) it was opened from.
-    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel)
+    /// `focus`: from the Feed, scrolled to a comment or with the review
+    /// sheet open.
+    case codePullRequestDetail(pull: CodePullRequest, repository: CodeRepository, account: AccountModel,
+                               focus: CodePullRequestDetailFocus = .none)
     /// Pull request reviews: the changed files of a pull request read by
     /// its detail (viewed marks, comment counts).
     case codePullRequestFiles(review: CodeLoadedPullRequest)
@@ -101,18 +150,33 @@ enum HomeRoute: Hashable {
     case codeFileDiff(commit: CodeLoadedCommit, path: String, repository: CodeRepository, account: AccountModel)
     /// Code navigation: a repository's CI runs, filtered, paged; `scope`
     /// narrows them to a branch and / or a commit.
-    case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope)
+    /// `filter`: the chip it opens on (the Feed's "CI failed": Failed).
+    case codeRuns(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope, filter: CodeRunsFilter = .all)
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories(AccountModel)
-    /// One CI run: jobs, failing step excerpt (Today, flag `today`).
-    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel)
-    /// One delivery: push → CI → store, read only (Today, flag `today`).
+    /// The repositories a code host account's token reaches that are not in
+    /// its scope (import).
+    case notImportedCodeRepositories(AccountModel)
+    /// One CI run: jobs, failing step excerpt (Today).
+    /// `jobId`: the job opened first (the Feed's failing job).
+    case pipelineRunDetail(run: CodePipelineRun, repository: CodeRepository, account: AccountModel, jobId: String? = nil)
+    /// The Feed (flag `codeFeed`, plan `code-repositories-and-feed.md`
+    /// phase 6): an account's Activity and Notifications / To-Do / Pending.
+    case codeFeed(AccountModel)
+    /// Feed: the commits of one push and the head commit's CI.
+    case codePush(reference: CodePushReference, repository: CodeRepository, account: AccountModel)
+    /// One delivery: push → CI → store, read only (Today).
     case deliveryTracker(delivery: Delivery, account: AccountModel)
+    /// One app's revenue: the App Detail's and the
+    /// Google Play App Detail's Revenue rows, the revenue alerts' link.
+    case revenue(RevenueTarget)
     /// Every Activity card of Today, grouped by day, with a host filter
-    /// (flag `today`).
+    ///.
     case todayActivity(newSince: Date?)
-    /// A pull / merge request's comments, read only (Today, flag `today`).
-    case pullRequestComments(target: TodayPullRequestTarget, account: AccountModel)
+    /// A Now widget's full list ("See all · N").
+    case nowWidgetList(kind: NowWidgetKind, newSince: Date?)
+    /// The CI runs Now's Pipelines number counts.
+    case nowPipelineRuns
     case googlePlayAppDetail(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListings(app: GooglePlayAppItem, account: AccountModel)
     case googlePlayStoreListingDetail(listing: GooglePlayStoreListingModel, isDefaultLanguage: Bool)
@@ -162,7 +226,7 @@ enum HomeRoute: Hashable {
     case analyticsReportFiles(appId: String, appName: String, report: AnalyticsCatalogReport, account: AccountModel)
 }
 
-final class HomeCoordinator: MainCoordinatorProtocol {
+final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     @Published var path = NavigationPath()
 
     /// When set, every route is handed to this closure instead of being pushed
@@ -172,19 +236,52 @@ final class HomeCoordinator: MainCoordinatorProtocol {
     var routeHandler: ((HomeRoute) -> Void)?
 
     /// The account wizard presented over the Home (full screen), if any: the
-    /// no-accounts call to action (`FirstAccountAction.entry`). Its "Add
-    /// Account" uses the same entry as the accounts list's "+"
+    /// no-accounts call to action (`FirstAccountPrompt.entry`), the same
+    /// Type step as the accounts list's "+"
     /// (`AccountsListCoordinator.presentWizard(.chooseKind)`).
     @Published var addAccountEntry: AccountWizardEntry?
+
+    /// The StackConnect Push subscription flow presented by the push
+    /// settings gate (full screen, from its first page), if any
+    /// (`pushSubscriptionGate(_:)`).
+    @Published var pushSubscriptionFlow: PushSubscriptionFlowRequest?
+
+    /// The Widgets gallery of Now presented as a sheet, if any
+    /// (`presentNowWidgets(source:)`).
+    @Published var nowWidgetsRequest: NowWidgetsRequest?
+
+    /// A Now card or widget row opened a screen of an account that is gone:
+    /// the alert that says so (with the Accounts list as a way out).
+    @Published var missingAccountNotice: TodayMissingAccountNotice?
+
+    /// The push destination asked for while the flow shows: opened once the
+    /// flow ends subscribed, dropped otherwise.
+    private(set) var pendingPushDestination: HomeRoute?
+
+    /// A gate check in flight: a second tap waits for it.
+    private var isCheckingPushAccess = false
+
+    /// `nil` builds the live gate on first use (`PushSubscriptionGate.live()`).
+    private var pushGate: (any PushFeatureGating)?
 
     /// When set, `popToRoot()` calls this closure instead of emptying `path`.
     /// The split view uses it to go back to its dashboard after an account is
     /// deleted, since there is no single stack to unwind there.
     var popToRootHandler: (() -> Void)?
 
-    init(routeHandler: ((HomeRoute) -> Void)? = nil, popToRootHandler: (() -> Void)? = nil) {
+    /// Leaves the app for its page in iOS Settings (Settings › Open iOS Settings).
+    private let systemSettings: SystemSettingsOpening
+
+    init(
+        routeHandler: ((HomeRoute) -> Void)? = nil,
+        popToRootHandler: (() -> Void)? = nil,
+        systemSettings: SystemSettingsOpening = SystemSettingsOpener(),
+        pushGate: (any PushFeatureGating)? = nil
+    ) {
         self.routeHandler = routeHandler
         self.popToRootHandler = popToRootHandler
+        self.systemSettings = systemSettings
+        self.pushGate = pushGate
     }
 
     /// Single funnel for every `navigateTo…` call.
@@ -216,12 +313,62 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         addAccountEntry = nil
     }
 
-    func navigateToAllAppsAndAccounts() {
-        push(HomeRoute.allAppsAndAccounts)
+    // MARK: Push settings gate
+
+    /// The single way into a screen that configures push (Settings › Push and
+    /// its provider screens, an account's Push Notifications, the Revenue
+    /// gate's "Turn On Revenue Alerts"). With a StackConnect Push
+    /// subscription (or before iOS 17.2, where the push pages are never
+    /// offered) `route` opens; without one, only the subscription flow
+    /// shows, from its first page, and `route` opens once it ends
+    /// subscribed. Closed or declined: the user stays where they were.
+    /// Returns the check's task (awaited by the unit tests).
+    @MainActor
+    @discardableResult
+    func openPushDestination(_ route: HomeRoute) -> Task<Void, Never> {
+        Task { await checkPushAccess(opening: route) }
     }
 
-    func navigateToSettingsAccounts() {
-        push(HomeRoute.settingsAccounts)
+    /// `openPushDestination(_:)`'s work.
+    @MainActor
+    func checkPushAccess(opening route: HomeRoute) async {
+        guard !isCheckingPushAccess, pushSubscriptionFlow == nil else { return }
+        isCheckingPushAccess = true
+        defer { isCheckingPushAccess = false }
+        let gate = resolvedPushGate()
+        guard gate.isGated, await !gate.hasSubscription() else {
+            push(route)
+            return
+        }
+        Log.print.info("[PushGate] No push subscription: the subscription flow instead of the push settings")
+        let context = await gate.flowContext(origin: .pushSettings)
+        pendingPushDestination = route
+        pushSubscriptionFlow = PushSubscriptionFlowRequest(context: context)
+    }
+
+    /// The flow ended (Close, Not now or finished): it goes away, and the
+    /// destination asked for opens only when subscribed.
+    @MainActor
+    func pushSubscriptionFlowDidFinish(_ result: PushOnboardingResult) {
+        let destination = pendingPushDestination
+        pendingPushDestination = nil
+        pushSubscriptionFlow = nil
+        Log.print.info("[PushGate] Subscription flow ended: \(result.rawValue, privacy: .public)")
+        if result == .subscribed, let destination {
+            push(destination)
+        }
+    }
+
+    @MainActor
+    private func resolvedPushGate() -> any PushFeatureGating {
+        if let pushGate { return pushGate }
+        let gate = PushSubscriptionGate.live()
+        pushGate = gate
+        return gate
+    }
+
+    func navigateToAllAppsAndAccounts() {
+        push(HomeRoute.allAppsAndAccounts)
     }
 
     func navigateToLicense() {
@@ -232,12 +379,76 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.tipJar)
     }
 
-    func navigateToNetworkAudit() {
-        push(HomeRoute.networkAudit)
+    /// The Audit, opening on `initialFilter` (the analytics opt-out sheet's
+    /// "Open Audit" opens it on `.telemetry`).
+    func navigateToNetworkAudit(initialFilter: NetworkAuditFilter = .all) {
+        push(HomeRoute.networkAudit(initialFilter: initialFilter))
     }
 
-    func navigateToPushSettings() {
-        push(HomeRoute.pushSettings)
+    @MainActor
+    @discardableResult
+    func navigateToPushSettings() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettings)
+    }
+
+    /// StackConnect's page in the iOS Settings app (language, notifications,
+    /// permissions). Not a route: it leaves the app.
+    @MainActor
+    func openSystemSettings() {
+        systemSettings.openSystemSettings()
+    }
+
+    /// StackConnect's notification settings in the iOS Settings app.
+    @MainActor
+    func openNotificationSettings() {
+        systemSettings.openNotificationSettings()
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGitHub() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGitHub)
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGitLab() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGitLab)
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsAzureDevOps() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsAzureDevOps)
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsAppStoreConnect() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsAppStoreConnect)
+    }
+
+    @MainActor
+    @discardableResult
+    func navigateToPushSettingsGooglePlay() -> Task<Void, Never> {
+        openPushDestination(HomeRoute.pushSettingsGooglePlay)
+    }
+
+    /// The push settings of `account`'s provider, showing only that account.
+    /// Nothing for a provider without push settings (Firebase).
+    @MainActor
+    @discardableResult
+    func navigateToPushSettings(for account: AccountModel) -> Task<Void, Never>? {
+        guard let destination = AccountPushSettingsDestination(provider: account.providerType) else { return nil }
+        return openPushDestination(HomeRoute.accountPushSettings(destination, accountId: account.id))
+    }
+
+    /// The push settings of some items only (a repository, an app), through
+    /// the push settings gate.
+    @MainActor
+    @discardableResult
+    func navigateToScopedPushSettings(_ destination: ScopedPushSettingsDestination) -> Task<Void, Never> {
+        openPushDestination(HomeRoute.scopedPushSettings(destination))
     }
 
     func navigateToNetworkAudit(_ route: NetworkAuditRoute) {
@@ -253,8 +464,8 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.accountSettings(account))
     }
 
-    func navigateToAccountManagement(_ account: AccountModel) {
-        push(HomeRoute.accountManagement(account))
+    func navigateToAccountCredentials(_ account: AccountModel) {
+        push(HomeRoute.accountCredentials(account))
     }
 
     func navigateToCertificatesList(_ account: AccountModel) {
@@ -305,6 +516,16 @@ final class HomeCoordinator: MainCoordinatorProtocol {
         push(HomeRoute.accountsList)
     }
 
+    /// Home's Projects card.
+    func navigateToProjectsList() {
+        push(HomeRoute.projectsList)
+    }
+
+    func navigateToProject(id: UUID) {
+        push(HomeRoute.stackProject(id: id))
+    }
+
+    /// The account's settings: the gear of every account content screen.
     func navigateToAccountDetail(_ account: AccountModel) {
         push(HomeRoute.accountDetail(account))
     }
@@ -323,6 +544,10 @@ final class HomeCoordinator: MainCoordinatorProtocol {
 
     func navigateToArchivedCodeRepositories(_ account: AccountModel) {
         push(HomeRoute.archivedCodeRepositories(account))
+    }
+
+    func navigateToNotImportedCodeRepositories(_ account: AccountModel) {
+        push(HomeRoute.notImportedCodeRepositories(account))
     }
 
     func navigateToFirebaseProjectList(_ account: AccountModel) {
@@ -471,43 +696,6 @@ final class HomeCoordinator: MainCoordinatorProtocol {
             resolved.fillMissingRules()
             navigateToReviewDetail(review: item.review, appName: item.appName, account: resolved, appId: appId,
                                    crashSpikeVersion: crashSpikeVersion)
-        }
-    }
-
-    /// Opens a project release timeline row in its item's screen, once its
-    /// account is read from storage (nothing when it's gone).
-    @MainActor
-    func open(_ target: ProjectReleaseEventTarget, storage: PersistentStorable? = SwiftDataStorable.shared) {
-        let accountId: String
-        switch target {
-        case .appStoreVersion(_, let id), .build(_, _, let id), .googlePlayRelease(_, let id, _, _), .remoteConfig(_, _, let id):
-            accountId = id
-        case .webURL:
-            // A web page: the view opens it with `openURL`, no screen to push.
-            return
-        }
-        Task { @MainActor in
-            guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
-                Log.print.notice("[Home] Release event references unknown account \(accountId, privacy: .public)")
-                return
-            }
-            account.fillMissingRules()
-            switch target {
-            case .appStoreVersion(let version, _):
-                navigateToVersionDetail(version, account: account)
-            case .build(let build, let appId, _):
-                navigateToBuildDetail(build: build, appId: appId, account: account)
-            case .googlePlayRelease(let app, _, let track, let release):
-                if let release {
-                    navigateToGooglePlayReleaseDetail(release, track: track, app: app, account: account)
-                } else {
-                    navigateToGooglePlayTracks(app, account: account)
-                }
-            case .remoteConfig(let projectId, let displayName, _):
-                navigateToRemoteConfig(project: FirebaseProjectModel(id: projectId, displayName: displayName, projectId: projectId), account: account)
-            case .webURL:
-                break
-            }
         }
     }
 

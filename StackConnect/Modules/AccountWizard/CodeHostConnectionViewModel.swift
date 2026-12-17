@@ -144,7 +144,7 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
     func validate() async -> Bool {
         guard uiState.canValidate, !uiState.isBusy else { return false }
         uiState.errorMessage = nil
-        guard let credentials = makeCredentials() else {
+        guard var credentials = makeCredentials() else {
             record(.validation)
             return false
         }
@@ -161,12 +161,21 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
 
         uiState.isBusy = true
         defer { uiState.isBusy = false }
-        let provider = providers.makeProvider(credentials: credentials)
+        var provider = providers.makeProvider(credentials: credentials)
         do {
-            let user = try await provider.currentUser()
+            var user = try await provider.currentUser()
             if let account = uiState.reconnectAccount, let owner = await otherOwner(of: account, than: user) {
                 refuseOtherOwner(owner)
                 return false
+            }
+            if credentials.host == .azureDevOps, let typed = credentials.organization {
+                let organization = await organizationToStore(typed: typed, provider: provider)
+                if organization != typed {
+                    credentials.organization = organization
+                    provider = providers.makeProvider(credentials: credentials)
+                    // Azure DevOps names the organization as the user.
+                    user = CodeHostUser(login: organization, displayName: user.displayName, id: user.id)
+                }
             }
             let repositories = uiState.reconnectAccount == nil ? try await provider.repositories() : []
             uiState.user = user
@@ -207,6 +216,21 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
         AccountsChange.post()
         onAttempt?(nil)
         return true
+    }
+
+    /// Azure DevOps: the organization the account keeps. Reconnect keeps
+    /// the stored one as it is (its repository ids, push subscriptions and
+    /// annotations are spelled with it); a new account takes the host's
+    /// spelling, else the typed name lowercased
+    /// (`CodeHostInput.canonicalOrganization`).
+    private func organizationToStore(typed: String, provider: any CodeHostProviding) async -> String {
+        if let account = uiState.reconnectAccount,
+           let stored = CodeHostCredentials.load(accountId: account.id, keychain: keychain)?.organization,
+           stored.caseInsensitiveCompare(typed) == .orderedSame {
+            return stored
+        }
+        let reported = await (provider as? any CodeHostOrganizationNaming)?.canonicalOrganization()
+        return CodeHostInput.canonicalOrganization(typed: typed, reported: reported)
     }
 
     // MARK: - Same owner (reconnect)
@@ -382,14 +406,42 @@ final class CodeHostConnectionViewModel: CodeHostConnectionViewModelProtocol {
 
 extension CodeHostKind {
 
+    /// The name the token pages are pre-filled with.
+    static let prefilledTokenName = "StackConnect"
+    /// The description the token pages are pre-filled with (a URL
+    /// parameter, so not localized).
+    static let prefilledTokenDescription = "Access for the StackConnect app"
+
     /// Where the person creates the token (opened from the Credentials step).
+    ///
+    /// GitHub and GitLab open their form pre-filled, read-only: GitHub's
+    /// fine-grained token with Metadata, Contents, Pull requests, Actions
+    /// and Issues set to read (its default expiry kept), GitLab's with the `read_api`
+    /// scope. Azure DevOps has no pre-fill.
     func tokenPageURL(instanceURL: URL? = nil, organization: String? = nil) -> URL? {
         switch self {
         case .github:
-            return URL(string: "https://github.com/settings/personal-access-tokens/new")
+            var components = URLComponents(string: "https://github.com/settings/personal-access-tokens/new")
+            components?.queryItems = [
+                URLQueryItem(name: "name", value: Self.prefilledTokenName),
+                URLQueryItem(name: "description", value: Self.prefilledTokenDescription),
+                URLQueryItem(name: "metadata", value: "read"),
+                URLQueryItem(name: "contents", value: "read"),
+                URLQueryItem(name: "pull_requests", value: "read"),
+                URLQueryItem(name: "actions", value: "read"),
+                URLQueryItem(name: "issues", value: "read")
+            ]
+            return components?.url
         case .gitlab:
             let base = instanceURL ?? CodeHostInput.defaultGitLabInstance
-            return base.appendingPathComponent("-/user_settings/personal_access_tokens")
+            let page = base.appendingPathComponent("-/user_settings/personal_access_tokens")
+            var components = URLComponents(url: page, resolvingAgainstBaseURL: false)
+            components?.queryItems = [
+                URLQueryItem(name: "name", value: Self.prefilledTokenName),
+                URLQueryItem(name: "description", value: Self.prefilledTokenDescription),
+                URLQueryItem(name: "scopes", value: "read_api")
+            ]
+            return components?.url
         case .azureDevOps:
             guard let organization, !organization.isEmpty else {
                 return URL(string: "https://dev.azure.com")

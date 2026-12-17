@@ -13,8 +13,8 @@ struct GooglePlayAppListViewFactory {
 // MARK: - Entry
 
 /// Owns both tabs of a Google Play account (plan U9, prototype 1 / 16): the
-/// "Apps | Users" switch, the account title and the trailing toolbar button
-/// (the gear on Apps, invite on Users), like the App Store `AppListEntry`.
+/// "Apps | Users" switch, the account title and the trailing toolbar buttons
+/// (the gear, plus invite on Users), like the App Store `AppListEntry`.
 /// Users shows only with `canView(.users)`. This legacy list offers no way to
 /// add an app by package name (the unified `StoreAppList` keeps that flow).
 private struct GooglePlayAppListEntry: View {
@@ -23,7 +23,6 @@ private struct GooglePlayAppListEntry: View {
     @StateObject private var viewModel: GooglePlayAppListViewModel
     @StateObject private var usersViewModel: GooglePlayUsersViewModel
     @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
-    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
     init(account: AccountModel) {
@@ -70,28 +69,20 @@ private struct GooglePlayAppListEntry: View {
             }
         }
 
-        // Apps: account-level actions (settings, rename, export, delete), as
-        // on the App Store app list. Users: invite (prototype 16).
-        ToolbarItem(placement: .topBarTrailing) {
-            switch selectedTab {
-            case .apps:
-                StackTrackedButton(.accountSettings, on: .googlePlayAppList) {
-                    homeCoordinator.navigateToAccountManagement(account)
+        // Users: invite (prototype 16).
+        if selectedTab == .usersAndAccess && usersViewModel.uiState.canShowInvite {
+            ToolbarItem(placement: .topBarTrailing) {
+                StackTrackedButton(.inviteUser, on: .googlePlayUsers) {
+                    usersViewModel.uiState.showInvite = true
                 } label: {
-                    Image(systemName: "gearshape")
+                    Image(systemName: "plus")
                 }
-                .accessibilityLabel(String(localized: "Manage Account"))
-            case .usersAndAccess:
-                if usersViewModel.uiState.canShowInvite {
-                    StackTrackedButton(.inviteUser, on: .googlePlayUsers) {
-                        usersViewModel.uiState.showInvite = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(String(localized: "Invite User"))
-                }
+                .accessibilityLabel(String(localized: "Invite User"))
             }
         }
+
+        // On both segments: the account's settings (rename, export, delete).
+        StackAccountSettingsToolbarItem(account: account, screen: .googlePlayAppList)
     }
 }
 
@@ -209,14 +200,14 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
 
-            // Favorites first, like the App Store list.
+            // Pinned apps first, like the App Store list.
             if !viewModel.uiState.favoriteApps.isEmpty {
                 Section {
                     ForEach(viewModel.uiState.favoriteApps) { app in
                         buildAppButton(app)
                     }
                 } header: {
-                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                    Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
                 }
             }
 
@@ -260,11 +251,11 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 Task { await viewModel.toggleFavorite(app: app) }
             } label: {
                 Label(
-                    app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                    systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                    StackPinAction.title(isPinned: app.isFavorite),
+                    systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
                 )
             }
-            .tint(.yellow)
+            .tint(StackPinAction.tint)
         }
     }
 
@@ -306,7 +297,7 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
                 buildInlineArchiveButton(app)
             }
 
-            buildFavoriteStar(app)
+            buildPinButton(app)
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -328,17 +319,17 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
     }
 
     /// Star toggle, like the App Store list's.
-    private func buildFavoriteStar(_ app: GooglePlayAppItem) -> some View {
+    private func buildPinButton(_ app: GooglePlayAppItem) -> some View {
         Button {
             Task { await viewModel.toggleFavorite(app: app) }
         } label: {
-            Image(systemName: app.isFavorite ? "star.fill" : "star")
+            Image(systemName: StackPinAction.stateSystemImage(isPinned: app.isFavorite))
                 .font(.caption)
-                .foregroundStyle(app.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(app.isFavorite ? AnyShapeStyle(StackPinAction.tint) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.borderless)
-        .help(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
-        .accessibilityLabel(app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .help(StackPinAction.title(isPinned: app.isFavorite))
+        .accessibilityLabel(StackPinAction.title(isPinned: app.isFavorite))
     }
 
     /// One line per track with a release ("● Production · In review (4.2.0)"),
@@ -374,8 +365,8 @@ struct GooglePlayAppListView<ViewModel: GooglePlayAppListViewModelProtocol>: Vie
             Task { await viewModel.toggleFavorite(app: app) }
         } label: {
             Label(
-                app.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                systemImage: app.isFavorite ? "star.slash.fill" : "star.fill"
+                StackPinAction.title(isPinned: app.isFavorite),
+                systemImage: StackPinAction.actionSystemImage(isPinned: app.isFavorite)
             )
         }
         Button {

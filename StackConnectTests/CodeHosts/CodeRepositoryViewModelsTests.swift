@@ -175,48 +175,6 @@ final class CodeRepositoryViewModelsTests: XCTestCase {
         XCTAssertEqual(summary.openPullRequestCount, 1)
     }
 
-    // MARK: - Detail
-
-    private func makeDetail(_ repository: CodeRepository, account: AccountModel) -> CodeRepositoryDetailViewModel {
-        CodeRepositoryDetailViewModel(repository: repository, account: account, keychain: keychain, analytics: analytics, providers: factory)
-    }
-
-    func testDetailLoadsTheLatestRunAndPullRequests() async {
-        provider.runs[one.id] = .success(CodeHostFixtures.run(.succeeded))
-        provider.pullRequests[one.id] = .success([CodeHostFixtures.pull(7, draft: true)])
-        let sut = makeDetail(one, account: account())
-
-        await sut.load()
-
-        XCTAssertTrue(sut.uiState.hasLoaded)
-        XCTAssertEqual(sut.uiState.latestRun?.status, .succeeded)
-        XCTAssertEqual(sut.uiState.pullRequests.map(\.number), [7])
-        XCTAssertNil(sut.uiState.runError)
-        XCTAssertNil(sut.uiState.pullRequestsError)
-    }
-
-    func testDetailShowsPullRequestsWhenTheRunFails() async {
-        provider.runs[one.id] = .failure(.missingScope)
-        provider.pullRequests[one.id] = .success([CodeHostFixtures.pull(1)])
-        let sut = makeDetail(one, account: account())
-
-        await sut.refresh()
-
-        XCTAssertEqual(sut.uiState.runError, CodeHostError.missingScope.message(host: .github))
-        XCTAssertEqual(sut.uiState.pullRequests.count, 1)
-        XCTAssertEqual(analytics.results(of: .refresh), [.failure])
-    }
-
-    func testDetailWithoutATokenSaysSo() async {
-        let sut = makeDetail(one, account: CodeHostFixtures.account(.github, id: "no-token"))
-
-        await sut.load()
-
-        XCTAssertNotNil(sut.uiState.runError)
-        XCTAssertNotNil(sut.uiState.pullRequestsError)
-        XCTAssertTrue(sut.uiState.hasLoaded)
-    }
-
     // MARK: - Deletion
 
     func testDeletingACodeHostAccountRemovesItsTokenAndCachedRepositories() async throws {

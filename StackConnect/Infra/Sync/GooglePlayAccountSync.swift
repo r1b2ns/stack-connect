@@ -5,8 +5,14 @@ import Foundation
 /// reviews. Deliberately **no** edit-based seam (app details, listings, tracks,
 /// bundles, writes): a background read must never open a Play edit, which would
 /// cancel an edit the same service account has open elsewhere, e.g. a CI upload
-/// (plan D14, H2).
+/// (plan D14, H2). The leg's only edit-based read is the opt-in rollout read of
+/// the release alerts (`GooglePlayAccountSync.rolloutReader`), kept apart.
 typealias GooglePlaySyncConnecting = GooglePlayAppListConnecting & GooglePlayReviewsConnecting
+
+/// What `SyncService` builds per Play account: the edit-free seams, plus the
+/// edit-based track read handed to the leg only for the rollout alerts of an
+/// account with "Release and rollout alerts" ON.
+typealias GooglePlayReleaseAlertsSyncConnecting = GooglePlaySyncConnecting & GooglePlayTracksFetching
 
 /// Where the lightweight (background) sync resumes reading reviews for one Play
 /// account (plan H5). Stored under `storageId(accountId:)`, removed by
@@ -44,8 +50,19 @@ struct GooglePlayReviewRotation: Codable, Hashable, Sendable {
 ///   quota cooldown, apps refreshed in the last minutes skipped, only the
 ///   tracks known to hold a release, stopped at the first quota hit, at most
 ///   `maxConcurrentSummaryFetches` at once; an app's `googleplay-releases.*`
-///   entry is replaced only when every track asked answered. Lifecycle changes
-///   become `SyncChange.StatusChange`s (H8).
+///   entry is replaced only when every track asked answered. Changes follow
+///   the account's "Release and rollout alerts": ON, new releases and
+///   lifecycle changes become `GooglePlayReleaseAlert`s; OFF, nothing.
+/// - Rollouts (`GooglePlayReleaseAlertsMode.on`, lightweight runs only, a
+///   `rolloutReader` given): the edit-based track read of the apps that may
+///   have a staged rollout to follow (`GooglePlayRolloutRules.shouldRead`),
+///   at most `GooglePlayRolloutRules.maxReadsPerRun` apps per run and
+///   `maxConcurrentReads` at once, none during a quota cooldown; compared with
+///   the app's `GooglePlayRolloutSnapshot` (percentage changed, halted,
+///   resumed, completed). **Each read opens a Play edit** (deleted right after
+///   by the core), which cancels an edit the same service account has open
+///   for the app elsewhere (a CI upload): that is why reads are kept to the
+///   apps with a rollout to follow and to the background runs.
 /// - Reviews (`canView(.review)` only): the first page per app, saved as
 ///   `CustomerReviewModel` under `review.{packageName}.{reviewId}` next to the
 ///   App Store ones (plan H4). Full sync reads every app, at most
@@ -63,6 +80,11 @@ struct GooglePlayAccountSync: Sendable {
     let connection: any GooglePlaySyncConnecting
     let storage: PersistentStorable
     let mode: SyncMode
+    /// What the release summaries and rollouts notify for this account.
+    let releaseAlerts: GooglePlayReleaseAlertsMode
+    /// The edit-based track read of the rollout alerts. `nil`: no rollout is
+    /// read (the leg then opens no edit at all, H2).
+    let rolloutReader: (any GooglePlayTracksFetching)?
     /// Clock of the release-summary intervals and quota cooldown. Injected for tests.
     let now: @Sendable () -> Date
 
@@ -71,6 +93,8 @@ struct GooglePlayAccountSync: Sendable {
         connection: any GooglePlaySyncConnecting,
         storage: PersistentStorable,
         mode: SyncMode,
+        releaseAlerts: GooglePlayReleaseAlertsMode = .on,
+        rolloutReader: (any GooglePlayTracksFetching)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         var account = account
@@ -79,6 +103,8 @@ struct GooglePlayAccountSync: Sendable {
         self.connection = connection
         self.storage = storage
         self.mode = mode
+        self.releaseAlerts = releaseAlerts
+        self.rolloutReader = rolloutReader
         self.now = now
     }
 
@@ -116,7 +142,18 @@ struct GooglePlayAccountSync: Sendable {
         // per-app calls, like the App Store leg (`SyncService`).
         let activeApps = apps.filter { !$0.isArchived }
         if account.canView(.version) {
-            change.statusChanges = await syncReleaseSummaries(for: activeApps)
+            let releases = await syncReleaseSummaries(for: activeApps)
+            change.releaseAlerts = releases.alerts
+            switch releaseAlerts {
+            case .on where mode == .lightweight && !releases.isCoolingDown:
+                if let rolloutReader {
+                    change.releaseAlerts += await syncRollouts(for: activeApps, summaries: releases.summaries, reader: rolloutReader)
+                }
+            case .off:
+                await forgetRolloutSnapshots(of: apps)
+            default:
+                break
+            }
         }
         var reviewsSaved = 0
         if account.canView(.review) {
@@ -134,12 +171,23 @@ struct GooglePlayAccountSync: Sendable {
 
     // MARK: - Release summaries
 
+    /// What the release summaries of one run found.
+    struct ReleaseSummariesResult: Sendable {
+        /// New releases and lifecycle changes, `on` mode only.
+        var alerts: [GooglePlayReleaseAlert] = []
+        /// Each app's summaries after the run: refreshed, else cached.
+        var summaries: [String: [GooglePlayReleaseSummaryModel]] = [:]
+        /// A Google Play quota cooldown is in force after the run.
+        var isCoolingDown = false
+    }
+
     /// Fetches and caches the summaries of the apps due a refresh (an automatic
     /// run shared with the Play app list, see
-    /// `GooglePlayReleaseSummariesRefresher`); returns the releases
-    /// whose lifecycle state changed since the previous cache (new releases and
-    /// the first sync are skipped, like App Store status changes, plan H8).
-    private func syncReleaseSummaries(for apps: [GooglePlayAppItem]) async -> [SyncChange.StatusChange] {
+    /// `GooglePlayReleaseSummariesRefresher`); compares each refreshed app with
+    /// the cache it replaced (new releases and the first sync are skipped for
+    /// lifecycle changes, like App Store status changes, plan H8; the first
+    /// sync is skipped for new releases).
+    private func syncReleaseSummaries(for apps: [GooglePlayAppItem]) async -> ReleaseSummariesResult {
         let refresher = GooglePlayReleaseSummariesRefresher(
             accountId: account.id,
             storage: storage,
@@ -152,14 +200,30 @@ struct GooglePlayAccountSync: Sendable {
         // Play app list started) and hands back the ones they replaced.
         let outcome = await refresher.refresh(packages: apps.map(\.packageName), trigger: .automatic)
 
-        var changes: [SyncChange.StatusChange] = []
+        var result = ReleaseSummariesResult()
+        result.isCoolingDown = outcome.skippedForCooldown || (outcome.cooldown?.isActive(at: now()) ?? false)
         for app in apps {
-            guard let entry = outcome.entries[app.packageName] else { continue }
+            guard let entry = outcome.entries[app.packageName] else {
+                if releaseAlerts == .on {
+                    let cached = await GooglePlayAppCacheStore<GooglePlayReleaseSummariesCache>(
+                        storage: storage, accountId: account.id, packageName: app.packageName
+                    ).load()
+                    result.summaries[app.packageName] = cached?.summaries
+                }
+                continue
+            }
+            result.summaries[app.packageName] = entry.summaries
             await recordVersionCodes(of: entry)
-            guard let previous = outcome.previousEntries[app.packageName] else { continue }
-            changes += Self.statusChanges(from: previous.summaries, to: entry.summaries, app: app, accountId: account.id)
+            let previous = outcome.previousEntries[app.packageName]?.summaries
+            switch releaseAlerts {
+            case .on:
+                result.alerts += GooglePlayReleaseAlertDiff.newReleases(from: previous, to: entry.summaries, app: app, accountId: account.id)
+                result.alerts += GooglePlayReleaseAlertDiff.lifecycleChanges(from: previous, to: entry.summaries, app: app, accountId: account.id)
+            case .off:
+                break
+            }
         }
-        return changes
+        return result
     }
 
     /// Records when each versionCode of the refreshed entry first appeared
@@ -179,24 +243,116 @@ struct GooglePlayAccountSync: Sendable {
         await store.save(updated)
     }
 
-    /// Releases (by track + version codes) present in both lists whose
-    /// lifecycle state differs.
-    static func statusChanges(
-        from previous: [GooglePlayReleaseSummaryModel],
-        to current: [GooglePlayReleaseSummaryModel],
-        app: GooglePlayAppItem,
-        accountId: String
-    ) -> [SyncChange.StatusChange] {
-        let before = Dictionary(previous.map { ($0.releaseKey, $0.lifecycleState) }, uniquingKeysWith: { first, _ in first })
-        return current.compactMap { summary in
-            guard let old = before[summary.releaseKey], old != summary.lifecycleState else { return nil }
-            return SyncChange.StatusChange(
-                accountId: accountId,
-                appId: app.packageName,
-                appName: app.displayName,
-                status: SyncChange.StatusLabel(googlePlay: summary)
-            )
+    // MARK: - Rollouts
+
+    /// Reads the tracks of the apps that may have a staged rollout to follow
+    /// (`GooglePlayRolloutRules.shouldRead`, oldest snapshot first, at most
+    /// `maxReadsPerRun`), saves their snapshot (and the tracks cache the
+    /// Tracks screen and the Home read) and returns their rollout changes. A
+    /// first snapshot is a baseline. Stops starting reads at the first quota
+    /// hit.
+    private func syncRollouts(
+        for apps: [GooglePlayAppItem],
+        summaries: [String: [GooglePlayReleaseSummaryModel]],
+        reader: any GooglePlayTracksFetching
+    ) async -> [GooglePlayReleaseAlert] {
+        let date = now()
+        var candidates: [(app: GooglePlayAppItem, snapshot: GooglePlayRolloutSnapshot?, summaries: [GooglePlayReleaseSummaryModel])] = []
+        for app in apps {
+            guard let current = summaries[app.packageName] else { continue }
+            let snapshot = await rolloutStore(app.packageName).load()
+            guard GooglePlayRolloutRules.shouldRead(snapshot: snapshot, summaries: current, at: date) else { continue }
+            candidates.append((app, snapshot, current))
         }
+        guard !candidates.isEmpty else { return [] }
+        let selected = candidates
+            .sorted { ($0.snapshot?.checkedAt ?? .distantPast) < ($1.snapshot?.checkedAt ?? .distantPast) }
+            .prefix(GooglePlayRolloutRules.maxReadsPerRun)
+
+        var alerts: [GooglePlayReleaseAlert] = []
+        var reads = 0
+        var stopped = false
+        var pending = selected[...]
+        await withTaskGroup(of: RolloutRead.self) { group in
+            func schedule(_ candidate: (app: GooglePlayAppItem, snapshot: GooglePlayRolloutSnapshot?, summaries: [GooglePlayReleaseSummaryModel])) {
+                reads += 1
+                group.addTask {
+                    await readRollouts(of: candidate.app, previous: candidate.snapshot, summaries: candidate.summaries,
+                                       reader: reader, at: date)
+                }
+            }
+            for _ in 0..<GooglePlayRolloutRules.maxConcurrentReads {
+                guard let candidate = pending.popFirst() else { break }
+                schedule(candidate)
+            }
+            for await read in group {
+                switch read {
+                case .alerts(let found):
+                    alerts += found
+                case .quotaHit:
+                    stopped = true
+                case .failed:
+                    break
+                }
+                if !stopped, !Task.isCancelled, let candidate = pending.popFirst() { schedule(candidate) }
+            }
+        }
+        Log.print.info("[Sync][GooglePlay] Rollouts: \(reads, privacy: .public) of \(candidates.count, privacy: .public) apps read (edit-based), \(alerts.count, privacy: .public) change(s)\(stopped ? " (stopped at a quota hit)" : "", privacy: .public)")
+        return alerts
+    }
+
+    private enum RolloutRead: Sendable {
+        case alerts([GooglePlayReleaseAlert])
+        case quotaHit
+        case failed
+    }
+
+    private func readRollouts(
+        of app: GooglePlayAppItem,
+        previous: GooglePlayRolloutSnapshot?,
+        summaries: [GooglePlayReleaseSummaryModel],
+        reader: any GooglePlayTracksFetching,
+        at date: Date
+    ) async -> RolloutRead {
+        let tracks: [GooglePlayTrackModel]
+        do {
+            tracks = try await reader.fetchTracks(packageName: app.packageName)
+        } catch {
+            if GooglePlayQuota.isQuotaExceeded(error) {
+                Log.print.warning("[Sync][GooglePlay] Rollout read of \(app.packageName, privacy: .private) hit a quota")
+                return .quotaHit
+            }
+            Log.print.error("[Sync][GooglePlay] Rollout read failed for \(app.packageName, privacy: .private): \(error.localizedDescription)")
+            return .failed
+        }
+        // Cancelled at the run's deadline: the next run reads again (and
+        // notifies what changed).
+        guard !Task.isCancelled else { return .failed }
+        let releases = GooglePlayRolloutRelease.releases(of: tracks)
+        let alerts = GooglePlayRolloutRules.alerts(from: previous, to: releases, app: app, accountId: account.id)
+        await rolloutStore(app.packageName).save(GooglePlayRolloutSnapshot(
+            accountId: account.id,
+            packageName: app.packageName,
+            checkedAt: date,
+            publishedReleaseIds: GooglePlayRolloutRules.publishedReleaseIds(of: summaries),
+            releases: releases
+        ))
+        await GooglePlayAppCacheStore<GooglePlayTracksCache>(storage: storage, accountId: account.id, packageName: app.packageName)
+            .save(GooglePlayTracksCache(accountId: account.id, packageName: app.packageName, tracks: tracks, fetchedAt: date))
+        return .alerts(alerts)
+    }
+
+    /// "Release and rollout alerts" OFF: the snapshots go, so turning them
+    /// back on starts from a new baseline instead of notifying what changed
+    /// while they were off.
+    private func forgetRolloutSnapshots(of apps: [GooglePlayAppItem]) async {
+        for app in apps {
+            try? await storage.delete(GooglePlayRolloutSnapshot.self, id: rolloutStore(app.packageName).key)
+        }
+    }
+
+    private func rolloutStore(_ packageName: String) -> GooglePlayAppCacheStore<GooglePlayRolloutSnapshot> {
+        GooglePlayAppCacheStore(storage: storage, accountId: account.id, packageName: packageName)
     }
 
     // MARK: - Reviews
@@ -219,7 +375,9 @@ struct GooglePlayAccountSync: Sendable {
         }
         guard !selected.isEmpty else { return (0, []) }
 
-        let limit = mode == .lightweight ? 3 : 10
+        // The newest page of 10 in both modes (one request per app): a smaller
+        // background page missed new-review notifications between runs.
+        let limit = 10
         var saved = 0
         var newReviews: [SyncChange.NewReview] = []
         var pending = selected[...]
@@ -245,6 +403,9 @@ struct GooglePlayAccountSync: Sendable {
             let page = try await connection.fetchCustomerReviewsPage(
                 packageName: app.packageName, filterRating: nil, limit: limit, pageToken: nil
             )
+            // Cancelled at the run's deadline: left for the next run to save
+            // (and notify as new).
+            guard !Task.isCancelled else { return (0, []) }
             var saved = 0
             var new: [SyncChange.NewReview] = []
             for var review in page.reviews {

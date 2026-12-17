@@ -86,7 +86,7 @@ extension URLRequest {
 // MARK: - Provider mock
 
 /// `CodeHostProviding` with scripted answers and call counts.
-final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
+final class MockCodeHostProvider: CodeHostProviding, CodeClosedPullRequestReading, @unchecked Sendable {
 
     let host: CodeHostKind
     var user: Result<CodeHostUser, CodeHostError>
@@ -154,6 +154,14 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
         return try (pullRequests[repository.id] ?? .success([])).get()
     }
 
+    /// The Closed chip's list, by repository id; missing ⇒ the read fails
+    /// (no Closed chip).
+    var closedPullRequests: [String: Result<[CodePullRequest], CodeHostError>] = [:]
+
+    func recentlyClosedPullRequests(in repository: CodeRepository) async throws -> [CodePullRequest] {
+        try (closedPullRequests[repository.id] ?? .failure(.notFound)).get()
+    }
+
     func openPullRequestCount(in repository: CodeRepository) async throws -> CodePullRequestCount {
         lock.withLock { _pullRequestCountCalls += 1 }
         if let count = pullRequestCounts[repository.id] { return try count.get() }
@@ -169,6 +177,41 @@ final class MockCodeHostProvider: CodeHostProviding, @unchecked Sendable {
         let key = "\(sinceTag ?? "")...\(untilTag ?? "")"
         commitsCalls.append(key)
         return try (commitsByRange[key] ?? .success([])).get()
+    }
+
+    // MARK: Discovery (conformances in `CodeRepositoryExtrasTestSupport.swift`)
+
+    var extrasResult: Result<CodeRepositoryExtras, CodeHostError> = .success(.empty)
+    var readmeResult: Result<CodeReadme?, CodeHostError> = .success(nil)
+    /// Keyed by cursor (`""` for the first page); missing ⇒ an empty last page.
+    var releasePages: [String: Result<CodePage<CodeRelease>, CodeHostError>] = [:]
+    /// The answer of every `release(tag:in:)` call.
+    var releaseByTagResult: Result<CodeRelease?, CodeHostError> = .success(nil)
+    var contributorsResult: Result<[CodeContributor], CodeHostError> = .success([])
+    var starredResult: Result<[CodeDiscoveredRepository], CodeHostError> = .success([])
+    var watchedResult: Result<[CodeDiscoveredRepository], CodeHostError> = .success([])
+    /// Keyed by `"<query>|<sort>|<cursor>"` (empty cursor for the first
+    /// page); missing ⇒ an empty last page.
+    var searchPages: [String: Result<CodePage<CodeDiscoveredRepository>, CodeHostError>] = [:]
+    /// Each search waits this long first (cancellation tests).
+    var searchDelayNanoseconds: UInt64 = 0
+    private var _watchedKnown: [[CodeRepository]] = []
+    /// The `known` repositories of every `watchedRepositories(among:)` call.
+    var watchedKnown: [[CodeRepository]] { lock.withLock { _watchedKnown } }
+
+    func recordWatchedKnown(_ known: [CodeRepository]) {
+        lock.withLock { _watchedKnown.append(known) }
+    }
+    /// `repository(path:)` answers, keyed by path; missing ⇒ `.notFound`
+    /// (as if the provider had no lookup).
+    var lookupResults: [String: Result<CodeRepository, CodeHostError>] = [:]
+    private var _discoveryCalls: [String] = []
+    /// "extras", "readme", "lookup:<path>", "releases@<cursor>", "release:<tag>", "contributors",
+    /// "starred", "watched", "search:<query>|<sort>|<cursor>", in order.
+    var discoveryCalls: [String] { lock.withLock { _discoveryCalls } }
+
+    func recordDiscoveryCall(_ call: String) {
+        lock.withLock { _discoveryCalls.append(call) }
     }
 
     // MARK: Today

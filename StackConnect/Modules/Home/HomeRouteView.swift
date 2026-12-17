@@ -13,34 +13,54 @@ struct HomeRouteView: View {
         switch route {
         case .allAppsAndAccounts:
             AllAppsAndAccountsViewFactory.build()
-        case .settingsAccounts:
-            SettingsAccountsViewFactory.build()
         case .accountDetail(let account):
             SettingsAccountDetailViewFactory.build(account: account)
         case .license:
             LicenseViewFactory.build()
         case .tipJar:
             TipJarViewFactory.build()
-        case .networkAudit:
-            NetworkAuditViewFactory.build()
+        case .networkAudit(let initialFilter):
+            NetworkAuditViewFactory.build(initialFilter: initialFilter)
         case .networkAuditEvent(let summary):
             NetworkAuditDetailViewFactory.build(summary: summary)
         case .networkAuditRetention:
             NetworkAuditRetentionViewFactory.build()
         case .pushSettings:
             PushSettingsViewFactory.build()
+        case .pushSettingsGitHub:
+            PushSettingsHubDestinationView(destination: .codeHost(.github))
+        case .pushSettingsGitLab:
+            PushSettingsHubDestinationView(destination: .codeHost(.gitlab))
+        case .pushSettingsAzureDevOps:
+            PushSettingsHubDestinationView(destination: .codeHost(.azureDevOps))
+        case .pushSettingsAppStoreConnect:
+            PushSettingsHubDestinationView(destination: .appStoreConnect)
+        case .pushSettingsGooglePlay:
+            PushSettingsHubDestinationView(destination: .googlePlay)
+        case .accountPushSettings(let destination, let accountId):
+            // On the grouped gray in every state, like the hub's own
+            // destinations (`PushSettingsHubDestinationView`).
+            Group {
+                switch destination {
+                case .codeHost(let host):
+                    GitHubPushSettingsViewFactory.build(host: host, accountScope: accountId)
+                case .appStoreConnect:
+                    AppStorePushSettingsViewFactory.build(accountScope: accountId)
+                case .googlePlay:
+                    GooglePlayPushSettingsViewFactory.build(accountScope: accountId)
+                }
+            }
+            .stackGroupedBackground()
+        case .scopedPushSettings(let destination):
+            ScopedPushSettingsView(destination: destination)
         case .authenticatorAccount(let id):
             AuthenticatorDetailViewFactory.build(accountId: id)
         case .authenticatorSettings:
             AuthenticatorSettingsViewFactory.build()
-        case .project(let id):
-            ProjectHomeViewFactory.build(projectId: id)
-        case .projectServices(let id):
-            ProjectServicesViewFactory.build(projectId: id)
         case .accountSettings(let account):
             AccountSettingsViewFactory.build(account: account)
-        case .accountManagement(let account):
-            AccountManagementViewFactory.build(account: account)
+        case .accountCredentials(let account):
+            AccountCredentialsViewFactory.build(account: account)
         case .certificatesList(let account):
             CertificatesListViewFactory.build(account: account)
         case .createCertificate(let account):
@@ -65,6 +85,10 @@ struct HomeRouteView: View {
             ImportDevicesViewFactory.build(account: account)
         case .accountsList:
             AccountsListViewFactory.build()
+        case .projectsList:
+            ProjectsListViewFactory.build()
+        case .stackProject(let id):
+            StackProjectViewFactory.build(projectId: id)
         case .appList(let account):
             StoresScreens.buildAppList(account: account)
         case .firebaseProjectList(let account):
@@ -97,12 +121,30 @@ struct HomeRouteView: View {
             CodeBranchesViewFactory.build(repository: repository, account: account, selection: selection)
         case .codeTags(let repository, let account, let selection):
             CodeTagsViewFactory.build(repository: repository, account: account, selection: selection)
+        case .codeReleases(let repository, let account):
+            CodeReleasesViewFactory.build(repository: repository, account: account)
+        case .codeReleaseDetail(let release, let repository, let account):
+            CodeReleaseDetailViewFactory.build(release: release, repository: repository, account: account)
+        case .codeContributors(let repository, let account):
+            CodeContributorsViewFactory.build(repository: repository, account: account)
+        case .codeRepositorySettings(let repository, let account):
+            CodeRepositorySettingsViewFactory.build(repository: repository, account: account)
+        case .codeFiles(let repository, let account, let ref, let path):
+            CodeFilesViewFactory.build(repository: repository, account: account, ref: ref, path: path)
+        case .codeFile(let repository, let account, let ref, let path):
+            CodeFileViewFactory.build(repository: repository, account: account, ref: ref, path: path)
+        case .codeIssues(let repository, let account):
+            CodeIssuesViewFactory.build(repository: repository, account: account)
+        case .codeIssueDetail(let number, let issue, let repository, let account):
+            CodeIssueDetailViewFactory.build(number: number, issue: issue, repository: repository, account: account)
+        case .codeReadme(let readme, let repository, let account, let ref):
+            CodeReadmeViewFactory.build(readme: readme, repository: repository, account: account, ref: ref)
         case .codeCommits(let repository, let account, let ref):
             CodeCommitsViewFactory.build(repository: repository, account: account, ref: ref)
         case .codePullRequests(let repository, let account):
             CodePullRequestListViewFactory.build(repository: repository, account: account)
-        case .codePullRequestDetail(let pull, let repository, let account):
-            CodePullRequestDetailViewFactory.build(pull: pull, repository: repository, account: account)
+        case .codePullRequestDetail(let pull, let repository, let account, let focus):
+            CodePullRequestDetailViewFactory.build(pull: pull, repository: repository, account: account, focus: focus)
         case .codePullRequestFiles(let loaded):
             CodePullRequestFilesViewFactory.build(review: loaded.review)
         case .codePullRequestFileDiff(let loaded, let path):
@@ -111,18 +153,28 @@ struct HomeRouteView: View {
             CodeCommitDetailViewFactory.build(commit: commit, repository: repository, account: account, branch: branch)
         case .codeFileDiff(let commit, let path, let repository, let account):
             CodeFileDiffViewFactory.build(commit: commit.detail, path: path, repository: repository, account: account)
-        case .codeRuns(let repository, let account, let scope):
-            CodeRunsViewFactory.build(repository: repository, account: account, scope: scope)
+        case .codeRuns(let repository, let account, let scope, let filter):
+            CodeRunsViewFactory.build(repository: repository, account: account, scope: scope, filter: filter)
         case .archivedCodeRepositories(let account):
             ArchivedCodeRepositoriesViewFactory.build(account: account)
-        case .pipelineRunDetail(let run, let repository, let account):
-            PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account)
+        case .notImportedCodeRepositories(let account):
+            NotImportedCodeRepositoriesViewFactory.build(account: account)
+        case .pipelineRunDetail(let run, let repository, let account, let jobId):
+            PipelineRunDetailViewFactory.build(run: run, repository: repository, account: account, jobId: jobId)
+        case .codeFeed(let account):
+            CodeFeedViewFactory.build(account: account)
+        case .codePush(let reference, let repository, let account):
+            CodePushViewFactory.build(reference: reference, repository: repository, account: account)
         case .deliveryTracker(let delivery, let account):
             DeliveryTrackerViewFactory.build(delivery: delivery, account: account)
+        case .revenue(let target):
+            RevenueViewFactory.build(target: target)
         case .todayActivity(let newSince):
             TodayActivityViewFactory.build(newSince: newSince)
-        case .pullRequestComments(let target, let account):
-            PullRequestCommentsViewFactory.build(target: target, account: account)
+        case .nowWidgetList(let kind, let newSince):
+            NowWidgetListViewFactory.build(kind: kind, newSince: newSince)
+        case .nowPipelineRuns:
+            NowWidgetListViewFactory.buildPipelineRuns()
         case .storeAppDetail(let app, let account):
             StoreAppDetailViewFactory.build(app: app, account: account)
         case .storeReleases(let app, let account):

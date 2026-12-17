@@ -718,6 +718,19 @@ final class CodePullRequestAdapterTests: XCTestCase {
         XCTAssertEqual(try body(of: writes()[0])["vote"] as? Int, -10)
     }
 
+    /// Prototype `PullRequestDetail.dc.html`: Azure DevOps' other votes.
+    func testAzureApproveWithSuggestionsVotesFiveAndWaitForAuthorMinusFive() async throws {
+        transport.on("/northwind/_apis/connectionData", body: #"{"authenticatedUser":{"id":"me-id"}}"#)
+        transport.on("\(pr)/reviewers/me-id", method: "PUT", body: #"{"vote":5}"#)
+
+        try await azure().submitReview(CodeReviewSubmission(verdict: .approveWithSuggestions), on: azureDetail(), in: azureRepository)
+        try await azure().submitReview(CodeReviewSubmission(verdict: .waitForAuthor), on: azureDetail(), in: azureRepository)
+
+        XCTAssertEqual(writes().map { $0.httpMethod }, ["PUT", "PUT"])
+        XCTAssertEqual(try body(of: writes()[0])["vote"] as? Int, 5)
+        XCTAssertEqual(try body(of: writes()[1])["vote"] as? Int, -5)
+    }
+
     func testAzureMergeCompletesWithTheExpectedHead() async throws {
         transport.on(pr, method: "PATCH", body: #"{"pullRequestId":12,"status":"completed"}"#)
 

@@ -10,8 +10,7 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     /// The host's own identifier: GitHub's numeric id, GitLab's project id,
     /// Azure DevOps' repository GUID. GitLab and Azure DevOps API calls use it.
     let externalId: String
-    /// The full path as the host names it, the path of a
-    /// `LinkedItemRef.repository` link: "owner/name" (GitHub),
+    /// The full path as the host names it: "owner/name" (GitHub),
     /// "group/subgroup/name" (GitLab), "organization/project/repository"
     /// (Azure DevOps).
     let fullPath: String
@@ -26,6 +25,21 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
 
     /// Stable across hosts and accounts of the same host.
     var id: String { "\(host.rawValue):\(fullPath)" }
+
+    /// `id` folded for comparisons. Azure DevOps names (organization,
+    /// project, repository) ignore case, and the organization is what the
+    /// person typed in accounts added before it was canonicalized
+    /// (`CodeHostInput.canonicalOrganization`): "azureDevOps:CONTOSO/…" and
+    /// "azureDevOps:contoso/…" are one repository. Other hosts' ids come
+    /// from their APIs and are compared as they are.
+    static func comparableId(_ id: String) -> String {
+        id.hasPrefix("\(CodeHostKind.azureDevOps.rawValue):") ? id.lowercased() : id
+    }
+
+    /// Whether two `id`s name the same repository (`comparableId`).
+    static func isSameId(_ lhs: String, _ rhs: String) -> Bool {
+        lhs == rhs || comparableId(lhs) == comparableId(rhs)
+    }
 
     /// The `RecordAnnotation.storageKey` of a repository's favorite and
     /// archived flags (`CodeRepositoryAnnotationStore`). A repository isn't a
@@ -47,11 +61,6 @@ struct CodeRepository: Codable, Identifiable, Hashable, Sendable {
     var namespace: String {
         let components = fullPath.split(separator: "/")
         return components.dropLast().joined(separator: "/")
-    }
-
-    /// The reference a project link stores (phase 5b).
-    func linkedItemRef(accountId: String) -> LinkedItemRef {
-        .repository(accountId: accountId, host: host, path: fullPath)
     }
 }
 
@@ -235,6 +244,9 @@ struct CodePipelineJob: Codable, Identifiable, Hashable, Sendable {
     /// The host has no such job yet: listed from the workflow file (GitHub)
     /// or the timeline's phase / stage (Azure DevOps). It has no log.
     var isPlaceholder: Bool? = nil
+    /// GitHub: the run attempt the job belongs to (`run_attempt`). `nil`
+    /// elsewhere and in older caches.
+    var attempt: Int? = nil
 
     var status: CodePipelineStatus {
         CodePipelineStatus(state: state, conclusion: conclusion)
@@ -289,6 +301,10 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
     /// Azure DevOps `lastMergeSourceCommit`), for the list's CI dot. `nil`
     /// when unknown (caches written before it existed).
     var headSHA: String? = nil
+    /// How it left the open list (the list's Closed chip); `nil` while open.
+    var closure: CodePullRequestClosure? = nil
+    /// When it was merged or closed.
+    var closedAt: Date? = nil
 
     var id: Int { number }
 
@@ -299,6 +315,13 @@ struct CodePullRequest: Codable, Identifiable, Hashable, Sendable {
         let keys = Set([user.login.lowercased()] + [user.id?.lowercased()].compactMap { $0 })
         return reviewers.contains { keys.contains($0.lowercased()) }
     }
+}
+
+/// How a pull / merge request left the open list.
+enum CodePullRequestClosure: String, Codable, Hashable, Sendable {
+    case merged
+    /// Closed (GitHub, GitLab) or abandoned (Azure DevOps) without merging.
+    case closed
 }
 
 /// How many pull / merge requests are open, read from a single page.
@@ -428,7 +451,8 @@ struct CodeHostUser: Codable, Hashable, Sendable {
     let login: String
     var displayName: String?
     /// Azure DevOps: the token owner's identity id (`connectionData`), what
-    /// a pull request's reviewers are keyed by. `nil` elsewhere.
+    /// a pull request's reviewers are keyed by. GitLab: the numeric user id
+    /// (`GET /user`), sent to the push relay. `nil` on GitHub.
     var id: String? = nil
 
     /// The account name the wizard proposes.

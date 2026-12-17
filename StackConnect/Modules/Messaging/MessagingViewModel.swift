@@ -161,6 +161,11 @@ struct MessagingUiState {
     var isLoadingReports = false
     var reportError: String?
     var reportApiActivationURL: String?
+    /// Google's 403 `PERMISSION_DENIED` on the reports: where access is
+    /// granted and what to ask an admin for (`StackFirebaseErrorActions`).
+    var reportAccessRequest: FirebaseAccessRequest?
+    /// Technical lines of the reports' last failed call (Share Error report).
+    var reportErrorDetails: [String] = []
 
     // Search (the selected tab's list)
     var searchQuery = ""
@@ -473,6 +478,8 @@ final class MessagingViewModel: MessagingViewModelProtocol {
         uiState.isLoadingReports = true
         uiState.reportError = nil
         uiState.reportApiActivationURL = nil
+        uiState.reportAccessRequest = nil
+        uiState.reportErrorDetails = []
 
         guard let provider = createProvider() else {
             uiState.reportError = String(localized: "No credentials found.")
@@ -508,11 +515,18 @@ final class MessagingViewModel: MessagingViewModelProtocol {
                         allRows.append(row)
                     }
                 } catch let apiError as APIProviderFirebase.Error {
+                    uiState.reportErrorDetails = FirebaseErrorDetails.lines(for: apiError)
                     if let message = googleAccess.unavailableMessage(for: apiError) {
                         // StackConnect's own project: no activation link, and
                         // every app would fail the same way.
                         uiState.reportApiActivationURL = nil
                         uiState.reportError = message
+                        break
+                    }
+                    if let request = reportAccessRequest(for: apiError) {
+                        // Every app would be refused the same way.
+                        uiState.reportAccessRequest = request
+                        uiState.reportError = request.screenMessage
                         break
                     }
                     if case .requestFailure(_, let errorResponse, _) = apiError,
@@ -534,9 +548,13 @@ final class MessagingViewModel: MessagingViewModelProtocol {
                 uiState.reportError = message
                 uiState.isLoadingReports = false
                 return
+            } else if let request = reportAccessRequest(for: error) {
+                uiState.reportAccessRequest = request
+                uiState.reportError = request.screenMessage
             } else {
                 uiState.reportError = error.userFacingMessage
             }
+            uiState.reportErrorDetails = FirebaseErrorDetails.lines(for: error)
             Log.print.error("[Messaging] Reports failed: \(error.localizedDescription)")
         }
 
@@ -544,6 +562,17 @@ final class MessagingViewModel: MessagingViewModelProtocol {
     }
 
     // MARK: - Private
+
+    /// The "Ask an Admin" request for Google's 403 `PERMISSION_DENIED` on the
+    /// reports; `nil` for any other error.
+    private func reportAccessRequest(for error: Error) -> FirebaseAccessRequest? {
+        FirebaseAccessRequest.denied(
+            error,
+            projectId: uiState.project.projectId,
+            feature: .messaging,
+            member: FirebaseAccessRequest.member(of: uiState.account, keychain: keychain, auth: googleAuth)
+        )
+    }
 
     private func sendSingleMessage(_ message: FCMMessage, provider: APIProviderFirebase) async -> String? {
         let request = FCMSendRequest(message: message)

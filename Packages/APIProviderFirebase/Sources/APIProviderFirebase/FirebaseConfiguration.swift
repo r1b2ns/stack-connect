@@ -2,17 +2,28 @@ import Foundation
 import Security
 
 /// Firebase Service Account credentials parsed from the JSON key file.
+///
+/// Only what signing in needs is required: `project_id`, `private_key` and
+/// `client_email`. `token_uri` falls back to Google's token endpoint, and the
+/// other fields Google writes into the file are optional (a cosmetic field
+/// missing or of an unexpected type no longer rejects a usable key).
+///
+/// Stored credentials keep the whole JSON file (`FirebaseCredentials`), so
+/// every key saved before still decodes: it carries all the fields.
 public struct FirebaseServiceAccount: Codable {
-    public let type: String
+    /// Google's OAuth 2.0 token endpoint, used when the file has no `token_uri`.
+    public static let defaultTokenURI = "https://oauth2.googleapis.com/token"
+
+    public let type: String?
     public let projectId: String
-    public let privateKeyId: String
+    public let privateKeyId: String?
     public let privateKey: String
     public let clientEmail: String
-    public let clientId: String
-    public let authUri: String
+    public let clientId: String?
+    public let authUri: String?
     public let tokenUri: String
-    public let authProviderX509CertUrl: String
-    public let clientX509CertUrl: String
+    public let authProviderX509CertUrl: String?
+    public let clientX509CertUrl: String?
 
     enum CodingKeys: String, CodingKey {
         case type
@@ -25,6 +36,33 @@ public struct FirebaseServiceAccount: Codable {
         case tokenUri = "token_uri"
         case authProviderX509CertUrl = "auth_provider_x509_cert_url"
         case clientX509CertUrl = "client_x509_cert_url"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        projectId = try container.decode(String.self, forKey: .projectId)
+        privateKey = try container.decode(String.self, forKey: .privateKey)
+        clientEmail = try container.decode(String.self, forKey: .clientEmail)
+
+        // Optional fields: a wrong type is treated as absent, never as a failure.
+        type = Self.optionalString(container, .type)
+        privateKeyId = Self.optionalString(container, .privateKeyId)
+        clientId = Self.optionalString(container, .clientId)
+        authUri = Self.optionalString(container, .authUri)
+        authProviderX509CertUrl = Self.optionalString(container, .authProviderX509CertUrl)
+        clientX509CertUrl = Self.optionalString(container, .clientX509CertUrl)
+
+        if let tokenUri = Self.optionalString(container, .tokenUri), URL(string: tokenUri) != nil {
+            self.tokenUri = tokenUri
+        } else {
+            self.tokenUri = Self.defaultTokenURI
+        }
+    }
+
+    private static func optionalString(_ container: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
+        guard let value = (try? container.decodeIfPresent(String.self, forKey: key)) ?? nil else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }
 

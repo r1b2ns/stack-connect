@@ -28,7 +28,9 @@ struct GitLabCodeHostProvider: CodeHostProviding {
     func currentUser() async throws -> CodeHostUser {
         do {
             let (user, _) = try await client.get(GitLabUser.self, from: try url("/user"))
-            return CodeHostUser(login: user.username, displayName: user.name)
+            // The numeric id goes to the push relay (`actorIds`): merge
+            // request and note deliveries name their author only by it.
+            return CodeHostUser(login: user.username, displayName: user.name, id: user.id.map(String.init))
         } catch CodeHostError.notFound, CodeHostError.invalidResponse {
             // Not a GitLab API at this address (a wrong instance URL).
             throw CodeHostError.instanceNotFound
@@ -557,6 +559,8 @@ struct GitLabCodeHostProvider: CodeHostProviding {
 struct GitLabUser: Decodable {
     let username: String
     let name: String?
+    /// The numeric user id (`nil` when an instance leaves it out).
+    var id: Int? = nil
 }
 
 struct GitLabProject: Decodable {
@@ -681,9 +685,15 @@ struct GitLabMergeRequest: Decodable {
     var sha: String? = nil
     /// The list says whether it conflicts with the target.
     var hasConflicts: Bool? = nil
+    /// "opened", "closed", "locked" or "merged" (the Closed chip).
+    var state: String? = nil
+    var mergedAt: String? = nil
+    var closedAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case iid, title, author, draft, reviewers, sha
+        case iid, title, author, draft, reviewers, sha, state
+        case mergedAt = "merged_at"
+        case closedAt = "closed_at"
         case hasConflicts = "has_conflicts"
         case createdAt = "created_at"
         case webURL = "web_url"

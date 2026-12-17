@@ -10,7 +10,6 @@ final class CodeHostActivitySyncTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var provider: MockCodeHostProvider!
-    private var projects: ProjectStore!
     private var now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private let account = CodeHostFixtures.account(.github, id: "code.1")
@@ -19,7 +18,6 @@ final class CodeHostActivitySyncTests: XCTestCase {
     override func setUp() async throws {
         storage = MockPersistentStorable()
         provider = MockCodeHostProvider(host: .github, user: .success(CodeHostUser(login: "octocat")))
-        projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
         now = Date(timeIntervalSince1970: 1_800_000_000)
         try await storage.save(account, id: account.id)
         let cache = CodeRepositoryListCache(accountId: account.id, repositories: [hello], fetchedAt: now.addingTimeInterval(-3600))
@@ -28,7 +26,7 @@ final class CodeHostActivitySyncTests: XCTestCase {
 
     private func makeSUT() -> CodeHostAccountSync {
         let clock = now
-        return CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects, now: { clock })
+        return CodeHostAccountSync(account: account, provider: provider, storage: storage, now: { clock })
     }
 
     private func stored() async throws -> CodeHostRepositorySnapshot {

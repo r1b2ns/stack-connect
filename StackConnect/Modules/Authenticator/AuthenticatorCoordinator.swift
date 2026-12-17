@@ -12,7 +12,7 @@ enum AuthenticatorRoute: Hashable {
 
 /// How the Add sheet opens.
 enum AuthenticatorAddStart: Hashable {
-    /// The option list (Scan / Enter key / Choose photo, suggestions).
+    /// The option list (Scan / Enter key / Choose photo, imports).
     case options
     /// Straight to the camera (empty state's "Scan QR code").
     case scan
@@ -54,8 +54,8 @@ final class AuthenticatorCoordinator: ObservableObject {
 /// Steps of the Add sheet, pushed on its own stack.
 enum AuthenticatorAddRoute: Hashable {
     case scanner
-    /// The setup key form; `link` preselects a connected account (Suggested).
-    case manualEntry(link: AuthenticatorLinkSuggestion?)
+    /// The setup key form.
+    case manualEntry
     /// A scanned / picked QR code, ready to be saved.
     case confirm(AuthenticatorDraft)
     /// The scanner reading a Google Authenticator export; `seed` is an export
@@ -65,38 +65,39 @@ enum AuthenticatorAddRoute: Hashable {
     case importPreview(AuthenticatorImportResult, source: AuthenticatorImportSource)
 }
 
-/// A connected account offered in Add › Suggested.
-struct AuthenticatorLinkSuggestion: Hashable, Identifiable {
-    let accountId: String
-    let accountName: String
-    let issuer: String
-    let provider: ProviderType
-
-    var id: String { accountId }
-}
-
 /// Navigation of the Add sheet: its stack and the way out.
 @MainActor
-final class AuthenticatorAddCoordinator: ObservableObject {
+final class AuthenticatorAddCoordinator: ObservableObject, SystemSettingsOpening {
 
     @Published var path: [AuthenticatorAddRoute] = []
 
     private let onFinish: () -> Void
     private let onImport: (Int) -> Void
+    private let systemSettings: SystemSettingsOpening
 
     /// `onImport`: codes were imported (their count), after which the sheet
     /// closes like `onFinish`.
-    init(onFinish: @escaping () -> Void, onImport: @escaping (Int) -> Void = { _ in }) {
+    init(
+        onFinish: @escaping () -> Void,
+        onImport: @escaping (Int) -> Void = { _ in },
+        systemSettings: SystemSettingsOpening = SystemSettingsOpener()
+    ) {
         self.onFinish = onFinish
         self.onImport = onImport
+        self.systemSettings = systemSettings
+    }
+
+    /// The scanner without camera access: the app's page in iOS Settings.
+    func openSystemSettings() {
+        systemSettings.openSystemSettings()
     }
 
     func showScanner() {
         path.append(.scanner)
     }
 
-    func showManualEntry(link: AuthenticatorLinkSuggestion? = nil) {
-        path.append(.manualEntry(link: link))
+    func showManualEntry() {
+        path.append(.manualEntry)
     }
 
     /// A scanned code: replaces the scanner (Back returns before it).

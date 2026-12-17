@@ -82,22 +82,24 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
                         }
                 }
             } header: {
-                Label(String(localized: "Favorites"), systemImage: "star.fill")
+                Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
             }
         }
     }
 
     private func buildFavoritesEmptyState() -> some View {
         VStack(spacing: 8) {
-            Image(systemName: "star")
+            Image(systemName: StackPinAction.unpinnedSystemImage)
                 .font(.title2)
                 .foregroundStyle(.secondary)
 
-            Text(String(localized: "No favorite reports yet"))
+            Text(String(localized: "analyticsReports.pinned.empty.title", defaultValue: "No pinned reports yet",
+                        comment: "Analytics reports: the Pinned section while no report is pinned."))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
 
-            Text(String(localized: "Swipe left on a report and tap Favorite to pin it here."))
+            Text(String(localized: "analyticsReports.pinned.empty.message", defaultValue: "Swipe left on a report and tap Pin to keep it here.",
+                        comment: "Analytics reports: hint under the empty Pinned section. “Pin” is the swipe action."))
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
@@ -187,18 +189,18 @@ struct AnalyticsReportsView<ViewModel: AnalyticsReportsViewModelProtocol>: View 
         Button {
             viewModel.toggleFavorite(report)
         } label: {
-            Label(String(localized: "Favorite"), systemImage: "star.fill")
+            Label(StackPinAction.pinTitle, systemImage: StackPinAction.actionSystemImage(isPinned: false))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildUnfavoriteAction(_ report: AnalyticsCatalogReport) -> some View {
         Button {
             viewModel.toggleFavorite(report)
         } label: {
-            Label(String(localized: "Unfavorite"), systemImage: "star.slash.fill")
+            Label(StackPinAction.unpinTitle, systemImage: StackPinAction.actionSystemImage(isPinned: true))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildHideAction(_ report: AnalyticsCatalogReport) -> some View {

@@ -20,6 +20,9 @@ enum CodePullRequestCopy {
         case .mine:
             return String(localized: "code.pr.filter.mine", defaultValue: "Mine",
                           comment: "Pull requests filter chip: the ones the user opened.")
+        case .closed:
+            return String(localized: "code.pr.filter.closed", defaultValue: "Closed",
+                          comment: "Pull requests filter chip: the pull / merge requests merged or closed lately.")
         }
     }
 
@@ -40,6 +43,9 @@ enum CodePullRequestCopy {
         case .mine:
             return String(localized: "code.pr.empty.mine", defaultValue: "You have nothing open here.",
                           comment: "Pull requests, Mine filter: the user has no open pull / merge request in this repository.")
+        case .closed:
+            return String(localized: "code.pr.empty.closed", defaultValue: "Nothing merged or closed recently.",
+                          comment: "Pull requests, Closed filter: no pull / merge request was merged or closed lately.")
         }
     }
 
@@ -228,7 +234,8 @@ enum CodePullRequestCopy {
                                  comment: "Pull request detail, Conversation: badge of a line comment whose line changed since.")
     static let resolved = String(localized: "code.pr.conversation.resolved", defaultValue: "Resolved",
                                  comment: "Pull request detail, Conversation: badge of a resolved thread.")
-    static var newSinceLastVisit: String { PullRequestCommentsCopy.newSinceLastVisit }
+    static let newSinceLastVisit = String(localized: "today.prComments.newSinceLastVisit", defaultValue: "New Since Your Last Visit",
+                                          comment: "PR comments screen: section of the comments written after the user last opened this screen.")
     static var someone: String { TodayCopy.someone }
 
     /// "CodeTagsView.swift · line 42".

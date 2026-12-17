@@ -62,19 +62,9 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
             Task { await sidebarViewModel.load() }
         }
         // A flag change (Remote Config, live) removed the selected item: back
-        // to the dashboard (with the projects reload below, in either order,
-        // a project whose flag turned OFF ends on the dashboard too).
+        // to the dashboard.
         .onChange(of: sidebarViewModel.uiState.features, initial: true) { _, features in
             coordinator.sidebarFeaturesDidChange(features)
-        }
-        // A selected project deleted meanwhile: back to the projects list.
-        .onChange(of: sidebarViewModel.uiState.projects) { _, projects in
-            coordinator.projectsDidReload(ids: Set(projects.map(\.id)))
-        }
-        .sheet(isPresented: $coordinator.isPresentingProjectWizard) {
-            ProjectWizardViewFactory.build(mode: .create) { createdId in
-                coordinator.projectWizardDidFinish(createdId: createdId)
-            }
         }
         .homeDeepLinks(coordinator)
     }
@@ -89,8 +79,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
                 set: { item in
                     if let item { coordinator.select(item, origin: .sidebar) }
                 }
-            ),
-            onCreateProject: { coordinator.presentProjectWizard() }
+            )
         )
         .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 340)
     }
@@ -101,6 +90,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
         buildContent(for: coordinator.selection)
             // A new selection is a new screen: fresh view models.
             .id(coordinator.selection)
+            .pushSubscriptionGate(coordinator.contentCoordinator)
             .environmentObject(coordinator.contentCoordinator)
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 480)
     }
@@ -108,7 +98,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
     @ViewBuilder
     private func buildContent(for item: RootSidebarItem) -> some View {
         switch item {
-        case .dashboard, .project:
+        case .dashboard:
             // Two-column layout: no content column.
             EmptyView()
         case .releaseQueue(let queue):
@@ -153,16 +143,7 @@ struct RootSplitView<HomeVM: HomeViewModelProtocol, SidebarVM: RootSidebarViewMo
     @ViewBuilder
     private func buildDetailRoot() -> some View {
         if coordinator.selection == .dashboard {
-            if sidebarViewModel.uiState.showsToday {
-                TodayViewFactory.buildDetailRoot(homeViewModel: homeViewModel)
-            } else {
-                RootDashboardView(viewModel: homeViewModel, sidebarViewModel: sidebarViewModel) { queue in
-                    coordinator.select(.releaseQueue(queue), origin: .dashboardTile)
-                }
-            }
-        } else if let projectId = coordinator.selection.projectId {
-            ProjectHomeViewFactory.build(projectId: projectId)
-                .id(projectId)
+            TodayViewFactory.buildDetailRoot(homeViewModel: homeViewModel)
         } else if case let .account(id, .users) = coordinator.selection {
             if let account = sidebarViewModel.account(id: id) {
                 UserAccessTableViewFactory.build(account: account)
@@ -198,6 +179,7 @@ private struct RootDetailStack<Root: View>: View {
                 .environmentObject(coordinator)
                 .homeNavigationDestinations(coordinator: coordinator)
         }
+        .pushSubscriptionGate(coordinator)
         .environmentObject(coordinator)
     }
 }

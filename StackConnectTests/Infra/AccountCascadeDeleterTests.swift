@@ -104,6 +104,24 @@ final class AccountCascadeDeleterTests: XCTestCase {
         XCTAssertEqual(keptTemplate?.accountId, otherAccount.id)
     }
 
+    // MARK: - Today service snapshots
+
+    func testDeleteRemovesTheAccountsServiceSnapshotsAndKeepsOthers() async throws {
+        try await seedAccount(account)
+        try await seedAccount(otherAccount)
+        let cache = ServiceSnapshotCache<TestFlightSummary>(storage: storage)
+        let summary = TestFlightSummary(latestBuild: nil, groupCount: 1, externalGroupCount: 0, testerCount: 3)
+        let mine = ServiceSnapshotKey.testFlight(accountId: account.id, appId: "a1")
+        let theirs = ServiceSnapshotKey.testFlight(accountId: otherAccount.id, appId: "a2")
+        await cache.save(summary, key: mine, accountId: account.id)
+        await cache.save(summary, key: theirs, accountId: otherAccount.id)
+
+        try await deleteAccount()
+
+        let remaining = try await storage.fetchAll(ServiceSnapshotEntry.self)
+        XCTAssertEqual(remaining.map(\.key), [theirs])
+    }
+
     // MARK: - Apps, versions, account record, credentials
 
     func testDeleteRemovesAppsVersionsAccountRecordAndCredentials() async throws {
@@ -436,7 +454,7 @@ final class AccountCascadeDeleterTests: XCTestCase {
         XCTAssertNil(rotation)
     }
 
-    // MARK: - CI push webhooks (flag `ciLiveActivity`)
+    // MARK: - CI push webhooks
 
     func testDeletingACodeHostAccountRemovesItsWebhooksBeforeTheToken() async throws {
         let github = AccountModel(name: "Octo", providerType: .github)
@@ -455,5 +473,27 @@ final class AccountCascadeDeleterTests: XCTestCase {
         try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, ciPushSubscriptions: service)
 
         XCTAssertTrue(service.removedAccounts.isEmpty)
+    }
+
+    // MARK: - App Store Connect webhooks (Phase 4)
+
+    func testDeletingAnAppStoreConnectAccountRemovesItsAppsWebhooks() async throws {
+        try await seedAccount(account)
+        let appStorePush = MockAppStorePushService()
+
+        try await AccountCascadeDeleter.delete(account, storage: storage, keychain: keychain, appStorePush: appStorePush)
+
+        XCTAssertEqual(appStorePush.removedAccounts, [account.id])
+    }
+
+    func testDeletingACodeHostAccountLeavesAppStoreConnectAlone() async throws {
+        let github = AccountModel(name: "Octo", providerType: .github)
+        try await storage.save(github, id: github.id)
+        let appStorePush = MockAppStorePushService()
+
+        try await AccountCascadeDeleter.delete(github, storage: storage, keychain: keychain, ciPushSubscriptions: nil,
+                                               appStorePush: appStorePush)
+
+        XCTAssertTrue(appStorePush.removedAccounts.isEmpty)
     }
 }

@@ -40,13 +40,13 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         store.changes.sink { changes += 1 }.store(in: &cancellables)
         center.addObserver(forName: .featureFlagsDidChange, object: nil, queue: nil) { _ in notifications += 1 }
 
-        let applied = store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": true]))
+        let applied = store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": true]))
 
         XCTAssertTrue(applied)
         XCTAssertEqual(store.revision, 1)
         XCTAssertEqual(changes, 1)
         XCTAssertEqual(notifications, 1)
-        XCTAssertEqual(remote.values, ["projects_enabled": true])
+        XCTAssertEqual(remote.values, ["account_categories_enabled": true])
     }
 
     func testApplyingAnIdenticalSnapshotPublishesNothing() {
@@ -55,8 +55,8 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         var changes = 0
         store.changes.sink { changes += 1 }.store(in: &cancellables)
 
-        store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": true]))
-        let appliedAgain = store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": true]))
+        store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": true]))
+        let appliedAgain = store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": true]))
 
         XCTAssertFalse(appliedAgain)
         XCTAssertEqual(store.revision, 1)
@@ -69,12 +69,12 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         store.changes.sink { changes += 1 }.store(in: &cancellables)
 
         store.apply(RemoteFeatureValueSnapshot(values: [:]))
-        store.apply(RemoteFeatureValueSnapshot(values: ["today_enabled": true]))
-        store.apply(RemoteFeatureValueSnapshot(values: ["today_enabled": false]))
+        store.apply(RemoteFeatureValueSnapshot(values: ["code_feed_enabled": true]))
+        store.apply(RemoteFeatureValueSnapshot(values: ["code_feed_enabled": false]))
 
         XCTAssertEqual(store.revision, 3)
         XCTAssertEqual(changes, 3)
-        XCTAssertEqual(store.remoteValues, RemoteFeatureValueSnapshot(values: ["today_enabled": false]))
+        XCTAssertEqual(store.remoteValues, RemoteFeatureValueSnapshot(values: ["code_feed_enabled": false]))
     }
 
     func testChangesFireAfterTheNewValuesAreReadable() {
@@ -82,9 +82,9 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         let store = makeStore(remote: remote)
         let flags = FeatureFlags(defaults: makeDefaults(), remoteValues: remote)
         var seen: [Bool] = []
-        store.changes.sink { seen.append(flags.isEnabled(.authenticator)) }.store(in: &cancellables)
+        store.changes.sink { seen.append(flags.isEnabled(.accountCategories)) }.store(in: &cancellables)
 
-        store.apply(RemoteFeatureValueSnapshot(values: ["authenticator_enabled": true]))
+        store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": true]))
 
         XCTAssertEqual(seen, [true])
     }
@@ -95,13 +95,13 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         let remote = MutableRemoteFeatureValues()
         let store = makeStore(remote: remote)
         let flags = FeatureFlags(defaults: makeDefaults(), remoteValues: remote)
-        XCTAssertFalse(flags.isEnabled(.projects), "Compiled-in default: OFF")
+        XCTAssertFalse(flags.isEnabled(.accountCategories), "Compiled-in default: OFF")
 
-        store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": true]))
-        XCTAssertTrue(flags.isEnabled(.projects), "The same FeatureFlags sees the live update")
+        store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": true]))
+        XCTAssertTrue(flags.isEnabled(.accountCategories), "The same FeatureFlags sees the live update")
 
-        store.apply(RemoteFeatureValueSnapshot(values: ["projects_enabled": false]))
-        XCTAssertFalse(flags.isEnabled(.projects))
+        store.apply(RemoteFeatureValueSnapshot(values: ["account_categories_enabled": false]))
+        XCTAssertFalse(flags.isEnabled(.accountCategories))
     }
 
     func testStoredValueStillWinsOverALiveRemoteUpdate() {
@@ -145,34 +145,26 @@ final class FeatureFlagsLiveUpdateTests: XCTestCase {
         let subject = PassthroughSubject<Void, Never>()
         let flags = FeatureFlags(defaults: makeDefaults(), remoteValues: remote)
         var googlePlayWrites: [Bool] = []
-        var projectsWrites: [Bool] = []
         var reactions: [WidgetFeatureFlagsMirror.Change] = []
         let mirror = WidgetFeatureFlagsMirror(
             featureFlags: flags,
             flagChanges: subject.eraseToAnyPublisher(),
             setGooglePlayAccountsEnabled: { googlePlayWrites.append($0) },
-            setProjectsEnabled: { projectsWrites.append($0) },
             onChange: { reactions.append($0) }
         )
 
         mirror.start()
         XCTAssertEqual(googlePlayWrites, [false])
-        XCTAssertEqual(projectsWrites, [false])
         XCTAssertTrue(reactions.isEmpty, "The launch mirror reloads nothing")
 
-        remote.values = ["projects_enabled": true]
+        remote.values = ["account_categories_enabled": true, "code_feed_enabled": true]
         subject.send()
-        XCTAssertEqual(projectsWrites, [false, true])
-        XCTAssertEqual(reactions, [WidgetFeatureFlagsMirror.Change(googlePlayAccounts: false, projects: true)])
+        XCTAssertTrue(reactions.isEmpty, "An unrelated flag change (only googlePlayAccounts is mirrored) reloads no widget")
 
-        remote.values = ["projects_enabled": true, "today_enabled": true]
-        subject.send()
-        XCTAssertEqual(reactions.count, 1, "An unrelated flag change reloads no widget")
-
-        remote.values = ["projects_enabled": true, "google_play_accounts_enabled": true]
+        remote.values = ["google_play_accounts_enabled": true]
         subject.send()
         XCTAssertEqual(googlePlayWrites.last, true)
-        XCTAssertEqual(reactions.last, WidgetFeatureFlagsMirror.Change(googlePlayAccounts: true, projects: false))
+        XCTAssertEqual(reactions, [WidgetFeatureFlagsMirror.Change(googlePlayAccounts: true)])
     }
 }
 

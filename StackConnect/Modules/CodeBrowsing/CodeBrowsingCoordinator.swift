@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Navigation
 
-/// Code navigation (plan `code-navigation.md`, flag `codeBrowsing`) pushes
+/// Code navigation (plan `code-navigation.md`) pushes
 /// on the first tab's `HomeCoordinator`, like the repository it starts from
 /// (`HomeRoute.codeRepositoryDetail`, the repository home while the flag is
 /// ON). The run card opens the existing run detail
@@ -22,6 +22,46 @@ extension HomeCoordinator {
     /// Tags; picking one sets `selection` (the home's ref).
     func navigateToCodeTags(repository: CodeRepository, account: AccountModel, selection: CodeRefSelection) {
         push(HomeRoute.codeTags(repository: repository, account: account, selection: selection))
+    }
+
+    /// Releases, newest first (GitHub, GitLab).
+    func navigateToCodeReleases(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeReleases(repository: repository, account: account))
+    }
+
+    /// One release: notes, files, tag.
+    func navigateToCodeReleaseDetail(release: CodeRelease, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeReleaseDetail(release: release, repository: repository, account: account))
+    }
+
+    /// Contributors, by commits (GitHub, GitLab).
+    func navigateToCodeContributors(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeContributors(repository: repository, account: account))
+    }
+
+    /// Repository Settings (repository home "…" menu).
+    func navigateToCodeRepositorySettings(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeRepositorySettings(repository: repository, account: account))
+    }
+
+    /// Issues / work items.
+    func navigateToCodeIssues(repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssues(repository: repository, account: account))
+    }
+
+    /// One issue / work item, from its row (or the one just created).
+    func navigateToCodeIssueDetail(issue: CodeIssue, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssueDetail(number: issue.number, issue: issue, repository: repository, account: account))
+    }
+
+    /// One issue / work item by number (a sub-issue).
+    func navigateToCodeIssueDetail(number: Int, repository: CodeRepository, account: AccountModel) {
+        push(HomeRoute.codeIssueDetail(number: number, issue: nil, repository: repository, account: account))
+    }
+
+    /// The README already read by the repository home, in full.
+    func navigateToCodeReadme(_ readme: CodeReadme, repository: CodeRepository, account: AccountModel? = nil, ref: CodeRef? = nil) {
+        push(HomeRoute.codeReadme(readme: readme, repository: repository, account: account, ref: ref))
     }
 
     /// The commits of `branch`, grouped by day.
@@ -71,26 +111,5 @@ struct CodeLoadedCommit: Hashable, Sendable {
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(detail.sha)
-    }
-}
-
-// MARK: - Commit tap
-
-/// What a commit row does when tapped (`CodeCommitButton`): with
-/// `codeBrowsing` ON the commit detail, OFF the commit on its host (as
-/// before phase 3); nothing without a safe web page.
-enum CodeCommitTapAction: Equatable {
-    case detail
-    case web(URL)
-    case none
-
-    init(commit: CodeCommit, featureFlags: FeatureFlags) {
-        if featureFlags.allowsCodeBrowsing {
-            self = .detail
-        } else if let url = CodeHostWebURL.sanitized(commit.webURL) {
-            self = .web(url)
-        } else {
-            self = .none
-        }
     }
 }

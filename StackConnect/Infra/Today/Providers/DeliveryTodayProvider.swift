@@ -39,7 +39,6 @@ struct DeliveryTodayProvider: TodayCardProviding {
     var readStateStore: (any TodayReadStateStoring)?
 
     func cards(context: TodayContext) async -> [TodayCard] {
-        guard featureFlags.isEnabled(.today) else { return [] }
         let loader = DeliveryDataLoader(storage: storage, featureFlags: featureFlags)
         let deliveries = await loader.deliveries(now: context.now, accounts: context.accounts)
         guard !deliveries.isEmpty else { return [] }

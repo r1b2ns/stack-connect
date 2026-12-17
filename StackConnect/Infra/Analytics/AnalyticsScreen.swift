@@ -12,7 +12,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Home
     case home = "home"
     case customizeWidgets = "customize_widgets"
-    /// The Today feed (flag `today`), root of the first tab and the split
+    /// The Today feed, root of the first tab and the split
     /// view's Dashboard.
     case today = "today"
 
@@ -23,7 +23,7 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case releaseQueueAwaitingRelease = "release_queue_awaiting_release"
 
     // MARK: Accounts
-    case accountManagement = "account_management"
+    /// The one accounts list (Home's accounts card and Settings › Accounts).
     case accountsList = "accounts_list"
     /// The connection engine of the account wizard (`AddAccountViewModel`):
     /// its save and Google sign-in events.
@@ -47,11 +47,15 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case accountWizardReview = "account_wizard_review"
     case accountWizardDone = "account_wizard_done"
 
+    /// The app-blocking account deletion screen (one account, or Settings ›
+    /// "Delete All Accounts"): `kind` (provider) and `scope` (`one` / `all`).
+    case accountDeletion = "account_deletion"
+
     // MARK: App lock
     /// The app lock screen (Settings › Security › Require Face ID).
     case appLock = "app_lock"
 
-    // MARK: Authenticator (flag `authenticator`)
+    // MARK: Authenticator
     /// The codes list (Authenticator tab / sidebar item).
     case authenticator = "authenticator"
     /// The Add sheet's option list.
@@ -67,30 +71,34 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// The codes found by an import (Google Authenticator or Bitwarden).
     case authenticatorImportPreview = "authenticator_import_preview"
 
-    // MARK: Projects (flag `projects`)
-    /// The projects list (Projects tab).
+    // MARK: Projects
+    /// The projects list (Home's Projects card, the split view's Projects item).
     case projects = "projects"
-    /// The new project wizard, one screen per step, and its linking step
-    /// opened alone to add items to a project.
-    case projectWizardIdentity = "project_wizard_identity"
-    case projectWizardLinks = "project_wizard_links"
-    case projectWizardReview = "project_wizard_review"
-    /// The store apps a new project can start from (wizard, identity step).
-    case projectWizardOrigin = "project_wizard_origin"
-    /// The "apps without a project" suggestions of the projects list.
-    case projectSuggestions = "project_suggestions"
-    /// A project's linked services (rename, color, links, delete).
-    case projectServices = "project_services"
-    /// A project's home: header, dashboard and releases.
-    case projectHome = "project_home"
-    /// Customize Widgets opened from a project's home (its dashboard).
-    case projectCustomizeWidgets = "project_customize_widgets"
+    /// One project: its items grouped by store.
+    case projectDetail = "project_detail"
+    /// Create or edit a project (name and linked items).
+    case projectEditor = "project_editor"
+    /// The "Link Items" picker of the project editor.
+    case projectItemPicker = "project_item_picker"
+    /// The project editor's "Project Icon" sheet (symbol, photo or app icon).
+    case projectIconPicker = "project_icon_picker"
+    /// The projects list's "Move to Group" sheet (pick, search or create a
+    /// group for one project).
+    case projectMoveToGroup = "project_move_to_group"
+    /// The projects list's sheet that moves existing projects into an empty
+    /// group (several at once).
+    case projectMoveIntoGroup = "project_move_into_group"
+    /// The intro sheet of the projects list's first visit (how projects
+    /// work, three pages).
+    case projectsIntro = "projects_intro"
 
     // MARK: Settings
     case settings = "settings"
-    case settingsAccounts = "settings_accounts"
-    /// Settings › Accounts › an account: status, info, export and delete.
+    /// An account's settings (the gear of its content screen): status,
+    /// info, provisioning tools, export and delete.
     case accountDetail = "account_detail"
+    /// Settings › Accounts › an account › Credentials: the Keychain item.
+    case accountCredentials = "account_credentials"
     case accountSettings = "account_settings"
     case exportAccount = "export_account"
     case permissionPicker = "permission_picker"
@@ -103,9 +111,30 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case networkAuditRetention = "network_audit_retention"
     case networkAuditExport = "network_audit_export"
     case networkAuditEventExport = "network_audit_event_export"
-    /// Settings › Push: the CI Live Activity's repositories (flag
-    /// `ciLiveActivity`).
+    /// Settings › Share usage analytics switched off: the sheet that explains
+    /// what is collected before asking to confirm. Its Audit button reports
+    /// `AnalyticsButton.networkAudit` on this screen.
+    case analyticsOptOut = "analytics_opt_out"
+    /// Settings › Push: the CI Live Activity's repositories.
     case pushSettings = "push_settings"
+    /// Settings › Push › GitHub: the relay status, alert categories and
+    /// GitHub repositories.
+    case pushSettingsGitHub = "push_settings_github"
+    /// Settings › Push › GitLab: the relay status, alert categories and
+    /// GitLab repositories.
+    case pushSettingsGitLab = "push_settings_gitlab"
+    /// Settings › Push › Azure DevOps: the relay status, alert categories
+    /// and Azure DevOps repositories.
+    case pushSettingsAzureDevOps = "push_settings_azure_devops"
+    /// Settings › Push › App Store Connect: the App Store Connect alert
+    /// categories and apps.
+    case pushSettingsAppStoreConnect = "push_settings_app_store_connect"
+    /// Settings › Push › Google Play: the Google Play revenue alerts per
+    /// account.
+    case pushSettingsGooglePlay = "push_settings_google_play"
+    /// Edit Project › Push: one row per provider of the project's items,
+    /// each opening its push settings limited to those items.
+    case projectPushSettings = "project_push_settings"
 
     // MARK: Apps
     case appList = "app_list"
@@ -212,23 +241,36 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     // MARK: Code hosts
     /// A GitHub, GitLab or Azure DevOps account's repositories.
     case codeRepositoryList = "code_repository_list"
-    /// One repository: latest pipeline run and open pull / merge requests.
-    case codeRepositoryDetail = "code_repository_detail"
     /// A code host account's archived repositories (unarchive).
     case archivedCodeRepositories = "archived_code_repositories"
-    /// Code navigation (flag `codeBrowsing`): a repository's home (selected
-    /// branch, latest run, menu, recent commits), in place of
-    /// `codeRepositoryDetail`.
+    /// The repositories a code host account's token reaches that are not in
+    /// its scope (import one).
+    case notImportedCodeRepositories = "not_imported_code_repositories"
+    /// Code navigation: a repository's home (selected branch, latest run,
+    /// menu, recent commits).
     case codeRepositoryHome = "code_repository_home"
     /// Code navigation: a repository's branches (Yours / Active / All).
     case codeBranches = "code_branches"
     /// Code navigation: a repository's tags (pick one, or its commits).
     case codeTags = "code_tags"
+    /// Repository home extras (plan `code-repositories-and-feed.md`): a
+    /// repository's releases (GitHub, GitLab).
+    case codeReleases = "code_releases"
+    /// Repository home extras: one release (notes, assets, tag).
+    case codeReleaseDetail = "code_release_detail"
+    /// Repository home extras: a repository's contributors (GitHub, GitLab).
+    case codeContributors = "code_contributors"
+    /// Code browser: a repository directory at a branch or tag.
+    case codeFiles = "code_files"
+    /// Code browser: one file's content.
+    case codeFile = "code_file"
+    /// Repository home extras: a repository's README in full.
+    case codeReadme = "code_readme"
     /// Code navigation: the commits of a branch, grouped by day.
     case codeCommits = "code_commits"
     /// Code navigation: a repository's open pull / merge requests.
     case codePullRequests = "code_pull_requests"
-    /// Pull request reviews (on with `codeBrowsing`): one pull / merge
+    /// Pull request reviews: one pull / merge
     /// request (header, checks, reviewers, description, conversation).
     case codePullRequestDetail = "code_pull_request_detail"
     /// Pull request reviews: a pull request's changed files (viewed marks,
@@ -250,20 +292,59 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     /// Code navigation: a repository's CI runs (All / Failed / Running /
     /// Mine), optionally of one branch or commit.
     case codeRuns = "code_runs"
-    /// Code navigation, flag `codeHostCIWrites`: the Runs screen's sheet that
+    /// Code navigation: the Runs screen's sheet that
     /// runs a workflow / pipeline by hand (workflow, branch, inputs).
     case codeRunWorkflow = "code_run_workflow"
-    /// Code navigation, flag `codeHostCIWrites`: "This token only reads",
+    /// Code navigation: "This token only reads",
     /// shown when a CI action needs write access the token lacks.
     case codeReadOnlyToken = "code_read_only_token"
+    /// Repository discovery writes: the fork sheet
+    /// (destination, name, default branch only, creating, created).
+    case codeFork = "code_fork"
+    /// Repository discovery writes: the repository home's Add to Project
+    /// sheet.
+    case codeRepositoryProjects = "code_repository_projects"
+    /// Issues (plan `code-repositories-and-feed.md`
+    /// phase 5): a repository's issues / work items with the Open, Assigned
+    /// to me, Mine and Closed chips.
+    case codeIssues = "code_issues"
+    /// Issues: one issue / work item (state, tasks, labels, body,
+    /// sub-issues, comments, close / reopen).
+    case codeIssueDetail = "code_issue_detail"
+    /// Issues: the New Issue / New Work Item sheet.
+    case codeNewIssue = "code_new_issue"
+    /// Tags: the New Tag sheet (every host).
+    case codeNewTag = "code_new_tag"
+    /// Releases: the New Release wizard (GitHub, GitLab; the empty state on
+    /// Azure DevOps), with `step` on each step.
+    case codeNewRelease = "code_new_release"
+    /// Repository Settings (repository home "…" › Repository Settings):
+    /// the host's settings, saved as they change.
+    case codeRepositorySettings = "code_repository_settings"
+    /// Repository Settings: a sheet (`kind`: `merge_methods`, `protection`,
+    /// `visibility`, `text`, `topics`, `default_branch`, `branch_policies`).
+    case codeRepositorySettingsSheet = "code_repository_settings_sheet"
+    /// Feed (flag `codeFeed`, plan `code-repositories-and-feed.md` phase
+    /// 6): an account's Activity and Notifications / To-Do / Pending.
+    case codeFeed = "code_feed"
+    /// Feed: the commits of one push and the head commit's CI.
+    case codePush = "code_push"
+    /// The local notification saying a deployment review from a push action
+    /// or the Live Activity was refused for a missing permission: its "Ask an
+    /// Admin" action (no screen view: it's a notification).
+    case deploymentReviewNotice = "deployment_review_notice"
     /// One CI run opened from Today: jobs and the failing step's last lines.
     case pipelineRunDetail = "pipeline_run_detail"
     /// One delivery opened from Today: push → CI → store, read only.
     case deliveryTracker = "delivery_tracker"
+    /// One app's revenue: the revenue alerts this device received.
+    case revenue = "revenue"
     /// Every Activity card of Today, grouped by day ("See all").
     case todayActivity = "today_activity"
-    /// A pull / merge request's comments opened from Today (read only).
-    case pullRequestComments = "pull_request_comments"
+    /// A Now widget's full list ("See all · N"), sent with `kind`.
+    case nowWidgetList = "now_widget_list"
+    /// The Widgets gallery of Now (add / remove widgets, live previews).
+    case nowWidgets = "now_widgets"
 
     // MARK: Firebase
     case firebaseProjectList = "firebase_project_list"
@@ -328,9 +409,46 @@ enum AnalyticsScreen: String, CaseIterable, Sendable {
     case googlePlayReviewChecklist = "google_play_review_checklist"
 
     // MARK: Onboarding & shared DS screens
+    /// The welcome sheet the onboarding replaced: no longer sent, kept so
+    /// the raw value is never reused.
     case welcome = "welcome"
     case onboarding = "onboarding"
     case releaseNotes = "release_notes"
     case feedback = "feedback"
     case importTutorial = "import_tutorial"
+
+    // MARK: First-launch onboarding (`Modules/Onboarding`)
+    /// Welcome pages 1–3 (`page` parameter).
+    case onboardingWelcome = "onboarding_welcome"
+    /// "What do you do?": the profile that picks the Home's widgets.
+    case onboardingProfile = "onboarding_profile"
+    /// A connect loop (`category` code / stores / growth; `returning=true`
+    /// when back from the account wizard).
+    case onboardingConnect = "onboarding_connect"
+    /// The account wizard opened from the onboarding (`kind`,
+    /// `source=onboarding`). The wizard's own steps keep their screens.
+    case accountWizard = "account_wizard"
+    /// What Projects are.
+    case onboardingProjects = "onboarding_projects"
+    case onboardingProjectSuggestions = "onboarding_project_suggestions"
+    case onboardingProjectName = "onboarding_project_name"
+    case onboardingProjectItems = "onboarding_project_items"
+    /// One store's (or Code's) items by company, pushed from Link Items (`kind`).
+    case onboardingProjectItemsProvider = "onboarding_project_items_provider"
+    case onboardingProjectReview = "onboarding_project_review"
+    case onboardingProjectCreated = "onboarding_project_created"
+    /// The onboarding's last step: turn on the app lock (`kind`: face_id /
+    /// touch_id / optic_id / passcode).
+    case onboardingAppLock = "onboarding_app_lock"
+
+    // MARK: Onboarding push pages (`Modules/PushOnboarding`)
+    /// The three pages that explain push (`page` 1–3, `profile`).
+    case onboardingPush = "onboarding_push"
+    /// The subscription offer, or "Already subscribed" (`trial`, `subscribed`).
+    case onboardingPushPaywall = "onboarding_push_paywall"
+    /// "Allow notifications" (`source`: purchase / offer_code / subscribed).
+    case onboardingPushPermission = "onboarding_push_permission"
+    /// "Choose what sends alerts": Settings › Push's rows (the same
+    /// screens), then Done.
+    case onboardingPushConfigure = "onboarding_push_configure"
 }

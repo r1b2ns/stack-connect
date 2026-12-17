@@ -111,9 +111,12 @@ final class NetworkAuditViewModel: NetworkAuditViewModelProtocol {
     private let calendar: Calendar
     private var summaries: [NetworkAuditEventSummary] = []
 
-    init(dependencies: NetworkAuditDependencies? = nil, calendar: Calendar = .current) {
+    /// - Parameter initialFilter: the filter selected on open (`.all` from the
+    ///   Settings row; `.telemetry` from the analytics opt-out sheet).
+    init(dependencies: NetworkAuditDependencies? = nil, calendar: Calendar = .current, initialFilter: NetworkAuditFilter = .all) {
         self.dependencies = dependencies ?? .live
         self.calendar = calendar
+        uiState.filter = initialFilter
     }
 
     var filteredSummaries: [NetworkAuditEventSummary] {

@@ -131,7 +131,7 @@ final class TodayCertificatesTests: XCTestCase {
         let connection = MockAppleAccountSyncing()
         connection.certificates = [certificate("c1", expiresInDays: 9)]
 
-        let sync = makeSyncService(flags: .testing([.today: true]), connection: connection)
+        let sync = makeSyncService(flags: .testing([:]), connection: connection)
         await sync.syncAll().value
 
         XCTAssertEqual(sync.state.lastRunFailedAccountCount, 0, "The leg succeeded")
@@ -141,23 +141,10 @@ final class TodayCertificatesTests: XCTestCase {
         XCTAssertEqual(snapshot?.certificates.map(\.id), ["c1"])
     }
 
-    func testTheAppStoreLegReadsNoCertificateWhileTodayIsOff() async throws {
-        let connection = MockAppleAccountSyncing()
-        connection.certificates = [certificate("c1", expiresInDays: 9)]
-
-        let sync = makeSyncService(flags: .testing([.today: false]), connection: connection)
-        await sync.syncAll().value
-
-        XCTAssertEqual(connection.validateCredentialsCount, 1, "The leg ran")
-        XCTAssertEqual(connection.fetchedCertificatesCount, 0)
-        let snapshot = try await stored()
-        XCTAssertNil(snapshot)
-    }
-
     func testASigningFailureNeverFailsTheAccountLeg() async throws {
         let connection = MockAppleAccountSyncing()
         connection.signingError = URLError(.timedOut)
-        let sync = makeSyncService(flags: .testing([.today: true]), connection: connection)
+        let sync = makeSyncService(flags: .testing([:]), connection: connection)
 
         await sync.syncAll().value
 
@@ -241,7 +228,7 @@ final class TodayCertificatesTests: XCTestCase {
         let card = try XCTUnwrap(cards(snapshot([soon], [profile("A", expiresInDays: 9), profile("B", expiresInDays: 9)])).first)
 
         XCTAssertEqual(card.section, .attention)
-        XCTAssertEqual(card.id, "today.certificate.asc.soon")
+        XCTAssertEqual(card.id, "today.certificate.asc.soon.30d")
         XCTAssertEqual(card.dedupeKey, "certificate.soon")
         XCTAssertEqual(card.destination, .certificate(soon, accountId: "asc"))
         XCTAssertEqual(card.content.analyticsKind, "certificate_expiring")
@@ -249,6 +236,21 @@ final class TodayCertificatesTests: XCTestCase {
         XCTAssertEqual(item.daysLeft, 9)
         XCTAssertFalse(item.isExpired)
         XCTAssertEqual(item.dependentProfileNames, ["A", "B"])
+    }
+
+    func testACertificateGetsANewIdAtEachThresholdAndKeepsItWithin() throws {
+        func id(expiresInDays days: Double) throws -> String {
+            // An expired certificate shows while a (now invalid) profile
+            // still references it.
+            let dependent = days < 0 ? profile("Broken", state: "INVALID", expiresInDays: days) : profile("A", expiresInDays: days)
+            let card = try XCTUnwrap(cards(snapshot([certificate("c", expiresInDays: days)], [dependent])).first)
+            return card.id
+        }
+        XCTAssertEqual(try id(expiresInDays: 25), "today.certificate.asc.c.30d")
+        XCTAssertEqual(try id(expiresInDays: 12), "today.certificate.asc.c.30d", "Same threshold: same id")
+        XCTAssertEqual(try id(expiresInDays: 7), "today.certificate.asc.c.7d", "Urgent: a new occurrence")
+        XCTAssertEqual(try id(expiresInDays: 2), "today.certificate.asc.c.7d")
+        XCTAssertEqual(try id(expiresInDays: -1), "today.certificate.asc.c.expired", "Expired: a new occurrence")
     }
 
     func testTheWindowIsThirtyDays() {

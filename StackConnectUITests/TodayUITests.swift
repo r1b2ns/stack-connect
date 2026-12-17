@@ -1,9 +1,10 @@
 import XCTest
 
-/// Today (flag `today`, plan `today.md` §12) on fake data: with the flag OFF
-/// the first tab is the Apps Home, unchanged; with it ON it is Today, built
-/// from the fake accounts' stored data, with "All apps and accounts" one tap
-/// away; with no account Today explains itself and opens the account wizard.
+/// Now (formerly Today; plans `today.md` §12, `now-tab.md`) on fake data: the
+/// first tab is Now, built from the fake accounts' stored data, with "All
+/// apps and accounts" (the Accounts list) at the top and the Apps Home behind
+/// the Numbers widget's title; with no account Now explains itself and opens
+/// the account wizard.
 final class TodayUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -17,26 +18,12 @@ final class TodayUITests: XCTestCase {
         app = nil
     }
 
-    // MARK: - Flag OFF
+    func testTheFirstTabIsNowWithItsSections() {
+        app = launch()
 
-    func testWithTheFlagOffTheFirstTabIsTheAppsHomeUnchanged() {
-        app = launch(today: false)
-
-        XCTAssertTrue(app.tabBars.buttons["Apps"].waitForExistence(timeout: 30), "The Apps tab")
-        XCTAssertFalse(app.tabBars.buttons["Today"].exists, "No Today tab with the flag OFF")
-        XCTAssertTrue(app.navigationBars["StackConnect"].waitForExistence(timeout: 10), "The Home")
-        XCTAssertTrue(accountsRow.waitForExistence(timeout: 15), "The Accounts card of the Home")
-        XCTAssertFalse(element("today.date").exists, "Nothing of Today")
-    }
-
-    // MARK: - Flag ON
-
-    func testWithTheFlagOnTheFirstTabIsTodayWithItsSections() {
-        app = launch(today: true)
-
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 30), "The Today tab")
+        XCTAssertTrue(app.tabBars.buttons["Now"].waitForExistence(timeout: 30), "The Now tab")
         XCTAssertFalse(app.tabBars.buttons["Apps"].exists)
-        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 10), "Today's title")
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 10), "Now's title")
         XCTAssertTrue(element("today.date").exists, "The date kicker")
 
         // The fake sync stores versions in review and a rejection; the seeded
@@ -44,52 +31,66 @@ final class TodayUITests: XCTestCase {
         XCTAssertTrue(element("today.section.live").waitForExistence(timeout: 60), "Live")
         XCTAssertTrue(element("today.section.attention").waitForExistence(timeout: 30), "Needs attention")
         XCTAssertTrue(element("today.summary").exists, "The summary line")
+        XCTAssertTrue(element("today.allApps").exists, "All apps and accounts at the top")
         XCTAssertTrue(scrollTo(element("today.section.numbers")), "Numbers")
         XCTAssertTrue(scrollTo(element("today.section.activity")), "Activity")
         XCTAssertTrue(scrollTo(element("today.section.reviews")), "New reviews")
-        XCTAssertTrue(scrollTo(element("today.allApps")), "All apps and accounts closes the feed")
     }
 
-    func testAllAppsAndAccountsIsReachableFromToday() {
-        app = launch(today: true)
-        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 30))
+    /// The toolbar button opens the Widgets gallery now; the Apps Home is
+    /// behind the Numbers widget's title.
+    func testTheAppsHomeIsReachableFromTheNumbersTitle() {
+        app = launch()
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 30))
 
-        let button = app.buttons["today.toolbar.allApps"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "The toolbar button")
-        button.tap()
+        let numbers = element("today.section.numbers.header")
+        XCTAssertTrue(numbers.waitForExistence(timeout: 60), "The Numbers widget's title")
+        XCTAssertTrue(scrollTo(numbers))
+        numbers.tap()
 
         XCTAssertTrue(app.navigationBars["All Apps and Accounts"].waitForExistence(timeout: 10), "The Apps Home, pushed")
         XCTAssertTrue(accountsRow.waitForExistence(timeout: 15), "Its Accounts card")
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 10), "Back on Today")
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 10), "Back on Now")
     }
 
-    func testTheRowAtTheEndOpensAllAppsAndAccounts() {
-        app = launch(today: true)
+    func testTheRowAtTheTopOpensTheAccountsList() {
+        app = launch()
         XCTAssertTrue(element("today.section.live").waitForExistence(timeout: 60))
 
         let row = element("today.allApps")
-        XCTAssertTrue(scrollTo(row), "The row")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The row at the top")
         row.tap()
 
-        XCTAssertTrue(app.navigationBars["All Apps and Accounts"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 10), "The Accounts list, pushed")
+    }
+
+    func testTheWidgetsButtonOpensTheGallery() {
+        app = launch()
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 30))
+
+        let button = app.buttons["today.toolbar.widgets"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "The toolbar button")
+        button.tap()
+
+        XCTAssertTrue(app.buttons["now.widgets.done"].firstMatch.waitForExistence(timeout: 10), "The Widgets gallery")
     }
 
     func testOpeningACardShowsItsScreen() {
-        app = launch(today: true)
+        app = launch()
         let card = element("today.section.attention").descendants(matching: .button).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 60), "A Needs attention card")
         card.tap()
 
-        XCTAssertFalse(app.navigationBars["Today"].waitForExistence(timeout: 3), "A screen was pushed over Today")
+        XCTAssertTrue(app.navigationBars["Now"].waitForNonExistence(timeout: 10), "A screen was pushed over Now")
     }
 
     // MARK: - No account
 
-    func testWithNoAccountTodayExplainsItselfAndOpensTheWizard() {
-        app = launch(today: true, empty: true)
+    func testWithNoAccountNowExplainsItselfAndOpensTheWizard() {
+        app = launch(empty: true)
 
-        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 30))
         let connect = app.buttons["today.empty.connect"].firstMatch
         XCTAssertTrue(connect.waitForExistence(timeout: 15), "Connect an account")
         XCTAssertFalse(element("today.section.live").exists, "No section without accounts")
@@ -100,14 +101,11 @@ final class TodayUITests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func launch(today: Bool, empty: Bool = false) -> XCUIApplication {
+    private func launch(empty: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-StackFakeData", "YES",
             empty ? "-StackFakeDataEmpty" : "-StackFakeDataReset", "YES",
-            "-featureFlag.today", today ? "YES" : "NO",
-            "-featureFlag.projects", "NO",
-            "-featureFlag.authenticator", "NO",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",
@@ -115,12 +113,13 @@ final class TodayUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 
+    /// The Apps Home's Accounts card (`HomeContentList`, `home.accounts`).
     private var accountsRow: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Accounts")).firstMatch
+        app.buttons["home.accounts"].firstMatch
     }
 
     private func element(_ identifier: String) -> XCUIElement {

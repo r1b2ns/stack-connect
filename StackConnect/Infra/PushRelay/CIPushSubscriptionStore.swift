@@ -15,6 +15,23 @@ struct CIPushSubscription: Codable, Equatable, Hashable, Sendable {
     /// The webhook's delivery URL (found again on the host by it).
     let hookURL: String
     var enabledAt: Date
+    /// GitLab: the numeric project id; Azure DevOps: the Git repository
+    /// GUID (`CodeRepository.externalId`), for the hooks endpoints once the
+    /// repository list is gone. `nil` for GitHub, and in lists stored
+    /// before it existed (the project's path is used then).
+    var externalId: String? = nil
+    /// Azure DevOps: the project GUID, what the Approvals API of a Live
+    /// Activity's Approve / Reject goes to. `nil` for the other hosts.
+    var externalProjectId: String? = nil
+    /// Azure DevOps: when it was turned on, the user couldn't delete service
+    /// hook subscriptions in the project ("Delete subscriptions"). It works
+    /// all the same; the row warns that the subscriptions Azure disables
+    /// once they're turned off stay listed until an admin deletes them.
+    /// `nil` when allowed, unknown, or on the other hosts.
+    var missingDeletePermission: Bool? = nil
+
+    /// The row's "can't delete subscriptions" warning shows.
+    var lacksDeletePermission: Bool { missingDeletePermission == true }
 }
 
 /// The repositories turned on in Settings › Push, kept on the device so a
@@ -57,14 +74,14 @@ final class CIPushSubscriptionStore: CIPushSubscriptionStoring {
 
     func save(_ subscription: CIPushSubscription) async {
         var items = await subscriptions()
-        items.removeAll { $0.repositoryId == subscription.repositoryId && $0.accountId == subscription.accountId }
+        items.removeAll { CodeRepository.isSameId($0.repositoryId, subscription.repositoryId) && $0.accountId == subscription.accountId }
         items.append(subscription)
         await write(items)
     }
 
     func remove(repositoryId: String, accountId: String) async {
         var items = await subscriptions()
-        items.removeAll { $0.repositoryId == repositoryId && $0.accountId == accountId }
+        items.removeAll { CodeRepository.isSameId($0.repositoryId, repositoryId) && $0.accountId == accountId }
         await write(items)
     }
 

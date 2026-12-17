@@ -47,7 +47,7 @@ private struct AuthenticatorAddEntry: View {
         case .scan:
             AuthenticatorScannerViewFactory.build(showsCancel: true)
         case .manual:
-            AuthenticatorEntryViewFactory.build(mode: .manual(link: nil), showsCancel: true) {
+            AuthenticatorEntryViewFactory.build(mode: .manual, showsCancel: true) {
                 coordinator.finish()
             }
         }
@@ -58,8 +58,8 @@ private struct AuthenticatorAddEntry: View {
         switch route {
         case .scanner:
             AuthenticatorScannerViewFactory.build(showsCancel: false)
-        case .manualEntry(let link):
-            AuthenticatorEntryViewFactory.build(mode: .manual(link: link), showsCancel: false) {
+        case .manualEntry:
+            AuthenticatorEntryViewFactory.build(mode: .manual, showsCancel: false) {
                 coordinator.finish()
             }
         case .confirm(let draft):
@@ -78,8 +78,7 @@ private struct AuthenticatorAddEntry: View {
 // MARK: - View
 
 /// The Add sheet's option list: Scan QR code, Enter setup key, Choose photo,
-/// the imports (Google Authenticator, Bitwarden), and the connected accounts
-/// that have no code yet.
+/// and the imports (Google Authenticator, Bitwarden).
 struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -91,9 +90,6 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
         List {
             buildOptionsSection()
             buildImportSection()
-            if !viewModel.uiState.suggestions.isEmpty {
-                buildSuggestionsSection()
-            }
         }
         .navigationTitle(String(localized: "Add Code", comment: "Authenticator list: toolbar button that adds a code."))
         .navigationBarTitleDisplayMode(.inline)
@@ -102,7 +98,6 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
                 Button(String(localized: "Cancel")) { coordinator.finish() }
             }
         }
-        .task { await viewModel.load() }
         .onChange(of: pickedPhoto) { _, item in
             guard let item else { return }
             pickedPhoto = nil
@@ -199,34 +194,6 @@ struct AuthenticatorAddView<ViewModel: AuthenticatorAddViewModelProtocol>: View 
             Text(String(localized: "Import"))
         }
         .foregroundStyle(.primary)
-    }
-
-    private func buildSuggestionsSection() -> some View {
-        Section {
-            ForEach(viewModel.uiState.suggestions) { suggestion in
-                Button {
-                    coordinator.showManualEntry(link: suggestion)
-                } label: {
-                    HStack(spacing: 12) {
-                        StackIconTile(systemName: suggestion.provider.iconName, color: suggestion.provider.color)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(suggestion.issuer)
-                                .foregroundStyle(.primary)
-                            Text(suggestion.accountName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "plus.circle")
-                            .foregroundStyle(.tint)
-                    }
-                }
-            }
-        } header: {
-            Text(String(localized: "Suggested for your accounts", comment: "Authenticator Add: section of connected accounts without a code."))
-        } footer: {
-            Text(String(localized: "Accounts you connected with an Apple ID or Google sign-in that have no code here yet.", comment: "Authenticator Add: footer of the suggestions."))
-        }
     }
 
     private func handlePhoto(_ item: PhotosPickerItem) async {

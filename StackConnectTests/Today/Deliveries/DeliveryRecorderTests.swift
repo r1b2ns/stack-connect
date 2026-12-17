@@ -116,14 +116,6 @@ final class DeliveryRecorderTests: XCTestCase {
         XCTAssertEqual(stored.matchedApps["asc.asc.a2"], world.now)
     }
 
-    func testNothingWithTodayOff() async throws {
-        try await world.storeRuns([world.run("r1", startedMinutesAgo: 20, durationMinutes: 6, conclusion: .failed)])
-
-        await makeSUT(flags: .testing([.today: false, .azureDevOpsAccounts: true])).record(notifies: true)
-
-        let stored = try await memory()
-        XCTAssertNil(stored)
-    }
 }
 
 @MainActor

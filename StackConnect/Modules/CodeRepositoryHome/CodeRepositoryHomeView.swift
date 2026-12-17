@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Factory
 
-/// Built by `CodeRepositoryDetailViewFactory` while `codeBrowsing` is ON.
+/// Built by `CodeRepositoryDetailViewFactory`.
 @MainActor
 struct CodeRepositoryHomeViewFactory {
     static func build(repository: CodeRepository, account: AccountModel) -> some View {
@@ -45,50 +45,162 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             buildRunSection()
             buildMenuSection()
             buildCommitsSection()
+            buildReadmeSection()
             buildOpenSection()
         }
         .listStyle(.insetGrouped)
         .navigationTitle(repository.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Pin (StackConnect's own; the host's Star stays in the action
+            // row) and Show / Hide, like the App Store Connect app detail.
+            // No "+": the action row has Add to Project. The "…" menu also
+            // opens Repository Settings.
+            StackPinHideToolbar(
+                isPinned: state.isPinned,
+                isHidden: state.isHidden,
+                identifierPrefix: "codeRepositoryHome",
+                onTogglePin: { Task { await viewModel.toggleFavorite() } },
+                onToggleHide: { Task { await viewModel.toggleArchive() } }
+            ) {
+                StackTrackedButton(.codeRepositorySettings, on: .codeRepositoryHome) {
+                    coordinator.navigateToCodeRepositorySettings(repository: repository, account: state.account)
+                } label: {
+                    Label(CodeRepositorySettingsCopy.menuTitle, systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("codeRepositoryHome.settings")
+            }
+        }
+        .toast(message: $viewModel.toastMessage)
         .trackScreen(.codeRepositoryHome)
         .task { await viewModel.load() }
         .refreshable { await viewModel.refresh() }
         .codeCIActions(viewModel.ciActions)
+        .codeRepositoryActions(viewModel.repositoryActions) { fork in
+            coordinator.navigateToCodeRepositoryDetail(repository: fork, account: state.account)
+        }
     }
 
     // MARK: - Header
 
     private func buildHeaderSection() -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    CodeHostBadge(host: repository.host, size: 22)
-                    Text(verbatim: "\(repository.host.displayName) · \(repository.visibility.title)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Text(repository.name)
-                    .font(.title2.bold())
-                Text(repository.fullPath)
-                    .font(.caption)
+            buildHeader(CodeRepositoryHeaderInfo(repository: repository, extras: state.extras))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+            if let extras = viewModel.repositoryActions.state.applied(to: state.extras) {
+                CodeRepositoryStatsRow(extras: extras)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        } footer: {
+            buildActionsFooter()
+        }
+    }
+
+    /// The action row lives in the section's footer, not in a row: an
+    /// inset-grouped list clips its last cell to the section's large corner
+    /// radius, which cut the outer bottom corners of the edge-to-edge Star
+    /// and Watch buttons. A footer is not clipped; zero insets keep the row
+    /// aligned with the cards' edges below, and the footer's own text style
+    /// (case, footnote, secondary colour) is reset so the row looks as in a
+    /// row.
+    @ViewBuilder
+    private func buildActionsFooter() -> some View {
+        if viewModel.repositoryActions.state.showsRow {
+            CodeRepositoryActionRow(center: viewModel.repositoryActions)
+                .padding(.vertical, 4)
+                .listRowInsets(EdgeInsets())
+                .textCase(nil)
+                .font(.body)
+                .foregroundStyle(.primary)
+        }
+    }
+
+    /// The owner (host badge, owner, a small visibility tag), the name,
+    /// "Fork of …" for a fork and the description.
+    private func buildHeader(_ info: CodeRepositoryHeaderInfo) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                CodeHostBadge(host: repository.host, size: 24)
+                Text(verbatim: info.owner)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
-                if let summary = repository.summary, !summary.isEmpty {
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                StackCapsuleBadge(title: info.visibility, color: .secondary)
+                    .fixedSize()
+            }
+            .accessibilityElement(children: .combine)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(repository.name)
+                    .font(.title.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("codeRepositoryHome.name")
+                if let forkedFrom = info.forkedFrom {
+                    buildForkedFrom(forkedFrom)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .listRowBackground(Color.clear)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+
+            if let summary = repository.summary, !summary.isEmpty {
+                Text(summary)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("codeRepositoryHome.summary")
+            }
+        }
+    }
+
+    /// "Fork of owner/name": a link (tinted, with a chevron) to the original
+    /// repository when it can be opened, plain secondary text otherwise.
+    /// A borderless button, so only the line itself takes the tap, not the
+    /// whole header row.
+    @ViewBuilder
+    private func buildForkedFrom(_ title: String) -> some View {
+        if state.canOpenParent {
+            StackTrackedButton(.codeForkParent, on: .codeRepositoryHome) {
+                Task {
+                    guard let parent = await viewModel.openParentRepository() else { return }
+                    coordinator.navigateToCodeRepositoryDetail(repository: parent, account: state.account)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Label(title, systemImage: "arrow.triangle.branch")
+                    if state.isOpeningParent {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .accessibilityHidden(true)
+                    }
+                }
+                .font(.footnote)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .tint(.accentColor)
+            .disabled(state.isOpeningParent)
+            .accessibilityHint(CodeDiscoveryCopy.openParentHint)
+            .accessibilityIdentifier("codeRepositoryHome.forkedFrom")
+        } else {
+            Label(title, systemImage: "arrow.triangle.branch")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("codeRepositoryHome.forkedFrom")
         }
     }
 
     // MARK: - Branch
 
-    /// The selected branch, or tag (tag icon); "Switch Branch" opens
-    /// Branches either way.
+    /// The branch card: the selected branch, or tag (tag icon) with "Switch
+    /// Branch" (opens Branches either way), then Code (the files at that
+    /// ref) and Commits (its commits).
     private func buildBranchSection() -> some View {
         Section {
             StackTrackedButton(.switchBranch, on: .codeRepositoryHome) {
@@ -104,6 +216,30 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .foregroundStyle(.primary)
             .disabled(state.ref == nil)
             .accessibilityIdentifier("codeRepositoryHome.branch")
+
+            StackTrackedButton(.codeFiles, on: .codeRepositoryHome) {
+                if let ref = state.ref {
+                    coordinator.navigateToCodeFiles(repository: repository, account: state.account, ref: ref)
+                }
+            } label: {
+                StackListRow(icon: "chevron.left.forwardslash.chevron.right", iconColor: .blue, title: CodeFilesCopy.code)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .disabled(state.ref == nil)
+            .accessibilityIdentifier("codeRepositoryHome.code")
+
+            StackTrackedButton(.codeCommits, on: .codeRepositoryHome) {
+                if let ref = state.ref {
+                    coordinator.navigateToCodeCommits(repository: repository, account: state.account, ref: ref)
+                }
+            } label: {
+                StackListRow(icon: "clock.arrow.circlepath", iconColor: .gray, title: CodeBrowsingCopy.commits)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .disabled(state.ref == nil)
+            .accessibilityIdentifier("codeRepositoryHome.commits")
         }
     }
 
@@ -143,7 +279,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
     }
 
     /// Status, "Latest run on main", "UI Tests · Failed", when, and the
-    /// actions: "Restart Failed" (a failed run, `codeHostCIWrites`) before
+    /// actions: "Restart Failed" (a failed run) before
     /// "View Run".
     private func buildRunCard(_ run: CodePipelineRun, branch: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -173,7 +309,7 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             .accessibilityIdentifier("codeRepositoryHome.latestRun")
 
             HStack(spacing: 8) {
-                if viewModel.ciActions.state.isEnabled, state.canRestartLatestRun {
+                if state.canRestartLatestRun {
                     StackTrackedButton(.restartFailedJobs, on: .codeRepositoryHome) {
                         viewModel.requestRestartFailed()
                     } label: {
@@ -220,18 +356,6 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
     @ViewBuilder
     private func buildMenuRow(_ item: CodeRepositoryMenuItem) -> some View {
         switch item {
-        case .commits:
-            StackTrackedButton(.codeCommits, on: .codeRepositoryHome) {
-                if let ref = state.ref {
-                    coordinator.navigateToCodeCommits(repository: repository, account: state.account, ref: ref)
-                }
-            } label: {
-                StackListRow(icon: "clock.arrow.circlepath", iconColor: .gray, title: CodeBrowsingCopy.commits)
-                    .contentShape(Rectangle())
-            }
-            .foregroundStyle(.primary)
-            .disabled(state.ref == nil)
-            .accessibilityIdentifier("codeRepositoryHome.commits")
         case .branches:
             StackTrackedButton(.codeBranches, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeBranches(repository: repository, account: state.account,
@@ -253,6 +377,16 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("codeRepositoryHome.pullRequests")
+        case .issues:
+            StackTrackedButton(.codeIssues, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeIssues(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "smallcircle.filled.circle", iconColor: .green, title: CodeIssuesCopy.title(repository.host),
+                             value: state.openIssueCount.map { CodeBrowsingCopy.openCount($0.text) }, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.issues")
         case .runs:
             StackTrackedButton(.codeRuns, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeRuns(repository: repository, account: state.account)
@@ -263,6 +397,26 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier("codeRepositoryHome.runs")
+        case .releases:
+            StackTrackedButton(.codeReleases, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeReleases(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "shippingbox", iconColor: .orange, title: CodeDiscoveryCopy.releases,
+                             value: state.latestReleaseTag, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.releases")
+        case .contributors:
+            StackTrackedButton(.codeContributors, on: .codeRepositoryHome) {
+                coordinator.navigateToCodeContributors(repository: repository, account: state.account)
+            } label: {
+                StackListRow(icon: "person.2", iconColor: .pink, title: CodeDiscoveryCopy.contributors,
+                             value: state.contributorCount.map { $0.formatted() }, isNew: item.isNew)
+                    .contentShape(Rectangle())
+            }
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("codeRepositoryHome.contributors")
         case .tags:
             StackTrackedButton(.codeTags, on: .codeRepositoryHome) {
                 coordinator.navigateToCodeTags(repository: repository, account: state.account,
@@ -316,6 +470,46 @@ struct CodeRepositoryHomeView<ViewModel: CodeRepositoryHomeViewModelProtocol>: V
             }
         }
     }
+
+    // MARK: - README
+
+    /// The README's first part (rendered Markdown: badges, images, tables),
+    /// cut at a few blocks or a height with a fade, and "Read Full README";
+    /// a spinner while it loads, nothing when the repository has none. The
+    /// README is read at the default branch, its relative images too.
+    @ViewBuilder
+    private func buildReadmeSection() -> some View {
+        if state.showsReadme {
+            Section {
+                if let readme = state.readme {
+                    CodeRepositoryMarkdown(markdown: readme.text, repository: repository, documentPath: readme.path, ref: nil,
+                                           account: state.account, font: .subheadline, scale: .compact,
+                                           maxBlocks: Self.readmePreviewBlocks, maxHeight: Self.readmePreviewHeight)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("codeRepositoryHome.readme")
+                    StackTrackedButton(.readFullReadme, on: .codeRepositoryHome) {
+                        coordinator.navigateToCodeReadme(readme, repository: repository, account: state.account)
+                    } label: {
+                        Text(CodeDiscoveryCopy.readFullReadme)
+                    }
+                    .accessibilityIdentifier("codeRepositoryHome.readFullReadme")
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                }
+            } header: {
+                Text(verbatim: state.readme?.path ?? "README")
+                    .textCase(nil)
+            }
+        }
+    }
+
+    /// Blocks of the README shown on the home: the title, its badges and a
+    /// paragraph or two (cut sooner by `readmePreviewHeight`).
+    private static var readmePreviewBlocks: Int { 6 }
+
+    /// The README preview's height before it fades out.
+    private static var readmePreviewHeight: CGFloat { 340 }
 
     // MARK: - Open
 

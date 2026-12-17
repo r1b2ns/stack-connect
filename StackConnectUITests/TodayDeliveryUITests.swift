@@ -1,6 +1,6 @@
 import XCTest
 
-/// Today's runs and deliveries (flag `today`, plan `today.md` §7) on fake
+/// Today's runs and deliveries (plan `today.md` §7) on fake
 /// data with the Azure DevOps account ON: the white label's deploy still in
 /// CI is a generic live run card (its real stages, no store wording), the
 /// one whose build is ready in TestFlight is a delivery card in Live, the
@@ -79,7 +79,7 @@ final class TodayDeliveryUITests: XCTestCase {
         XCTAssertTrue(scrollTo(ready), "The ready stage")
         XCTAssertEqual(ready.value as? String, "Done", ready.label)
         XCTAssertTrue(scrollTo(element("deliveryTracker.footnote")), "How the stages were linked")
-        XCTAssertTrue(element("deliveryTracker.footnote").label.contains(FakeIds.projectName), "Linked through the project")
+        XCTAssertTrue(element("deliveryTracker.footnote").label.contains("named like the app"), "Linked by the repository's name")
     }
 
     func testTheFailedRunCardOpensTheFailingJob() {
@@ -100,7 +100,6 @@ final class TodayDeliveryUITests: XCTestCase {
     // MARK: - Helpers
 
     private enum FakeIds {
-        static let projectName = "Amperia White Label"
         static let failedJobId = "8102-job-sign"
     }
 
@@ -115,12 +114,7 @@ final class TodayDeliveryUITests: XCTestCase {
         app.launchArguments = [
             "-StackFakeData", "YES",
             "-StackFakeDataReset", "YES",
-            "-featureFlag.today", "YES",
-            "-featureFlag.githubAccounts", "NO",
-            "-featureFlag.gitlabAccounts", "NO",
-            "-featureFlag.azureDevOpsAccounts", "YES",
-            "-featureFlag.projects", "NO",
-            "-featureFlag.authenticator", "NO",
+            "-StackFakeCodeHosts", "azureDevOps",
             "-featureFlag.googlePlayAccounts", "NO",
             "-featureFlag.googleSignIn", "NO",
             "-featureFlag.appleIdSignIn", "NO",
@@ -128,7 +122,7 @@ final class TodayDeliveryUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US"
         ]
-        app.launch()
+        app.launchForUITests()
         return app
     }
 

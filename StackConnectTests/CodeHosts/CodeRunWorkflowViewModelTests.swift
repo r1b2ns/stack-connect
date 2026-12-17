@@ -48,7 +48,7 @@ final class CodeRunWorkflowViewModelTests: XCTestCase {
     }
 
     private func makeSUT(ref: CodeRef, repository: CodeRepository? = nil) -> CodeRunWorkflowViewModel {
-        let runner = CodeCIActionRunner(account: account, repository: repository ?? self.repository, featureFlags: CodeCIFixtures.writesOn,
+        let runner = CodeCIActionRunner(account: account, repository: repository ?? self.repository,
                                         keychain: keychain, analytics: analytics, providers: factory,
                                         accessCache: CodeHostWriteAccessCache(notificationCenter: NotificationCenter()))
         return CodeRunWorkflowViewModel(repository: repository ?? self.repository, account: account, ref: ref, runner: runner,

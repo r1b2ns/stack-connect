@@ -28,12 +28,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
 
         UNUserNotificationCenter.current().delegate = self
-        // The relay's alert pushes (flag `ciLiveActivity`): their categories
-        // (the deploy approval's Approve / Reject). Harmless while OFF: no
-        // push carries them then.
+        // The relay's alert pushes: their categories (the deploy approval's
+        // Approve / Reject).
         UNUserNotificationCenter.current().setNotificationCategories(PushNotificationCategory.all)
-        // No permission prompt here: `NotificationPermissionPrompter` asks only
-        // once the user has at least one account (started by `StackConnectApp`).
+        // No permission prompt here: it is asked only in the push onboarding's
+        // permission step, after the user subscribes (`PushOnboardingViewModel`).
         // `notifications_enabled`: now and whenever the app becomes active
         // (the user may change the permission in Settings).
         NotificationPermissionService.shared.startObserving()
@@ -66,7 +65,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         scheduleBackgroundRefresh()
     }
 
-    // MARK: - Remote notifications (alert pushes, flag `ciLiveActivity`)
+    // MARK: - Remote notifications (alert pushes)
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in await PushAlertTokenController.shared.didRegister(deviceToken: deviceToken) }
@@ -74,6 +73,46 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         Task { @MainActor in PushAlertTokenController.shared.didFailToRegister(error) }
+    }
+
+    /// The relay's silent `sync` pushes ("Background checks"): the
+    /// background refresh's work, bounded (`SilentPushSyncHandler`). Any
+    /// other push: no data.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        guard SilentPushSyncHandler.isSyncPush(userInfo) else {
+            Log.print.debug("[SilentPush] Remote notification ignored: not a sync push")
+            completionHandler(.noData)
+            return
+        }
+        // UIKit calls this on the main thread: the handler calls the
+        // completion exactly once, synchronously when iOS's time expires.
+        MainActor.assumeIsolated {
+            let handled = SilentPushSyncHandler.shared.handle(userInfo: userInfo) { result in
+                completionHandler(result.fetchResult)
+            }
+            if !handled { completionHandler(.noData) }
+        }
+    }
+
+    /// A background wake with no payload: the Simulator's `simctl push` of a
+    /// content-available payload arrives here (SpringBoard's background
+    /// fetch task carries no notification), not in
+    /// `didReceiveRemoteNotification`. The app never sets a minimum
+    /// background fetch interval, so iOS sends no other fetch: the same
+    /// bounded sync as a `sync` push.
+    func application(
+        _ application: UIApplication,
+        performFetchWithCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+    ) {
+        MainActor.assumeIsolated {
+            SilentPushSyncHandler.shared.handleBackgroundWake { result in
+                completionHandler(result.fetchResult)
+            }
+        }
     }
 
     // MARK: - Background refresh
@@ -160,6 +199,9 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 await DeploymentApprovalHandler.shared.handle(request)
                 completionHandler()
             }
+        case .sharePermissionRequest(let request):
+            Task { @MainActor in PermissionRequestSharePresenter.shared.share(request) }
+            completionHandler()
         case .none:
             completionHandler()
         }

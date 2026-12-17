@@ -33,30 +33,36 @@ extension XCUIApplication {
         if googlePlay {
             app.launchArguments += ["-featureFlag.googlePlayAccounts", "YES"]
         }
-        app.launch()
+        app.launchForUITests()
         return app
     }
 
-    /// Empty Home › the Type step › the `kind` row (`apple`, `firebase`,
-    /// `googlePlay`, `importFile`). The Type step opens from "Add Account"
-    /// (flag `appleIdSignIn` OFF) or "Firebase and Other Accounts" (ON).
+    /// Empty Now › "Connect an Account" › the Type step › the `kind` row
+    /// (`apple`, `firebase`, `googlePlay`, `importFile`). Same card whatever
+    /// the `appleIdSignIn` flag.
     func openAddAccountWizard(choosing kind: String, file: StaticString = #filePath, line: UInt = #line) {
-        let addAccount = firstAccountButton("addAccount")
-        let otherAccount = firstAccountButton("otherAccount")
-        let shown = NSPredicate { _, _ in addAccount.exists || otherAccount.exists }
-        let expectation = XCTNSPredicateExpectation(predicate: shown, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 20), .completed,
-                       "The empty Home's call to action", file: file, line: line)
-        (addAccount.exists ? addAccount : otherAccount).tap()
+        let connect = nowConnectAccountButton
+        XCTAssertTrue(connect.waitForExistence(timeout: 20), "The empty Now's call to action", file: file, line: line)
+        connect.tap()
 
+        XCTAssertTrue(buttons["accountWizard.kind.apple"].firstMatch.waitForExistence(timeout: 10), "The Type step",
+                      file: file, line: line)
+        // The rows below the stores (code hosts, import) may need a scroll.
         let row = buttons["accountWizard.kind.\(kind)"].firstMatch
+        var swipes = 0
+        while !(row.exists && row.isHittable) && swipes < 4 {
+            swipeUp()
+            swipes += 1
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The \(kind) row of the wizard's Type step", file: file, line: line)
         row.tap()
     }
 
-    /// A button of the empty Home's call to action (`FirstAccountAction.rawValue`).
-    func firstAccountButton(_ action: String) -> XCUIElement {
-        buttons["firstAccount.\(action)"].firstMatch
+    /// The accounts list's first-account card "Connect an Account" button
+    /// (`FirstAccountPrompt.buttonIdentifier`; Now's own empty card is
+    /// `nowConnectAccountButton`).
+    func firstAccountButton() -> XCUIElement {
+        buttons["firstAccount.addAccount"].firstMatch
     }
 
     /// The card of `method` (`AccountWizardMethod.rawValue`) on the Method step.

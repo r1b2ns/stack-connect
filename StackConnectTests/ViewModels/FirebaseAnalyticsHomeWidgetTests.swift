@@ -149,12 +149,18 @@ final class FirebaseAnalyticsHomeWidgetTests: XCTestCase {
         XCTAssertEqual(state(of: widget), .unavailable)
     }
 
-    func testAConfigurationWithoutProjectIsUnavailable() async {
+    /// The onboarding's preset saves Firebase widgets without a project.
+    func testAConfigurationWithoutProjectWaitsToBePinned() async throws {
         let widget = makeWidget(.firebaseRealtime, target: nil)
 
         await widget.load()
 
-        XCTAssertEqual(state(of: widget), .unavailable)
+        XCTAssertEqual(state(of: widget), .notPinned(hasFirebaseAccount: true))
+
+        try await storage.delete(AccountModel.self, id: account.id)
+        await widget.load()
+
+        XCTAssertEqual(state(of: widget), .notPinned(hasFirebaseAccount: false), "Asks to connect a Firebase account")
     }
 
     // MARK: - Home
@@ -235,5 +241,66 @@ final class FirebaseAnalyticsHomeWidgetTests: XCTestCase {
         XCTAssertEqual(refresher.refreshCalls.last, [mosaic])
         let widget = home.uiState.widgets.last
         XCTAssertEqual(widget.flatMap { state(of: $0) }, .ready(project(mosaic, metrics: metrics()), metrics()))
+    }
+
+    // MARK: - Onboarding preset
+
+    /// The onboarding's profile saves Firebase widgets without a project: the
+    /// Home pins the first Firebase project once one is known.
+    func testUnpinnedFirebaseWidgetsPinTheFirstSyncedProject() async {
+        preferences.setObject(OnboardingHomePreset.configurations(for: [.recentReviews, .firebaseStability, .firebaseActiveUsers]),
+                              forKey: HomeViewModel.widgetsStorageKey)
+        refresher.snapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: Date(), firebaseAccountCount: 1,
+                                                             projects: [project(mosaic), project(trailhead)])
+        let home = makeHome()
+
+        await home.loadDashboard()
+
+        XCTAssertEqual(home.uiState.widgets.map(\.kind), [.recentReviews, .firebaseStability, .firebaseActiveUsers])
+        XCTAssertEqual(home.uiState.widgets.map { $0.configuration.firebaseProject }, [nil, mosaic, mosaic])
+        let stored: [HomeWidgetConfiguration]? = preferences.object(forKey: HomeViewModel.widgetsStorageKey)
+        XCTAssertEqual(stored?.map(\.firebaseProject), [nil, mosaic, mosaic], "Saved pinned")
+        XCTAssertEqual(refresher.refreshCalls.last, [mosaic, mosaic])
+    }
+
+    func testUnpinnedFirebaseWidgetsWaitWhileNoProjectIsKnown() async {
+        preferences.setObject(OnboardingHomePreset.configurations(for: [.firebaseRealtime]), forKey: HomeViewModel.widgetsStorageKey)
+        refresher.snapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: Date(), firebaseAccountCount: 0, projects: [])
+        let home = makeHome()
+
+        await home.loadDashboard()
+
+        XCTAssertNil(home.uiState.widgets.first?.configuration.firebaseProject)
+        XCTAssertEqual(home.uiState.widgets.first.flatMap { state(of: $0) }, .notPinned(hasFirebaseAccount: true))
+    }
+
+    func testTheOnboardingPresetReplacesTheHomeLayoutLive() async {
+        let center = NotificationCenter()
+        let home = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: preferences, syncService: .shared,
+                                 analytics: MockAnalyticsTracker(), featureFlags: .googlePlayOn, notificationCenter: center,
+                                 firebaseWidgets: refresher)
+        XCTAssertTrue(home.uiState.widgets.isEmpty)
+
+        OnboardingHomePreset(preferences: preferences, notificationCenter: center).apply(OnboardingProfile.support.homeWidgets)
+
+        await projectsEventually { home.uiState.widgets.map(\.kind) == [.recentReviews, .firebaseStability, .inReview] }
+    }
+
+    /// A Firebase account added after the preset: its first project is
+    /// pinned on the account change, without waiting for a dashboard load.
+    func testAddingAFirebaseAccountPinsTheUnpinnedWidgets() async {
+        preferences.setObject(OnboardingHomePreset.configurations(for: [.firebaseStability]), forKey: HomeViewModel.widgetsStorageKey)
+        let center = NotificationCenter()
+        let home = HomeViewModel(storage: storage, keychain: MockKeyStorable(), preferences: preferences, syncService: .shared,
+                                 analytics: MockAnalyticsTracker(), featureFlags: .googlePlayOn, notificationCenter: center,
+                                 firebaseWidgets: refresher)
+        XCTAssertNil(home.uiState.widgets.first?.configuration.firebaseProject)
+
+        refresher.snapshot = FirebaseAnalyticsWidgetSnapshot(generatedAt: Date(), firebaseAccountCount: 1, projects: [project(trailhead)])
+        AccountsChange.post(center: center)
+
+        await projectsEventually { home.uiState.widgets.first?.configuration.firebaseProject == trailhead }
+        let stored: [HomeWidgetConfiguration]? = preferences.object(forKey: HomeViewModel.widgetsStorageKey)
+        XCTAssertEqual(stored?.first?.firebaseProject, trailhead)
     }
 }

@@ -1,32 +1,30 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Что нового",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Аутентификатор",
-      "description": "Создавайте коды двухфакторной аутентификации для своих аккаунтов прямо в StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Новые виджеты",
-      "description": "Закрепите показатели Firebase Analytics — пользователи в реальном времени, активные пользователи и стабильность — на главной и на экране «Домой» iOS, а также следите за запущенными пайплайнами."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "Отслеживание CI/CD",
-      "description": "Следите за пайплайнами GitHub, GitLab и Azure DevOps во время выполнения: этапы, прошедшее время и ветка.",
-      "featureFlag": "githubAccounts"
+      "title": "CI в реальном времени",
+      "description": "Следите за запусками CI на GitHub и GitLab в реальном времени на экране блокировки и в Dynamic Island и одобряйте или отклоняйте ожидающее развертывание прямо там."
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Поиск в каждом списке",
-      "description": "Находите нужное быстрее: в каждом списке появилось поле поиска — сборки, тестировщики, отзывы, версии и многое другое."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Уведомления о коде",
+      "description": "Получайте уведомления о ревью pull request, неудачных запусках, релизах и развертываниях на GitHub и GitLab и одобряйте или отклоняйте ожидающее развертывание прямо из уведомления."
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "App Review в реальном времени",
+      "description": "Следите за проверкой приложения на экране блокировки и получайте уведомление, как только меняется ее статус."
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Уведомления о доходе",
+      "description": "Получайте уведомления о покупках, новых подписках, продлениях, возвратах, отменах и проблемах с оплатой сразу, как только они происходят."
     },
     {
       "icon": "ladybug.fill",

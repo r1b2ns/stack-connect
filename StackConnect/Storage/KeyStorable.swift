@@ -46,6 +46,20 @@ protocol KeyStorable {
     func removeObject(forKey key: String)
 }
 
+/// A store that can drop every item it holds at once (Settings › "Delete
+/// All Accounts", a factory reset): the Keychain service of the app, the
+/// Authenticator's own service, the in-memory stores of the fake data mode.
+protocol AllItemsRemoving: AnyObject {
+    /// Removes every item except those under `kept`. Never logs a value.
+    func removeAllItems(except kept: Set<String>)
+}
+
+extension AllItemsRemoving {
+    func removeAllItems() {
+        removeAllItems(except: [])
+    }
+}
+
 // MARK: - Default Codable Implementation
 
 extension KeyStorable {

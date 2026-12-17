@@ -81,6 +81,14 @@ final class AppleIdSignInViewModelTests: XCTestCase {
         try await storage.fetchAll(AccountModel.self)
     }
 
+    // MARK: - Copy
+
+    func testAWebhookErrorReadsAsTheMappersMessage() {
+        let error = StackError.Webhook(reason: .forbidden, status: 403, message: "m")
+
+        XCTAssertEqual(AppleIdSignInViewModel.message(for: error, stage: .password), error.userFacingMessage)
+    }
+
     // MARK: - Screen 1
 
     func testStartsOnTheCredentialsScreen() {
@@ -731,10 +739,10 @@ final class AppleIdSignInViewModelTests: XCTestCase {
 
     // MARK: - Save password on this device
 
-    func testSavePasswordIsOffByDefault() {
-        XCTAssertFalse(makeSUT().uiState.savesPassword)
-        XCTAssertFalse(makeSUT(.signInAgain(appleId: appleId)).uiState.savesPassword,
-                       "no password saved for the Apple ID")
+    func testSavePasswordIsOnByDefault() {
+        XCTAssertTrue(makeSUT().uiState.savesPassword)
+        XCTAssertTrue(makeSUT(.signInAgain(appleId: appleId)).uiState.savesPassword,
+                      "on even with no password saved for the Apple ID")
     }
 
     func testSavePasswordStartsOnWhenSigningInAgainWithASavedPassword() {
@@ -743,7 +751,7 @@ final class AppleIdSignInViewModelTests: XCTestCase {
         XCTAssertTrue(makeSUT(.signInAgain(appleId: appleId)).uiState.savesPassword)
     }
 
-    func testFreshSignInWithTheToggleUntouchedDoesNotSaveThePassword() async {
+    func testFreshSignInWithTheToggleUntouchedSavesThePassword() async {
         let sut = makeSUT()
         flow.startResults = [.success(.done(teams: [.fixture(1, "Alpha")]))]
         sut.uiState.email = appleId
@@ -754,25 +762,26 @@ final class AppleIdSignInViewModelTests: XCTestCase {
         await sut.save()
 
         XCTAssertEqual(sut.uiState.step, .finished)
-        XCTAssertNil(keychain.string(forKey: passwordKey))
+        XCTAssertEqual(keychain.string(forKey: passwordKey), "secret", "on by default: saved once signed in")
         XCTAssertEqual(keychain.data(forKey: "appleSession.\(appleId)"), blob, "the session is still kept")
+        XCTAssertTrue(taps(.savePasswordOn).isEmpty && taps(.savePasswordOff).isEmpty, "the default isn't a tap")
     }
 
-    func testFreshSignInAgainWithoutASavedPasswordDoesNotSaveIt() async {
+    func testFreshSignInAgainWithoutASavedPasswordSavesIt() async {
         flow.startResults = [.success(.done(teams: [.fixture(1, "Alpha")]))]
         let sut = makeSUT(.signInAgain(appleId: appleId))
         await sut.signInWithSavedPasswordIfAvailable()
         XCTAssertFalse(sut.uiState.usesSavedPassword)
-        XCTAssertFalse(sut.uiState.savesPassword)
+        XCTAssertTrue(sut.uiState.savesPassword)
 
         sut.uiState.password = "secret"
         await sut.signIn()
 
         XCTAssertEqual(sut.uiState.step, .finished)
-        XCTAssertNil(keychain.string(forKey: passwordKey))
+        XCTAssertEqual(keychain.string(forKey: passwordKey), "secret")
     }
 
-    func testSavePasswordDefaultFollowsTheAppleIdUntilToggled() {
+    func testSavePasswordStaysOnWhateverTheAppleId() {
         keychain.set("saved", forKey: passwordKey)
         let sut = makeSUT()
 
@@ -782,12 +791,42 @@ final class AppleIdSignInViewModelTests: XCTestCase {
 
         sut.uiState.email = "other@example.com"
         sut.emailDidChange()
-        XCTAssertFalse(sut.uiState.savesPassword, "back to off: nothing saved for this one")
+        XCTAssertTrue(sut.uiState.savesPassword, "still on: nothing saved for this one, but on is the default")
 
         sut.uiState.email = appleId
         sut.emailDidChange()
         XCTAssertTrue(sut.uiState.savesPassword)
         XCTAssertTrue(taps(.savePasswordOn).isEmpty && taps(.savePasswordOff).isEmpty, "defaults aren't taps")
+    }
+
+    func testSavePasswordOffSurvivesSwitchingAppleIds() {
+        keychain.set("saved", forKey: passwordKey)
+        let sut = makeSUT()
+        sut.setSavesPassword(false)
+
+        sut.uiState.email = appleId
+        sut.emailDidChange()
+        sut.uiState.email = "other@example.com"
+        sut.emailDidChange()
+
+        XCTAssertFalse(sut.uiState.savesPassword, "the user's off wins over the default")
+        XCTAssertEqual(taps(.savePasswordOff).count, 1)
+    }
+
+    func testSavePasswordOnRefreshesAPasswordAlreadySavedWithTheTypedOne() async {
+        keychain.set("saved", forKey: passwordKey)
+        let sut = makeSUT()
+        sut.uiState.email = appleId
+        sut.emailDidChange()
+        sut.useDifferentPassword()
+        flow.startResults = [.success(.done(teams: [.fixture(1, "Alpha")]))]
+
+        sut.uiState.password = "typed"
+        await sut.signIn()
+        await sut.save()
+
+        XCTAssertEqual(sut.uiState.step, .finished)
+        XCTAssertEqual(keychain.string(forKey: passwordKey), "typed", "replaced, not removed")
     }
 
     func testSavePasswordOnSurvivesSwitchingToAnAppleIdWithoutASavedPassword() {
@@ -940,7 +979,7 @@ final class AppleIdSignInViewModelTests: XCTestCase {
         sut.setSavesPassword(false)
 
         XCTAssertEqual(taps(.savePasswordOn).count, 1, "only a change is tracked")
-        XCTAssertEqual(taps(.savePasswordOff).count, 1)
+        XCTAssertEqual(taps(.savePasswordOff).count, 2)
         XCTAssertFalse(sut.uiState.savesPassword)
         for event in taps(.savePasswordOff) + taps(.savePasswordOn) {
             XCTAssertEqual(Set(event.parameters.keys), [AnalyticsParameterKey.buttonName, AnalyticsParameterKey.screenName])

@@ -7,7 +7,7 @@ import Foundation
 /// | Active now (last 30 min) | Numbers | Firebase Analytics widgets' snapshot (`FirebaseAnalyticsWidgets.json`) |
 /// | Users, 7 days | Numbers | same (`wau`) |
 /// | Crash-free users | Numbers | same |
-/// | Remote Config published | Activity | Remote Config project widget cache (`projectwidget.remoteconfig.*`) |
+/// | Remote Config published | Activity | Remote Config service snapshot (`servicesnapshot.remoteconfig.*`) |
 /// | Crash spike by version | Needs attention | same snapshot (`versionStability`, `CrashSpikeDetector`) |
 ///
 /// The snapshot holds the numbers of the projects the app fetched (pinned
@@ -35,9 +35,6 @@ struct FirebaseTodayProvider: TodayCardProviding {
     let storage: PersistentStorable
     /// The Firebase Analytics widgets' snapshot (a file in the App Group).
     var snapshot: @Sendable () -> FirebaseAnalyticsWidgetSnapshot? = { FirebaseAnalyticsWidgetSnapshotStore.load() }
-    /// The projects linking Firebase projects to store apps (`nil`: the
-    /// storage's `ProjectStore`).
-    var projects: (any ProjectStoring)?
 
     func cards(context: TodayContext) async -> [TodayCard] {
         guard context.accounts.values.contains(where: { $0.providerType == .firebase }),
@@ -56,10 +53,10 @@ struct FirebaseTodayProvider: TodayCardProviding {
             }
             cards += spikes
         }
-        let cache = ProjectWidgetCache<RemoteConfigSummary>(storage: storage)
+        let cache = ServiceSnapshotCache<RemoteConfigSummary>(storage: storage)
         for project in projects {
-            let target = HomeWidgetFirebaseTarget(project)
-            guard let summary = await cache.load(key: RemoteConfigWidget.cacheKey(target))?.value,
+            let key = ServiceSnapshotKey.remoteConfig(accountId: project.accountId, projectId: project.projectId)
+            guard let summary = await cache.load(key: key)?.value,
                   let card = Self.remoteConfigCard(summary: summary, project: project, now: context.now) else { continue }
             cards.append(card)
         }
@@ -86,7 +83,9 @@ struct FirebaseTodayProvider: TodayCardProviding {
                 source: TodaySource(provider: .firebase, accountId: project.accountId),
                 dedupeKey: nil,
                 content: .metric(TodayMetric(kind: kind, value: value, scope: project.displayName, sampleCount: nil)),
-                destination: .analytics(target)
+                // Users open Growth metrics; active now and crash-free users
+                // the Analytics dashboard (plan `now-tab.md` §4.2).
+                destination: kind == .users ? .growthMetrics(target) : .analytics(target)
             )
         }
     }
@@ -124,8 +123,6 @@ struct FirebaseTodayProvider: TodayCardProviding {
     /// The store apps of every Firebase project, by
     /// `FirebaseAnalyticsWidgetProject.id`.
     private func storeAppLinks() async -> [String: TodayStoreAppLinks] {
-        let store = await ProjectStore.store(projects, for: storage)
-        let linked = (try? await store.projects()) ?? []
         let apps = (try? await storage.fetchAll(AppModel.self)) ?? []
         var growth: [GrowthProject] = []
         let repository = GrowthRepository(storage: storage)
@@ -134,42 +131,16 @@ struct FirebaseTodayProvider: TodayCardProviding {
         for accountId in Set(snapshot()?.projects.map(\.accountId) ?? []) {
             growth += (try? await repository.projects(accountId: accountId)) ?? []
         }
-        return Self.storeAppLinks(projects: linked, growthProjects: growth, appStoreApps: apps)
+        return Self.storeAppLinks(growthProjects: growth, appStoreApps: apps)
     }
 
     /// Which store apps each Firebase project reaches (by
     /// `FirebaseAnalyticsWidgetProject.id`). Pure, internal for tests.
     ///
-    /// - A project (Projects) linking the Firebase project, or one of its
-    ///   apps, reaches every App Store and Google Play app it links.
-    /// - A Firebase app reaches the App Store apps with its bundle ID (iOS)
-    ///   and the Google Play app with its package name (Android).
-    static func storeAppLinks(projects: [ProjectModel], growthProjects: [GrowthProject], appStoreApps: [AppModel]) -> [String: TodayStoreAppLinks] {
+    /// A Firebase app reaches the App Store apps with its bundle ID (iOS)
+    /// and the Google Play app with its package name (Android).
+    static func storeAppLinks(growthProjects: [GrowthProject], appStoreApps: [AppModel]) -> [String: TodayStoreAppLinks] {
         var result: [String: TodayStoreAppLinks] = [:]
-        for project in projects {
-            let items = project.links.map(\.item)
-            let firebase = Set(items.compactMap { item -> String? in
-                switch item {
-                case .firebaseProject(let accountId, let projectId), .firebaseApp(let accountId, let projectId, _):
-                    return FirebaseAnalyticsWidgetProject.id(accountId: accountId, projectId: projectId)
-                default:
-                    return nil
-                }
-            })
-            guard !firebase.isEmpty else { continue }
-            var links = TodayStoreAppLinks()
-            for item in items {
-                switch item {
-                case .appStoreApp(_, let appId):            links.appStore.insert(appId)
-                case .googlePlayApp(_, let packageName):    links.googlePlay.insert(packageName)
-                default:                                    break
-                }
-            }
-            for id in firebase {
-                result[id, default: TodayStoreAppLinks()].appStore.formUnion(links.appStore)
-                result[id, default: TodayStoreAppLinks()].googlePlay.formUnion(links.googlePlay)
-            }
-        }
         let appIdsByBundle = Dictionary(grouping: appStoreApps, by: { $0.bundleId.lowercased() }).mapValues { Set($0.map(\.id)) }
         for project in growthProjects where project.origin.provider == .firebase {
             let id = FirebaseAnalyticsWidgetProject.id(accountId: project.origin.accountId, projectId: project.origin.externalId)

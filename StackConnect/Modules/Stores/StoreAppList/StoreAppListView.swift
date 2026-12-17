@@ -22,7 +22,6 @@ private struct StoreAppListEntry: View {
 
     @StateObject private var viewModel: StoreAppListViewModel
     @StateObject private var reconnectCoordinator = AccountReconnectCoordinator()
-    @EnvironmentObject private var homeCoordinator: HomeCoordinator
     @State private var selectedTab: AppListTab = .apps
 
     init(account: AccountModel, showsUsersTab: Bool) {
@@ -45,16 +44,6 @@ private struct StoreAppListEntry: View {
             switch selectedTab {
             case .apps:
                 StoreAppListView(viewModel: viewModel)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            StackTrackedButton(.accountSettings, on: .storeAppList) {
-                                homeCoordinator.navigateToAccountManagement(account)
-                            } label: {
-                                Image(systemName: "gearshape")
-                            }
-                            .accessibilityLabel(String(localized: "Manage Account"))
-                        }
-                    }
             case .usersAndAccess:
                 StoreUsersContent(account: account)
             }
@@ -74,6 +63,8 @@ private struct StoreAppListEntry: View {
                     .frame(width: 220)
                 }
             }
+            // On both segments: the account's settings.
+            StackAccountSettingsToolbarItem(account: account, screen: .storeAppList)
         }
     }
 }
@@ -186,7 +177,7 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
                         buildAppButton(app)
                     }
                 } header: {
-                    Label(String(localized: "Favorites"), systemImage: "star.fill")
+                    Label(StackPinAction.pinnedSectionTitle, systemImage: StackPinAction.pinnedSystemImage)
                 }
             }
 
@@ -228,7 +219,7 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
 
     /// The row of the per-store lists: icon, name, one status line per
     /// platform / track (the identifier when no status is cached), then the
-    /// favorite star.
+    /// favorite pin.
     private func buildAppRow(_ app: StoreApp) -> some View {
         let summary = viewModel.uiState.summaries[app.id]
         return HStack(spacing: 12) {
@@ -264,7 +255,7 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
                 buildInlineArchiveButton(app)
             }
 
-            buildFavoriteStar(app)
+            buildPinButton(app)
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -296,18 +287,18 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
     }
 
     /// Star toggle, like the per-store lists'.
-    private func buildFavoriteStar(_ app: StoreApp) -> some View {
+    private func buildPinButton(_ app: StoreApp) -> some View {
         let isFavorite = viewModel.uiState.isFavorite(app)
         return StackTrackedButton(.favorite, on: .storeAppList) {
             Task { await viewModel.toggleFavorite(app) }
         } label: {
-            Image(systemName: isFavorite ? "star.fill" : "star")
+            Image(systemName: StackPinAction.stateSystemImage(isPinned: isFavorite))
                 .font(.caption)
-                .foregroundStyle(isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(isFavorite ? AnyShapeStyle(StackPinAction.tint) : AnyShapeStyle(.tertiary))
         }
         .buttonStyle(.borderless)
-        .help(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
-        .accessibilityLabel(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"))
+        .help(StackPinAction.title(isPinned: isFavorite))
+        .accessibilityLabel(StackPinAction.title(isPinned: isFavorite))
     }
 
     /// Mac: one-click hide / show in the row (the iPhone swipe action).
@@ -331,10 +322,10 @@ struct StoreAppListView<ViewModel: StoreAppListViewModelProtocol>: View {
         return StackTrackedButton(.favorite, on: .storeAppList) {
             Task { await viewModel.toggleFavorite(app) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash.fill" : "star.fill")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildArchiveButton(_ app: StoreApp) -> some View {

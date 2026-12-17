@@ -1,14 +1,9 @@
 import SwiftUI
 
-/// Add, remove, reorder (and, on a project dashboard, size) widgets: the
-/// global Home's or a project's (`WidgetCustomizing`).
+/// Add, remove and reorder the Home's widgets (`WidgetCustomizing`).
 struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// The dashboard shows sizes where it was presented from (a project's
-    /// two-column grid on regular width). On compact width every widget is
-    /// full width, so the size menu would have no effect and is hidden.
-    var offersSizes = true
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     /// The Firebase Analytics kind whose project is being picked.
@@ -113,8 +108,7 @@ struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
 
     // MARK: - Rows
 
-    /// The pinned Firebase project as the subtitle, else the summary; the
-    /// size menu when the dashboard lays widgets out by size.
+    /// The pinned Firebase project as the subtitle, else the summary.
     private func buildActiveRow(_ widget: HomeWidgetConfiguration) -> some View {
         HStack(spacing: 12) {
             buildIcon(kind: widget.kind)
@@ -127,39 +121,12 @@ struct CustomizeWidgetsView<ViewModel: WidgetCustomizing>: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if state.supportsSizes && offersSizes && !isEditing && widget.kind.supportedSizes.count > 1 {
-                buildSizeMenu(widget)
-            }
         }
         .padding(.vertical, 4)
-        // The row is the element (its size menu stays its own): on a plain
-        // stack the identifier would land on every child instead.
+        // The row is the element: on a plain stack the identifier would land
+        // on every child instead.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("customizeWidgets.active.\(widget.kind.rawValue)")
-    }
-
-    private func buildSizeMenu(_ widget: HomeWidgetConfiguration) -> some View {
-        Menu {
-            Picker(
-                String(localized: "Size", comment: "Customize Widgets: menu that picks a widget's size on a project dashboard."),
-                selection: Binding(
-                    get: { widget.size },
-                    set: { viewModel.setWidgetSize(id: widget.id, to: $0) }
-                )
-            ) {
-                ForEach(widget.kind.supportedSizes) { size in
-                    Label(size.displayName, systemImage: size.systemImage)
-                        .tag(size)
-                }
-            }
-        } label: {
-            Label(widget.size.displayName, systemImage: widget.size.systemImage)
-                .font(.caption)
-                .labelStyle(.titleAndIcon)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .accessibilityIdentifier("customizeWidgets.size")
     }
 
     private func buildAvailableRow(kind: HomeWidgetKind) -> some View {

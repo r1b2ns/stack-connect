@@ -72,8 +72,7 @@ extension CodeHostBrowsing {
 
 /// The CI write actions (plan `code-navigation.md`, phase 5): restart the
 /// failed jobs or the whole run, cancel, run a workflow / pipeline by hand.
-/// The app never writes anything else to a host. Only reachable with the
-/// `codeHostCIWrites` flag (`FeatureFlags.allowsCodeHostCIWrites`).
+/// The app never writes anything else to a host.
 ///
 /// The three live adapters (`*+CIWriting.swift`) and the fake data mode
 /// (`FakeCodeHostProvider`, kept in memory by `FakeCIWriteStore`) conform.

@@ -8,7 +8,7 @@ import XCTest
 ///
 /// Each test starts the app on an empty fake store (`-StackFakeData YES
 /// -StackFakeDataEmpty YES`: no account, no network, no Keychain), opens the
-/// wizard from the empty Home's "Add Account" (App Store Connect: picks the
+/// wizard from the empty Now's "Connect an Account" (App Store Connect: picks the
 /// key kind on the Method step), taps the import button and waits for the
 /// system document picker, then cancels it.
 final class AccountWizardFilePickerUITests: XCTestCase {
@@ -56,7 +56,7 @@ final class AccountWizardFilePickerUITests: XCTestCase {
 
     // MARK: - Steps
 
-    /// Empty Home › Add Account › the store (or the import) on the Type step.
+    /// Empty Now › Connect an Account › the store (or the import) on the Type step.
     private func openWizardCredentials(kind: String) {
         app.openAddAccountWizard(choosing: kind)
     }

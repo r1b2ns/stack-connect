@@ -10,30 +10,36 @@ import SwiftUI
 /// identifier by the code host repository list (`CodeRepositoryListView`,
 /// "Hidden Repositories"); the caller does the navigation.
 /// For an empty list (no row to sit under) use `StackArchivedAppsButton`.
-struct StackArchivedAppsSection: View {
+struct StackArchivedAppsSection<ExtraRows: View>: View {
 
     /// UI test hook shared by the row and the empty-state button of the app
     /// lists.
-    static let accessibilityIdentifier = "appList.archivedApps"
+    static var accessibilityIdentifier: String { StackArchivedAppsSectionIdentifier.value }
 
     let screen: AnalyticsScreen
     let title: String
     let accessibilityIdentifier: String
     let action: () -> Void
+    /// Rows under the hidden one, in the same section (the repository list's
+    /// "Not Imported Repositories").
+    private let extraRows: ExtraRows
 
     /// - Parameters:
     ///   - title: the row's title; "Hidden Apps" by default.
     ///   - accessibilityIdentifier: the UI test hook; the app lists' by default.
+    ///   - extraRows: rows under the hidden one, in the same section.
     init(
         screen: AnalyticsScreen,
         title: String = StackHideAction.hiddenAppsTitle,
-        accessibilityIdentifier: String = StackArchivedAppsSection.accessibilityIdentifier,
-        action: @escaping () -> Void
+        accessibilityIdentifier: String = StackArchivedAppsSectionIdentifier.value,
+        action: @escaping () -> Void,
+        @ViewBuilder extraRows: () -> ExtraRows
     ) {
         self.screen = screen
         self.title = title
         self.accessibilityIdentifier = accessibilityIdentifier
         self.action = action
+        self.extraRows = extraRows()
     }
 
     var body: some View {
@@ -47,8 +53,29 @@ struct StackArchivedAppsSection: View {
             }
             .foregroundStyle(.primary)
             .accessibilityIdentifier(accessibilityIdentifier)
+            extraRows
         }
     }
+}
+
+extension StackArchivedAppsSection where ExtraRows == EmptyView {
+    /// The hidden row alone.
+    init(
+        screen: AnalyticsScreen,
+        title: String = StackHideAction.hiddenAppsTitle,
+        accessibilityIdentifier: String = StackArchivedAppsSectionIdentifier.value,
+        action: @escaping () -> Void
+    ) {
+        self.init(screen: screen, title: title, accessibilityIdentifier: accessibilityIdentifier, action: action) {
+            EmptyView()
+        }
+    }
+}
+
+/// The app lists' UI test hook of the "Hidden Apps" row and button (outside
+/// the generic section: a static stored property can't live in a generic type).
+enum StackArchivedAppsSectionIdentifier {
+    static let value = "appList.archivedApps"
 }
 
 /// "Hidden Apps" for a list's empty state (`ContentUnavailableView`
@@ -66,7 +93,7 @@ struct StackArchivedAppsButton: View {
     init(
         screen: AnalyticsScreen,
         title: String = StackHideAction.hiddenAppsTitle,
-        accessibilityIdentifier: String = StackArchivedAppsSection.accessibilityIdentifier,
+        accessibilityIdentifier: String = StackArchivedAppsSectionIdentifier.value,
         action: @escaping () -> Void
     ) {
         self.screen = screen

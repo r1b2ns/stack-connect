@@ -67,7 +67,7 @@ final class AppDistributionReleasesServiceTests: XCTestCase {
             _ = try await sut.releases(firebaseAppId: appId, account: account)
             XCTFail("expected needsGoogleAccess")
         } catch {
-            XCTAssertEqual(error as? ProjectWidgetServiceError, .needsGoogleAccess)
+            XCTAssertEqual(error as? ServiceSnapshotError, .needsGoogleAccess)
         }
         XCTAssertTrue(executor.requests.isEmpty, "no call")
         XCTAssertTrue(auth.additionalScopesCalls.isEmpty, "never a new consent")

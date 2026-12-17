@@ -265,11 +265,88 @@ final class PushRelayClientTests: XCTestCase {
         XCTAssertEqual(transport.requests(to: "/v1/hooks/h-1").first?.httpMethod, "DELETE")
     }
 
+    // MARK: - Azure DevOps project hooks
+
+    func testCreateAzureProjectHookPostsTheProjectAndTellsNewFromRepeat() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/azure-project-hooks", method: "POST", status: 201,
+                     body: #"{"hookId":"ph-1","url":"https://relay.test/ci/azure-project/ph-1","secret":"psec"}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+
+        let hook = try await client.createAzureProjectHook(externalProjectId: "PROJECT-GUID")
+
+        XCTAssertEqual(hook, PushRelayAzureProjectHook(hookId: "ph-1", url: "https://relay.test/ci/azure-project/ph-1", secret: "psec", isNew: true))
+        let request = try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.path, "/v1/azure-project-hooks")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-abc")
+        let body = try json(request)
+        XCTAssertEqual(body as NSDictionary, ["externalProjectId": "PROJECT-GUID"] as NSDictionary)
+    }
+
+    func testCreateAzureProjectHookRepeatIsNotNew() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/azure-project-hooks", method: "POST", status: 200,
+                     body: #"{"hookId":"ph-1","url":"https://relay.test/ci/azure-project/ph-1","secret":"psec"}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+
+        let hook = try await client.createAzureProjectHook(externalProjectId: "PROJECT-GUID")
+
+        XCTAssertFalse(hook.isNew)
+        XCTAssertEqual(hook.secret, "psec", "The same secret on a repeat")
+    }
+
+    func testAzureProjectHooksListAndDelete() async throws {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/azure-project-hooks", method: "GET",
+                     body: #"[{"hookId":"ph-1","url":"https://relay.test/ci/azure-project/ph-1","externalProjectId":"PROJECT-GUID"}]"#)
+        transport.on("/v1/azure-project-hooks/ph-1", method: "DELETE", body: #"{"ok":true}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+
+        let hooks = try await client.azureProjectHooks()
+        try await client.deleteAzureProjectHook(id: "ph-1")
+
+        XCTAssertEqual(hooks, [PushRelayAzureProjectHookSummary(hookId: "ph-1", url: "https://relay.test/ci/azure-project/ph-1",
+                                                                externalProjectId: "PROJECT-GUID")])
+        XCTAssertEqual(transport.requests(to: "/v1/azure-project-hooks/ph-1").first?.httpMethod, "DELETE")
+    }
+
+    func testAnOlderRelayWithoutProjectHooksAnswersNotFound() async {
+        let transport = StubCodeHostTransport()
+        transport.on("/v1/azure-project-hooks", status: 404, body: #"{"error":"not_found"}"#)
+        let (client, _) = makeClient(transport, identity: .fixture)
+
+        do {
+            _ = try await client.createAzureProjectHook(externalProjectId: "PROJECT-GUID")
+            XCTFail("Expected notFound")
+        } catch {
+            XCTAssertEqual(error as? PushRelayError, .notFound)
+        }
+    }
+
+    func testTheFakeRelayKeepsOneProjectHookPerProject() async throws {
+        let fake = FakePushRelayClient()
+        _ = try await fake.ensureRegistered(pushToStartToken: nil)
+
+        let first = try await fake.createAzureProjectHook(externalProjectId: "PROJECT-GUID")
+        let again = try await fake.createAzureProjectHook(externalProjectId: "project-guid")
+        let listed = try await fake.azureProjectHooks()
+        try await fake.deleteAzureProjectHook(id: first.hookId)
+        let afterDelete = try await fake.azureProjectHooks()
+
+        XCTAssertTrue(first.isNew)
+        XCTAssertFalse(again.isNew)
+        XCTAssertEqual(again.url, first.url)
+        XCTAssertEqual(listed.count, 1)
+        XCTAssertTrue(afterDelete.isEmpty)
+    }
+
     // MARK: - Errors
 
+    /// 401 registers the device again first (`PushRelayReRegistrationTests`).
     func testStatusCodesMapToRelayErrors() async {
         let cases: [(Int, PushRelayError)] = [
-            (401, .unauthorized), (404, .notFound), (429, .rateLimited), (501, .notSupported),
+            (404, .notFound), (429, .rateLimited), (501, .notSupported),
             (400, .rejected(statusCode: 400)), (500, .server(statusCode: 500)), (503, .server(statusCode: 503))
         ]
         for (status, expected) in cases {

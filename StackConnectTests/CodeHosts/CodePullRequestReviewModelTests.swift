@@ -2,22 +2,10 @@ import XCTest
 @testable import StackConnect
 
 /// Pull request reviews, phase 1 (plan `pull-request-reviews.md`): the
-/// availability (no flag of its own: the same as code browsing), the models
+/// models
 /// (tolerant decoding, line positions, verdicts, summaries, drafts, merge
 /// options) and the HTTP client's pull request write mapping.
 final class CodePullRequestReviewModelTests: XCTestCase {
-
-    // MARK: - Availability
-
-    func testReviewsShipWithCodeBrowsingAndIgnoreTheCIWritesFlag() {
-        XCTAssertFalse(FeatureFlags.testing([:]).allowsCodePullRequestReviews)
-        XCTAssertTrue(FeatureFlags.testing([.codeBrowsing: true]).allowsCodePullRequestReviews)
-        XCTAssertTrue(FeatureFlags.testing([.codeBrowsing: true, .codeHostCIWrites: false]).allowsCodePullRequestReviews,
-                      "review and merge writes don't depend on the CI writes flag")
-        XCTAssertFalse(FeatureFlags.testing([.codeBrowsing: false, .codeHostCIWrites: true]).allowsCodePullRequestReviews)
-        XCTAssertFalse(FeatureFlag.allCases.map(\.rawValue).contains { $0.lowercased().contains("pullrequestreview") },
-                       "no flag of its own")
-    }
 
     // MARK: - Tolerant decoding
 

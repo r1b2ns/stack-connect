@@ -157,7 +157,7 @@ struct GooglePlayRolloutSheet<Writes: GooglePlayReleaseWriteViewModelProtocol>: 
         } header: {
             Text("Rollout Percentage")
         } footer: {
-            Text("Unlike App Store phased release, Google Play has no fixed 7-day schedule: you choose each step, from 1% to 99%.")
+            Text("Unlike phased release on iOS, there's no fixed 7-day schedule here: you choose each step, from 1% to 99%.")
         }
     }
 

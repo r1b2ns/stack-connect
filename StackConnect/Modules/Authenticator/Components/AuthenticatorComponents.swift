@@ -3,7 +3,8 @@ import SwiftUI
 // MARK: - Code row
 
 /// A row of the codes list: issuer icon, issuer and account, the optional
-/// linked account capsule, the code, its countdown ring and a copy button.
+/// linked account capsule, the code, its countdown ring (left out when the
+/// list's shared countdown already shows it) and a copy button.
 /// Tapping the row outside the copy button calls `onOpen` (the detail); the
 /// copy button has its own hit area and never opens the row. Observes the
 /// shared ticker, so only these cells redraw every second.
@@ -13,6 +14,9 @@ struct AuthenticatorCodeRow: View {
     let linkedAccountName: String?
     @ObservedObject var ticker: AuthenticatorTicker
     let isMasked: (Date) -> Bool
+    /// `false` when the list's shared countdown has the same period: the
+    /// ring would show the same seconds as it.
+    var showsCountdown = true
     /// `false` in Edit mode: the row doesn't open the detail.
     var opensOnTap = true
     let onOpen: () -> Void
@@ -46,14 +50,19 @@ struct AuthenticatorCodeRow: View {
 
                 Spacer(minLength: 8)
 
-                StackCountdownRing(
-                    progress: state.progress,
-                    secondsRemaining: state.secondsRemaining,
-                    isWarning: state.isExpiring
-                )
+                if showsCountdown {
+                    StackCountdownRing(
+                        progress: state.progress,
+                        secondsRemaining: state.secondsRemaining,
+                        isWarning: state.isExpiring
+                    )
+                }
             }
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
+            // Without its ring, VoiceOver still reads the seconds left on the
+            // row itself (the shared countdown may be scrolled away).
+            .accessibilityValue(showsCountdown ? "" : String(localized: "\(state.secondsRemaining) seconds left", comment: "Accessibility: seconds before a two-factor code changes."))
             .accessibilityIdentifier("authenticator.row.\(account.displayTitle)")
             .accessibilityAddTraits(opensOnTap ? .isButton : [])
             .accessibilityHint(opensOnTap ? String(localized: "Double-tap to open the code's details.", comment: "Accessibility hint of an Authenticator code row.") : "")
@@ -80,6 +89,39 @@ struct AuthenticatorCodeRow: View {
         .buttonStyle(.borderless)
         .accessibilityLabel(String(localized: "Copy Code for \(account.displayTitle)", comment: "Accessibility label of the copy button of an Authenticator code row. The parameter is the service name."))
         .accessibilityIdentifier("authenticator.row.copy.\(account.displayTitle)")
+    }
+}
+
+// MARK: - Shared countdown
+
+/// The list's single countdown for every code of `period` ("New codes in
+/// 12 s"): those codes all change at the same instant, so their rows leave
+/// their own ring out. Observes the shared ticker, like the rows.
+struct AuthenticatorSharedCountdown: View {
+
+    let period: TimeInterval
+    @ObservedObject var ticker: AuthenticatorTicker
+
+    var body: some View {
+        let seconds = TOTPGenerator.secondsRemaining(at: ticker.now, period: period)
+        let isWarning = seconds <= AuthenticatorCodeState.expiringThreshold
+        HStack(spacing: 8) {
+            StackCountdownRing(
+                progress: TOTPGenerator.progressRemaining(at: ticker.now, period: period),
+                secondsRemaining: seconds,
+                isWarning: isWarning,
+                size: 22
+            )
+            Text(String(localized: "New codes in \(seconds) s", comment: "Authenticator list: shared countdown above the codes. The parameter is the seconds before the codes change."))
+                .font(.footnote.weight(.medium).monospacedDigit())
+                .foregroundStyle(isWarning ? Color.red : Color.secondary)
+                .contentTransition(.numericText())
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "New codes in \(seconds) seconds", comment: "Accessibility: shared countdown of the Authenticator list. The parameter is the seconds before the codes change."))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("authenticator.sharedCountdown")
     }
 }
 

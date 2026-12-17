@@ -182,24 +182,19 @@ struct StoreAppDetailView<ViewModel: StoreAppDetailViewModelProtocol>: View {
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                StackTrackedButton(.favorite, on: .storeAppDetail) {
-                    Task { await viewModel.toggleFavorite() }
-                } label: {
-                    Label(viewModel.uiState.isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                          systemImage: viewModel.uiState.isFavorite ? "star.slash" : "star")
+        StackPinHideToolbar(
+            isPinned: viewModel.uiState.isFavorite,
+            isHidden: viewModel.uiState.isArchived,
+            identifierPrefix: "storeAppDetail",
+            onTogglePin: { Task { await viewModel.toggleFavorite() } },
+            onToggleHide: { Task { await viewModel.toggleArchive() } }
+        ) {
+            // The push settings of this app only, through the push gate.
+            if let destination = ScopedPushSettingsDestination.storeApp(app) {
+                StackAppPushMenuItem(screen: .storeAppDetail, identifier: "storeAppDetail.push") {
+                    homeCoordinator.navigateToScopedPushSettings(destination)
                 }
-                StackTrackedButton(viewModel.uiState.isArchived ? .unarchive : .archive, on: .storeAppDetail) {
-                    Task { await viewModel.toggleArchive() }
-                } label: {
-                    Label(StackHideAction.title(isHidden: viewModel.uiState.isArchived),
-                          systemImage: StackHideAction.systemImage(isHidden: viewModel.uiState.isArchived))
-                }
-            } label: {
-                Image(systemName: viewModel.uiState.isFavorite ? "star.fill" : "ellipsis.circle")
             }
-            .accessibilityLabel(String(localized: "More"))
         }
     }
 }

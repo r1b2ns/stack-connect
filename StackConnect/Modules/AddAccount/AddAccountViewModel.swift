@@ -332,6 +332,19 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         return AnalyticsFailure(category: .validation, field: AnalyticsErrorField(issue.field))
     }
 
+    /// The first local format problem of the Firebase service account key;
+    /// `nil` when it is fine or the form is not a Firebase key file.
+    private func firebaseKeyIssue() -> FirebaseServiceAccountKeyIssue? {
+        guard uiState.providerType == .firebase, !uiState.isGoogleSignInMode else { return nil }
+        return FirebaseServiceAccountKeyFormat.issue(in: uiState.firebaseJSON)
+    }
+
+    private func reject(_ issue: FirebaseServiceAccountKeyIssue) -> AnalyticsFailure {
+        uiState.validationError = issue.message
+        Log.print.notice("[AddAccount] Firebase service account key rejected locally: \(issue.code.rawValue, privacy: .public)")
+        return issue.analyticsFailure
+    }
+
     /// - Returns: why nothing was saved (for analytics only — the user sees
     ///   `validationError`), or `nil` once the account is saved.
     private func performSave() async -> AnalyticsFailure? {
@@ -351,6 +364,9 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
         // Offline format checks of the App Store Connect key, before any
         // network call (and before the duplicate check).
         if let issue = appleKeyIssue() {
+            return reject(issue)
+        }
+        if let issue = firebaseKeyIssue() {
             return reject(issue)
         }
 
@@ -393,17 +409,14 @@ final class AddAccountViewModel: AddAccountViewModelProtocol {
 
             case .firebase:
                 let json = uiState.firebaseJSON.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !json.isEmpty else {
-                    uiState.validationError = String(localized: "Service Account JSON is required.")
-                    return .validation
+                // The format was checked above; an unreadable RSA key surfaces
+                // here, as an issue (never the framework's raw text).
+                let config: FirebaseConfiguration
+                do {
+                    config = try FirebaseServiceAccountKeyFormat.configuration(fromJSON: json)
+                } catch let issue as FirebaseServiceAccountKeyIssue {
+                    return reject(issue)
                 }
-
-                guard let jsonData = json.data(using: .utf8) else {
-                    uiState.validationError = String(localized: "Invalid JSON format.")
-                    return .validation
-                }
-
-                let config = try FirebaseConfiguration(serviceAccountJSON: jsonData)
                 let provider = BackendEnvironment.firebaseProviders.makeProvider(configuration: config)
                 let _ = try await provider.request(FirebaseAPI.v1beta1.projects.get())
 

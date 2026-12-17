@@ -40,6 +40,9 @@ final class SyncServiceTests: XCTestCase {
             widgetSnapshotWriter: { [weak self] _ in self?.snapshotWrites += 1 },
             firstAppsLoaded: firstAppsLoaded,
             analytics: analytics,
+            // Now's delivery step reads the accounts too: left out, so the
+            // account fetches count the sync runs.
+            deliveryTargets: SyncServiceNoDeliveryTargets(),
             featureFlags: .googlePlayOn
         )
     }
@@ -242,6 +245,68 @@ final class SyncServiceTests: XCTestCase {
         await sut.syncAll().value
 
         XCTAssertEqual(snapshotWrites, 2)
+    }
+
+    // MARK: - Run progress (Home sync card)
+
+    func testRunProgressCountsEveryAccountAndAFailedOneAsDone() async throws {
+        let apple = AccountModel(name: "Apple", providerType: .apple)
+        let play = AccountModel(name: "Play", providerType: .googlePlay)
+        try await mockStorage.save(apple, id: apple.id)
+        try await mockStorage.save(play, id: play.id)
+        setCredentials(issuerID: "issuer-1", for: apple)
+        let connection = MockAppleAccountSyncing()
+        connection.apps = [StackProtocols.AppInfo(id: "app-1", name: "App One", bundleId: "com.one", platform: nil)]
+        connections["issuer-1"] = connection
+        // No Play credentials: its leg fails.
+        var seen: [Int] = []
+        let cancellable = sut.$state
+            .filter { $0.isSyncing && $0.runAccountCount > 0 }
+            .map(\.runCompletedAccountCount)
+            .removeDuplicates()
+            .sink { seen.append($0) }
+        defer { cancellable.cancel() }
+
+        await sut.syncAll().value
+
+        XCTAssertEqual(seen, [0, 1, 2], "One step per finished leg, in order")
+        XCTAssertEqual(sut.state.runAccountCount, 2)
+        XCTAssertEqual(sut.state.runCompletedAccountCount, 2, "The failed account counts as done")
+        XCTAssertEqual(sut.state.runProgress, 1)
+        XCTAssertEqual(sut.state.lastRunFailedAccountCount, 1)
+    }
+
+    func testRunProgressStartsOverWithEveryRun() async throws {
+        let apple = AccountModel(name: "Apple", providerType: .apple)
+        try await mockStorage.save(apple, id: apple.id)
+        await sut.syncAll().value
+        XCTAssertEqual(sut.state.runCompletedAccountCount, 1)
+
+        var firstSyncingState: SyncState?
+        let cancellable = sut.$state.filter(\.isSyncing).first().sink { firstSyncingState = $0 }
+        defer { cancellable.cancel() }
+        await sut.syncAll().value
+
+        XCTAssertEqual(firstSyncingState?.runAccountCount, 0)
+        XCTAssertEqual(firstSyncingState?.runCompletedAccountCount, 0)
+        XCTAssertEqual(sut.state.runCompletedAccountCount, 1)
+    }
+
+    func testRunWithoutAccountsHasNoProgress() async {
+        await sut.syncAll().value
+
+        XCTAssertEqual(sut.state.runAccountCount, 0)
+        XCTAssertEqual(sut.state.runProgress, 0)
+    }
+
+    func testRunProgressIsTheShareOfFinishedAccounts() {
+        var state = SyncState()
+        XCTAssertEqual(state.runProgress, 0, "No accounts loaded yet")
+        state.runAccountCount = 4
+        state.runCompletedAccountCount = 1
+        XCTAssertEqual(state.runProgress, 0.25)
+        state.runCompletedAccountCount = 5
+        XCTAssertEqual(state.runProgress, 1, "Clamped")
     }
 
     func testInProgressCountsArePerProvider() {
@@ -1048,4 +1113,9 @@ final class SyncServiceTests: XCTestCase {
         XCTAssertEqual(tie.dominantFailureCategory, .network, "Ties resolve alphabetically, deterministically")
         XCTAssertNil(SyncChange().dominantFailureCategory)
     }
+}
+
+/// Now's delivery step, doing nothing.
+private final class SyncServiceNoDeliveryTargets: DeliveryTargetsSyncing {
+    func run(failedAccountIds: Set<String>, notifies: Bool) async {}
 }

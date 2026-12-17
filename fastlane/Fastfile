@@ -34,6 +34,7 @@ PROJECT              = "StackConnect.xcodeproj"
 SCHEME               = "StackConnect"
 BUNDLE_ID            = ENV["BUNDLE_ID"]
 BUNDLE_ID_WIDGET     = ENV["BUNDLE_ID_WIDGET"]
+BUNDLE_ID_NOTIFICATIONS = ENV["BUNDLE_ID_NOTIFICATIONS"] || "#{BUNDLE_ID}.notifications"
 OUTPUT_DIR           = "build"
 
 # ─── Platform ────────────────────────────────────────────────────────────────
@@ -84,7 +85,7 @@ platform :ios do
       build_number: Time.now.to_i.to_s
     )
 
-    match(type: "appstore", app_identifier: [BUNDLE_ID, BUNDLE_ID_WIDGET], readonly: false)
+    match(type: "appstore", app_identifier: [BUNDLE_ID, BUNDLE_ID_WIDGET, BUNDLE_ID_NOTIFICATIONS], readonly: false)
 
     build_app(
       project:          PROJECT,
@@ -167,7 +168,7 @@ platform :ios do
       build_number: Time.now.to_i.to_s
     )
 
-    match(type: "appstore", app_identifier: [BUNDLE_ID, BUNDLE_ID_WIDGET], readonly: false)
+    match(type: "appstore", app_identifier: [BUNDLE_ID, BUNDLE_ID_WIDGET, BUNDLE_ID_NOTIFICATIONS], readonly: false)
 
     build_app(
       project:          PROJECT,

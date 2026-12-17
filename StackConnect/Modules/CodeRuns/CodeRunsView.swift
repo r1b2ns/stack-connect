@@ -4,8 +4,10 @@ import SwiftUI
 
 @MainActor
 struct CodeRunsViewFactory {
-    static func build(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) -> some View {
-        CodeRunsEntry(repository: repository, account: account, scope: scope)
+    /// `filter`: the chip it opens on (the Feed's "CI failed": Failed).
+    static func build(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope,
+                      filter: CodeRunsFilter = .all) -> some View {
+        CodeRunsEntry(repository: repository, account: account, scope: scope, filter: filter)
     }
 }
 
@@ -14,8 +16,9 @@ struct CodeRunsViewFactory {
 private struct CodeRunsEntry: View {
     @StateObject private var viewModel: CodeRunsViewModel
 
-    init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope) {
-        _viewModel = StateObject(wrappedValue: CodeRunsViewModel(repository: repository, account: account, scope: scope))
+    init(repository: CodeRepository, account: AccountModel, scope: CodeRunsScope, filter: CodeRunsFilter) {
+        _viewModel = StateObject(wrappedValue: CodeRunsViewModel(repository: repository, account: account, scope: scope,
+                                                                 initialFilter: filter))
     }
 
     var body: some View {
@@ -31,7 +34,7 @@ private struct CodeRunsEntry: View {
 /// run opens its detail. Titled with the host's word ("Runs" on GitHub,
 /// "Pipelines" on GitLab and Azure DevOps).
 ///
-/// With `codeHostCIWrites` (phase 5): a "Run" toolbar button opening the run
+/// CI actions (phase 5): a "Run" toolbar button opening the run
 /// sheet (`CodeRunWorkflow`); a run started shows a toast and tops the list.
 struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
@@ -75,7 +78,7 @@ struct CodeRunsView<ViewModel: CodeRunsViewModelProtocol>: View {
 
     @ToolbarContentBuilder
     private func buildToolbar() -> some ToolbarContent {
-        if viewModel.ciActions.state.isEnabled, state.runRef != nil {
+        if state.runRef != nil {
             ToolbarItem(placement: .primaryAction) {
                 StackTrackedButton(.runWorkflow, on: .codeRuns) {
                     viewModel.requestRunWorkflow()

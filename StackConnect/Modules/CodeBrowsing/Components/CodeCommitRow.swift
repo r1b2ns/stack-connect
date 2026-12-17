@@ -70,7 +70,16 @@ struct CodeCommitRow: View {
     /// "RM" for "Rubens Machion", "R1" for "r1b2ns"; empty without an author.
     static func initials(of author: String?) -> String {
         guard let author, !author.isEmpty else { return "" }
-        return ProjectModel.initials(of: author)
+        let words = author.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "_" })
+        let letters: String
+        if words.count >= 2 {
+            letters = words.prefix(2).compactMap(\.first).map(String.init).joined()
+        } else if let word = words.first {
+            letters = String(word.prefix(2))
+        } else {
+            letters = ""
+        }
+        return letters.uppercased()
     }
 
     private static let palette: [Color] = [.blue, .purple, .teal, .orange, .pink, .indigo, .green, .brown]
@@ -85,9 +94,8 @@ struct CodeCommitRow: View {
 }
 
 /// A commit row as a button: the one place a commit tap is handled, on the
-/// repository home and on Commits. With `codeBrowsing` ON it pushes the
-/// commit detail (with `branch`, the branch the row was listed under); OFF
-/// it opens the commit on its host, as before (`CodeCommitTapAction`).
+/// repository home and on Commits. It pushes the commit detail (with
+/// `branch`, the branch the row was listed under).
 struct CodeCommitButton: View {
 
     let commit: CodeCommit
@@ -99,32 +107,16 @@ struct CodeCommitButton: View {
     let time: String?
     /// The screen the tap is reported on.
     let screen: AnalyticsScreen
-    var featureFlags: FeatureFlags = .shared
 
-    /// Redraws the row when a flag changes (`codeBrowsing`: in-app detail or web).
-    @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: HomeCoordinator
-    @Environment(\.openURL) private var openURL
-
-    private var action: CodeCommitTapAction {
-        CodeCommitTapAction(commit: commit, featureFlags: featureFlags)
-    }
 
     var body: some View {
         StackTrackedButton(.codeCommit, on: screen) {
-            switch action {
-            case .detail:
-                coordinator.navigateToCodeCommitDetail(commit: commit, repository: repository, account: account, branch: branch)
-            case .web(let url):
-                openURL(url)
-            case .none:
-                break
-            }
+            coordinator.navigateToCodeCommitDetail(commit: commit, repository: repository, account: account, branch: branch)
         } label: {
             CodeCommitRow(commit: commit, ci: ci, time: time)
         }
         .foregroundStyle(.primary)
-        .disabled(action == .none)
         .accessibilityIdentifier("codeCommit.row")
     }
 }

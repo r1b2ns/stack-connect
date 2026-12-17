@@ -163,132 +163,17 @@ enum FeatureFlag: String, CaseIterable {
     /// Default: OFF in every build.
     case accountCategories = "featureFlag.accountCategories"
 
-    /// Gates the Authenticator (TOTP two-factor code generator): the
-    /// Authenticator tab of the compact tab bar, its split view sidebar item
-    /// and the Settings › Authenticator row. When OFF, nothing of the feature
-    /// is reachable; codes already saved stay in the Keychain untouched and
-    /// show up again once the flag is ON.
+    /// Gates the code Feed (plan `code-repositories-and-feed.md`): Activity
+    /// and the inbox (GitHub Notifications, GitLab To-Do, Azure DevOps
+    /// Pending) and its entry, the bell of the account repository list
+    /// (`CodeActivityFeedReading`, `CodeInboxReading`). Read it through
+    /// `FeatureFlags.allowsCodeFeed`. When OFF, there is no Feed anywhere.
     ///
     /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `authenticator_enabled` (see `remoteConfigKey`), live — the tab, the
-    /// sidebar item and the Settings row appear or disappear in the running
-    /// app (a user on the tab falls back to the first one). Shipped dark because App Review may
-    /// question an authenticator inside an App Store Connect client. A stored
-    /// value (e.g. the launch argument `-featureFlag.authenticator YES`) wins
-    /// over it.
+    /// `code_feed_enabled` (see `remoteConfigKey`), live. A stored value
+    /// (e.g. the launch argument `-featureFlag.codeFeed YES`) wins over it.
     /// Default: OFF, including in the DEBUG fake data mode.
-    case authenticator = "featureFlag.authenticator"
-
-    /// Gates Projects (plan `projects.md`): the Projects tab of the compact
-    /// tab bar (between Apps and Settings) and everything reached from it —
-    /// the projects list, the new project wizard, a project's home (its
-    /// scoped dashboard and releases) and a project's services.
-    /// A project groups App Store apps, Google Play apps and Firebase
-    /// projects of any account as references only. When OFF, nothing of the
-    /// feature is reachable; projects already saved stay in storage untouched
-    /// (an account deletion still removes its links from them) and show up
-    /// again once the flag is ON.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `projects_enabled` (see `remoteConfigKey`), live — the tab and the
-    /// sidebar section appear or disappear in the running app (a user on
-    /// them falls back to the first tab / the Dashboard). A stored value (e.g. the launch
-    /// argument `-featureFlag.projects YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case projects = "featureFlag.projects"
-
-    /// Gates adding NEW GitHub accounts (plan `projects.md` §9, phase 5): the
-    /// GitHub kind of the account wizard's Type step (personal access token,
-    /// repositories, review), the "Add" of the Code section in Settings ›
-    /// Accounts and the fake data mode's GitHub account. Accounts already
-    /// stored are never gated: they stay listed (Code section) and their
-    /// repositories keep opening. The single policy is
-    /// `FeatureFlags.canAddAccounts(of:)` / `showsProvider(_:accounts:)`.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `github_accounts_enabled` (see `remoteConfigKey`), live.
-    /// A stored value (e.g. the launch argument `-featureFlag.githubAccounts
-    /// YES`) wins over it.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case githubAccounts = "featureFlag.githubAccounts"
-
-    /// Gates adding NEW GitLab accounts (gitlab.com or self-managed), exactly
-    /// like `githubAccounts`. Remote Config parameter `gitlab_accounts_enabled`.
-    /// Launch argument `-featureFlag.gitlabAccounts YES`.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case gitlabAccounts = "featureFlag.gitlabAccounts"
-
-    /// Gates adding NEW Azure DevOps accounts (one organization each), exactly
-    /// like `githubAccounts`. Remote Config parameter
-    /// `azure_devops_accounts_enabled`. Launch argument
-    /// `-featureFlag.azureDevOpsAccounts YES`.
-    /// Default: OFF; ON in the DEBUG fake data mode (session default,
-    /// `FakeDataBootstrap.sessionDefaults(for:)`), except on an empty store.
-    case azureDevOpsAccounts = "featureFlag.azureDevOpsAccounts"
-
-    /// Gates Today (plan `today.md`): the first tab of the compact tab bar
-    /// is titled "Today" (`sun.max`) and its root is the Today feed — what is
-    /// live, what needs attention, the numbers and the new reviews across
-    /// every connected account, built from stored data only — instead of the
-    /// Apps Home. The Apps Home stays, unchanged, as "All apps and accounts",
-    /// pushed from Today. On iPad the split view's Dashboard shows Today.
-    /// When OFF, the tab is "Apps" (`apps.iphone`) and everything is exactly
-    /// as before; the read state (`today.readState`) stays in storage.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `today_enabled` (see `remoteConfigKey`), live — the first tab (and the
-    /// split view's Dashboard) switches between Today and Apps in the running
-    /// app. A stored value (e.g.
-    /// the launch argument `-featureFlag.today YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case today = "featureFlag.today"
-
-    /// Gates code navigation (plan `code-navigation.md`): a code host
-    /// repository's screen becomes the repository home (branch picker,
-    /// latest run, recent commits) and gains Branches, Commits, Commit
-    /// detail, Diff and Runs, read through `CodeHostBrowsing`. When OFF, the
-    /// repository detail is exactly as before.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_browsing_enabled` (see `remoteConfigKey`), live: an open
-    /// repository screen switches between home and detail.
-    /// A stored value (e.g. the launch argument `-featureFlag.codeBrowsing
-    /// YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeBrowsing = "featureFlag.codeBrowsing"
-
-    /// Gates the CI write actions (plan `code-navigation.md`, phase 5):
-    /// restart failed jobs, restart all, cancel and run a workflow /
-    /// pipeline (`CodeHostCIWriting`), on the code navigation screens and on
-    /// the run detail (`PipelineRunDetail`). Only effective with
-    /// `codeBrowsing` ON as well — read it through
-    /// `FeatureFlags.allowsCodeHostCIWrites`, never on its own. When OFF,
-    /// every code host screen is read only.
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `code_host_ci_writes_enabled` (see `remoteConfigKey`), live: open
-    /// screens show or hide the CI actions. A stored value (e.g. the launch argument
-    /// `-featureFlag.codeHostCIWrites YES`) wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case codeHostCIWrites = "featureFlag.codeHostCIWrites"
-
-    /// Gates the CI/CD run Live Activity (lock screen and Dynamic Island)
-    /// over push: Settings › Push (`PushSettingsView`, per-repository
-    /// toggles that create the webhooks, `CIPushSubscriptionService`) and the
-    /// push token forwarding (`LiveActivityTokenObserver`). The activities
-    /// are started (push-to-start), updated and ended only by the
-    /// StackConnect relay; the app never starts or updates one. When turned
-    /// OFF, every CI Live Activity ends at once (`.immediate`), the token
-    /// forwarding stops and Settings › Push is hidden (the webhooks stay).
-    ///
-    /// Remote: a reveal, resolved from Firebase Remote Config parameter
-    /// `ci_live_activity_enabled` (see `remoteConfigKey`), live. A stored
-    /// value (e.g. the launch argument `-featureFlag.ciLiveActivity YES`)
-    /// wins over it.
-    /// Default: OFF, including in the DEBUG fake data mode.
-    case ciLiveActivity = "featureFlag.ciLiveActivity"
+    case codeFeed = "featureFlag.codeFeed"
 
     /// The compiled-in default used when no value is stored in `UserDefaults`.
     /// New flags ship OFF by default — the safe, fully-reversible value —
@@ -297,8 +182,7 @@ enum FeatureFlag: String, CaseIterable {
     /// features (`networkAudit`), ON in every build.
     var defaultValue: Bool {
         switch self {
-        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .authenticator, .projects,
-             .githubAccounts, .gitlabAccounts, .azureDevOpsAccounts, .today, .codeBrowsing, .codeHostCIWrites, .ciLiveActivity:
+        case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googlePlayAccounts, .accountCategories, .codeFeed:
             return false
         case .googleSignIn, .googlePlaySignIn, .appleIdSignIn:
             #if DEBUG
@@ -325,24 +209,8 @@ enum FeatureFlag: String, CaseIterable {
             return "google_play_sign_in_enabled"
         case .accountCategories:
             return "account_categories_enabled"
-        case .authenticator:
-            return "authenticator_enabled"
-        case .projects:
-            return "projects_enabled"
-        case .githubAccounts:
-            return "github_accounts_enabled"
-        case .gitlabAccounts:
-            return "gitlab_accounts_enabled"
-        case .azureDevOpsAccounts:
-            return "azure_devops_accounts_enabled"
-        case .today:
-            return "today_enabled"
-        case .codeBrowsing:
-            return "code_browsing_enabled"
-        case .codeHostCIWrites:
-            return "code_host_ci_writes_enabled"
-        case .ciLiveActivity:
-            return "ci_live_activity_enabled"
+        case .codeFeed:
+            return "code_feed_enabled"
         case .useRustCoreDebugLogging, .googlePlayReleaseWrites, .googleSignIn, .networkAudit:
             return nil
         }
@@ -396,8 +264,8 @@ struct FeatureFlags: @unchecked Sendable {
     /// Defaults for this launch only, applied between a stored value and the
     /// compiled-in default. Never persisted, so nothing leaks into a later
     /// launch. Set once at startup, before any screen exists — the DEBUG fake
-    /// data mode turns `googlePlayReleaseWrites` and the code host account
-    /// flags ON this way (`FakeDataBootstrap.sessionDefaults(for:)`).
+    /// data mode turns `googlePlayReleaseWrites` ON this way
+    /// (`FakeDataBootstrap.sessionDefaults(for:)`).
     nonisolated(unsafe) static var sessionDefaults: [FeatureFlag: Bool] = [:]
 
     #if DEBUG

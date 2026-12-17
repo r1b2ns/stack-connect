@@ -2,8 +2,7 @@ import Foundation
 import APIProviderFirebase
 
 /// Reads every Firebase project of an account (all pages), within the
-/// account's scope. Shared by the project list (`FirebaseProjectListViewModel`)
-/// and the Projects feature's Firebase catalog (`LiveFirebaseProjectCatalog`).
+/// account's scope (the project list, `FirebaseProjectListViewModel`).
 enum FirebaseProjectsService {
 
     /// `GET` every project page (100 per page), mapped and kept only when the

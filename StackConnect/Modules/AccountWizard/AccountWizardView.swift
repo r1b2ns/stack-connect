@@ -5,9 +5,19 @@ import SwiftUI
 @MainActor
 struct AccountWizardViewFactory {
     /// The account wizard, to present full screen. `onClose` dismisses it
-    /// (Cancel, or "View in List" once done).
-    static func build(entry: AccountWizardEntry, onClose: @escaping () -> Void) -> some View {
-        AccountWizardEntryView(entry: entry, onClose: onClose)
+    /// (Cancel, or "View in List" / "OK" once done). `origin` is
+    /// `.onboarding` when an onboarding connect step opens it: its done
+    /// screen then offers only "OK".
+    /// `source` is where it was opened from (`source` on its events); a
+    /// wizard opened without one reports `onboarding` for that origin,
+    /// `other` otherwise.
+    static func build(
+        entry: AccountWizardEntry,
+        origin: AccountWizardOrigin = .standard,
+        source: AccountWizardSource? = nil,
+        onClose: @escaping () -> Void
+    ) -> some View {
+        AccountWizardEntryView(entry: entry, origin: origin, source: source, onClose: onClose)
     }
 }
 
@@ -17,14 +27,16 @@ private struct AccountWizardEntryView: View {
     @StateObject private var coordinator: AccountWizardCoordinator
     @StateObject private var viewModel: AccountWizardViewModel
 
-    init(entry: AccountWizardEntry, onClose: @escaping () -> Void) {
+    init(entry: AccountWizardEntry, origin: AccountWizardOrigin, source: AccountWizardSource?, onClose: @escaping () -> Void) {
         _coordinator = StateObject(wrappedValue: AccountWizardCoordinator(onClose: onClose))
-        _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry))
+        _viewModel = StateObject(wrappedValue: AccountWizardViewModel(entry: entry, origin: origin, source: source))
     }
 
     var body: some View {
         AccountWizardView(viewModel: viewModel)
             .environmentObject(coordinator)
+            // The steps' `screen_view`s carry `source` and `provider` too.
+            .environment(\.analytics, viewModel.wizardAnalytics)
     }
 }
 
@@ -38,10 +50,13 @@ private struct AccountWizardEntryView: View {
 struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
-    /// Redraws the step captions when a flag changes (the access token's
-    /// read / write caption follows `codeBrowsing` and `codeHostCIWrites`).
+    /// Redraws the step captions when a flag changes (Remote Config, live).
     @ObservedObject private var featureFlagsStore = FeatureFlagsStore.shared
     @EnvironmentObject private var coordinator: AccountWizardCoordinator
+    /// The key file picker (`.p8` / `.json`), shared by the fields, whose
+    /// `StackKeyFileInput` holds the only `.fileImporter`, and the tutorial's
+    /// "Import" step button below Continue.
+    @State private var isKeyFileImporterPresented = false
 
     private var state: AccountWizardUiState { viewModel.uiState }
 
@@ -51,7 +66,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
                 if let result = state.result {
                     AccountWizardDoneView(
                         result: result,
-                        onViewInList: { coordinator.close() },
+                        origin: state.origin,
+                        closeAction: state.doneCloseAction,
+                        offersAddAnother: state.offersAddAnother,
+                        onClose: { coordinator.close() },
                         onAddAnother: { viewModel.addAnotherAccount() }
                     )
                 } else {
@@ -71,8 +89,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         )) { guide in
             buildGuide(guide)
         }
-        .sheet(isPresented: $coordinator.isShowingImportTutorial) {
-            ImportTutorialView()
+        .sheet(isPresented: $coordinator.isShowingImportTutorial, onDismiss: {
+            coordinator.importTutorialDidDismiss()
+        }) {
+            ImportTutorialView(onImportFile: { coordinator.chooseFileFromImportTutorial() })
         }
         .alert(
             AccountWizardCopy.rescueTitle,
@@ -216,10 +236,10 @@ struct AccountWizardView<ViewModel: AccountWizardViewModelProtocol>: View {
         if viewModel.canSwitchToEmailAndPassword {
             buildSwitchToEmailAndPasswordSection()
         }
-        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .fields)
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .fields, importerPresentation: $isKeyFileImporterPresented)
         buildErrorSection()
         buildPrimaryButtonSection()
-        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .tutorial)
+        AccountWizardKeyFileCredentialsView(viewModel: connection, part: .tutorial, importerPresentation: $isKeyFileImporterPresented)
         if showsHowItWorks {
             AccountWizardHowItWorksSection { viewModel.showConnectionGuide() }
         }

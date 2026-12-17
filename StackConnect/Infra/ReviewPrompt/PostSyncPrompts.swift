@@ -8,8 +8,11 @@ import StackProtocols
 ///    is told whether a review was just requested so the two never stack in
 ///    the same launch, regardless of view-modifier ordering.
 ///
-/// The view layer (`ReviewPromptModifier`) only forwards sync state changes
-/// and performs the actual `requestReview()` when told to.
+/// The view layer (`ReviewPromptModifier`) only forwards scene activation and
+/// sync state changes, and performs the actual `requestReview()` when told to.
+/// Each activation also reads the subscriptions again
+/// (`SupporterStatusRefreshing`): a subscriber never gets the tip card, and one
+/// whose subscription ended can get it again.
 @MainActor
 final class PostSyncPrompts {
 
@@ -18,15 +21,29 @@ final class PostSyncPrompts {
     let reviewPrompt: ReviewPromptService
     private let tipJarPrompt: TipJarPromptService
     private let analytics: AnalyticsTracking
+    private let supporterStatus: any SupporterStatusRefreshing
 
     init(
         reviewPrompt: ReviewPromptService,
         tipJarPrompt: TipJarPromptService,
-        analytics: AnalyticsTracking = AnalyticsService.shared
+        analytics: AnalyticsTracking = AnalyticsService.shared,
+        supporterStatus: any SupporterStatusRefreshing = ActiveSubscriptionsMonitor.shared
     ) {
         self.reviewPrompt = reviewPrompt
         self.tipJarPrompt = tipJarPrompt
         self.analytics = analytics
+        self.supporterStatus = supporterStatus
+    }
+
+    /// The scene became active: counts the launch (once per process) and
+    /// reads every subscription group again.
+    ///
+    /// - Returns: The refresh, for tests to await.
+    @discardableResult
+    func sceneDidBecomeActive() -> Task<Void, Never> {
+        reviewPrompt.registerLaunch()
+        let supporterStatus = supporterStatus
+        return Task { await supporterStatus.refreshSupporterState() }
     }
 
     /// Handles the `old` → `new` sync state transition.

@@ -86,7 +86,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         XCTAssertEqual(sut.uiState.favoriteRepositories, [two])
         XCTAssertEqual(sut.uiState.regularRepositories, [one])
         XCTAssertTrue(sut.uiState.isFavorite(two))
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Added to favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: true))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.fill")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[two.id]?.isFavorite, true, "saved")
         XCTAssertEqual(stored[two.id]?.accountId, account.id)
@@ -104,7 +105,8 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
 
         XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
         XCTAssertEqual(sut.uiState.regularRepositories, [one, two])
-        XCTAssertEqual(sut.uiState.toastMessage?.text, String(localized: "Removed from favorites"))
+        XCTAssertEqual(sut.uiState.toastMessage?.text, StackPinAction.toast(isPinned: false))
+        XCTAssertEqual(sut.uiState.toastMessage?.icon, "pin.slash.fill")
         let stored = try await annotations(account)
         XCTAssertEqual(stored[two.id]?.isFavorite, false)
         XCTAssertEqual(analytics.actions(of: .toggleFavorite).last,
@@ -174,17 +176,18 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         await sut.toggleFavorite(one)
         await sut.toggleArchive(three)
 
+        // While searching, the favorites section hides: the results hold them.
         sut.uiState.searchQuery = "octo"
-        XCTAssertEqual(sut.uiState.favoriteRepositories, [one])
-        XCTAssertEqual(sut.uiState.regularRepositories, [two])
+        XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
+        XCTAssertEqual(Set(sut.uiState.regularRepositories), [one, two])
 
         sut.uiState.searchQuery = "develop"
         XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
         XCTAssertEqual(sut.uiState.regularRepositories, [two])
 
         sut.uiState.searchQuery = "ONE"
-        XCTAssertEqual(sut.uiState.favoriteRepositories, [one])
-        XCTAssertTrue(sut.uiState.regularRepositories.isEmpty)
+        XCTAssertTrue(sut.uiState.favoriteRepositories.isEmpty)
+        XCTAssertEqual(sut.uiState.regularRepositories, [one])
 
         sut.uiState.searchQuery = "three"
         XCTAssertTrue(sut.uiState.filteredRepositories.isEmpty, "archived repositories stay out of the list's search")
@@ -350,32 +353,6 @@ final class CodeRepositoryAnnotationsTests: XCTestCase {
         XCTAssertEqual(sut.uiState.repositories, [one])
         let stored = try await annotations(account)
         XCTAssertEqual(stored[one.id]?.isArchived, true)
-    }
-
-    // MARK: - Projects
-
-    func testArchivedRepositoriesAreLeftOutOfTheLinkingStepAndSuggestions() async throws {
-        let account = try await storedAccount()
-        let list = await loadedList([one, two], account: account)
-        await list.toggleArchive(two)
-        let loader = ProjectLinkCandidatesLoader(storage: storage)
-
-        let sections = await loader.sections(firebase: .empty)
-        let inventory = await loader.suggestionInventory()
-
-        let section = try XCTUnwrap(sections.first { $0.service == .repository(.github) })
-        XCTAssertEqual(section.candidates.map(\.detail), ["octo/one"])
-        XCTAssertEqual(inventory.repositories.map(\.path), ["octo/one"])
-    }
-
-    func testAnArchivedLinkedRepositoryStillResolves() async throws {
-        let account = try await storedAccount()
-        let list = await loadedList([one], account: account)
-        await list.toggleArchive(one)
-
-        let entries = await ProjectRepositoryCatalog.entries(for: [one.linkedItemRef(accountId: account.id)], storage: storage)
-
-        XCTAssertEqual(entries.first?.repository, one, "a project's existing link keeps resolving, like an archived app's")
     }
 
     // MARK: - Waiting

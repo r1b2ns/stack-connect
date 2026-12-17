@@ -126,7 +126,11 @@ final class FirebaseAuthenticator: RequestAuthenticating {
         let jwt = GoogleJWT(configuration: configuration)
         let assertion = try jwt.signedAssertion()
 
-        let tokenURL = URL(string: configuration.serviceAccount.tokenUri)!
+        // `FirebaseServiceAccount` only keeps a `token_uri` that parses as a URL.
+        guard let tokenURL = URL(string: configuration.serviceAccount.tokenUri)
+                ?? URL(string: FirebaseServiceAccount.defaultTokenURI) else {
+            throw FirebaseAuthError.invalidTokenResponse
+        }
         var request = URLRequest(url: tokenURL)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")

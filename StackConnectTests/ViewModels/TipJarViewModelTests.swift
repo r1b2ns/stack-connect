@@ -248,7 +248,7 @@ final class TipJarViewModelTests: XCTestCase {
         let suiteName = "TipJarViewModelTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName) ?? .standard
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        let prompt = TipJarPromptService(defaults: defaults)
+        let prompt = TipJarPromptService(defaults: defaults, supporterStatus: StubSupporterStatus())
         sut = TipJarViewModel(service: service, analytics: analytics, tipRecorder: prompt)
         await loadAllTips()
         service.purchaseOutcome = .success

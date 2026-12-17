@@ -132,9 +132,6 @@ final class MockCIProviderFactory: CodeHostProviderMaking, @unchecked Sendable {
 
 enum CodeCIFixtures {
 
-    static let writesOn = FeatureFlags.testing([.codeBrowsing: true, .codeHostCIWrites: true])
-    static let writesOff = FeatureFlags.testing([.codeBrowsing: true, .codeHostCIWrites: false])
-
     static func run(_ id: String = "run-1", name: String = "UI Tests", number: String? = "811", state: CodePipelineState = .completed,
                     conclusion: CodePipelineConclusion? = .failed, branch: String = "main", workflowId: String? = "wf-ui") -> CodePipelineRun {
         CodePipelineRun(id: id, name: name, branch: branch, commitSHA: "abc1234def", state: state, conclusion: conclusion,

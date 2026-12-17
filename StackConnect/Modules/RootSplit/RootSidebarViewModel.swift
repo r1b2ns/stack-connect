@@ -32,13 +32,6 @@ struct RootSidebarProviderSection: Identifiable, Equatable {
     var id: ProviderType { provider }
 }
 
-/// A project row of the sidebar's Projects section (flag `projects`).
-struct RootSidebarProject: Identifiable, Equatable {
-    let id: UUID
-    let name: String
-    let color: ProjectColor
-}
-
 struct RootSidebarUiState {
     /// One section per store, in sidebar order, accounts sorted by name.
     var providerSections: [RootSidebarProviderSection] = RootSidebarViewModel.sections(from: [])
@@ -47,23 +40,11 @@ struct RootSidebarUiState {
     /// id; accounts without one are absent.
     var accountStatuses: [String: AccountStatus] = [:]
     var hasLoaded = false
-    /// The Authenticator item (flag `authenticator`).
-    var showsAuthenticator = false
-    /// The Projects section (flag `projects`).
-    var showsProjects = false
-    /// The Dashboard item is Today (flag `today`).
-    var showsToday = false
-    /// The user's projects, in the projects list's order (empty with the
-    /// flag OFF).
-    var projects: [RootSidebarProject] = []
 
     /// What the feature flags let the sidebar offer; the split coordinator
     /// watches it to move off an item that a flag change removed.
     var features: RootSidebarFeatures {
         RootSidebarFeatures(
-            showsAuthenticator: showsAuthenticator,
-            showsProjects: showsProjects,
-            showsToday: showsToday,
             addableProviders: Set(providerSections.filter(\.canAddAccounts).map(\.provider))
         )
     }
@@ -71,9 +52,6 @@ struct RootSidebarUiState {
 
 /// The flag-driven part of the sidebar (`RootSidebarUiState.features`).
 struct RootSidebarFeatures: Equatable {
-    var showsAuthenticator = false
-    var showsProjects = false
-    var showsToday = false
     /// Stores whose "Add Account" row shows.
     var addableProviders: Set<ProviderType> = []
 }
@@ -99,7 +77,6 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let featureFlags: FeatureFlags
     private let statusProvider: AccountStatusProviding
-    private let projectStore: ProjectStoring
     private var cancellables = Set<AnyCancellable>()
 
     /// - Parameters:
@@ -113,12 +90,9 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
         analytics: AnalyticsTracking = AnalyticsService.shared,
         featureFlags: FeatureFlags = .shared,
         statusProvider: AccountStatusProviding? = nil,
-        projectStore: ProjectStoring? = nil,
-        notificationCenter: NotificationCenter = .default,
         flagChanges: AnyPublisher<Void, Never>? = nil
     ) {
         let storage: PersistentStorable = storage ?? SwiftDataStorable.shared
-        self.projectStore = projectStore ?? ProjectStore.store(for: storage, notificationCenter: notificationCenter)
         self.storage = storage
         self.analytics = analytics
         self.featureFlags = featureFlags
@@ -132,7 +106,6 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             (queue, HomeWidgetRegistry.make(for: HomeWidgetConfiguration(kind: queue.widgetKind), storage: storage))
         })
         self.queueCounter = queueCounter ?? Self.entryCount
-        readFeatureFlags()
 
         (reloadTrigger ?? Self.syncFinished)
             .receive(on: DispatchQueue.main)
@@ -151,36 +124,14 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             }
             .store(in: &cancellables)
 
-        // A project created, renamed, recolored, reordered or deleted
-        // (ignored while the flag is OFF: `loadProjects` checks it).
-        notificationCenter.publisher(for: .projectsDidChange)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let self else { return }
-                Task { await self.loadProjects() }
-            }
-            .store(in: &cancellables)
-
-        // Remote Config changed a flag: items, sections and "Add Account"
-        // rows follow in place.
+        // Remote Config changed a flag: sections and "Add Account" rows
+        // follow in place.
         (flagChanges ?? FeatureFlagsStore.shared.changes)
             .sink { [weak self] in
                 guard let self else { return }
-                self.readFeatureFlags()
                 Task { await self.load() }
             }
             .store(in: &cancellables)
-    }
-
-    /// The flag-driven items. Turning `projects` OFF drops the project rows
-    /// at once; the provider sections follow on the next `load()`.
-    private func readFeatureFlags() {
-        uiState.showsAuthenticator = featureFlags.isEnabled(.authenticator)
-        uiState.showsProjects = featureFlags.isEnabled(.projects)
-        uiState.showsToday = featureFlags.isEnabled(.today)
-        if !uiState.showsProjects, !uiState.projects.isEmpty {
-            uiState.projects = []
-        }
     }
 
     @discardableResult
@@ -203,22 +154,8 @@ final class RootSidebarViewModel: RootSidebarViewModelProtocol {
             counts[queue] = queueCounter(widget)
         }
         uiState.queueCounts = counts
-        await loadProjects()
         uiState.hasLoaded = true
         return succeeded
-    }
-
-    /// The Projects section's rows (none with the flag OFF). A failed read
-    /// keeps the rows already shown.
-    func loadProjects() async {
-        guard uiState.showsProjects else { return }
-        do {
-            uiState.projects = try await projectStore.projects().map {
-                RootSidebarProject(id: $0.id, name: $0.name, color: $0.colorKey)
-            }
-        } catch {
-            Log.print.error("[RootSidebar] Failed to load projects: \(error.localizedDescription)")
-        }
     }
 
     func refresh(_ queue: RootReleaseQueue) async {

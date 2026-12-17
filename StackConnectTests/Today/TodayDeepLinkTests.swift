@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 private final class TodayRecordingNavigator: HomeRootNavigating {
     enum Call: Equatable {
-        case home, allReviews, networkAudit, route(HomeRoute), account(String), project(UUID), projects
+        case home, allReviews, networkAudit, route(HomeRoute), account(String)
     }
 
     private(set) var calls: [Call] = []
@@ -15,8 +15,6 @@ private final class TodayRecordingNavigator: HomeRootNavigating {
     func showNetworkAudit() { calls.append(.networkAudit) }
     func show(_ route: HomeRoute) { calls.append(.route(route)) }
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute]) { calls.append(.account(account.id)) }
-    func showProject(id: UUID) { calls.append(.project(id)) }
-    func showProjects() { calls.append(.projects) }
 }
 
 /// Today's deep links (plan `today.md` phase 6): `today`, a delivery's
@@ -71,7 +69,7 @@ final class TodayDeepLinkTests: XCTestCase {
 
     func testTodayOpensTheRootWhateverTheFlag() {
         handler().handle(DeepLink.today.url)
-        handler(flags: FeatureFlags.testing([.today: false])).handle(DeepLink.today.url)
+        handler(flags: FeatureFlags.testing([:])).handle(DeepLink.today.url)
 
         XCTAssertEqual(navigator.calls, [.home, .home], "Today is the root with the flag ON, the Home is the root with it OFF")
     }
@@ -114,15 +112,6 @@ final class TodayDeepLinkTests: XCTestCase {
         await handler().openToday(.pipelineRun(accountId: world.azure.id, repositoryId: world.repository.id, runId: "r1"))
 
         XCTAssertEqual(navigator.calls, [.route(.pipelineRunDetail(run: run, repository: world.repository, account: world.azure))])
-    }
-
-    func testDeliveryAndRunLinksOpenTheHomeWithTheFlagOff() {
-        let off = handler(flags: FeatureFlags.testing([.today: false, .azureDevOpsAccounts: true]))
-
-        off.handle(deliveryLink().url)
-        off.handle(DeepLink.pipelineRun(accountId: world.azure.id, repositoryId: world.repository.id, runId: "r1").url)
-
-        XCTAssertEqual(navigator.calls, [.home, .home])
     }
 
     // MARK: Notification

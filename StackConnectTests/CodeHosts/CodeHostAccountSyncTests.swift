@@ -10,13 +10,11 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     private var storage: MockPersistentStorable!
     private var provider: MockCodeHostProvider!
-    private var projects: ProjectStore!
     private var now = Date(timeIntervalSince1970: 1_800_000_000)
 
     override func setUp() async throws {
         storage = MockPersistentStorable()
         provider = MockCodeHostProvider(host: .github, user: .success(CodeHostUser(login: "octocat")))
-        projects = ProjectStore(storage: storage, notificationCenter: NotificationCenter())
         now = Date(timeIntervalSince1970: 1_800_000_000)
     }
 
@@ -37,7 +35,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     private func makeSUT() -> CodeHostAccountSync {
         let clock = now
-        return CodeHostAccountSync(account: account, provider: provider, storage: storage, projects: projects, now: { clock })
+        return CodeHostAccountSync(account: account, provider: provider, storage: storage, now: { clock })
     }
 
     private func seed(repositories: [CodeRepository], fetchedHoursAgo: Double = 1) async throws {
@@ -58,18 +56,17 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
     // MARK: - Watched repositories
 
-    func testWatchedAreLinkedThenFavoritesThenTheMostRecentlyPushed() {
+    func testWatchedAreFavoritesThenTheMostRecentlyPushed() {
         let repositories = (0..<12).map { repo("r\($0)", hoursAgo: Double($0)) }
 
         let watched = CodeHostWatchedRepositories.resolve(
             repositories: repositories,
-            linkedIds: [repositories[11].id],
             favoriteIds: [repositories[10].id, repositories[11].id],
             archivedIds: [repositories[0].id]
         )
 
-        XCTAssertEqual(watched.map(\.name), ["r11", "r10", "r1", "r2", "r3", "r4", "r5"],
-                       "linked, favorite, then 5 recent; the archived most recent one never")
+        XCTAssertEqual(watched.map(\.name), ["r10", "r11", "r1", "r2", "r3", "r4", "r5"],
+                       "favorites (most recently pushed first), then 5 recent; the archived most recent one never")
     }
 
     func testWatchedNeverPassTheCap() {
@@ -77,28 +74,37 @@ final class CodeHostAccountSyncTests: XCTestCase {
 
         let watched = CodeHostWatchedRepositories.resolve(
             repositories: repositories,
-            linkedIds: Set(repositories.prefix(20).map(\.id)),
-            favoriteIds: [],
+            favoriteIds: Set(repositories.prefix(20).map(\.id)),
             archivedIds: []
         )
 
         XCTAssertEqual(watched.count, CodeHostWatchedRepositories.cap)
     }
 
-    func testWatchedReadProjectLinksAndAnnotationsFromStorage() async throws {
+    func testWatchedWithoutFavoritesAreTheFiveMostRecentlyPushedNotArchived() {
+        let repositories = (0..<9).map { repo("r\($0)", hoursAgo: Double($0)) }
+
+        let watched = CodeHostWatchedRepositories.resolve(
+            repositories: repositories,
+            favoriteIds: [],
+            archivedIds: [repositories[1].id]
+        )
+
+        XCTAssertEqual(watched.map(\.name), ["r0", "r2", "r3", "r4", "r5"])
+    }
+
+    func testWatchedReadAnnotationsFromStorage() async throws {
         let repositories = (0..<8).map { repo("r\($0)", hoursAgo: Double($0)) }
-        try await projects.create(name: "App", color: .blue, items: [
-            repositories[7].linkedItemRef(accountId: account.id),
-            repositories[6].linkedItemRef(accountId: "other.account")
-        ])
         let annotations = CodeRepositoryAnnotationStore(storage: storage)
+        try await annotations.setFavorite(true, repository: repositories[7], accountId: account.id)
         try await annotations.setFavorite(true, repository: repositories[5], accountId: account.id)
         try await annotations.setArchived(true, repository: repositories[0], accountId: account.id)
 
         let watched = await CodeHostWatchedRepositories.load(accountId: account.id, repositories: repositories,
-                                                              storage: storage, projects: projects)
+                                                              storage: storage)
 
-        XCTAssertEqual(watched.map(\.name), ["r7", "r5", "r1", "r2", "r3", "r4", "r6"])
+        XCTAssertEqual(watched.map(\.name), ["r5", "r7", "r1", "r2", "r3", "r4", "r6"],
+                       "favorites first, then the 5 most recent others; no project input any more")
     }
 
     // MARK: - Storing
@@ -312,12 +318,12 @@ final class CodeHostAccountSyncTests: XCTestCase {
         )
     }
 
-    func testSyncServiceRunsTheCodeHostLegWithTodayAndTheHostFlagOn() async throws {
+    func testSyncServiceRunsTheCodeHostLeg() async throws {
         let hello = repo("hello", hoursAgo: 1)
         try await seed(repositories: [hello])
         provider.recentRuns[hello.id] = .success([run("r", .failed)])
 
-        let sut = syncService([.today: true, .githubAccounts: true])
+        let sut = syncService([:])
         await sut.syncAll().value
 
         let value15 = try await snapshot(hello)?.runs.map(\.id)
@@ -326,53 +332,16 @@ final class CodeHostAccountSyncTests: XCTestCase {
         XCTAssertNotNil(value16)
     }
 
-    func testSyncServiceSkipsCodeHostsWhileTheHostFlagIsOff() async throws {
-        let hello = repo("hello", hoursAgo: 1)
-        try await seed(repositories: [hello])
-
-        // Held: `syncAll` keeps the service weakly.
-        let hostOff = syncService([.today: true, .githubAccounts: false])
-        await hostOff.syncAll().value
-        XCTAssertNotNil(hostOff.state.lastSyncedAt, "the run happened")
-
-        XCTAssertTrue(provider.recentRunsCalls.isEmpty)
-        let value17 = try await snapshot(hello)
-        XCTAssertNil(value17)
-        let value18 = try await metadata()
-        XCTAssertNil(value18)
-        XCTAssertFalse(SyncService.isSynced(account, featureFlags: .testing([.today: true])))
-        XCTAssertFalse(SyncService.isSynced(account, featureFlags: .testing([:])))
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.today: true, .githubAccounts: true])))
-    }
-
     /// Regression: the Running Pipelines widget reads what this leg stores,
-    /// so a code host account syncs with its host's flag ON even while
-    /// Today is OFF.
-    func testCodeHostsAreSyncedWithTheirHostFlagWhateverToday() {
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.githubAccounts: true])))
-        XCTAssertTrue(SyncService.isSynced(account, featureFlags: .testing([.today: false, .githubAccounts: true])))
+    /// so every code host account syncs.
+    func testCodeHostsAreAlwaysSynced() {
         let azure = CodeHostFixtures.account(.azureDevOps, id: "az")
-        XCTAssertTrue(SyncService.isSynced(azure, featureFlags: .testing([.azureDevOpsAccounts: true])))
-        XCTAssertFalse(SyncService.isSynced(azure, featureFlags: .testing([.githubAccounts: true])), "another host's flag")
         let gitlab = CodeHostFixtures.account(.gitlab, id: "gl")
-        XCTAssertTrue(SyncService.isSynced(gitlab, featureFlags: .testing([.gitlabAccounts: true])))
-    }
-
-    func testSyncServiceRunsTheCodeHostLegWithTodayOff() async throws {
-        let hello = repo("hello", hoursAgo: 1)
-        try await seed(repositories: [hello])
-        provider.recentRuns[hello.id] = .success([run("r", nil, state: .running)])
-
-        let sut = syncService([.today: false, .githubAccounts: true])
-        await sut.syncAll().value
-
-        let runs = try await snapshot(hello)?.runs.map(\.id)
-        XCTAssertEqual(runs, ["r"])
-        let stored = try await metadata()
-        XCTAssertNil(stored?.lastError)
-        // Today's own step stays OFF: no delivery memory written.
-        let memory = try await storage.fetch(DeliveryMemory.self, id: DeliveryMemory.storageId)
-        XCTAssertNil(memory)
+        for flags in [FeatureFlags.testing([:])] {
+            XCTAssertTrue(SyncService.isSynced(account, featureFlags: flags))
+            XCTAssertTrue(SyncService.isSynced(azure, featureFlags: flags))
+            XCTAssertTrue(SyncService.isSynced(gitlab, featureFlags: flags))
+        }
     }
 
     func testSyncServiceFailsACodeHostAccountWithoutCredentials() async throws {
@@ -383,7 +352,7 @@ final class CodeHostAccountSyncTests: XCTestCase {
             codeHostProviders: MockCodeHostProviderFactory(provider: provider),
             widgetSnapshotWriter: { _ in },
             analytics: MockAnalyticsTracker(),
-            featureFlags: .testing([.today: true, .githubAccounts: true])
+            featureFlags: .testing([:])
         )
 
         await sut.syncAll().value

@@ -37,7 +37,7 @@ final class AuthenticatorEntryViewModelTests: XCTestCase {
     }
 
     func testManualFormNeedsServiceAndAValidKey() async {
-        let sut = await makeSUT(.manual(link: nil))
+        let sut = await makeSUT(.manual)
         XCTAssertFalse(sut.uiState.canSave)
         XCTAssertNil(sut.uiState.keyMessage, "No error while the key is empty")
 
@@ -57,7 +57,7 @@ final class AuthenticatorEntryViewModelTests: XCTestCase {
     // MARK: - Save
 
     func testManualSaveAddsTheCodeAtTheEnd() async throws {
-        let sut = await makeSUT(.manual(link: nil))
+        let sut = await makeSUT(.manual)
         sut.uiState.issuer = " GitHub "
         sut.uiState.accountName = "northwind-dana"
         sut.uiState.secretKey = validKey
@@ -80,17 +80,16 @@ final class AuthenticatorEntryViewModelTests: XCTestCase {
         XCTAssertEqual(added.createdAt, Date(timeIntervalSince1970: 1_800_000_000))
     }
 
-    func testSuggestionPrefillsServiceAccountAndLink() async {
-        let link = AuthenticatorLinkSuggestion(accountId: "asc.northwind", accountName: "Northwind Labs", issuer: "Apple ID", provider: .apple)
-        let sut = await makeSUT(.manual(link: link))
+    func testManualFormStartsEmptyAndUnlinked() async {
+        let sut = await makeSUT(.manual)
 
-        XCTAssertEqual(sut.uiState.issuer, "Apple ID")
-        XCTAssertEqual(sut.uiState.linkedAccountId, "asc.northwind")
+        XCTAssertEqual(sut.uiState.issuer, "")
+        XCTAssertEqual(sut.uiState.accountName, "")
+        XCTAssertNil(sut.uiState.linkedAccountId)
     }
 
     func testLinkToAnAccountThatIsGoneIsDropped() async {
-        let link = AuthenticatorLinkSuggestion(accountId: "gone", accountName: "Gone", issuer: "Apple ID", provider: .apple)
-        let sut = await makeSUT(.manual(link: link))
+        let sut = await makeSUT(.edit(AuthenticatorFixtures.account("Apple ID", order: 0, link: "gone")))
 
         XCTAssertNil(sut.uiState.linkedAccountId)
     }
@@ -130,7 +129,7 @@ final class AuthenticatorEntryViewModelTests: XCTestCase {
 
     func testFailedSaveKeepsTheFormOpenWithAnError() async {
         store.failsSave = true
-        let sut = await makeSUT(.manual(link: nil))
+        let sut = await makeSUT(.manual)
         sut.uiState.issuer = "GitHub"
         sut.uiState.secretKey = validKey
 

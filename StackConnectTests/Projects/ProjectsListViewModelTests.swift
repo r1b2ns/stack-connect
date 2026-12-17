@@ -4,218 +4,327 @@ import XCTest
 @MainActor
 final class ProjectsListViewModelTests: XCTestCase {
 
-    private var store: MockProjectStore!
-    private var center: NotificationCenter!
     private var storage: MockPersistentStorable!
-    private var catalog: MockFirebaseProjectCatalog!
-
-    private let asc = AccountModel(id: "asc", name: "Acme Inc.", providerType: .apple)
-    private let play = AccountModel(id: "play", name: "Acme Play", providerType: .googlePlay)
-    private let firebase = AccountModel(id: "fb", name: "Acme Firebase", providerType: .firebase)
+    private var center: NotificationCenter!
+    private var store: StackProjectStore!
+    private var analytics: MockAnalyticsTracker!
 
     override func setUp() async throws {
         try await super.setUp()
-        store = MockProjectStore()
-        center = NotificationCenter()
         storage = MockPersistentStorable()
-        catalog = MockFirebaseProjectCatalog()
+        center = NotificationCenter()
+        store = StackProjectStore(storage: storage, notificationCenter: center)
+        analytics = MockAnalyticsTracker()
     }
 
     override func tearDown() async throws {
-        store = nil
-        center = nil
         storage = nil
-        catalog = nil
+        center = nil
+        store = nil
+        analytics = nil
         try await super.tearDown()
     }
 
-    private func makeSUT() -> ProjectsListViewModel {
-        ProjectsListViewModel(
-            store: store,
-            candidates: ProjectLinkCandidatesLoader(storage: storage),
-            firebaseCatalog: catalog,
-            notificationCenter: center
-        )
+    private func makeSUT(inventory: StackProjectInventory = StackProjectFixtures.inventory()) -> ProjectsListViewModel {
+        ProjectsListViewModel(store: store, storage: storage, inventory: StubStackProjectInventoryLoader(inventory),
+                              analytics: analytics, keychain: MockKeyStorable(), statusProvider: MockAccountStatusProvider(),
+                              notificationCenter: center)
     }
 
-    private func project(_ name: String, index: Int, links: [LinkedItemRef] = []) -> ProjectModel {
-        ProjectModel(name: name, colorKey: .orange, links: links.map { ProjectLink(item: $0) }, sortIndex: index)
+    // MARK: - Accounts card
+
+    private func makeSUT(statuses: MockAccountStatusProvider) -> ProjectsListViewModel {
+        ProjectsListViewModel(store: store, storage: storage, inventory: StubStackProjectInventoryLoader(StackProjectFixtures.inventory()),
+                              analytics: analytics, keychain: MockKeyStorable(), statusProvider: statuses,
+                              notificationCenter: center)
     }
 
-    func testLoadMapsProjectsToCardsInOrder() async {
-        await store.seed(project("B", index: 1))
-        await store.seed(project("A", index: 0, links: [
-            .appStoreApp(accountId: "a", appId: "1"),
-            .appStoreApp(accountId: "a", appId: "2"),
-            .firebaseProject(accountId: "f", projectId: "p"),
-            .unknown(raw: Data("{}".utf8))
-        ]))
-        let sut = makeSUT()
+    func testLoadReadsTheAccountsSummary() async throws {
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        try await storage.save(AccountModel(id: "a2", name: "Side", providerType: .apple), id: "a2")
+        try await storage.save(AccountModel(id: "f1", name: "Fire", providerType: .firebase), id: "f1")
+        let statuses = MockAccountStatusProvider()
+        statuses.statusesById = ["a2": .of(.signInExpired)]
+        let sut = makeSUT(statuses: statuses)
 
         await sut.load()
 
-        XCTAssertTrue(sut.uiState.hasLoaded)
-        XCTAssertEqual(sut.uiState.items.map(\.name), ["A", "B"])
-        XCTAssertEqual(sut.uiState.items[0].linkCount, 3, "Unknown links aren't counted")
-        XCTAssertEqual(sut.uiState.items[0].services, [.appStore, .firebase])
-        XCTAssertEqual(sut.uiState.items[0].color, .orange)
+        let summary = sut.uiState.accountsSummary
+        XCTAssertEqual(summary.total, 3)
+        XCTAssertEqual(summary.needsAttention, 1)
+        XCTAssertEqual(summary.providers, [.init(provider: .apple, count: 2), .init(provider: .firebase, count: 1)])
     }
 
-    func testEmptyStateAfterLoad() async {
-        let sut = makeSUT()
+    func testTheAccountsCardShowsAboveTheEmptyStateToo() async {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        XCTAssertFalse(sut.uiState.showsAccountsCard, "not before the first load")
 
         await sut.load()
 
-        XCTAssertTrue(sut.uiState.hasLoaded)
-        XCTAssertTrue(sut.uiState.items.isEmpty)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
+        XCTAssertEqual(sut.uiState.accountsSummary, .empty)
     }
 
-    func testSearchFiltersByName() async {
-        await store.seed(project("Stack Connect", index: 0))
-        await store.seed(project("Clínica Vida", index: 1))
-        let sut = makeSUT()
+    func testTheAccountsCardIsHiddenWhileSearching() async {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
         await sut.load()
 
-        sut.uiState.searchText = "clinica"
+        sut.uiState.query = "Cont"
+        XCTAssertFalse(sut.uiState.showsAccountsCard)
 
-        XCTAssertEqual(sut.uiState.filteredItems.map(\.name), ["Clínica Vida"])
+        sut.clearSearch()
+        XCTAssertTrue(sut.uiState.showsAccountsCard)
     }
 
-    func testMoveSavesTheNewOrder() async {
-        let a = project("A", index: 0)
-        let b = project("B", index: 1)
-        await store.seed(a)
-        await store.seed(b)
-        let sut = makeSUT()
+    /// Coming back from the accounts list: the view's `.task` runs `load()`
+    /// again and the card shows what changed there.
+    func testLoadingAgainRefreshesTheAccountsSummary() async throws {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
+        await sut.load()
+        XCTAssertEqual(sut.uiState.accountsSummary.total, 0)
+
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
         await sut.load()
 
-        await sut.move(from: IndexSet(integer: 1), to: 0)
-
-        XCTAssertEqual(sut.uiState.items.map(\.name), ["B", "A"])
-        let calls = await store.reorderCalls
-        XCTAssertEqual(calls, [[b.id, a.id]])
+        XCTAssertEqual(sut.uiState.accountsSummary.total, 1)
     }
 
-    func testMoveIsIgnoredWhileSearching() async {
-        await store.seed(project("A", index: 0))
-        await store.seed(project("B", index: 1))
-        let sut = makeSUT()
+    func testAStatusChangeRefreshesTheAccountsSummary() async throws {
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        let statuses = MockAccountStatusProvider()
+        let sut = makeSUT(statuses: statuses)
         await sut.load()
-        sut.uiState.searchText = "a"
+        XCTAssertEqual(sut.uiState.accountsSummary.needsAttention, 0)
 
-        await sut.move(from: IndexSet(integer: 1), to: 0)
+        statuses.statusesById = ["a1": .of(.signInExpired)]
+        statuses.sendChange()
 
-        let calls = await store.reorderCalls
-        XCTAssertTrue(calls.isEmpty)
-    }
-
-    func testLoadFailureShowsAnError() async {
-        await store.failReads()
-        let sut = makeSUT()
-
-        await sut.load()
-
-        XCTAssertTrue(sut.uiState.hasLoaded)
-        XCTAssertNotNil(sut.uiState.errorMessage)
-    }
-
-    func testReloadsWhenProjectsChange() async {
-        let sut = makeSUT()
-        await sut.load()
-        await store.seed(project("New", index: 0))
-
-        center.post(name: .projectsDidChange, object: nil)
-
-        await waitUntil { sut.uiState.items.count == 1 }
-        XCTAssertEqual(sut.uiState.items.first?.name, "New")
-    }
-
-    // MARK: - Apps without a project
-
-    /// Acme on both stores, Trailhead on the App Store with a Firebase
-    /// project registering it (apps loaded live), Solo on the App Store only.
-    private func seedApps() async throws {
-        for account in [asc, play, firebase] {
-            try await ProjectTestFixtures.seed(account, in: storage)
+        await projectsEventually("the summary never followed the status change") {
+            sut.uiState.accountsSummary.needsAttention == 1
         }
-        try await ProjectTestFixtures.seedApp(id: "1", name: "Acme", bundleId: "com.acme", account: asc, in: storage)
-        try await ProjectTestFixtures.seedApp(id: "2", name: "Trailhead", bundleId: "com.trailhead", account: asc, in: storage)
-        try await ProjectTestFixtures.seedApp(id: "3", name: "Solo", bundleId: "com.solo", account: asc, in: storage)
-        try await ProjectTestFixtures.seedPlayApps([ProjectTestFixtures.playApp("com.acme", title: "Acme")], account: play, in: storage)
-        catalog.projectsByAccount["fb"] = [FirebaseCatalogProject(accountId: "fb", projectId: "th-prod", displayName: "TH Production")]
-        catalog.appsByProject["th-prod"] = [FirebaseCatalogApp(appId: "1:1:ios:1", displayName: "TH iOS", identifier: "com.trailhead")]
     }
 
-    func testTheCardListsAppsThatMatchAnotherServiceIncludingFirebaseLoadedLive() async throws {
-        try await seedApps()
-        let sut = makeSUT()
-        await sut.load()
-        XCTAssertFalse(sut.uiState.showsSuggestionsCard, "Nothing computed yet")
-
-        await sut.loadSuggestions()
-
-        XCTAssertEqual(sut.uiState.unlinkedGroups.map(\.name), ["Acme", "Trailhead"], "Solo matches nothing")
-        XCTAssertEqual(sut.uiState.unlinkedGroups[1].services, [.appStore, .firebase])
-        XCTAssertTrue(sut.uiState.showsSuggestionsCard)
-        XCTAssertTrue(sut.uiState.suggestionsCardTitle.hasPrefix("2 "), sut.uiState.suggestionsCardTitle)
-    }
-
-    func testTheCardShowsTheStoredMatchesWhenFirebaseFails() async throws {
-        try await seedApps()
-        catalog.failingAccountIds = ["fb"]
-        catalog.failingAppsAccountIds = ["fb"]
-        let sut = makeSUT()
+    func testAnAccountAddedElsewhereRefreshesTheAccountsSummary() async throws {
+        let sut = makeSUT(statuses: MockAccountStatusProvider())
         await sut.load()
 
-        await sut.loadSuggestions()
+        try await storage.save(AccountModel(id: "a1", name: "Acme", providerType: .apple), id: "a1")
+        AccountsChange.post(center: center)
 
-        XCTAssertEqual(sut.uiState.unlinkedGroups.map(\.name), ["Acme"])
-    }
-
-    func testNoCardWithoutMatches() async throws {
-        try await ProjectTestFixtures.seed(asc, in: storage)
-        try await ProjectTestFixtures.seedApp(id: "3", name: "Solo", bundleId: "com.solo", account: asc, in: storage)
-        let sut = makeSUT()
-        await sut.load()
-
-        await sut.loadSuggestions()
-
-        XCTAssertTrue(sut.uiState.unlinkedGroups.isEmpty)
-        XCTAssertFalse(sut.uiState.showsSuggestionsCard)
-    }
-
-    func testTheCardHidesWhileSearching() async throws {
-        try await seedApps()
-        let sut = makeSUT()
-        await sut.load()
-        await sut.loadSuggestions()
-
-        sut.uiState.searchText = "acme"
-
-        XCTAssertFalse(sut.uiState.showsSuggestionsCard)
-    }
-
-    func testLinkingAnAppRecomputesTheGroupsWithoutReloadingThem() async throws {
-        try await seedApps()
-        let sut = makeSUT()
-        await sut.load()
-        await sut.loadSuggestions()
-        XCTAssertEqual(sut.uiState.unlinkedGroups.count, 2)
-
-        try await store.create(name: "Acme", color: .blue, items: [.googlePlayApp(accountId: "play", packageName: "com.acme")])
-        center.post(name: .projectsDidChange, object: nil)
-
-        await waitUntil { sut.uiState.unlinkedGroups.count == 1 }
-        XCTAssertEqual(sut.uiState.unlinkedGroups.map(\.name), ["Trailhead"])
-        await sut.loadSuggestions()
-        XCTAssertEqual(catalog.requestedAccountIds, ["fb"], "The inventory is cached: Firebase loads once")
-        XCTAssertEqual(catalog.requestedAppsProjectIds, [["th-prod"]])
-    }
-
-    private func waitUntil(timeout: TimeInterval = 2, _ condition: @escaping @MainActor () -> Bool) async {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() && Date() < deadline {
-            try? await Task.sleep(for: .milliseconds(20))
+        await projectsEventually("the summary never followed the account change") {
+            sut.uiState.accountsSummary.total == 1
         }
+    }
+
+    func testNoProjectShowsTheEmptyState() async {
+        let sut = makeSUT()
+        XCTAssertFalse(sut.uiState.showsEmptyState, "not before the first load")
+
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.hasLoaded)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+    }
+
+    func testRowsCountTheResolvedItemsPerStoreInSectionOrder() async throws {
+        try await store.create(name: "Contoso", items: [StackProjectFixtures.azureItem, StackProjectFixtures.iosItem,
+                                                       StackProjectFixtures.githubItem, StackProjectFixtures.androidItem,
+                                                       .appStoreApp(accountId: "gone", appId: "9")])
+        let sut = makeSUT()
+
+        await sut.load()
+
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        XCTAssertEqual(row.name, "Contoso")
+        XCTAssertEqual(row.itemCount, 4, "the item of a deleted account isn't counted")
+        XCTAssertEqual(row.groups.map(\.id), ["apple", "googlePlay", "code"])
+        XCTAssertEqual(row.groups.map(\.count), [1, 1, 2])
+        XCTAssertFalse(sut.uiState.showsEmptyState)
+    }
+
+    func testACreatedProjectAppearsThroughTheChangeNotification() async throws {
+        let sut = makeSUT()
+        await sut.load()
+
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+
+        // No direct reload: only the store's change notification can bring the row in.
+        try await store.create(name: "New", items: [])
+
+        await projectsEventually("the created project never appeared") { sut.uiState.rows.map(\.name) == ["New"] }
+    }
+
+    func testSearchFiltersByName() async throws {
+        try await store.create(name: "Contoso", items: [])
+        try await store.create(name: "Trailhead", items: [])
+        let sut = makeSUT()
+        await sut.load()
+
+        sut.uiState.query = "CONT"
+        XCTAssertEqual(sut.uiState.visibleRows.map(\.name), ["Contoso"])
+
+        sut.uiState.query = "nothing"
+        XCTAssertTrue(sut.uiState.showsNoResults)
+
+        sut.clearSearch()
+        XCTAssertEqual(sut.uiState.visibleRows.count, 2)
+    }
+
+    func testDeleteAsksFirstThenDeletesAndTracks() async throws {
+        let project = try await store.create(name: "Contoso", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+
+        sut.requestDelete(row)
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.isDestructive, true)
+        let stillStored = try await store.project(id: project.id)
+        XCTAssertNotNil(stillStored, "nothing deleted before the confirmation")
+
+        await sut.confirmDelete(row)
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        let stored = try await store.project(id: project.id)
+        XCTAssertNil(stored)
+        XCTAssertEqual(analytics.trackedEvents.last,
+                       .action(.deleteProject, on: .projects, result: .success, parameters: ["count": .string("1")]))
+    }
+
+    func testCancelDeleteKeepsTheProject() async throws {
+        try await store.create(name: "Contoso", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+
+        sut.cancelDelete()
+
+        XCTAssertNil(sut.uiState.deleteConfirmation)
+        let count = try await store.projects().count
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Contoso"])
+    }
+
+    // MARK: - Regression: "Delete Project" closed the alert without deleting
+
+    /// The real order of a tap on "Delete Project": SwiftUI sets the alert's
+    /// binding to `false` (→ `cancelDelete()`) before the button's action
+    /// runs, then the action confirms the row the alert presented.
+    func testConfirmAfterTheBindingResetDeletesThePresentedRow() async throws {
+        let project = try await store.create(name: "Trailhead", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        sut.cancelDelete()
+        await sut.confirmDelete(row)
+
+        let stored = try await store.project(id: project.id)
+        XCTAssertNil(stored, "the project must be deleted even though the binding reset cleared pendingDelete first")
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
+        XCTAssertTrue(sut.uiState.showsEmptyState)
+        XCTAssertNil(sut.uiState.pendingDelete)
+    }
+
+    func testABindingResetWithADeferredReloadDoesNotBringTheDeletedRowBack() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        sut.cancelDelete() // starts the deferred reload
+        await sut.confirmDelete(row)
+
+        let stored = try await store.project(id: summit.id)
+        XCTAssertNil(stored)
+        await projectsEventually("the list never settled on the remaining project") { sut.uiState.rows.map(\.name) == ["Other"] }
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Other"], "a reload started before the deletion must not restore the row")
+    }
+    // MARK: - Reloads under a pending deletion (regression: the confirmation vanished)
+
+    func testAReloadWithIdenticalDataDoesNotRepublishTheState() async throws {
+        try await store.create(name: "Summit", items: [StackProjectFixtures.iosItem])
+        let sut = makeSUT()
+        await sut.load()
+        // Let the create's change notification (and its reload) settle first.
+        await projectsEventually { sut.uiState.rows.count == 1 }
+        try? await Task.sleep(for: .milliseconds(100))
+
+        var publishes = 0
+        let cancellable = sut.objectWillChange.sink { publishes += 1 }
+        await sut.load()
+        cancellable.cancel()
+
+        XCTAssertEqual(publishes, 0, "an identical reload must not touch uiState (it redrew the rows under the confirmation)")
+    }
+
+    func testPendingDeleteSurvivesAReload() async throws {
+        try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        await sut.load()
+
+        XCTAssertEqual(sut.uiState.pendingDelete, row)
+        XCTAssertEqual(sut.uiState.deleteConfirmation, ProjectsListUiState.deleteConfirmation(for: row))
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.isDestructive, true)
+        XCTAssertEqual(sut.uiState.deleteConfirmation?.confirmIdentifier, "projects.confirmDelete")
+    }
+
+    func testAChangeWhileConfirmingIsDeferredUntilCancel() async throws {
+        try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        XCTAssertEqual(sut.uiState.rows.map(\.name), ["Summit"], "the list under the confirmation doesn't change")
+        XCTAssertEqual(sut.uiState.pendingDelete, row)
+
+        sut.cancelDelete()
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        await projectsEventually("the deferred reload never ran") { sut.uiState.rows.count == 2 }
+    }
+
+    func testConfirmAfterADeferredChangeDeletesAndReloads() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        let row = try XCTUnwrap(sut.uiState.rows.first)
+        sut.requestDelete(row)
+        try await store.create(name: "Other", items: [])
+        await sut.reloadAfterChange()
+
+        await sut.confirmDelete(row)
+
+        let stored = try await store.project(id: summit.id)
+        XCTAssertNil(stored)
+        await projectsEventually("the deferred reload never ran") { sut.uiState.rows.map(\.name) == ["Other"] }
+    }
+
+    func testAPendingProjectDeletedElsewhereClosesTheConfirmation() async throws {
+        let summit = try await store.create(name: "Summit", items: [])
+        let sut = makeSUT()
+        await sut.load()
+        sut.requestDelete(try XCTUnwrap(sut.uiState.rows.first))
+
+        try await store.delete(id: summit.id)
+        await sut.load()
+
+        XCTAssertNil(sut.uiState.pendingDelete)
+        XCTAssertTrue(sut.uiState.rows.isEmpty)
     }
 }

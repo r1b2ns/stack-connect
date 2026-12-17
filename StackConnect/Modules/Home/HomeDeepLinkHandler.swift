@@ -21,13 +21,6 @@ protocol HomeRootNavigating: AnyObject {
     /// Resets the navigation and opens `section` of `account` (its list
     /// screen), then `routes` on top of it, as if the user had tapped there.
     func showAccount(_ account: AccountModel, section: RootAccountSection, routes: [HomeRoute])
-    /// Resets the navigation and opens a project's home (flag `projects`):
-    /// the Projects tab with the project pushed on iPhone, the project
-    /// selected in the sidebar on iPad.
-    func showProject(id: UUID)
-    /// Resets the navigation and opens the projects list (flag `projects`),
-    /// e.g. for a link to a project that no longer exists.
-    func showProjects()
 }
 
 extension HomeCoordinator: HomeRootNavigating {
@@ -58,15 +51,6 @@ extension HomeCoordinator: HomeRootNavigating {
         }
         routes.forEach(push)
     }
-
-    func showProject(id: UUID) {
-        show(.project(id: id))
-    }
-
-    /// A plain Home stack has no projects list: the Home.
-    func showProjects() {
-        showHome()
-    }
 }
 
 extension RootAccountSection {
@@ -87,7 +71,7 @@ extension RootAccountSection {
         case .certificates: return .certificatesList(account)
         case .identifiers:  return .identifiersList(account)
         case .profiles:     return .profilesList(account)
-        case .manage:       return .accountManagement(account)
+        case .manage:       return .accountDetail(account)
         }
     }
 }
@@ -103,12 +87,7 @@ struct HomeDeepLinkHandler {
     let navigator: HomeRootNavigating
     var storage: PersistentStorable? = SwiftDataStorable.shared
     /// `networkAudit` gates the audit screen; while OFF its link opens Home.
-    /// `projects` gates project links the same way, `today` the delivery
-    /// and CI run links, and `ciLiveActivity` the pull request and
-    /// repository links of the alert pushes.
     var featureFlags: FeatureFlags = .shared
-    /// Where "project not found" is told to the projects list.
-    var projectsNotices: ProjectsListNoticeRouter = .shared
     /// The clock deliveries are built with (`TodayDeepLinkResolver`).
     var now: () -> Date = Date.init
 
@@ -131,53 +110,54 @@ struct HomeDeepLinkHandler {
             Task { await open(link) }
         case let .reimport(accountId):
             Task { await openReimport(accountId: accountId) }
-        case let .project(id):
-            guard featureFlags.isEnabled(.projects) else {
-                navigator.showHome()
-                return
-            }
-            Task { await openProject(id: id) }
         case .today:
-            // Today is the root while its flag is ON (the first tab, the
-            // split view's dashboard), the Home otherwise: the same root.
+            // Now is the root (the first tab, the split view's dashboard).
             navigator.showHome()
         case .delivery:
-            guard featureFlags.isEnabled(.today) else {
-                navigator.showHome()
-                return
-            }
             Task { await openToday(link) }
         case let .pipelineRun(accountId, repositoryId, runId):
-            // Also the CI Live Activity's tap (flag `ciLiveActivity`), which
-            // may follow a run the sync doesn't store: read by id then.
-            let followsLiveActivities = featureFlags.isEnabled(.ciLiveActivity)
-            guard featureFlags.isEnabled(.today) || followsLiveActivities else {
-                navigator.showHome()
-                return
-            }
+            // Also the CI Live Activity's tap, which may follow a run the
+            // sync doesn't store: read by id then.
             Task {
-                if followsLiveActivities,
-                   await openLiveActivityRun(link, accountId: accountId, repositoryId: repositoryId, runId: runId) {
+                if await openLiveActivityRun(link, accountId: accountId, repositoryId: repositoryId, runId: runId) {
                     return
                 }
                 await openToday(link)
             }
         case .pullRequest, .repository:
-            // The code host alert pushes (flag `ciLiveActivity`).
-            guard featureFlags.isEnabled(.ciLiveActivity) else {
-                navigator.showHome()
-                return
-            }
+            // The code host alert pushes.
             Task { await openCodeHost(link) }
+        case .revenue:
+            Task { await openRevenue(link) }
+        }
+    }
+
+    /// The revenue alert pushes: the app's Revenue screen over its detail
+    /// (as reached by hand: the app list › the app › Revenue), the Home
+    /// when the account or the app is gone.
+    func openRevenue(_ link: DeepLink) async {
+        guard let storage, let destination = await DeepLinkResolver(storage: storage).resolve(link) else {
+            Log.print.info("[DeepLink] Revenue link to an unknown account or app: opening the Home")
+            navigator.showHome()
+            return
+        }
+        switch destination {
+        case let .appStoreApp(app, account):
+            navigator.showAccount(account, section: .apps,
+                                  routes: [.appDetail(app: app, account: account), .revenue(.appStore(app, account: account))])
+        case let .googlePlayApp(app, account):
+            navigator.showAccount(account, section: .apps,
+                                  routes: [.googlePlayAppDetail(app: app, account: account), .revenue(.googlePlay(app, account: account))])
+        case .review:
+            navigator.showHome()
         }
     }
 
     /// Opens a pull request's detail (its repository while pull request
     /// reviews are OFF) or a repository's home, else the Home (account gone).
-    /// Callers check the `ciLiveActivity` flag.
     func openCodeHost(_ link: DeepLink) async {
         guard let storage,
-              let route = await CodeHostDeepLinkResolver(storage: storage, featureFlags: featureFlags).route(for: link)
+              let route = await CodeHostDeepLinkResolver(storage: storage).route(for: link)
         else {
             Log.print.info("[DeepLink] Code host link to an unknown account or repository: opening the Home")
             navigator.showHome()
@@ -204,7 +184,7 @@ struct HomeDeepLinkHandler {
     }
 
     /// Opens a delivery's tracker or a CI run's detail over Today, or Today
-    /// itself when it left the stored data. Callers check the `today` flag.
+    /// itself when it left the stored data.
     func openToday(_ link: DeepLink) async {
         guard let storage,
               let route = await TodayDeepLinkResolver(storage: storage, featureFlags: featureFlags, now: now).route(for: link)
@@ -214,30 +194,6 @@ struct HomeDeepLinkHandler {
             return
         }
         navigator.show(route)
-    }
-
-    /// Opens the project's home, or the projects list with a short notice
-    /// when no project has that id (deleted, or a link from another device).
-    /// Callers check the `projects` flag first.
-    func openProject(id: UUID) async {
-        guard let storage else {
-            navigator.showHome()
-            return
-        }
-        let project: ProjectModel?
-        do {
-            project = try await storage.fetch(ProjectModel.self, id: ProjectModel.storageId(for: id))
-        } catch {
-            Log.print.error("[DeepLink] Failed to read a project: \(error.localizedDescription)")
-            project = nil
-        }
-        if project != nil {
-            navigator.showProject(id: id)
-        } else {
-            Log.print.info("[DeepLink] Project link to an unknown project: opening the projects list")
-            navigator.showProjects()
-            projectsNotices.post(.projectNotFound)
-        }
     }
 
     /// Resolves an entry-point link (`testflight`, `remote-config`,

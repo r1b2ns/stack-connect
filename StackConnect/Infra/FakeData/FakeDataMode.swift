@@ -17,7 +17,7 @@ import Foundation
 ///   normalizer), e.g. `abc` to see the Users tab's "invalid developer ID"
 ///   error and its report. Only with the mode itself.
 /// - `-StackFakeDataEmpty YES` starts from an empty fake store (no account
-///   at all, wiped at every launch): the Home's "Connect your first account"
+///   at all, wiped at every launch): the Home's "Connect Your Accounts"
 ///   state, used by the UI tests. Only with the mode itself.
 /// - `-StackFakePlayQuota YES` makes every fake Play release-summary request
 ///   fail with the core's quota error (Http 429), to see the app list's quota
@@ -27,6 +27,26 @@ import Foundation
 ///   (an Apple ID session) instead of an API key, to see what such accounts
 ///   can't use (`AccountFeature`, e.g. App Detail's disabled Analytics).
 ///   Only with the mode itself.
+/// - `-StackFakeCodeHosts <hosts>` seeds a Northwind account only for the
+///   listed code hosts (comma-separated `CodeHostKind` raw values, e.g.
+///   `gitlab` or `github,gitlab`; `none` for no code host account). Without
+///   it every code host (GitHub, GitLab, Azure DevOps) gets one. Used by the
+///   UI tests that need a single host. Only with the mode itself.
+/// - `-StackFakeAccountDeletionHold <seconds>` keeps the account deletion
+///   screen on its running state at least that long (default 1 second), so
+///   the UI tests can inspect it. Only with the mode itself.
+/// - `-StackFakeExtraAccounts <n>` seeds `n` more accounts on top of the
+///   default set, spread across every provider type (App Store Connect,
+///   Firebase, Google Play when seeded, and the seeded code hosts), with
+///   distinct names and placeholder credentials, e.g. `12` to see a crowded
+///   account list or Delete All Accounts' running screen overflow. Invalid
+///   or negative values are ignored (none). Only with the mode itself.
+/// - `-StackFakeAscWebhookRemoved YES` drops one enabled app's webhook from
+///   the in-memory App Store Connect at launch (as if deleted there), so
+///   Settings › Push › App Store Connect shows its "Deleted in App Store
+///   Connect" row with "Recreate". With no app on yet, Northwind's Ledger
+///   Pocket is listed as on with a missing webhook. Only with the mode
+///   itself.
 ///
 /// The scheme "StackConnect Fake Data" (project.yml) pre-fills both arguments so
 /// they can be toggled in Xcode's scheme editor. See `docs/FAKE_DATA.md`.
@@ -42,7 +62,12 @@ struct FakeDataMode: Equatable, Sendable {
     static let playQuotaArgumentKey = "StackFakePlayQuota"
     static let emptyArgumentKey = "StackFakeDataEmpty"
     static let appleIdSessionArgumentKey = "StackFakeAppleIdSession"
-    static let projectArgumentKey = "StackFakeDataProject"
+    static let codeHostsArgumentKey = "StackFakeCodeHosts"
+    static let accountDeletionHoldArgumentKey = "StackFakeAccountDeletionHold"
+    static let extraAccountsArgumentKey = "StackFakeExtraAccounts"
+    static let ascWebhookRemovedArgumentKey = "StackFakeAscWebhookRemoved"
+    static let firebaseAnalyticsDeniedArgumentKey = "StackFakeFirebaseAnalyticsDenied"
+    static let projectIconsArgumentKey = "StackFakeProjectIcons"
 
     /// Run on fake data.
     let isEnabled: Bool
@@ -70,10 +95,29 @@ struct FakeDataMode: Equatable, Sendable {
     /// (only meaningful when enabled).
     let seedsAppleIdSession: Bool
 
-    /// One demo project with a fixed id (`FakeDataSeeder.demoProjectId`)
-    /// is seeded while the `projects` flag is ON (UI tests of project links;
-    /// only meaningful when enabled).
-    let seedsDemoProject: Bool
+    /// The code hosts that get a Northwind account (only meaningful when
+    /// enabled). Every host unless `-StackFakeCodeHosts` narrows it.
+    let codeHosts: Set<CodeHostKind>
+
+    /// How long the account deletion screen stays on its running state at
+    /// least, in seconds (only meaningful when enabled). `nil`: the default.
+    let accountDeletionHold: TimeInterval?
+
+    /// How many accounts are seeded on top of the default set (only
+    /// meaningful when enabled). `0` unless `-StackFakeExtraAccounts`.
+    let extraAccounts: Int
+
+    /// One enabled App Store Connect app's webhook is missing at launch
+    /// (only meaningful when enabled).
+    let removesAscWebhook: Bool
+
+    /// Firebase's Analytics link (`analyticsDetails`) answers 403
+    /// `PERMISSION_DENIED` (only meaningful when enabled).
+    let deniesFirebaseAnalytics: Bool
+
+    /// A second demo project ("Ledger", symbol icon) next to Trailhead (app
+    /// icon).
+    let seedsProjectIcons: Bool
 
     /// The switches this process was launched with.
     static let current = FakeDataMode(
@@ -89,7 +133,12 @@ struct FakeDataMode: Equatable, Sendable {
         simulatesPlayQuota: Bool = false,
         startsEmpty: Bool = false,
         seedsAppleIdSession: Bool = false,
-        seedsDemoProject: Bool = false
+        codeHosts: Set<CodeHostKind> = Set(CodeHostKind.allCases),
+        accountDeletionHold: TimeInterval? = nil,
+        extraAccounts: Int = 0,
+        removesAscWebhook: Bool = false,
+        deniesFirebaseAnalytics: Bool = false,
+        seedsProjectIcons: Bool = false
     ) {
         self.isEnabled = isEnabled
         self.shouldReset = isEnabled && shouldReset
@@ -98,7 +147,12 @@ struct FakeDataMode: Equatable, Sendable {
         self.simulatesPlayQuota = isEnabled && simulatesPlayQuota
         self.startsEmpty = isEnabled && startsEmpty
         self.seedsAppleIdSession = isEnabled && seedsAppleIdSession
-        self.seedsDemoProject = isEnabled && seedsDemoProject
+        self.codeHosts = isEnabled ? codeHosts : []
+        self.accountDeletionHold = isEnabled ? accountDeletionHold : nil
+        self.extraAccounts = isEnabled ? max(extraAccounts, 0) : 0
+        self.removesAscWebhook = isEnabled && removesAscWebhook
+        self.deniesFirebaseAnalytics = isEnabled && deniesFirebaseAnalytics
+        self.seedsProjectIcons = isEnabled && seedsProjectIcons
     }
 
     /// Parses the launch arguments (`-Key value`, the `UserDefaults` argument
@@ -122,7 +176,16 @@ struct FakeDataMode: Equatable, Sendable {
             simulatesPlayQuota: Self.flag(Self.playQuotaArgumentKey, in: arguments) ?? false,
             startsEmpty: Self.flag(Self.emptyArgumentKey, in: arguments) ?? false,
             seedsAppleIdSession: Self.flag(Self.appleIdSessionArgumentKey, in: arguments) ?? false,
-            seedsDemoProject: Self.flag(Self.projectArgumentKey, in: arguments) ?? false
+            codeHosts: Self.codeHosts(Self.value(Self.codeHostsArgumentKey, in: arguments)),
+            accountDeletionHold: Self.value(Self.accountDeletionHoldArgumentKey, in: arguments)
+                .flatMap(TimeInterval.init)
+                .flatMap { $0 >= 0 ? $0 : nil },
+            extraAccounts: Self.value(Self.extraAccountsArgumentKey, in: arguments)
+                .flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+                .flatMap { $0 >= 0 ? $0 : nil } ?? 0,
+            removesAscWebhook: Self.flag(Self.ascWebhookRemovedArgumentKey, in: arguments) ?? false,
+            deniesFirebaseAnalytics: Self.flag(Self.firebaseAnalyticsDeniedArgumentKey, in: arguments) ?? false,
+            seedsProjectIcons: Self.flag(Self.projectIconsArgumentKey, in: arguments) ?? false
         )
     }
 
@@ -149,6 +212,14 @@ struct FakeDataMode: Equatable, Sendable {
             result = arguments[valueIndex]
         }
         return result
+    }
+
+    /// The hosts listed in `-StackFakeCodeHosts` (`none` → no host, unknown
+    /// names ignored), or every host when the argument is absent.
+    private static func codeHosts(_ raw: String?) -> Set<CodeHostKind> {
+        guard let raw else { return Set(CodeHostKind.allCases) }
+        let names = raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        return Set(names.compactMap(CodeHostKind.init(rawValue:)))
     }
 
     /// `YES` / `true` / `1` → true, `NO` / `false` / `0` → false (case-insensitive),

@@ -31,6 +31,10 @@ enum AnalyticsUserProperty: String, CaseIterable, Sendable {
     /// `"app_store"`. Set once per launch by `InstallChannelReporter`, so
     /// internal and review devices can be filtered out of the funnel.
     case installChannel = "install_channel"
+    /// The role picked in the first-launch onboarding, an `OnboardingProfile`
+    /// raw value (`developer`, `marketing`, `manager`, `support`, `admin`,
+    /// `other`). Set when the profile is chosen.
+    case userProfile = "user_profile"
 
     /// The properties `AnalyticsUserPropertiesUpdater` derives from accounts.
     static let accountDerived: [AnalyticsUserProperty] = [.accountCount, .hasApple, .hasFirebase, .hasGooglePlay]

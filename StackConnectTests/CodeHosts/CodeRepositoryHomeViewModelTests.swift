@@ -2,7 +2,7 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// The repository home of code navigation (flag `codeBrowsing`): the cached
+/// The repository home of code navigation: the cached
 /// summary first, the selected branch's latest run and recent commits (with
 /// their CI, best effort), the open pull request count, picking another
 /// branch from Branches, and the failure paths.
@@ -242,12 +242,14 @@ final class CodeRepositoryHomeViewModelTests: XCTestCase {
     // MARK: - Menu
 
     func testMenuAlwaysListsTagsInApp() {
-        XCTAssertEqual(makeSUT().uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags])
+        // GitHub: Releases and Contributors too (`CodeRepositoryExtrasTests`).
+        // The board's order (`CodeIssuesViewModelTests`).
+        XCTAssertEqual(makeSUT().uiState.menuItems, [.pullRequests, .issues, .runs, .releases, .branches, .tags, .contributors])
 
         var noPage = repository
         noPage.webURL = nil
-        XCTAssertEqual(makeSUT(noPage).uiState.menuItems, [.commits, .branches, .pullRequests, .runs, .tags],
-                       "Tags is a screen of the app now, not the host's page")
+        XCTAssertTrue(makeSUT(noPage).uiState.menuItems.contains(.tags),
+                      "Tags is a screen of the app now, not the host's page")
     }
 
     // MARK: - Runs row

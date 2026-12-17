@@ -10,6 +10,9 @@ final class AccountWizardCoordinator: ObservableObject {
     @Published var isShowingFileImporter = false
     /// "How to import?".
     @Published var isShowingImportTutorial = false
+    /// "Choose File" was tapped in "How to import?": the picker opens once
+    /// the sheet is gone (presenting it while the sheet dismisses collides).
+    private(set) var opensFileImporterAfterTutorial = false
 
     private let onClose: () -> Void
 
@@ -23,6 +26,20 @@ final class AccountWizardCoordinator: ObservableObject {
 
     func presentImportTutorial() {
         isShowingImportTutorial = true
+    }
+
+    /// "Choose File" in "How to import?": closes the sheet; the picker
+    /// follows in `importTutorialDidDismiss()`.
+    func chooseFileFromImportTutorial() {
+        opensFileImporterAfterTutorial = true
+        isShowingImportTutorial = false
+    }
+
+    /// The sheet's `onDismiss`: opens the picker if "Choose File" closed it.
+    func importTutorialDidDismiss() {
+        guard opensFileImporterAfterTutorial else { return }
+        opensFileImporterAfterTutorial = false
+        presentFileImporter()
     }
 
     /// Cancel, or "View in List" on the done screen. The caller dismisses the

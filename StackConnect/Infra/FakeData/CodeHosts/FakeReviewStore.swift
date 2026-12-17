@@ -54,12 +54,7 @@ actor FakeReviewStore {
     /// comment with the verdict, the verdict your reviewer state.
     func recordReview(_ submission: CodeReviewSubmission, key: Key, viewer: CodeHostUser) {
         let date = now()
-        let verdict: CodeReviewVerdict
-        switch submission.verdict {
-        case .comment:        verdict = .commented
-        case .approve:        verdict = .approved
-        case .requestChanges: verdict = .changesRequested
-        }
+        let verdict = submission.verdict.resultingVerdict
         if verdicts[key] != .approved || verdict != .commented {
             verdicts[key] = verdict
         }

@@ -6,42 +6,22 @@ final class AuthenticatorAddFlowTests: XCTestCase {
 
     private let validURI = "otpauth://totp/GitHub:alice?secret=JBSWY3DPEHPK3PXP"
 
-    // MARK: - Suggestions
+    // MARK: - Options
 
-    func testSuggestionsAreSignInAccountsWithoutALinkedCode() async {
-        let appleId = AccountModel(id: "apple.id", name: "Dana (Apple ID)", providerType: .apple, authMethod: .appleIdSignIn)
-        let linkedAppleId = AccountModel(id: "apple.linked", name: "Jordan", providerType: .apple, authMethod: .appleIdSignIn)
-        let google = AccountModel(id: "google", name: "Northwind Firebase", providerType: .firebase, authMethod: .googleSignIn)
-        let apiKey = AccountModel(id: "key", name: "Northwind Labs", providerType: .apple)
-        let store = MockAuthenticatorStore(accounts: [AuthenticatorFixtures.account("Apple ID", order: 0, link: "apple.linked")])
-        let sut = AuthenticatorAddViewModel(
-            store: store,
-            linkableAccounts: MockAuthenticatorLinkableAccounts(accounts: [appleId, linkedAppleId, google, apiKey]),
-            imageDecoder: StubQRImageDecoder()
-        )
+    /// Regression: the "Suggested for your accounts" section (Apple ID /
+    /// Google accounts without a code) was removed from the Add sheet; its
+    /// state only holds the photo / file reading feedback.
+    func testAddSheetStateHasNoAccountSuggestions() {
+        let sut = AuthenticatorAddViewModel(imageDecoder: StubQRImageDecoder())
 
-        await sut.load()
+        let fields = Mirror(reflecting: sut.uiState).children.compactMap(\.label)
 
-        XCTAssertEqual(sut.uiState.suggestions.map(\.accountId), ["apple.id", "google"])
-        XCTAssertEqual(sut.uiState.suggestions.map(\.issuer), ["Apple ID", "Google"])
-    }
-
-    func testNoSuggestionsWithoutSignInAccounts() async {
-        let sut = AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(accounts: [AccountModel(id: "key", name: "Key", providerType: .apple)]),
-            imageDecoder: StubQRImageDecoder()
-        )
-
-        await sut.load()
-
-        XCTAssertTrue(sut.uiState.suggestions.isEmpty)
+        XCTAssertEqual(Set(fields), ["message", "isReadingPhoto", "isReadingFile"])
+        XCTAssertFalse(fields.contains { $0.localizedCaseInsensitiveContains("suggest") })
     }
 
     func testPickedPhotoWithACodeGivesADraft() async {
         let sut = AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(),
             imageDecoder: StubQRImageDecoder(payloads: [validURI])
         )
 
@@ -53,8 +33,6 @@ final class AuthenticatorAddFlowTests: XCTestCase {
 
     func testPickedPhotoWithoutACodeExplainsWhy() async {
         let sut = AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(),
             imageDecoder: StubQRImageDecoder(payloads: [])
         )
 

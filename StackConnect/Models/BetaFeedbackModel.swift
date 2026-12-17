@@ -5,7 +5,7 @@ import StackCoreRust
 
 /// The two kinds of TestFlight tester feedback, like the "Crashes" and
 /// "Screenshots" entries of App Store Connect's TestFlight sidebar.
-enum BetaFeedbackKind: String, CaseIterable, Hashable, Sendable {
+enum BetaFeedbackKind: String, CaseIterable, Codable, Hashable, Sendable {
     /// A crash the tester chose to report, with an optional comment and crash log.
     case crash
     /// A screenshot (one or more) the tester shared with a comment.
@@ -32,7 +32,7 @@ enum BetaFeedbackKind: String, CaseIterable, Hashable, Sendable {
 /// One screenshot of a screenshot feedback. `url` is a pre-signed image URL
 /// that stops working at `expirationDate`; it is loaded as a plain URL,
 /// never with the account's credentials.
-struct BetaFeedbackScreenshotModel: Hashable, Identifiable, Sendable {
+struct BetaFeedbackScreenshotModel: Codable, Hashable, Identifiable, Sendable {
     let url: String
     let width: Int?
     let height: Int?
@@ -52,7 +52,9 @@ struct BetaFeedbackScreenshotModel: Hashable, Identifiable, Sendable {
 
 /// A TestFlight tester feedback (a crash report or a screenshot), as the
 /// screens show it. Built from the Rust core's `BetaFeedbackInfo`.
-struct BetaFeedbackModel: Hashable, Identifiable, Sendable {
+/// Codable: Today's TestFlight snapshot keeps the latest ones (Now's Beta
+/// feedback widget).
+struct BetaFeedbackModel: Codable, Hashable, Identifiable, Sendable {
     let id: String
     let kind: BetaFeedbackKind
     let createdDate: Date?

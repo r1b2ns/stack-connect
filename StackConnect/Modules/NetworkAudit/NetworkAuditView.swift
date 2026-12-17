@@ -4,8 +4,9 @@ import SwiftUI
 
 @MainActor
 struct NetworkAuditViewFactory {
-    static func build() -> some View {
-        NetworkAuditEntry()
+    /// `initialFilter`: the filter chip selected on open (`.all` by default).
+    static func build(initialFilter: NetworkAuditFilter = .all) -> some View {
+        NetworkAuditEntry(initialFilter: initialFilter)
     }
 }
 
@@ -13,7 +14,11 @@ struct NetworkAuditViewFactory {
 
 private struct NetworkAuditEntry: View {
     @StateObject private var coordinator = NetworkAuditCoordinator()
-    @StateObject private var viewModel = NetworkAuditViewModel()
+    @StateObject private var viewModel: NetworkAuditViewModel
+
+    init(initialFilter: NetworkAuditFilter) {
+        _viewModel = StateObject(wrappedValue: NetworkAuditViewModel(initialFilter: initialFilter))
+    }
 
     var body: some View {
         NetworkAuditView(viewModel: viewModel)
@@ -24,7 +29,7 @@ private struct NetworkAuditEntry: View {
 // MARK: - View
 
 /// Settings › Privacy › Audit: everything the app sent and received, kept
-/// only on this device. Pushed on the Home stack (`HomeRoute.networkAudit`).
+/// only on this device. Pushed on the Home stack (`HomeRoute.networkAudit(initialFilter:)`).
 ///
 /// Regular width with room for two columns (iPad, where the split view gives
 /// the Audit the whole width, and Mac): the list (~400pt) and the selected

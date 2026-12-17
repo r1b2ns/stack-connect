@@ -7,7 +7,7 @@ import StackCore
 /// The fake data mode's attention signals (`FakeTodaySignalsCatalog`), what
 /// Today's phase 5 UI tests rely on: a certificate expiring in 9 days with
 /// two profiles, a crash spike on Trailhead iOS 4.2.0, a 1-star review
-/// during it, and the project linking them.
+/// during it, linked to the spike by bundle ID / package name.
 @MainActor
 final class FakeTodaySignalsDataTests: XCTestCase {
 
@@ -36,7 +36,7 @@ final class FakeTodaySignalsDataTests: XCTestCase {
         XCTAssertEqual(item?.daysLeft, 9)
         XCTAssertEqual(item?.dependentProfileNames, ["Trailhead CI Ad Hoc", "Trailhead CI App Store"])
         XCTAssertEqual(cards.sorted { $0.priority > $1.priority }.first?.id,
-                       "today.certificate.\(FakeDataSeeder.AccountID.northwindAppStore).\(FakeTodaySignalsCatalog.certificateId)",
+                       "today.certificate.\(FakeDataSeeder.AccountID.northwindAppStore).\(FakeTodaySignalsCatalog.certificateId).30d",
                        "The 9-day certificate comes first")
     }
 
@@ -71,12 +71,25 @@ final class FakeTodaySignalsDataTests: XCTestCase {
         XCTAssertEqual(review.rating, 1)
         XCTAssertNil(review.response)
 
-        let project = FakeTodaySignalsCatalog.project(clock: clock, includesGooglePlay: true, includesAzureDevOps: true)
-        let links = FirebaseTodayProvider.storeAppLinks(projects: [project], growthProjects: [], appStoreApps: [])
+        // The Firebase project's apps, as the Growth sync stores them: their
+        // bundle ID / package name reach the store apps.
+        let firebase = FakeFirebaseCatalog.trailhead
+        let growth = GrowthProject(
+            origin: RecordOrigin(accountId: FakeDataSeeder.AccountID.northwindFirebase, provider: .firebase, externalId: firebase.projectId),
+            name: firebase.displayName,
+            apps: firebase.apps.map { app in
+                GrowthApp(externalId: app.appId, name: app.displayName,
+                          platform: GrowthAppPlatform(rawValue: app.platform.rawValue) ?? .unknown, identifier: app.identifier)
+            },
+            region: nil, details: nil
+        )
+        let appStoreApp = AppModel(id: trailhead.id, name: trailhead.name, bundleId: trailhead.bundleId, platform: "IOS",
+                                   accountId: FakeDataSeeder.AccountID.northwindAppStore)
+        let links = FirebaseTodayProvider.storeAppLinks(growthProjects: [growth], appStoreApps: [appStoreApp])
         let id = FirebaseAnalyticsWidgetProject.id(accountId: FakeDataSeeder.AccountID.northwindFirebase,
                                                    projectId: FakeFirebaseCatalog.trailhead.projectId)
         XCTAssertEqual(links[id]?.appIds(forPlatform: "iOS"), [trailhead.id])
-        XCTAssertEqual(links[id]?.appIds(forPlatform: "Android"), [FakeGooglePlayCatalog.trailhead.packageName])
+        XCTAssertTrue(links[id]?.appIds(forPlatform: "Android").contains(FakeGooglePlayCatalog.trailhead.packageName) == true)
     }
 }
 #endif

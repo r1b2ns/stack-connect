@@ -35,7 +35,7 @@ final class CodeHostWizardTests: XCTestCase {
     }
 
     private var allOn: FeatureFlags {
-        .testing([.githubAccounts: true, .gitlabAccounts: true, .azureDevOpsAccounts: true])
+        .testing([:])
     }
 
     private func makeSUT(_ entry: AccountWizardEntry = .chooseKind) -> AccountWizardViewModel {
@@ -264,9 +264,9 @@ final class CodeHostWizardTests: XCTestCase {
     }
 
     func testTokenPages() {
-        XCTAssertEqual(CodeHostKind.github.tokenPageURL()?.absoluteString, "https://github.com/settings/personal-access-tokens/new")
+        XCTAssertEqual(CodeHostKind.github.tokenPageURL()?.absoluteString, "https://github.com/settings/personal-access-tokens/new?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&metadata=read&contents=read&pull_requests=read&actions=read&issues=read")
         XCTAssertEqual(CodeHostKind.gitlab.tokenPageURL(instanceURL: URL(string: "https://git.example.com"))?.absoluteString,
-                       "https://git.example.com/-/user_settings/personal_access_tokens")
+                       "https://git.example.com/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api")
         XCTAssertEqual(CodeHostKind.azureDevOps.tokenPageURL(organization: "northwind")?.absoluteString,
                        "https://dev.azure.com/northwind/_usersSettings/tokens")
     }
@@ -278,10 +278,10 @@ final class CodeHostWizardTests: XCTestCase {
     /// when blank, self-managed otherwise), the Azure DevOps organization.
     func testCopyTokenPageLinkCopiesTheTokenPageForEachHost() {
         let cases: [(host: CodeHostKind, instanceURL: String, organization: String, expected: String)] = [
-            (.github, "", "", "https://github.com/settings/personal-access-tokens/new"),
-            (.gitlab, "", "", "https://gitlab.com/-/user_settings/personal_access_tokens"),
-            (.gitlab, " git.example.com/api/v4/ ", "", "https://git.example.com/-/user_settings/personal_access_tokens"),
-            (.gitlab, "https://code.example.org/gitlab", "", "https://code.example.org/gitlab/-/user_settings/personal_access_tokens"),
+            (.github, "", "", "https://github.com/settings/personal-access-tokens/new?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&metadata=read&contents=read&pull_requests=read&actions=read&issues=read"),
+            (.gitlab, "", "", "https://gitlab.com/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api"),
+            (.gitlab, " git.example.com/api/v4/ ", "", "https://git.example.com/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api"),
+            (.gitlab, "https://code.example.org/gitlab", "", "https://code.example.org/gitlab/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api"),
             (.azureDevOps, "", "northwind", "https://dev.azure.com/northwind/_usersSettings/tokens"),
             (.azureDevOps, "", "https://dev.azure.com/northwind/Trailhead", "https://dev.azure.com/northwind/_usersSettings/tokens"),
             (.azureDevOps, "", "", "https://dev.azure.com")
@@ -312,7 +312,7 @@ final class CodeHostWizardTests: XCTestCase {
     /// and the text copied, at gitlab.com's token page.
     func testAnUnusableGitLabAddressFallsBackToGitLabDotCom() {
         XCTAssertEqual(AccountWizardCodeHostHelp.tokenPageURL(for: .gitlab, instanceURL: "http://git.example.com", organization: "")?.absoluteString,
-                       "https://gitlab.com/-/user_settings/personal_access_tokens",
+                       "https://gitlab.com/-/user_settings/personal_access_tokens?name=StackConnect&description=Access%20for%20the%20StackConnect%20app&scopes=read_api",
                        "An unusable address falls back to gitlab.com, as the link does")
     }
 

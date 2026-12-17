@@ -103,7 +103,7 @@ private struct AccountReconnectWizardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $coordinator.wizardEntry) { entry in
-                AccountWizardViewFactory.build(entry: entry) {
+                AccountWizardViewFactory.build(entry: entry, source: .accountStatus) {
                     coordinator.dismissWizard()
                     Task { await onFinish() }
                 }

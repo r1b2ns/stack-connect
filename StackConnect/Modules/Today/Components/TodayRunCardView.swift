@@ -14,7 +14,7 @@ struct TodayRunCardView: View {
     var body: some View {
         Button(action: action) {
             StackLiveRunView(pipeline: pipeline, style: .card, isNew: item.isNew, identifierPrefix: "today.run")
-                .stackSurface()
+                .nowCardSurface()
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)

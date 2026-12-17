@@ -1,4 +1,3 @@
-import Combine
 import UIKit
 import UserNotifications
 
@@ -24,23 +23,25 @@ final class UIApplicationRemoteNotificationRegistrar: RemoteNotificationRegister
 /// on change.
 @MainActor
 protocol PushAlertTokenRefreshing: AnyObject {
-    /// Registers for, or stops, the alert pushes to match the flag and the
-    /// repositories turned on now.
+    /// Registers for, or stops, the alert pushes to match the repositories
+    /// turned on now.
     func refresh() async
 }
 
 /// The code host alert pushes' side of the device (plan
-/// `push-subscription.md`, Phase 3): asks notification permission (through
-/// `NotificationPermissionService`) when the first repository is turned on
-/// and at launch while one is, registers for remote notifications and sends
+/// `push-subscription.md`, Phase 3): while notifications are allowed and a
+/// repository is turned on (at launch and on every change), registers for
+/// remote notifications and sends
 /// the APNs device token to the relay (`PUT /v1/devices/me {alertToken}`)
 /// only when it changed (the last one sent is in the Keychain).
 ///
-/// - Flag `ciLiveActivity` OFF, or no repository turned on: the relay
-///   forgets the token (`alertToken: null`).
-/// - Once per launch while ON: the webhooks' events are brought up to date
+/// - No repository nor App Store Connect app turned on (webhook or "Revenue alerts"): the relay forgets the token
+///   (`alertToken: null`).
+/// - Once per launch while active: the webhooks' events are brought up to date
 ///   (`CIPushSubscriptionManaging.syncWebhookEvents`).
-/// - A background launch never shows the permission prompt.
+/// - Never shows the permission prompt: it is asked only in the push
+///   onboarding's permission step (`PushOnboardingViewModel`). Never
+///   answered counts as not allowed.
 /// - Does nothing in a unit-test host.
 @MainActor
 final class PushAlertTokenController: PushAlertTokenRefreshing {
@@ -50,73 +51,77 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
         return PushAlertTokenController(isHostEnabled: !isUnitTestHost)
     }()
 
-    static let authorizationOptions: UNAuthorizationOptions = [.alert, .sound, .badge]
-
     private let injectedRelay: (any PushRelayClienting)?
     private let injectedSubscriptions: CIPushSubscriptionStoring?
+    private let injectedAppStoreHooks: AppStoreHookStoring?
+    private let injectedRevenueHooks: AppStoreRevenueHookStoring?
+    private let injectedPlayRevenueHooks: GooglePlayRevenueHookStoring?
     private let authorizationCenter: NotificationAuthorizationCenter
-    private let injectedPermission: NotificationPermissionRequesting?
     private let remoteRegistrar: RemoteNotificationRegistering
-    private let canPrompt: () -> Bool
     private let syncWebhookEvents: () async -> Void
-    private let featureFlags: FeatureFlags
     private let isHostEnabled: Bool
-    private var cancellables: Set<AnyCancellable> = []
+    private var hasStarted = false
     private var didSyncWebhookEvents = false
 
     /// Hex of the device token APNs gave this launch.
     private(set) var deviceToken: String?
-    /// Alert pushes are wanted now (flag ON, a repository on, registered).
+    /// Alert pushes are wanted now (a repository on, registered).
     private(set) var isActive = false
 
     init(
         relay: (any PushRelayClienting)? = nil,
         subscriptions: CIPushSubscriptionStoring? = nil,
+        appStoreHooks: AppStoreHookStoring? = nil,
+        revenueHooks: AppStoreRevenueHookStoring? = nil,
+        playRevenueHooks: GooglePlayRevenueHookStoring? = nil,
         authorizationCenter: NotificationAuthorizationCenter = SystemNotificationAuthorizationCenter(),
-        permission: NotificationPermissionRequesting? = nil,
         remoteRegistrar: RemoteNotificationRegistering? = nil,
-        canPrompt: @escaping () -> Bool = { UIApplication.shared.applicationState != .background },
         syncWebhookEvents: (() async -> Void)? = nil,
-        featureFlags: FeatureFlags = .shared,
         isHostEnabled: Bool = true
     ) {
         self.injectedRelay = relay
         self.injectedSubscriptions = subscriptions
+        self.injectedAppStoreHooks = appStoreHooks
+        self.injectedRevenueHooks = revenueHooks
+        self.injectedPlayRevenueHooks = playRevenueHooks
         self.authorizationCenter = authorizationCenter
-        self.injectedPermission = permission
         self.remoteRegistrar = remoteRegistrar ?? UIApplicationRemoteNotificationRegistrar()
-        self.canPrompt = canPrompt
-        self.syncWebhookEvents = syncWebhookEvents ?? { await CIPushSubscriptionService.shared.syncWebhookEvents() }
-        self.featureFlags = featureFlags
+        self.syncWebhookEvents = syncWebhookEvents ?? {
+            await CIPushSubscriptionService.shared.syncWebhookEvents()
+            await AppStorePushService.shared.syncEventTypes()
+        }
         self.isHostEnabled = isHostEnabled
     }
 
     /// Read late: the DEBUG fake data mode swaps them at launch.
     private var relay: any PushRelayClienting { injectedRelay ?? BackendEnvironment.pushRelay }
     private lazy var subscriptions: CIPushSubscriptionStoring = injectedSubscriptions ?? CIPushSubscriptionStore()
-    private var permission: NotificationPermissionRequesting { injectedPermission ?? NotificationPermissionService.shared }
+    private lazy var appStoreHooks: AppStoreHookStoring = injectedAppStoreHooks ?? AppStoreHookStore()
+    private lazy var revenueHooks: AppStoreRevenueHookStoring = injectedRevenueHooks ?? AppStoreRevenueHookStore()
+    private lazy var playRevenueHooks: GooglePlayRevenueHookStoring = injectedPlayRevenueHooks ?? GooglePlayRevenueHookStore()
 
     // MARK: - App wiring
 
-    /// Called once at launch: follows the flag live.
-    func start(flagChanges: AnyPublisher<Void, Never>? = nil) {
-        guard isHostEnabled, cancellables.isEmpty else { return }
-        (flagChanges ?? FeatureFlagsStore.shared.changes)
-            .sink { [weak self] in
-                guard let self else { return }
-                Task { await self.refresh() }
-            }
-            .store(in: &cancellables)
+    /// Called once at launch.
+    func start() {
+        guard isHostEnabled, !hasStarted else { return }
+        hasStarted = true
         Task { await refresh() }
     }
 
     func refresh() async {
         guard isHostEnabled else { return }
-        guard featureFlags.isEnabled(.ciLiveActivity) else {
-            await turnOff()
-            return
-        }
-        guard !(await subscriptions.subscriptions().isEmpty) else {
+        // A repository (code host alerts) or an App Store Connect app
+        // (Phase 4) turned on.
+        let hasRepositories = !(await subscriptions.subscriptions().isEmpty)
+        let hasApps = await appStoreHooks.entries().contains(where: \.isEnabled)
+        // An app with "Revenue alerts" on (its App Store Server
+        // Notifications through the relay), or a Google Play account with
+        // them on (its Real-time developer notifications).
+        let hasAppStoreRevenueApps = !(await revenueHooks.entries().isEmpty)
+        let hasPlayRevenueAccounts = !(await playRevenueHooks.entries().isEmpty)
+        let hasRevenueApps = hasAppStoreRevenueApps || hasPlayRevenueAccounts
+        guard hasRepositories || hasApps || hasRevenueApps else {
             await turnOff()
             return
         }
@@ -134,6 +139,9 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
             Log.print.info("[PushAlerts] Notifications not allowed: no alert token")
             return
         }
+        // Once per launch: a token the relay lost is forgotten, so the one
+        // below (or APNs' callback) is sent again.
+        await relay.reconcileSentTokens()
         remoteRegistrar.registerForRemoteNotifications()
         // Already known this launch (a repository turned on later): APNs
         // may not call back again.
@@ -159,14 +167,11 @@ final class PushAlertTokenController: PushAlertTokenRefreshing {
 
     // MARK: - Private
 
-    /// Allowed now; asks first when the person never answered and the app
-    /// is on screen.
+    /// Allowed now. Never asks: never answered (`.notDetermined`) is not
+    /// allowed until the push onboarding's permission step grants it.
     private func isAuthorized() async -> Bool {
         let status = await authorizationCenter.authorizationStatus()
-        if status == .notDetermined {
-            guard canPrompt() else { return false }
-            return await permission.requestAuthorization(options: Self.authorizationOptions)
-        }
+        guard status != .notDetermined else { return false }
         return NotificationPermissionService.isEnabled(status)
     }
 

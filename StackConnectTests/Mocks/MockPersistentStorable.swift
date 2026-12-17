@@ -1,7 +1,7 @@
 import Foundation
 @testable import StackConnect
 
-actor MockPersistentStorable: PersistentStorable {
+actor MockPersistentStorable: PersistentStorable, PersistentStoreWiping {
 
     /// Error thrown by operations configured through the failure-injection API.
     struct InjectedFailure: Error {}
@@ -112,6 +112,27 @@ actor MockPersistentStorable: PersistentStorable {
 
     func deleteAllRecords(accountId: String) throws {
         recordTable.deleteAll(accountId: accountId)
+    }
+
+    // MARK: - Wipe
+
+    /// Makes `deleteEverything` throw `InjectedFailure` (nothing is deleted).
+    private var failsDeleteEverything = false
+
+    func failDeleteEverything() {
+        failsDeleteEverything = true
+    }
+
+    func deleteEverything() throws {
+        if failsDeleteEverything { throw InjectedFailure() }
+        store = [:]
+        recordTable = InMemoryRecordTable()
+    }
+
+    /// Test helper: how many rows are stored, every type and account-scoped
+    /// record included.
+    func totalRowCount(recordTypes: [String]) -> Int {
+        store.values.reduce(0) { $0 + $1.count } + recordTypes.reduce(0) { $0 + recordTable.all(typeName: $1).count }
     }
 
     /// Test helper: every account-scoped row of `typeName`, whatever its account.

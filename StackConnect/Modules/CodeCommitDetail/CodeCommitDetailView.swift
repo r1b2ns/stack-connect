@@ -28,8 +28,7 @@ private struct CodeCommitDetailEntry: View {
 
 /// One commit (CommitDetail board): message, author, copy SHA, branch and
 /// parent chips, the checks card, and the changed files, each opening its
-/// diff. Pushed by `CodeCommitButton` (repository home, Commits) while
-/// `codeBrowsing` is ON.
+/// diff. Pushed by `CodeCommitButton` (repository home, Commits).
 struct CodeCommitDetailView<ViewModel: CodeCommitDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel

@@ -3,10 +3,9 @@ import StackProtocols
 @testable import StackConnect
 
 /// The pull request list with pull request reviews (plan
-/// `pull-request-reviews.md`, phase 2, `codeBrowsing` ON): the filters All /
+/// `pull-request-reviews.md`, phase 2): the filters All /
 /// To Review / Mine from the token's user, the review state and CI dot per
-/// row (best effort), the empty state per filter; OFF, the plain list as
-/// before.
+/// row (best effort), the empty state per filter.
 @MainActor
 final class CodePullRequestListReviewTests: XCTestCase {
 
@@ -51,8 +50,7 @@ final class CodePullRequestListReviewTests: XCTestCase {
 
     private func makeSUT(reviews: Bool = true) -> CodePullRequestListViewModel {
         CodePullRequestListViewModel(repository: repository, account: account, storage: storage, keychain: keychain,
-                                     analytics: analytics, providers: factory,
-                                     featureFlags: .testing([.codeBrowsing: reviews]))
+                                     analytics: analytics, providers: factory)
     }
 
     // MARK: - Filters
@@ -197,18 +195,4 @@ final class CodePullRequestListReviewTests: XCTestCase {
 
     // MARK: - Flag OFF
 
-    func testWithoutPullRequestReviewsTheListIsPlainAsBefore() async {
-        reader.summaries = [48: CodePullRequestReviewSummary(approvals: 1, changesRequested: false, awaitsViewer: true, hasConflicts: nil)]
-        browser.statusesResult = .success(["sha48": .failed])
-        let sut = makeSUT(reviews: false)
-
-        await sut.load()
-
-        XCTAssertEqual(sut.uiState.pullRequests.count, 4)
-        XCTAssertEqual(sut.uiState.availableFilters, [])
-        XCTAssertNil(sut.uiState.reviewState(of: sut.uiState.pullRequests[0]))
-        XCTAssertNil(sut.uiState.ci(of: sut.uiState.pullRequests[0]))
-        XCTAssertTrue(reader.summaryCalls.isEmpty)
-        XCTAssertTrue(browser.statusCalls.isEmpty)
-    }
 }

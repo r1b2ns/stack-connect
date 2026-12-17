@@ -30,12 +30,7 @@ struct AccountProviderGroup: Identifiable, Hashable {
 
     /// The collapse key (`AccountGroupCollapseStoring`): the store's raw
     /// value, or the category's ("code").
-    var id: String {
-        switch kind {
-        case .provider(let provider): return provider.rawValue
-        case .category(let category): return category.rawValue
-        }
-    }
+    var id: String { kind.id }
 
     /// The store of a single-store section, `nil` for a category section.
     var provider: ProviderType? {
@@ -43,9 +38,43 @@ struct AccountProviderGroup: Identifiable, Hashable {
         return nil
     }
 
-    /// The stores the section holds accounts of (its "Add" choices).
+    /// The stores the section holds accounts of.
+    var providers: [ProviderType] { kind.providers }
+
+    var title: String { kind.title }
+
+    var iconName: String { kind.iconName }
+
+    var color: Color { kind.color }
+}
+
+// MARK: - Kind
+
+/// The section of a store (or of a category such as Code), shared by the
+/// accounts lists and a project's items (`StackProjectGrouping`).
+extension AccountProviderGroup.Kind {
+
+    /// The section of `provider`: its own, or its category's when the
+    /// category groups its services in one section (the code hosts: Code).
+    init(provider: ProviderType) {
+        if provider.category.groupTitle != nil {
+            self = .category(provider.category)
+        } else {
+            self = .provider(provider)
+        }
+    }
+
+    /// The store's raw value, or the category's ("code").
+    var id: String {
+        switch self {
+        case .provider(let provider): return provider.rawValue
+        case .category(let category): return category.rawValue
+        }
+    }
+
+    /// The stores the section holds, in the accounts lists' order.
     var providers: [ProviderType] {
-        switch kind {
+        switch self {
         case .provider(let provider):
             return [provider]
         case .category(let category):
@@ -56,24 +85,30 @@ struct AccountProviderGroup: Identifiable, Hashable {
     }
 
     var title: String {
-        switch kind {
+        switch self {
         case .provider(let provider): return provider.displayName
         case .category(let category): return category.groupTitle ?? ""
         }
     }
 
     var iconName: String {
-        switch kind {
+        switch self {
         case .provider(let provider): return provider.iconName
         case .category(let category): return category.groupIconName
         }
     }
 
     var color: Color {
-        switch kind {
+        switch self {
         case .provider(let provider): return provider.color
         case .category: return .indigo
         }
+    }
+
+    /// The position of the section: App Store Connect, Google Play,
+    /// Firebase, then Code.
+    var displayOrder: Int {
+        providers.map(AccountWizardConfig.displayOrder).min() ?? .max
     }
 }
 

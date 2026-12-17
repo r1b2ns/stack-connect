@@ -1,8 +1,7 @@
 import XCTest
 
-/// Code navigation (flag `codeBrowsing`, plan `code-navigation.md`) on the
-/// fake GitHub repository `northwind-labs/trailhead-ios`: OFF, a repository
-/// opens the old detail; ON, the repository home leads to Branches, Commits,
+/// Code navigation (plan `code-navigation.md`) on the fake GitHub repository
+/// `northwind-labs/trailhead-ios`: the repository home leads to Branches, Commits,
 /// a commit's detail and its diffs, and Runs with the full run detail
 /// (stages, jobs that didn't run, jobs still waiting).
 final class CodeNavigationUITests: XCTestCase {
@@ -20,24 +19,13 @@ final class CodeNavigationUITests: XCTestCase {
 
     // MARK: - Flag OFF
 
-    func testWithTheFlagOffARepositoryOpensTheOldDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: false)
-        app.openCodeRepository(CodeNavigationUITest.githubRepository)
-
-        XCTAssertTrue(app.element("codeRepositoryDetail.latestRun").waitForExistence(timeout: 15), "The old detail's latest run")
-        XCTAssertFalse(app.element("codeRepositoryHome.branch").exists, "No branch picker")
-        XCTAssertFalse(app.element("codeRepositoryHome.branches").exists, "No Branches")
-        XCTAssertFalse(app.element("codeRepositoryHome.commits").exists, "No Commits")
-        XCTAssertFalse(app.element("codeRepositoryHome.runs").exists, "No Runs")
-    }
-
     // MARK: - Tags
 
     /// Tags in the app (2026-12-09): picking v2.6.0 makes the home show the
     /// tag (tag icon, "Switch Branch" still opens Branches) and its latest
     /// run, Build & Test #808; Tags then checks it, and Branches checks none.
     func testPickingATagShowsItAndItsRunOnTheHome() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         let refRow = app.buttons["codeRepositoryHome.branch"].firstMatch
@@ -79,7 +67,7 @@ final class CodeNavigationUITests: XCTestCase {
     // MARK: - Branches, commits, commit detail, diff
 
     func testBranchesCommitsCommitDetailAndDiff() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
 
         // The home: the default branch and its latest run, UI Tests #811
@@ -92,16 +80,23 @@ final class CodeNavigationUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("Failed"), card.label)
 
         // Branches › feature/projects: back on the home, on that branch.
-        app.buttons["codeRepositoryHome.branches"].firstMatch.tap()
+        // The menu follows the board now (Branches below Releases, Commits).
+        let branches = app.buttons["codeRepositoryHome.branches"].firstMatch
+        XCTAssertTrue(app.scrollTo(branches), "The Branches row")
+        branches.tap()
         let feature = app.buttons["codeBranches.branch.\(CodeNavigationUITest.featureBranch)"].firstMatch
         XCTAssertTrue(feature.waitForExistence(timeout: 15), "feature/projects in Branches")
         feature.tap()
+        // Back on the home where Branches was (lower in the menu now): up to the branch row.
+        XCTAssertTrue(app.scrollBackTo(branchRow), "The branch row")
         XCTAssertTrue(waitForLabel(of: branchRow, containing: CodeNavigationUITest.featureBranch, timeout: 10),
                       "The home shows the picked branch: \(branchRow.label)")
         XCTAssertTrue(waitForLabel(of: card, containing: "Build & Test", timeout: 15), "That branch's latest run: \(card.label)")
 
         // Commits › the rich commit.
-        app.buttons["codeRepositoryHome.commits"].firstMatch.tap()
+        let commits = app.buttons["codeRepositoryHome.commits"].firstMatch
+        XCTAssertTrue(app.scrollTo(commits), "The Commits row")
+        commits.tap()
         let commit = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",
                                                       "codeCommit.row", CodeNavigationUITest.richCommitTitle)).firstMatch
         XCTAssertTrue(commit.waitForExistence(timeout: 15), "The commit in Commits")
@@ -136,7 +131,7 @@ final class CodeNavigationUITests: XCTestCase {
     // MARK: - Runs
 
     func testRunsFilterAndTheFullRunDetail() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true)
+        app = CodeNavigationUITest.launch()
         app.openCodeRepository(CodeNavigationUITest.githubRepository)
         app.openRuns()
 
@@ -179,10 +174,14 @@ final class CodeNavigationUITests: XCTestCase {
     /// Regression: the Runs filter chips were cut at the trailing edge (the
     /// strip sat inside the row's insets, the last chip ran past it). The
     /// strip now spans the row like the run rows, and the last chip ("Mine")
-    /// is fully inside it — checked in Portuguese, the widest copy.
+    /// scrolls fully inside it — checked in Portuguese, the widest copy.
+    /// Whether the chips fit without scrolling depends on the device and the
+    /// OS's list margins (on an iPhone 16 Pro / iOS 18 the Portuguese chips
+    /// are ~17 pt wider than the row), so the strip is scrolled to its end
+    /// first, as a user would.
     func testTheRunsFilterChipsAreNotCutAtTheEdge() {
-        app = CodeNavigationUITest.launch(codeBrowsing: true, language: "pt-BR", locale: "pt_BR")
-        app.openCodeRepository(CodeNavigationUITest.githubRepository, accountsLabel: "Contas", tokenLabel: "Token de acesso pessoal")
+        app = CodeNavigationUITest.launch(language: "pt-BR", locale: "pt_BR")
+        app.openCodeRepository(CodeNavigationUITest.githubRepository, tokenLabel: "Token de acesso pessoal")
         let runs = app.element("codeRepositoryHome.runs")
         XCTAssertTrue(app.scrollTo(runs), "The Runs row")
         runs.tap()
@@ -194,6 +193,7 @@ final class CodeNavigationUITests: XCTestCase {
         let chips = strip.buttons
         XCTAssertEqual(chips.count, 4, "All, Failed, Running, Mine")
         let last = chips.element(boundBy: chips.count - 1)
+        strip.swipeLeft()
 
         XCTAssertLessThanOrEqual(strip.frame.minX, row.frame.minX + 1, "The strip starts where the rows start")
         XCTAssertGreaterThanOrEqual(strip.frame.maxX, row.frame.maxX - 1, "The strip ends where the rows end")

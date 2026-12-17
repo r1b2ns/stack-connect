@@ -167,8 +167,6 @@ final class AuthenticatorImportPreviewViewModelTests: XCTestCase {
 
     private func makeAddViewModel(file: String?, analytics: MockAnalyticsTracker) -> AuthenticatorAddViewModel {
         AuthenticatorAddViewModel(
-            store: MockAuthenticatorStore(),
-            linkableAccounts: MockAuthenticatorLinkableAccounts(),
             imageDecoder: StubQRImageDecoder(),
             fileReader: StubFileReader(data: file.map { Data($0.utf8) }),
             analytics: analytics

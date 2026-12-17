@@ -39,7 +39,7 @@ final class DeliveryCorrelatorTests: XCTestCase {
         let apps = apps ?? [amperia]
         return DeliveryCorrelator.Input(
             repositories: [DeliveryRepositoryRuns(accountId: "az", repository: repository, runs: runs, events: events)],
-            links: [repository.id: DeliveryLinkResolver.Link(kind: .project(name: "EV"), apps: apps)],
+            links: [repository.id: DeliveryLinkResolver.Link(kind: .strongMatch, apps: apps)],
             builds: Dictionary(grouping: builds, by: \.appKey),
             memory: memory,
             now: now
@@ -70,7 +70,7 @@ final class DeliveryCorrelatorTests: XCTestCase {
         XCTAssertEqual(delivery.stage(.upload)?.startedAt, minutes(-42))
         XCTAssertEqual(delivery.stage(.processing)?.endedAt, minutes(-30))
         XCTAssertEqual(delivery.endedAt, minutes(-30))
-        XCTAssertEqual(delivery.link, .project(name: "EV"))
+        XCTAssertEqual(delivery.link, .strongMatch)
     }
 
     func testABuildBeforeTheRunStartedIsNotItsBuild() {
@@ -267,24 +267,7 @@ final class DeliveryCorrelatorTests: XCTestCase {
         DeliveryCatalogApp(store: store, accountId: store == .googlePlay ? "play" : "asc", appId: id, name: name, identifier: identifier)
     }
 
-    func testAProjectLinksTheRepositoryToItsAppsWithTheirNicknames() throws {
-        let project = ProjectModel(name: "EV", links: [
-            ProjectLink(item: .repository(accountId: "az", host: .azureDevOps, path: "northwind/mobile/EV-White-Label")),
-            ProjectLink(item: .appStoreApp(accountId: "asc", appId: "a1"), nickname: "Voltly"),
-            ProjectLink(item: .googlePlayApp(accountId: "play", packageName: "com.northwind.amperia")),
-            ProjectLink(item: .firebaseApp(accountId: "fb", projectId: "amperia", appId: "1:123:android:x"))
-        ])
-        let catalog = [catalogApp(.testFlight, "a1", name: "Amperia", identifier: "com.northwind.amperia"),
-                       catalogApp(.googlePlay, "com.northwind.amperia", name: "Amperia", identifier: "com.northwind.amperia")]
-
-        let link = try XCTUnwrap(DeliveryLinkResolver.link(for: repository, projects: [project], catalog: catalog, firebaseAccountIds: ["fb"]))
-
-        XCTAssertEqual(link.kind, .project(name: "EV"))
-        XCTAssertEqual(link.apps.map(\.name), ["Voltly", "Amperia", "EV (android)"])
-        XCTAssertEqual(link.apps.map(\.store), [.testFlight, .googlePlay, .appDistribution])
-    }
-
-    func testWithoutAProjectOnlyAStrongMatchLinks() throws {
+    func testOnlyAStrongMatchLinks() throws {
         let trailheadIOS = CodeHostFixtures.repository(.github, path: "northwind-labs/trailhead-ios")
         let trailheadAndroid = CodeHostFixtures.repository(.gitlab, path: "northwind/mobile/trailhead-android")
         let maps = CodeHostFixtures.repository(.github, path: "northwind-labs/trailhead-maps")
@@ -292,22 +275,31 @@ final class DeliveryCorrelatorTests: XCTestCase {
                        catalogApp(.googlePlay, "com.northwind.trailhead", name: "Trailhead", identifier: "com.northwind.trailhead"),
                        catalogApp(.testFlight, "a2", name: "Ledger Pocket", identifier: "com.northwind.ledger")]
 
-        let ios = try XCTUnwrap(DeliveryLinkResolver.link(for: trailheadIOS, projects: [], catalog: catalog))
+        let ios = try XCTUnwrap(DeliveryLinkResolver.link(for: trailheadIOS, catalog: catalog))
         XCTAssertEqual(ios.kind, .strongMatch)
         XCTAssertEqual(ios.apps.map(\.store), [.testFlight], "the iOS repository, not the Play app")
-        XCTAssertEqual(DeliveryLinkResolver.link(for: trailheadAndroid, projects: [], catalog: catalog)?.apps.map(\.store), [.googlePlay])
-        XCTAssertNil(DeliveryLinkResolver.link(for: maps, projects: [], catalog: catalog), "a similar name is not strong")
+        XCTAssertEqual(DeliveryLinkResolver.link(for: trailheadAndroid, catalog: catalog)?.apps.map(\.store), [.googlePlay])
+        XCTAssertNil(DeliveryLinkResolver.link(for: maps, catalog: catalog), "a similar name is not strong")
         let named = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/Ledger Pocket")
-        XCTAssertEqual(DeliveryLinkResolver.link(for: named, projects: [], catalog: catalog)?.apps.map(\.appId), ["a2"], "the app's name exactly")
+        XCTAssertEqual(DeliveryLinkResolver.link(for: named, catalog: catalog)?.apps.map(\.appId), ["a2"], "the app's name exactly")
     }
 
-    func testARepositoryInAProjectWithoutStoreAppsDeliversNowhere() {
-        let project = ProjectModel(name: "Docs", links: [
-            ProjectLink(item: .repository(accountId: "az", host: .azureDevOps, path: repository.fullPath))
-        ])
-        let catalog = [catalogApp(.testFlight, "a1", name: "EV White Label", identifier: "com.northwind.ev")]
+    func testARepositoryNamedLikeTheBundleIdWithAPlatformWordLinksEveryVariant() throws {
+        let whiteLabel = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/amperia-ios")
+        let catalog = [catalogApp(.testFlight, "a1", name: "Amperia", identifier: "com.northwind.amperia"),
+                       catalogApp(.testFlight, "a2", name: "Amperia QA", identifier: "com.northwind.amperia.qa"),
+                       catalogApp(.googlePlay, "com.northwind.amperia", name: "Amperia", identifier: "com.northwind.amperia")]
 
-        XCTAssertNil(DeliveryLinkResolver.link(for: repository, projects: [project], catalog: catalog),
-                     "a project decides: no strong-match fallback")
+        let link = try XCTUnwrap(DeliveryLinkResolver.link(for: whiteLabel, catalog: catalog))
+
+        XCTAssertEqual(link.kind, .strongMatch)
+        XCTAssertEqual(link.apps.map(\.appId), ["a1", "a2"], "both iOS variants, not the Play app (\"ios\" is not a Play word)")
+    }
+
+    func testARepositoryNamedLikeNoAppDeliversNowhere() {
+        let catalog = [catalogApp(.testFlight, "a1", name: "EV White Label", identifier: "com.northwind.ev")]
+        let docs = CodeHostFixtures.repository(.azureDevOps, path: "northwind/Mobile/docs")
+
+        XCTAssertNil(DeliveryLinkResolver.link(for: docs, catalog: catalog))
     }
 }

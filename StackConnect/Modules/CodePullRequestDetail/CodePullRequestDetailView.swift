@@ -4,8 +4,11 @@ import SwiftUI
 
 @MainActor
 struct CodePullRequestDetailViewFactory {
-    static func build(pull: CodePullRequest, repository: CodeRepository, account: AccountModel) -> some View {
-        CodePullRequestDetailEntry(pull: pull, repository: repository, account: account)
+    /// `focus`: from the Feed, scrolled to a comment or with the review
+    /// sheet open.
+    static func build(pull: CodePullRequest, repository: CodeRepository, account: AccountModel,
+                      focus: CodePullRequestDetailFocus = .none) -> some View {
+        CodePullRequestDetailEntry(pull: pull, repository: repository, account: account, focus: focus)
     }
 }
 
@@ -14,8 +17,9 @@ struct CodePullRequestDetailViewFactory {
 private struct CodePullRequestDetailEntry: View {
     @StateObject private var viewModel: CodePullRequestDetailViewModel
 
-    init(pull: CodePullRequest, repository: CodeRepository, account: AccountModel) {
-        _viewModel = StateObject(wrappedValue: CodePullRequestDetailViewModel(pull: pull, repository: repository, account: account))
+    init(pull: CodePullRequest, repository: CodeRepository, account: AccountModel, focus: CodePullRequestDetailFocus) {
+        _viewModel = StateObject(wrappedValue: CodePullRequestDetailViewModel(pull: pull, repository: repository, account: account,
+                                                                              focus: focus))
     }
 
     var body: some View {
@@ -29,7 +33,7 @@ private struct CodePullRequestDetailEntry: View {
 /// branches; Overview (changed files, checks, reviewers, description) and
 /// Conversation (comments and reviews, oldest first, "New since your last
 /// visit"). Pushed by a pull request row (`CodePullRequestButton`) and by
-/// Today's pull request cards while `codeBrowsing` is ON.
+/// Now's pull request cards.
 struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtocol>: View {
 
     @ObservedObject var viewModel: ViewModel
@@ -91,13 +95,20 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         }
         .codeReadOnlyTokenFlow(
             reviewState?.generalComment.tokenFlow ?? CodeReadOnlyTokenFlow(), host: repository.host, purpose: .pullRequests,
-            account: state.account,
+            account: state.account, repository: repository,
             onCloseSheet: { viewModel.review?.closeReadOnlySheet(.generalComment, updateToken: $0) },
             onSheetDismiss: { viewModel.review?.readOnlySheetDidDismiss(.generalComment) },
             onTokenUpdateFinished: { Task { await viewModel.review?.tokenUpdateDidFinish(.generalComment) } }
         )
         .trackScreen(.codePullRequestDetail)
         .task { await viewModel.load() }
+        // From the Feed (review requested): the review sheet once it can be
+        // reviewed.
+        .onChange(of: reviewState?.canReview == true, initial: true) { _, canReview in
+            guard canReview, state.opensReviewOnArrival, let review = viewModel.review else { return }
+            viewModel.reviewDidOpenOnArrival()
+            review.presentReview(from: presenterId, on: .codePullRequestDetail)
+        }
     }
 
     /// A pending comment tapped in the review sheet: its file's diff (the
@@ -115,6 +126,22 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
     }
 
     private func buildList() -> some View {
+        ScrollViewReader { proxy in
+            buildListContent()
+                // From the Feed (a comment, a mention): the comment once the
+                // conversation is read.
+                .onChange(of: state.focusedItemId, initial: true) { _, itemId in
+                    guard let itemId else { return }
+                    viewModel.focusDidScroll()
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(300))
+                        withAnimation { proxy.scrollTo(itemId, anchor: .top) }
+                    }
+                }
+        }
+    }
+
+    private func buildListContent() -> some View {
         List {
             buildHeaderSection()
             if let error = state.error, state.detail != nil {
@@ -157,7 +184,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
         let showsReview = reviewState?.canReview == true
         let showsMerge = viewModel.merge?.uiState.canShowMerge == true
         if showsReview || showsMerge {
-            CodePullRequestActionsBar(pendingCount: reviewState?.pendingCount ?? 0, showsReview: showsReview, showsMerge: showsMerge) {
+            CodePullRequestActionsBar(pendingCount: reviewState?.pendingCount ?? 0, host: repository.host, showsReview: showsReview, showsMerge: showsMerge) {
                 viewModel.review?.presentReview(from: presenterId, on: .codePullRequestDetail)
             } onMerge: {
                 Task { await viewModel.merge?.present() }
@@ -422,6 +449,7 @@ struct CodePullRequestDetailView<ViewModel: CodePullRequestDetailViewModelProtoc
             ForEach(state.conversation) { item in
                 Section {
                     CodePullRequestCommentRow(item: item, host: state.repository.host)
+                        .id(item.id)
                 } header: {
                     if item.id == firstNew {
                         CodePullRequestNewDivider()

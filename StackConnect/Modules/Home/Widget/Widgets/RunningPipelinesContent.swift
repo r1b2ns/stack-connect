@@ -20,16 +20,13 @@ enum RunningPipelinesContent: Equatable {
     ///   - syncedAccountIds: the code host accounts the sync covers
     ///     (`SyncService.isSynced`); the other accounts' snapshots are left
     ///     out, as Today leaves them out.
-    ///   - scope: every repository (global Home) or the project's linked
-    ///     repositories.
     static func build(
         snapshots: [CodeHostRepositorySnapshot],
-        syncedAccountIds: Set<String>,
-        scope: WidgetScope
+        syncedAccountIds: Set<String>
     ) -> RunningPipelinesContent {
         guard !syncedAccountIds.isEmpty else { return .noAccounts }
         let inScope = snapshots
-            .filter { syncedAccountIds.contains($0.accountId) && scope.includesRepository($0.repository) }
+            .filter { syncedAccountIds.contains($0.accountId) }
             .sorted { ($0.accountId, $0.repository.id) < ($1.accountId, $1.repository.id) }
         // The same repository reached through two accounts lists its runs once.
         var seen = Set<String>()

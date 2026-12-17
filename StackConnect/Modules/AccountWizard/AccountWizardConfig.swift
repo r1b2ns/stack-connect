@@ -75,6 +75,67 @@ enum AccountWizardEntry: Hashable, Identifiable {
     }
 }
 
+// MARK: - Origin
+
+/// Who opened the wizard, which only changes how its done screen ends.
+enum AccountWizardOrigin: Hashable {
+    /// The accounts list, Home, Settings and every other entry point: "View
+    /// in List" closes the wizard, "Add Another Account" starts it again.
+    case standard
+    /// A connect step of the onboarding: the done screen offers only "OK",
+    /// which closes the wizard back to the onboarding (no accounts list to
+    /// look at, and starting over at the Type step would leave the flow).
+    case onboarding
+}
+
+// MARK: - Source
+
+/// Where the wizard was opened from, sent as `source` on its events
+/// (`create_account`, `google_sign_in`, `apple_id_sign_in`,
+/// `account_wizard_finished`, its `screen_view`s) by
+/// `AccountWizardAnalyticsTracker`. Raw values are analytics catalog values:
+/// never rename one.
+enum AccountWizardSource: String, CaseIterable, Sendable {
+    /// A connect step of the onboarding.
+    case onboarding = "onboarding"
+    /// The accounts list ("+", Add on a group, Import).
+    case accountsList = "accounts_list"
+    /// Settings › an account's detail (reconnect).
+    case settings = "settings"
+    /// The Home's no-accounts call to action.
+    case home = "home"
+    /// An app's detail ("Add an API Key", reconnect).
+    case appDetail = "app_detail"
+    /// A code host action that needs a new token (Code, CI).
+    case code = "code"
+    /// Projects' Link Items picker.
+    case projects = "projects"
+    /// Settings › Push (an account to connect for alerts).
+    case pushSettings = "push_settings"
+    /// Revenue.
+    case revenue = "revenue"
+    /// An account status banner's reconnect (accounts and apps lists).
+    case accountStatus = "account_status"
+    /// Any other entry point (none today): never `nil` on the events.
+    case other = "other"
+
+    /// The source of a wizard opened without one: the onboarding's origin
+    /// says it, anything else is `other`.
+    static func resolve(_ source: AccountWizardSource?, origin: AccountWizardOrigin) -> AccountWizardSource {
+        source ?? (origin == .onboarding ? .onboarding : .other)
+    }
+}
+
+/// How the done screen's single closing button reads.
+enum AccountWizardDoneCloseAction: Equatable {
+    /// "View in List": an account was added.
+    case viewInList
+    /// "Done": an account was reconnected.
+    case done
+    /// "OK": back to the onboarding.
+    case ok
+}
+
 // MARK: - Method
 
 /// A way to connect in the wizard: the `AccountConnectionMethod`s of Add
@@ -360,8 +421,6 @@ extension AccountWizardConfig {
         isGoogleSignInConfigured: Bool
     ) -> AccountWizardConfig {
         let appleIdSignIn = featureFlags.isEnabled(.appleIdSignIn)
-        // `githubAccounts`, `gitlabAccounts`, `azureDevOpsAccounts` OFF leave
-        // their code host out (`canAddAccounts(of:)`).
         var kinds = featureFlags.providersForNewAccounts
             .sorted { displayOrder($0) < displayOrder($1) }
             .map { provider in

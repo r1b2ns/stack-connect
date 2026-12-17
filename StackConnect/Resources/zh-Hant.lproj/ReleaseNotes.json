@@ -1,32 +1,30 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "新功能",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "驗證器",
-      "description": "直接在 StackConnect 中產生你帳號的雙重認證碼。",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "全新小工具",
-      "description": "將 Firebase Analytics 數據（即時使用者、活躍使用者與穩定性）釘選到首頁與 iOS 主畫面，並追蹤執行中的流水線。"
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "CI/CD 追蹤",
-      "description": "即時追蹤 GitHub、GitLab 與 Azure DevOps 流水線，查看階段、經過時間與分支。",
-      "featureFlag": "githubAccounts"
+      "title": "即時 CI",
+      "description": "在鎖定畫面和動態島上即時追蹤 GitHub 與 GitLab 的 CI 執行，並直接在那裡核准或拒絕等待中的部署。"
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "每個列表都能搜尋",
-      "description": "每個列表都有搜尋欄位，更快找到建置版本、測試人員、評論、版本等內容。"
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "程式碼提醒",
+      "description": "接收 GitHub 與 GitLab 的 pull request 審查、執行失敗、發行版本與部署的通知，並直接在通知中核准或拒絕等待中的部署。"
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "即時 App 審查",
+      "description": "在鎖定畫面上追蹤 App 的審查進度，狀態一有變化就會收到提醒。"
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "收入提醒",
+      "description": "購買、新訂閱、續訂、退款、取消與帳單問題一發生就會通知你。"
     },
     {
       "icon": "ladybug.fill",

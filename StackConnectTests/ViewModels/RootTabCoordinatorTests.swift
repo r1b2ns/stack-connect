@@ -37,7 +37,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     func testTabsKeepTheirOwnStacks() {
         sut.accountsCoordinator.navigateToAccountsList()
         sut.select(.settings)
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToLicense()
 
         XCTAssertEqual(sut.selection, .settings)
@@ -65,7 +65,7 @@ final class RootTabCoordinatorTests: XCTestCase {
         sut.accountsCoordinator.navigateToAccountsList()
         sut.accountsCoordinator.navigateToAppList(account)
         sut.select(.settings)
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToAccountSettings(account)
 
         // Delete All Accounts / deleting an account from Settings.
@@ -77,8 +77,8 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testPopToRootFromAccountsUnwindsBothStacks() {
-        sut.settingsCoordinator.navigateToSettingsAccounts()
-        sut.accountsCoordinator.navigateToAccountManagement(account)
+        sut.settingsCoordinator.navigateToAccountsList()
+        sut.accountsCoordinator.navigateToAccountDetail(account)
 
         sut.accountsCoordinator.popToRoot()
 
@@ -91,7 +91,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     func testDeepLinkRouteSwitchesToAccountsAndOpensOnTopOfHome() {
         sut.select(.settings)
         sut.accountsCoordinator.navigateToLicense()
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
 
         sut.show(.appList(account))
 
@@ -137,7 +137,7 @@ final class RootTabCoordinatorTests: XCTestCase {
         let app = AppModel(id: "1", name: "Pulse", bundleId: "com.pulse", accountId: account.id)
         sut.select(.settings)
         sut.accountsCoordinator.navigateToLicense()
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
 
         sut.showAccount(account, section: .apps, routes: [
             .appDetail(app: app, account: account),
@@ -155,6 +155,8 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootAccountSection.apps.compactRoute(for: firebase), .firebaseProjectList(firebase))
         XCTAssertEqual(RootAccountSection.certificates.compactRoute(for: account), .certificatesList(account))
         XCTAssertNil(RootAccountSection.users.compactRoute(for: account), "Users has no screen of its own on iPhone")
+        XCTAssertEqual(RootAccountSection.manage.compactRoute(for: account), .accountDetail(account),
+                       "The `manage` link opens the account settings")
     }
 
     func testDeepLinkLandingsOpenInTheAppsTab() {
@@ -203,7 +205,7 @@ final class RootTabCoordinatorTests: XCTestCase {
     }
 
     func testDeepLinkNetworkAuditOpensOnTopOfSettings() {
-        sut.settingsCoordinator.navigateToSettingsAccounts()
+        sut.settingsCoordinator.navigateToAccountsList()
         sut.settingsCoordinator.navigateToLicense()
         sut.accountsCoordinator.navigateToAccountsList()
 
@@ -264,32 +266,18 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertTrue(analytics.actions(of: .navigate).isEmpty)
     }
 
-    // MARK: - Authenticator (flag)
+    // MARK: - Authenticator (always on)
 
-    func testAuthenticatorTabOnlyWithItsFlag() {
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: false)), [.accounts, .settings])
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(authenticator: true)), [.accounts, .authenticator, .settings])
-    }
-
-    func testProjectsComesRightAfterAppsBeforeTheAuthenticatorWhenBothFlagsAreOn() {
-        XCTAssertEqual(
-            RootTab.available(featureFlags: Self.flags(authenticator: true, projects: true)),
-            [.accounts, .projects, .authenticator, .settings]
-        )
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true, projects: true))
-        XCTAssertEqual(sut.tabs, [.accounts, .projects, .authenticator, .settings])
-    }
-
-    func testHiddenAuthenticatorTabCannotBeSelected() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: false))
+    func testAuthenticatorTabIsAlwaysSelectable() {
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker())
 
         sut.select(.authenticator)
 
-        XCTAssertEqual(sut.selection, .accounts)
+        XCTAssertEqual(sut.selection, .authenticator, "No flag gates the Authenticator tab any more")
     }
 
     func testAuthenticatorTabKeepsItsOwnStack() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(authenticator: true))
+        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker())
 
         sut.select(.authenticator)
         sut.authenticatorCoordinator.navigateToAuthenticator(.account(id: UUID()))
@@ -300,52 +288,33 @@ final class RootTabCoordinatorTests: XCTestCase {
         XCTAssertEqual(RootTab.authenticator.analyticsDestination, .authenticator)
     }
 
-    // MARK: - Projects (flag)
+    // MARK: - Account settings (the gear)
 
-    func testProjectsTabOnlyWithItsFlagBetweenAppsAndSettings() {
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: false)), [.accounts, .settings])
-        XCTAssertEqual(RootTab.available(featureFlags: Self.flags(projects: true)), [.accounts, .projects, .settings])
-                XCTAssertEqual(RootTab.projects.systemImage, "square.grid.2x2")
-        XCTAssertEqual(RootTab.projects.analyticsDestination, .projects)
+    /// The gear of every provider's content screen (apps, projects,
+    /// repositories) pushes the account settings on the current tab.
+    func testGearOfEveryProviderOpensTheAccountSettings() {
+        for provider in [ProviderType.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps] {
+            let account = AccountModel(id: "acc-\(provider.rawValue)", name: provider.rawValue, providerType: provider)
+            var routes: [HomeRoute] = []
+            let home = HomeCoordinator(routeHandler: { routes.append($0) })
+
+            home.navigateToAccountDetail(account)
+
+            XCTAssertEqual(routes, [.accountDetail(account)], provider.rawValue)
+        }
+        XCTAssertEqual(StackAccountSettingsButton.accessibilityIdentifier, "accountSettingsButton")
     }
 
-    func testProjectsFlagIsRemoteAndOffByDefault() {
-        XCTAssertFalse(FeatureFlag.projects.defaultValue)
-        XCTAssertEqual(FeatureFlag.projects.rawValue, "featureFlag.projects")
-        XCTAssertEqual(FeatureFlag.projects.remoteConfigKey, "projects_enabled")
+    /// Both entry points (Home's accounts card, Settings › Accounts) push
+    /// the one accounts list.
+    func testHomeAndSettingsPushTheSameAccountsList() {
+        var routes: [HomeRoute] = []
+        sut.accountsCoordinator.routeHandler = { routes.append($0) }
+        sut.settingsCoordinator.routeHandler = { routes.append($0) }
 
-        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        XCTAssertFalse(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues()).isEnabled(.projects))
-        XCTAssertTrue(FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues(values: ["projects_enabled": true])).isEnabled(.projects))
-    }
+        sut.accountsCoordinator.navigateToAccountsList()
+        sut.settingsCoordinator.navigateToAccountsList()
 
-    func testHiddenProjectsTabCannotBeSelected() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(projects: false))
-
-        sut.select(.projects)
-
-        XCTAssertEqual(sut.selection, .accounts)
-    }
-
-    func testProjectsTabKeepsItsOwnStack() {
-        let sut = RootTabCoordinator(analytics: MockAnalyticsTracker(), featureFlags: Self.flags(projects: true))
-
-        sut.select(.projects)
-        sut.projectsCoordinator.navigateToProjects(.project(id: UUID()))
-
-        XCTAssertEqual(sut.selection, .projects)
-        XCTAssertEqual(sut.projectsCoordinator.path.count, 1)
-        XCTAssertTrue(sut.accountsCoordinator.path.isEmpty)
-    }
-
-    private static func flags(authenticator: Bool = false, projects: Bool = false) -> FeatureFlags {
-        let suite = "RootTabCoordinatorTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
-        defaults.set(projects, forKey: FeatureFlag.projects.rawValue)
-        return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
+        XCTAssertEqual(routes, [.accountsList, .accountsList])
     }
 }

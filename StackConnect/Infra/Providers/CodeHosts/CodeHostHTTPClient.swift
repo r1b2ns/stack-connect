@@ -160,11 +160,14 @@ struct CodeHostHTTPClient: Sendable {
     /// a 2xx answer (often empty: 202 / 204) and its headers. Mapped like a
     /// read, plus: 409 / 422 (and 400, which Azure DevOps answers for a stage
     /// it can't retry) are `.actionRejected`. Never logs the URL or the body.
-    func write(_ method: WriteMethod, _ url: URL, body: (some Encodable)?) async throws -> (Data, HTTPURLResponse) {
+    /// `contentType` is the body's type (Azure DevOps work items take a JSON
+    /// Patch: `application/json-patch+json`).
+    func write(_ method: WriteMethod, _ url: URL, body: (some Encodable)?,
+               contentType: String = "application/json") async throws -> (Data, HTTPURLResponse) {
         var request = authenticatedRequest(url)
         request.httpMethod = method.rawValue
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             do {
                 request.httpBody = try JSONEncoder().encode(body)
             } catch {
@@ -300,7 +303,7 @@ struct CodeHostHTTPClient: Sendable {
     /// A GET of `url` with `headers`, marked so an intercepting protocol's
     /// own session refuses cross-origin redirects too (the token headers go
     /// with it).
-    private func authenticatedRequest(_ url: URL) -> URLRequest {
+    func authenticatedRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 30
@@ -311,7 +314,7 @@ struct CodeHostHTTPClient: Sendable {
         return CodeHostRedirectGuard.marked(request)
     }
 
-    private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         do {
             return try await transport.send(request)
         } catch {

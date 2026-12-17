@@ -32,11 +32,13 @@ DEVELOPMENT_TEAM = ABCDE12345
 CODE_SIGN_STYLE = Automatic
 CODE_SIGN_IDENTITY = Apple Development
 
-// Automatic signing picks the profiles: leave both specifiers empty.
+// Automatic signing picks the profiles: leave the specifiers empty.
 PROVISIONING_PROFILE_SPECIFIER =
 WIDGET_PROVISIONING_PROFILE_SPECIFIER =
+NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER =
 
-// The widget extension's id is always $(PRODUCT_BUNDLE_IDENTIFIER).widget.
+// The widget extension's id is always $(PRODUCT_BUNDLE_IDENTIFIER).widget, the
+// Notification Service Extension's $(PRODUCT_BUNDLE_IDENTIFIER).notifications.
 PRODUCT_BUNDLE_IDENTIFIER = com.example.stackconnect
 PRODUCT_BUNDLE_IDENTIFIER_TESTS = com.example.stackconnect.tests
 
@@ -62,6 +64,7 @@ APP_GROUP_IDENTIFIER = group.com.example.stackconnect
 // CODE_SIGN_IDENTITY = -
 // PROVISIONING_PROFILE_SPECIFIER =
 // WIDGET_PROVISIONING_PROFILE_SPECIFIER =
+// NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER =
 // PRODUCT_BUNDLE_IDENTIFIER = com.example.stackconnect
 // PRODUCT_BUNDLE_IDENTIFIER_TESTS = com.example.stackconnect.tests
 // APP_GROUP_IDENTIFIER = group.com.example.stackconnect

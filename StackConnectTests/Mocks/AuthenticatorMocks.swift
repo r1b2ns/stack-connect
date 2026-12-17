@@ -86,12 +86,14 @@ enum AuthenticatorFixtures {
         _ issuer: String,
         account: String = "dana@example.com",
         order: Int,
-        link: String? = nil
+        link: String? = nil,
+        period: TimeInterval = 30
     ) -> AuthenticatorAccount {
         AuthenticatorAccount(
             issuer: issuer,
             accountName: account,
             secret: secret,
+            period: period,
             sortOrder: order,
             linkedAccountId: link,
             createdAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(order))

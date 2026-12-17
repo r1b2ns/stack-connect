@@ -114,11 +114,19 @@ packages:
   # DEBUG builds only: see the StackAudit dependency of the app target.
   StackAudit:
     url: https://github.com/r1b2ns/stack-audit
-    from: 1.1.0
+    from: 1.1.4
+  # Apple's Markdown parser (cmark-gfm: tables, task lists, strikethrough),
+  # read by StackMarkdownParser for READMEs, pull request and issue text.
+  # App target only.
+  SwiftMarkdown:
+    url: https://github.com/swiftlang/swift-markdown
+    exactVersion: 0.9.0
 
 # Files shown in the project navigator without belonging to any target.
 # TipJar.storekit is the local StoreKit configuration used by the StackConnect
-# and Fake Data schemes; it must never be bundled into the app.
+# and Fake Data schemes (the tips, and the "StackConnect Push" subscription
+# group with its 14-day trial and offer code); it must never be bundled into
+# the app.
 fileGroups:
   - Configs/TipJar.storekit
 
@@ -159,6 +167,13 @@ targets:
             CFBundleTypeRole: Viewer
             CFBundleURLSchemes:
               - stackconnect
+        # A Now widget dragged in edit mode (NowWidgetDragItem): a private
+        # type, so only Now's own widgets can be dropped on Now.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: zeroSixteen.stackconnect.now-widget
+            UTTypeDescription: Now widget
+            UTTypeConformsTo:
+              - public.data
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations: {}
@@ -192,6 +207,14 @@ targets:
         # by AnalyticsService (CrashlyticsProvider) only for a user whose
         # analytics setting is ON.
         FirebaseCrashlyticsCollectionEnabled: false
+        # No GoogleUtilities app delegate proxy (GoogleAppMeasurement turns it
+        # on): it isa-swizzles SwiftUI's app delegate and its
+        # application(_:didReceiveRemoteNotification:fetchCompletionHandler:)
+        # finds no forwarding target behind @UIApplicationDelegateAdaptor, so
+        # the relay's silent `sync` pushes were answered NoData without ever
+        # reaching AppDelegate (SilentPushSyncHandler). SwiftUI forwards every
+        # delegate call to AppDelegate itself.
+        GoogleUtilitiesAppDelegateProxyEnabled: false
         # Sign in with Google: the iOS OAuth client ID, from GOOGLE_OAUTH_CLIENT_ID
         # in Configs/Debug.xcconfig / Configs/Release.xcconfig. The redirect uses
         # the reversed client ID through ASWebAuthenticationSession, so no URL
@@ -200,13 +223,16 @@ targets:
         # App Group (APP_GROUP_IDENTIFIER in Configs/*.xcconfig), read by
         # StackCore's AppGroup; must match StackConnect.entitlements.
         AppGroupIdentifier: "$(APP_GROUP_IDENTIFIER)"
+        # The push relay's host (PUSH_RELAY_HOST, Configs/Relay.xcconfig, git-
+        # ignored), read by PushRelayConfiguration. Empty: no relay in the build.
+        StackPushRelayHost: "$(PUSH_RELAY_HOST)"
         # Network audit (Settings › Privacy › Audit): Face ID before a recorded
         # token is revealed or put in a cURL export. App lock (Settings ›
         # Security › Require Face ID): Face ID to unlock the whole app.
         NSFaceIDUsageDescription: "StackConnect uses Face ID to unlock the app when the app lock is on, and before showing or exporting a token recorded in the network audit."
         # Authenticator (flag `authenticator`): scanning two-factor setup QR codes.
-        NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes."
-        # CI run Live Activities (flag `ciLiveActivity`): started, updated and
+        NSCameraUsageDescription: "StackConnect uses the camera to scan two-factor setup QR codes and to take a photo for a project's icon."
+        # CI run Live Activities: started, updated and
         # ended only by APNs push from the StackConnect relay (push-to-start,
         # iOS 17.2+); the app forwards the push tokens
         # (`LiveActivityTokenObserver`) and never starts one itself.
@@ -260,11 +286,17 @@ targets:
       # Remote feature flags (`RemoteFeatureFlagsBootstrap`). App target only.
       - package: Firebase
         product: FirebaseRemoteConfig
+      # GitHub-flavoured Markdown parsing (StackMarkdownParser).
+      - package: SwiftMarkdown
+        product: Markdown
       # DEBUG only: not linked here, see OTHER_LDFLAGS (Debug) above.
       - package: StackAudit
         product: StackAudit
         link: false
       - target: StackConnectWidgetExtension
+        embed: true
+      # Rewrites the App Store Connect alert pushes.
+      - target: StackConnectNotificationService
         embed: true
 
     postBuildScripts:
@@ -317,6 +349,10 @@ targets:
       # The CI run Live Activity's attributes: the relay starts and updates
       # it over APNs push, the extension draws it.
       - path: StackConnect/Infra/LiveActivity/Shared/CIRunActivityAttributes.swift
+      # The CI run Live Activity's Approve / Reject intents (`Button(intent:)`):
+      # the extension only builds them; the system runs `perform()` in the app
+      # (its copy; the extension's is empty under WIDGET_EXTENSION).
+      - path: StackConnect/Infra/LiveActivity/Shared/CIRunApprovalIntents.swift
       # The stage strip (and its Codable stage) the Live Activity stores and
       # draws, shared with the app's Running Pipelines widget and Today.
       - path: StackConnect/Infra/DS/StackStageStrip.swift
@@ -324,6 +360,15 @@ targets:
       # widget's rows.
       - path: StackConnect/Infra/DS/StackHostBadge.swift
       - path: StackConnect/Infra/DS/StackCapsuleBadge.swift
+      # The app review Live Activity's attributes (Phase 4) and the App
+      # Group directory it reads the app's name, icon and version from.
+      - path: StackConnect/Infra/LiveActivity/Shared/AppReviewActivityAttributes.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
+      # The app review Live Activity's steps bar, folded from its state (pure,
+      # tested in the app's tests: AppReviewProgressTests).
+      - path: StackConnect/Infra/LiveActivity/Shared/AppReviewProgress.swift
+      # The app's deep links (a tap opens the app's detail).
+      - path: StackConnect/Infra/Notifications/DeepLink.swift
 
     info:
       path: StackConnectWidget/Info.plist
@@ -357,9 +402,71 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).widget"
         PRODUCT_NAME: "$(TARGET_NAME)"
         SWIFT_VERSION: "5.0"
+        # Code shared with the app that must not reach app-only types
+        # (`CIRunApprovalIntents.swift`'s `perform()`).
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         # Ships inside the app, also on Mac ("Designed for iPad").
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        SUPPORTS_MACCATALYST: NO
+
+    dependencies:
+      - package: StackCore
+
+  # Notification Service Extension (plan push-subscription.md, Phase 4): the
+  # relay's App Store Connect pushes name a hook id only (D3); this resolves
+  # it from the App Group to the app's name and writes the localized text
+  # and the deep link. Every other push passes through unchanged.
+  StackConnectNotificationService:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+
+    sources:
+      - path: StackConnectNotificationService
+      # Pure and shared with the app (its tests cover them).
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreHookDirectory.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreAlertContent.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreRevenueHookDirectory.swift
+      - path: StackConnect/Infra/PushRelay/Shared/AppStoreRevenueAlertContent.swift
+      - path: StackConnect/Infra/PushRelay/Shared/GooglePlayRevenueHookDirectory.swift
+      - path: StackConnect/Infra/PushRelay/Shared/GooglePlayRevenueAlertContent.swift
+      - path: StackConnect/Infra/PushRelay/Shared/RevenueEventStore.swift
+      - path: StackConnect/Infra/PushRelay/Shared/RevenueEventRecorder.swift
+      - path: StackConnect/Infra/Notifications/DeepLink.swift
+
+    info:
+      path: StackConnectNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: StackConnect
+        CFBundleName: "$(PRODUCT_NAME)"
+        # Same App Group as the app (APP_GROUP_IDENTIFIER), read by StackCore's
+        # AppGroup; must match StackConnectNotificationService.entitlements.
+        AppGroupIdentifier: "$(APP_GROUP_IDENTIFIER)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).NotificationService"
+
+    # The app's xcconfigs, like the widget: same marketing version, team,
+    # signing style and identity, App Group and bundle id prefix.
+    configFiles:
+      Debug: Configs/Debug.xcconfig
+      Release: Configs/Release.xcconfig
+
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: StackConnectNotificationService/StackConnectNotificationService.entitlements
+        # Its own match profile (App Group entitlement), like the widget's.
+        PROVISIONING_PROFILE_SPECIFIER: "$(NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER)"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        # The app's bundle id (from the xcconfig layer) plus ".notifications".
+        PRODUCT_BUNDLE_IDENTIFIER: "$(inherited).notifications"
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         SUPPORTS_MACCATALYST: NO
 
@@ -405,7 +512,11 @@ targets:
 
     dependencies:
       - target: StackConnect
+      # Not linked: the test host already carries StackCore. A second copy in
+      # the bundle breaks dynamic casts to its protocols (`storage as?
+      # PersistentStoreWiping` failed for MockPersistentStorable).
       - package: StackCore
+        link: false
 
   # UI tests (XCUITest) of flows a unit test can't see, such as system sheet
   # presentation. Run with the StackConnectUITests scheme: they launch the
@@ -440,7 +551,8 @@ schemes:
     run:
       config: Debug
       executable: StackConnect
-      # Local StoreKit testing for the tip jar (no App Store Connect needed).
+      # Local StoreKit testing for the tip jar and the StackConnect Push
+      # subscription (no App Store Connect needed).
       storeKitConfiguration: Configs/TipJar.storekit
       commandLineArguments:
         # DEBUG: shows the Home tip card right away (TipJarPromptService).
@@ -488,4 +600,10 @@ schemes:
         StackConnectUITests: [build, test]
     test:
       config: Debug
-      targets: [StackConnectUITests]
+      targets:
+        # Classes run on parallel simulator clones: each clone has its own
+        # sandbox (fake store, `…fakedata` defaults, in-memory keys) and every
+        # launch resets or empties the fake store, so no class depends on
+        # another's state. See docs/UI_TESTS.md for the fast loop.
+        - name: StackConnectUITests
+          parallelizable: true

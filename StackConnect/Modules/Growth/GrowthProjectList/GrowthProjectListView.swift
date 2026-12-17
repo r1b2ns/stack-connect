@@ -48,6 +48,8 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
             .trackSearch(query: viewModel.uiState.searchQuery, resultCount: viewModel.uiState.visibleProjects.count, on: .growthProjectList)
             .toolbar { buildToolbar() }
             .googleAccessPrompt(viewModel.uiState.googleAccessPrompt) { await viewModel.resolveGoogleAccess() }
+            // Outside the access prompt: the account's settings stay reachable.
+            .toolbar { StackAccountSettingsToolbarItem(account: viewModel.uiState.account, screen: .growthProjectList) }
             .navigationTitle(viewModel.uiState.account.name)
             .trackScreen(.growthProjectList)
             .task { await viewModel.load() }
@@ -143,10 +145,10 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
                         .font(.body)
                         .fontWeight(.medium)
                     if viewModel.uiState.isFavorite(project) {
-                        Image(systemName: "star.fill")
+                        Image(systemName: StackPinAction.pinnedSystemImage)
                             .font(.caption2)
-                            .foregroundStyle(.yellow)
-                            .accessibilityLabel(String(localized: "Favorite"))
+                            .foregroundStyle(StackPinAction.tint)
+                            .accessibilityLabel(StackPinAction.pinnedTitle)
                     }
                 }
 
@@ -209,10 +211,10 @@ struct GrowthProjectListView<ViewModel: GrowthProjectListViewModelProtocol>: Vie
         return StackTrackedButton(.favorite, on: .growthProjectList) {
             Task { await viewModel.toggleFavorite(project) }
         } label: {
-            Label(isFavorite ? String(localized: "Unfavorite") : String(localized: "Favorite"),
-                  systemImage: isFavorite ? "star.slash" : "star")
+            Label(StackPinAction.title(isPinned: isFavorite),
+                  systemImage: StackPinAction.actionSystemImage(isPinned: isFavorite))
         }
-        .tint(.yellow)
+        .tint(StackPinAction.tint)
     }
 
     private func buildArchiveButton(_ project: GrowthProject) -> some View {

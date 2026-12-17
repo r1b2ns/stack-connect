@@ -86,7 +86,7 @@ final class RootSplitAnalyticsTests: XCTestCase {
     func testEverySidebarItemKindMapsToADestination() {
         let items: [RootSidebarItem] = [.dashboard, .releaseQueue(.inReview), .releaseQueue(.awaitingRelease), .recentReviews]
             + RootAccountSection.allCases.map { .account(id: "a", section: $0) }
-            + [.addAccount(.firebase), .authenticator, .projects, .project(id: UUID()), .settings]
+            + [.addAccount(.firebase), .authenticator, .projects, .settings]
 
         // Every destination is reachable from the sidebar alone; the compact
         // tabs map into the same set.

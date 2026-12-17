@@ -28,6 +28,9 @@ enum AnalyticsParameterKey {
     static let failedCount = "failed_count"
     static let enabled = "enabled"
     static let kind = "kind"
+    /// "Ask an Admin": which code host permission is asked for
+    /// (`CodeHostPermissionKind` raw value). Never the message.
+    static let permission = "permission"
     /// The segment picked on a screen with tabs (the pull request detail's
     /// `overview` / `conversation`).
     static let tab = "tab"
@@ -40,6 +43,13 @@ enum AnalyticsParameterKey {
     /// Pull request reviews: the merge method (`merge`, `squash`, `rebase`,
     /// `rebase_merge`, `fast_forward`).
     static let method = "method"
+    /// Repository Settings: which setting changed (a fixed name, never a
+    /// value).
+    static let setting = "setting"
+    /// A fork of the default branch only (fork sheet).
+    static let defaultBranchOnly = "default_branch_only"
+    /// Why an issue was closed (`completed`, `not_planned`).
+    static let closeReason = "close_reason"
     static let hasExpiration = "has_expiration"
     static let scoped = "scoped"
     /// Settings › Push: which runs of a repository start a Live Activity
@@ -63,6 +73,8 @@ enum AnalyticsParameterKey {
     static let trigger = "trigger"
     /// How long work took, bucketed: `AnalyticsDurationBucket` raw value.
     static let durationBucket = "duration_bucket"
+    /// Account deletion: how many webhooks stayed on a provider.
+    static let warningCount = "warning_count"
     /// A Google Play track, by kind only: `AnalyticsTrackKind` raw value
     /// (custom track names are user-chosen, so never sent).
     static let track = "track"
@@ -123,12 +135,126 @@ enum AnalyticsParameterKey {
     /// How an automatic Apple ID sign-in ended:
     /// `AppleSessionAutoReauthOutcome` raw value.
     static let outcome = "outcome"
-    /// The Today section of a card (`TodaySection.analyticsValue`).
+    /// The Today section of a card (`TodaySection.analyticsValue`); the
+    /// onboarding Link Items section of a toggled row (suggested / manual / provider).
     static let section = "section"
-    /// The account type behind a Today card (`ProviderType` raw value).
+    /// `now_widget_see_all`: the widget's item count, bucketed
+    /// (`NowWidgetTotalBucket` raw value).
+    static let total = "total"
+    /// Now: the widget an event happened in (`NowWidgetKind.analyticsValue`).
+    static let widget = "widget"
+    /// `now_widget_tap`: what was tapped (`NowWidgetElement` raw value).
+    static let element = "element"
+    /// `now_edit_mode_exited`: the widgets added, removed and moved while
+    /// Now's edit mode was on.
+    static let changes = "changes"
+    /// `now_widget_moved`: the widget's position before and after the move
+    /// (from 0).
+    static let fromIndex = "from_index"
+    static let toIndex = "to_index"
+    /// The account type behind a Today card (`ProviderType` raw value). On
+    /// the account wizard's events (`create_account`, `google_sign_in`,
+    /// `apple_id_sign_in`, `account_wizard_finished`, its `screen_view`s):
+    /// the onboarding's catalog name (`ProviderType.onboardingAnalyticsValue`:
+    /// app_store_connect, google_play, …), next to `kind` kept as it was.
     static let provider = "provider"
     /// A delivery's state (`DeliveryState.analyticsValue`).
     static let state = "state"
+
+    // First-launch onboarding (`Modules/Onboarding`): catalog values only.
+    /// The welcome page shown or left (1–3).
+    static let page = "page"
+    /// An account category (`AccountCategory` raw value: code / stores / growth).
+    static let category = "category"
+    /// A connect loop shown again after the account wizard closed.
+    static let returning = "returning"
+    /// An onboarding project item was checked (`true`) or unchecked.
+    static let selected = "selected"
+    /// The item belongs to the product suggestion the project started from.
+    static let suggested = "suggested"
+    /// The project creation step a Continue left (`name`, `items`).
+    static let step = "step"
+    /// The project started from a product suggestion.
+    static let fromSuggestion = "from_suggestion"
+    /// How many items of that suggestion the project kept.
+    static let suggestedKept = "suggested_kept"
+    /// The project was saved with a description (never its text).
+    static let hasDescription = "has_description"
+    /// The project's name was changed on the onboarding Review step.
+    static let nameEditedInReview = "name_edited_in_review"
+    /// How many store sections (App Store Connect, Google Play, Firebase, Code) the project's items span.
+    static let sectionCount = "section_count"
+    /// The onboarding profile (`OnboardingProfile` raw value, or `none`).
+    static let profile = "profile"
+    /// Projects created during the onboarding.
+    static let projectCount = "project_count"
+    /// `onboarding_completed`: the app lock is on when the onboarding ends.
+    static let appLock = "app_lock"
+    /// `onboarding_home_preset`: the profile's widgets replaced the Home
+    /// (`false`: the Home already had a layout or accounts, kept as it was).
+    static let applied = "applied"
+    /// `onboarding_completed`: how the push pages ended (subscribed /
+    /// declined / skipped).
+    static let push = "push"
+    /// The push paywall offers the free trial.
+    static let trial = "trial"
+    /// The push paywall found a subscription already active.
+    static let subscribed = "subscribed"
+    /// My runs / All runs of the push setup (`mine` / `all`).
+    static let mode = "mode"
+
+    // Onboarding step timing and abandon (`onboarding_started`,
+    // `onboarding_step_exit`, `onboarding_backgrounded`, `onboarding_resumed`,
+    // `onboarding_abandoned`): catalog values, ints and buckets only.
+    /// `onboarding_started`: how the onboarding was reached
+    /// (`OnboardingEntry` raw value: first_launch / reset / resumed).
+    static let entry = "entry"
+    /// `onboarding_started`: the push pages may show (iOS 17.2+).
+    static let offersPush = "offers_push"
+    /// `onboarding_started`: the app lock step is offered.
+    static let offersAppLock = "offers_app_lock"
+    /// `onboarding_started`: how many connect loops are offered.
+    static let connectSteps = "connect_steps"
+    /// `onboarding_step_exit`: the visit order of the left step in this
+    /// onboarding (1 = the first step shown; every entry counts, going back
+    /// included).
+    static let stepIndex = "step_index"
+    /// `onboarding_step_exit`: how the step was left (`AnalyticsStepExit`
+    /// raw value).
+    static let exit = "exit"
+    /// Seconds spent on a step, capped at `AnalyticsStepTiming.maxSeconds`.
+    static let stepDurationSeconds = "step_duration_s"
+    /// Seconds since the onboarding started, capped at
+    /// `AnalyticsStepTiming.maxSeconds`.
+    static let totalDurationSeconds = "total_duration_s"
+    /// `onboarding_backgrounded`: the account wizard opened from the
+    /// onboarding was on screen.
+    static let inWizard = "in_wizard"
+    /// `onboarding_resumed`: how long the app was away
+    /// (`AnalyticsAwayBucket` raw value).
+    static let awayBucket = "away_bucket"
+    /// `onboarding_abandoned`: time on the last step, bucketed
+    /// (`AnalyticsDurationBucket` raw value).
+    static let lastStepDurationBucket = "last_step_duration_bucket"
+    /// `onboarding_abandoned`: time in the onboarding, bucketed
+    /// (`AnalyticsDurationBucket` raw value).
+    static let totalDurationBucket = "total_duration_bucket"
+    /// `onboarding_abandoned`: the app was in the background when it was
+    /// last seen (`false`: probably killed or crashed in the foreground).
+    static let wasBackgrounded = "was_backgrounded"
+    /// `onboarding_abandoned`: time from the last moment seen to this
+    /// launch (`AnalyticsAwayBucket` raw value).
+    static let sinceBucket = "since_bucket"
+    /// `error_shown` of the push paywall and the onboarding's app lock: which
+    /// message showed (`PushPaywallMessageReason` raw value, or `cancelled` /
+    /// `failed` for the app lock). Never the message.
+    static let reason = "reason"
+    /// The connect loop's `screen_view`: the providers offered, as their
+    /// comma-separated catalog names (`ProviderType.onboardingAnalyticsValue`).
+    static let providers = "providers"
+    /// The connect loop's `screen_view`: accounts of that loop's category
+    /// already stored.
+    static let accountCount = "account_count"
 
     /// Shape of an account export (never its content): whether it expires and
     /// whether it is restricted to a subset of apps.
@@ -154,6 +280,15 @@ extension AnalyticsEvent {
         AnalyticsEvent(
             name: AnalyticsEventName.screenView,
             parameters: [AnalyticsParameterKey.screenName: .string(screen.rawValue)]
+        )
+    }
+
+    /// A screen became visible, with typed, PII-free extra `parameters`
+    /// (the onboarding's page, category, …) — `screen_name` always wins.
+    static func screenView(_ screen: AnalyticsScreen, parameters: [String: AnalyticsValue]) -> AnalyticsEvent {
+        AnalyticsEvent(
+            name: AnalyticsEventName.screenView,
+            parameters: parameters.merging([AnalyticsParameterKey.screenName: .string(screen.rawValue)]) { _, reserved in reserved }
         )
     }
 
@@ -205,15 +340,19 @@ extension AnalyticsEvent {
     }
 
     /// An error became visible on `screen` (`nil` when no tracked screen is
-    /// above it). Only the category is sent, never the message.
+    /// above it). Only the category is sent, never the message. `parameters`
+    /// adds typed, PII-free details (the push paywall's `reason`); the keys
+    /// set here always win.
     static func errorShown(
         on screen: AnalyticsScreen?,
         presentation: AnalyticsErrorPresentation,
-        category: AnalyticsErrorCategory?
+        category: AnalyticsErrorCategory?,
+        parameters extra: [String: AnalyticsValue] = [:]
     ) -> AnalyticsEvent {
-        var parameters: [String: AnalyticsValue] = [
-            AnalyticsParameterKey.presentation: .string(presentation.rawValue)
-        ]
+        var parameters: [String: AnalyticsValue] = extra
+        parameters[AnalyticsParameterKey.screenName] = nil
+        parameters[AnalyticsParameterKey.errorCategory] = nil
+        parameters[AnalyticsParameterKey.presentation] = .string(presentation.rawValue)
         if let screen {
             parameters[AnalyticsParameterKey.screenName] = .string(screen.rawValue)
         }
@@ -258,4 +397,16 @@ extension AnalyticsEvent {
 
     /// Sent right after the user turns analytics back on.
     static let analyticsEnabled = AnalyticsEvent(name: AnalyticsEventName.analyticsEnabled)
+}
+
+extension AnalyticsParameterKey {
+    /// `delete_account`'s parameters: the provider, how many webhooks
+    /// stayed on it and how long the deletion took (bucketed).
+    static func accountDeletionParameters(kind: ProviderType, report: AccountDeletionReport) -> [String: AnalyticsValue] {
+        [
+            AnalyticsParameterKey.kind: .string(kind.rawValue),
+            AnalyticsParameterKey.warningCount: .int(report.warningCount),
+            AnalyticsParameterKey.durationBucket: .string(AnalyticsDurationBucket(seconds: report.duration).rawValue)
+        ]
+    }
 }

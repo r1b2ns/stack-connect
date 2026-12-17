@@ -1,8 +1,9 @@
 import XCTest
 @testable import StackConnect
 
-/// Today's layout (plan `today.md` phase 6): two columns in regular width,
-/// one in compact width, and the numbers grid's columns.
+/// Now's layout (plan `now-tab.md` §2, task A4): the widget list split in
+/// two columns in regular width, one in compact width, and the numbers
+/// grid's columns.
 final class TodayLayoutTests: XCTestCase {
 
     private typealias F = TodayFixtures
@@ -24,24 +25,36 @@ final class TodayLayoutTests: XCTestCase {
         XCTAssertFalse(columns.isTwoColumns)
     }
 
-    func testRegularWidthPutsWhatAsksForActionBesideWhatToRead() {
+    func testRegularWidthSplitsTheWidgetListInTheUsersOrder() {
         let all = sections(TodaySection.allCases)
 
         let columns = TodayLayout.columns(all, isRegularWidth: true)
 
         XCTAssertTrue(columns.isTwoColumns)
-        XCTAssertEqual(columns.leading.map(\.section), [.live, .attention])
-        XCTAssertEqual(columns.trailing.map(\.section), [.numbers, .activity, .reviews])
+        XCTAssertEqual(columns.leading.map(\.section), [.live, .attention, .numbers], "The first half leads")
+        XCTAssertEqual(columns.trailing.map(\.section), [.activity, .reviews])
     }
 
-    func testRegularWidthWithAnEmptySideIsOneColumn() {
-        let onlyReading = TodayLayout.columns(sections([.numbers, .reviews]), isRegularWidth: true)
-        XCTAssertFalse(onlyReading.isTwoColumns, "No Live nor Needs attention: the reading side takes the width")
-        XCTAssertEqual(onlyReading.leading.map(\.section), [.numbers, .reviews])
+    func testLiveIsNotPinnedToTheLeadingColumn() {
+        let reordered = [TodaySection.numbers, .reviews, .activity, .attention, .live]
+        let all = sections(TodaySection.allCases)
+        let ordered = reordered.compactMap { kind in all.first { $0.section == kind } }
 
-        let onlyAction = TodayLayout.columns(sections([.live, .attention]), isRegularWidth: true)
-        XCTAssertFalse(onlyAction.isTwoColumns)
-        XCTAssertEqual(onlyAction.leading.map(\.section), [.live, .attention])
+        let columns = TodayLayout.columns(ordered, isRegularWidth: true)
+
+        XCTAssertEqual(columns.leading.map(\.section), [.numbers, .reviews, .activity])
+        XCTAssertEqual(columns.trailing.map(\.section), [.attention, .live], "Live goes where the user put it")
+    }
+
+    func testRegularWidthWithOneWidgetIsOneColumn() {
+        let one = TodayLayout.columns(sections([.reviews]), isRegularWidth: true)
+        XCTAssertFalse(one.isTwoColumns, "A single widget takes the whole width")
+        XCTAssertEqual(one.leading.map(\.section), [.reviews])
+
+        let two = TodayLayout.columns(sections([.live, .attention]), isRegularWidth: true)
+        XCTAssertTrue(two.isTwoColumns)
+        XCTAssertEqual(two.leading.map(\.section), [.live])
+        XCTAssertEqual(two.trailing.map(\.section), [.attention])
     }
 
     func testMetricGridColumns() {

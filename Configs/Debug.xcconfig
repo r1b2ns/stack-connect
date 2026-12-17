@@ -15,6 +15,10 @@ PROVISIONING_PROFILE_SPECIFIER = match AppStore zeroSixteen.stackconnect
 // identity above.
 WIDGET_PROVISIONING_PROFILE_SPECIFIER = match AppStore zeroSixteen.stackconnect.widget
 
+// The Notification Service Extension's profile (project.yml). Its bundle id is
+// always $(PRODUCT_BUNDLE_IDENTIFIER).notifications and it signs like the app.
+NOTIFICATION_SERVICE_PROVISIONING_PROFILE_SPECIFIER = match AppStore zeroSixteen.stackconnect.notifications
+
 // App Group shared by the app and the widget (SwiftData store, widget snapshot,
 // shared flags). Expanded into both .entitlements files and exposed to the code
 // as the Info.plist key AppGroupIdentifier, read by StackCore's AppGroup.
@@ -25,6 +29,13 @@ APP_GROUP_IDENTIFIER = group.zeroSixteen.stackconnect
 // key GoogleOAuthClientID (project.yml) and read by GoogleOAuthConfiguration.
 // Spike Cloud project for now: swap here once the production project exists.
 GOOGLE_OAUTH_CLIENT_ID = 825216743615-s98fqhfl3l70uilpobd5joa8f4k26790.apps.googleusercontent.com
+
+// The StackConnect push relay's host (Settings › Push), from the git-ignored
+// Configs/Relay.xcconfig (template: Configs/Relay.xcconfig.example). Exposed to
+// the app as the Info.plist key StackPushRelayHost (project.yml), read by
+// PushRelayConfiguration. Empty or missing: push is unavailable in the build.
+PUSH_RELAY_HOST =
+#include? "Relay.xcconfig"
 
 // Optional, git-ignored per-developer overrides (own team, bundle id and App
 // Group, or a no-team simulator build). Debug only: Release, so every archive

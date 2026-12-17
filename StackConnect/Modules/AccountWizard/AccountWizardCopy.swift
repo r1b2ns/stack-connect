@@ -136,13 +136,13 @@ enum AccountWizardCopy {
                 return state.kind?.kind == .provider(.googlePlay)
                     ? String(localized: "Do this once in Google Cloud and Play Console. Access can take a few hours to apply.",
                              comment: "Account wizard: caption of the Google Play service account step.")
-                    : String(localized: "In the Firebase console: Project settings › Service accounts › Generate new private key.",
+                    : String(localized: "In the Firebase console: Settings › Service accounts › Generate new private key.",
                              comment: "Account wizard: caption of the Firebase service account step.")
             case .scexportFile?:
                 return String(localized: ".scexport files are encrypted with the password set when exporting.",
                               comment: "Account wizard: caption of the import step.")
             case .accessToken?:
-                return accessTokenCaption(featureFlags: featureFlags)
+                return accessTokenCaption
             case nil:
                 return nil
             }
@@ -161,23 +161,13 @@ enum AccountWizardCopy {
         }
     }
 
-    /// The code host token step's caption: read only, or read only by
-    /// default with optional write access, for CI actions
-    /// (`codeHostCIWrites`) and pull request reviews and merges (on with
-    /// `codeBrowsing`).
-    static func accessTokenCaption(featureFlags: FeatureFlags = .shared) -> String {
-        if featureFlags.allowsCodeHostCIWrites {
-            return String(localized: "code.write.wizard.caption",
-                          defaultValue: "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.",
-                          comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) and pull request reviews and merges are available.")
-        }
-        if featureFlags.allowsCodePullRequestReviews {
-            return String(localized: "code.review.wizard.caption",
-                          defaultValue: "Read-only by default. Add write access only if you want to review or merge pull requests from the app.",
-                          comment: "Account wizard: caption of the code host token step when pull request reviews and merges are available (CI actions aren't).")
-        }
-        return String(localized: "Read-only: StackConnect never changes anything on your repositories.",
-                      comment: "Account wizard: caption of the code host token step.")
+    /// The code host token step's caption: read only by default, with
+    /// optional write access for CI actions and pull request reviews and
+    /// merges.
+    static var accessTokenCaption: String {
+        String(localized: "code.write.wizard.caption",
+               defaultValue: "Read-only by default. Add write access only if you want to run pipelines, review or merge pull requests from the app.",
+               comment: "Account wizard: caption of the code host token step when CI actions (restart, cancel, run) and pull request reviews and merges are available.")
     }
 
     // MARK: - Kinds
@@ -341,14 +331,32 @@ enum AccountWizardCopy {
             : String(localized: "Account Connected", comment: "Account wizard done screen: one account added.")
     }
 
-    static func doneMessage(for result: AccountWizardResult) -> String {
+    static func doneMessage(for result: AccountWizardResult, origin: AccountWizardOrigin = .standard) -> String {
         if result.isReconnect {
             return String(localized: "It syncs again now.", comment: "Account wizard done screen: after reconnecting.")
+        }
+        // The onboarding has no accounts list in sight: point back to it.
+        if origin == .onboarding {
+            return result.names.count > 1
+                ? String(localized: "They're ready to use. Tap OK to continue the setup.", comment: "Account wizard done screen opened from the onboarding: several accounts added; OK goes back to the onboarding.")
+                : String(localized: "It's ready to use. Tap OK to continue the setup.", comment: "Account wizard done screen opened from the onboarding: one account added; OK goes back to the onboarding.")
         }
         // Code hosts share one "Code" section of the accounts list.
         let store = result.provider.map { $0.category.groupTitle ?? $0.displayName } ?? ""
         return result.names.count > 1
             ? String(localized: "They're already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
             : String(localized: "It's already in the \(store) group of your accounts list.", comment: "Account wizard done screen. The placeholder is the store, e.g. Firebase.")
+    }
+
+    /// The done screen's closing button.
+    static func doneCloseTitle(for action: AccountWizardDoneCloseAction) -> String {
+        switch action {
+        case .viewInList:
+            return String(localized: "View in List", comment: "Account wizard done screen: closes the wizard on the accounts list.")
+        case .done:
+            return String(localized: "Done")
+        case .ok:
+            return String(localized: "OK")
+        }
     }
 }

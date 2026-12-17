@@ -40,21 +40,23 @@ struct CodeHostAccountSync: Sendable {
     let account: AccountModel
     let provider: any CodeHostProviding
     let storage: PersistentStorable
-    let projects: any ProjectStoring
     let now: @Sendable () -> Date
+    /// Sends the jobs of a live GitHub run to the relay for its CI Live
+    /// Activity (`CIRunJobsReporter.shared` when `nil`). Fire and forget.
+    let jobsReporter: (any CIRunJobsReporting)?
 
     init(
         account: AccountModel,
         provider: any CodeHostProviding,
         storage: PersistentStorable,
-        projects: any ProjectStoring,
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        jobsReporter: (any CIRunJobsReporting)? = nil
     ) {
         self.account = account
         self.provider = provider
         self.storage = storage
-        self.projects = projects
         self.now = now
+        self.jobsReporter = jobsReporter
     }
 
     func run() async -> SyncChange {
@@ -71,7 +73,7 @@ struct CodeHostAccountSync: Sendable {
         do {
             let repositories = try await repositoryList()
             let watched = await CodeHostWatchedRepositories.load(
-                accountId: account.id, repositories: repositories, storage: storage, projects: projects
+                accountId: account.id, repositories: repositories, storage: storage
             )
             if accountSnapshot.user == nil
                 || startedAt.timeIntervalSince(accountSnapshot.userFetchedAt ?? .distantPast) > Self.userMaxAge {
@@ -263,7 +265,9 @@ struct CodeHostAccountSync: Sendable {
         var result = snapshots
         for (index, run) in Self.runsForProgress(in: snapshots) {
             do {
-                let jobs = try await provider.pipelineJobs(of: run, in: snapshots[index].repository)
+                let repository = snapshots[index].repository
+                let jobs = try await provider.pipelineJobs(of: run, in: repository)
+                await reportJobs(jobs, of: run, in: repository)
                 var progress = result[index].runProgress ?? [:]
                 progress[run.id] = CodePipelineRunProgress(run: run, jobs: jobs, fetchedAt: now)
                 result[index].runProgress = progress
@@ -274,6 +278,17 @@ struct CodeHostAccountSync: Sendable {
             }
         }
         return result
+    }
+
+    /// Hands `jobs` to the relay reporter (it decides whether to send, and
+    /// sends in the background: the sync never waits for the relay).
+    private func reportJobs(_ jobs: [CodePipelineJob], of run: CodePipelineRun, in repository: CodeRepository) async {
+        guard repository.host == .github else { return }
+        let reporter = jobsReporter
+        let accountId = account.id
+        await MainActor.run {
+            (reporter ?? CIRunJobsReporter.shared).report(jobs: jobs, of: run, in: repository, accountId: accountId)
+        }
     }
 
     // MARK: - Activity (phase 3)

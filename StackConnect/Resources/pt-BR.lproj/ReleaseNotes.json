@@ -1,32 +1,30 @@
 {
-  "version": "2.6.1",
+  "version": "2.7.0",
   "title": "Novidades",
   "highlights": [
     {
-      "icon": "lock.shield.fill",
-      "color": "indigo",
-      "title": "Autenticador",
-      "description": "Gere os códigos de verificação em duas etapas das suas contas direto no StackConnect.",
-      "featureFlag": "authenticator"
-    },
-    {
-      "icon": "square.grid.2x2.fill",
-      "color": "orange",
-      "title": "Novos Widgets",
-      "description": "Fixe números do Firebase Analytics — usuários em tempo real, usuários ativos e estabilidade — na sua Home e na tela de início do iOS, e acompanhe pipelines em execução."
-    },
-    {
-      "icon": "arrow.triangle.branch",
+      "icon": "dot.radiowaves.left.and.right",
       "color": "green",
-      "title": "Acompanhamento de CI/CD",
-      "description": "Acompanhe pipelines do GitHub, GitLab e Azure DevOps enquanto rodam, com etapas, tempo decorrido e branch.",
-      "featureFlag": "githubAccounts"
+      "title": "CI ao vivo",
+      "description": "Acompanhe suas execuções de CI do GitHub e do GitLab ao vivo na Tela Bloqueada e na Dynamic Island, e aprove ou rejeite um deploy pendente ali mesmo."
     },
     {
-      "icon": "magnifyingglass",
-      "color": "teal",
-      "title": "Busca em Todas as Listas",
-      "description": "Encontre o que precisa mais rápido com um campo de busca em cada lista: builds, testadores, avaliações, versões e mais."
+      "icon": "bell.badge.fill",
+      "color": "orange",
+      "title": "Alertas de código",
+      "description": "Receba avisos de revisões de pull requests, execuções com falha, releases e deploys do GitHub e do GitLab, e aprove ou rejeite um deploy pendente direto na notificação."
+    },
+    {
+      "icon": "checkmark.seal.fill",
+      "color": "blue",
+      "title": "Revisão do app ao vivo",
+      "description": "Acompanhe a revisão do seu app na Tela Bloqueada e receba um alerta assim que o status mudar."
+    },
+    {
+      "icon": "dollarsign.circle.fill",
+      "color": "mint",
+      "title": "Alertas de receita",
+      "description": "Receba avisos de compras, novas assinaturas, renovações, reembolsos, cancelamentos e problemas de cobrança assim que acontecem."
     },
     {
       "icon": "ladybug.fill",

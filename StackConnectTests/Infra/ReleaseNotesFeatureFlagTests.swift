@@ -2,22 +2,21 @@ import XCTest
 @testable import StackConnect
 
 /// The What's New sheet (`release_notes`): a highlight with a `featureFlag`
-/// shows only while that flag is ON. 2.6.0 gates Authenticator (`authenticator`)
-/// and CI/CD Tracking (`githubAccounts`). The email and password item
+/// shows only while that flag is ON. 2.7.0 gates nothing: its four Push
+/// highlights (live CI runs, code alerts, live app review, revenue alerts)
+/// always show now that push has no flag; Bug Fixes is never gated. The email and password item
 /// (`appleIdSignIn`) was removed: public copy never explains the login method.
 final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
-    /// The bundled 2.6.0 notes, in order, gate these flags.
-    private let bundledGatedFlags = ["authenticator", "githubAccounts"]
+    /// The bundled 2.7.0 notes, in order, gate these flags.
+    private let bundledGatedFlags: [String] = []
 
     /// Every flag the bundled notes gate is pinned, so the result never depends
     /// on a build-configuration or Remote Config default.
-    private func flags(appleIdSignIn: Bool, authenticator: Bool = false, githubAccounts: Bool = false) -> FeatureFlags {
+    private func flags(appleIdSignIn: Bool) -> FeatureFlags {
         let suite = "ReleaseNotesFeatureFlagTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite) ?? .standard
         defaults.set(appleIdSignIn, forKey: FeatureFlag.appleIdSignIn.rawValue)
-        defaults.set(authenticator, forKey: FeatureFlag.authenticator.rawValue)
-        defaults.set(githubAccounts, forKey: FeatureFlag.githubAccounts.rawValue)
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
         return FeatureFlags(defaults: defaults, remoteValues: StubRemoteFeatureValues())
     }
@@ -72,8 +71,10 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
 
     func testFlagCaseNamesResolve() {
         XCTAssertEqual(FeatureFlag(caseName: "appleIdSignIn"), .appleIdSignIn)
-        XCTAssertEqual(FeatureFlag(caseName: "authenticator"), .authenticator)
-        XCTAssertEqual(FeatureFlag(caseName: "githubAccounts"), .githubAccounts)
+        XCTAssertNil(FeatureFlag(caseName: "authenticator"), "The Authenticator is always on: no flag")
+        XCTAssertNil(FeatureFlag(caseName: "githubAccounts"), "Code host accounts are always on: no flag")
+        XCTAssertNil(FeatureFlag(caseName: "ciLiveActivity"), "Push is always on: no flag")
+        XCTAssertNil(FeatureFlag(caseName: "pushOnboarding"), "The push onboarding is always on: no flag")
         XCTAssertNil(FeatureFlag(caseName: "featureFlag.appleIdSignIn"), "The case name, not the UserDefaults key")
         XCTAssertNil(FeatureFlag(caseName: "noSuchFlag"))
     }
@@ -90,7 +91,7 @@ final class ReleaseNotesFeatureFlagTests: XCTestCase {
             XCTAssertNotNil(FeatureFlag(caseName: flag), "\(flag) must be a FeatureFlag case name, or its highlight never shows")
         }
 
-        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true, authenticator: true, githubAccounts: true)))
+        let allOn = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: true)))
         XCTAssertEqual(allOn.highlights.count, notes.highlights.count, "Every highlight shows with its flag ON")
 
         let allOff = try XCTUnwrap(notes.visible(featureFlags: flags(appleIdSignIn: false)), "Ungated highlights keep the sheet")

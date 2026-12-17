@@ -11,7 +11,6 @@ enum TodayProviders {
             AppStoreTodayProvider(storage: storage),
             CertificatesTodayProvider(storage: storage),
             GooglePlayTodayProvider(storage: storage),
-            CurrentReleaseTodayProvider(storage: storage),
             StoreReviewsTodayProvider(storage: storage),
             FirebaseTodayProvider(storage: storage),
             CodeHostTodayProvider(storage: storage),

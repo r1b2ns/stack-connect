@@ -28,6 +28,7 @@ private struct AuthenticatorTabRoot: View {
             AuthenticatorListEntry()
                 .homeNavigationDestinations()
         }
+        .pushSubscriptionGate(coordinator)
         .environmentObject(coordinator)
     }
 }
@@ -116,6 +117,7 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
 
     private func buildList() -> some View {
         List {
+            buildSharedCountdown()
             ForEach(viewModel.uiState.sections) { section in
                 Section {
                     ForEach(section.accounts) { account in
@@ -139,6 +141,21 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
         .accessibilityIdentifier("authenticator.list")
     }
 
+    /// One countdown above the sections for the most common period: a plain
+    /// status line (no card), outside the sections so Edit mode never offers
+    /// to move or delete it.
+    @ViewBuilder
+    private func buildSharedCountdown() -> some View {
+        if let period = viewModel.uiState.sharedCountdownPeriod {
+            Section {
+                AuthenticatorSharedCountdown(period: period, ticker: ticker)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+            }
+            .listSectionSpacing(.compact)
+        }
+    }
+
     private func buildRow(_ account: AuthenticatorAccount) -> some View {
         AuthenticatorCodeRow(
             account: account,
@@ -147,6 +164,7 @@ struct AuthenticatorListView<ViewModel: AuthenticatorListViewModelProtocol>: Vie
             isMasked: { date in
                 viewModel.uiState.isLocked || viewModel.isMasked(account, at: date)
             },
+            showsCountdown: viewModel.uiState.showsOwnCountdown(account),
             opensOnTap: editMode?.wrappedValue.isEditing != true,
             onOpen: { openDetail(of: account) },
             onCopy: { viewModel.copyCode(of: account) }

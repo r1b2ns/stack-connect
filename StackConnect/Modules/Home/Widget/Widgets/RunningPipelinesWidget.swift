@@ -1,15 +1,13 @@
 import SwiftUI
 
-/// Running Pipelines (global Home and project dashboards): the CI runs
-/// queued or running right now in the watched repositories of every code
-/// host account (GitHub, GitLab, Azure DevOps), or only in the project's
-/// linked repositories. Offline first: reads what the code host sync stored
+/// Running Pipelines: the CI runs queued or running right now in the
+/// watched repositories of every code host account (GitHub, GitLab, Azure
+/// DevOps). Offline first: reads what the code host sync stored
 /// (`CodeHostRepositorySnapshot`, with the live runs' stages), only for the
-/// accounts the sync covers (`SyncService.isSynced`: the host's flag, with
-/// or without flag `today`). While the widget is on screen and something
+/// accounts the sync covers (`SyncService.isSynced`). While the widget is on screen and something
 /// runs, the live refresher (`TodayLiveRefresher`, shared with Today) polls
 /// those runs by id and the widget reads storage again after each change
-/// (deliveries are recorded only while `today` is ON: `DeliveryRecorder`).
+/// (deliveries: `DeliveryRecorder`).
 /// A row opens the run detail.
 @MainActor
 final class RunningPipelinesWidget: HomeWidget, ObservableObject {
@@ -17,7 +15,6 @@ final class RunningPipelinesWidget: HomeWidget, ObservableObject {
     static let kind: HomeWidgetKind = .runningPipelines
 
     let configuration: HomeWidgetConfiguration
-    let scope: WidgetScope
 
     @Published private(set) var content: RunningPipelinesContent = .idle(lastCheckedAt: nil)
     @Published private(set) var isLoading = false
@@ -33,13 +30,11 @@ final class RunningPipelinesWidget: HomeWidget, ObservableObject {
     init(
         configuration: HomeWidgetConfiguration,
         storage: PersistentStorable,
-        scope: WidgetScope = .everything,
         featureFlags: FeatureFlags = .shared,
         liveRefresher: TodayLiveRefreshing? = nil
     ) {
         self.configuration = configuration
         self.storage = storage
-        self.scope = scope
         self.featureFlags = featureFlags
         self.liveRefresher = liveRefresher
             ?? TodayLiveRefresher(storage: storage, featureFlags: featureFlags, recorder: DeliveryRecorder(storage: storage))
@@ -56,7 +51,7 @@ final class RunningPipelinesWidget: HomeWidget, ObservableObject {
             $0.providerType.codeHost != nil && SyncService.isSynced($0, featureFlags: featureFlags)
         }.map(\.id))
         let snapshots = synced.isEmpty ? [] : ((try? await storage.fetchAll(CodeHostRepositorySnapshot.self)) ?? [])
-        content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: synced, scope: scope)
+        content = RunningPipelinesContent.build(snapshots: snapshots, syncedAccountIds: synced)
         startLiveRefreshIfNeeded()
     }
 
@@ -96,7 +91,7 @@ private struct RunningPipelinesWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ProjectWidgetHeader(kind: .runningPipelines, count: widget.content.runs.count)
+            HomeWidgetKindHeader(kind: .runningPipelines, count: widget.content.runs.count)
             buildContent()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,13 +120,13 @@ private struct RunningPipelinesWidgetView: View {
                 )
                 .accessibilityIdentifier("runningPipelines.noAccounts")
             } else {
-                ProjectWidgetLoadingRow()
+                HomeWidgetLoadingRow()
             }
         case .idle(let lastCheckedAt):
             if widget.hasLoaded {
                 buildIdle(lastCheckedAt: lastCheckedAt)
             } else {
-                ProjectWidgetLoadingRow()
+                HomeWidgetLoadingRow()
             }
         case .running:
             buildRuns()

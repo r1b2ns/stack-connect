@@ -1,31 +1,14 @@
 import Foundation
 
-/// The single policy for code navigation (plan `code-navigation.md`):
-/// browsing (`codeBrowsing`) and the CI write actions (`codeHostCIWrites`),
-/// which only exist on top of browsing. Screens ask these, never the write
-/// flag on its own. Both flags are live (Remote Config updates apply in the
-/// running app): screens that cache an answer re-read it on
-/// `FeatureFlagsStore.changes`.
+/// The single policy for the code Feed (plan `code-repositories-and-feed.md`,
+/// flag `codeFeed`). Code navigation, pull request reviews, the CI write
+/// actions, discovery and issues have no flag: they are always on. The flag
+/// is live (Remote Config updates apply in the running app): screens that
+/// cache the answer re-read it on `FeatureFlagsStore.changes`.
 extension FeatureFlags {
 
-    /// The repository home, Branches, Commits, Commit detail, Diff and Runs.
-    var allowsCodeBrowsing: Bool {
-        isEnabled(.codeBrowsing)
-    }
-
-    /// Restart failed / all, cancel and run buttons: `codeHostCIWrites`
-    /// and `codeBrowsing` both ON.
-    var allowsCodeHostCIWrites: Bool {
-        isEnabled(.codeBrowsing) && isEnabled(.codeHostCIWrites)
-    }
-
-    /// Pull request reviews (plan `pull-request-reviews.md`): the pull
-    /// request detail, files and diffs, review and merge. No flag of its
-    /// own: the same as `codeBrowsing` (it ships with code navigation).
-    /// Review and merge writes don't depend on `codeHostCIWrites`; only the
-    /// token's permission limits them
-    /// (`CodePullRequestWriting.writeAccess(to:)`, `.missingScope`).
-    var allowsCodePullRequestReviews: Bool {
-        allowsCodeBrowsing
+    /// The Feed (activity and inbox) and its entry.
+    var allowsCodeFeed: Bool {
+        isEnabled(.codeFeed)
     }
 }

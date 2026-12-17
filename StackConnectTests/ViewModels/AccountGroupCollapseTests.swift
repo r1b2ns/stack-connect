@@ -2,8 +2,8 @@ import XCTest
 import StackProtocols
 @testable import StackConnect
 
-/// Collapsible store sections of the unified accounts lists (Home › Accounts
-/// and Settings › Accounts): all start expanded, a tap on a header collapses
+/// Collapsible store sections of the one accounts list (from Home and from
+/// Settings › Accounts): all start expanded, a tap on a header collapses
 /// or expands its section and is saved per group, and a search forces every
 /// section open.
 @MainActor
@@ -42,30 +42,18 @@ final class AccountGroupCollapseTests: XCTestCase {
         )
     }
 
-    private func makeSettingsAccounts() -> SettingsAccountsViewModel {
-        SettingsAccountsViewModel(
-            storage: storage,
-            keychain: MockKeyStorable(),
-            analytics: MockAnalyticsTracker(),
-            featureFlags: .googlePlayOn,
-            statusProvider: MockAccountStatusProvider(),
-            collapseStore: collapseStore,
-            notificationCenter: NotificationCenter()
-        )
-    }
-
     private func group(_ provider: ProviderType, in state: AccountsListingState) throws -> AccountProviderGroup {
         try XCTUnwrap(state.visibleGroups.first { $0.provider == provider })
     }
 
-    // MARK: - Home › Accounts
+    // MARK: - Accounts list
 
     func testEverySectionStartsExpanded() async throws {
         let sut = makeAccountsList()
         await sut.loadAccounts()
 
-        XCTAssertEqual(sut.uiState.visibleGroups.count, 3)
-        XCTAssertTrue(sut.uiState.visibleGroups.allSatisfy { sut.uiState.isExpanded($0) })
+        XCTAssertEqual(sut.uiState.listing.visibleGroups.count, 3)
+        XCTAssertTrue(sut.uiState.listing.visibleGroups.allSatisfy { sut.uiState.listing.isExpanded($0) })
         XCTAssertTrue(collapseStore.savedIds.isEmpty, "Nothing saved until a header is tapped")
     }
 
@@ -75,9 +63,9 @@ final class AccountGroupCollapseTests: XCTestCase {
 
         sut.setGroup(ProviderType.apple.rawValue, expanded: false)
 
-        XCTAssertFalse(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)))
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.googlePlay, in: sut.uiState)))
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.firebase, in: sut.uiState)))
+        XCTAssertFalse(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)))
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.googlePlay, in: sut.uiState.listing)))
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.firebase, in: sut.uiState.listing)))
         XCTAssertEqual(collapseStore.savedIds, [[ProviderType.apple.rawValue]])
     }
 
@@ -88,8 +76,8 @@ final class AccountGroupCollapseTests: XCTestCase {
 
         sut.setGroup(ProviderType.apple.rawValue, expanded: true)
 
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)))
-        XCTAssertFalse(sut.uiState.isExpanded(try group(.firebase, in: sut.uiState)))
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)))
+        XCTAssertFalse(sut.uiState.listing.isExpanded(try group(.firebase, in: sut.uiState.listing)))
         XCTAssertEqual(collapseStore.savedIds, [[ProviderType.firebase.rawValue]])
     }
 
@@ -98,8 +86,8 @@ final class AccountGroupCollapseTests: XCTestCase {
         let sut = makeAccountsList()
         await sut.loadAccounts()
 
-        XCTAssertFalse(sut.uiState.isExpanded(try group(.googlePlay, in: sut.uiState)))
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)))
+        XCTAssertFalse(sut.uiState.listing.isExpanded(try group(.googlePlay, in: sut.uiState.listing)))
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)))
     }
 
     func testRepeatingTheSameStateSavesNothing() async throws {
@@ -118,33 +106,31 @@ final class AccountGroupCollapseTests: XCTestCase {
         let sut = makeAccountsList()
         await sut.loadAccounts()
 
-        sut.uiState.query = "alpha"
+        sut.uiState.listing.query = "alpha"
 
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)),
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)),
                       "A result never hides inside a collapsed section")
 
-        sut.uiState.query = ""
-        XCTAssertFalse(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)),
+        sut.uiState.listing.query = ""
+        XCTAssertFalse(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)),
                        "Clearing the search brings the saved state back")
     }
 
     func testTogglingWhileSearchingIsIgnored() async throws {
         let sut = makeAccountsList()
         await sut.loadAccounts()
-        sut.uiState.query = "a"
+        sut.uiState.listing.query = "a"
 
         sut.setGroup(ProviderType.apple.rawValue, expanded: false)
 
-        XCTAssertTrue(sut.uiState.isExpanded(try group(.apple, in: sut.uiState)))
-        XCTAssertTrue(sut.uiState.collapsedGroupIds.isEmpty)
+        XCTAssertTrue(sut.uiState.listing.isExpanded(try group(.apple, in: sut.uiState.listing)))
+        XCTAssertTrue(sut.uiState.listing.collapsedGroupIds.isEmpty)
         XCTAssertTrue(collapseStore.savedIds.isEmpty)
     }
 
-    // MARK: - Settings › Accounts
-
-    func testSettingsAccountsCollapsesAndRestoresTheSameWay() async throws {
+    func testCollapsesAndRestoresAndSearchForcesOpen() async throws {
         collapseStore.stored = [ProviderType.firebase.rawValue]
-        let sut = makeSettingsAccounts()
+        let sut = makeAccountsList()
         await sut.loadAccounts()
 
         XCTAssertFalse(sut.uiState.listing.isExpanded(try group(.firebase, in: sut.uiState.listing)), "Restored")

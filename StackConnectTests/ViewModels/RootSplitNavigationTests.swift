@@ -51,19 +51,19 @@ final class RootSplitCoordinatorTests: XCTestCase {
         sut.detailCoordinator.navigateToTipJar()
         XCTAssertEqual(sut.detailCoordinator.path.count, 1)
 
-        sut.contentCoordinator.navigateToSettingsAccounts()
+        sut.contentCoordinator.navigateToAccountsList()
 
-        XCTAssertEqual(sut.detailRoute, .settingsAccounts)
+        XCTAssertEqual(sut.detailRoute, .accountsList)
         XCTAssertTrue(sut.detailCoordinator.path.isEmpty)
     }
 
     func testDetailColumnPushesOnItsOwnStack() {
         sut.select(.settings, origin: .sidebar)
-        sut.contentCoordinator.navigateToSettingsAccounts()
+        sut.contentCoordinator.navigateToAccountsList()
 
         sut.detailCoordinator.navigateToAccountsList()
 
-        XCTAssertEqual(sut.detailRoute, .settingsAccounts)
+        XCTAssertEqual(sut.detailRoute, .accountsList)
         XCTAssertEqual(sut.detailCoordinator.path.count, 1)
     }
 
@@ -128,7 +128,7 @@ final class RootSplitCoordinatorTests: XCTestCase {
         sut.showNetworkAudit()
 
         XCTAssertEqual(sut.selection, .settings, "The audit lives in Settings")
-        XCTAssertEqual(sut.detailRoute, .networkAudit)
+        XCTAssertEqual(sut.detailRoute, .networkAudit())
         XCTAssertTrue(sut.detailCoordinator.path.isEmpty, "The audit is the detail root, not pushed")
         XCTAssertEqual(sut.columnVisibility, .detailOnly, "Full width, as from the Settings row")
     }
@@ -138,7 +138,7 @@ final class RootSplitCoordinatorTests: XCTestCase {
 
         HomeDeepLinkHandler(navigator: sut, storage: nil, featureFlags: .testing(networkAudit: true)).handle(url)
         XCTAssertEqual(sut.selection, .settings)
-        XCTAssertEqual(sut.detailRoute, .networkAudit)
+        XCTAssertEqual(sut.detailRoute, .networkAudit())
 
         HomeDeepLinkHandler(navigator: sut, storage: nil, featureFlags: .testing(networkAudit: false)).handle(url)
         XCTAssertEqual(sut.selection, .dashboard)
@@ -187,14 +187,14 @@ final class RootSplitCoordinatorTests: XCTestCase {
 
     func testPlainHomeCoordinatorStillPushesAndPopsToRoot() {
         let home = HomeCoordinator()
-        home.navigateToSettingsAccounts()
+        home.navigateToAccountsList()
         home.navigateToLicense()
         XCTAssertEqual(home.path.count, 2)
 
         home.popToRoot()
         XCTAssertTrue(home.path.isEmpty)
 
-        home.navigateToSettingsAccounts()
+        home.navigateToAccountsList()
         home.show(.license)
         XCTAssertEqual(home.path.count, 1)
     }
@@ -215,6 +215,21 @@ final class RootSplitCoordinatorTests: XCTestCase {
             rules: AccountRules(apps: [.view], version: [.view])
         )
         XCTAssertEqual(RootAccountSection.sections(for: limited), [.apps, .manage])
+    }
+
+    func testManageTitleIsAccountSettings() {
+        XCTAssertEqual(RootAccountSection.manage.title(for: .apple), String(localized: "Account Settings"))
+        XCTAssertEqual(RootAccountSection.manage.systemImage, "gearshape")
+    }
+
+    /// The gear of a content screen in the middle column opens the account
+    /// settings as the detail root.
+    func testGearInTheMiddleColumnOpensTheAccountSettingsInTheDetail() {
+        sut.select(.account(id: account.id, section: .apps), origin: .sidebar)
+
+        sut.contentCoordinator.navigateToAccountDetail(account)
+
+        XCTAssertEqual(sut.detailRoute, .accountDetail(account))
     }
 
     func testOtherStoresOfferAppsAndManageOnly() {
@@ -267,7 +282,7 @@ final class RootSidebarViewModelTests: XCTestCase {
         await sut.load()
 
         let sections = sut.uiState.providerSections
-        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps])
         XCTAssertEqual(sections[0].accounts.map(\.name), ["Alpha", "zeta"])
         XCTAssertEqual(sections[1].accounts.map(\.id), ["4"])
         XCTAssertEqual(sections[2].accounts.map(\.id), ["3"])
@@ -294,7 +309,7 @@ final class RootSidebarViewModelTests: XCTestCase {
         await off.load()
 
         let sections = off.uiState.providerSections
-        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase])
+        XCTAssertEqual(sections.map(\.provider), [.apple, .googlePlay, .firebase, .github, .gitlab, .azureDevOps])
         XCTAssertEqual(sections[1].accounts.map(\.id), ["play"])
         XCTAssertFalse(sections[1].canAddAccounts, "No new Google Play account while the flag is OFF")
         XCTAssertTrue(sections[0].canAddAccounts)
@@ -307,7 +322,7 @@ final class RootSidebarViewModelTests: XCTestCase {
 
         await off.load()
 
-        XCTAssertEqual(off.uiState.providerSections.map(\.provider), [.apple, .firebase])
+        XCTAssertEqual(off.uiState.providerSections.map(\.provider), [.apple, .firebase, .github, .gitlab, .azureDevOps])
     }
 
     func testFlagOnKeepsAnAddableGooglePlaySectionWithoutAccounts() async {
@@ -321,7 +336,7 @@ final class RootSidebarViewModelTests: XCTestCase {
     func testEmptyStorageKeepsOneEmptySectionPerStore() async {
         await sut.load()
 
-        XCTAssertEqual(sut.uiState.providerSections.count, 3)
+        XCTAssertEqual(sut.uiState.providerSections.count, ProviderType.allCases.count, "Stores and code hosts")
         XCTAssertTrue(sut.uiState.providerSections.allSatisfy { $0.accounts.isEmpty })
     }
 
