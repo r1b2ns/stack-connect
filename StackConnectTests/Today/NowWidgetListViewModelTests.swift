@@ -23,7 +23,9 @@ final class NowWidgetListViewModelTests: XCTestCase {
                                analytics: analytics, now: { F.now })
     }
 
-    func testEveryItemOfTheWidgetNewestFirstNotLimited() async {
+    /// In Now's order (priority, then newest), so Now's first items are the
+    /// list's first items.
+    func testEveryItemOfTheWidgetInNowsOrderNotLimited() async {
         provider.cards = (0..<9).map { F.card("l\($0)", section: .live, priority: $0 % 3, minutesAgo: Double(9 - $0)) }
             + [F.card("a", section: .attention)]
         let sut = makeSUT(.live)
@@ -31,7 +33,8 @@ final class NowWidgetListViewModelTests: XCTestCase {
         await sut.load()
 
         XCTAssertTrue(sut.uiState.hasLoaded)
-        XCTAssertEqual(sut.uiState.items.map(\.id), (0..<9).reversed().map { "l\($0)" }, "All 9, newest first, only Live")
+        XCTAssertEqual(sut.uiState.items.map(\.id), ["l8", "l5", "l2", "l7", "l4", "l1", "l6", "l3", "l0"],
+                       "All 9, priority then newest, only Live")
     }
 
     func testTheListFollowsNowsDedupeRules() async {

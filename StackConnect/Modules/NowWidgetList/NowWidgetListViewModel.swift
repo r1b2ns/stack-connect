@@ -31,7 +31,7 @@ protocol NowWidgetListViewModelProtocol: ObservableObject {
 
 struct NowWidgetListUiState {
     let kind: NowWidgetKind
-    /// Every item of the widget, newest first, not limited.
+    /// Every item of the widget, in Now's order, not limited.
     var items: [TodayFeedCard] = []
     /// Every row of a Phase D list widget (Release radar…), in the widget's
     /// order.
@@ -50,7 +50,7 @@ struct NowWidgetListUiState {
 
 /// A Now widget's full list (plan `now-tab.md` §4.1): the same cards as the
 /// widget (same providers, same dedupe and supersede rules as Now), every
-/// one of them, newest first.
+/// one of them, in Now's order (priority, then newest).
 @MainActor
 final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
 
@@ -64,6 +64,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
     private let analytics: AnalyticsTracking
     private let now: () -> Date
 
+    /// Every card of every section (the section is picked after the
+    /// dismissed ones leave, like Now).
     private var cards: [TodayCard] = []
     /// `newSince` as the opening, with the ids opened so far.
     private var readState: TodayReadState
@@ -107,9 +109,8 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
         let date = now()
         let accounts = await HomeWidgetDataLoader.loadAccounts(storage: storage)
         let context = TodayContext(now: date, accounts: accounts)
-        if let section = uiState.kind.section {
-            let all = await TodayProviders.cards(from: providers, context: context)
-            cards = Self.items(of: section, in: all)
+        if uiState.kind.section != nil {
+            cards = await TodayProviders.cards(from: providers, context: context)
         } else {
             cards = []
             // Only this list's kind is read.
@@ -174,18 +175,21 @@ final class NowWidgetListViewModel: NowWidgetListViewModelProtocol {
 
     // MARK: - Building
 
-    /// The section's cards after Now's rules (supersede, dedupe), newest
-    /// first (then id, stable).
-    static func items(of section: TodaySection, in cards: [TodayCard]) -> [TodayCard] {
-        TodayFeedBuilder.deduplicated(TodayFeedBuilder.withoutSuperseded(cards))
-            .filter { $0.section == section }
-            .sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+    /// The section's cards after Now's rules (supersede, dismissed, dedupe)
+    /// in Now's order (priority, then newest, then id), so the widget's
+    /// first items are the list's first items.
+    static func items(of section: TodaySection, in cards: [TodayCard], readState: TodayReadState = .empty) -> [TodayCard] {
+        TodayFeedBuilder.sorted(TodayFeedBuilder.visible(cards, readState: readState).filter { $0.section == section })
     }
 
     private func rebuild() {
         // The dismissed ids Now uses: a card dismissed on either screen is
         // gone from both.
-        uiState.items = TodayFeedBuilder.withoutDismissed(cards, readState: readState).map { card in
+        guard let section = uiState.kind.section else {
+            uiState.items = []
+            return
+        }
+        uiState.items = Self.items(of: section, in: cards, readState: readState).map { card in
             TodayFeedCard(card: card, isNew: TodayFeedBuilder.isNew(card, readState: readState))
         }
     }

@@ -1,5 +1,63 @@
 import SwiftUI
 
+// MARK: - Missing account
+
+/// The account behind a tapped card or row is gone (removed, or not synced
+/// on this device): one alert per tap.
+struct TodayMissingAccountNotice: Identifiable, Hashable {
+    let id = UUID()
+}
+
+extension View {
+    /// The alert for `coordinator.missingAccountNotice`: Accounts (the
+    /// Accounts list, the way out) or OK.
+    func todayMissingAccountAlert(_ coordinator: HomeCoordinator) -> some View {
+        modifier(TodayMissingAccountAlert(coordinator: coordinator))
+    }
+}
+
+private struct TodayMissingAccountAlert: ViewModifier {
+    @ObservedObject var coordinator: HomeCoordinator
+
+    func body(content: Content) -> some View {
+        content.alert(
+            TodayMissingAccountCopy.title,
+            isPresented: Binding(get: { coordinator.missingAccountNotice != nil },
+                                 set: { if !$0 { coordinator.missingAccountNotice = nil } })
+        ) {
+            Button(TodayMissingAccountCopy.openAccounts) {
+                coordinator.missingAccountNotice = nil
+                coordinator.navigateToAccountsList()
+            }
+            .accessibilityIdentifier("now.missingAccount.accounts")
+            Button(String(localized: "OK"), role: .cancel) {
+                coordinator.missingAccountNotice = nil
+            }
+        } message: {
+            Text(TodayMissingAccountCopy.message)
+        }
+    }
+}
+
+enum TodayMissingAccountCopy {
+
+    static var title: String {
+        String(localized: "now.missingAccount.title", defaultValue: "Account Not Found",
+               comment: "Now: alert title when a tapped card or row belongs to an account that was removed from the app.")
+    }
+
+    static var message: String {
+        String(localized: "now.missingAccount.message",
+               defaultValue: "The account this item came from is no longer in the app. Check your accounts and connect it again if needed.",
+               comment: "Now: alert message when a tapped card or row belongs to an account that was removed from the app.")
+    }
+
+    static var openAccounts: String {
+        String(localized: "now.missingAccount.openAccounts", defaultValue: "Accounts",
+               comment: "Now: button of the missing-account alert that opens the list of connected accounts.")
+    }
+}
+
 // MARK: - Navigation
 
 /// Today navigates through the first tab's `HomeCoordinator` (plan `today.md`
@@ -132,6 +190,8 @@ extension HomeCoordinator {
         Task { @MainActor in
             guard var account = try? await storage?.fetch(AccountModel.self, id: accountId) else {
                 Log.print.notice("[Today] Card references unknown account \(accountId, privacy: .public)")
+                // Never a tap that does nothing: say why, offer the accounts.
+                self.missingAccountNotice = TodayMissingAccountNotice()
                 return
             }
             account.fillMissingRules()

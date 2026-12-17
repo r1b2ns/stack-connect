@@ -162,10 +162,16 @@ struct TodayUiState {
     /// Edit mode and the Widgets gallery can open.
     var canEditLayout: Bool { isLayoutLoaded }
 
-    /// Accounts exist but the user removed every widget: the "Add widgets"
+    /// Accounts exist but the user removed every widget (or, browsing, only
+    /// widgets that can't show anything now are left): the "Add widgets"
     /// empty state.
     var showsEmptyLayout: Bool {
-        hasLoaded && !feed.showsNoAccountsCard && layout.widgets.isEmpty
+        guard hasLoaded, !feed.showsNoAccountsCard else { return false }
+        return layout.widgets.isEmpty || (!isEditing && displayableWidgetCount == 0)
+    }
+
+    private var displayableWidgetCount: Int {
+        NowWidgetBoard.displayableCount(layout: layout, feed: feed, data: widgetData)
     }
 
     /// The widgets on screen: the layout's, in its order, each with its
@@ -180,7 +186,7 @@ struct TodayUiState {
     /// show: the "all quiet" state. Never in edit mode (the empty widgets
     /// show there).
     var isQuiet: Bool {
-        !isEditing && !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty && !layout.widgets.isEmpty
+        !isEditing && !feed.showsNoAccountsCard && feed.loadingAccounts.isEmpty && widgets.isEmpty && displayableWidgetCount > 0
     }
 }
 
@@ -624,12 +630,15 @@ final class TodayViewModel: TodayViewModelProtocol {
         return moveWidget(id: id, to: target)
     }
 
+    /// Moves past the neighbour *on screen* (`uiState.widgets`), not the
+    /// next slot of the layout: a hidden widget is never the one passed.
     @discardableResult
     func moveWidget(id: UUID, by offset: Int) -> Bool {
-        guard let from = uiState.layout.widgets.firstIndex(where: { $0.id == id }) else { return false }
+        let shown = uiState.widgets
+        guard let from = shown.firstIndex(where: { $0.id == id }) else { return false }
         let to = from + offset
-        guard uiState.layout.widgets.indices.contains(to) else { return false }
-        return moveWidget(id: id, to: to)
+        guard shown.indices.contains(to) else { return false }
+        return moveWidget(id: id, onto: shown[to].id)
     }
 
     // MARK: Edit mode

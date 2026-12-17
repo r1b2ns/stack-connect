@@ -244,6 +244,10 @@ final class HomeCoordinator: MainCoordinatorProtocol, SystemSettingsOpening {
     /// (`presentNowWidgets(source:)`, flag `today`).
     @Published var nowWidgetsRequest: NowWidgetsRequest?
 
+    /// A Now card or widget row opened a screen of an account that is gone:
+    /// the alert that says so (with the Accounts list as a way out).
+    @Published var missingAccountNotice: TodayMissingAccountNotice?
+
     /// The push destination asked for while the flow shows: opened once the
     /// flow ends subscribed, dropped otherwise.
     private(set) var pendingPushDestination: HomeRoute?

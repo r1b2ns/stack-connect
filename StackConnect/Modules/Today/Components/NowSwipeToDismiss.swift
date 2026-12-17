@@ -104,6 +104,20 @@ final class NowSwipeTracker: ObservableObject {
     }
 }
 
+extension Optional where Wrapped == NowSwipeTracker {
+    /// The screen's tracker or none: while a swipe of the screen is open, a
+    /// tap closes it instead of running `action`; without a tracker (a
+    /// screen without swipes) `action` runs.
+    @MainActor
+    func perform(_ action: () -> Void) {
+        if let tracker = self {
+            tracker.perform(action)
+        } else {
+            action()
+        }
+    }
+}
+
 private struct NowSwipeTrackerKey: EnvironmentKey {
     static let defaultValue: NowSwipeTracker? = nil
 }

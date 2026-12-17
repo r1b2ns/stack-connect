@@ -85,9 +85,10 @@ enum NowWidgetKind: String, Codable, CaseIterable, Hashable, Sendable {
     var isList: Bool {
         switch self {
         case .live, .attention, .activity, .reviews, .releaseRadar, .pipelinesHealth, .pullRequests,
-             .betaFeedback, .expirations, .remoteConfig:
+             .betaFeedback, .expirations:
             return true
-        case .numbers, .ratings, .realtime, .stability, .projectSpotlight:
+        // Remote Config shows one template in short: no list.
+        case .numbers, .ratings, .realtime, .stability, .remoteConfig, .projectSpotlight:
             return false
         }
     }

@@ -26,7 +26,7 @@ private struct NowWidgetListEntry: View {
 // MARK: - View
 
 /// A Now widget's full list (plan `now-tab.md` §4.1): the widget's name as a
-/// large title, every item newest first with the same card views as on Now,
+/// large title, every item in Now's order with the same card views as on Now,
 /// and an empty state with a way back.
 struct NowWidgetListView<ViewModel: NowWidgetListViewModelProtocol>: View {
 

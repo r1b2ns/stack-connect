@@ -74,18 +74,27 @@ enum NowWidgetGalleryAction: Hashable {
 }
 
 /// After Add on a target-pinning kind: which Firebase project (or project)
-/// the new widget pins.
+/// the new widget pins. After Remove on a kind with several widgets: which
+/// of them leaves Now.
 struct NowWidgetTargetRequest: Identifiable, Hashable {
+    enum Purpose: Hashable {
+        case add
+        case remove
+    }
+
     struct Choice: Identifiable, Hashable {
         let option: NowWidgetTargetOption
         /// Already pinned by a widget of the kind: one widget per target.
         let isOnNow: Bool
+        /// Removing: the widget that pins this target.
+        var widgetId: UUID? = nil
 
         var id: NowWidgetTarget { option.target }
     }
 
     let kind: NowWidgetKind
     let choices: [Choice]
+    var purpose: Purpose = .add
 
     var id: NowWidgetKind { kind }
 }
@@ -145,8 +154,14 @@ protocol NowWidgetsViewModelProtocol: ObservableObject {
     func add(_ kind: NowWidgetKind, target: NowWidgetTarget)
     /// The target picker was closed without a choice.
     func cancelTargetPicker()
-    /// Remove: asks to confirm (the same alert as edit mode's "−").
+    /// Remove: asks to confirm (the same alert as edit mode's "−"). A kind
+    /// with several widgets (one per target) first asks which one.
     func askToRemove(_ kind: NowWidgetKind)
+    /// A choice of the target picker: Add pins it, Remove asks to confirm
+    /// removing its widget once the picker is gone.
+    func pick(_ choice: NowWidgetTargetRequest.Choice, in request: NowWidgetTargetRequest)
+    /// The target picker is gone: a removal picked in it asks to confirm.
+    func targetPickerDismissed()
     func confirmRemoval(_ removal: NowWidgetRemoval)
     func cancelRemoval(_ removal: NowWidgetRemoval)
     func clearPendingRemoval()
@@ -165,6 +180,9 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
     private weak var editor: NowWidgetLayoutEditing?
     private let analytics: AnalyticsTracking
     private var hasTrackedOpening = false
+    /// A removal picked in the target picker, confirmed once the picker is
+    /// gone (an alert can't show over a sheet that is closing).
+    private var removalAfterPicker: NowWidgetRemoval?
 
     init(source: NowWidgetsSource, editor: NowWidgetLayoutEditing, analytics: AnalyticsTracking = AnalyticsService.shared) {
         self.source = source
@@ -222,8 +240,46 @@ final class NowWidgetsViewModel: NowWidgetsViewModelProtocol {
     }
 
     func askToRemove(_ kind: NowWidgetKind) {
-        guard let widget = editor?.widgetLayout.widgets.first(where: { $0.kind == kind }) else { return }
-        uiState.pendingRemoval = NowWidgetRemoval(id: widget.id, kind: widget.kind, source: .gallery)
+        guard let editor else { return }
+        let widgets = editor.widgetLayout.widgets.filter { $0.kind == kind }
+        guard let first = widgets.first else { return }
+        guard widgets.count > 1 else {
+            uiState.pendingRemoval = NowWidgetRemoval(id: first.id, kind: kind, source: .gallery)
+            return
+        }
+        let options = editor.widgetData.targets(for: kind)
+        let choices: [NowWidgetTargetRequest.Choice] = widgets.compactMap { widget in
+            guard let target = widget.target else { return nil }
+            let option = options.first { $0.target == target }
+                ?? NowWidgetTargetOption(target: target, name: Self.fallbackName(target), detail: nil)
+            return NowWidgetTargetRequest.Choice(option: option, isOnNow: true, widgetId: widget.id)
+        }
+        uiState.targetRequest = NowWidgetTargetRequest(kind: kind, choices: choices, purpose: .remove)
+    }
+
+    func pick(_ choice: NowWidgetTargetRequest.Choice, in request: NowWidgetTargetRequest) {
+        switch request.purpose {
+        case .add:
+            add(request.kind, target: choice.option.target)
+        case .remove:
+            uiState.targetRequest = nil
+            guard let widgetId = choice.widgetId else { return }
+            removalAfterPicker = NowWidgetRemoval(id: widgetId, kind: request.kind, source: .gallery)
+        }
+    }
+
+    func targetPickerDismissed() {
+        guard let removal = removalAfterPicker else { return }
+        removalAfterPicker = nil
+        uiState.pendingRemoval = removal
+    }
+
+    /// A pinned target the data no longer lists (a project gone): its id.
+    private static func fallbackName(_ target: NowWidgetTarget) -> String {
+        switch target {
+        case .firebaseProject(_, let projectId): return projectId
+        case .project(let id):                   return id.uuidString
+        }
     }
 
     func confirmRemoval(_ removal: NowWidgetRemoval) {

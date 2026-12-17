@@ -251,6 +251,10 @@ enum NowWidgetBody: Hashable {
     case project(NowProjectSpotlight)
     /// Ratings: the average of the synced reviews and their spread.
     case ratings(NowRatingsSummary)
+    /// A widget of the layout that can't show anything now (Project
+    /// spotlight with the projects feature off): shown only in edit mode,
+    /// with its empty text, so it can still be moved or removed.
+    case unavailable
 
     /// Nothing to show: the widget's empty text.
     var isEmpty: Bool {
@@ -262,6 +266,7 @@ enum NowWidgetBody: Hashable {
         case .remoteConfig(let project): return project.remoteConfig == nil
         case .project(let spotlight): return spotlight.rows.isEmpty
         case .ratings(let summary): return summary.count == 0
+        case .unavailable:          return true
         }
     }
 
@@ -270,7 +275,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .section(let section): return section.total
         case .rows(let rows):       return rows.count
-        case .realtime, .stability, .remoteConfig, .project, .ratings: return 0
+        case .realtime, .stability, .remoteConfig, .project, .ratings, .unavailable: return 0
         }
     }
 
@@ -279,7 +284,7 @@ enum NowWidgetBody: Hashable {
         switch self {
         case .realtime(let project), .stability(let project), .remoteConfig(let project): return project.name
         case .project(let spotlight):                                                     return spotlight.name.isEmpty ? nil : spotlight.name
-        case .section, .rows, .ratings:                                                   return nil
+        case .section, .rows, .ratings, .unavailable:                                     return nil
         }
     }
 
@@ -291,7 +296,7 @@ enum NowWidgetBody: Hashable {
         case .remoteConfig(let project):                      return .remoteConfig(project.target)
         case .project(let spotlight):                         return .project(id: spotlight.id)
         case .ratings:                                        return .allReviews
-        case .section, .rows:                                 return nil
+        case .section, .rows, .unavailable:                   return nil
         }
     }
 

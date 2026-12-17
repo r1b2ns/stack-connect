@@ -76,14 +76,17 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     }
 
     var body: some View {
+        // The alert sits above the stack, so a pushed full list shows it too.
         if embedsNavigationStack {
             NavigationStack(path: $coordinator.path) {
                 buildScreen()
                     .homeNavigationDestinations()
             }
             .environment(\.homeViewModel, homeViewModel)
+            .todayMissingAccountAlert(coordinator)
         } else {
             buildScreen()
+                .todayMissingAccountAlert(coordinator)
         }
     }
 
@@ -299,6 +302,9 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
     private func buildWidget(_ widget: NowFeedWidget, isTwoColumns: Bool) -> some View {
         let layoutWidgets = viewModel.uiState.layout.widgets
         let index = layoutWidgets.firstIndex { $0.id == widget.id } ?? 0
+        // Move up / down follow the order on screen.
+        let shown = viewModel.uiState.widgets
+        let shownIndex = shown.firstIndex { $0.id == widget.id } ?? 0
         return NowBoardWidgetView(
             kind: widget.kind,
             content: widget.body,
@@ -314,8 +320,8 @@ struct TodayView<ViewModel: TodayViewModelProtocol, HomeVM: HomeViewModelProtoco
         )
         .nowEditableWidget(
             kind: widget.kind, isEditing: isEditing, isAlternatePhase: index.isMultiple(of: 2) == false,
-            onMoveUp: index > 0 ? { moveWidget(widget.id, by: -1) } : nil,
-            onMoveDown: index < layoutWidgets.count - 1 ? { moveWidget(widget.id, by: 1) } : nil,
+            onMoveUp: shownIndex > 0 ? { moveWidget(widget.id, by: -1) } : nil,
+            onMoveDown: shownIndex < shown.count - 1 ? { moveWidget(widget.id, by: 1) } : nil,
             reorder: NowWidgetReorder(
                 id: widget.id,
                 marker: dropMarker(for: widget.id, at: index),

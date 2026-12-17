@@ -63,13 +63,8 @@ struct NowFeedWidgetView: View {
         }
     }
 
-    /// While a swipe of the screen is open, a tap closes it instead.
     private func perform(_ action: () -> Void) {
-        if let swipeTracker {
-            swipeTracker.perform(action)
-        } else {
-            action()
-        }
+        swipeTracker.perform(action)
     }
 
     private func buildMetrics() -> some View {
@@ -179,6 +174,10 @@ struct NowBoardWidgetView: View {
                                   onHeaderTap: onHeaderTap) {
                 NowWidgetRowsView(rows: spotlight.rows) { onOpenRow($0) }
             }
+        case .unavailable:
+            NowSummaryWidgetFrame(kind: kind, subtitle: subtitle, isEmpty: true, onHeaderTap: nil) {
+                EmptyView()
+            }
         }
     }
 }
@@ -219,13 +218,8 @@ struct NowRowsWidgetView: View {
         }
     }
 
-    /// While a swipe of the screen is open, a tap closes it instead.
     private func perform(_ action: () -> Void) {
-        if let swipeTracker {
-            swipeTracker.perform(action)
-        } else {
-            action()
-        }
+        swipeTracker.perform(action)
     }
 }
 
@@ -253,12 +247,7 @@ struct NowSummaryWidgetFrame<Content: View>: View {
         }
     }
 
-    /// While a swipe of the screen is open, a tap closes it instead.
     private func perform(_ action: () -> Void) {
-        if let swipeTracker {
-            swipeTracker.perform(action)
-        } else {
-            action()
-        }
+        swipeTracker.perform(action)
     }
 }
